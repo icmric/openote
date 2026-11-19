@@ -477,6 +477,11 @@ class AppState extends ChangeNotifier
       : _repo.pageIdsWithTags(notebookId!).toSet();
 
   @override
+  Set<String> pageIdsWithCards() => notebookId == null
+      ? const {}
+      : _repo.pageIdsWithCards(notebookId!).toSet();
+
+  @override
   Set<String> allBlockIds() =>
       notebookId == null ? const {} : _repo.allBlockIds(notebookId!);
 

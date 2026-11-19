@@ -66,6 +66,11 @@ abstract interface class StudyDocument {
   /// at all, which is most of them.
   Set<String> pageIdsWithTags();
 
+  /// Ids of pages that can hold a card by ANY route: a tag, a card on a line,
+  /// a card in a paragraph, or a card block. What the deck is built from;
+  /// [pageIdsWithTags] alone left out every closed page whose cards had no tag.
+  Set<String> pageIdsWithCards();
+
   /// Every block id in the notebook, from a raw scan of the stored JSON.
   /// May over-collect (a lookalike string in note text); must never miss a
   /// real block. Exists so [StudyState]'s prune guard does not force a full
@@ -275,10 +280,12 @@ class StudyState extends ChangeNotifier {
       if (_deckCache.length >= _deckCacheMax) _deckCache.clear();
       final out = <Flashcard>[];
       // The prefilter is what makes opening the study tab on a big notebook
-      // instant instead of a multi-second decode of every page: cards come
-      // only from tagged lines, so an untagged page cannot contribute one,
-      // and most pages of a real notebook are untagged.
-      final tagged = _doc.pageIdsWithTags();
+      // instant instead of a multi-second decode of every page: a page that
+      // holds no tag, no card line, no card object and no card block cannot
+      // contribute one, and most pages of a real notebook hold none. It used to
+      // ask for tags alone, which silently dropped every closed page whose
+      // cards were written any other way.
+      final tagged = _doc.pageIdsWithCards();
       for (final n in _doc.nodes.where(inScope)) {
         if (n.id == openId) continue; // the live half, below
         if (!tagged.contains(n.id)) continue;

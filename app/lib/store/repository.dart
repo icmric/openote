@@ -3788,6 +3788,29 @@ class Repository {
           r['page_id'] as String
       ];
 
+  /// Ids of pages that can hold a **card**, cheaply: a tagged line, a card
+  /// written on a line (`?[front](back)`), a card inside a paragraph (an atom of
+  /// type `card`), or a card block of its own.
+  ///
+  /// Wider than [pageIdsWithTags] on purpose. The deck used to ask only for
+  /// tags, so a closed page whose only cards were written some other way was
+  /// missing from study until it was opened. Like the tag filter this can only
+  /// over-collect (a page whose text happens to contain one of these strings is
+  /// decoded and contributes nothing); it cannot miss a card, because each
+  /// form writes exactly one of these strings.
+  List<String> pageIdsWithCards(String notebookId) => [
+        for (final r in _db(notebookId).select(
+            'SELECT page_id FROM page_mirror WHERE json LIKE ? OR json LIKE ? '
+            'OR json LIKE ? OR json LIKE ?',
+            const [
+              r'%"tags":%',
+              r'%?[%',
+              r'%"type":"flashcard"%',
+              r'%"type":"card"%',
+            ]))
+          r['page_id'] as String
+      ];
+
   List<String> pageIdsWithInlineInk(String notebookId) => [
         for (final r in _db(notebookId).select(
             'SELECT page_id FROM page_mirror WHERE json LIKE ?',
