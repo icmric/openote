@@ -11665,28 +11665,15 @@ class AppState extends ChangeNotifier
         canvas.screenToPage(
             Offset(canvas.viewport.width / 2, canvas.viewport.height / 2));
     final pos = smartTextPosition(where);
-    // **A card object, never the old `?[front](back)` line.** The old form is
-    // read once, to be upgraded, and is never written again.
-    final id = newId();
-    final atom = InlineAtom(
-      id: id,
-      type: 'card',
-      content: {'front': 'Question', 'back': 'Answer', 'madeIn': kAppVersion},
-    );
-    final content = <String, dynamic>{
-      'text': '${atom.reference(cardReferenceAlt)}\n',
-      // A card is 420 wide and the auto-width measurement reads the RAW
-      // markdown, which is far narrower than the card it stands for — the box
-      // would size itself to the text and clip the card.
-      'autoWidth': false,
-    };
-    InlineAtom.putIn(content, atom);
+    // **A card box of its own**, like inserting a code block: it lands where you
+    // click, empty, and opens ready for the question. Never the old
+    // `?[front](back)` line.
     final b = addBlock(Block(
-      type: BlockType.text,
+      type: BlockType.flashcard,
       x: pos.dx,
       y: pos.dy,
-      w: 460,
-      content: content,
+      w: 380,
+      content: {'front': '', 'back': ''},
     ));
     select(b.id, edit: true);
     return b;

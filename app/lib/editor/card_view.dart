@@ -1,0 +1,606 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../markdown/md_render.dart';
+import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
+import 'live_markdown_controller.dart';
+
+/// **The flashcard: two sides, each one a box of Markdown, turned by a tap.**
+///
+/// Drawn the same wherever a card lives (a box of its own on the page, or an
+/// object inside a paragraph) and in the study panel, so a card never looks
+/// one way while you write it and another while you study it.
+///
+/// What a side can hold is what a text box can: lines, lists, bold, maths
+/// (`$x^2$`, `$$…$$`), code, a picture. Whatever it holds sits in the middle of
+/// the card, and **the two sides are always the same size**, the size of the
+/// taller one, so turning the card over never moves anything around it.
+///
+/// The side is named in words (QUESTION, ANSWER) as well as by colour, so it
+/// reads in greyscale and for anyone who cannot tell the two colours apart.
+///
+/// The pencil and the turn icon keep their places whether they are showing or
+/// not, so nothing shifts as the pointer arrives.
+class CardFlip extends StatefulWidget {
+  const CardFlip({
+    super.key,
+    required this.front,
+    required this.back,
+    this.onEdit,
+    this.selected = false,
+    this.minHeight = 150,
+    this.imageResolver,
+    this.compact = false,
+    this.leading,
+    this.pencilAlways = false,
+    this.revealed,
+    this.onTurned,
+  });
+
+  final String front;
+  final String back;
+
+  /// The pencil, told which side was showing. Null when this card cannot be
+  /// edited here (a window onto another page, the study panel).
+  final void Function(bool back)? onEdit;
+
+  /// Drawn as the one being worked on: the border takes the accent.
+  final bool selected;
+
+  /// Never shorter than this, so a one-word card still reads as a card.
+  final double minHeight;
+
+  final Uint8List? Function(String src)? imageResolver;
+
+  /// The smaller type used for a card sitting in a line of writing.
+  final bool compact;
+
+  /// Keep the pencil showing even when the pointer is not over the card: for a
+  /// card in a paragraph that is open for editing, where the card itself is not
+  /// what the pointer is on.
+  final bool pencilAlways;
+
+  /// Turned from outside: when this is set, the card follows it (the study
+  /// panel's "Show answer" and Space turn the card this way). Left null, the
+  /// card keeps its own state and only a tap turns it.
+  final bool? revealed;
+
+  /// Told when a TAP turned the card, so an owner that holds [revealed] can
+  /// keep it in step.
+  final ValueChanged<bool>? onTurned;
+
+  /// Replaces the pencil with something else in its place (the study panel puts
+  /// a jump to the note there).
+  final Widget? leading;
+
+  @override
+  State<CardFlip> createState() => _CardFlipState();
+}
+
+class _CardFlipState extends State<CardFlip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flip;
+  bool _hover = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Created here, not as a lazy field: a controller first touched in
+    // `dispose` asserts, because the element is already deactivated.
+    _flip = AnimationController(vsync: this, duration: OnoteMotion.large);
+  }
+
+  @override
+  void dispose() {
+    _flip.dispose();
+    super.dispose();
+  }
+
+  bool get _showingBack => _flip.value >= 0.5;
+
+  @override
+  void didUpdateWidget(CardFlip old) {
+    super.didUpdateWidget(old);
+    final want = widget.revealed;
+    if (want != null && want != old.revealed) {
+      if (want) {
+        _flip.forward();
+      } else {
+        _flip.reverse();
+      }
+    }
+  }
+
+  void _toggle() {
+    final toBack = !(_flip.isCompleted || _flip.velocity > 0);
+    if (toBack) {
+      _flip.forward();
+    } else {
+      _flip.reverse();
+    }
+    widget.onTurned?.call(toBack);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _toggle,
+        child: AnimatedBuilder(
+          animation: _flip,
+          builder: (context, _) {
+            final angle = Curves.easeInOut.transform(_flip.value) * math.pi;
+            final back = _showingBack;
+            final card = _card(context, back: back, dark: dark);
+            return Transform(
+              key: const ValueKey('flashcard-flip'),
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0015)
+                ..rotateY(angle),
+              // Un-mirror the back: the rotation that brought it round would
+              // otherwise lay it out reversed.
+              child: back
+                  ? Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()..rotateY(math.pi),
+                      child: card)
+                  : card,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, {required bool back, required bool dark}) {
+    final surfaces = context.surfaces;
+    final accent = back ? _inkOf(dark) : _brassOf(dark);
+    final label = back ? 'ANSWER' : 'QUESTION';
+    final live = _hover || widget.selected || widget.pencilAlways;
+    final pad = widget.compact ? 16.0 : 24.0;
+    final ink = dark ? OnoteColors.moon100 : OnoteColors.graphite700;
+    final style = OnoteType.ui.copyWith(
+      fontSize: widget.compact ? 14 : 16,
+      height: 1.5,
+      color: ink,
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: widget.minHeight),
+      child: Stack(
+        // The two sides are laid out together and the taller one sets the
+        // card's height; the shorter sits in the middle of it.
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: dark ? OnoteColors.night100 : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: widget.selected
+                      ? Theme.of(context).colorScheme.primary
+                      : accent.withValues(alpha: .62),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? .35 : .08),
+                    blurRadius: widget.compact ? 6 : 10,
+                    offset: Offset(0, widget.compact ? 2 : 3),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          for (final isBack in const [false, true])
+            Visibility(
+              visible: isBack == back,
+              maintainSize: true,
+              maintainState: true,
+              maintainAnimation: true,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(pad, 38, pad, 24),
+                child: _SideContent(
+                  text: isBack ? widget.back : widget.front,
+                  empty: isBack ? 'No answer yet' : 'No question yet',
+                  style: style,
+                  dark: dark,
+                  imageResolver: widget.imageResolver,
+                ),
+              ),
+            ),
+          // The label and the pencil share a row, in a fixed place.
+          Positioned(
+            left: 14,
+            right: 6,
+            top: 4,
+            height: 30,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(label,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: OnoteType.overline.copyWith(
+                          color: dark ? accent : _deepOf(accent),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: .8)),
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: widget.leading ??
+                      (widget.onEdit == null
+                          ? null
+                          : Opacity(
+                              opacity: live ? 1 : 0,
+                              child: IgnorePointer(
+                                ignoring: !live,
+                                child: _IconTap(
+                                  key: const ValueKey('card-pencil'),
+                                  icon: Icons.edit_outlined,
+                                  size: 14,
+                                  color: surfaces.textSecondary,
+                                  label: 'Edit this side',
+                                  onTap: () => widget.onEdit!(back),
+                                ),
+                              ),
+                            )),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            right: 10,
+            bottom: 8,
+            child: Icon(Icons.autorenew,
+                size: 14,
+                color: surfaces.textSecondary.withValues(alpha: live ? 1 : .7)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What a side shows: one short line is centred as a sentence; anything bigger
+/// (lists, maths on its own line, code, a picture, several paragraphs) is laid
+/// out as a text box lays it out, and the whole block sits in the middle.
+class _SideContent extends StatelessWidget {
+  const _SideContent({
+    required this.text,
+    required this.empty,
+    required this.style,
+    required this.dark,
+    this.imageResolver,
+  });
+
+  final String text;
+  final String empty;
+  final TextStyle style;
+  final bool dark;
+  final Uint8List? Function(String src)? imageResolver;
+
+  /// A single line of plain writing: no list, heading, quote, fence, table,
+  /// picture or paragraph break.
+  static bool _isSentence(String t) {
+    final s = t.trim();
+    if (s.isEmpty || s.contains('\n')) return false;
+    return !RegExp(r'^(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|```|~~~|\||!\[|\$\$)')
+        .hasMatch(s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final t = text.trim();
+    if (t.isEmpty) {
+      return Center(
+        child: Text(empty,
+            style: style.copyWith(
+                color: s.textSecondary, fontStyle: FontStyle.italic)),
+      );
+    }
+    if (_isSentence(t)) {
+      return Center(
+        child: Text.rich(
+          TextSpan(children: inlineSpans(t, style, dark)),
+          textAlign: TextAlign.center,
+          style: style,
+        ),
+      );
+    }
+    return Center(
+      child: MarkdownView(
+        text: t,
+        baseStyle: style,
+        imageResolver: imageResolver,
+      ),
+    );
+  }
+}
+
+/// The two side colours, for the theme in force. Gold for the question and
+/// indigo for the answer, the pair the card has always had.
+Color _brassOf(bool dark) =>
+    dark ? OnoteColors.brass400 : const Color(0xFFC98A1B);
+Color _inkOf(bool dark) => dark ? OnoteColors.ink300 : const Color(0xFF4A45D6);
+
+/// A label colour dark enough to read as 11px type on a white card.
+Color _deepOf(Color c) => Color.lerp(c, Colors.black, .35)!;
+
+/// **Both sides of a card, being written, on the card.**
+///
+/// A small two-way switch at the top (QUESTION | ANSWER) takes the place of the
+/// label, so a long answer can be reached without turning the card; a tick
+/// finishes, and so does Esc. Each side is a field that styles Markdown as it
+/// is typed, so bold, maths and lists look as they will once finished.
+///
+/// Nothing here saves on its own: [onChanged] reports every change and the
+/// owner decides how to write it down.
+class CardEditor extends StatefulWidget {
+  const CardEditor({
+    super.key,
+    required this.front,
+    required this.back,
+    required this.onChanged,
+    required this.onDone,
+    this.minHeight = 150,
+    this.startOnBack = false,
+  });
+
+  final String front;
+  final String back;
+  final void Function(String front, String back) onChanged;
+  final VoidCallback onDone;
+  final double minHeight;
+  final bool startOnBack;
+
+  @override
+  State<CardEditor> createState() => _CardEditorState();
+}
+
+class _CardEditorState extends State<CardEditor> {
+  late final LiveMarkdownController _front;
+  late final LiveMarkdownController _back;
+  final _frontFocus = FocusNode();
+  final _backFocus = FocusNode();
+  late bool _onBack = widget.startOnBack;
+  bool _dark = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _front = LiveMarkdownController(text: widget.front, dark: false);
+    _back = LiveMarkdownController(text: widget.back, dark: false);
+    _front.addListener(_report);
+    _back.addListener(_report);
+  }
+
+  String _lastReported = '';
+  void _report() {
+    final key = '${_front.text}\u0000${_back.text}';
+    if (key == _lastReported) return;
+    final first = _lastReported.isEmpty;
+    _lastReported = key;
+    // Not on the very first call: nothing has been typed yet.
+    if (first && _front.text == widget.front && _back.text == widget.back) {
+      return;
+    }
+    widget.onChanged(_front.text, _back.text);
+  }
+
+  @override
+  void dispose() {
+    _front.dispose();
+    _back.dispose();
+    _frontFocus.dispose();
+    _backFocus.dispose();
+    super.dispose();
+  }
+
+  void _show(bool back) {
+    setState(() => _onBack = back);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      (back ? _backFocus : _frontFocus).requestFocus();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (dark != _dark) {
+      _dark = dark;
+      _front.dark = dark;
+      _back.dark = dark;
+    }
+    final primary = Theme.of(context).colorScheme.primary;
+    final accent = _onBack ? _inkOf(dark) : _brassOf(dark);
+    final ink = dark ? OnoteColors.moon100 : OnoteColors.graphite700;
+    final style = OnoteType.ui.copyWith(fontSize: 16, height: 1.5, color: ink);
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): widget.onDone,
+      },
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: widget.minHeight),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: dark ? OnoteColors.night100 : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: primary, width: 2),
+            boxShadow: [
+              BoxShadow(
+                  color: primary.withValues(alpha: .14),
+                  spreadRadius: 3,
+                  blurRadius: 0),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 6, 0),
+                child: Row(
+                  children: [
+                    _Switch(
+                        onBack: _onBack,
+                        accent: accent,
+                        dark: dark,
+                        onPick: _show),
+                    const Spacer(),
+                    _IconTap(
+                      key: const ValueKey('card-done'),
+                      icon: Icons.check,
+                      size: 18,
+                      color: primary,
+                      label: 'Done',
+                      onTap: widget.onDone,
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 6, 24, 22),
+                child: _field(_onBack, style),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _field(bool back, TextStyle style) {
+    final c = back ? _back : _front;
+    return TextField(
+      key: ValueKey(back ? 'card-back-field' : 'card-front-field'),
+      controller: c,
+      focusNode: back ? _backFocus : _frontFocus,
+      autofocus: true,
+      maxLines: null,
+      minLines: 3,
+      style: style,
+      cursorColor: Theme.of(context).colorScheme.primary,
+      // Written straight onto the card: no box, fill or border of its own, so
+      // the app's field theme does not draw a second frame inside the first.
+      decoration: InputDecoration(
+        isDense: true,
+        filled: false,
+        fillColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        contentPadding: EdgeInsets.zero,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
+        errorBorder: InputBorder.none,
+        focusedErrorBorder: InputBorder.none,
+        hintText: back ? 'Type the answer' : 'Type the question',
+        hintStyle: style.copyWith(color: context.surfaces.textSecondary),
+      ),
+    );
+  }
+}
+
+class _Switch extends StatelessWidget {
+  const _Switch({
+    required this.onBack,
+    required this.accent,
+    required this.dark,
+    required this.onPick,
+  });
+
+  final bool onBack;
+  final Color accent;
+  final bool dark;
+  final void Function(bool back) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final primary = Theme.of(context).colorScheme.primary;
+    Widget seg(String label, bool back) {
+      final on = onBack == back;
+      return InkWell(
+        key: ValueKey(back ? 'card-switch-answer' : 'card-switch-question'),
+        onTap: () => onPick(back),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 24,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(label,
+              style: OnoteType.overline.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: .6,
+                  color: on
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : s.textSecondary)),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: s.border),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        seg('QUESTION', false),
+        seg('ANSWER', true),
+      ]),
+    );
+  }
+}
+
+/// A small icon that can be pressed, named for a screen reader but with no
+/// hover tooltip: the pencil and the tick say what they do by their shape, and
+/// the app keeps tooltips off controls like that.
+class _IconTap extends StatelessWidget {
+  const _IconTap({
+    super.key,
+    required this.icon,
+    required this.size,
+    required this.color,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final double size;
+  final Color color;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            width: 26,
+            height: 26,
+            child: Icon(icon, size: size, color: color),
+          ),
+        ),
+      );
+}

@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/editor/card_view.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/model/tags.dart';
@@ -137,6 +138,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Getting your cards ready…'), findsNothing);
     expect(find.text('SEEN'), findsOneWidget);
+  });
+
+  testWidgets('a card in a session is the same card as on the page, and Show '
+      'answer turns it over', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final app = await newApp(tester, cards: 2);
+    await tester.pumpWidget(host(app));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('Review '));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CardFlip), findsOneWidget,
+        reason: 'the page\'s card, not a second look-alike');
+    expect(find.text('QUESTION'), findsOneWidget);
+    expect(find.text('ANSWER'), findsNothing);
+    expect(find.text('Good'), findsNothing, reason: 'no grades until turned');
+
+    await tester.tap(find.text('Show answer   ␣'));
+    await tester.pumpAndSettle();
+    expect(find.text('ANSWER'), findsOneWidget);
+    expect(find.text('Good'), findsOneWidget, reason: 'grades follow the turn');
+
+    // Turning it by a tap says the same thing: it is a card, not a button.
+    await tester.tap(find.byType(CardFlip));
+    await tester.pumpAndSettle();
+    expect(find.text('QUESTION'), findsOneWidget);
+    await settle(tester);
   });
 
   testWidgets('the streak appears once you have studied at all',

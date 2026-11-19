@@ -176,7 +176,9 @@ void main() {
 
       await tester.tap(find.text('Review 1'));
       await tester.pumpAndSettle();
-      expect(find.byType(OnoteMath), findsNothing,
+      // Both sides are built (so the card is as tall as the taller one), but
+      // only the question is showing and named until the card is turned.
+      expect(find.text('ANSWER'), findsNothing,
           reason: 'the answer stays hidden until asked for');
 
       await tester.tap(find.textContaining('Show answer'));

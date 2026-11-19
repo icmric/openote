@@ -20,6 +20,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../editor/card_view.dart';
 import '../l10n/l10n.dart';
 import '../l10n/labels.dart';
 import '../l10n/study_words.dart';
@@ -944,10 +945,41 @@ class _StudyPanelState extends State<StudyPanel> {
           // stopped reading as one object.
           Expanded(
             child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 460),
-                child: _face(c, dark),
-              ),
+              child: c.isCloze
+                  // A fill-in-the-blank keeps its own face: the answer drops
+                  // into the blank rather than turning the card over.
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 460),
+                      child: _face(c, dark),
+                    )
+                  // **The card you wrote, as you wrote it:** the same card as
+                  // on the page, with the same two sides, the same maths,
+                  // lists and code, and the same turn.
+                  : SingleChildScrollView(
+                      child: CardFlip(
+                        key: ValueKey('study-${c.id}'),
+                        front: c.front,
+                        back: c.back,
+                        revealed: _revealed,
+                        onTurned: (b) => setState(() => _revealed = b),
+                        imageResolver: (src) =>
+                            src.startsWith('sha256:') ? app.blob(src) : null,
+                        // Where the pencil is on the page, the way back to it.
+                        leading: IconButton(
+                          icon: const Icon(Icons.open_in_new, size: 14),
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints:
+                              const BoxConstraints(minWidth: 26, minHeight: 26),
+                          color: context.surfaces.textSecondary,
+                          tooltip: L.of(context).studyOpenNote,
+                          onPressed: () {
+                            app.selectPage(c.pageId);
+                            app.jumpToBlock(c.blockId);
+                          },
+                        ),
+                      ),
+                    ),
             ),
           ),
           const SizedBox(height: 10),

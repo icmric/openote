@@ -11,9 +11,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:openote/editor/flashcard_view.dart';
+import 'package:openote/editor/card_view.dart';
 import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/inline_atom.dart';
@@ -98,15 +99,19 @@ void main() {
   testWidgets('it is drawn as a card, and turns over when tapped', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await pump(t, cardBlock());
-    expect(find.byType(FlipCard), findsOneWidget);
+    expect(find.byType(CardFlip), findsOneWidget);
     expect(find.text('What is osmosis?'), findsOneWidget);
-    expect(find.text('Water moving'), findsNothing);
+    // Both sides are built (so the card is as tall as the taller), and the side
+    // showing is named: QUESTION now, ANSWER once it has turned.
+    expect(find.text('QUESTION'), findsOneWidget);
+    expect(find.text('ANSWER'), findsNothing);
     // The reference text is machinery: nobody reads "update Openote…" here.
     expect(find.textContaining('onote://atom'), findsNothing);
 
-    await t.tap(find.byType(FlipCard));
+    await t.tap(find.byType(CardFlip));
     await t.pumpAndSettle();
-    expect(find.text('Water moving'), findsOneWidget);
+    expect(find.text('ANSWER'), findsOneWidget);
+    expect(find.text('QUESTION'), findsNothing);
     app.cancelPendingSave();
   });
 
@@ -115,7 +120,7 @@ void main() {
     final b = await pump(t, cardBlock());
     app.select(b.id, edit: true);
     await t.pumpAndSettle();
-    expect(find.byType(FlipCard), findsOneWidget);
+    expect(find.byType(CardFlip), findsOneWidget);
     app.select(null);
     await t.pumpAndSettle();
     app.cancelPendingSave();
@@ -150,23 +155,82 @@ void main() {
     app.cancelPendingSave();
   });
 
-  testWidgets('Insert ▸ Flashcard makes a card object, never the old line',
+  testWidgets('Insert ▸ Flashcard makes a card box, opened ready to type, '
+      'never the old line', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+    await app.selectPage(page.id);
+    final made = app.insertFlashcard();
+    expect(made.type, BlockType.flashcard);
+    expect(made.content['front'], '');
+    expect(made.content['back'], '');
+    expect(app.editingBlockId, made.id, reason: 'it opens ready to type');
+    expect(app.study.deck(), isEmpty,
+        reason: 'a card with nothing on it is not studied');
+
+    // Show it, type the question, then the answer.
+    t.view.physicalSize = const Size(1600, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    app.markOnboardingSeen();
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      theme: onoteTheme(Brightness.light),
+      home: AppShell(app: app),
+    ));
+    await t.pump(const Duration(milliseconds: 900));
+    await t.pumpAndSettle();
+    final front = find.byKey(const ValueKey('card-front-field'));
+    expect(front, findsOneWidget);
+    await t.enterText(front, 'What is a prime number?');
+    await t.pumpAndSettle();
+    expect(app.blockById(made.id)!.content['front'], 'What is a prime number?',
+        reason: 'saved as you type');
+
+    await t.tap(find.byKey(const ValueKey('card-switch-answer')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const ValueKey('card-back-field')),
+        'A number with exactly two factors.');
+    await t.pumpAndSettle();
+    expect(app.blockById(made.id)!.content['back'],
+        'A number with exactly two factors.');
+
+    // The tick finishes; it is a card now, and in the deck.
+    await t.tap(find.byKey(const ValueKey('card-done')));
+    await t.pumpAndSettle();
+    expect(app.editingBlockId, isNull);
+    expect(find.byType(CardFlip), findsOneWidget);
+    expect(find.text('What is a prime number?'), findsOneWidget);
+    expect(app.study.deck().map((c) => c.front), ['What is a prime number?']);
+    app.cancelPendingSave();
+  });
+
+  testWidgets('Esc leaves a card being written, like clicking elsewhere',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
     await app.selectPage(page.id);
     final made = app.insertFlashcard();
-    final text = made.content['text'] as String;
-    expect(text, isNot(contains('?[')));
-    final atoms = InlineAtom.allIn(made.content).values.toList();
-    expect(atoms, hasLength(1));
-    expect(atoms.single.type, 'card');
-    expect(atoms.single.content['front'], 'Question');
-    expect(atoms.single.content['back'], 'Answer');
-    expect(InlineAtom.idsIn(text), [atoms.single.id]);
-    // And it is in the deck at once, under an id of its own.
-    expect(app.study.deck().map((c) => c.id),
-        ['${made.id}:${atoms.single.id}']);
+    t.view.physicalSize = const Size(1600, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    app.markOnboardingSeen();
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      theme: onoteTheme(Brightness.light),
+      home: AppShell(app: app),
+    ));
+    await t.pump(const Duration(milliseconds: 900));
+    await t.pumpAndSettle();
+    await t.enterText(
+        find.byKey(const ValueKey('card-front-field')), 'Typed, then Esc');
+    await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(app.editingBlockId, isNull);
+    expect(app.blockById(made.id)!.content['front'], 'Typed, then Esc');
     app.cancelPendingSave();
   });
 

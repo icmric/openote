@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/canvas/block_view.dart';
+import 'package:openote/editor/card_view.dart';
 import 'package:openote/editor/flashcard_block_view.dart';
 import 'package:openote/editor/live_markdown_controller.dart';
 import 'package:openote/l10n/l10n.dart';
@@ -237,13 +238,17 @@ prose in between
     Future<void> show(WidgetTester t, Block b) async {
       app.blocks = [b];
       await t.pumpWidget(MaterialApp(
-      localizationsDelegates: kOnoteLocalizations,
-      supportedLocales: kOnoteLocales,
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
         home: Scaffold(
           body: SizedBox(
               width: 340,
-              height: 260,
-              child: FlashcardBlockView(block: b, app: app)),
+              height: 360,
+              // Listening, as the canvas does: opening the editor is a change
+              // to the app, and the card follows it.
+              child: ListenableBuilder(
+                  listenable: app,
+                  builder: (_, __) => FlashcardBlockView(block: b, app: app))),
         ),
       ));
       await t.pumpAndSettle();
@@ -254,8 +259,29 @@ prose in between
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await show(t, card());
       expect(find.text('Capital of France?'), findsOneWidget);
-      expect(find.text('Paris'), findsNothing);
+      // The side showing is named. (Both sides are built, so the card is as
+      // tall as the taller one; only one is visible and named.)
       expect(find.text('QUESTION'), findsOneWidget);
+      expect(find.text('ANSWER'), findsNothing);
+    });
+
+    testWidgets('a side can hold a list, and both sides are the same size',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await show(
+          t,
+          card(
+              front: 'Mitochondria?',
+              back: '**Mitochondria**\n\n- double membrane\n- makes ATP\n'
+                  '- has its own DNA'));
+      final before = t.getSize(find.byType(CardFlip));
+      await t.tap(find.byType(CardFlip));
+      await t.pumpAndSettle();
+      expect(t.getSize(find.byType(CardFlip)), before,
+          reason: 'turning the card over never changes its size');
+      expect(before.height, greaterThan(150),
+          reason: 'it is as tall as the taller side, here the list');
+      expect(find.textContaining('double membrane'), findsOneWidget);
     });
 
     testWidgets('tapping it turns it over', (t) async {
@@ -295,21 +321,29 @@ prose in between
       // rectangle you have to work out how to fill is how a feature goes
       // unused, which is the whole complaint this replaces.
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      await show(t, card(front: '', back: ''));
-      expect(find.byType(TextField), findsNWidgets(2));
-      expect(find.text('Done'), findsOneWidget);
+      final b = card(front: '', back: '');
+      app.blocks = [b];
+      app.editingBlockId = b.id; // what Insert ▸ Flashcard does
+      await show(t, b);
+      expect(find.byKey(const ValueKey('card-front-field')), findsOneWidget);
+      expect(find.byKey(const ValueKey('card-done')), findsOneWidget);
+      expect(find.text('Type the question'), findsOneWidget);
     });
 
     testWidgets('editing it writes through to the block, once, undoably',
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final b = card(front: '', back: '');
+      app.blocks = [b];
+      app.editingBlockId = b.id;
       await show(t, b);
-      await t.enterText(find.byType(TextField).first, 'What is 7 x 8?');
-      await t.enterText(find.byType(TextField).last, '56');
-      await t.ensureVisible(find.text('Done'));
+      await t.enterText(
+          find.byKey(const ValueKey('card-front-field')), 'What is 7 x 8?');
+      await t.tap(find.byKey(const ValueKey('card-switch-answer')));
       await t.pumpAndSettle();
-      await t.tap(find.text('Done'));
+      await t.enterText(find.byKey(const ValueKey('card-back-field')), '56');
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('card-done')));
       await t.pumpAndSettle();
       // Saving is debounced; the pending timer outlives the widget tree and
       // trips the binding's "a Timer is still pending" invariant otherwise.
@@ -332,13 +366,17 @@ prose in between
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final b = card();
+      app.blocks = [b];
       await show(t, b);
-      await t.tap(find.byIcon(Icons.edit_outlined));
+      // The pencil shows when the card is the one picked.
+      app.select(b.id);
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField).first, 'Capital of Japan?');
-      await t.ensureVisible(find.text('Done'));
+      await t.tap(find.byKey(const ValueKey('card-pencil')));
       await t.pumpAndSettle();
-      await t.tap(find.text('Done'));
+      await t.enterText(
+          find.byKey(const ValueKey('card-front-field')), 'Capital of Japan?');
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('card-done')));
       await t.pumpAndSettle();
       app.cancelPendingSave();
       expect(b.content['front'], 'Capital of Japan?');

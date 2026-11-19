@@ -622,10 +622,13 @@ class _BlockViewState extends State<BlockView> {
   /// Height is only draggable for blocks that own one. A text block's height
   /// comes from its text, so a height handle there would fight the content.
   bool get _canResizeHeight =>
-      b.type == BlockType.ink ||
-      b.type == BlockType.image ||
-      b.type == BlockType.table ||
-      b.h != null;
+      // A card is as tall as its taller side, like a text box: there is no
+      // height to drag, only the width.
+      b.type != BlockType.flashcard &&
+      (b.type == BlockType.ink ||
+          b.type == BlockType.image ||
+          b.type == BlockType.table ||
+          b.h != null);
 
   void _resize(DragUpdateDetails d) => _resizeBy(d, width: true, height: false);
 
@@ -835,7 +838,9 @@ class _BlockViewState extends State<BlockView> {
         onPanEnd: editing || _locked ? null : _bodyDragEnd,
         child: Container(
           width: displayW,
-          height: b.h,
+          // A card sizes itself to its taller side (cards saved by an earlier
+          // version carry a fixed height, which is simply not used).
+          height: b.type == BlockType.flashcard ? null : b.h,
           constraints: const BoxConstraints(minHeight: 36),
           decoration: !_pendingEmpty
               ? BoxDecoration(

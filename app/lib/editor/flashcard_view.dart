@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../markdown/md_render.dart';
+import 'card_view.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'wrap_selection.dart';
@@ -397,28 +398,23 @@ class InlineCardAtom extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: SizedBox(
           width: width,
-          height: kInlineCardHeight,
-          child: FlipCard(
+          // As tall as its taller side, never shorter than a card has always
+          // been in a line of writing.
+          child: CardFlip(
             front: front,
             back: back,
             compact: true,
-            trailing: onEdit == null
+            minHeight: kInlineCardHeight,
+            // The paragraph is open for editing whenever the pencil is offered.
+            pencilAlways: onEdit != null,
+            // The pencil opens the dialog: a field cannot live inside a
+            // paragraph's own editor (see [editCardDialog]).
+            onEdit: onEdit == null
                 ? null
-                : Builder(
-                    builder: (ctx) => IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 14),
-                      color: OnoteColors.graphite400,
-                      tooltip: 'Edit this card',
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints(minWidth: 24, minHeight: 24),
-                      onPressed: () async {
-                        final r = await editCardDialog(ctx, front, back);
-                        if (r != null) onEdit!(r.front, r.back);
-                      },
-                    ),
-                  ),
+                : (_) async {
+                    final r = await editCardDialog(context, front, back);
+                    if (r != null) onEdit!(r.front, r.back);
+                  },
           ),
         ),
       );
