@@ -303,11 +303,17 @@ class _TextBlockViewState extends State<TextBlockView> {
       _lastUndoAt = 0;
       widget.app.clearActiveEditor(widget.block.id);
       _closeSession();
+      final blockId = widget.block.id;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (_engine.deserialize(widget.block.content).trim().isEmpty) {
           widget.app.removeBlock(widget.block.id, recordUndo: false);
+          return;
         }
+        // A card typed or pasted the old way (`?[front](back)`) becomes a card
+        // object now the box is finished with. Not while typing: a half-typed
+        // line is not a card yet.
+        widget.app.upgradeBlockCards(blockId);
       });
     }
     _wasEditing = editing;

@@ -11661,23 +11661,52 @@ class AppState extends ChangeNotifier
   /// `BlockType.flashcard` is still read and rendered — pages already have
   /// them — it is simply no longer the thing this makes.
   Block insertFlashcard({Offset? at}) {
-    const line = '?[Question](Answer)';
     final where = at ??
         canvas.screenToPage(
             Offset(canvas.viewport.width / 2, canvas.viewport.height / 2));
     final pos = smartTextPosition(where);
+    // **A card object, never the old `?[front](back)` line.** The old form is
+    // read once, to be upgraded, and is never written again.
+    final id = newId();
+    final atom = InlineAtom(
+      id: id,
+      type: 'card',
+      content: {'front': 'Question', 'back': 'Answer', 'madeIn': kAppVersion},
+    );
+    final content = <String, dynamic>{
+      'text': '${atom.reference(cardReferenceAlt)}\n',
+      // A card is 420 wide and the auto-width measurement reads the RAW
+      // markdown, which is far narrower than the card it stands for — the box
+      // would size itself to the text and clip the card.
+      'autoWidth': false,
+    };
+    InlineAtom.putIn(content, atom);
     final b = addBlock(Block(
       type: BlockType.text,
       x: pos.dx,
       y: pos.dy,
       w: 460,
-      // A card is 420 wide and the auto-width measurement reads the RAW
-      // markdown, which is far narrower than the card it stands for — the box
-      // would size itself to the text and clip the card.
-      content: {'text': '$line\n', 'autoWidth': false},
+      content: content,
     ));
     select(b.id, edit: true);
     return b;
+  }
+
+  /// **A card typed or pasted the old way becomes a card object when the box
+  /// is finished with.** Called as editing leaves a box. Done then, not on every
+  /// keystroke, because a line that is half-typed (`?[What is`) is not yet a
+  /// card and must not be touched. Returns how many cards were made.
+  int upgradeBlockCards(String blockId) {
+    final nb = notebookId;
+    if (nb == null || notebookIsReadOnly(nb) || _pulling) return 0;
+    final i = blocks.indexWhere((b) => b.id == blockId);
+    if (i < 0) return 0;
+    final r = upgradeLegacyCards(blocks[i], madeIn: kAppVersion);
+    if (r == null) return 0;
+    blocks[i] = r.block;
+    study.copyCardStates(r.moves);
+    markDirty();
+    return r.converted;
   }
 
   // ── Graphs (v0.23 §5) ────────────────────────────────────────

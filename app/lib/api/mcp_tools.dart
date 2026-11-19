@@ -24,6 +24,7 @@ import '../editor/code_languages.dart';
 import '../export/markdown_export.dart';
 import '../markdown/md_blocks.dart';
 import '../model/block_schema.dart';
+import '../model/card_upgrade.dart' show cardReferenceAlt;
 import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../model/tags.dart' show NoteTag;
@@ -376,8 +377,9 @@ final List<Map<String, Object>> mcpToolDefinitions = [
   {
     'name': 'create_flashcards',
     'description': 'Add study flashcards to a page. Each card is '
-        '{front, back}. They are written in the page\'s own card form, so '
-        'Openote\'s spaced-repetition deck picks them up immediately.',
+        '{front, back}; a side may be several lines, and may hold Markdown '
+        '(lists, \$maths\$, code). Openote\'s spaced-repetition deck picks them '
+        'up immediately.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -639,25 +641,30 @@ Future<String> callMcpTool(
       if (cards is! List || cards.isEmpty) {
         throw McpToolError('cards must be a non-empty array of {front, back}');
       }
-      final lines = <String>[];
+      // One text box holding a card object per card, one to a line. The sides
+      // are written exactly as given: line breaks, brackets and parentheses
+      // are simply characters now (the old one-line form had to flatten and
+      // rewrite them).
+      final refs = <String>[];
+      final content = <String, dynamic>{'autoWidth': false};
       for (final c in cards) {
         if (c is! Map) throw McpToolError('each card must be {front, back}');
-        final front = '${c['front'] ?? ''}'.trim().replaceAll('\n', ' ');
-        final back = '${c['back'] ?? ''}'.trim().replaceAll('\n', ' ');
+        final front = '${c['front'] ?? ''}'.trim();
+        final back = '${c['back'] ?? ''}'.trim();
         if (front.isEmpty || back.isEmpty) {
           throw McpToolError('cards need a non-empty front and back');
         }
-        // The page's own card form (`?[front](back)`) — the study system
-        // derives deck entries and schedules from these lines directly, so
-        // nothing else needs to know these cards came from outside.
-        lines.add('?[${front.replaceAll('[', '(').replaceAll(']', ')')}]'
-            '(${back.replaceAll('(', '[').replaceAll(')', ']')})');
+        final atom = InlineAtom(
+          id: newId(),
+          type: 'card',
+          content: {'front': front, 'back': back, 'madeIn': kAppVersion},
+        );
+        InlineAtom.putIn(content, atom);
+        refs.add(atom.reference(cardReferenceAlt));
       }
+      content['text'] = '${refs.join('\n')}\n';
       final r = _append(_PageWrite.open(app, nb, pageId), [
-        Block(type: BlockType.text, x: 0, y: 0, w: 460, content: {
-          'text': '${lines.join('\n')}\n',
-          'autoWidth': false,
-        })
+        Block(type: BlockType.text, x: 0, y: 0, w: 460, content: content)
       ], <String>[]);
       return jsonEncode({...r, 'added': cards.length});
 

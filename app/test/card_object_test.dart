@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/editor/flashcard_view.dart';
+import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
@@ -147,6 +148,82 @@ void main() {
     expect(atom.content['madeIn'], '1.0.3', reason: 'what was there stays');
     expect(find.text(front), findsOneWidget);
     app.cancelPendingSave();
+  });
+
+  testWidgets('Insert ▸ Flashcard makes a card object, never the old line',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+    await app.selectPage(page.id);
+    final made = app.insertFlashcard();
+    final text = made.content['text'] as String;
+    expect(text, isNot(contains('?[')));
+    final atoms = InlineAtom.allIn(made.content).values.toList();
+    expect(atoms, hasLength(1));
+    expect(atoms.single.type, 'card');
+    expect(atoms.single.content['front'], 'Question');
+    expect(atoms.single.content['back'], 'Answer');
+    expect(InlineAtom.idsIn(text), [atoms.single.id]);
+    // And it is in the deck at once, under an id of its own.
+    expect(app.study.deck().map((c) => c.id),
+        ['${made.id}:${atoms.single.id}']);
+    app.cancelPendingSave();
+  });
+
+  testWidgets('a card typed the old way becomes a card object when you leave '
+      'the box', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final nb = app.notebookId!;
+    final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+    final made = Block(
+        type: BlockType.text,
+        x: 60,
+        y: 160,
+        w: 460,
+        content: {'text': 'notes', 'autoWidth': false});
+    app.importPage(nb, page.id, [made], PageProps());
+    app.reloadNodes();
+    await app.selectPage(page.id);
+    final id = app.blocks.single.id;
+    app.editingBlockId = id;
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      theme: onoteTheme(Brightness.light),
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 520,
+            child: ListenableBuilder(
+              listenable: app,
+              builder: (_, __) =>
+                  TextBlockView(block: app.blocks.single, app: app),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(TextField).first);
+    await t.pumpAndSettle();
+    const typed = 'notes\n?[Typed question](typed answer)';
+    t.testTextInput.updateEditingValue(const TextEditingValue(
+        text: typed, selection: TextSelection.collapsed(offset: typed.length)));
+    await t.pumpAndSettle();
+    app.cancelPendingSave();
+    expect(app.blocks.single.content['text'], typed,
+        reason: 'while you are typing, it is left exactly as typed');
+
+    app.select(null); // finished with the box
+    await t.pumpAndSettle();
+    app.cancelPendingSave();
+    final done = app.blocks.single;
+    expect(done.content['text'], isNot(contains('?[')));
+    expect(done.content['text'], startsWith('notes\n![update Openote'));
+    final atom = InlineAtom.allIn(done.content).values.single;
+    expect(atom.content['front'], 'Typed question');
+    expect(atom.content['back'], 'typed answer');
   });
 
   group('study', () {
