@@ -85,7 +85,8 @@ final List<Map<String, Object>> mcpToolDefinitions = [
   {
     'name': 'list_notebooks',
     'description': 'Every notebook in this Openote workspace. The one with '
-        'open=true is on screen right now.',
+        'open=true is on screen right now, and carries openPage {id, title} '
+        'when a page is open and not behind a passcode.',
     'inputSchema': {'type': 'object', 'properties': <String, Object>{}},
   },
   {
@@ -404,9 +405,20 @@ Future<String> callMcpTool(
     AppState app, String name, Map<String, Object?> args) async {
   switch (name) {
     case 'list_notebooks':
+      // The open notebook also says which page is on screen, so an assistant
+      // knows what "this page" means. Left out when nothing is open, or when a
+      // passcode covers the page: a locked page is closed to every tool, and
+      // its name is part of what the lock keeps.
+      final openPage = _openPage(app);
       return jsonEncode([
         for (final n in app.notebooks)
-          {'id': n.id, 'title': n.title, 'open': n.id == app.notebookId},
+          {
+            'id': n.id,
+            'title': n.title,
+            'open': n.id == app.notebookId,
+            if (n.id == app.notebookId && openPage != null)
+              'openPage': openPage,
+          },
       ]);
 
     case 'list_pages':
@@ -917,6 +929,16 @@ PageData _readPage(AppState app, String nb, String pageId) =>
         // assistant must see what the user sees.
         ? PageData(app.blocks, app.pageProps)
         : app.readPageOf(nb, pageId);
+
+/// The page on screen, as `{id, title}`; null if none, or if a passcode covers
+/// it (see [_Gate]).
+Map<String, String>? _openPage(AppState app) {
+  final nb = app.notebookId;
+  final id = app.pageId;
+  if (nb == null || id == null) return null;
+  if (_coveredAnywhere(app, id)) return null;
+  return {'id': id, 'title': _titleOf(app, nb, id)};
+}
 
 String _titleOf(AppState app, String nb, String pageId) =>
     _nodesOf(app, nb).where((n) => n.id == pageId).firstOrNull?.title ?? '';

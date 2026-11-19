@@ -125,6 +125,16 @@ void main() {
     expect(badOrigin, 403, reason: 'DNS-rebinding defence, spec §4.3');
   });
 
+  test('list_notebooks says which page is open', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final list = await call('list_notebooks') as List;
+    final open = list.firstWhere((n) => n['open'] == true) as Map;
+    expect(open['openPage'], {'id': app.pageId, 'title': isA<String>()});
+    for (final n in list.where((n) => n['open'] != true)) {
+      expect((n as Map).containsKey('openPage'), isFalse);
+    }
+  });
+
   test('tools/list names the whole v1 surface', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final r = await rpc('tools/list');
