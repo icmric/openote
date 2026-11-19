@@ -5,6 +5,7 @@ import '../model/inline_atom.dart';
 import '../theme/onote_theme.dart';
 import 'flashcard_view.dart';
 import 'inline_table.dart';
+import 'live_markdown_controller.dart' show kEditorCaretMargin;
 
 /// **Everything an inline atom needs from the note it is sitting in.**
 ///
@@ -140,7 +141,13 @@ Widget inlineAtomWidget({
   if (atom.type == 'card') {
     final h = host!;
     return InlineCardAtom(
-      width: inlineCardWidth(maxWidth),
+      // The editor hands over the field's own width and the read view the whole
+      // paragraph's, which is the caret margin wider. Taking the margin off the
+      // reading side is what keeps the card exactly as wide either way, so it
+      // does not move when you click into its box.
+      width: inlineCardWidth(maxWidth == null || h.editable
+          ? maxWidth
+          : maxWidth - kEditorCaretMargin),
       read: () => (h.atoms()[id] ?? atom).content,
       revision: h.revision,
       onEdit: h.editable
