@@ -173,6 +173,16 @@ The list shows dates in plain words, grouped by notebook, with a *Notebooks no l
 restore. Git stays visible in Sync, as its own labelled choice. Each question has one home, which is the design rule the
 rest of the app follows.
 
+## Raised on 19 November (owner)
+
+None is placed in a release. Sizes are first guesses.
+
+| Item | Size | Notes |
+|---|---|---|
+| **Esc leaves the box, everywhere** | S–M | Esc should jump you out of whatever box or field you are in and take the caret off the screen, exactly as if you had clicked elsewhere in Openote, and it should do the same in every kind of box (text, code, table, a card's side, a dialog's field). Today each editor handles Esc its own way. Build it once, in the shared focus code (`core/focus_claim.dart` is the place to start), and test it per box type with a real mouse and keyboard, since focus bugs hide from `tap` and `enterText`. Flashcards will rely on it: Esc closes the editing of a card's side |
+| **A study-tools overhaul** | L, a release of its own | The owner wants flashcards fixed first (v1.0.3) and the rest of studying done together afterwards, so the question and answer sides, the planner and the scheduler are designed once: **cloze** (hide words inside a sentence; several blanks make several cards; `==highlight==` on a tagged line is the basic version that exists), **image occlusion** (hide labelled regions of a picture, a PDF slide or inked diagram, which fits the app because students import lecture decks), **the calendar and planner reworked**, **FSRS** as an alternative to the SM-2 scheduler (SM-2 stays for now), **review schedules following you between devices** (today they are per computer on purpose, so a shared notebook does not share your review dates), **ink on a card** (mainly annotations over typed text, possibly a drawing on its own; not in v1.0.3), **Anki import and export** (the flashcard format is being designed so a card maps onto Anki's note model: two Markdown fields and pictures by hash), and **reverse cards** (decided against: start from the answer side and flip, or copy and swap) |
+| **Show off that SQL can query the tables on a page** | S | A SQL box can read every table on its page by the name in the table's first header cell, or as `t1`, `t2`, and it is not obvious. Ideas: a faint *Tables on this page: student, unit* line under the box, a starter example in the Insert menu, a page in the demo notebook, a line in the release notes and the post |
+
 ---
 
 ## 1. Engineering debt
