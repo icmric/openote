@@ -3150,4 +3150,11 @@ class LEn extends L {
 
   @override
   String get runWarningDontShow => 'Don\'t show this again';
+
+  @override
+  String get studyGettingReady => 'Getting your cards ready…';
+
+  @override
+  String get studyGettingReadyNote =>
+      'This only happens once for this notebook, and only takes a moment.';
 }

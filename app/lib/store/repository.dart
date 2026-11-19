@@ -3811,6 +3811,17 @@ class Repository {
           r['page_id'] as String
       ];
 
+  /// Pages that can hold a card written the old way (`?[front](back)`): a
+  /// string scan of the page mirror, like [pageIdsWithTableBlocks]. It can only
+  /// over-collect (a page that merely mentions `?[`); the upgrade then looks
+  /// at each and changes only a line it can prove.
+  List<String> pageIdsWithLegacyCardLines(String notebookId) => [
+        for (final r in _db(notebookId).select(
+            'SELECT page_id FROM page_mirror WHERE json LIKE ?',
+            const [r'%?[%']))
+          r['page_id'] as String
+      ];
+
   List<String> pageIdsWithInlineInk(String notebookId) => [
         for (final r in _db(notebookId).select(
             'SELECT page_id FROM page_mirror WHERE json LIKE ?',

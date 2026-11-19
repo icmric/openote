@@ -3174,4 +3174,11 @@ class LDe extends L {
 
   @override
   String get runWarningDontShow => 'Nicht mehr anzeigen';
+
+  @override
+  String get studyGettingReady => 'Deine Karteikarten werden vorbereitet …';
+
+  @override
+  String get studyGettingReadyNote =>
+      'Das passiert nur einmal pro Notizbuch und dauert nur einen Moment.';
 }

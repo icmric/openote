@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import '../core/ids.dart';
+import 'package:crypto/crypto.dart';
+
 import 'inline_atom.dart';
 import 'models.dart';
 
@@ -147,15 +148,36 @@ class CardUpgrade {
 /// A card atom's id in the study deck: the block, then the atom.
 String cardIdOf(String blockId, String atomId) => '$blockId:$atomId';
 
+/// **The id an upgraded card is given: worked out from the card, not drawn at
+/// random.**
+///
+/// Two devices open the same old notebook and each upgrades the same line. With
+/// random ids they would make two different cards from one, the later save
+/// would win on every device, and the review schedule an earlier device had
+/// carried across would be left pointing at a card that no longer exists. With
+/// an id worked out from the block, the line and the two sides, both devices
+/// make exactly the same card and whichever save lands last changes nothing.
+///
+/// The text is in it, so a different card later written on a line that held a
+/// deleted one gets a different id and cannot inherit its schedule. The id fits
+/// the atom-id grammar (letters and digits).
+String cardAtomIdFor(String blockId, LegacyCardLine c) {
+  final digest = sha256
+      .convert(utf8
+          .encode('$blockId\u0000${c.line}\u0000${c.front}\u0000${c.back}'))
+      .toString();
+  return 'c${digest.substring(0, 24)}';
+}
+
 /// Upgrade [b]'s old-form cards, or return null to leave the block alone.
 ///
 /// Null covers both "nothing to do" and "could not prove it", which the caller
 /// does not need to tell apart: either way the block is untouched.
-/// [atomId] exists for tests.
+/// [atomId] exists for tests; the default is [cardAtomIdFor].
 CardUpgrade? upgradeLegacyCards(
   Block b, {
   required String madeIn,
-  String Function()? atomId,
+  String Function(LegacyCardLine card)? atomId,
 }) {
   if (b.type != BlockType.text) return null;
   final text = b.content['text'];
@@ -163,14 +185,14 @@ CardUpgrade? upgradeLegacyCards(
   final found = findLegacyCards(text, taggedLines: _taggedLinesOf(b));
   if (found.cards.isEmpty) return null;
 
-  final newAtomId = atomId ?? newId;
+  final newAtomId = atomId ?? ((c) => cardAtomIdFor(b.id, c));
   final existing = InlineAtom.allIn(b.content);
   final lines = text.split('\n');
   final made = <String, LegacyCardLine>{}; // atom id -> the card it came from
   final content = jsonDecode(jsonEncode(b.content)) as Map<String, dynamic>;
 
   for (final c in found.cards) {
-    final id = newAtomId();
+    final id = newAtomId(c);
     // An id that is already taken would overwrite somebody's atom.
     if (existing.containsKey(id) || made.containsKey(id)) return null;
     made[id] = c;

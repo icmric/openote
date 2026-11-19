@@ -60,6 +60,7 @@ import '../core/pen_buttons.dart';
 import '../markdown/md_syntax.dart';
 import '../api/mcp_connect.dart';
 import '../code/code_runner.dart' show kCodeRunWarningVersion;
+import '../model/card_upgrade.dart';
 import '../api/mcp_server.dart';
 import '../update/app_update.dart';
 import '../sync/github_api.dart';
@@ -3342,6 +3343,7 @@ class AppState extends ChangeNotifier
         ..._autoPulls.values,
         ..._foldRuns,
         if (_housekeepingRun != null) _housekeepingRun!,
+        if (_cardUpgradeRun != null) _cardUpgradeRun!,
       ];
       if (pending.isEmpty) return;
       await Future.wait(pending).catchError((_) => const <void>[]);
@@ -4030,6 +4032,228 @@ class AppState extends ChangeNotifier
     return TableConversionResult(
         pages: pages, tables: tables, refused: refused, deferred: aborted);
   }
+
+  // ── Old one-line cards become card objects ─────────────────────────────
+  //
+  // A card written `?[front](back)` is turned into a card that is an object,
+  // with an id of its own, so its review schedule follows it through any edit.
+  // The rules, from the owner: it must never lose content, it must say nothing
+  // and offer no undo, it must run quietly in the background without a stutter,
+  // and it must look after the page somebody is on first, then its section,
+  // then the rest, so the cards they are about to meet are already done.
+  //
+  // The conversion itself, and the proof that makes it safe to run unattended,
+  // are in `model/card_upgrade.dart`. This is the same shape as the table walk
+  // above, which has already paid for the lessons: fold first or a pull undoes
+  // the work, stop the watcher, one transaction per page, step aside at the
+  // first sign of the user doing anything, and never touch the open page.
+
+  /// Notebooks whose old cards are still being upgraded.
+  final Set<String> _cardUpgradePending = {};
+
+  /// True while the open notebook's old cards are not all upgraded yet. Study
+  /// waits on it, and the clean-up of review schedules does not run during it
+  /// (see `StudyState._persistCardStates`).
+  @override
+  bool get cardUpgradePending {
+    final nb = notebookId;
+    return nb != null && _cardUpgradePending.contains(nb);
+  }
+
+  Timer? _cardUpgradeTimer;
+  Future<void>? _cardUpgradeRun;
+
+  /// A test says the open notebook's cards are (or are no longer) mid-upgrade.
+  @visibleForTesting
+  void debugSetCardUpgradePending(bool on) {
+    final nb = notebookId!;
+    if (on) {
+      _cardUpgradePending.add(nb);
+    } else {
+      _cardUpgradePending.remove(nb);
+    }
+  }
+
+  /// **The open page's old cards, upgraded in memory, now.**
+  ///
+  /// Free, because the blocks are already here, and it is why the background
+  /// walk never has to touch the open page. Deliberately NOT undoable: nothing
+  /// has changed that anybody can see, and a Ctrl+Z that quietly turned a
+  /// card back into a line of punctuation would be the one surprising thing in
+  /// the whole job.
+  ///
+  /// Returns how many cards were upgraded.
+  int upgradeOpenPageCards() {
+    final nb = notebookId;
+    if (nb == null || pageId == null) return 0;
+    if (notebookIsReadOnly(nb) || _pulling) return 0;
+    var done = 0;
+    final moves = <({String oldId, String newId})>[];
+    for (var i = 0; i < blocks.length; i++) {
+      final r = upgradeLegacyCards(blocks[i], madeIn: kAppVersion);
+      // Null is a REFUSAL (or nothing to do): the block stays exactly as it
+      // was, and every character of it is still on the page.
+      if (r == null) continue;
+      blocks[i] = r.block;
+      moves.addAll(r.moves);
+      done += r.converted;
+    }
+    if (done == 0) return 0;
+    study.copyCardStates(moves);
+    markDirty();
+    return done;
+  }
+
+  /// Start (or restart) the quiet upgrade of [nb]'s other pages.
+  ///
+  /// Marks the notebook pending at once, so study and the schedule clean-up know
+  /// not to trust an incomplete deck, and does the work a couple of seconds
+  /// later, after the notebook has finished opening.
+  void _scheduleCardUpgrade(String nb,
+      {Duration delay = const Duration(seconds: 2)}) {
+    if (_disposed) return;
+    if (notebookIsReadOnly(nb)) {
+      _cardUpgradePending.remove(nb);
+      return;
+    }
+    try {
+      if (_repo.pageIdsWithLegacyCardLines(nb).isEmpty) {
+        _cardUpgradePending.remove(nb);
+        return;
+      }
+    } catch (_) {
+      return;
+    }
+    _cardUpgradePending.add(nb);
+    _cardUpgradeTimer?.cancel();
+    _cardUpgradeTimer = Timer(delay, () {
+      final f = upgradeCardsInNotebook(nb, unattended: true).then((r) {
+        if (_disposed) return;
+        if (r.deferred) {
+          // It stepped aside for the user. What it did is durable; try again
+          // shortly, because study may be waiting on it.
+          if (notebookId == nb) {
+            _scheduleCardUpgrade(nb, delay: const Duration(seconds: 8));
+          }
+          return;
+        }
+        _cardUpgradePending.remove(nb);
+        notifyListeners();
+      }).catchError((Object e) {
+        debugPrint('[openote/cards] upgrade of $nb stopped: $e');
+        _cardUpgradePending.remove(nb);
+      });
+      _cardUpgradeRun = f;
+      unawaited(f.whenComplete(() {
+        if (identical(_cardUpgradeRun, f)) _cardUpgradeRun = null;
+      }));
+    });
+  }
+
+  /// **The rest of the notebook's old cards**, the section the person is in
+  /// first, then everything else in tree order. The page they are ON is done in
+  /// memory by [upgradeOpenPageCards].
+  ///
+  /// [unattended] is the automatic path: the first sign of the user doing
+  /// anything stops the run where it stands, and everything already upgraded is
+  /// durable on its own.
+  Future<CardUpgradeResult> upgradeCardsInNotebook(
+    String nb, {
+    bool unattended = false,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    if (notebookIsReadOnly(nb)) {
+      return const CardUpgradeResult(pages: 0, cards: 0, refused: 0);
+    }
+    await flushSave();
+    // Catch up with the other devices FIRST, or this work is undone: a pull
+    // rebuilds each page from the log, which still holds the old versions.
+    await syncPull(nb);
+    final rec = await warmRecorder(nb);
+    if (rec != null && rec.foreignPending) {
+      return const CardUpgradeResult(
+          pages: 0, cards: 0, refused: 0, deferred: true);
+    }
+
+    var candidates = _repo.pageIdsWithLegacyCardLines(nb);
+    if (notebookId == nb && pageId != null) {
+      candidates = [for (final p in candidates) if (p != pageId) p];
+    }
+    if (candidates.isEmpty) {
+      return const CardUpgradeResult(pages: 0, cards: 0, refused: 0);
+    }
+    candidates = _tableConversionOrder(candidates);
+
+    await _stopWatching();
+    var pages = 0, cards = 0, refused = 0, aborted = false;
+    try {
+      for (var i = 0; i < candidates.length; i++) {
+        if (unattended &&
+            (_dirty ||
+                _pulling ||
+                notebookId != nb ||
+                (rec?.foreignPending ?? false))) {
+          aborted = true;
+          break;
+        }
+        final id = candidates[i];
+        // Re-checked, not just filtered once: they may have opened it since.
+        if (notebookId == nb && id == pageId) continue;
+        try {
+          final data = _repo.readPage(nb, id);
+          var moved = 0;
+          final moves = <({String oldId, String newId})>[];
+          for (var k = 0; k < data.blocks.length; k++) {
+            final b = data.blocks[k];
+            if (b.type != BlockType.text) continue;
+            final text = b.content['text'];
+            if (text is! String || !text.contains('?[')) continue;
+            final r = upgradeLegacyCards(b, madeIn: kAppVersion);
+            if (r == null) {
+              // A look-alike, or a card the proof would not vouch for: left
+              // exactly as it was.
+              refused++;
+              continue;
+            }
+            data.blocks[k] = r.block;
+            moves.addAll(r.moves);
+            moved += r.converted;
+          }
+          if (moved == 0) continue;
+          // One transaction per page, so an interrupted run leaves a notebook
+          // that is partly upgraded and entirely working.
+          importBatch(nb, () => importPage(nb, id, data.blocks, data.props));
+          // Carried after the page is safely written, never before.
+          study.copyCardStates(moves);
+          study.forgetClosedPages();
+          pages++;
+          cards += moved;
+        } catch (e) {
+          // One page that will not upgrade must not stop the others; it keeps
+          // its cards as they were.
+          refused++;
+          debugPrint('[openote/cards] could not upgrade $id: $e');
+        }
+        onProgress?.call(i + 1, candidates.length);
+        // A REAL delay, so the queue goes idle and the mouse and keyboard get
+        // through (see the table walk).
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+      }
+    } finally {
+      _startWatching();
+    }
+    if (pages > 0) {
+      _invalidateSyncStatus();
+      if (!_disposed) notifyListeners();
+    }
+    return CardUpgradeResult(
+        pages: pages, cards: cards, refused: refused, deferred: aborted);
+  }
+
+  /// The order the background walks visit pages in, for the test that pins it.
+  @visibleForTesting
+  List<String> debugConversionOrder(List<String> candidates) =>
+      _tableConversionOrder(candidates);
 
   /// Current section first, then everything else in tree order.
   List<String> _tableConversionOrder(List<String> candidates) {
@@ -8849,6 +9073,8 @@ class AppState extends ChangeNotifier
     // the whole window waiting for it.
     _foldWhenWarm(notebookId!);
     _scheduleHousekeeping(notebookId!);
+    // The rest of this notebook's old one-line cards, quietly, nearest first.
+    _scheduleCardUpgrade(notebookId!);
     // Re-point the folder watcher at THIS notebook's ops directory.
     //
     // It was armed once at startup and never moved. The retry that could have
@@ -9489,6 +9715,8 @@ class AppState extends ChangeNotifier
       // (the blocks are in memory), it is undoable, and it is why the
       // background walk never has to touch the open page.
       convertOpenPageTables();
+      // And its old one-line cards, the same way: in memory, here and now.
+      upgradeOpenPageCards();
       // Heal a page whose content sits under the title band (§7f). Marked
       // dirty only when something actually moved, so merely opening pages
       // does not rewrite the notebook.
@@ -12768,6 +12996,7 @@ class AppState extends ChangeNotifier
     _saveDebounce?.cancel();
     _gitDebounce?.cancel();
     _housekeepingTimer?.cancel();
+    _cardUpgradeTimer?.cancel();
     await flushSave();
     // Keep the live document available for retry. The exit listener cancels
     // the close request, leaving the existing save-error surface visible.
@@ -12823,6 +13052,7 @@ class AppState extends ChangeNotifier
     // the note clear), and a fake-async widget test that loaded a notebook
     // would otherwise end with one still pending.
     _housekeepingTimer?.cancel();
+    _cardUpgradeTimer?.cancel();
     _housekeepingNoteClear?.cancel();
     _review?.cancelPending();
     // And navigating (selectPage → _persistSession) arms the repository's
@@ -12856,6 +13086,7 @@ class AppState extends ChangeNotifier
     _blobRetries.clear();
     unawaited(_mcpServer?.stop());
     _housekeepingTimer?.cancel();
+    _cardUpgradeTimer?.cancel();
     _housekeepingNoteClear?.cancel();
     _syncStatusPoll?.cancel();
     _saveDebounce?.cancel();
@@ -12919,6 +13150,27 @@ class NotebookStorage {
 /// this exists to answer: *"it seemed to do something for about 45s before the
 /// spinner just went away and the button returned back to saying 113 pages. No
 /// error in the console."*
+/// What a pass of [AppState.upgradeCardsInNotebook] did.
+class CardUpgradeResult {
+  const CardUpgradeResult({
+    required this.pages,
+    required this.cards,
+    required this.refused,
+    this.deferred = false,
+  });
+
+  /// Pages rewritten, and cards turned into objects.
+  final int pages, cards;
+
+  /// Blocks left exactly as they were: a look-alike, or a card the proof would
+  /// not vouch for. Not an error.
+  final int refused;
+
+  /// The run stepped aside (the user typed, a pull was mid-flight). What it did
+  /// is durable; the rest is still to do.
+  final bool deferred;
+}
+
 /// What a pass of [AppState.convertTablesToInline] did.
 class TableConversionResult {
   const TableConversionResult({

@@ -844,5 +844,7 @@
   "runWarningBody": "Il codice viene eseguito sul tuo computer e non è completamente isolato. Esegui solo codice che capisci e di cui ti fidi.",
   "runWarningRun": "Esegui",
   "runWarningDontRun": "Non eseguire",
-  "runWarningDontShow": "Non mostrare più"
+  "runWarningDontShow": "Non mostrare più",
+  "studyGettingReady": "Preparo le tue schede…",
+  "studyGettingReadyNote": "Succede una sola volta per quaderno e richiede solo un momento."
 }

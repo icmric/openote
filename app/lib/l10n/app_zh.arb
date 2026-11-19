@@ -844,5 +844,7 @@
   "runWarningBody": "代码会在你的电脑上运行，并没有被完全隔离。只运行你看得懂并且信任的代码。",
   "runWarningRun": "运行",
   "runWarningDontRun": "不运行",
-  "runWarningDontShow": "不再显示"
+  "runWarningDontShow": "不再显示",
+  "studyGettingReady": "正在准备你的卡片……",
+  "studyGettingReadyNote": "每个笔记本只需要这样做一次，只需片刻。"
 }

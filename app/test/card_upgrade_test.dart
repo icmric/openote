@@ -25,7 +25,7 @@ Block text(String t, {Map<String, dynamic> extra = const {}}) => Block(
     );
 
 int _n = 0;
-String Function() ids() => () => 'atom-${_n++}';
+String Function(LegacyCardLine) ids() => (_) => 'atom-${_n++}';
 
 /// What the converted block's lines say when each card is written back out the
 /// old way. Must equal the original lines (trimmed where a card was).
@@ -292,10 +292,10 @@ void main() {
           taken: {'id': taken, 'type': 'table', 'content': {'cells': [[]]}}
         }
       });
-      expect(upgradeLegacyCards(b, madeIn: '1', atomId: () => taken), isNull);
+      expect(upgradeLegacyCards(b, madeIn: '1', atomId: (_) => taken), isNull);
       // the same id handed out twice is refused too
       final two = text('?[a](b)\n?[c](d)');
-      expect(upgradeLegacyCards(two, madeIn: '1', atomId: () => 'same'), isNull);
+      expect(upgradeLegacyCards(two, madeIn: '1', atomId: (_) => 'same'), isNull);
     });
 
     test('it does not change the block it was given', () {
@@ -329,6 +329,47 @@ void main() {
         final mine = findLegacyCards(t).cards.length;
         expect(mine, today, reason: t);
       }
+    });
+  });
+
+  group('ids worked out from the card', () {
+    test('two devices upgrading the same block make the very same cards', () {
+      const t = 'one\n?[Q1](A1)\ntwo\n?[Q2](A2)';
+      Block make() => Block(
+          id: 'block-1', type: BlockType.text, x: 0, y: 0, w: 400,
+          content: {'text': t});
+      final a = upgradeLegacyCards(make(), madeIn: '1.0.3')!;
+      final b = upgradeLegacyCards(make(), madeIn: '1.0.3')!;
+      expect(a.block.content['text'], b.block.content['text']);
+      expect(jsonEncode(InlineAtom.allIn(a.block.content).keys.toList()),
+          jsonEncode(InlineAtom.allIn(b.block.content).keys.toList()));
+      expect([for (final m in a.moves) m.newId],
+          [for (final m in b.moves) m.newId]);
+    });
+
+    test('a different card on the same line is a different id', () {
+      Block of(String q) => Block(
+          id: 'block-1', type: BlockType.text, x: 0, y: 0, w: 400,
+          content: {'text': '?[$q](answer)'});
+      final x = upgradeLegacyCards(of('first'), madeIn: '1')!;
+      final y = upgradeLegacyCards(of('second'), madeIn: '1')!;
+      expect(x.moves.single.newId, isNot(y.moves.single.newId),
+          reason: 'it cannot inherit a deleted card\'s schedule');
+    });
+
+    test('the same text on two lines is two ids', () {
+      final r = upgradeLegacyCards(
+          Block(id: 'b', type: BlockType.text, x: 0, y: 0, w: 400, content: {
+            'text': '?[same](same)\n?[same](same)'
+          }),
+          madeIn: '1')!;
+      expect({for (final m in r.moves) m.newId}.length, 2);
+    });
+
+    test('an id is a legal atom id', () {
+      final r = upgradeLegacyCards(text('?[a](b)'), madeIn: '1')!;
+      final id = InlineAtom.allIn(r.block.content).keys.single;
+      expect(RegExp(r'^[A-Za-z0-9_.\-]{1,64}$').hasMatch(id), isTrue, reason: id);
     });
   });
 

@@ -120,6 +120,25 @@ void main() {
     expect(find.text('2 of 6'), findsOneWidget);
   });
 
+  testWidgets('while old cards are still being upgraded it says so, and does '
+      'not offer half a deck', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final app = await newApp(tester);
+    app.debugSetCardUpgradePending(true);
+    await tester.pumpWidget(host(app));
+    await tester.pump();
+
+    expect(find.text('Getting your cards ready…'), findsOneWidget);
+    expect(find.textContaining('only happens once'), findsOneWidget);
+    expect(find.text('SEEN'), findsNothing, reason: 'no counts on half a deck');
+
+    app.debugSetCardUpgradePending(false);
+    app.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Getting your cards ready…'), findsNothing);
+    expect(find.text('SEEN'), findsOneWidget);
+  });
+
   testWidgets('the streak appears once you have studied at all',
       (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

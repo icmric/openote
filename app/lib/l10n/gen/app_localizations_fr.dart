@@ -3176,4 +3176,11 @@ class LFr extends L {
 
   @override
   String get runWarningDontShow => 'Ne plus afficher';
+
+  @override
+  String get studyGettingReady => 'Préparation de vos cartes…';
+
+  @override
+  String get studyGettingReadyNote =>
+      'Cela n’arrive qu’une fois par carnet et ne prend qu’un instant.';
 }

@@ -5050,6 +5050,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Don\'t show this again'**
   String get runWarningDontShow;
+
+  /// Shown in the study panel while the notebook's cards are being brought up to date.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your cards ready…'**
+  String get studyGettingReady;
+
+  /// Why the wait is short and happens once.
+  ///
+  /// In en, this message translates to:
+  /// **'This only happens once for this notebook, and only takes a moment.'**
+  String get studyGettingReadyNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

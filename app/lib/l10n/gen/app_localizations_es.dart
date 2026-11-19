@@ -3166,4 +3166,11 @@ class LEs extends L {
 
   @override
   String get runWarningDontShow => 'No volver a mostrar';
+
+  @override
+  String get studyGettingReady => 'Preparando tus tarjetas…';
+
+  @override
+  String get studyGettingReadyNote =>
+      'Esto solo ocurre una vez por cuaderno y tarda un momento.';
 }

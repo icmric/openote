@@ -844,5 +844,7 @@
   "runWarningBody": "Code läuft auf deinem Computer und ist nicht vollständig abgeschirmt. Führe nur Code aus, den du verstehst und dem du vertraust.",
   "runWarningRun": "Ausführen",
   "runWarningDontRun": "Nicht ausführen",
-  "runWarningDontShow": "Nicht mehr anzeigen"
+  "runWarningDontShow": "Nicht mehr anzeigen",
+  "studyGettingReady": "Deine Karteikarten werden vorbereitet …",
+  "studyGettingReadyNote": "Das passiert nur einmal pro Notizbuch und dauert nur einen Moment."
 }

@@ -3173,4 +3173,11 @@ class LIt extends L {
 
   @override
   String get runWarningDontShow => 'Non mostrare più';
+
+  @override
+  String get studyGettingReady => 'Preparo le tue schede…';
+
+  @override
+  String get studyGettingReadyNote =>
+      'Succede una sola volta per quaderno e richiede solo un momento.';
 }

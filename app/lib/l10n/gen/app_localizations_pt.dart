@@ -3167,4 +3167,11 @@ class LPt extends L {
 
   @override
   String get runWarningDontShow => 'Não mostrar novamente';
+
+  @override
+  String get studyGettingReady => 'Preparando seus cartões…';
+
+  @override
+  String get studyGettingReadyNote =>
+      'Isso acontece só uma vez por caderno e leva só um momento.';
 }

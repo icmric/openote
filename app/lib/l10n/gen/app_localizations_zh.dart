@@ -3033,4 +3033,10 @@ class LZh extends L {
 
   @override
   String get runWarningDontShow => '不再显示';
+
+  @override
+  String get studyGettingReady => '正在准备你的卡片……';
+
+  @override
+  String get studyGettingReadyNote => '每个笔记本只需要这样做一次，只需片刻。';
 }

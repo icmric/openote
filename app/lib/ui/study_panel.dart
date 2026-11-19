@@ -236,7 +236,43 @@ class _StudyPanelState extends State<StudyPanel> {
             ? _card(session[_index], dark)
             : session != null
                 ? _summary(dark)
-                : _overview(stats, dark),
+                // Not started on half a deck: while the notebook's old cards
+                // are still being turned into card objects, the counts above
+                // would be too low and the deck would be missing cards.
+                : app.cardUpgradePending
+                    ? _gettingReady()
+                    : _overview(stats, dark),
+      ),
+    );
+  }
+
+  /// The wait, said plainly. It is rarely seen: the upgrade begins the moment
+  /// the notebook opens and is nearly always finished long before anyone opens
+  /// Study.
+  Widget _gettingReady() {
+    final l = L.of(context);
+    final s = context.surfaces;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5)),
+            const SizedBox(height: 14),
+            Text(l.studyGettingReady,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Text(l.studyGettingReadyNote,
+                textAlign: TextAlign.center,
+                style:
+                    TextStyle(fontSize: 12, height: 1.4, color: s.textSecondary)),
+          ],
+        ),
       ),
     );
   }
