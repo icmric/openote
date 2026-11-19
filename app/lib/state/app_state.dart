@@ -59,6 +59,7 @@ import '../editor/list_editing.dart';
 import '../core/pen_buttons.dart';
 import '../markdown/md_syntax.dart';
 import '../api/mcp_connect.dart';
+import '../code/code_runner.dart' show kCodeRunWarningVersion;
 import '../api/mcp_server.dart';
 import '../update/app_update.dart';
 import '../sync/github_api.dart';
@@ -6125,6 +6126,21 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// The newest version of the "code is not sandboxed" warning the person has
+  /// dismissed with its tick box (0 = never). One app-wide setting, not one per
+  /// language or notebook (backlog §1.20). The warning's version is bumped with
+  /// each runnable language added (`kCodeRunWarningVersion`), so a dismissal of
+  /// an older warning asks once more.
+  int codeRunWarningDismissed = 0;
+
+  bool get codeRunWarningSilenced =>
+      codeRunWarningDismissed >= kCodeRunWarningVersion;
+
+  void silenceCodeRunWarning() {
+    codeRunWarningDismissed = kCodeRunWarningVersion;
+    _repo.setSetting('codeRunWarning', kCodeRunWarningVersion);
+  }
+
   /// Degrees or radians, for every equation in the app.
   ///
   /// Degrees by default, which is what a school calculator does and what the
@@ -8543,6 +8559,8 @@ class AppState extends ChangeNotifier
       uiScale = us.toDouble();
       uiScaleNotifier.value = uiScale;
     }
+    final crw = _repo.getSetting('codeRunWarning');
+    if (crw is int) codeRunWarningDismissed = crw;
     final am = _repo.getSetting('angleMode');
     mathAngleMode = am == 'rad' ? AngleMode.radians : AngleMode.degrees;
     onboardingSeen = _repo.getSetting('onboardingSeen') == true;

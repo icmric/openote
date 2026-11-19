@@ -11,6 +11,7 @@ import '../theme/onote_theme.dart';
 import 'code_highlight.dart';
 import '../theme/tokens.dart';
 import '../ui/onote_dialog.dart';
+import '../ui/run_warning.dart';
 
 /// Code block (CODE-1): monospace, language label, copy button, preserved
 /// formatting, and dependency-free syntax highlighting (see `code_highlight`;
@@ -42,6 +43,7 @@ class _CodeBlockViewState extends State<CodeBlockView> {
   final _focus = FocusNode();
   bool _undoPushed = false;
   bool _running = false;
+  bool _asking = false;
 
   /// Where the last pointer went down on the read-only view — the tap that
   /// opens the editor carries it as the caret target.
@@ -79,7 +81,19 @@ class _CodeBlockViewState extends State<CodeBlockView> {
   /// the sandboxed runner, persist what came back. The output is part of the
   /// note (it syncs, it undoes) — that is the Jupyter property.
   Future<void> _run() async {
-    if (_running) return;
+    if (_running || _asking) return;
+    // Say plainly that the code is not fully sandboxed, once per run unless
+    // the person ticked "don't show this again" (backlog §1.20). Every run in
+    // every language comes through here, so this is the only place it is asked.
+    // `_asking` stops a second Ctrl+Enter opening a second question.
+    _asking = true;
+    final bool go;
+    try {
+      go = await confirmCodeRun(context, widget.app);
+    } finally {
+      _asking = false;
+    }
+    if (!mounted || !go) return;
     setState(() => _running = true);
     final b = widget.block;
     final app = widget.app;

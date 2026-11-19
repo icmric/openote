@@ -4225,5 +4225,25 @@
         "type": "String"
       }
     }
+  },
+  "runWarningTitle": "Run this code?",
+  "@runWarningTitle": {
+    "description": "Title of the question asked before any code block runs."
+  },
+  "runWarningBody": "Code runs on your computer and is not fully sandboxed. Only run code you understand and trust.",
+  "@runWarningBody": {
+    "description": "The warning before running code: it is not fully sandboxed, so only run code you trust."
+  },
+  "runWarningRun": "Run",
+  "@runWarningRun": {
+    "description": "Button that goes ahead and runs the code."
+  },
+  "runWarningDontRun": "Don't run",
+  "@runWarningDontRun": {
+    "description": "Button that cancels; the default answer."
+  },
+  "runWarningDontShow": "Don't show this again",
+  "@runWarningDontShow": {
+    "description": "Tick box: stop asking before every run."
   }
 }

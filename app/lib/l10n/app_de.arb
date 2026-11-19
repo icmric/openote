@@ -839,5 +839,10 @@
   "alertDismiss": "Schließen",
   "alertStartingNow": "beginnt jetzt",
   "alertInMinutes": "{count, plural, =1{in 1 Minute} other{in {count} Minuten}}",
-  "alertWasDue": "War fällig um {time}"
+  "alertWasDue": "War fällig um {time}",
+  "runWarningTitle": "Diesen Code ausführen?",
+  "runWarningBody": "Code läuft auf deinem Computer und ist nicht vollständig abgeschirmt. Führe nur Code aus, den du verstehst und dem du vertraust.",
+  "runWarningRun": "Ausführen",
+  "runWarningDontRun": "Nicht ausführen",
+  "runWarningDontShow": "Nicht mehr anzeigen"
 }

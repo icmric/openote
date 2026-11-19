@@ -3150,4 +3150,20 @@ class LEs extends L {
   String alertWasDue(String time) {
     return 'Era para las $time';
   }
+
+  @override
+  String get runWarningTitle => '¿Ejecutar este código?';
+
+  @override
+  String get runWarningBody =>
+      'El código se ejecuta en tu ordenador y no está totalmente aislado. Ejecuta solo código que entiendas y en el que confíes.';
+
+  @override
+  String get runWarningRun => 'Ejecutar';
+
+  @override
+  String get runWarningDontRun => 'No ejecutar';
+
+  @override
+  String get runWarningDontShow => 'No volver a mostrar';
 }

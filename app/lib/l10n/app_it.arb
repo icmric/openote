@@ -839,5 +839,10 @@
   "alertDismiss": "Chiudi",
   "alertStartingNow": "inizia ora",
   "alertInMinutes": "{count, plural, =1{tra 1 minuto} other{tra {count} minuti}}",
-  "alertWasDue": "Era previsto alle {time}"
+  "alertWasDue": "Era previsto alle {time}",
+  "runWarningTitle": "Eseguire questo codice?",
+  "runWarningBody": "Il codice viene eseguito sul tuo computer e non è completamente isolato. Esegui solo codice che capisci e di cui ti fidi.",
+  "runWarningRun": "Esegui",
+  "runWarningDontRun": "Non eseguire",
+  "runWarningDontShow": "Non mostrare più"
 }

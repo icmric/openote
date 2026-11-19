@@ -3157,4 +3157,20 @@ class LIt extends L {
   String alertWasDue(String time) {
     return 'Era previsto alle $time';
   }
+
+  @override
+  String get runWarningTitle => 'Eseguire questo codice?';
+
+  @override
+  String get runWarningBody =>
+      'Il codice viene eseguito sul tuo computer e non è completamente isolato. Esegui solo codice che capisci e di cui ti fidi.';
+
+  @override
+  String get runWarningRun => 'Esegui';
+
+  @override
+  String get runWarningDontRun => 'Non eseguire';
+
+  @override
+  String get runWarningDontShow => 'Non mostrare più';
 }

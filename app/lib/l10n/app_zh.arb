@@ -839,5 +839,10 @@
   "alertDismiss": "关闭",
   "alertStartingNow": "正在开始",
   "alertInMinutes": "{count, plural, other{{count} 分钟后}}",
-  "alertWasDue": "原定于 {time}"
+  "alertWasDue": "原定于 {time}",
+  "runWarningTitle": "运行这段代码？",
+  "runWarningBody": "代码会在你的电脑上运行，并没有被完全隔离。只运行你看得懂并且信任的代码。",
+  "runWarningRun": "运行",
+  "runWarningDontRun": "不运行",
+  "runWarningDontShow": "不再显示"
 }

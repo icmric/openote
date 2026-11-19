@@ -5020,6 +5020,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Was due at {time}'**
   String alertWasDue(String time);
+
+  /// Title of the question asked before any code block runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this code?'**
+  String get runWarningTitle;
+
+  /// The warning before running code: it is not fully sandboxed, so only run code you trust.
+  ///
+  /// In en, this message translates to:
+  /// **'Code runs on your computer and is not fully sandboxed. Only run code you understand and trust.'**
+  String get runWarningBody;
+
+  /// Button that goes ahead and runs the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get runWarningRun;
+
+  /// Button that cancels; the default answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t run'**
+  String get runWarningDontRun;
+
+  /// Tick box: stop asking before every run.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t show this again'**
+  String get runWarningDontShow;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

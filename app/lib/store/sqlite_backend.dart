@@ -49,6 +49,16 @@ CommonDatabase openSqliteFile(String path) => platformOpenSqliteFile(path);
 /// A scratch database with no file behind it. Used by the SQL code block.
 CommonDatabase openSqliteInMemory() => platformOpenSqliteInMemory();
 
+/// Stop a scratch database reaching the disk, and cap what one value can
+/// claim. Returns false when the limit could not be applied **and confirmed**;
+/// a caller that runs strangers' SQL must then not run it.
+///
+/// Without this, `ATTACH DATABASE '<path>'` opens or creates any file the user
+/// can write and `VACUUM INTO '<path>'` writes a new one (backlog §1.21).
+bool lockDownScratchDatabase(CommonDatabase db,
+        {int maxBytes = 16 * 1024 * 1024}) =>
+    platformLockDownScratchDatabase(db, maxBytes: maxBytes);
+
 /// Point `package:sqlite3` at a specific shared library.
 ///
 /// A development and test door: an isolate gets a fresh set of statics, so a

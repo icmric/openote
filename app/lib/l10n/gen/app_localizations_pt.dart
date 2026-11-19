@@ -3151,4 +3151,20 @@ class LPt extends L {
   String alertWasDue(String time) {
     return 'Era para as $time';
   }
+
+  @override
+  String get runWarningTitle => 'Executar este código?';
+
+  @override
+  String get runWarningBody =>
+      'O código é executado no seu computador e não fica totalmente isolado. Execute apenas código que você entende e em que confia.';
+
+  @override
+  String get runWarningRun => 'Executar';
+
+  @override
+  String get runWarningDontRun => 'Não executar';
+
+  @override
+  String get runWarningDontShow => 'Não mostrar novamente';
 }

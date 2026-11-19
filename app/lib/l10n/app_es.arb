@@ -839,5 +839,10 @@
   "alertDismiss": "Descartar",
   "alertStartingNow": "empieza ahora",
   "alertInMinutes": "{count, plural, =1{en 1 minuto} other{en {count} minutos}}",
-  "alertWasDue": "Era para las {time}"
+  "alertWasDue": "Era para las {time}",
+  "runWarningTitle": "¿Ejecutar este código?",
+  "runWarningBody": "El código se ejecuta en tu ordenador y no está totalmente aislado. Ejecuta solo código que entiendas y en el que confíes.",
+  "runWarningRun": "Ejecutar",
+  "runWarningDontRun": "No ejecutar",
+  "runWarningDontShow": "No volver a mostrar"
 }

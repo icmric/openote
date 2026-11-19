@@ -3160,4 +3160,20 @@ class LFr extends L {
   String alertWasDue(String time) {
     return 'Prévu à $time';
   }
+
+  @override
+  String get runWarningTitle => 'Exécuter ce code ?';
+
+  @override
+  String get runWarningBody =>
+      'Le code s’exécute sur votre ordinateur et n’est pas entièrement isolé. N’exécutez que du code que vous comprenez et auquel vous faites confiance.';
+
+  @override
+  String get runWarningRun => 'Exécuter';
+
+  @override
+  String get runWarningDontRun => 'Ne pas exécuter';
+
+  @override
+  String get runWarningDontShow => 'Ne plus afficher';
 }

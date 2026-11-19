@@ -730,7 +730,7 @@ deadline (`for (i < 200 && !cond) delay(10 ms)`), which are better as
 `eventually`/`pumpUntil`; a few are sleeps before a negative check. Take a file
 when you are in it anyway, and lower its number in `_known`.
 
-### 1.20 Ask before running code · **S**
+### 1.20 Ask before running code · **S** — **done 19 November**
 
 The owner, 19 November: running code in a code block should first show a short,
 clear warning. Only when something would actually **run**, never when the
@@ -752,6 +752,8 @@ language is chosen or the code is written.
   nothing; the tick box silences every language; nothing is asked when choosing
   a language.
 
+**Built, 19 November.** `ui/run_warning.dart`, asked from `_run()` in `editor/code_block_view.dart` (the Run button and Ctrl+Enter both go through it; a second Ctrl+Enter while it is open does not stack a second). *Don't run* has the focus and is also Esc. The setting is `codeRunWarning` (the warning's version, `kCodeRunWarningVersion` in `code/code_runner.dart`): ticking the box and pressing Run silences every language; ticking it and pressing Don't run remembers nothing; raise the constant when a language gains a Run button. Seven languages. `run_warning_test.dart`.
+
 **Decided, 19 November:**
 
 - *The warning stays even where the engine is sandboxed.* Any sandbox has
@@ -763,7 +765,7 @@ language is chosen or the code is written.
   stores the warning's version (a constant bumped with each runnable language
   added), and a dismissal of an older version asks again.
 
-### 1.21 A SQL box can write files anywhere on the computer · **S** — security
+### 1.21 A SQL box can write files anywhere on the computer · **S** — security — **done 19 November**
 
 Found 19 November, checking §1.20's wording. Each SQL run is its own empty
 in-memory database (a table made in one box is not seen by another, checked),
@@ -788,6 +790,8 @@ reaches it. With it, both statements fail with "too many attached databases
 file appears. While there, consider a lower `SQLITE_LIMIT_LENGTH` so
 `zeroblob(1e9)` cannot claim a gigabyte, and check the browser build's runner
 separately.
+
+**Built, 19 November.** `lockDownScratchDatabase` (`store/sqlite_backend*.dart`) sets `SQLITE_LIMIT_ATTACHED` to 0 and `SQLITE_LIMIT_LENGTH` to 16 MB on the run's database, through `sqlite3_limit` looked up in the library the package loaded, and reads the attached limit back; **if it cannot be confirmed the SQL is not run** and the block says so. The browser build has no disk to reach, so it does nothing there. Tests in `code_runner_test.dart` (`ATTACH`, `VACUUM INTO` and `zeroblob(1e9)` each fail and leave no file; ordinary SQL and page tables still work), all three failing with the lock-down removed. The browser build's runner has not been checked separately.
 
 ## 2. Structural, blocked on a decision
 

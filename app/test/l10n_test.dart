@@ -54,6 +54,7 @@ const _converted = [
   'lib/ui/planner_panel.dart',
   'lib/ui/month_grid.dart',
   'lib/ui/alert_popup.dart',
+  'lib/ui/run_warning.dart',
 ];
 
 void main() {

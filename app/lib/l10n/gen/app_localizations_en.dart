@@ -3134,4 +3134,20 @@ class LEn extends L {
   String alertWasDue(String time) {
     return 'Was due at $time';
   }
+
+  @override
+  String get runWarningTitle => 'Run this code?';
+
+  @override
+  String get runWarningBody =>
+      'Code runs on your computer and is not fully sandboxed. Only run code you understand and trust.';
+
+  @override
+  String get runWarningRun => 'Run';
+
+  @override
+  String get runWarningDontRun => 'Don\'t run';
+
+  @override
+  String get runWarningDontShow => 'Don\'t show this again';
 }

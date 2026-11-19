@@ -3158,4 +3158,20 @@ class LDe extends L {
   String alertWasDue(String time) {
     return 'War fällig um $time';
   }
+
+  @override
+  String get runWarningTitle => 'Diesen Code ausführen?';
+
+  @override
+  String get runWarningBody =>
+      'Code läuft auf deinem Computer und ist nicht vollständig abgeschirmt. Führe nur Code aus, den du verstehst und dem du vertraust.';
+
+  @override
+  String get runWarningRun => 'Ausführen';
+
+  @override
+  String get runWarningDontRun => 'Nicht ausführen';
+
+  @override
+  String get runWarningDontShow => 'Nicht mehr anzeigen';
 }

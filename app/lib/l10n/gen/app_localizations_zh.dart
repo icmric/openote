@@ -3018,4 +3018,19 @@ class LZh extends L {
   String alertWasDue(String time) {
     return '原定于 $time';
   }
+
+  @override
+  String get runWarningTitle => '运行这段代码？';
+
+  @override
+  String get runWarningBody => '代码会在你的电脑上运行，并没有被完全隔离。只运行你看得懂并且信任的代码。';
+
+  @override
+  String get runWarningRun => '运行';
+
+  @override
+  String get runWarningDontRun => '不运行';
+
+  @override
+  String get runWarningDontShow => '不再显示';
 }

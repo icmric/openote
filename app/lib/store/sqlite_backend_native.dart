@@ -24,6 +24,32 @@ void platformSeedSqliteFile(String path, Uint8List bytes) {}
 
 const bool platformSqliteLibraryIsSelectable = true;
 
+/// `sqlite3_limit(db, id, value)` — not exposed by `package:sqlite3`, but the
+/// symbol is in the library it loads.
+typedef _LimitC = Int32 Function(Pointer<Void>, Int32, Int32);
+typedef _LimitDart = int Function(Pointer<Void>, int, int);
+
+const int _limitLength = 0; // SQLITE_LIMIT_LENGTH
+const int _limitAttached = 7; // SQLITE_LIMIT_ATTACHED
+
+bool platformLockDownScratchDatabase(CommonDatabase db, {required int maxBytes}) {
+  try {
+    if (db is! Database) return false;
+    final limit = sqlite_open.open
+        .openSqlite()
+        .lookupFunction<_LimitC, _LimitDart>('sqlite3_limit');
+    final h = db.handle.cast<Void>();
+    // No ATTACH, so no statement can open or create a file by path. (VACUUM
+    // INTO takes the same limit: it attaches its target to write it.)
+    limit(h, _limitAttached, 0);
+    limit(h, _limitLength, maxBytes);
+    // Say it back: the limit is only trusted if the library reports it.
+    return limit(h, _limitAttached, -1) == 0;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// `open.overrideForAll` is a static, and statics are per-isolate — so a
 /// worker spawned to do import or query work has to be told again where the
 /// library is, even though the isolate that spawned it already knew.

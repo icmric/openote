@@ -6,7 +6,10 @@
 ///     the block being edited). Opening, syncing and importing pages never
 ///     touch this file.
 ///  2. **The engines have no ambient authority.** SQL runs in a fresh
-///     in-memory SQLite with nothing attached; JS runs in a bare QuickJS
+///     in-memory SQLite with nothing attached **and no way to attach**
+///     (`lockDownScratchDatabase`: `ATTACH` and `VACUUM INTO` would otherwise
+///     create files anywhere the user can write; the run is refused if the
+///     limit cannot be confirmed); JS runs in a bare QuickJS
 ///     (JavaScriptCore on Apple) constructed DIRECTLY — deliberately not
 ///     through flutter_js's `getJavascriptRuntime()`, whose default enables
 ///     a fetch() bridge. The JS world is exactly the globals the prelude
@@ -65,6 +68,14 @@ const kMaxOutputRows = 200;
 bool isRunnableLanguage(String? language) =>
     platformCanRunJs &&
     (language == 'sql' || language == 'js' || language == 'javascript');
+
+/// The version of the "code is not sandboxed" warning shown before a run.
+///
+/// **Bump this whenever a new language gains a Run button** (add it to
+/// [isRunnableLanguage] and raise this by one in the same change): a person who
+/// ticked "Don't show this again" for SQL and JavaScript is asked once more
+/// when something new can run (backlog §1.20).
+const int kCodeRunWarningVersion = 1;
 
 /// A page table handed to the run: [name] is the raw first header cell (the
 /// runner sanitises), [cells] the padded rectangular grid, header first.
@@ -220,6 +231,13 @@ Map<String, dynamic> _runSql(Map<String, Object?> p) {
   if (lib != null) useSqliteLibraryAt(lib);
   final db = openSqliteInMemory();
   try {
+    // Before anything of the author's runs: no ATTACH, no VACUUM INTO. If the
+    // limit cannot be confirmed, the safe answer is not to run at all.
+    if (!lockDownScratchDatabase(db)) {
+      return const CodeOutput.error(
+              'SQL could not be run safely on this device, so it was not run.')
+          .toJson();
+    }
     // Every table block on the page, mounted twice: as t1…tn (predictable)
     // and, when the first header cell yields a usable name, as a view under
     // that name (readable). Numbers are inserted AS numbers so AVG and
