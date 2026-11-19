@@ -357,3 +357,75 @@ class _EditCardDialogState extends State<_EditCardDialog> {
         ],
       );
 }
+
+/// **A card that is an object in a paragraph** (an inline atom of type `card`).
+///
+/// It reads its two sides from the note every time it is built, never from what
+/// it was first made with, because the widget is cached per atom id and an edit
+/// (or an undo, or a sync pull) changes the note underneath it. [read] returns
+/// the live content; [revision] says when to look again.
+///
+/// The edit is the same dialog as ever (see [editCardDialog] for why a field
+/// cannot live in a paragraph). What differs from the old line form is that the
+/// sides are now stored as they were typed: nothing is stripped, so a bracket
+/// or a parenthesis in an answer is simply a character.
+class InlineCardAtom extends StatelessWidget {
+  const InlineCardAtom({
+    super.key,
+    required this.width,
+    required this.read,
+    required this.revision,
+    this.onEdit,
+  });
+
+  final double width;
+
+  /// The card's current content, `{front, back, …}`.
+  final Map<String, dynamic> Function() read;
+  final Listenable? revision;
+
+  /// Null when the note cannot be edited here (a window onto another page).
+  final void Function(String front, String back)? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget body() {
+      final c = read();
+      final front = '${c['front'] ?? ''}';
+      final back = '${c['back'] ?? ''}';
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: SizedBox(
+          width: width,
+          height: kInlineCardHeight,
+          child: FlipCard(
+            front: front,
+            back: back,
+            compact: true,
+            trailing: onEdit == null
+                ? null
+                : Builder(
+                    builder: (ctx) => IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 14),
+                      color: OnoteColors.graphite400,
+                      tooltip: 'Edit this card',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 24, minHeight: 24),
+                      onPressed: () async {
+                        final r = await editCardDialog(ctx, front, back);
+                        if (r != null) onEdit!(r.front, r.back);
+                      },
+                    ),
+                  ),
+          ),
+        ),
+      );
+    }
+
+    final rev = revision;
+    if (rev == null) return body();
+    return ListenableBuilder(listenable: rev, builder: (_, __) => body());
+  }
+}

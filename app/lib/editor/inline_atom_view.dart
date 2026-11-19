@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../model/inline_atom.dart';
 import '../theme/onote_theme.dart';
+import 'flashcard_view.dart';
 import 'inline_table.dart';
 
 /// **Everything an inline atom needs from the note it is sitting in.**
@@ -135,6 +136,29 @@ Widget inlineAtomWidget({
     // payload could not follow, or a block still arriving from a sync. The
     // alt text is the whole point of the alt text.
     return Text(alt, style: style.copyWith(color: OnoteColors.graphite400));
+  }
+  if (atom.type == 'card') {
+    final h = host!;
+    return InlineCardAtom(
+      width: inlineCardWidth(maxWidth),
+      read: () => (h.atoms()[id] ?? atom).content,
+      revision: h.revision,
+      onEdit: h.editable
+          ? (front, back) {
+              final live = h.atoms()[id] ?? atom;
+              h.write(
+                  id,
+                  {
+                    // Whatever else the payload carries (the version that
+                    // made it, anything a newer build added) is kept.
+                    ...live.content,
+                    'front': front,
+                    'back': back,
+                  },
+                  pushUndo: true);
+            }
+          : null,
+    );
   }
   if (atom.type != 'table') {
     // A type this build has never heard of — which means a NEWER build made

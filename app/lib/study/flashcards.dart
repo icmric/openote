@@ -24,6 +24,8 @@
 /// separate authoring surface away from the notes.
 library;
 
+import '../model/card_upgrade.dart' show cardIdOf;
+import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../model/tags.dart';
 
@@ -37,6 +39,7 @@ class Flashcard {
     required this.front,
     required this.back,
     required this.kind,
+    this.atomId,
   });
 
   final String pageId;
@@ -47,10 +50,18 @@ class Flashcard {
   final String back;
   final TagKind kind;
 
+  /// The id of the card object this came from, when it is one that sits inside
+  /// a paragraph. Such a card has an identity of its own, so its schedule
+  /// follows it through any edit, which a line number never could.
+  final String? atomId;
+
   /// Stable identity across sessions and devices: the scheduling state is
   /// stored under this, and it must survive the note being edited around the
-  /// tagged line. Block id + line is as stable as the tag itself.
-  String get id => '$blockId:$line';
+  /// card. A card object is identified by its own id; a card derived from a
+  /// line (a tag, or the old `?[…](…)` form) by block id + line, which is only
+  /// as stable as the line.
+  String get id =>
+      atomId != null ? cardIdOf(blockId, atomId!) : '$blockId:$line';
 
   bool get isCloze => front.contains('[…]');
 }
@@ -148,9 +159,12 @@ List<Flashcard> cardsFromBlock(
   // NOT `if (tags.isEmpty) return` any more: a block can carry in-flow cards
   // and no tags at all, which is the whole point of the `?[…](…)` form. The
   // substring check keeps an ordinary untagged paragraph as cheap as before.
-  if (tags.isEmpty && !text.contains('?[')) return const [];
-  final lines = text.split('\n');
+  // Card OBJECTS first (they have an identity of their own), then the cards
+  // read from lines.
   final out = <Flashcard>[];
+  _cardObjectsIn(block, text, pageId, pageTitle, out);
+  if (tags.isEmpty && !text.contains('?[')) return out;
+  final lines = text.split('\n');
 
   // Cards written directly into the prose, scanned independently of the tags:
   // writing `?[…](…)` IS the marking, so no tag is involved.
@@ -237,6 +251,48 @@ List<Flashcard> cardsFromBlock(
     ));
   }
   return out;
+}
+
+/// The cards that are objects in a paragraph, in the order they appear.
+///
+/// A half-written card (a side with nothing in it) is not a card for study, as
+/// before: reviewing a blank side teaches nothing and cannot be graded.
+void _cardObjectsIn(Block block, String text, String pageId, String pageTitle,
+    List<Flashcard> out) {
+  if (!text.contains(InlineAtom.scheme)) return;
+  final atoms = InlineAtom.allIn(block.content);
+  if (atoms.isEmpty) return;
+  final lineStarts = <int>[];
+  var offset = 0;
+  for (final l in text.split('\n')) {
+    lineStarts.add(offset);
+    offset += l.length + 1;
+  }
+  int lineOf(int pos) {
+    var line = 0;
+    for (var i = 0; i < lineStarts.length; i++) {
+      if (lineStarts[i] <= pos) line = i;
+    }
+    return line;
+  }
+
+  for (final r in InlineAtom.referencesIn(text)) {
+    final atom = atoms[r.id];
+    if (atom == null || atom.type != 'card') continue;
+    final front = '${atom.content['front'] ?? ''}'.trim();
+    final back = '${atom.content['back'] ?? ''}'.trim();
+    if (front.isEmpty || back.isEmpty) continue;
+    out.add(Flashcard(
+      pageId: pageId,
+      pageTitle: pageTitle,
+      blockId: block.id,
+      line: lineOf(r.start),
+      front: front,
+      back: back,
+      kind: TagKind.question,
+      atomId: r.id,
+    ));
+  }
 }
 
 /// The answer body following a question line: every deeper-indented line, or

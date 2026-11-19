@@ -1,0 +1,218 @@
+// A card that is an object in a paragraph (an inline atom of type `card`).
+//
+// What this pins, in the order a person meets it:
+//   * it is DRAWN, in the reading view and in the editor, as the card it is;
+//   * it turns over when tapped;
+//   * editing it keeps every character, so a bracket in an answer is just a
+//     bracket (the old one-line form stripped them);
+//   * study finds it, on the open page and on a closed one, under an id of its
+//     own that does not depend on the line it sits on.
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/editor/flashcard_view.dart';
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/inline_atom.dart';
+import 'package:openote/model/models.dart';
+import 'package:openote/state/app_state.dart';
+import 'package:openote/store/repository.dart';
+import 'package:openote/study/flashcards.dart';
+import 'package:openote/theme/onote_theme.dart';
+import 'package:openote/ui/app_shell.dart';
+
+import 'support/sqlite.dart';
+
+const _atomId = '01a1f2ee-0000-7000-8000-0000000000c1';
+
+Block cardBlock({String front = 'What is osmosis?', String back = 'Water moving'}) =>
+    Block(type: BlockType.text, x: 60, y: 160, w: 460, content: {
+      'text': 'Before.\n'
+          '![update Openote to see the card](onote://atom/$_atomId)\n'
+          'After.',
+      'autoWidth': false,
+      'atoms': {
+        _atomId: {
+          'id': _atomId,
+          'type': 'card',
+          'content': {'front': front, 'back': back, 'madeIn': '1.0.3'}
+        }
+      },
+    });
+
+void main() {
+  var haveSqlite = false;
+  setUpAll(() => haveSqlite = initSqliteForTests());
+
+  late Directory tmp;
+  late Repository repo;
+  late AppState app;
+
+  setUp(() async {
+    if (!haveSqlite) return;
+    AppState.syncLogEnabled = false;
+    tmp = Directory.systemTemp.createTempSync('onote_cardobj_');
+    repo = await Repository.openAt(tmp);
+    final nb = await repo.createNotebook('F');
+    app = AppState(repo)
+      ..notebookId = nb.id
+      ..spellCheckEnabled = false;
+    app.reloadNodes();
+  });
+
+  tearDown(() {
+    AppState.syncLogEnabled = true;
+    if (!haveSqlite) return;
+    app.cancelPendingSave();
+    repo.dispose();
+    try {
+      tmp.deleteSync(recursive: true);
+    } catch (_) {}
+  });
+
+  Future<Block> pump(WidgetTester t, Block card) async {
+    final nb = app.notebookId!;
+    final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+    app.importPage(nb, page.id, [card], PageProps());
+    app.reloadNodes();
+    await app.selectPage(page.id);
+    app.markOnboardingSeen();
+    t.view.physicalSize = const Size(1600, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      theme: onoteTheme(Brightness.light),
+      home: AppShell(app: app),
+    ));
+    await t.pump(const Duration(milliseconds: 900));
+    await t.pumpAndSettle();
+    app.cancelPendingSave();
+    return app.blocks.single;
+  }
+
+  testWidgets('it is drawn as a card, and turns over when tapped', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await pump(t, cardBlock());
+    expect(find.byType(FlipCard), findsOneWidget);
+    expect(find.text('What is osmosis?'), findsOneWidget);
+    expect(find.text('Water moving'), findsNothing);
+    // The reference text is machinery: nobody reads "update Openote…" here.
+    expect(find.textContaining('onote://atom'), findsNothing);
+
+    await t.tap(find.byType(FlipCard));
+    await t.pumpAndSettle();
+    expect(find.text('Water moving'), findsOneWidget);
+    app.cancelPendingSave();
+  });
+
+  testWidgets('still drawn while its box is being edited', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final b = await pump(t, cardBlock());
+    app.select(b.id, edit: true);
+    await t.pumpAndSettle();
+    expect(find.byType(FlipCard), findsOneWidget);
+    app.select(null);
+    await t.pumpAndSettle();
+    app.cancelPendingSave();
+  });
+
+  testWidgets('editing keeps every character, brackets and parentheses '
+      'included', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final b = await pump(t, cardBlock());
+    // As with the old card, the pencil is there once the box is open.
+    app.select(b.id, edit: true);
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.edit_outlined));
+    await t.pumpAndSettle();
+    expect(find.text('Edit card'), findsOneWidget);
+
+    const front = 'What is f(x) = [x]?';
+    const back = 'A function (a rule)\nthat maps [x] to f(x)';
+    final fields = find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(TextField));
+    expect(fields, findsNWidgets(2));
+    await t.enterText(fields.at(0), front);
+    await t.enterText(fields.at(1), back);
+    await t.tap(find.text('Done'));
+    await t.pumpAndSettle();
+
+    final atom = InlineAtom.allIn(app.blockById(b.id)!.content)[_atomId]!;
+    expect(atom.content['front'], front, reason: 'nothing was stripped');
+    expect(atom.content['back'], back, reason: 'nor the line break');
+    expect(atom.content['madeIn'], '1.0.3', reason: 'what was there stays');
+    expect(find.text(front), findsOneWidget);
+    app.cancelPendingSave();
+  });
+
+  group('study', () {
+    test('a card object is a card: found, and named by its own id', () {
+      final b = cardBlock();
+      final cards = cardsFromBlock(b, 'p', 'P');
+      expect(cards, hasLength(1));
+      expect(cards.single.front, 'What is osmosis?');
+      expect(cards.single.back, 'Water moving');
+      expect(cards.single.id, '${b.id}:$_atomId');
+      expect(cards.single.line, 1, reason: 'it sits on the second line');
+    });
+
+    test('its id does not move when lines are added above it', () {
+      final b = cardBlock();
+      final before = cardsFromBlock(b, 'p', 'P').single.id;
+      b.content['text'] = 'New first line.\nAnother.\n${b.content['text']}';
+      final after = cardsFromBlock(b, 'p', 'P').single;
+      expect(after.id, before, reason: 'the schedule follows the card');
+      expect(after.line, 3);
+    });
+
+    test('a side left empty is not studied', () {
+      expect(cardsFromBlock(cardBlock(back: '   '), 'p', 'P'), isEmpty);
+      expect(cardsFromBlock(cardBlock(front: ''), 'p', 'P'), isEmpty);
+    });
+
+    test('several cards in one box keep their order', () {
+      const a = '01a1f2ee-0000-7000-8000-0000000000a1';
+      const c = '01a1f2ee-0000-7000-8000-0000000000a2';
+      final b = Block(type: BlockType.text, x: 0, y: 0, w: 400, content: {
+        'text': '![x](onote://atom/$a)\n![x](onote://atom/$c)',
+        'atoms': {
+          a: {'id': a, 'type': 'card', 'content': {'front': 'one', 'back': '1'}},
+          c: {'id': c, 'type': 'card', 'content': {'front': 'two', 'back': '2'}},
+        }
+      });
+      expect([for (final k in cardsFromBlock(b, 'p', 'P')) k.front],
+          ['one', 'two']);
+    });
+
+    test('a card on a CLOSED page reaches the deck', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final nb = app.notebookId!;
+      final section = app.importNode(
+          nb, TreeNode(kind: NodeKind.section, title: 'S', position: 'a0'));
+      final closed = app.importNode(
+          nb,
+          TreeNode(
+              kind: NodeKind.page,
+              parentId: section.id,
+              title: 'Closed',
+              position: 'a1'));
+      final open = app.importNode(
+          nb,
+          TreeNode(
+              kind: NodeKind.page,
+              parentId: section.id,
+              title: 'Open',
+              position: 'a2'));
+      final b = cardBlock();
+      app.importPage(nb, closed.id, [b], PageProps());
+      app.reloadNodes();
+      await app.selectPage(open.id);
+      final deck = app.study.deck();
+      expect(deck.map((c) => c.id), ['${b.id}:$_atomId']);
+    });
+  });
+}
