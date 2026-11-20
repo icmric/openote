@@ -169,8 +169,12 @@ const List<BlockSchema> blockSchemas = [
     type: 'flashcard',
     summary: 'A study card. (For many cards, create_flashcards is simpler.)',
     keys: [
-      ContentKey('front', 'string', 'The question side.', required: true),
-      ContentKey('back', 'string', 'The answer side.', required: true),
+      ContentKey('front', 'string',
+          'The question side: Markdown, so lists, \$maths\$, code and '
+              'pictures work, over any number of lines.',
+          required: true),
+      ContentKey('back', 'string', 'The answer side: Markdown, the same.',
+          required: true),
     ],
     mistakes: {'question': 'front', 'answer': 'back', 'q': 'front', 'a': 'back'},
     example: {'front': 'What is osmosis?', 'back': 'Diffusion of water'},

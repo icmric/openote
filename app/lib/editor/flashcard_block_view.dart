@@ -52,11 +52,19 @@ class _FlashcardBlockViewState extends State<FlashcardBlockView> {
     widget.app.select(widget.block.id, edit: true);
   }
 
+  /// How many undo steps had been taken when this box opened for writing, so
+  /// the first change can tell whether something else (a Home button, an
+  /// insert) has already taken the step for it.
+  int _undoSerialAtOpen = 0;
+  bool _wasEditing = false;
+
   void _changed(String front, String back) {
     final b = widget.block;
     if (front == _front && back == _back) return;
     if (!_undoPushed) {
-      widget.app.pushUndo();
+      // A Home button or an insert records its own step before it changes the
+      // text; this one would be a second copy of the same step.
+      if (widget.app.undoSerial == _undoSerialAtOpen) widget.app.pushUndo();
       _undoPushed = true;
     }
     b.content['front'] = front;
@@ -78,6 +86,8 @@ class _FlashcardBlockViewState extends State<FlashcardBlockView> {
   Widget build(BuildContext context) {
     final selected = widget.app.selectedBlockId == widget.block.id;
     if (_editing) {
+      if (!_wasEditing) _undoSerialAtOpen = widget.app.undoSerial;
+      _wasEditing = true;
       return CardEditor(
         // Rebuilt for a different block, never reused for another card.
         key: ValueKey('card-editor-${widget.block.id}'),
@@ -86,8 +96,12 @@ class _FlashcardBlockViewState extends State<FlashcardBlockView> {
         startOnBack: _startOnBack,
         onChanged: _changed,
         onDone: _done,
+        app: widget.app,
+        block: widget.block,
+        imageResolver: _image,
       );
     }
+    _wasEditing = false;
     return CardFlip(
       front: _front,
       back: _back,

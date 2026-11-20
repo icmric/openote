@@ -302,7 +302,11 @@ final List<InsertGroup> kInsertGroups = [
       label: (l) => l.insertEquation,
       tooltip: (l) => l.insertEquationTip,
       size: const Size(360, 60),
-      run: (context, app, at) async => app.insertEquation(at: at),
+      run: (context, app, at) async {
+        // Writing a card: the equation goes into the side, at the caret.
+        if (app.insertMathInCard()) return;
+        app.insertEquation(at: at);
+      },
     ),
     InsertItem(
       id: 'table',
@@ -338,6 +342,7 @@ final List<InsertGroup> kInsertGroups = [
       label: (l) => l.insertCode,
       size: const Size(400, 80),
       run: (context, app, at) async {
+        if (app.insertCodeInCard()) return;
         final b = app.addBlock(Block(
             type: BlockType.code,
             x: at.dx,

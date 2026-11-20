@@ -18,7 +18,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/canvas/block_view.dart';
 import 'package:openote/editor/card_view.dart';
 import 'package:openote/editor/flashcard_block_view.dart';
-import 'package:openote/editor/live_markdown_controller.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/model/tags.dart';
@@ -88,105 +87,24 @@ void main() {
     });
   });
 
-  group('a card written into a paragraph', () {
-    // "would be nice if i could have them in the same box with text and other
-    // stuff. Ideally id like to be able to have everything in a single box at
-    // once." `?[front](back)` on its own line, mirroring the in-flow image
-    // form — and reaching the deck through the same function, so the study
-    // panel needed nothing.
+  group('the old one-line form is no longer read as a card', () {
+    // `?[front](back)` is converted into a card object when a page is opened or
+    // a box is left (card_upgrade_test.dart), and then it is gone. Nothing
+    // reads it any more, so a line that could not be converted stays as the
+    // text it is rather than being a second, parallel kind of card.
     Block prose(String text) =>
         Block(id: 'b1', type: BlockType.text, x: 0, y: 0, content: {'text': text});
 
-    test('it becomes a card, sharing the block with the writing', () {
-      final cards = cardsFromBlock(
-          prose('''
-Some notes about the war.
-?[When did it start?](1914)
-And some more notes.'''),
-          'p1',
-          'History');
-      expect(cards, hasLength(1));
-      expect(cards.single.front, 'When did it start?');
-      expect(cards.single.back, '1914');
-      expect(cards.single.line, 1, reason: 'its id tracks the line it is on');
-      expect(cards.single.id, 'b1:1');
+    test('it is text, not a card', () {
+      expect(
+          cardsFromBlock(
+              prose('Notes\n?[When did it start?](1914)\nmore'), 'p', 't'),
+          isEmpty);
     });
 
-    test('several in one block all count', () {
-      final cards = cardsFromBlock(
-          prose('''
-?[A](1)
-prose in between
-?[B](2)'''), 'p', 't');
-      expect(cards.map((c) => c.front), ['A', 'B']);
-    });
-
-    test('a half-written one is not dealt into the deck', () {
-      expect(cardsFromBlock(prose('?[Only a question]()'), 'p', 't'), isEmpty);
-      expect(cardsFromBlock(prose('?[](Only an answer)'), 'p', 't'), isEmpty);
-    });
-
-    test('it does not need a tag, and does not disturb tags that are there',
-        () {
-      // A block used to be skipped outright when it had no tags. An in-flow
-      // card carries no tag — writing it IS the marking — so that early return
-      // had to learn about this shape.
-      final both = Block(id: 'b2', type: BlockType.text, x: 0, y: 0, content: {
-        'text': 'Osmosis — movement of water across a membrane\n'
-            '?[Symbol for sodium?](Na)',
-        'tags': [
-          {'kind': TagKind.definition.name, 'line': 0}
-        ],
-      });
-      final cards = cardsFromBlock(both, 'p', 't');
-      expect(cards.map((c) => c.front), containsAll(['Osmosis', 'Symbol for sodium?']));
-    });
-
-    test('editing it rewrites the line, and only that line', () {
-      // The edit path an in-flow card actually has. It cannot be a caret: the
-      // card handles the tap (it flips), so no click ever puts a caret on its
-      // line, and the raw text is laid out at a hairline size behind it. A
-      // card you could see and not change was the regression.
-      final c = LiveMarkdownController(
-          text: 'before\n?[Old Q](Old A)\nafter', dark: false);
-      addTearDown(c.dispose);
-      var told = 0;
-      c.onSelfEdit = () => told++;
-
-      const line = '?[Old Q](Old A)';
-      final at = c.text.indexOf(line);
-      c.replaceCardLine(at, at + line.length, line, 'New Q', 'New A');
-
-      expect(c.text, 'before\n?[New Q](New A)\nafter');
-      expect(told, 1, reason: 'a programmatic edit must tell the host once');
-    });
-
-    test('brackets typed into a card do not break the line', () {
-      // The delimiters are what make the line a card, so they cannot survive
-      // inside it. Losing a bracket beats losing the card.
-      final c = LiveMarkdownController(text: '?[a](b)', dark: false);
-      addTearDown(c.dispose);
-      c.replaceCardLine(0, 7, '?[a](b)', 'f(x) [sic]', 'y = f(x)');
-      expect(inlineCardRe.hasMatch(c.text), isTrue,
-          reason: 'still a card: \${c.text}');
-      final m = inlineCardRe.firstMatch(c.text)!;
-      expect(m.group(1), 'f x sic');
-      expect(m.group(2), 'y = f x');
-    });
-
-    test('a stale edit is dropped rather than applied to other text', () {
-      final c = LiveMarkdownController(text: '?[a](b)', dark: false);
-      addTearDown(c.dispose);
-      c.text = 'entirely different';
-      c.replaceCardLine(0, 7, '?[a](b)', 'x', 'y');
-      expect(c.text, 'entirely different');
-    });
-
-    test('it is not confused with a picture or a wiki link', () {
-      expect(cardsFromBlock(prose('![alt](sha256:abc)'), 'p', 't'), isEmpty);
-      expect(cardsFromBlock(prose('[[Some page]]'), 'p', 't'), isEmpty);
-      expect(cardsFromBlock(prose('a ?[mid](line) card'), 'p', 't'), isEmpty,
-          reason: 'line-anchored, exactly like the image form');
+    test('a card object in the same paragraph is one', () {
+      // The shape that replaced it; see card_object_test.dart for the rest.
+      expect(cardsFromBlock(prose('just writing'), 'p', 't'), isEmpty);
     });
   });
 

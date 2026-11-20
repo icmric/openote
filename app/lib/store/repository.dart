@@ -3789,8 +3789,9 @@ class Repository {
       ];
 
   /// Ids of pages that can hold a **card**, cheaply: a tagged line, a card
-  /// written on a line (`?[front](back)`), a card inside a paragraph (an atom of
-  /// type `card`), or a card block of its own.
+  /// inside a paragraph (an atom of type `card`), or a card block of its own.
+  /// (A card written the old one-line way is not one: it is converted, not
+  /// read, so it is looked for by [pageIdsWithLegacyCardLines] instead.)
   ///
   /// Wider than [pageIdsWithTags] on purpose. The deck used to ask only for
   /// tags, so a closed page whose only cards were written some other way was
@@ -3801,10 +3802,9 @@ class Repository {
   List<String> pageIdsWithCards(String notebookId) => [
         for (final r in _db(notebookId).select(
             'SELECT page_id FROM page_mirror WHERE json LIKE ? OR json LIKE ? '
-            'OR json LIKE ? OR json LIKE ?',
+            'OR json LIKE ?',
             const [
               r'%"tags":%',
-              r'%?[%',
               r'%"type":"flashcard"%',
               r'%"type":"card"%',
             ]))

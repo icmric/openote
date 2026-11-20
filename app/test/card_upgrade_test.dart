@@ -14,7 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/model/card_upgrade.dart';
 import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
-import 'package:openote/study/flashcards.dart';
 
 Block text(String t, {Map<String, dynamic> extra = const {}}) => Block(
       type: BlockType.text,
@@ -311,23 +310,21 @@ void main() {
     });
   });
 
-  group('agrees with what the app reads as a card today', () {
-    test('every line the old reader treats as a card, the converter finds '
-        '(except fenced ones, on purpose)', () {
-      final texts = [
-        '?[What is osmosis?](Diffusion)',
-        '?[a](b)\n?[c](d)',
-        'x\n?[**bold**](==hl==)\ny',
-        '    ?[indented](yes)  ',
-        '?[Tab\there](tab\tthere)',
-        '?[](no)\n?[no]()\n?[ok](fine)',
-        '?[f(x)](a)',
-      ];
-      for (final t in texts) {
-        final b = text(t);
-        final today = cardsFromBlock(b, 'p', 'P').length;
-        final mine = findLegacyCards(t).cards.length;
-        expect(mine, today, reason: t);
+  group('finds exactly the lines that were cards', () {
+    test('how many cards each shape holds', () {
+      // What the old reader used to count for these, written down: the
+      // reader is gone, the shapes are not.
+      final cases = <String, int>{
+        '?[What is osmosis?](Diffusion)': 1,
+        '?[a](b)\n?[c](d)': 2,
+        'x\n?[**bold**](==hl==)\ny': 1,
+        '    ?[indented](yes)  ': 1,
+        '?[Tab\there](tab\tthere)': 1,
+        '?[](no)\n?[no]()\n?[ok](fine)': 1,
+        '?[f(x)](a)': 1,
+      };
+      for (final e in cases.entries) {
+        expect(findLegacyCards(e.key).cards.length, e.value, reason: e.key);
       }
     });
   });

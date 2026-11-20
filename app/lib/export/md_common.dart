@@ -11,6 +11,7 @@
 ///  * [tableToMarkdown] — one GFM-table renderer.
 library;
 
+import '../markdown/md_cards.dart';
 import '../model/inline_atom.dart';
 
 // Characters illegal in Windows/macOS/Linux filenames, plus control chars.
@@ -196,6 +197,12 @@ String expandAtoms(String text, Map<String, dynamic> content) {
     buf.write(text.substring(last, r.start));
     last = r.end;
     final atom = atoms[r.id];
+    if (atom != null && atom.type == 'card') {
+      // A card is a question you open to see the answer, which is exactly
+      // what a `<details>` is — see `markdown/md_cards.dart`.
+      buf.write('\n\n${cardToMarkdown(atom.content['front'] as String? ?? '', atom.content['back'] as String? ?? '')}\n');
+      continue;
+    }
     if (atom == null || atom.type != 'table') {
       buf.write(text.substring(r.start, r.end));
       continue;

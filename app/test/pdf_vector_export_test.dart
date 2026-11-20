@@ -11,6 +11,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/export/pdf_vector_export.dart';
+import 'package:openote/model/card_upgrade.dart' show cardReferenceAlt;
+import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -622,12 +624,23 @@ void main() {
       // withheld is not something anyone can revise from.
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final (app: app, pageId: pageId) = await newApp();
+      const card = InlineAtom(
+          id: 'c1',
+          type: 'card',
+          content: {'front': 'What is 7x8?', 'back': '56'});
+      final content = <String, dynamic>{
+        'text': 'notes\n${card.reference(cardReferenceAlt)}\nmore notes',
+      };
+      InlineAtom.putIn(content, card);
       app.blocks = [
-        Block(type: BlockType.text, x: 60, y: 200, w: 400, content: {
-          'text': 'notes\n?[What is 7x8?](56)\nmore notes',
+        Block(type: BlockType.text, x: 60, y: 200, w: 400, content: content),
+        // And a card box of its own, which used to be left out altogether.
+        Block(type: BlockType.flashcard, x: 60, y: 400, w: 300, content: {
+          'front': 'Capital of France?',
+          'back': 'Paris',
         }),
       ];
-      expect(debugFlowKinds(app, app.blocks.single), ['text', 'card', 'text']);
+      expect(debugFlowKinds(app, app.blocks.first), ['text', 'card', 'text']);
       final bytes = await buildPagePdf(app, pageId, title: 'T');
       expect(bytes.length, greaterThan(500), reason: 'a real document');
     });

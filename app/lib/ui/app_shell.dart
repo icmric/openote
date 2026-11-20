@@ -374,6 +374,9 @@ class _AppShellState extends State<AppShell> {
       if (b.id == app.editingBlockId && b.type == BlockType.math) return;
     }
 
+    // A card being written takes the equation into its side, at the caret.
+    if (app.insertMathInCard()) return;
+
     final ae = app.activeEditor;
     var seed = '';
     Offset at;
@@ -657,7 +660,9 @@ class _AppShellState extends State<AppShell> {
           _ => null,
         };
         if (tag != null) {
-          app.toggleTagOnSelection(tag);
+          // Tags are a text box's: on a card's side the chord does nothing,
+          // but it is still taken, so the digit is not typed into the card.
+          if (app.inTextBox) app.toggleTagOnSelection(tag);
           return true;
         }
         // Ctrl + a Markdown marker character — wrap the word at the caret in
@@ -1329,7 +1334,9 @@ class _AppShellState extends State<AppShell> {
     final hash = app.tryAddBlob(bytes.bytes, bytes.mime);
     if (hash == null) return;
     app.insertTextAtActiveCursor('\n![](sha256:$hash)\n');
-    ae.block.content['autoWidth'] = false;
+    if (ae.block.type == BlockType.text) {
+      ae.block.content['autoWidth'] = false;
+    }
   }
 
   /// Ctrl+V on the canvas: system clipboard media if there is any, else our

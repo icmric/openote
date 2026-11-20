@@ -242,6 +242,7 @@ class _CommandBarState extends State<CommandBar>
         // must not count as a change.
         app.updateAvailable?.version,
         app.canFormatText,
+        app.inTextBox,
         app.canUndo,
         app.canRedo,
         app.lastColor,
@@ -1551,7 +1552,8 @@ class _CommandBarState extends State<CommandBar>
         icon: const Icon(Icons.font_download_outlined, size: 18),
         tooltip: l.barTextFont,
         visualDensity: VisualDensity.compact,
-        onPressed: canFormat
+        // The box's own font and size are a text box's: a card keeps the app's.
+        onPressed: app.inTextBox
             ? () async {
                 final f = await showFontPicker(context,
                     current:
@@ -1562,7 +1564,7 @@ class _CommandBarState extends State<CommandBar>
       ),
       // Font size (TEXT-1). Points, because that's how people think about type
       // and how OneNote/Word present it; stored as 120-dpi px.
-      _FontSizeField(app: app, enabled: canFormat),
+      _FontSizeField(app: app, enabled: app.inTextBox),
       if (!canFormat) ...[
         const SizedBox(width: 10),
         // **Clipped, not wrapped, if it does not fit.** The Home row is a
@@ -2124,7 +2126,7 @@ class _TagButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MemoBuilder(
         listenable: app,
-        inputs: () => [app, app.canFormatText,
+        inputs: () => [app, app.inTextBox,
               _CommandBarState._mask(app.tagsAtCaret(), TagKind.values)],
         builder: _build,
       );
@@ -2133,7 +2135,8 @@ class _TagButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final l = L.of(context);
     final active = app.tagsAtCaret();
-    final enabled = app.canFormatText;
+    // A tag belongs to a LINE of a text box, so it stays off on a card's side.
+    final enabled = app.inTextBox;
     return MenuAnchor(
       builder: (context, controller, _) => Tooltip(
         message: active.isEmpty
@@ -2273,7 +2276,7 @@ class _MakeCardButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MemoBuilder(
         listenable: app,
-        inputs: () => [app, app.canFormatText],
+        inputs: () => [app, app.inTextBox],
         builder: _build,
       );
 
@@ -2283,7 +2286,7 @@ class _MakeCardButton extends StatelessWidget {
     // box of its own. That second behaviour used to be a separate Insert
     // ribbon entry with the same icon, on a different tab, doing a different
     // thing — one button, two ways of arriving at it.
-    final onLine = app.canFormatText;
+    final onLine = app.inTextBox;
     final l = L.of(context);
     return MenuAnchor(
       builder: (context, controller, _) => Row(

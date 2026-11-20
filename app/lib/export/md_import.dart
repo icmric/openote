@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 
+import '../markdown/md_cards.dart';
+import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../update/app_update.dart' show kAppVersion;
 
 /// Markdown / Obsidian folder import (OPEN-9).
 ///
@@ -102,13 +105,22 @@ Future<int?> importMarkdownFolder(AppState app,
               title: title,
               position: order.next(),
             ));
+        // A card the exporter wrote (`<details class="onote-card">`) comes back
+        // as a card. Any other Markdown is left as the text it is, and a card
+        // in the old `?[front](back)` form is converted when the page opens.
+        final cards = atomizeDetailsCards(_stripLeadingH1(body, title),
+            madeIn: kAppVersion);
+        final content = <String, dynamic>{'text': cards.text};
+        for (final a in cards.atoms) {
+          InlineAtom.putIn(content, a);
+        }
         final blocks = <Block>[
           Block(
             type: BlockType.text,
             x: AppState.pageLeftMargin,
             y: AppState.contentTop,
             w: 640,
-            content: {'text': _stripLeadingH1(body, title)},
+            content: content,
           ),
         ];
         app.importPage(nbId, page.id, blocks, PageProps());

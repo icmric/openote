@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../markdown/md_render.dart';
+import '../model/models.dart';
+import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'live_markdown_controller.dart';
@@ -358,6 +360,9 @@ class CardEditor extends StatefulWidget {
     required this.onDone,
     this.minHeight = 150,
     this.startOnBack = false,
+    this.app,
+    this.block,
+    this.imageResolver,
   });
 
   final String front;
@@ -366,6 +371,18 @@ class CardEditor extends StatefulWidget {
   final VoidCallback onDone;
   final double minHeight;
   final bool startOnBack;
+
+  /// With these two, the side being written is **the active editor**, exactly
+  /// as a text box is: the Home buttons (bold, lists, headings, colour),
+  /// the keyboard chords (Ctrl+B and the rest) and Insert (equation, code,
+  /// picture, link) all act on it, at the caret. Without them the card is a
+  /// plain pair of fields, which is what a test or a preview wants.
+  final AppState? app;
+  final Block? block;
+
+  /// Draws a picture reference (`![](sha256:…)`) in the side while it is being
+  /// written, rather than showing its source.
+  final Uint8List? Function(String src)? imageResolver;
 
   @override
   State<CardEditor> createState() => _CardEditorState();
@@ -382,10 +399,23 @@ class _CardEditorState extends State<CardEditor> {
   @override
   void initState() {
     super.initState();
-    _front = LiveMarkdownController(text: widget.front, dark: false);
-    _back = LiveMarkdownController(text: widget.back, dark: false);
+    _front = LiveMarkdownController(text: widget.front, dark: false)
+      ..imageResolver = widget.imageResolver;
+    _back = LiveMarkdownController(text: widget.back, dark: false)
+      ..imageResolver = widget.imageResolver;
     _front.addListener(_report);
     _back.addListener(_report);
+    _frontFocus.addListener(() => _claim(false));
+    _backFocus.addListener(() => _claim(true));
+  }
+
+  /// Whichever side has the keyboard is the one the Home buttons, the chords
+  /// and Insert act on.
+  void _claim(bool back) {
+    final app = widget.app, block = widget.block;
+    if (app == null || block == null) return;
+    if (!(back ? _backFocus : _frontFocus).hasFocus) return;
+    app.setActiveEditor(back ? _back : _front, block, back ? 'back' : 'front');
   }
 
   String _lastReported = '';
@@ -403,6 +433,10 @@ class _CardEditorState extends State<CardEditor> {
 
   @override
   void dispose() {
+    // Give the registration back BEFORE the controllers go, so nothing acts on
+    // a controller that no longer exists (see [AppState.releaseEditor]).
+    widget.app?.releaseEditor(_front);
+    widget.app?.releaseEditor(_back);
     _front.dispose();
     _back.dispose();
     _frontFocus.dispose();

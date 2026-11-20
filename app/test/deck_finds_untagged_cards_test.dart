@@ -9,6 +9,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/model/card_upgrade.dart' show cardReferenceAlt;
+import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -60,14 +62,18 @@ void main() {
     final withLine = page('Line', 'a1');
     final withBlock = page('Block', 'a2');
     final empty = page('Open', 'a3');
+    const card = InlineAtom(id: 'c1', type: 'card', content: {
+      'front': 'What is osmosis?',
+      'back': 'Water moving through a membrane',
+    });
+    final lineContent = <String, dynamic>{
+      'text': card.reference(cardReferenceAlt),
+    };
+    InlineAtom.putIn(lineContent, card);
     app.importPage(
         nb,
         withLine.id,
-        [
-          Block(type: BlockType.text, x: 40, y: 100, w: 400, content: {
-            'text': '?[What is osmosis?](Water moving through a membrane)',
-          })
-        ],
+        [Block(type: BlockType.text, x: 40, y: 100, w: 400, content: lineContent)],
         PageProps());
     app.importPage(
         nb,

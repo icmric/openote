@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 
+import '../markdown/md_cards.dart';
 import '../math/substitute.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -120,6 +121,12 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
         buf.writeln(markdownInline(
                 expandAtoms(b.content['text'] as String? ?? '', b.content))
             .trimRight());
+        buf.writeln();
+      case BlockType.flashcard:
+        // Dropped without a word before: a page of cards exported as a page
+        // with no cards. A card is a question you open to see the answer.
+        buf.writeln(cardToMarkdown(b.content['front'] as String? ?? '',
+            b.content['back'] as String? ?? ''));
         buf.writeln();
       case BlockType.math:
         final latex = b.content['latex'] as String? ?? '';

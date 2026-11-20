@@ -15,9 +15,6 @@ import '../spell/writing_review.dart' show ReviewCategory;
 import 'inline_atom_view.dart';
 import 'inline_math_editor.dart';
 import '../theme/onote_theme.dart';
-import '../study/flashcards.dart' show inlineCardRe;
-import '../theme/tokens.dart';
-import 'flashcard_view.dart';
 
 export 'wrap_selection.dart' show WrapSelectionFormatter;
 
@@ -238,47 +235,6 @@ class LiveMarkdownController extends TextEditingController {
     onSelfEdit?.call();
   }
 
-  /// Rewrite the card occupying [lineStart]..[lineEnd] with a new front and
-  /// back.
-  ///
-  /// The same shape as [resizeImageLine], and for the same reason: the offsets
-  /// are captured when the span is built and used when the dialog closes, so
-  /// they can be stale. The range is re-read and nothing happens at all unless
-  /// it still holds the line we started from — an edit that quietly lands on
-  /// the wrong text would be a corruption.
-  void replaceCardLine(
-      int lineStart, int lineEnd, String was, String front, String back) {
-    if (lineStart < 0 || lineEnd > text.length || lineStart > lineEnd) return;
-    if (text.substring(lineStart, lineEnd) != was) return;
-    // The delimiters are what make the line a card, so they cannot appear
-    // inside it. Stripping beats refusing: the user typed a bracket, not a
-    // syntax error, and losing one character is better than losing the card.
-    String clean(String v) => v
-        .replaceAll(RegExp(r'[\[\]()\r\n]'), ' ')
-        // Collapse the gaps the stripping leaves, or `f(x) [sic]` comes back
-        // as `f x   sic` — technically intact and visibly mangled.
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    final next = '?[${clean(front)}](${clean(back)})';
-    if (next == was) return;
-
-    final delta = next.length - was.length;
-    int adj(int o) => o <= lineStart
-        ? o
-        : (o >= lineEnd ? o + delta : lineStart + next.length);
-    final sel = selection;
-    value = TextEditingValue(
-      text: text.replaceRange(lineStart, lineEnd, next),
-      selection: sel.isValid
-          ? TextSelection(
-              baseOffset: adj(sel.baseOffset),
-              extentOffset: adj(sel.extentOffset))
-          : sel,
-      composing: TextRange.empty,
-    );
-    onSelfEdit?.call();
-  }
-
   // The inline grammar lives in markdown/md_syntax.dart, shared with the read
   // renderer. `#{1,3}`, not `#{1,6}`: the reader draws three levels, so a
   // fourth hash used to look like a heading while typing and print its hashes
@@ -401,7 +357,6 @@ class LiveMarkdownController extends TextEditingController {
     if (line.isEmpty) return;
     // Whole-line constructs are drawn as one object with the rest of the
     // source trailing hidden; they have no inline runs of their own.
-    if (inlineCardRe.hasMatch(line)) return;
     final imgLine = _imageLineRe.firstMatch(line);
     if (imgLine != null && !_isAtomRef(imgLine.group(3)!)) return;
     var from = 0;
@@ -577,11 +532,6 @@ class LiveMarkdownController extends TextEditingController {
       final img = _imageLineRe.firstMatch(line);
       if (img != null && !_isAtomRef(img.group(3)!)) {
         out.add((start: pos + img.start, end: pos + img.end));
-      } else {
-        final card = inlineCardRe.firstMatch(line);
-        if (card != null) {
-          out.add((start: pos + card.start, end: pos + card.end));
-        }
       }
       pos += line.length + 1;
     }
@@ -1611,39 +1561,6 @@ class LiveMarkdownController extends TextEditingController {
     final lineEnd = lineStart + line.length;
     final onLine = lo >= 0 && hi >= lineStart && lo <= lineEnd;
 
-    // A flashcard written into the prose: `?[front](back)` on its own line.
-    // Same placeholder arithmetic as the picture below — the card stands for
-    // the line's FIRST character and the rest trails hidden, so the paragraph
-    // has exactly as many code units as the raw text and not one caret offset
-    // moves. See the long note on the image branch; it is the same trick and
-    // the same invariant.
-    if (line.isNotEmpty) {
-      final card = inlineCardRe.firstMatch(line);
-      if (card != null) {
-        out.add(_SourceSpan(
-          source: line.substring(0, 1),
-          alignment: PlaceholderAlignment.top,
-          // The width is in the key, as it is for an atom: a card that
-          // follows its box must be rebuilt when the box is resized, and a
-          // key of the text alone would hand back the card at its old width.
-          child: _atom(
-              'card|$lineStart|${line.length}|$onLine|$line|'
-              '${layoutWidth?.round()}',
-              () => _InlineCard(
-                    key: ValueKey('card@$lineStart'),
-                    width: inlineCardWidth(layoutWidth),
-                    front: card.group(1) ?? '',
-                    back: card.group(2) ?? '',
-                    selected: onLine,
-                    onEdit: (f, b) => replaceCardLine(
-                        lineStart, lineStart + line.length, line, f, b),
-                  )),
-        ));
-        out.add(TextSpan(text: line.substring(1), style: _hidden(base)));
-        return;
-      }
-    }
-
     // An in-flow image reference, drawn as the picture itself.
     //
     // The obvious way to do this — swap the line for a WidgetSpan — desyncs
@@ -2087,69 +2004,6 @@ class LiveMarkdownController extends TextEditingController {
       out.add(TextSpan(text: sub.substring(last), style: cBase));
     }
   }
-}
-
-/// A card inside a paragraph, in the live editor.
-///
-/// Deliberately NOT editable in place: you change it by editing the line, the
-/// same way you change a link or a picture reference. Backspacing into it
-/// breaks the `?[…](…)` shape and the raw text reappears, which is its own
-/// explanation of what just happened.
-class _InlineCard extends StatelessWidget {
-  const _InlineCard({
-    super.key,
-    required this.width,
-    required this.front,
-    required this.back,
-    required this.selected,
-    required this.onEdit,
-  });
-
-  /// From [inlineCardWidth] — the field's own width, so the card is exactly
-  /// as wide here as it is in the reading view.
-  final double width;
-  final String front;
-  final String back;
-  final bool selected;
-
-  /// Write a new front and back back into the source line.
-  final void Function(String front, String back) onEdit;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Container(
-          width: width,
-          height: kInlineCardHeight,
-          // A foreground decoration, so the caret outline costs no layout and
-          // the card cannot shift a pixel when the caret enters its line.
-          foregroundDecoration: selected
-              ? BoxDecoration(
-                  borderRadius: OnoteRadius.xlAll,
-                  border: Border.all(
-                      color: OnoteColors.brass400.withValues(alpha: .85)))
-              : null,
-          child: FlipCard(
-            front: front,
-            back: back,
-            compact: true,
-            trailing: Builder(
-              builder: (ctx) => IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 14),
-                color: OnoteColors.graphite400,
-                tooltip: 'Edit this card',
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                onPressed: () async {
-                  final r = await editCardDialog(ctx, front, back);
-                  if (r != null) onEdit(r.front, r.back);
-                },
-              ),
-            ),
-          ),
-        ),
-      );
 }
 
 /// A [WidgetSpan] that remembers the source text it stands in for.
@@ -2602,8 +2456,7 @@ LinkSite linkSiteAt(String text, TextSelection sel) {
   if (lineEnd < 0) lineEnd = t.length;
   final line = t.substring(lineStart, lineEnd);
 
-  // A line that IS an object — a picture, a card — has no prose to link.
-  if (inlineCardRe.hasMatch(line)) return const LinkSite.no(LinkBlocked.object);
+  // A line that IS an object — a picture — has no prose to link.
   final img = LiveMarkdownController._imageLineRe.firstMatch(line);
   if (img != null) return const LinkSite.no(LinkBlocked.object);
 

@@ -128,11 +128,15 @@ void main() {
     };
     // "Derivative of x squared](f(x) = 2x)" never was a card; the fence one is
     // a card today only by accident and is deliberately not carried.
-    expect(faces().containsAll(before), isTrue,
+    expect(faces(), {'Open Q1? | Open A1', 'Open Q2? | Open A2'},
         reason: 'the open page, upgraded in memory, is in the deck at once; '
-            'the rest are still read from their lines');
+            'a line of the old form on a page not yet reached is text, not a '
+            'card, until it is converted');
 
-    // Give some cards a review history, under their OLD ids.
+    // Give some cards a review history, under their OLD ids. (As on a real
+    // first run: the upgrade is pending, so history under ids that are not in
+    // the deck yet is kept, not tidied away.)
+    app.debugSetCardUpgradePending(true);
     final nearBlocks = repo.readPage(nb, near1.id).blocks;
     final oldId = '${nearBlocks.first.id}:0'; // "Near1 Q?"
     app.study.gradeCard(oldId, Grade.good);
@@ -149,13 +153,10 @@ void main() {
     expect(r.pages, 3, reason: 'near 1, near 2 and far 1 (open is skipped)');
     expect(r.cards, 6);
 
-    // The same cards.
-    expect(faces().containsAll(before), isTrue);
-    // Nothing lost and nothing made twice. The one extra is the line inside a
-    // code fence: the old reader still counts it (by accident), and the
-    // upgrade rightly leaves it as code. It goes when the old reader does.
-    expect(faces().difference(before), {'in a fence | code'});
-    expect(app.study.deck().length, before.length + 1);
+    // The same cards, nothing lost and nothing made twice. (The line inside a
+    // code fence is code and is left as code.)
+    expect(faces(), before);
+    expect(app.study.deck().length, before.length);
 
     // No legacy card lines left on the pages that were upgraded.
     for (final id in [near1.id, near2.id, far1.id]) {

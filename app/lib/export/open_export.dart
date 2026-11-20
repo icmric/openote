@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 
+import '../markdown/md_cards.dart';
 import '../math/substitute.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -246,6 +247,10 @@ _Markdown _pageMarkdown(String title, List<Block> blocks, String assetPrefix) {
                 expandAtoms(b.content['text'] as String? ?? '', b.content))
             .trimRight());
         buf.writeln();
+      case BlockType.flashcard:
+        buf.writeln(cardToMarkdown(b.content['front'] as String? ?? '',
+            b.content['back'] as String? ?? ''));
+        buf.writeln();
       case BlockType.math:
         final latex = b.content['latex'] as String? ?? '';
         if (latex.isNotEmpty) buf.writeln('\$\$\n$latex\n\$\$\n');
@@ -327,6 +332,15 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
           // projects to. A node holding `onote://atom/…` would be a hole in
           // the file for every reader but this one.
           'text': expandAtoms(b.content['text'] as String? ?? '', b.content),
+          'x': x, 'y': y, 'width': w, 'height': h,
+        });
+      case BlockType.flashcard:
+        // JSON Canvas has no card, so it travels as the text of both sides.
+        nodes.add({
+          'id': b.id,
+          'type': 'text',
+          'text': cardToMarkdown(b.content['front'] as String? ?? '',
+              b.content['back'] as String? ?? ''),
           'x': x, 'y': y, 'width': w, 'height': h,
         });
       case BlockType.graph:

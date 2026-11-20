@@ -299,7 +299,8 @@ List<String> debugFlowKinds(AppState app, Block b) {
       out.add('image');
       continue;
     }
-    if (_cardLineRe.hasMatch(line)) {
+    if (InlineAtom.referencesIn(line)
+        .any((r) => atoms[r.id]?.type == 'card')) {
       if (pendingText) {
         out.add('text');
         pendingText = false;
@@ -383,6 +384,9 @@ pw.Widget? _blockWidget(AppState app, Block b, double sheetTop,
     BlockType.embed => _embedWidget(app, b, h),
     BlockType.graph => _graphWidget(b, h),
     BlockType.substitute => _substituteWidget(b),
+    // A card box, printed as both sides (dropped without a word before).
+    BlockType.flashcard => _cardWidget(b.content['front'] as String? ?? '',
+        b.content['back'] as String? ?? ''),
     _ => null,
   };
   if (child == null) return null;
@@ -492,7 +496,7 @@ pw.Widget? _textWidget(AppState app, Block b,
 pw.Widget? _mixedFlow(AppState app, Block b,
     [Map<String, Uint8List> maths = const {}]) {
   final text = b.content['text'] as String? ?? '';
-  if (!text.contains('![') && !text.contains('?[')) return null;
+  if (!text.contains('![')) return null;
   final lines = text.split('\n');
   final children = <pw.Widget>[];
   final run = <String>[];
@@ -562,10 +566,23 @@ pw.Widget? _mixedFlow(AppState app, Block b,
       // No bytes: fall through and let the reference print as text, so the
       // reader can see something is missing rather than nothing at all.
     }
-    final card = _cardLineRe.firstMatch(line);
-    if (card != null) {
-      flushRun();
-      children.add(_cardWidget(card.group(1) ?? '', card.group(2) ?? ''));
+    // **A card in the flow, printed as both sides.** On paper there is nothing
+    // to turn over. Without this the reference prints as its placeholder
+    // sentence, which is what a card on a printed revision sheet must not be.
+    if (refs.any((r) => atoms[r.id]?.type == 'card')) {
+      var at = 0;
+      for (final r in refs) {
+        final card = atoms[r.id];
+        if (card?.type != 'card') continue;
+        final before = line.substring(at, r.start);
+        at = r.end;
+        if (before.trim().isNotEmpty) run.add(before);
+        flushRun();
+        children.add(_cardWidget(card!.content['front'] as String? ?? '',
+            card.content['back'] as String? ?? ''));
+      }
+      final after = line.substring(at);
+      if (after.trim().isNotEmpty) run.add(after);
       continue;
     }
     run.add(line);
@@ -580,7 +597,6 @@ pw.Widget? _mixedFlow(AppState app, Block b,
 /// (`md_render._reImage`, `live_markdown_controller._imageLineRe`).
 final _imageLineRe =
     RegExp(r'^\s*!\[[^\]]*\]\(([^)\s]+)(?:\s+=(\d+)x(\d+))?\)\s*$');
-final _cardLineRe = RegExp(r'^\s*\?\[([^\]]*)\]\(([^)]*)\)\s*$');
 
 /// Paint every equation on the page, once, off screen.
 ///

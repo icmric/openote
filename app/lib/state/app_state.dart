@@ -5907,7 +5907,9 @@ class AppState extends ChangeNotifier
   /// blank. Returns false when there is no selection to blank.
   bool blankOutSelection() {
     final ed = activeEditor;
-    if (ed == null) return false;
+    // A blank is the old line card's shape (`==word==` on a tagged line); a
+    // card's own sides have no such thing yet.
+    if (ed == null || ed.block.type != BlockType.text) return false;
     final sel = ed.controller.selection;
     if (!sel.isValid || sel.isCollapsed) return false;
     final text = ed.controller.text;
@@ -7017,6 +7019,9 @@ class AppState extends ChangeNotifier
   bool get canFormatText {
     final id = editingBlockId;
     if (id == null) return false;
+    if (_writesMarkdown(activeEditor?.block, id)) {
+      return !(activeSession?.inlineChildFocused ?? false);
+    }
     // **Not while something inside the paragraph has the keyboard.** An
     // equation being written, or a cell of a table being typed into: the
     // caret the user can see is in there, and [wrapSelection] would act on
@@ -7027,6 +7032,30 @@ class AppState extends ChangeNotifier
     // the block type alone; a table inside a paragraph made the paragraph the
     // answer, and this is what keeps it honest.
     if (activeSession?.inlineChildFocused ?? false) return false;
+    return blocks.where((b) => b.id == id).firstOrNull?.type == BlockType.text;
+  }
+
+  /// **Is this registered editor one that writes Markdown?** A text box, or
+  /// one side of a card (the card registers each side under `front` / `back`).
+  ///
+  /// The Home buttons, the chords and Insert all act on [activeEditor], and
+  /// they used to ask "is it a text box?". A card's sides are written the same
+  /// way, so they ask this instead, and a code box (whose `**` is
+  /// multiplication) is still refused. [id], when given, must also be the box
+  /// being edited, so a registration left over from the box you just left
+  /// is not mistaken for this one.
+  static bool _writesMarkdown(Block? b, [String? id]) {
+    if (b == null) return false;
+    if (id != null && b.id != id) return false;
+    return b.type == BlockType.text || b.type == BlockType.flashcard;
+  }
+
+  /// True only for a text box (not a card side): the things that belong to a
+  /// LINE of a text box (tags, "make this line a card") and to the box's own
+  /// type (its font and size) stay off while a card's side is being written.
+  bool get inTextBox {
+    final id = editingBlockId;
+    if (id == null || !canFormatText) return false;
     return blocks.where((b) => b.id == id).firstOrNull?.type == BlockType.text;
   }
 
@@ -7064,6 +7093,46 @@ class AppState extends ChangeNotifier
     );
     _commitActiveEditor();
     notifyListeners();
+  }
+
+  /// True while a side of a card is being written (the registered editor is a
+  /// card's, and the card is the box being edited).
+  bool get writingInCard {
+    final ae = activeEditor;
+    return ae != null &&
+        ae.block.type == BlockType.flashcard &&
+        ae.block.id == editingBlockId;
+  }
+
+  /// **An equation, at the caret of the card side being written.** Wraps the
+  /// selection in `$…$` (so the words stay where they are and are drawn as
+  /// maths), or writes an empty pair with the caret inside. False when no card
+  /// is being written, so the caller carries on with its own way.
+  bool insertMathInCard() {
+    if (!writingInCard) return false;
+    final c = activeEditor!.controller;
+    final sel = c.selection;
+    final seed = sel.isValid && !sel.isCollapsed
+        ? c.text.substring(sel.start, sel.end).trim()
+        : '';
+    insertTextAtActiveCursor('\$$seed\$');
+    if (seed.isEmpty) {
+      c.selection = TextSelection.collapsed(offset: c.selection.baseOffset - 1);
+    }
+    return true;
+  }
+
+  /// **A code block, at the caret of the card side being written**, on lines of
+  /// its own, with the caret inside it. False when no card is being written.
+  bool insertCodeInCard() {
+    if (!writingInCard) return false;
+    final c = activeEditor!.controller;
+    final sel = c.selection;
+    final at = sel.isValid ? sel.start : c.text.length;
+    final lead = at == 0 || c.text[at - 1] == '\n' ? '' : '\n';
+    insertTextAtActiveCursor('$lead```\n\n```\n');
+    c.selection = TextSelection.collapsed(offset: at + lead.length + 4);
+    return true;
   }
 
   // ── Text colour (inline {{#RRGGBB text}}) ──────────────────────────────
@@ -7216,7 +7285,7 @@ class AppState extends ChangeNotifier
     if (ae == null) return;
     // `{{#…}}` in a code cell is not a colour, it is somebody's source.
     // The same guard [wrapSelection] carries, for the same reason.
-    if (ae.block.type != BlockType.text) {
+    if (!_writesMarkdown(ae.block)) {
       notifyListeners();
       return;
     }
@@ -7583,7 +7652,7 @@ class AppState extends ChangeNotifier
     if (ae == null) return;
     // `**` means multiplication in a code cell, not bold. This used to inject
     // literal Markdown into somebody's source.
-    if (ae.block.type != BlockType.text) return;
+    if (!_writesMarkdown(ae.block)) return;
     final c = ae.controller;
     final sel = c.selection;
     if (!sel.isValid) return;
@@ -8044,7 +8113,7 @@ class AppState extends ChangeNotifier
     // Recognised, but nowhere to put it. Still handled: the alternative is a
     // stray marker character landing in a code cell, where `**` is
     // multiplication and not bold — the same reason wrapSelection refuses.
-    if (ae == null || ae.block.type != BlockType.text) return true;
+    if (ae == null || !_writesMarkdown(ae.block)) return true;
     final c = ae.controller;
     final sel = c.selection;
     if (!sel.isValid) return true;
@@ -8121,7 +8190,7 @@ class AppState extends ChangeNotifier
   /// is why "just have it appear in the toolbar as on" is the whole ask.
   Set<MdInline> marksAtCaret() {
     final ae = activeEditor;
-    if (ae == null || ae.block.type != BlockType.text) return const {};
+    if (ae == null || !_writesMarkdown(ae.block)) return const {};
     final sel = ae.controller.selection;
     if (!sel.isValid) return const {};
     final t = ae.controller.text;
@@ -8186,7 +8255,7 @@ class AppState extends ChangeNotifier
   /// instead of teleporting it to the end of the region.
   void toggleList(ListKind kind) {
     final ae = activeEditor;
-    if (ae == null || ae.block.type != BlockType.text) return;
+    if (ae == null || !_writesMarkdown(ae.block)) return;
     final c = ae.controller;
     if (!c.selection.isValid) return;
     pushUndo();
@@ -8198,7 +8267,7 @@ class AppState extends ChangeNotifier
   /// Toggle a line prefix (headings, quotes) on the selected lines.
   void toggleLinePrefix(String prefix, {bool exclusive = true}) {
     final ae = activeEditor;
-    if (ae == null || ae.block.type != BlockType.text) return;
+    if (ae == null || !_writesMarkdown(ae.block)) return;
     final c = ae.controller;
     final sel = c.selection;
     if (!sel.isValid) return;
@@ -11387,6 +11456,7 @@ class AppState extends ChangeNotifier
   }
 
   void pushUndo() {
+    undoSerial++;
     autoFixRedo = null; // a fresh action ends what could be redone
     _undo.add(_snapshot());
     if (_undo.length > 100) _undo.removeAt(0);
@@ -11414,6 +11484,12 @@ class AppState extends ChangeNotifier
   /// Marks an undo entry as "put this node back" rather than "restore this
   /// page". A page snapshot has no such key, so the two never collide.
   static const _kRestoreNode = 'restoreNode';
+
+  /// Counts every [pushUndo]. An editor that keeps its own "one undo step for
+  /// this visit" (the card) reads it to see whether somebody else — the Home
+  /// buttons, an insert — has already taken that step, so one action is not
+  /// recorded twice.
+  int undoSerial = 0;
 
   /// The mirror step: this node was just MADE, so undo takes it away (into the
   /// recycle bin, where it can be got back) and redo brings it back.

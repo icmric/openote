@@ -378,8 +378,9 @@ final List<Map<String, Object>> mcpToolDefinitions = [
     'name': 'create_flashcards',
     'description': 'Add study flashcards to a page. Each card is '
         '{front, back}; a side may be several lines, and may hold Markdown '
-        '(lists, \$maths\$, code). Openote\'s spaced-repetition deck picks them '
-        'up immediately.',
+        '(lists, \$maths\$, fenced code, pictures). Openote\'s '
+        'spaced-repetition deck picks them up immediately. To change a card '
+        'afterwards, or to see how cards are stored, call describe_block_types.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -981,6 +982,20 @@ Map<String, Object?> _describe() => {
           'of content.text and {"<id>": {"id": "<id>", "type": "table", '
           '"content": {"cells": [["h1","h2"],["a","b"]]}}} in content.atoms. '
           'append_markdown does this for you from a GFM pipe table.',
+      'cards': 'A flashcard has two sides, each a box of Markdown: lists, '
+          '\$maths\$, fenced code and pictures all work, over as many lines '
+          'as you like. Three ways to write one: create_flashcards (many at '
+          'once, easiest); a {"type":"flashcard"} block with content '
+          '{front, back}; or a card INSIDE a text block, as an inline atom '
+          '"![$cardReferenceAlt](onote://atom/<id>)" on its own line of '
+          'content.text with {"<id>": {"id": "<id>", "type": "card", '
+          '"content": {"front": "…", "back": "…"}}} in content.atoms. '
+          'read_page format "markdown" shows every card as '
+          '<details class="onote-card"><summary>front</summary>back</details>, '
+          'and append_markdown turns that same shape back into cards. To '
+          'change a card, change its front or back; keep its id so its '
+          'review schedule stays with it. Never write the old one-line '
+          '"?[front](back)" form.',
       'blockTypes': [for (final s in blockSchemas) s.toJson()],
       'codeLanguages': [
         for (final l in codeLanguages)

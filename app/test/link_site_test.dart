@@ -137,8 +137,9 @@ void main() {
       expect(s.blocked, LinkBlocked.object);
     });
 
-    test('a flashcard line', () {
-      final s = linkSiteAt('?[front](back)', at(3));
+    test("a card's reference", () {
+      final s = linkSiteAt(
+          '![update Openote to see the card](onote://atom/c1)', at(3));
       expect(s.blocked, LinkBlocked.object);
     });
 
