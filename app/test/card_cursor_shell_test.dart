@@ -19,6 +19,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/editor/card_view.dart';
+import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -107,35 +108,72 @@ void main() {
     return RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
   }
 
-  testWidgets('the pencil shows the hand, on a box card and in a paragraph',
-      (t) async {
+  /// Rest the mouse on [card] (which brings its pencil out), then return
+  /// the pencil inside it.
+  Future<Finder> pencilOf(WidgetTester t, Finder card) async {
+    await mouse.moveTo(t.getCenter(card));
+    await settle(t, frames: 3);
+    return find.descendant(
+        of: card, matching: find.byKey(const ValueKey('card-pencil')));
+  }
+
+  testWidgets('the pencil shows the hand and a box, whether or not the box '
+      'it sits in is open', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);
-    app.select('para', edit: true);
-    await settle(t, frames: 10);
-    final pencils = find.byKey(const ValueKey('card-pencil')).evaluate();
-    expect(pencils.length, 2, reason: 'one on each card');
-    for (final p in pencils) {
-      expect(await cursorOver(t, p), SystemMouseCursors.click);
+    // Both are cards in text boxes now: the paragraph's, converted from a
+    // line, and the old card box, converted as the page opened.
+    expect(app.blockById('box')!.type, BlockType.text);
+    final cards = find.byType(CardFlip);
+    expect(cards, findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      final pencil = await pencilOf(t, cards.at(i));
+      expect(await cursorOver(t, pencil.evaluate().single),
+          SystemMouseCursors.click);
+      // The box under the pencil, drawn by the button itself (an InkWell's
+      // hover is painted behind the card's opaque face and never seen).
+      final box = t.widget<AnimatedContainer>(find.descendant(
+          of: pencil, matching: find.byType(AnimatedContainer)));
+      await t.pump(const Duration(milliseconds: 200));
+      final deco = t
+          .widget<AnimatedContainer>(find.descendant(
+              of: pencil, matching: find.byType(AnimatedContainer)))
+          .decoration as BoxDecoration?;
+      expect(box, isNotNull);
+      expect(deco?.color?.a, greaterThan(0), reason: 'a box shows on hover');
     }
   });
 
-  testWidgets('the pencil sits at the card\'s right-hand corner', (t) async {
+  testWidgets('the pencil on a card in a closed box opens the box and the '
+      'card together', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);
-    // The box card: the one in the paragraph offers its pencil only while
-    // the paragraph is open.
-    final pencil = find.byKey(const ValueKey('card-pencil'));
-    final card = find.ancestor(of: pencil, matching: find.byType(CardFlip));
-    final cardRight = t.getRect(card).right;
-    expect(cardRight - t.getRect(pencil).right, lessThan(16));
+    expect(app.editingBlockId, isNull);
+    final pencil = await pencilOf(t, find.byType(CardFlip).first);
+    await mouse.down(t.getCenter(pencil));
+    await t.pump(const Duration(milliseconds: 40));
+    await mouse.up();
+    await settle(t, frames: 10);
+    expect(app.editingBlockId, isNotNull);
+    expect(find.byType(CardEditor), findsOneWidget);
+    expect(app.writingInCard, isTrue);
+    app.cancelPendingSave();
+  });
+
+  testWidgets("the pencil sits at the card's right-hand corner", (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t);
+    final card = find.byType(CardFlip).first;
+    final pencil = await pencilOf(t, card);
+    expect(t.getRect(card).right - t.getRect(pencil).right, lessThan(16));
   });
 
   testWidgets('writing a card: the tick and both halves of the switch show '
       'the hand', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);
-    app.select('box', edit: true);
+    app.writeCard(
+        'box', InlineAtom.allIn(app.blockById('box')!.content).keys.single);
     await settle(t, frames: 10);
     for (final key in const [
       'card-done',
@@ -145,5 +183,6 @@ void main() {
       final e = find.byKey(ValueKey(key)).evaluate().single;
       expect(await cursorOver(t, e), SystemMouseCursors.click, reason: key);
     }
+    app.cancelPendingSave();
   });
 }

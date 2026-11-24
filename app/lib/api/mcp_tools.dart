@@ -984,9 +984,9 @@ Map<String, Object?> _describe() => {
           'append_markdown does this for you from a GFM pipe table.',
       'cards': 'A flashcard has two sides, each a box of Markdown: lists, '
           '\$maths\$, fenced code and pictures all work, over as many lines '
-          'as you like. Three ways to write one: create_flashcards (many at '
-          'once, easiest); a {"type":"flashcard"} block with content '
-          '{front, back}; or a card INSIDE a text block, as an inline atom '
+          'as you like. A card always lives inside a text block. Two ways to '
+          'write one: create_flashcards (many at once, easiest); or the '
+          'card itself, as an inline atom '
           '"![$cardReferenceAlt](onote://atom/<id>)" on its own line of '
           'content.text with {"<id>": {"id": "<id>", "type": "card", '
           '"content": {"front": "…", "back": "…"}}} in content.atoms. '

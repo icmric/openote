@@ -176,7 +176,17 @@ class InlineCardAtom extends StatefulWidget {
     required this.revision,
     this.onEdit,
     this.writer,
+    this.takeWrite,
+    this.openFromReading,
   });
+
+  /// Asked once, as the card mounts: should it open for writing straight
+  /// away, and on which side? See [InlineAtomHost.takeCardWrite].
+  final bool? Function()? takeWrite;
+
+  /// The pencil while the box is only being read: open the box and this card.
+  /// The pencil then shows on hover, as on a card in an open box.
+  final void Function(bool back)? openFromReading;
 
   final double width;
 
@@ -202,7 +212,18 @@ class _InlineCardAtomState extends State<InlineCardAtom> {
   /// Which side the pencil was pressed on, while the card is being written.
   bool? _writingBack;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.writer != null) _writingBack = widget.takeWrite?.call();
+  }
+
   void _edit(bool back, String front, String backText) {
+    final open = widget.openFromReading;
+    if (open != null) {
+      open(back);
+      return;
+    }
     final writer = widget.writer;
     if (writer != null) {
       setState(() => _writingBack = back);
@@ -244,7 +265,10 @@ class _InlineCardAtomState extends State<InlineCardAtom> {
                   // The paragraph is open for editing whenever the pencil is
                   // offered.
                   pencilAlways: widget.onEdit != null,
-                  onEdit: widget.onEdit == null
+                  // In a box being read the pencil shows on hover, like any
+                  // card's; one press opens the box and the card.
+                  onEdit: widget.onEdit == null &&
+                          widget.openFromReading == null
                       ? null
                       : (side) => _edit(side, front, back),
                 ),

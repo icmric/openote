@@ -60,6 +60,7 @@ import '../core/pen_buttons.dart';
 import '../markdown/md_syntax.dart';
 import '../api/mcp_connect.dart';
 import '../code/code_runner.dart' show kCodeRunWarningVersion;
+import '../markdown/md_cards.dart';
 import '../model/card_upgrade.dart';
 import '../api/mcp_server.dart';
 import '../update/app_update.dart';
@@ -4207,9 +4208,13 @@ class AppState extends ChangeNotifier
           final moves = <({String oldId, String newId})>[];
           for (var k = 0; k < data.blocks.length; k++) {
             final b = data.blocks[k];
-            if (b.type != BlockType.text) continue;
-            final text = b.content['text'];
-            if (text is! String || !text.contains('?[')) continue;
+            // A card box is always upgraded (into a text box holding it); a
+            // text box only when it has an old card line in it.
+            if (b.type != BlockType.flashcard) {
+              if (b.type != BlockType.text) continue;
+              final text = b.content['text'];
+              if (text is! String || !text.contains('?[')) continue;
+            }
             final r = upgradeLegacyCards(b, madeIn: kAppVersion);
             if (r == null) {
               // A look-alike, or a card the proof would not vouch for: left
@@ -5511,6 +5516,32 @@ class AppState extends ChangeNotifier
     if (p == null || p.blockId != blockId || p.atomId != atomId) return null;
     pendingAtomCell = null;
     return (row: p.row, col: p.col);
+  }
+
+  /// **A card to open for writing as its box opens**, consumed once by the
+  /// card as it mounts in the box's editor. Set by the pencil on a card whose
+  /// box is only being read (so one press opens the box AND the card, the same
+  /// as a card in an open box), by Insert ▸ Flashcard, and by an undo made
+  /// while a card was being written (which rebuilds the box).
+  ({String blockId, String atomId, bool back})? pendingCardWrite;
+
+  /// The card being written right now, kept up to date by the card's writer,
+  /// so an undo can open it again. Null when no card is being written.
+  ({String blockId, String atomId})? cardBeingWritten;
+
+  /// True when [pendingCardWrite] names this card; consumes it. The side to
+  /// open on, or null.
+  bool? takePendingCardWrite(String blockId, String atomId) {
+    final p = pendingCardWrite;
+    if (p == null || p.blockId != blockId || p.atomId != atomId) return null;
+    pendingCardWrite = null;
+    return p.back;
+  }
+
+  /// Open the card [atomId] in [blockId] for writing, opening the box too.
+  void writeCard(String blockId, String atomId, {bool back = false}) {
+    pendingCardWrite = (blockId: blockId, atomId: atomId, back: back);
+    select(blockId, edit: true);
   }
 
   // Selection (CANVAS-7: single + multi)
@@ -8532,12 +8563,16 @@ class AppState extends ChangeNotifier
         // paragraph carrying an atom on open, and that is what to paste.
         final asText = tableBlockAsText(b, madeIn: kAppVersion);
         return asText == null ? null : _blockAsText(asText, atoms);
+      case BlockType.flashcard:
+        // A card box (until its page is upgraded) pastes as the card object
+        // it is about to become, not as its Markdown.
+        final asText = upgradeCardBox(b, madeIn: kAppVersion);
+        return asText == null ? null : _blockAsText(asText.block, atoms);
       case BlockType.ink:
       case BlockType.graph:
       case BlockType.board:
       case BlockType.embed:
       case BlockType.file:
-      case BlockType.flashcard:
       case BlockType.substitute:
       case BlockType.frame:
         return null;
@@ -11448,6 +11483,22 @@ class AppState extends ChangeNotifier
         Block.fromJson((b as Map).cast<String, dynamic>())
     ];
     final wasEditing = editingBlockId;
+    // A card being written in the box reopens with it, on the side that was
+    // showing, if the undo left the card there. The owner deleted a picture
+    // in a card, pressed Ctrl+Z and was thrown out of the card.
+    final writing = cardBeingWritten;
+    if (writing != null && writing.blockId == wasEditing) {
+      final still = restored
+          .where((b) => b.id == writing.blockId)
+          .any((b) => InlineAtom.allIn(b.content).containsKey(writing.atomId));
+      if (still) {
+        pendingCardWrite = (
+          blockId: writing.blockId,
+          atomId: writing.atomId,
+          back: activeEditor?.contentKey == 'back',
+        );
+      }
+    }
     _carryCardSchedules(blocks, restored);
     blocks = restored;
     selectedIds.clear();
@@ -11779,25 +11830,53 @@ class AppState extends ChangeNotifier
   /// doing two different things; the ribbon's copy is gone and this is where
   /// its one unique behaviour went.
   ///
-  /// `BlockType.flashcard` is still read and rendered — pages already have
-  /// them — it is simply no longer the thing this makes.
+  /// **A text box holding one card**, the one kind of card there is (the
+  /// owner: *"i want one that is inserted to be just inserting a box then
+  /// inserting it into that, so people can type next to it"*). It lands where
+  /// you click, opens, and the card opens on its question side. Never the old
+  /// `?[front](back)` line, and never a card box (`BlockType.flashcard`, which
+  /// pages may still have until they are opened and upgraded).
   Block insertFlashcard({Offset? at}) {
     final where = at ??
         canvas.screenToPage(
             Offset(canvas.viewport.width / 2, canvas.viewport.height / 2));
     final pos = smartTextPosition(where);
-    // **A card box of its own**, like inserting a code block: it lands where you
-    // click, empty, and opens ready for the question. Never the old
-    // `?[front](back)` line.
+    final atom = InlineAtom(
+      id: newId(),
+      type: 'card',
+      content: {'front': '', 'back': '', 'madeIn': kAppVersion},
+    );
+    final content = <String, dynamic>{
+      'text': atom.reference(cardReferenceAlt),
+      // As wide as a card has always been; a box measured from its writing
+      // would shrink to nothing around a card.
+      'autoWidth': false,
+    };
+    InlineAtom.putIn(content, atom);
     final b = addBlock(Block(
-      type: BlockType.flashcard,
+      type: BlockType.text,
       x: pos.dx,
       y: pos.dy,
-      w: 380,
-      content: {'front': '', 'back': ''},
+      w: 400,
+      content: content,
     ));
-    select(b.id, edit: true);
+    writeCard(b.id, atom.id);
     return b;
+  }
+
+  /// True when the card is all a box holds (nothing written beside it).
+  /// Finishing such a card finishes the box too.
+  bool isSoleCard(String blockId) {
+    final b = blockById(blockId);
+    if (b == null || b.type != BlockType.text) return false;
+    final text = b.content['text'];
+    if (text is! String) return false;
+    final refs = InlineAtom.referencesIn(text);
+    if (refs.length != 1) return false;
+    if (InlineAtom.allIn(b.content)[refs.single.id]?.type != 'card') {
+      return false;
+    }
+    return text.replaceRange(refs.single.start, refs.single.end, '').trim().isEmpty;
   }
 
   /// **A card typed or pasted the old way becomes a card object when the box
@@ -11809,12 +11888,36 @@ class AppState extends ChangeNotifier
     if (nb == null || notebookIsReadOnly(nb) || _pulling) return 0;
     final i = blocks.indexWhere((b) => b.id == blockId);
     if (i < 0) return 0;
+    // A card pasted as Markdown (`<details class="onote-card">`, the form
+    // every export writes, from another app or an export) is a card again,
+    // read by the same reader Markdown import uses.
+    var made = 0;
+    final b = blocks[i];
+    final text = b.content['text'];
+    if (b.type == BlockType.text &&
+        text is String &&
+        text.contains('onote-card')) {
+      final r = atomizeDetailsCards(text, madeIn: kAppVersion);
+      if (r.atoms.isNotEmpty) {
+        // Tags record a line, and a card of several lines becomes one.
+        NoteTag.rebase(b.content, text, r.text);
+        for (final a in r.atoms) {
+          InlineAtom.putIn(b.content, a);
+        }
+        b.content['text'] = r.text;
+        b.updatedAt = nowMs();
+        made += r.atoms.length;
+      }
+    }
     final r = upgradeLegacyCards(blocks[i], madeIn: kAppVersion);
-    if (r == null) return 0;
+    if (r == null) {
+      if (made > 0) markDirty();
+      return made;
+    }
     blocks[i] = r.block;
     study.copyCardStates(r.moves);
     markDirty();
-    return r.converted;
+    return made + r.converted;
   }
 
   // ── Graphs (v0.23 §5) ────────────────────────────────────────

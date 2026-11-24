@@ -31,7 +31,19 @@ class InlineAtomHost {
     this.redo,
     this.onWikiLink,
     this.cardWriter,
+    this.takeCardWrite,
+    this.openCard,
   });
+
+  /// Whether this card should open for writing as it mounts, and on which
+  /// side (true for the answer); null for no. Consumed once, by the card that
+  /// mounts (see [takeInitialCell] for why not the one that is built).
+  final bool? Function(String id)? takeCardWrite;
+
+  /// The pencil on a card whose box is only being read: open the box and the
+  /// card together. Null where there is nothing to open (a window onto
+  /// another page).
+  final void Function(String id, bool back)? openCard;
 
   /// **A card in this paragraph, being written where it sits.**
   ///
@@ -168,6 +180,10 @@ Widget inlineAtomWidget({
                   startOnBack: startOnBack,
                   minHeight: minHeight,
                   onDone: onDone)
+          : null,
+      takeWrite: h.takeCardWrite == null ? null : () => h.takeCardWrite!(id),
+      openFromReading: !h.editable && h.openCard != null
+          ? (back) => h.openCard!(id, back)
           : null,
       onEdit: h.editable
           ? (front, back) {

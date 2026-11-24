@@ -212,6 +212,77 @@ void main() {
     app.cancelPendingSave();
   });
 
+  testWidgets('Ctrl+Z while writing a card undoes, and the card stays open',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    // The owner deleted a picture in a card, pressed Ctrl+Z, and was thrown
+    // out of the card: an undo rebuilds the box, and the card being written
+    // went with it.
+    await shell(t);
+    await click(t, find.byKey(const ValueKey('card-pencil')));
+    t.testTextInput.enterText('Changed');
+    await settle(t);
+    app.undo();
+    await settle(t, frames: 10);
+    expect(card().content['front'], 'What is osmosis?');
+    expect(app.editingBlockId, 'para', reason: 'still in the box');
+    expect(find.byType(CardEditor), findsOneWidget,
+        reason: 'and still writing the card');
+    expect(app.writingInCard, isTrue);
+    app.cancelPendingSave();
+  });
+
+  testWidgets('a card pasted as Markdown becomes a card when you leave the box',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    // What every export writes, arriving from another app or an export.
+    await shell(t);
+    app.insertTextAtActiveCursor('\n<details class="onote-card">\n'
+        '<summary>Capital of France?</summary>\n\nParis\n\n</details>\n');
+    await settle(t);
+    app.select(null);
+    await settle(t, frames: 10);
+    final cards = InlineAtom.allIn(para().content)
+        .values
+        .where((a) => a.type == 'card')
+        .toList();
+    expect(cards, hasLength(2));
+    expect(cards.map((c) => c.content['front']),
+        contains('Capital of France?'));
+    expect(para().content['text'], isNot(contains('<details')));
+    app.cancelPendingSave();
+  });
+
+  testWidgets('a card cut from its own box and pasted beside writing stays a '
+      'card', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t);
+    app.select(null);
+    await settle(t);
+    final made = app.insertFlashcard();
+    await settle(t, frames: 8);
+    t.testTextInput.enterText('Pasted card?');
+    await settle(t);
+    app.select(null);
+    await settle(t);
+    app.select(made.id);
+    app.cutSelectedBlocks();
+    await settle(t);
+    expect(app.blockById(made.id), isNull);
+    app.select('para', edit: true);
+    await settle(t, frames: 8);
+    expect(app.pasteBlocksIntoText(), isTrue);
+    await settle(t);
+    final fronts = InlineAtom.allIn(para().content)
+        .values
+        .where((a) => a.type == 'card')
+        .map((a) => a.content['front']);
+    expect(fronts, containsAll(['What is osmosis?', 'Pasted card?']),
+        reason: 'drawn as a card, not its <details> Markdown');
+    expect(para().content['text'], isNot(contains('<details')));
+    app.cancelPendingSave();
+  });
+
   testWidgets('one visit to the card is one undo step', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);

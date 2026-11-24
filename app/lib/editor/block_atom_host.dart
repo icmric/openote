@@ -77,6 +77,13 @@ InlineAtomHost blockAtomHost(
                 onKeyboard: onKeyboard,
                 onExit: onExit,
               ),
+      takeCardWrite: !editable
+          ? null
+          : (id) => app.takePendingCardWrite(blockId, id),
+      // The box is only being read: the pencil opens it and the card.
+      openCard: editable || app.notebookIsReadOnly(app.notebookId ?? '')
+          ? null
+          : (id, back) => app.writeCard(blockId, id, back: back),
       takeInitialCell: (id) => app.takePendingAtomCell(blockId, id),
       // Read fresh each time the dialog opens: a page added or renamed since
       // the block was mounted must be in the list, and this widget is built
@@ -187,6 +194,7 @@ class _InlineCardWriterState extends State<InlineCardWriter> {
   @override
   void initState() {
     super.initState();
+    app.cardBeingWritten = (blockId: widget.blockId, atomId: widget.atomId);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _hold(true);
     });
@@ -194,6 +202,10 @@ class _InlineCardWriterState extends State<InlineCardWriter> {
 
   @override
   void dispose() {
+    final w = app.cardBeingWritten;
+    if (w != null && w.blockId == widget.blockId && w.atomId == widget.atomId) {
+      app.cardBeingWritten = null;
+    }
     if (_holding) {
       final tell = widget.onKeyboard;
       _holding = false;
@@ -252,9 +264,16 @@ class _InlineCardWriterState extends State<InlineCardWriter> {
 
   /// Finished from the card itself (the tick, Esc): the caret goes back into
   /// the paragraph just after the card.
+  ///
+  /// A card that is all its box holds has nothing beside it to go back to:
+  /// finishing it finishes the box, the same as Escape does.
   void _done() {
     _hold(false);
     widget.onDone();
+    if (app.isSoleCard(widget.blockId)) {
+      app.select(null);
+      return;
+    }
     widget.onExit?.call(widget.atomId);
   }
 

@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
-class IconTap extends StatelessWidget {
+class IconTap extends StatefulWidget {
   const IconTap({
     super.key,
     required this.icon,
@@ -36,41 +36,77 @@ class IconTap extends StatelessWidget {
   final bool selected;
 
   @override
+  State<IconTap> createState() => _IconTapState();
+}
+
+class _IconTapState extends State<IconTap> {
+  bool _hover = false;
+  bool _focus = false;
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final enabled = onPressed != null;
-    final base = color ?? IconTheme.of(context).color ?? scheme.onSurface;
+    final enabled = widget.onPressed != null;
+    final base =
+        widget.color ?? IconTheme.of(context).color ?? scheme.onSurface;
     return Semantics(
-      label: label,
+      label: widget.label,
       button: true,
       enabled: enabled,
-      selected: selected,
+      selected: widget.selected,
       excludeSemantics: true,
-      child: SizedBox(
-        width: width,
-        height: height,
-        // **It says it is a button before it is pressed**: the hand pointer,
-        // and a faint rounded box under the icon while the pointer is on it
-        // (the same shape and tint an `IconButton` has, style guide §3.7).
-        // Without the box, a bare glyph on a card or a panel gives no sign
-        // that it can be pressed at all.
-        child: InkWell(
-          mouseCursor: enabled
-              ? WidgetStateMouseCursor.clickable
-              : SystemMouseCursors.basic,
-          borderRadius: OnoteRadius.mdAll,
-          // The glyph's own colour, which is usually a quiet grey: at the
-          // plain hover strength that vanishes on white, so the next step up.
-          hoverColor: base.withValues(alpha: OnoteAlpha.selected),
-          splashFactory: NoSplash.splashFactory,
-          onTap: onPressed,
-          child: Center(
-            child: Icon(icon,
-                size: size,
+      // **It says it is a button before it is pressed**: the hand pointer,
+      // and a faint rounded box under the icon while the pointer is on it
+      // (the shape and tint an `IconButton` has, style guide §3.7).
+      //
+      // The box is drawn HERE, not as ink. An `InkWell` paints its hover on
+      // the nearest `Material` behind it, and anything opaque in between (a
+      // flashcard's white face) covers it, which is how the card's pencil
+      // got the hand pointer and no box.
+      child: FocusableActionDetector(
+        enabled: enabled,
+        mouseCursor:
+            enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        // Hover is tracked below, by the mouse itself: the detector reports it
+        // only in its "traditional" highlight mode, which a touch switches off.
+        onShowFocusHighlight: (v) => setState(() => _focus = v),
+        // Enter and Space press it, as they did when it was an InkWell.
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) => widget.onPressed?.call()),
+        },
+        child: MouseRegion(
+         onEnter: (_) => setState(() => _hover = true),
+         onExit: (_) => setState(() => _hover = false),
+         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onPressed,
+          child: AnimatedContainer(
+            duration: OnoteMotion.micro,
+            width: widget.width,
+            height: widget.height,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: OnoteRadius.mdAll,
+              // The glyph's own colour, which is usually a quiet grey: at the
+              // plain hover strength that vanishes on white, so the next step.
+              color: enabled && (_hover || _focus)
+                  ? base.withValues(alpha: OnoteAlpha.selected)
+                  : base.withValues(alpha: 0),
+              // The keyboard's ring (style guide §7a.2), never the hover's.
+              border: Border.all(
+                  color: enabled && _focus
+                      ? scheme.primary
+                      : scheme.primary.withValues(alpha: 0),
+                  width: 2),
+            ),
+            child: Icon(widget.icon,
+                size: widget.size,
                 color: enabled
-                    ? (selected ? scheme.primary : base)
+                    ? (widget.selected ? scheme.primary : base)
                     : base.withValues(alpha: .38)),
           ),
+         ),
         ),
       ),
     );

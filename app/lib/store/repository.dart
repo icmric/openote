@@ -3815,10 +3815,13 @@ class Repository {
   /// string scan of the page mirror, like [pageIdsWithTableBlocks]. It can only
   /// over-collect (a page that merely mentions `?[`); the upgrade then looks
   /// at each and changes only a line it can prove.
+  ///
+  /// Also every page with a card box (`"type":"flashcard"`), which becomes a
+  /// text box holding the card.
   List<String> pageIdsWithLegacyCardLines(String notebookId) => [
         for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ?',
-            const [r'%?[%']))
+            'SELECT page_id FROM page_mirror WHERE json LIKE ? OR json LIKE ?',
+            const [r'%?[%', r'%"type":"flashcard"%']))
           r['page_id'] as String
       ];
 

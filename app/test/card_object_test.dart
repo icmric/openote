@@ -160,15 +160,20 @@ void main() {
     app.cancelPendingSave();
   });
 
-  testWidgets('Insert ▸ Flashcard makes a card box, opened ready to type, '
-      'never the old line', (t) async {
+  testWidgets('Insert ▸ Flashcard makes a text box holding a card, opened '
+      'ready to type, never the old line', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
     await app.selectPage(page.id);
     final made = app.insertFlashcard();
-    expect(made.type, BlockType.flashcard);
-    expect(made.content['front'], '');
-    expect(made.content['back'], '');
+    // One kind of card: an object in a text box, so you can write beside it.
+    expect(made.type, BlockType.text);
+    Map<String, dynamic> side() =>
+        InlineAtom.allIn(app.blockById(made.id)!.content).values.single.content;
+    expect(side()['front'], '');
+    expect(side()['back'], '');
+    expect(app.isSoleCard(made.id), isTrue);
+    expect(made.content['text'], isNot(contains('?[')));
     expect(app.editingBlockId, made.id, reason: 'it opens ready to type');
     expect(app.study.deck(), isEmpty,
         reason: 'a card with nothing on it is not studied');
@@ -186,22 +191,24 @@ void main() {
     ));
     await t.pump(const Duration(milliseconds: 900));
     await t.pumpAndSettle();
-    final front = find.byKey(const ValueKey('card-front-field'));
-    expect(front, findsOneWidget);
-    await t.enterText(front, 'What is a prime number?');
+    Finder field(String key) => find.descendant(
+        of: find.byKey(ValueKey(key)), matching: find.byType(EditableText));
+    expect(field('card-front-field'), findsOneWidget,
+        reason: 'the card opened on its question, in the box');
+    await t.enterText(field('card-front-field'), 'What is a prime number?');
     await t.pumpAndSettle();
-    expect(app.blockById(made.id)!.content['front'], 'What is a prime number?',
+    expect(side()['front'], 'What is a prime number?',
         reason: 'saved as you type');
 
     await t.tap(find.byKey(const ValueKey('card-switch-answer')));
     await t.pumpAndSettle();
-    await t.enterText(find.byKey(const ValueKey('card-back-field')),
-        'A number with exactly two factors.');
+    await t.enterText(
+        field('card-back-field'), 'A number with exactly two factors.');
     await t.pumpAndSettle();
-    expect(app.blockById(made.id)!.content['back'],
-        'A number with exactly two factors.');
+    expect(side()['back'], 'A number with exactly two factors.');
 
-    // The tick finishes; it is a card now, and in the deck.
+    // The tick finishes; the card is all the box holds, so the box is
+    // finished too. It is a card now, and in the deck.
     await t.tap(find.byKey(const ValueKey('card-done')));
     await t.pumpAndSettle();
     expect(app.editingBlockId, isNull);
@@ -211,7 +218,7 @@ void main() {
     app.cancelPendingSave();
   });
 
-  testWidgets('Esc leaves a card being written, like clicking elsewhere',
+  testWidgets('Esc on a card that is all its box holds leaves the box',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
@@ -230,12 +237,21 @@ void main() {
     await t.pump(const Duration(milliseconds: 900));
     await t.pumpAndSettle();
     await t.enterText(
-        find.byKey(const ValueKey('card-front-field')), 'Typed, then Esc');
+        find.descendant(
+            of: find.byKey(const ValueKey('card-front-field')),
+            matching: find.byType(EditableText)),
+        'Typed, then Esc');
     await t.pumpAndSettle();
     await t.sendKeyEvent(LogicalKeyboardKey.escape);
     await t.pumpAndSettle();
-    expect(app.editingBlockId, isNull);
-    expect(app.blockById(made.id)!.content['front'], 'Typed, then Esc');
+    expect(app.editingBlockId, isNull,
+        reason: 'nothing beside the card to go back to');
+    expect(
+        InlineAtom.allIn(app.blockById(made.id)!.content)
+            .values
+            .single
+            .content['front'],
+        'Typed, then Esc');
     app.cancelPendingSave();
   });
 

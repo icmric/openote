@@ -179,6 +179,7 @@ CardUpgrade? upgradeLegacyCards(
   required String madeIn,
   String Function(LegacyCardLine card)? atomId,
 }) {
+  if (b.type == BlockType.flashcard) return upgradeCardBox(b, madeIn: madeIn);
   if (b.type != BlockType.text) return null;
   final text = b.content['text'];
   if (text is! String || !text.contains('?[')) return null;
@@ -293,4 +294,106 @@ bool _proved(Block before, Block after, Map<String, LegacyCardLine> made) {
   // Exactly the cards we made were added, and nothing else.
   if (atoms.length != oldAtoms.length + made.length) return false;
   return true;
+}
+
+// ── A card box becomes a text box holding a card ───────────────────────────
+//
+// The owner, after a hand test: *"We are now starting to have different types
+// of objects again, i want one that is inserted to be just inserting a box then
+// inserting it into that, so people can type next to it."* So there is ONE
+// card: an object in a text box. A box of its own (`BlockType.flashcard`, made
+// by Insert ▸ Flashcard in v1.0.2 and in early v1.0.3 builds) becomes a text
+// box, with the same id, place and width, whose writing is that one card.
+
+/// The id a card box's card is given: worked out from the box and its two
+/// sides, for the same reason as [cardAtomIdFor] (two devices upgrading the
+/// same box make the same card).
+String cardBoxAtomIdFor(String blockId, String front, String back) {
+  final digest = sha256
+      .convert(utf8.encode('$blockId\u0000box\u0000$front\u0000$back'))
+      .toString();
+  return 'c${digest.substring(0, 24)}';
+}
+
+/// Turn the card box [b] into a text box holding its card, or return null and
+/// leave it alone.
+///
+/// The same promise as the line cards: **proved before it is returned.** The
+/// two sides must come back character for character, every other content key
+/// and the block's whole envelope must be unchanged (save the type, and a
+/// fixed height a text box would be squeezed by: a card box ignored its height
+/// and was always as tall as its card), and the schedule is moved from
+/// `<block>:0`, the id a box card was studied under, to the new card's.
+CardUpgrade? upgradeCardBox(Block b, {required String madeIn}) {
+  if (b.type != BlockType.flashcard) return null;
+  final rawFront = b.content['front'] ?? '';
+  final rawBack = b.content['back'] ?? '';
+  // Something this build did not write: not a card it can vouch for.
+  if (rawFront is! String || rawBack is! String) return null;
+  if (b.content.containsKey('text') || b.content.containsKey('atoms')) {
+    return null;
+  }
+  final id = cardBoxAtomIdFor(b.id, rawFront, rawBack);
+  final atom = InlineAtom(
+    id: id,
+    type: 'card',
+    content: {'front': rawFront, 'back': rawBack, 'madeIn': madeIn},
+  );
+
+  final j = jsonDecode(jsonEncode(b.toJson())) as Map<String, dynamic>;
+  final content = Map<String, dynamic>.from(j['content'] as Map)
+    ..remove('front')
+    ..remove('back');
+  content['text'] = atom.reference(cardReferenceAlt);
+  // The box keeps the width it had: a card is as wide as its box, and a box
+  // measured from its writing would shrink to nothing around one.
+  content['autoWidth'] = false;
+  InlineAtom.putIn(content, atom);
+  j
+    ..['type'] = BlockType.text.name
+    ..['h'] = null
+    ..['content'] = content;
+  final out = Block.fromJson(j);
+
+  if (!_provedBox(b, out, id)) return null;
+  out.updatedAt = nowMs();
+  return CardUpgrade(
+    block: out,
+    converted: 1,
+    moves: [(oldId: '${b.id}:0', newId: cardIdOf(b.id, id))],
+  );
+}
+
+bool _provedBox(Block before, Block after, String atomId) {
+  if (after.id != before.id || after.type != BlockType.text) return false;
+  final atoms = InlineAtom.allIn(after.content);
+  if (atoms.length != 1) return false;
+  final atom = atoms[atomId];
+  if (atom == null || atom.type != 'card') return false;
+  if (atom.content['front'] != (before.content['front'] ?? '') ||
+      atom.content['back'] != (before.content['back'] ?? '')) {
+    return false;
+  }
+  final text = after.content['text'];
+  if (text is! String) return false;
+  final refs = InlineAtom.referencesIn(text);
+  if (refs.length != 1 || refs.single.id != atomId) return false;
+  if (text != atom.reference(cardReferenceAlt)) return false;
+
+  Map<String, dynamic> rest(Block b, Set<String> drop) {
+    final m = jsonDecode(jsonEncode(b.toJson())) as Map<String, dynamic>;
+    final c = Map<String, dynamic>.from(m['content'] as Map);
+    for (final k in drop) {
+      c.remove(k);
+    }
+    m['content'] = c;
+    m
+      ..remove('updatedAt')
+      ..remove('type')
+      ..remove('h');
+    return m;
+  }
+
+  return jsonEncode(rest(before, {'front', 'back', 'autoWidth'})) ==
+      jsonEncode(rest(after, {'text', 'atoms', 'autoWidth'}));
 }

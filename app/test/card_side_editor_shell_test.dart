@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/editor/card_view.dart';
+import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -38,7 +39,13 @@ void main() {
   setUpAll(() => haveSqlite = initSqliteForTests());
 
   late AppState app;
-  late Block card;
+  /// The card, read live from its box: a card is an object in a text box,
+  /// and the box made here as an old card box is upgraded to that as the
+  /// page opens.
+  Map<String, dynamic> card() => InlineAtom.allIn(app.blockById('card')!.content)
+      .values
+      .single
+      .content;
 
   /// The whole app, with one empty box card open on its question side.
   Future<void> shell(WidgetTester t, {String front = ''}) async {
@@ -71,7 +78,6 @@ void main() {
           PageProps());
       app.reloadNodes();
       await app.selectPage(page.id);
-      card = app.blockById('card')!;
     });
     addTearDown(() {
       app.cancelPendingSave();
@@ -85,11 +91,15 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(testApp(AppShell(app: app)));
     await settle(t, frames: 20);
-    app.select('card', edit: true);
+    expect(app.blockById('card')!.type, BlockType.text,
+        reason: 'the old card box became a text box holding the card');
+    final atomId =
+        InlineAtom.allIn(app.blockById('card')!.content).keys.single;
+    app.writeCard('card', atomId);
     await settle(t, frames: 10);
   }
 
-  String front() => card.content['front'] as String? ?? '';
+  String front() => card()['front'] as String? ?? '';
 
   testWidgets('a list carries on when Enter is pressed, numbered or not',
       (t) async {
@@ -140,7 +150,8 @@ void main() {
     await settle(t);
     expect(front(), isNot(contains('onote://atom/')),
         reason: 'a card side holds no objects of its own yet');
-    expect(card.content['atoms'], isNull);
+    expect(InlineAtom.allIn(app.blockById('card')!.content), hasLength(1),
+        reason: 'only the card itself');
     app.cancelPendingSave();
   });
 
@@ -162,9 +173,9 @@ void main() {
         matching: find.byType(Image));
     expect(picture, findsOneWidget,
         reason: 'drawn as a picture in the side, not as its source');
-    final card = t.getRect(find.byType(CardEditor));
+    final cardRect = t.getRect(find.byType(CardEditor));
     final pic = t.getRect(picture);
-    expect(pic.bottom, lessThanOrEqualTo(card.bottom),
+    expect(pic.bottom, lessThanOrEqualTo(cardRect.bottom),
         reason: 'the card is as tall as what is in it while it is written');
     app.cancelPendingSave();
   });
@@ -182,7 +193,7 @@ void main() {
     await settle(t);
     t.testTextInput.enterText('pi times r squared');
     await settle(t);
-    expect(card.content['back'], 'pi times r squared');
+    expect(card()['back'], 'pi times r squared');
     expect(front(), 'Area: πr²', reason: 'the question kept the insert');
     app.cancelPendingSave();
   });
