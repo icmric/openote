@@ -114,12 +114,15 @@ class LiveMarkdownEngine extends OnoteTextEditor {
     required Block block,
     required AppState app,
     required ValueChanged<String> onChanged,
+    String? text,
+    bool part = false,
   }) {
     final session = _LiveMarkdownSession(
       app: app,
       blockId: block.id,
+      part: part,
       controller: LiveMarkdownController(
-          text: deserialize(block.content), dark: false)
+          text: text ?? deserialize(block.content), dark: false)
         // The same resolver the read view gets, so an in-flow image is a
         // picture in both — see the note in live_markdown_controller.dart on
         // how it stays there without desyncing a single caret offset.
@@ -132,10 +135,17 @@ class LiveMarkdownEngine extends OnoteTextEditor {
       // one call, made before the text is saved, so what is written is always
       // a block whose references and payloads agree.
       onChanged: (text) {
-        reconcileBlockAtoms(app, block.id, text);
+        // Never for a part: the block's objects belong to the block's own
+        // text, which this is not (see [OnoteTextEditor.openSession]).
+        if (!part) reconcileBlockAtoms(app, block.id, text);
         onChanged(text);
       },
     );
+    if (part) {
+      return session
+        ..spellCheckEnabled = app.spellCheckEnabled
+        ..scheduleInitialSpellCheck();
+    }
     session.controller.atomHost = blockAtomHost(
       app,
       block.id,
@@ -312,6 +322,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     required this.controller,
     required this.blockId,
     required this.onChanged,
+    this.part = false,
   }) {
     // Resizing a picture rewrites the buffer from inside the controller, and a
     // programmatic edit never fires TextField.onChanged — without this the new
@@ -443,6 +454,11 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// before the reference to it reaches the buffer.
   final String blockId;
 
+  /// One piece of the block (a card's side), not its text: no inline objects
+  /// are made here and nothing reaches past the field to move the box. See
+  /// [OnoteTextEditor.openSession].
+  final bool part;
+
   @override
   bool get inlineMathFocused => _mathFocus.hasFocus;
 
@@ -467,6 +483,9 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// would be a reference to nothing for as long as that took.
   @override
   bool startInlineTable({bool onlyAfterText = false}) {
+    // A card side holds no objects of its own yet; Tab is the indent it
+    // always was, and an explicit Insert ▸ Table goes to the page.
+    if (part) return false;
     final b = app.blockById(blockId);
     if (b == null) return false;
     final v = controller.value;
@@ -1528,7 +1547,9 @@ class _LiveMarkdownSession extends OnoteEditSession {
     // to belong to yet. The first real keystroke clears
     // `pendingEmptyBlockId` (see `TextBlockView`'s `onChanged`), so this
     // never fires again once the student has actually started writing.
-    if (!hw.isShiftPressed && app.pendingEmptyBlockId == app.editingBlockId) {
+    if (!part &&
+        !hw.isShiftPressed &&
+        app.pendingEmptyBlockId == app.editingBlockId) {
       final nudge = app.navigateNudge;
       if (nudge != null) {
         final dx = switch (k) {
@@ -2095,7 +2116,9 @@ class _LiveMarkdownSession extends OnoteEditSession {
       // the target, because a page id is opaque and a guess about somebody's
       // data is a bug waiting for the one id that breaks it. A web address has
       // no window to become.
-      if (site.wiki && (site.url?.isNotEmpty ?? false))
+      // Not from a card's side: the window would go below the box, leaving
+      // the card's words without the link they were written around.
+      if (!part && site.wiki && (site.url?.isNotEmpty ?? false))
         ContextMenuButtonItem(
           label: 'Show as a page window',
           onPressed: () async {

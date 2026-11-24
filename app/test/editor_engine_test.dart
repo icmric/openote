@@ -50,9 +50,11 @@ class _ProbeEngine extends OnoteTextEditor {
     required Block block,
     required AppState app,
     required ValueChanged<String> onChanged,
+    String? text,
+    bool part = false,
   }) {
     sessionsOpened++;
-    return _ProbeSession(this, deserialize(block.content));
+    return _ProbeSession(this, text ?? deserialize(block.content));
   }
 
   @override

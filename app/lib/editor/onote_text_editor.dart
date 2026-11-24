@@ -37,10 +37,22 @@ abstract class OnoteTextEditor {
   /// Open an editing session for [block]. [onChanged] is called with the new
   /// document text on every edit; the host owns undo, dirty-marking and
   /// persistence, so an engine must never write to the block itself.
+  ///
+  /// **[part]: a field that is one piece of a block, not the block's text** —
+  /// a side of a flashcard. It starts from [text] rather than from the block,
+  /// and it is the same editor in every way a person can feel (lists, the
+  /// chords, maths, pictures, spelling), except that it carries no inline
+  /// objects of its own and leaves the block's alone: the block's object map
+  /// belongs to the block's own text, and a part that reconciled against it
+  /// would delete every object its own text does not mention. [block] is still
+  /// the box being edited, which is what the queued-style and spelling
+  /// machinery key on.
   OnoteEditSession openSession({
     required Block block,
     required AppState app,
     required ValueChanged<String> onChanged,
+    String? text,
+    bool part = false,
   });
 
   /// Width of the longest line of [text] at [style], excluding chrome. Used for

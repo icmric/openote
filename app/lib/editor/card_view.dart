@@ -10,6 +10,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/icon_tap.dart';
 import 'live_markdown_controller.dart';
+import 'onote_text_editor.dart';
 
 /// **The flashcard: two sides, each one a box of Markdown, turned by a tap.**
 ///
@@ -368,6 +369,7 @@ class CardEditor extends StatefulWidget {
     this.app,
     this.block,
     this.imageResolver,
+    this.write,
   });
 
   final String front;
@@ -376,6 +378,12 @@ class CardEditor extends StatefulWidget {
   final VoidCallback onDone;
   final double minHeight;
   final bool startOnBack;
+
+  /// How a change made from outside the field (Insert, a Home button) saves
+  /// the side being written, when it is not `block.content['front'|'back']`:
+  /// a card inside a paragraph keeps its sides in the paragraph's object map.
+  /// Told the side's whole new text. See [AppState.setActiveEditor].
+  final ValueChanged<String>? write;
 
   /// With these two, the side being written is **the active editor**, exactly
   /// as a text box is: the Home buttons (bold, lists, headings, colour),
@@ -394,76 +402,86 @@ class CardEditor extends StatefulWidget {
 }
 
 class _CardEditorState extends State<CardEditor> {
-  late final LiveMarkdownController _front;
-  late final LiveMarkdownController _back;
-  final _frontFocus = FocusNode();
-  final _backFocus = FocusNode();
   late bool _onBack = widget.startOnBack;
-  bool _dark = false;
+
+  // ── With an app: each side is the text box's own editor ─────────────────
+  //
+  // The owner: *"most of these ive encountered and fixed in the past already
+  // with the content box. Cant we just insert one of our content boxes in
+  // there rather than rebuilding it all again?"* Yes, and this is that. Each
+  // side is an editing session from the same engine a text box uses (opened as
+  // a PART of the box, see `OnoteTextEditor.openSession`), so list
+  // continuation, Ctrl+B then type, the equation editor, pictures you can
+  // resize, spelling and autocorrect are the text box's, not copies of them.
+
+  final Map<bool, OnoteEditSession> _sessions = {};
+
+  /// What each side holds now, as typed. Reported together, since the owner
+  /// saves a card as one thing.
+  late String _front = widget.front;
+  late String _back = widget.back;
+
+  bool get _live => widget.app != null && widget.block != null;
+
+  OnoteEditSession _session(bool back) => _sessions[back] ??=
+      OnoteEditors.active.openSession(
+        block: widget.block!,
+        app: widget.app!,
+        text: back ? widget.back : widget.front,
+        part: true,
+        onChanged: (t) {
+          if (back) {
+            _back = t;
+          } else {
+            _front = t;
+          }
+          widget.onChanged(_front, _back);
+        },
+      );
+
+  // ── Without one (a preview or a screenshot): two plain fields ───────────
+
+  LiveMarkdownController? _plainFront, _plainBack;
 
   @override
-  void initState() {
-    super.initState();
-    _front = LiveMarkdownController(text: widget.front, dark: false)
-      ..imageResolver = widget.imageResolver;
-    _back = LiveMarkdownController(text: widget.back, dark: false)
-      ..imageResolver = widget.imageResolver;
-    _front.addListener(_report);
-    _back.addListener(_report);
-    _frontFocus.addListener(() => _claim(false));
-    _backFocus.addListener(() => _claim(true));
-  }
-
-  /// Whichever side has the keyboard is the one the Home buttons, the chords
-  /// and Insert act on.
-  void _claim(bool back) {
-    final app = widget.app, block = widget.block;
-    if (app == null || block == null) return;
-    if (!(back ? _backFocus : _frontFocus).hasFocus) return;
-    app.setActiveEditor(back ? _back : _front, block, back ? 'back' : 'front');
-  }
-
-  String _lastReported = '';
-  void _report() {
-    final key = '${_front.text}\u0000${_back.text}';
-    if (key == _lastReported) return;
-    final first = _lastReported.isEmpty;
-    _lastReported = key;
-    // Not on the very first call: nothing has been typed yet.
-    if (first && _front.text == widget.front && _back.text == widget.back) {
-      return;
+  void didUpdateWidget(CardEditor old) {
+    super.didUpdateWidget(old);
+    // Something else changed the card underneath (an undo, a sync): the side
+    // follows it, the way a text box follows its block.
+    if (widget.front != _front) {
+      _front = widget.front;
+      _sessions[false]?.text = widget.front;
     }
-    widget.onChanged(_front.text, _back.text);
+    if (widget.back != _back) {
+      _back = widget.back;
+      _sessions[true]?.text = widget.back;
+    }
   }
 
   @override
   void dispose() {
-    // Give the registration back BEFORE the controllers go, so nothing acts on
-    // a controller that no longer exists (see [AppState.releaseEditor]).
-    widget.app?.releaseEditor(_front);
-    widget.app?.releaseEditor(_back);
-    _front.dispose();
-    _back.dispose();
-    _frontFocus.dispose();
-    _backFocus.dispose();
+    final app = widget.app;
+    for (final s in _sessions.values) {
+      // Give the registration back BEFORE the controller goes, so nothing acts
+      // on a controller that no longer exists (see [AppState.releaseEditor]).
+      final c = s.commandController;
+      if (app != null && c != null) app.releaseEditor(c);
+      s.dispose();
+    }
+    _plainFront?.dispose();
+    _plainBack?.dispose();
+    // The box the card sits in takes the buttons back (see `TextBlockView`).
+    if (app != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => app.refreshChrome());
+    }
     super.dispose();
   }
 
-  void _show(bool back) {
-    setState(() => _onBack = back);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      (back ? _backFocus : _frontFocus).requestFocus();
-    });
-  }
+  void _show(bool back) => setState(() => _onBack = back);
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    if (dark != _dark) {
-      _dark = dark;
-      _front.dark = dark;
-      _back.dark = dark;
-    }
     final primary = Theme.of(context).colorScheme.primary;
     final accent = _onBack ? _inkOf(dark) : _brassOf(dark);
     final ink = dark ? OnoteColors.moon100 : OnoteColors.graphite700;
@@ -514,7 +532,19 @@ class _CardEditorState extends State<CardEditor> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 22),
-                child: _field(_onBack, style),
+                // Three lines' room when empty, as the side always had, so a
+                // new card reads as somewhere to write.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                      minHeight: (style.fontSize! * style.height!) * 3),
+                  child: KeyedSubtree(
+                    key: ValueKey(
+                        _onBack ? 'card-back-field' : 'card-front-field'),
+                    child: _live
+                        ? _liveField(context, _onBack, style, dark)
+                        : _plainField(context, _onBack, style),
+                  ),
+                ),
               ),
             ],
           ),
@@ -523,31 +553,58 @@ class _CardEditorState extends State<CardEditor> {
     );
   }
 
-  Widget _field(bool back, TextStyle style) {
-    final c = back ? _back : _front;
+  Widget _liveField(
+      BuildContext context, bool back, TextStyle style, bool dark) {
+    final app = widget.app!, block = widget.block!;
+    final s = _session(back);
+    final c = s.commandController;
+    // The side showing is the one the Home buttons, the chords and Insert act
+    // on — registered on every build, as a text box does, so it is still the
+    // answer after anything else has rebuilt.
+    if (c != null) {
+      app.setActiveEditor(c, block, back ? 'back' : 'front',
+          session: s, write: widget.write);
+    }
+    return s.build(
+      context,
+      TextSurface(
+        block: block,
+        app: app,
+        baseStyle: style.copyWith(fontFamilyFallback: onoteFontFallback),
+        inset: EdgeInsets.zero,
+        dark: dark,
+        hintText: back ? 'Type the answer' : 'Type the question',
+      ),
+    );
+  }
+
+  Widget _plainField(BuildContext context, bool back, TextStyle style) {
+    final c = back
+        ? (_plainBack ??= LiveMarkdownController(text: widget.back, dark: false)
+          ..imageResolver = widget.imageResolver)
+        : (_plainFront ??=
+            LiveMarkdownController(text: widget.front, dark: false)
+              ..imageResolver = widget.imageResolver);
     return TextField(
-      key: ValueKey(back ? 'card-back-field' : 'card-front-field'),
       controller: c,
-      focusNode: back ? _backFocus : _frontFocus,
       autofocus: true,
       maxLines: null,
-      minLines: 3,
       style: style,
-      cursorColor: Theme.of(context).colorScheme.primary,
-      // Written straight onto the card: no box, fill or border of its own, so
-      // the app's field theme does not draw a second frame inside the first.
+      onChanged: (t) {
+        if (back) {
+          _back = t;
+        } else {
+          _front = t;
+        }
+        widget.onChanged(_front, _back);
+      },
       decoration: InputDecoration(
         isDense: true,
         filled: false,
-        fillColor: Colors.transparent,
-        hoverColor: Colors.transparent,
         contentPadding: EdgeInsets.zero,
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
         focusedBorder: InputBorder.none,
-        disabledBorder: InputBorder.none,
-        errorBorder: InputBorder.none,
-        focusedErrorBorder: InputBorder.none,
         hintText: back ? 'Type the answer' : 'Type the question',
         hintStyle: style.copyWith(color: context.surfaces.textSecondary),
       ),

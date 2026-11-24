@@ -454,7 +454,15 @@ class _TextBlockViewState extends State<TextBlockView> {
       session.pendingCaretGlobal ??= widget.app.pendingCaretGlobal;
       widget.app.pendingCaretGlobal = null;
       final ctrl = session.commandController;
-      if (ctrl != null) {
+      // Not while something INSIDE the paragraph has the keyboard. A card's
+      // side registers itself, and this runs on every rebuild of the box: it
+      // would hand Bold, the chords and Insert back to the paragraph while the
+      // caret the person can see is in the card.
+      // (A table cell does not register, so the paragraph stays registered
+      // then, as it always has, and its own `inlineChildFocused` is what turns
+      // the buttons off.)
+      if (ctrl != null &&
+          !(session.inlineChildFocused && widget.app.writingInCard)) {
         widget.app.setActiveEditor(ctrl, widget.block, _engine.textStorageKey,
             session: session);
       }

@@ -6914,9 +6914,10 @@ class AppState extends ChangeNotifier
   OnoteEditSession? activeSession;
 
   void setActiveEditor(TextEditingController c, Block b, String key,
-      {OnoteEditSession? session}) {
+      {OnoteEditSession? session, ValueChanged<String>? write}) {
     activeEditor = (controller: c, block: b, contentKey: key);
     if (session != null) activeSession = session;
+    _activeWrite = write;
     // Watch the caret so the toolbar can light up. Nothing rebuilt when the
     // selection moved, so any caret-derived state was stale by construction —
     // which is why there was never any point computing it before.
@@ -6930,6 +6931,11 @@ class AppState extends ChangeNotifier
 
   TextEditingController? _watchedEditor;
   Set<MdInline>? _lastMarks;
+
+  /// How the registered editor's text is saved, when it is not simply
+  /// `block.content[contentKey]`: a side of a card that sits inside a
+  /// paragraph lives in that paragraph's object map, under the card's id.
+  ValueChanged<String>? _activeWrite;
 
   /// Notify ONLY when the set of active marks actually changed. A rebuild of
   /// the shell per keystroke would be far more expensive than the one-line
@@ -6951,6 +6957,7 @@ class AppState extends ChangeNotifier
     if (activeEditor?.block.id == blockId) {
       activeEditor = null;
       activeSession = null;
+      _activeWrite = null;
       _watchedEditor?.removeListener(_onEditorChanged);
       _watchedEditor = null;
       _lastMarks = null;
@@ -6992,6 +6999,7 @@ class AppState extends ChangeNotifier
     if (identical(activeEditor?.controller, c)) {
       activeEditor = null;
       activeSession = null;
+      _activeWrite = null;
     }
   }
 
@@ -7014,6 +7022,12 @@ class AppState extends ChangeNotifier
     final ae = activeEditor;
     if (ae == null) return;
     final now = ae.controller.text;
+    final write = _activeWrite;
+    if (write != null) {
+      write(now);
+      markDirty();
+      return;
+    }
     // **Tags and review schedules follow their lines, here too.** Typing does
     // this in `TextBlockView.onChanged`; a programmatic insert never fires
     // the field's `onChanged`, so it came through here and wrote the text
@@ -7074,7 +7088,7 @@ class AppState extends ChangeNotifier
   /// type (its font and size) stay off while a card's side is being written.
   bool get inTextBox {
     final id = editingBlockId;
-    if (id == null || !canFormatText) return false;
+    if (id == null || !canFormatText || writingInCard) return false;
     return blocks.where((b) => b.id == id).firstOrNull?.type == BlockType.text;
   }
 
@@ -7114,23 +7128,30 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
-  /// True while a side of a card is being written (the registered editor is a
-  /// card's, and the card is the box being edited).
+  /// True while a side of a card is being written: the registered editor is a
+  /// card's `front` or `back`, in the box being edited. The box is the card
+  /// itself, or the paragraph a card sits in.
   bool get writingInCard {
     final ae = activeEditor;
     return ae != null &&
-        ae.block.type == BlockType.flashcard &&
+        (ae.contentKey == 'front' || ae.contentKey == 'back') &&
         ae.block.id == editingBlockId;
   }
 
-  /// **An equation, at the caret of the card side being written.** Wraps the
-  /// selection in `$…$` (so the words stay where they are and are drawn as
-  /// maths), or writes an empty pair with the caret inside. False when no card
-  /// is being written, so the caller carries on with its own way.
+  /// **An equation, at the caret of the card side being written.** Nothing
+  /// selected: the same equation editor a paragraph opens, in the side, at the
+  /// caret. Words selected: they are wrapped in `$…$`, so they stay where they
+  /// are and are drawn as maths. False when no card is being written, so the
+  /// caller carries on with its own way.
   bool insertMathInCard() {
     if (!writingInCard) return false;
     final c = activeEditor!.controller;
     final sel = c.selection;
+    if (sel.isValid &&
+        sel.isCollapsed &&
+        (activeSession?.startInlineMath() ?? false)) {
+      return true;
+    }
     final seed = sel.isValid && !sel.isCollapsed
         ? c.text.substring(sel.start, sel.end).trim()
         : '';

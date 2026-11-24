@@ -81,8 +81,11 @@ void main() {
     return b;
   }
 
-  TextEditingController field(WidgetTester t, Key k) =>
-      t.widget<TextField>(find.byKey(k)).controller!;
+  /// The side's field: the text box's own editor, mounted under the side's key.
+  TextEditingController field(WidgetTester t, Key k) => t
+      .widget<TextField>(
+          find.descendant(of: find.byKey(k), matching: find.byType(TextField)))
+      .controller!;
 
   void select(WidgetTester t, Key k, int a, int z) {
     final c = field(t, k);
@@ -147,10 +150,15 @@ void main() {
     c.selection = TextSelection.collapsed(offset: c.text.length);
     expect(app.insertMathInCard(), isTrue);
     await t.pumpAndSettle();
+    // The equation editor a paragraph opens, in the side, at the caret — not
+    // two dollar signs to type between.
     expect(b.content['front'], 'Area of a circle: \$\$');
-    expect(field(t, front).selection.baseOffset, c.text.length - 1,
-        reason: 'the caret is between the two dollars, ready to type');
+    expect(app.activeSession?.inlineMathFocused, isTrue,
+        reason: 'the equation editor has the keyboard');
     app.cancelPendingSave();
+    // The equation editor keeps timers of its own; let them finish.
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
   });
 
   testWidgets('and with words selected, those words become the equation',
