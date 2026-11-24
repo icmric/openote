@@ -20,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _baseline = <String, (int, int, int)>{
   'canvas/block_view.dart': (1, 0, 7),
   'canvas/ink_painter.dart': (0, 2, 0),
-  'canvas/page_canvas.dart': (2, 0, 10),
+  'canvas/page_canvas.dart': (2, 0, 4),
   'canvas/page_title_view.dart': (1, 0, 4),
   'canvas/portal_view.dart': (3, 0, 11),
   'editor/board_block_view.dart': (1, 0, 7),
