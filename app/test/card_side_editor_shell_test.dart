@@ -177,6 +177,20 @@ void main() {
     final pic = t.getRect(picture);
     expect(pic.bottom, lessThanOrEqualTo(cardRect.bottom),
         reason: 'the card is as tall as what is in it while it is written');
+
+    // **And once the card is closed.** The owner: "when no longer in edit
+    // mode it just shows the markdown for the image". The card in a paragraph
+    // was never given a way to look a picture up.
+    app.select(null);
+    await settle(t, frames: 8);
+    expect(find.byType(CardEditor), findsNothing);
+    expect(
+        find.descendant(
+            of: find.byType(CardFlip), matching: find.byType(Image)),
+        findsOneWidget,
+        reason: 'the closed card draws the picture');
+    expect(find.textContaining('sha256:'), findsNothing,
+        reason: 'and never its source');
     app.cancelPendingSave();
   });
 

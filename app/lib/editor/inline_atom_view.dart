@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
@@ -33,7 +34,13 @@ class InlineAtomHost {
     this.cardWriter,
     this.takeCardWrite,
     this.openCard,
+    this.resolveImage,
   });
+
+  /// A picture's bytes from the notebook, for a picture inside an atom (a
+  /// card's side). Null where there is no notebook to look in: the picture is
+  /// then drawn as missing, never as its source.
+  final Uint8List? Function(String src)? resolveImage;
 
   /// Whether this card should open for writing as it mounts, and on which
   /// side (true for the answer); null for no. Consumed once, by the card that
@@ -174,6 +181,7 @@ Widget inlineAtomWidget({
           : maxWidth - kEditorCaretMargin),
       read: () => (h.atoms()[id] ?? atom).content,
       revision: h.revision,
+      imageResolver: h.resolveImage,
       writer: h.editable && h.cardWriter != null
           ? ({required startOnBack, required minHeight, required onDone}) =>
               h.cardWriter!(id,

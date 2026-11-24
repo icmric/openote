@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter/widgets.dart';
 
 import '../model/inline_atom.dart';
@@ -77,6 +78,10 @@ InlineAtomHost blockAtomHost(
                 onKeyboard: onKeyboard,
                 onExit: onExit,
               ),
+      resolveImage: (src) {
+        if (app.notebookId == null || !src.startsWith('sha256:')) return null;
+        return app.blob(src);
+      },
       takeCardWrite: !editable
           ? null
           : (id) => app.takePendingCardWrite(blockId, id),
@@ -132,8 +137,11 @@ bool reconcileBlockAtoms(AppState app, String blockId, String text) {
 /// on the open page at all, so there is no id to look up and nothing this
 /// view is allowed to change: every callback on a window is a read. The
 /// table inside is drawn, and it is inert.
-InlineAtomHost readingAtomHost(Block block) => InlineAtomHost(
+InlineAtomHost readingAtomHost(Block block,
+        {Uint8List? Function(String src)? resolveImage}) =>
+    InlineAtomHost(
       atoms: () => InlineAtom.allIn(block.content),
+      resolveImage: resolveImage,
       write: (_, __, {required bool pushUndo}) {},
       editable: false,
     );

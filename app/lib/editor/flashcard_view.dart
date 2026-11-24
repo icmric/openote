@@ -178,7 +178,12 @@ class InlineCardAtom extends StatefulWidget {
     this.writer,
     this.takeWrite,
     this.openFromReading,
+    this.imageResolver,
   });
+
+  /// A picture in a side, drawn from the notebook (see
+  /// [InlineAtomHost.resolveImage]).
+  final Uint8List? Function(String src)? imageResolver;
 
   /// Asked once, as the card mounts: should it open for writing straight
   /// away, and on which side? See [InlineAtomHost.takeCardWrite].
@@ -262,6 +267,7 @@ class _InlineCardAtomState extends State<InlineCardAtom> {
                   back: back,
                   compact: true,
                   minHeight: kInlineCardHeight,
+                  imageResolver: widget.imageResolver,
                   // The paragraph is open for editing whenever the pencil is
                   // offered.
                   pencilAlways: widget.onEdit != null,
