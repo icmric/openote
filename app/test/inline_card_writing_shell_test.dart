@@ -283,6 +283,86 @@ void main() {
     app.cancelPendingSave();
   });
 
+  // **The keys themselves, pressed.** Everything above types through the
+  // platform's text input, which is how the owner's two reports got past:
+  // "I am generally unable to backspace to delete text, pressing it just does
+  // nothing", and Left arrow "will lock up then put the current flashcard
+  // inside a new flashcard". A card's side is a field inside the paragraph's
+  // field, and the paragraph was answering its editing keys (see
+  // `OwnEditingKeys`).
+  group('editing keys belong to the card, not the paragraph', () {
+    Future<TextEditingController> openAtEnd(WidgetTester t) async {
+      await shell(t);
+      await click(t, find.byKey(const ValueKey('card-pencil')));
+      final c = app.activeEditor!.controller;
+      c.selection = TextSelection.collapsed(offset: c.text.length);
+      await settle(t);
+      return c;
+    }
+
+    testWidgets('Backspace deletes, one character a press', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await openAtEnd(t);
+      for (var i = 0; i < 3; i++) {
+        await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await settle(t);
+      }
+      expect(card().content['front'], 'What is osmos');
+      app.cancelPendingSave();
+    });
+
+    testWidgets('Ctrl+Backspace deletes a word', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final c = await openAtEnd(t);
+      c.selection = const TextSelection.collapsed(offset: 15); // before "?"
+      await settle(t);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await settle(t);
+      expect(card().content['front'], 'What is ?');
+      app.cancelPendingSave();
+    });
+
+    testWidgets('Left and Right move the caret and change nothing',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final textBefore = para().content['text'];
+      final c = await openAtEnd(t);
+      for (var i = 0; i < 20; i++) {
+        await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await settle(t, frames: 1);
+      }
+      expect(c.selection.baseOffset, 0);
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await settle(t);
+      expect(c.selection.baseOffset, 1);
+      expect(card().content['front'], 'What is osmosis?',
+          reason: 'never the paragraph\'s text');
+      expect(InlineAtom.allIn(para().content), hasLength(1),
+          reason: 'no card inside the card');
+      expect(para().content['text'], textBefore);
+      app.cancelPendingSave();
+    });
+
+    testWidgets('Shift+Left and Ctrl+Shift+Left select in the card',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final c = await openAtEnd(t);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await settle(t);
+      expect(c.text, 'What is osmosis?');
+      expect(c.selection.isCollapsed, isFalse);
+      expect(card().content['front'], 'What is osmosis?');
+      app.cancelPendingSave();
+    });
+  });
+
   testWidgets('one visit to the card is one undo step', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);

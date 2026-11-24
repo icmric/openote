@@ -245,6 +245,12 @@ class _InlineCardWriterState extends State<InlineCardWriter> {
     final was = InlineAtom.allIn(b.content)[widget.atomId];
     if (was == null) return;
     if (was.content['front'] == front && was.content['back'] == back) return;
+    // **A card never holds itself.** Its own reference in a side is the
+    // paragraph's text arriving where the card's should be (the owner saw
+    // "the current flashcard inside a new flashcard"): refuse the write and
+    // keep what the card had.
+    final self = '${InlineAtom.scheme}${widget.atomId}';
+    if (front.contains(self) || back.contains(self)) return;
     if (pushUndo) app.pushUndo();
     // Whatever else the card carries (the version that made it, its own
     // objects, anything a newer build added) is kept.

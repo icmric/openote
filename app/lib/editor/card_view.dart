@@ -11,6 +11,7 @@ import '../theme/tokens.dart';
 import '../ui/icon_tap.dart';
 import 'inline_atom_view.dart';
 import 'live_markdown_controller.dart';
+import 'nested_field.dart';
 import 'onote_text_editor.dart';
 
 /// **The flashcard: two sides, each one a box of Markdown, turned by a tap.**
@@ -637,7 +638,11 @@ class _CardEditorState extends State<CardEditor> {
       app.setActiveEditor(c, block, back ? 'back' : 'front',
           session: s, write: write == null ? null : (t) => write(back, t));
     }
-    return s.build(
+    // A card in a paragraph is a field inside the paragraph's field: without
+    // this the paragraph answers Backspace and the arrows for it. See
+    // [OwnEditingKeys].
+    return OwnEditingKeys(
+     child: s.build(
       context,
       TextSurface(
         block: block,
@@ -647,6 +652,7 @@ class _CardEditorState extends State<CardEditor> {
         dark: dark,
         hintText: back ? 'Type the answer' : 'Type the question',
       ),
+     ),
     );
   }
 

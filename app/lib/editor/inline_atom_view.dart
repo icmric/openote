@@ -7,6 +7,7 @@ import '../theme/onote_theme.dart';
 import 'flashcard_view.dart';
 import 'inline_table.dart';
 import 'live_markdown_controller.dart' show kEditorCaretMargin;
+import 'nested_field.dart';
 
 /// **Everything an inline atom needs from the note it is sitting in.**
 ///
@@ -390,7 +391,10 @@ class _InlineCodeState extends State<_InlineCode> {
         return Text('```${c['language'] ?? ''}\n${c['source'] ?? ''}\n```',
             style: widget.style.copyWith(fontFamily: 'JetBrains Mono'));
       }
-      return view(
+      // A field inside a card's side, inside a paragraph: its keys are its
+      // own (see [OwnEditingKeys]).
+      return OwnEditingKeys(
+       child: view(
         content: _content,
         write: (c, {required pushUndo}) =>
             h.write(widget.id, c, pushUndo: pushUndo),
@@ -398,6 +402,7 @@ class _InlineCodeState extends State<_InlineCode> {
         focusNow: _focusNow,
         onKeyboard: h.onKeyboard,
         onExit: h.onExit == null ? null : () => h.onExit!(widget.id),
+       ),
       );
     }
 
