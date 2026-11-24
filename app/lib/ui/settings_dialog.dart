@@ -9,6 +9,7 @@ import '../l10n/labels.dart';
 import '../spell/writing_language.dart' show kSpellLanguages;
 import '../state/app_state.dart';
 import '../state/ui_scale.dart';
+import '../theme/appearances.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../update/app_update.dart';
@@ -323,6 +324,23 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 ],
                 selected: {app.themeMode},
                 onSelectionChanged: (s) => app.setThemeMode(s.first),
+              ),
+            ),
+            // The catalogue row (PR #22). Two entries today; the Midnight and
+            // high-contrast themes append to `appearances` and appear here.
+            _row(
+              l.settingsThemeAppearance,
+              DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: app.appearance.id,
+                  isDense: true,
+                  style: const TextStyle(fontSize: 12),
+                  items: [
+                    for (final a in appearances)
+                      DropdownMenuItem(value: a.id, child: Text(a.label)),
+                  ],
+                  onChanged: (id) => app.setAppearance(id!),
+                ),
               ),
             ),
             // **Interface size: one dropdown, and a line when the window says no.**

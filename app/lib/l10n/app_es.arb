@@ -452,6 +452,7 @@
   "settingsThemeDark": "Oscuro",
   "settingsThemeLight": "Claro",
   "settingsThemeSystem": "Sistema",
+  "settingsThemeAppearance": "Apariencia",
   "settingsTitle": "Ajustes",
   "settingsTouchDrawing": "Dibujar con el dedo",
   "settingsTouchDrawingHint": "Dos dedos siempre mueven y hacen zoom.",
