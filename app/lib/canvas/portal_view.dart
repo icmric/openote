@@ -413,11 +413,11 @@ class PortalContent extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: _portalBorder(context),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 12, color: OnoteColors.graphite400),
+          Icon(icon, size: 12, color: context.surfaces.textDisabled),
           const SizedBox(width: 4),
           Text(label,
               style:
-                  const TextStyle(fontSize: 11, color: OnoteColors.graphite400)),
+                  TextStyle(fontSize: 11, color: context.surfaces.textDisabled)),
         ]),
       );
 }
@@ -582,12 +582,12 @@ class PortalBlockView extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.all(10),
         child: Row(children: [
-          Icon(icon, size: 16, color: OnoteColors.graphite400),
+          Icon(icon, size: 16, color: context.surfaces.textDisabled),
           const SizedBox(width: 8),
           Expanded(
             child: Text(message,
-                style: const TextStyle(
-                    fontSize: 12, color: OnoteColors.graphite400)),
+                style: TextStyle(
+                    fontSize: 12, color: context.surfaces.textDisabled)),
           ),
         ]),
       );
@@ -606,12 +606,12 @@ class _LockedWindow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 18),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.lock_outline,
-              size: 22, color: OnoteColors.graphite400),
+          Icon(Icons.lock_outline,
+              size: 22, color: context.surfaces.textDisabled),
           const SizedBox(height: 6),
-          const Text('This page has a passcode.',
+          Text('This page has a passcode.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: OnoteColors.graphite400)),
+              style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
           if (onUnlock != null) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(
@@ -637,7 +637,7 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = live
         ? context.surfaces.textPrimary
-        : OnoteColors.graphite400;
+        : context.surfaces.textDisabled;
     return Tooltip(
       message: live ? 'Open "$title"' : 'This page is in the recycle bin',
       child: InkWell(

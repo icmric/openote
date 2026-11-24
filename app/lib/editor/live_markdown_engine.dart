@@ -17,7 +17,7 @@ import '../spell/spell_checker.dart';
 import '../spell/writing_review.dart' show ReviewCategory;
 import '../spell/writing_checker.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import '../math/equation_editor.dart';
 import '../math/evaluate.dart';
 import '../math/math_editor.dart';
@@ -2021,7 +2021,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
         filled: false,
         hintText: s.hintText,
         hintStyle:
-            const TextStyle(color: OnoteColors.graphite400, fontSize: 13),
+            TextStyle(color: context.surfaces.textDisabled, fontSize: 13),
       ),
       // Spell suggestions on right-click. Flutter's own spell-check menu
       // is unreachable here (see spell/spell_checker.dart for why), so the

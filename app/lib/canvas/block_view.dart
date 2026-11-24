@@ -19,6 +19,7 @@ import '../editor/text_block_view.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import '../ui/color_picker.dart';
 import '../ui/context_menus.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
@@ -566,7 +567,7 @@ class _BlockViewState extends State<BlockView> {
                     size: 12,
                     color: live
                         ? Theme.of(context).colorScheme.onPrimary
-                        : OnoteColors.graphite400),
+                        : context.surfaces.textDisabled),
                 const Spacer(),
                 if (primary) ...[
                   _barButton(context, Icons.copy_all_outlined,
@@ -596,7 +597,7 @@ class _BlockViewState extends State<BlockView> {
                 size: 11,
                 color: live
                     ? Theme.of(context).colorScheme.onPrimary
-                    : OnoteColors.graphite400),
+                    : context.surfaces.textDisabled),
           ),
         ),
       );
@@ -771,9 +772,9 @@ class _BlockViewState extends State<BlockView> {
       BlockType.graph => GraphBlockView(block: b, app: app),
       BlockType.substitute => SubstituteBlockView(block: b, app: app),
       _ => Padding(
-          padding: const EdgeInsets.all(8),
+          padding: EdgeInsets.all(8),
           child: Text('Unsupported block: ${b.type.name}',
-              style: const TextStyle(color: OnoteColors.graphite400)),
+              style: TextStyle(color: context.surfaces.textDisabled)),
         ),
     };
     // Expose content to assistive tech (PLAT-5).

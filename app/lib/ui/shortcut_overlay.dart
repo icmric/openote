@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'keyboard_map.dart';
 import 'onote_dialog.dart';
 
@@ -87,8 +88,8 @@ class _Keys extends StatelessWidget {
               color: dark ? OnoteColors.night100 : OnoteColors.paper100,
               border: Border.all(
                   color: dark
-                      ? OnoteColors.graphite400.withValues(alpha: .45)
-                      : OnoteColors.graphite400.withValues(alpha: .3)),
+                      ? context.surfaces.textDisabled.withValues(alpha: .45)
+                      : context.surfaces.textDisabled.withValues(alpha: .3)),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(part,

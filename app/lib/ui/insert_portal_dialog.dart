@@ -6,6 +6,7 @@ import '../canvas/portal_view.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'protect_dialog.dart' show confirmWindowOnto;
 
@@ -90,10 +91,10 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
           padding: const EdgeInsets.fromLTRB(4, 10, 4, 2),
           child: Text(
             pendingSection.title.isEmpty ? 'Section' : pendingSection.title,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: OnoteColors.graphite400),
+                color: context.surfaces.textDisabled),
           ),
         ));
       }
@@ -126,10 +127,10 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
       children: [
         Text('Page window', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
-        const Text(
+        Text(
             'A live, read-only view of another page — it keeps up as that '
             'page changes.',
-            style: TextStyle(fontSize: 12, color: OnoteColors.graphite400)),
+            style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
         const SizedBox(height: 10),
         TextField(
           autofocus: true,
@@ -143,9 +144,9 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
         const SizedBox(height: 6),
         Expanded(
           child: rows.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text('No pages match',
-                      style: TextStyle(color: OnoteColors.graphite400)))
+                      style: TextStyle(color: context.surfaces.textDisabled)))
               : ListView(children: rows),
         ),
         Align(
@@ -269,11 +270,11 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
               onPressed: () => _insert(null),
               child: const Text('Whole page'),
             ),
-          const Spacer(),
+          Spacer(),
           Text(
             _sel == null ? 'Drag to choose an area' : 'Area chosen',
             style:
-                const TextStyle(fontSize: 12, color: OnoteColors.graphite400),
+                TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
           ),
           const SizedBox(width: 12),
           TextButton(

@@ -424,7 +424,7 @@ class _MarkdownViewState extends State<MarkdownView> {
               height: 1.2,
               fontWeight: days < 0 ? FontWeight.w700 : FontWeight.w500,
               color:
-                  days < 0 ? OnoteColors.danger : OnoteColors.graphite400)),
+                  days < 0 ? OnoteColors.danger : context.surfaces.textDisabled)),
     );
   }
 
@@ -533,7 +533,7 @@ class _MarkdownViewState extends State<MarkdownView> {
                   child: Icon(
                     checked ? Icons.check_box : Icons.check_box_outline_blank,
                     size: 17,
-                    color: checked ? scheme.primary : OnoteColors.graphite400,
+                    color: checked ? scheme.primary : context.surfaces.textDisabled,
                   ),
                 ),
               ),
@@ -544,11 +544,11 @@ class _MarkdownViewState extends State<MarkdownView> {
                   // The task's OWN style as the base, not the paragraph's: the editor
                   // builds a done task's runs on its strike and grey, and an
                   // underlined word in one must look the same in both.
-                  children: inlineSpans(cb.group(3)!, checked ? baseStyle.copyWith(decoration: TextDecoration.lineThrough, color: OnoteColors.graphite400) : baseStyle, dark, onWikiLink, widget.mathLinkTint, widget.atomHost),
+                  children: inlineSpans(cb.group(3)!, checked ? baseStyle.copyWith(decoration: TextDecoration.lineThrough, color: context.surfaces.textDisabled) : baseStyle, dark, onWikiLink, widget.mathLinkTint, widget.atomHost),
                   style: checked
                       ? baseStyle.copyWith(
                           decoration: TextDecoration.lineThrough,
-                          color: OnoteColors.graphite400)
+                          color: context.surfaces.textDisabled)
                       : baseStyle,
                 ),
               ),

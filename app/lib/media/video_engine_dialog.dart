@@ -17,6 +17,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import '../ui/onote_dialog.dart';
 import 'video_engine.dart';
 import 'video_playback.dart';
@@ -98,10 +99,10 @@ class _GetVideoPlayerDialogState extends State<_GetVideoPlayerDialog> {
                     'one-off download of about $_size that then works for '
                     'every video, on every notebook, for good.'),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'You can skip this. "Open in your usual player" and "Save a '
               'copy…" work either way, and nothing about your video changes.',
-              style: TextStyle(fontSize: 12, color: OnoteColors.graphite400),
+              style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
             ),
             if (_running) ...[
               const SizedBox(height: 16),

@@ -10,7 +10,6 @@ import '../spell/writing_language.dart' show kSpellLanguages;
 import '../state/app_state.dart';
 import '../state/ui_scale.dart';
 import '../theme/appearances.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../update/app_update.dart';
 import 'mcp_dialog.dart';
@@ -125,8 +124,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                   Padding(
                     padding: const EdgeInsets.only(top: 2, right: 8),
                     child: Text(hint,
-                        style: const TextStyle(
-                            fontSize: 11, color: OnoteColors.graphite400)),
+                        style: TextStyle(
+                            fontSize: 11, color: context.surfaces.textDisabled)),
                   ),
               ],
             ),
@@ -209,8 +208,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                   children: [
                     Text(label, style: const TextStyle(fontSize: 13)),
                     Text(hint,
-                        style: const TextStyle(
-                            fontSize: 11, color: OnoteColors.graphite400)),
+                        style: TextStyle(
+                            fontSize: 11, color: context.surfaces.textDisabled)),
                   ]),
             ),
             Icon(Icons.chevron_right,
@@ -544,8 +543,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             ),
             if (_updateNote != null)
               Text(_updateNote!,
-                  style: const TextStyle(
-                      fontSize: 11.5, color: OnoteColors.graphite400)),
+                  style: TextStyle(
+                      fontSize: 11.5, color: context.surfaces.textDisabled)),
             _link(l.settingsWhatsNew,
                 'https://github.com/icmric/openote/releases'),
           ],

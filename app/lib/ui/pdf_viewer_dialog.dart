@@ -5,7 +5,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../media/pdf_open.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 
@@ -56,10 +56,10 @@ Future<void> showPdfViewerDialog(
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall),
                 ),
-                const Text(
+                Text(
                     'PgUp / PgDn turns pages · drag to select, Ctrl+C copies',
                     style: TextStyle(
-                        fontSize: 11, color: OnoteColors.graphite400)),
+                        fontSize: 11, color: context.surfaces.textDisabled)),
                 const SizedBox(width: 8),
                 IconButton(
                   icon: const Icon(Icons.close, size: 18),

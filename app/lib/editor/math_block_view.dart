@@ -5,6 +5,7 @@ import '../math/math_view.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 
 /// Math block: the equation is built VISUALLY while editing — symbols drawn as
 /// they will print, with dotted boxes showing where characters go — and drawn
@@ -185,15 +186,15 @@ class _MathBlockViewState extends State<MathBlockView> {
     final latex = _latex;
     if (latex.isEmpty) {
       // F-3: never render an invisible, unclickable husk.
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(10),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.functions, size: 16, color: OnoteColors.graphite400),
+            Icon(Icons.functions, size: 16, color: context.surfaces.textDisabled),
             SizedBox(width: 6),
             Text('Empty equation — click to edit',
-                style: TextStyle(fontSize: 12, color: OnoteColors.graphite400)),
+                style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
           ],
         ),
       );

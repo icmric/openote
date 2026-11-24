@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 
 Future<void> showOpenNotebookNotice(
@@ -63,10 +64,10 @@ class _OpenNotebookNotice extends StatelessWidget {
             Text(result.message),
             if (_isFailure) ...[
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Everything else in Openote is untouched — your other '
                 'notebooks are exactly as you left them.',
-                style: TextStyle(fontSize: 12, color: OnoteColors.graphite400),
+                style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
               ),
             ],
             if (details != null) ...[

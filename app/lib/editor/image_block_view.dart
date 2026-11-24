@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../media/pdf_pages.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 
 /// Image block: content-addressed blob reference (File Format Spec §3 blobs).
 /// content: { blob: "sha256:…", mime, naturalW?, naturalH? }
@@ -241,10 +241,10 @@ class _ImageBlockViewState extends State<ImageBlockView> {
         padding: const EdgeInsets.all(12),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(isPdf ? Icons.picture_as_pdf_outlined : Icons.broken_image_outlined,
-              color: OnoteColors.graphite400),
-          const SizedBox(width: 8),
+              color: context.surfaces.textDisabled),
+          SizedBox(width: 8),
           Text(isPdf ? 'PDF not here yet — still syncing?' : 'Missing image',
-              style: const TextStyle(color: OnoteColors.graphite400)),
+              style: TextStyle(color: context.surfaces.textDisabled)),
         ]),
       );
     }

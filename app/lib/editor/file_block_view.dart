@@ -87,8 +87,8 @@ class FileBlockView extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w500)),
                 Text(_fmtSize(size),
-                    style: const TextStyle(
-                        fontSize: 11, color: OnoteColors.graphite400)),
+                    style: TextStyle(
+                        fontSize: 11, color: context.surfaces.textDisabled)),
               ],
             ),
           ),
@@ -159,8 +159,8 @@ class FileBlockView extends StatelessWidget {
                             ? 'Open — text is selectable'
                             : '$pages page${pages == 1 ? '' : 's'} — open to '
                                 'read and copy',
-                        style: const TextStyle(
-                            fontSize: 11, color: OnoteColors.graphite400)),
+                        style: TextStyle(
+                            fontSize: 11, color: context.surfaces.textDisabled)),
                   ],
                 ),
               ),
@@ -212,7 +212,7 @@ class FileBlockView extends StatelessWidget {
                     ? Icons.play_circle_outline
                     : Icons.link_outlined,
                 size: 22,
-                color: openable ? scheme.primary : OnoteColors.graphite400),
+                color: openable ? scheme.primary : context.surfaces.textDisabled),
             const SizedBox(width: 10),
             Flexible(
               child: Column(
@@ -228,15 +228,15 @@ class FileBlockView extends StatelessWidget {
                           ? (host.isEmpty ? url : host)
                           : 'Not a link this can open',
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 11, color: OnoteColors.graphite400)),
+                      style: TextStyle(
+                          fontSize: 11, color: context.surfaces.textDisabled)),
                 ],
               ),
             ),
             if (openable) ...[
               const SizedBox(width: 8),
-              const Icon(Icons.open_in_new,
-                  size: 14, color: OnoteColors.graphite400),
+              Icon(Icons.open_in_new,
+                  size: 14, color: context.surfaces.textDisabled),
             ],
           ],
         ),
@@ -422,9 +422,9 @@ class _PdfThumbnailState extends State<_PdfThumbnail> {
             ? Container(
                 height: 120,
                 color: OnoteColors.paper100,
-                child: const Center(
+                child: Center(
                   child: Icon(Icons.picture_as_pdf_outlined,
-                      size: 32, color: OnoteColors.graphite400),
+                      size: 32, color: context.surfaces.textDisabled),
                 ),
               )
             : Image.memory(snap.data!,

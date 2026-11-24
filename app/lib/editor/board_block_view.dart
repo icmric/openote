@@ -6,6 +6,7 @@ import '../core/focus_claim.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'wrap_selection.dart';
 
 /// A trello-style task board on the page (PLANNING.md: "having the ability
@@ -418,10 +419,10 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                   borderRadius: BorderRadius.circular(6),
                   onTap: () => _mutate((cols) =>
                       cols.add({'title': 'New column', 'cards': <String>[]})),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(6),
                     child:
-                        Icon(Icons.add, size: 16, color: OnoteColors.graphite400),
+                        Icon(Icons.add, size: 16, color: context.surfaces.textDisabled),
                   ),
                 ),
               ),
@@ -478,10 +479,10 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                 child: InkWell(
                   mouseCursor: WidgetStateMouseCursor.clickable,
                   onTap: () => _mutate((cols) => cols.removeAt(i)),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(2),
                     child: Icon(Icons.close,
-                        size: 12, color: OnoteColors.graphite400),
+                        size: 12, color: context.surfaces.textDisabled),
                   ),
                 ),
               ),
@@ -518,17 +519,17 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                         _addingTo = i;
                         _editCtrl.clear();
                       }),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 4),
                         child: Row(children: [
                           SizedBox(width: 4),
                           Icon(Icons.add,
-                              size: 13, color: OnoteColors.graphite400),
+                              size: 13, color: context.surfaces.textDisabled),
                           SizedBox(width: 4),
                           Text('Add a card',
                               style: TextStyle(
                                   fontSize: 11,
-                                  color: OnoteColors.graphite400)),
+                                  color: context.surfaces.textDisabled)),
                         ]),
                       ),
                     ))),
@@ -606,10 +607,10 @@ class _BoardBlockViewState extends State<BoardBlockView> {
               mouseCursor: WidgetStateMouseCursor.clickable,
               borderRadius: BorderRadius.circular(4),
               onTap: () => _deleteCard(col, idx),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(2),
                 child: Icon(Icons.close,
-                    size: 13, color: OnoteColors.graphite400),
+                    size: 13, color: context.surfaces.textDisabled),
               ),
             ),
           ),

@@ -7,6 +7,7 @@ import '../api/mcp_connect.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 
@@ -167,7 +168,7 @@ class _McpDialogState extends State<_McpDialog> {
                 Icon(Icons.circle,
                     size: 9,
                     color: at == null
-                        ? OnoteColors.graphite400
+                        ? context.surfaces.textDisabled
                         : Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 6),
                 Expanded(
@@ -181,10 +182,10 @@ class _McpDialogState extends State<_McpDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4, left: 15),
                   child: Text(L.of(context).mcpRestartHint,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11,
                           height: 1.4,
-                          color: OnoteColors.graphite400)),
+                          color: context.surfaces.textDisabled)),
                 ),
             ],
           ),
@@ -308,10 +309,10 @@ class _McpDialogState extends State<_McpDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(l.mcpWebsiteNote,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 11,
                               height: 1.4,
-                              color: OnoteColors.graphite400)),
+                              color: context.surfaces.textDisabled)),
                       const SizedBox(height: 6),
                       Wrap(spacing: 8, runSpacing: 4, children: [
                         OutlinedButton.icon(
@@ -341,8 +342,8 @@ class _McpDialogState extends State<_McpDialog> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(l.mcpOtherToolsBody,
-                          style: const TextStyle(
-                              fontSize: 11, color: OnoteColors.graphite400)),
+                          style: TextStyle(
+                              fontSize: 11, color: context.surfaces.textDisabled)),
                     ),
                     const SizedBox(height: 6),
                     // The port, where the jargon lives. It either bound or it
@@ -353,8 +354,8 @@ class _McpDialogState extends State<_McpDialog> {
                           app.mcpListening
                               ? l.mcpListening('${app.mcpPort}')
                               : l.mcpNotListening,
-                          style: const TextStyle(
-                              fontSize: 11, color: OnoteColors.graphite400)),
+                          style: TextStyle(
+                              fontSize: 11, color: context.surfaces.textDisabled)),
                     ),
                     const SizedBox(height: 6),
                     _snippet(context, _config),
@@ -369,8 +370,8 @@ class _McpDialogState extends State<_McpDialog> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(l.mcpCliIntro,
-                          style: const TextStyle(
-                              fontSize: 11, color: OnoteColors.graphite400)),
+                          style: TextStyle(
+                              fontSize: 11, color: context.surfaces.textDisabled)),
                     ),
                     const SizedBox(height: 4),
                     _snippet(context, _cli),

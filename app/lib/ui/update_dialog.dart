@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../markdown/md_render.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import '../update/app_update.dart';
 import 'onote_dialog.dart';
 
@@ -301,8 +302,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 LinearProgressIndicator(value: _progress),
                 const SizedBox(height: 6),
                 Text(l.updateSavedClosing,
-                    style: const TextStyle(
-                        fontSize: 11.5, color: OnoteColors.graphite400)),
+                    style: TextStyle(
+                        fontSize: 11.5, color: context.surfaces.textDisabled)),
               ] else if (_canAutoUpdate)
                 Text(l.updateWillRestart,
                     style: const TextStyle(fontSize: 12, height: 1.4))

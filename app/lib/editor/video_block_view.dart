@@ -172,8 +172,8 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                   )
                 : fetchable
                     ? IconButton(
-                        icon: const Icon(Icons.play_circle_outline,
-                            size: 52, color: OnoteColors.graphite400),
+                        icon: Icon(Icons.play_circle_outline,
+                            size: 52, color: context.surfaces.textDisabled),
                         tooltip: 'Play here — gets the video player first',
                         onPressed: () => _getPlayerThenPlay(context),
                       )
@@ -207,22 +207,22 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                         Text(_subtitle(file),
                             overflow: TextOverflow.ellipsis,
                             maxLines: 2,
-                            style: const TextStyle(
-                                fontSize: 11, color: OnoteColors.graphite400)),
+                            style: TextStyle(
+                                fontSize: 11, color: context.surfaces.textDisabled)),
                       ],
                     ),
                   ),
                   if (file != null) ...[
                     IconButton(
-                      icon: const Icon(Icons.open_in_new,
-                          size: 16, color: OnoteColors.graphite400),
+                      icon: Icon(Icons.open_in_new,
+                          size: 16, color: context.surfaces.textDisabled),
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Open in your usual player',
                       onPressed: () => _openExternally(context, file),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.download_outlined,
-                          size: 16, color: OnoteColors.graphite400),
+                      icon: Icon(Icons.download_outlined,
+                          size: 16, color: context.surfaces.textDisabled),
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Save a copy…',
                       onPressed: () => _saveCopy(context, file),
@@ -234,8 +234,8 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                     if (VideoPlayback.reason ==
                         VideoUnavailable.missingSystemLibrary)
                       IconButton(
-                        icon: const Icon(Icons.help_outline,
-                            size: 16, color: OnoteColors.graphite400),
+                        icon: Icon(Icons.help_outline,
+                            size: 16, color: context.surfaces.textDisabled),
                         visualDensity: VisualDensity.compact,
                         tooltip: 'Why can this not play here?',
                         onPressed: () => _explainMissingLibrary(context),

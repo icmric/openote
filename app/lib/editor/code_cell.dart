@@ -294,15 +294,15 @@ class _CodeCellState extends State<CodeCell> {
                         // "C++", never "cpp".
                         Text(lang.name,
                             maxLines: 1,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: OnoteColors.graphite400)),
+                                color: context.surfaces.textDisabled)),
                         // Only while editing, because only then is it a
                         // button.
                         if (widget.editing)
-                          const Icon(Icons.arrow_drop_down,
-                              size: 14, color: OnoteColors.graphite400),
+                          Icon(Icons.arrow_drop_down,
+                              size: 14, color: context.surfaces.textDisabled),
                       ],
                     ),
                   ),
@@ -443,7 +443,7 @@ class _CodeCellState extends State<CodeCell> {
                       fontWeight: FontWeight.w600,
                       color: out.kind == 'error'
                           ? OnoteColors.danger
-                          : OnoteColors.graphite400)),
+                          : context.surfaces.textDisabled)),
               const Spacer(),
               IconButton(
                 icon: const Icon(Icons.close, size: 12),
@@ -480,11 +480,11 @@ class _CodeCellState extends State<CodeCell> {
                       ? cellStyle.copyWith(color: OnoteColors.danger)
                       : cellStyle),
             if (out.truncated)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 4),
                 child: Text('Showing the first $kMaxOutputRows rows.',
                     style:
-                        TextStyle(fontSize: 10, color: OnoteColors.graphite400)),
+                        TextStyle(fontSize: 10, color: context.surfaces.textDisabled)),
               ),
           ],
         ),
@@ -564,10 +564,10 @@ class _CodeCellState extends State<CodeCell> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 2),
               child: Text(group.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: OnoteColors.graphite400)),
+                      color: context.surfaces.textDisabled)),
             ),
             // Indented under their heading, so C, C++ and C# read as one
             // family rather than three unrelated rows.

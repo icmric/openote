@@ -173,7 +173,7 @@ class _PageTitleViewState extends State<PageTitleView> {
                         isPlaceholder ? 'Untitled page' : page.title,
                         style: titleStyle.copyWith(
                           color: isPlaceholder
-                              ? OnoteColors.graphite400
+                              ? context.surfaces.textDisabled
                               : titleColor,
                         ),
                         maxLines: 2,
@@ -186,7 +186,7 @@ class _PageTitleViewState extends State<PageTitleView> {
           Text(
             _dateLine(page.createdAt),
             style:
-                const TextStyle(fontSize: 12, color: OnoteColors.graphite400),
+                TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
           ),
           const SizedBox(height: 6),
           Container(
