@@ -1643,6 +1643,13 @@ class LDe extends L {
   String get appearanceHighContrast => 'Hoher Kontrast';
 
   @override
+  String get settingsFestive => 'Saisonale Dekoration';
+
+  @override
+  String get settingsFestiveHint =>
+      'Eine kleine festliche Note rund um Weihnachten.';
+
+  @override
   String get settingsThemeDark => 'Dunkel';
 
   @override

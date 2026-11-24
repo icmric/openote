@@ -1642,6 +1642,12 @@ class LIt extends L {
   String get appearanceHighContrast => 'Contrasto elevato';
 
   @override
+  String get settingsFestive => 'Decorazioni stagionali';
+
+  @override
+  String get settingsFestiveHint => 'Un piccolo tocco festivo a Natale.';
+
+  @override
   String get settingsThemeDark => 'Scuro';
 
   @override

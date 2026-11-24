@@ -2705,6 +2705,18 @@ abstract class L {
   /// **'High contrast'**
   String get appearanceHighContrast;
 
+  /// Row label: switch for small seasonal decorations (a hat at Christmas).
+  ///
+  /// In en, this message translates to:
+  /// **'Seasonal decorations'**
+  String get settingsFestive;
+
+  /// Hint under the seasonal decorations switch.
+  ///
+  /// In en, this message translates to:
+  /// **'A small festive touch around Christmas.'**
+  String get settingsFestiveHint;
+
   /// Theme choice: pale text on a dark page.
   ///
   /// In en, this message translates to:

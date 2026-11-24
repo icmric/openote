@@ -12,6 +12,7 @@ import '../l10n/planner_words.dart';
 import '../l10n/study_words.dart';
 import '../state/app_state.dart';
 import '../study/study_stats.dart';
+import '../theme/festive.dart';
 import '../theme/onote_theme.dart';
 import 'exam_date.dart';
 import 'notebook_manager.dart';
@@ -1574,7 +1575,10 @@ class _NotebookHeader extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             child: Row(
               children: [
-                Icon(Icons.menu_book_outlined, size: 18, color: scheme.primary),
+                festiveDecorated(
+                    enabled: app.festiveDecorations,
+                    child: Icon(Icons.menu_book_outlined,
+                        size: 18, color: scheme.primary)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(

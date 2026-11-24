@@ -1642,6 +1642,12 @@ class LFr extends L {
   String get appearanceHighContrast => 'Contraste élevé';
 
   @override
+  String get settingsFestive => 'Décorations de saison';
+
+  @override
+  String get settingsFestiveHint => 'Une petite touche festive à Noël.';
+
+  @override
   String get settingsThemeDark => 'Sombre';
 
   @override

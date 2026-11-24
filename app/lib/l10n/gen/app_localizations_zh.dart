@@ -1559,6 +1559,12 @@ class LZh extends L {
   String get appearanceHighContrast => '高对比度';
 
   @override
+  String get settingsFestive => '节日装饰';
+
+  @override
+  String get settingsFestiveHint => '圣诞节前后的一点节日气氛。';
+
+  @override
   String get settingsThemeDark => '深色';
 
   @override

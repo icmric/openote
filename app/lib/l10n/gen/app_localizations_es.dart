@@ -1636,6 +1636,12 @@ class LEs extends L {
   String get appearanceHighContrast => 'Alto contraste';
 
   @override
+  String get settingsFestive => 'Decoraciones de temporada';
+
+  @override
+  String get settingsFestiveHint => 'Un pequeño detalle festivo en Navidad.';
+
+  @override
   String get settingsThemeDark => 'Oscuro';
 
   @override

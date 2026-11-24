@@ -351,6 +351,16 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     ),
                   ),
                 ),
+            // Seasonal decorations: a layer on top of the colours above, never
+            // one of them. Off here and it never shows.
+            _row(
+              l.settingsFestive,
+              Switch(
+                value: app.festiveDecorations,
+                onChanged: app.setFestiveDecorations,
+              ),
+              hint: l.settingsFestiveHint,
+            ),
             // **Interface size: one dropdown, and a line when the window says no.**
             // Zooms the whole window. Never more than the window can hold, so
             // this dialog can always be reached to put it back; when the size

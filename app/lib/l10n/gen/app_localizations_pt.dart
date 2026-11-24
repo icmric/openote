@@ -1637,6 +1637,12 @@ class LPt extends L {
   String get appearanceHighContrast => 'Alto contraste';
 
   @override
+  String get settingsFestive => 'Decorações sazonais';
+
+  @override
+  String get settingsFestiveHint => 'Um pequeno toque festivo no Natal.';
+
+  @override
   String get settingsThemeDark => 'Escuro';
 
   @override

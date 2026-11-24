@@ -1627,6 +1627,12 @@ class LEn extends L {
   String get appearanceHighContrast => 'High contrast';
 
   @override
+  String get settingsFestive => 'Seasonal decorations';
+
+  @override
+  String get settingsFestiveHint => 'A small festive touch around Christmas.';
+
+  @override
   String get settingsThemeDark => 'Dark';
 
   @override

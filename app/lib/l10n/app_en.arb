@@ -2211,6 +2211,14 @@
   "@appearanceHighContrast": {
     "description": "Name of the high-contrast appearances (one in the light slot, one in the dark slot)."
   },
+  "settingsFestive": "Seasonal decorations",
+  "@settingsFestive": {
+    "description": "Row label: switch for small seasonal decorations (a hat at Christmas)."
+  },
+  "settingsFestiveHint": "A small festive touch around Christmas.",
+  "@settingsFestiveHint": {
+    "description": "Hint under the seasonal decorations switch."
+  },
   "settingsThemeDark": "Dark",
   "@settingsThemeDark": {
     "description": "Theme choice: pale text on a dark page."
