@@ -197,6 +197,21 @@ jobs:
           Copy-Item -Recurse app/build/windows/x64/runner/Release $stage
           Copy-Item rust/onote_core/target/release/onote_core.dll $stage/ -Force
           Copy-Item rust/onote_text/target/release/onote_text.dll $stage/ -Force
+          # The Visual C++ runtime, beside the exe. A clean Windows install (a
+          # fresh VM, a reset laptop) does not have it, and then openote.exe
+          # stops with "MSVCP140.dll was not found". Microsoft allows these
+          # three to ship with an app (the "app-local" files in Visual Studio's
+          # redist folder). The same $stage folder feeds the installer below,
+          # so the setup carries them too. Fail the build rather than ship
+          # without them.
+          $crt = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory -ErrorAction SilentlyContinue |
+            Sort-Object FullName | Select-Object -Last 1
+          if (-not $crt) { throw "Visual C++ runtime folder not found on this runner" }
+          foreach ($n in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            $f = Join-Path $crt.FullName $n
+            if (-not (Test-Path $f)) { throw "$n missing from $($crt.FullName)" }
+            Copy-Item $f $stage/ -Force
+          }
           Compress-Archive -Path $stage -DestinationPath "$stage.zip"
 
       # The setup .exe — what a non-technical user should be downloading.
