@@ -8,6 +8,7 @@ import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import '../ui/icon_tap.dart';
 import 'live_markdown_controller.dart';
 
 /// **The flashcard: two sides, each one a box of Markdown, turned by a tap.**
@@ -228,7 +229,10 @@ class _CardFlipState extends State<CardFlip>
             height: 30,
             child: Row(
               children: [
-                Flexible(
+                // Expanded, with no Spacer after it: a Flexible beside a
+                // Spacer splits the free room between them, which put the
+                // pencil in the middle of the card instead of at its corner.
+                Expanded(
                   child: Text(label,
                       maxLines: 1,
                       softWrap: false,
@@ -238,7 +242,6 @@ class _CardFlipState extends State<CardFlip>
                           fontWeight: FontWeight.w700,
                           letterSpacing: .8)),
                 ),
-                const Spacer(),
                 SizedBox(
                   width: 26,
                   height: 26,
@@ -249,13 +252,15 @@ class _CardFlipState extends State<CardFlip>
                               opacity: live ? 1 : 0,
                               child: IgnorePointer(
                                 ignoring: !live,
-                                child: _IconTap(
+                                child: IconTap(
                                   key: const ValueKey('card-pencil'),
                                   icon: Icons.edit_outlined,
                                   size: 14,
+                                  width: 26,
+                                  height: 26,
                                   color: surfaces.textSecondary,
                                   label: 'Edit this side',
-                                  onTap: () => widget.onEdit!(back),
+                                  onPressed: () => widget.onEdit!(back),
                                 ),
                               ),
                             )),
@@ -494,13 +499,15 @@ class _CardEditorState extends State<CardEditor> {
                         dark: dark,
                         onPick: _show),
                     const Spacer(),
-                    _IconTap(
+                    IconTap(
                       key: const ValueKey('card-done'),
                       icon: Icons.check,
                       size: 18,
+                      width: 26,
+                      height: 26,
                       color: primary,
                       label: 'Done',
-                      onTap: widget.onDone,
+                      onPressed: widget.onDone,
                     ),
                   ],
                 ),
@@ -569,6 +576,11 @@ class _Switch extends StatelessWidget {
       final on = onBack == back;
       return InkWell(
         key: ValueKey(back ? 'card-switch-answer' : 'card-switch-question'),
+        // Flutter's default is the plain arrow on a desktop; see
+        // `click_cursor_source_test.dart`.
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        hoverColor: s.textSecondary.withValues(alpha: OnoteAlpha.selected),
+        splashFactory: NoSplash.splashFactory,
         onTap: () => onPick(back),
         borderRadius: BorderRadius.circular(12),
         child: Container(
@@ -603,38 +615,3 @@ class _Switch extends StatelessWidget {
   }
 }
 
-/// A small icon that can be pressed, named for a screen reader but with no
-/// hover tooltip: the pencil and the tick say what they do by their shape, and
-/// the app keeps tooltips off controls like that.
-class _IconTap extends StatelessWidget {
-  const _IconTap({
-    super.key,
-    required this.icon,
-    required this.size,
-    required this.color,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final double size;
-  final Color color;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(6),
-          child: SizedBox(
-            width: 26,
-            height: 26,
-            child: Icon(icon, size: size, color: color),
-          ),
-        ),
-      );
-}

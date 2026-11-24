@@ -70,6 +70,16 @@ void main() {
   late Directory tmp;
   late Repository repo;
   late AppState app;
+
+  // Every panel is placed by the shell the same way (see `SidePanel`): beside
+  // the page it has a dragging edge, as a sheet a dragging bar.
+  final side = find.byKey(const ValueKey('panel-resize'));
+  final sheetBar = find.byKey(const ValueKey('panel-sheet-resize'));
+  final sheet = find
+      .ancestor(
+          of: find.byKey(const ValueKey('panel-sheet-resize')),
+          matching: find.byType(Container))
+      .first;
   AppState? live;
 
   /// A test, then the app's own debounced save and sync timers cancelled: an
@@ -462,7 +472,7 @@ void main() {
       expect(app.writingIgnored, hasLength(1));
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
-      expect(find.byType(ReviewPanel), findsNothing);
+      expect(side, findsNothing);
     });
 
     tw('F7 opens and closes it, and does nothing outside English',
@@ -476,7 +486,7 @@ void main() {
       expect(find.byType(ReviewPanel), findsOneWidget);
       await t.sendKeyEvent(LogicalKeyboardKey.f7);
       await t.pumpAndSettle();
-      expect(find.byType(ReviewPanel), findsNothing);
+      expect(side, findsNothing);
     });
 
     tw('no entry and no F7 for a German computer', (t) async {
@@ -560,23 +570,26 @@ void main() {
       await t.pump();
       app.toggleReview();
       await t.pumpAndSettle();
-      expect(t.getSize(find.byType(ReviewPanel)).width, kReviewPanelDefault + 5);
+      expect(t.getSize(find.byType(ReviewPanel)).width,
+          kPanelDefaultWidth(SidePanelKind.review) + 5);
 
-      await t.drag(find.byKey(const ValueKey('review-resize')),
+      await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(-100, 0));
       await t.pumpAndSettle();
-      expect(app.reviewPanelW, kReviewPanelDefault + 100,
+      expect(app.panelWidth(SidePanelKind.review),
+          kPanelDefaultWidth(SidePanelKind.review) + 100,
           reason: 'dragging left widens it: it is on the right');
-      expect(repo.getSetting('reviewPanelW'), kReviewPanelDefault + 100);
+      expect(repo.getSetting('panelW.review'),
+          kPanelDefaultWidth(SidePanelKind.review) + 100);
 
-      await t.drag(find.byKey(const ValueKey('review-resize')),
+      await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(-900, 0));
       await t.pumpAndSettle();
-      expect(app.reviewPanelW, kReviewPanelMax, reason: 'and stops somewhere');
-      await t.drag(find.byKey(const ValueKey('review-resize')),
+      expect(app.panelWidth(SidePanelKind.review), kPanelMax, reason: 'and stops somewhere');
+      await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(900, 0));
       await t.pumpAndSettle();
-      expect(app.reviewPanelW, kReviewPanelMin);
+      expect(app.panelWidth(SidePanelKind.review), kPanelMin);
     });
 
     tw('panel or sheet follows the room the page has, not the window',
@@ -590,14 +603,14 @@ void main() {
       await t.pump();
       app.toggleReview();
       await t.pumpAndSettle();
-      expect(find.byType(ReviewSheet), findsOneWidget);
-      expect(find.byType(ReviewPanel), findsNothing);
+      expect(sheetBar, findsOneWidget);
+      expect(side, findsNothing);
 
       app.toggleNavCollapsed();
       await t.pumpAndSettle();
-      expect(find.byType(ReviewPanel), findsOneWidget,
+      expect(side, findsOneWidget,
           reason: 'the page now has the room: the window did not change');
-      expect(find.byType(ReviewSheet), findsNothing);
+      expect(sheetBar, findsNothing);
     });
   });
 
@@ -618,8 +631,8 @@ void main() {
       await t.tap(find.byType(ReviewChip));
       await t.pumpAndSettle();
 
-      expect(find.byType(ReviewSheet), findsOneWidget);
-      expect(find.byType(ReviewPanel), findsNothing,
+      expect(sheetBar, findsOneWidget);
+      expect(side, findsNothing,
           reason: 'no side panel: the page keeps its width');
       expect(find.text('Spelling 1'), findsOneWidget);
       expect(find.text('Punctuation 1'), findsOneWidget);
@@ -641,9 +654,9 @@ void main() {
           reason: 'with that kind empty, the sheet moves to one that is not');
 
       // The page above is not covered: it shares the column with the sheet.
-      final sheet = t.getRect(find.byType(ReviewSheet));
+      final sheetRect = t.getRect(sheet);
       final bar = t.getRect(find.textContaining('Sav').first);
-      expect(sheet.bottom, lessThanOrEqualTo(bar.top + 1),
+      expect(sheetRect.bottom, lessThanOrEqualTo(bar.top + 1),
           reason: 'the sheet sits on the status bar, not under it');
     });
 
@@ -656,25 +669,25 @@ void main() {
       await t.pump();
       app.toggleReview();
       await t.pumpAndSettle();
-      final before = t.getSize(find.byType(ReviewSheet)).height;
-      expect(before, closeTo(1100 * kReviewSheetDefault, 1));
+      final before = t.getSize(sheet).height;
+      expect(before, closeTo(1100 * kPanelSheetDefault, 1));
 
-      await t.drag(find.byKey(const ValueKey('review-sheet-resize')),
+      await t.drag(find.byKey(const ValueKey('panel-sheet-resize')),
           const Offset(0, -150));
       await t.pumpAndSettle();
-      expect(t.getSize(find.byType(ReviewSheet)).height, closeTo(before + 150, 2),
+      expect(t.getSize(sheet).height, closeTo(before + 150, 2),
           reason: 'dragging the bar up makes the list taller');
-      expect(repo.getSetting('reviewSheetShare'), isNotNull);
+      expect(repo.getSetting('panelSheetShare'), isNotNull);
 
-      await t.drag(find.byKey(const ValueKey('review-sheet-resize')),
+      await t.drag(find.byKey(const ValueKey('panel-sheet-resize')),
           const Offset(0, 2000));
       await t.pumpAndSettle();
-      expect(app.reviewSheetShare, kReviewSheetMin,
+      expect(app.panelSheetShare, kPanelSheetMin,
           reason: 'and it stops at a floor that still shows rows');
-      await t.drag(find.byKey(const ValueKey('review-sheet-resize')),
+      await t.drag(find.byKey(const ValueKey('panel-sheet-resize')),
           const Offset(0, -2000));
       await t.pumpAndSettle();
-      expect(app.reviewSheetShare, kReviewSheetMax,
+      expect(app.panelSheetShare, kPanelSheetMax,
           reason: 'and at a ceiling that leaves the page its top');
     });
 
@@ -686,11 +699,11 @@ void main() {
       await t.pump();
       app.toggleReview();
       await t.pumpAndSettle();
-      expect(find.byType(ReviewSheet), findsOneWidget);
+      expect(sheetBar, findsOneWidget);
       t.view.physicalSize = const Size(1300, 900);
       await t.pumpAndSettle();
-      expect(find.byType(ReviewSheet), findsNothing);
-      expect(find.byType(ReviewPanel), findsOneWidget);
+      expect(sheetBar, findsNothing);
+      expect(side, findsOneWidget);
     });
   });
 

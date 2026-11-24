@@ -265,6 +265,7 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
       TreeNode? node,
       bool canIndent = false}) {
     return InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
       onTap: onTap,
       onTapDown: (d) => _down = d.globalPosition,
       onLongPress: node == null ? null : () => _menu(node, canIndent: canIndent),
@@ -287,6 +288,7 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
             child: Column(children: [
               // The notebook: tap to change or manage notebooks.
               InkWell(
+                mouseCursor: WidgetStateMouseCursor.clickable,
                 onTap: () => showNotebookManager(context, app),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 8, 10),
@@ -362,6 +364,7 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
     final s = context.surfaces;
     final c = on ? Theme.of(context).colorScheme.primary : s.textSecondary;
     return InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
       key: key,
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,

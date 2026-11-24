@@ -128,21 +128,23 @@ enum TouchDrawing {
   // returns English is the one thing `l10n_test.dart` cannot see.
 }
 
-/// The Review writing panel's width: where it starts, and how far it can be
-/// dragged either way.
-const double kReviewPanelDefault = 340;
-const double kReviewPanelMin = 280;
-const double kReviewPanelMax = 560;
+/// A right-hand panel's width: where it starts, and how far it can be dragged
+/// either way (style guide §7c). Review writing starts a little wider, because
+/// each item carries a sentence and its suggestions.
+double kPanelDefaultWidth(SidePanelKind k) =>
+    k == SidePanelKind.review ? 340 : 320;
+const double kPanelMin = 280;
+const double kPanelMax = 560;
 
-/// The least width the page keeps beside the Review writing panel. Narrower
-/// than this and the review is drawn as a sheet over the lower half instead.
-const double kReviewMinCanvas = 460;
+/// The least width the page keeps beside a panel. Narrower than this and the
+/// panel is drawn as a sheet over the lower part of the window instead.
+const double kPanelMinCanvas = 460;
 
-/// The Review writing sheet's height as a share of the window, where it starts
-/// and how far it can be dragged. Never so tall that the page above it goes.
-const double kReviewSheetDefault = 0.5;
-const double kReviewSheetMin = 0.25;
-const double kReviewSheetMax = 0.8;
+/// A panel sheet's height as a share of the window, where it starts and how
+/// far it can be dragged. Never so tall that the page above it goes.
+const double kPanelSheetDefault = 0.5;
+const double kPanelSheetMin = 0.25;
+const double kPanelSheetMax = 0.8;
 
 /// The panels that can occupy the right-hand slot (style guide §7c).
 ///
@@ -6274,23 +6276,40 @@ class AppState extends ChangeNotifier
     );
   }
 
-  /// How wide the Review writing panel is, remembered. Dragged by its left
-  /// edge, like the navigator's columns.
-  double reviewPanelW = kReviewPanelDefault;
+  /// How wide each right-hand panel is, remembered per panel. Each is dragged
+  /// by its left edge, like the navigator's columns (see `SidePanel`).
+  final Map<SidePanelKind, double> _panelW = {};
 
-  void setReviewPanelW(double v) {
-    reviewPanelW = v.clamp(kReviewPanelMin, kReviewPanelMax).toDouble();
-    _repo.setSetting('reviewPanelW', reviewPanelW);
+  double panelWidth(SidePanelKind k) => _panelW[k] ?? kPanelDefaultWidth(k);
+
+  /// While dragging: follows the pointer, nothing written yet.
+  void dragPanelWidth(SidePanelKind k, double v) {
+    _panelW[k] = v.clamp(kPanelMin, kPanelMax).toDouble();
+    refresh();
   }
 
-  /// How tall the sheet is when Review writing rises from the bottom, as a
-  /// share of the window's height (so it still fits when the window changes),
-  /// remembered. Dragged by the bar at its top.
-  double reviewSheetShare = kReviewSheetDefault;
+  /// The drag has ended: remember where it stopped.
+  void setPanelWidth(SidePanelKind k, double v) {
+    _panelW[k] = v.clamp(kPanelMin, kPanelMax).toDouble();
+    _repo.setSetting('panelW.${k.name}', _panelW[k]);
+    refresh();
+  }
 
-  void setReviewSheetShare(double v) {
-    reviewSheetShare = v.clamp(kReviewSheetMin, kReviewSheetMax).toDouble();
-    _repo.setSetting('reviewSheetShare', reviewSheetShare);
+  /// How tall a panel is when it rises from the bottom as a sheet (a window
+  /// too narrow to keep the page beside it), as a share of the window's height
+  /// so it still fits when the window changes. One share for every panel, so
+  /// switching panels does not make the page jump. Dragged by the bar on top.
+  double panelSheetShare = kPanelSheetDefault;
+
+  void dragPanelSheetShare(double v) {
+    panelSheetShare = v.clamp(kPanelSheetMin, kPanelSheetMax).toDouble();
+    refresh();
+  }
+
+  void setPanelSheetShare(double v) {
+    panelSheetShare = v.clamp(kPanelSheetMin, kPanelSheetMax).toDouble();
+    _repo.setSetting('panelSheetShare', panelSheetShare);
+    refresh();
   }
 
   /// Open the Review writing panel, or close it. Does nothing when the person
@@ -8808,15 +8827,20 @@ class AppState extends ChangeNotifier
     uiLocale = parseLocale(_repo.getSetting('uiLocale') as String?);
     final nsw = _repo.getSetting('navSectionsW');
     if (nsw is num) navSectionsW = nsw.toDouble().clamp(96, 220);
-    final rpw = _repo.getSetting('reviewPanelW');
-    if (rpw is num) {
-      reviewPanelW =
-          rpw.toDouble().clamp(kReviewPanelMin, kReviewPanelMax).toDouble();
+    for (final k in SidePanelKind.values) {
+      // Review writing was the first panel that could be resized, and kept its
+      // width under a name of its own; read that if there is nothing newer.
+      final w = _repo.getSetting('panelW.${k.name}') ??
+          (k == SidePanelKind.review ? _repo.getSetting('reviewPanelW') : null);
+      if (w is num) {
+        _panelW[k] = w.toDouble().clamp(kPanelMin, kPanelMax).toDouble();
+      }
     }
-    final rss = _repo.getSetting('reviewSheetShare');
+    final rss = _repo.getSetting('panelSheetShare') ??
+        _repo.getSetting('reviewSheetShare');
     if (rss is num) {
-      reviewSheetShare =
-          rss.toDouble().clamp(kReviewSheetMin, kReviewSheetMax).toDouble();
+      panelSheetShare =
+          rss.toDouble().clamp(kPanelSheetMin, kPanelSheetMax).toDouble();
     }
     final npw = _repo.getSetting('navPagesW');
     if (npw is num) navPagesW = npw.toDouble().clamp(140, 320);

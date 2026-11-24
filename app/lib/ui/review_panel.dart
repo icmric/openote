@@ -4,9 +4,10 @@
 /// One list, three kinds of mistake. Each kind has its own **Fix all**; every
 /// item has a tick (accept) and a cross (ignore); the item the page is on is
 /// opened to show why and what else it could be. When the page would keep at
-/// least [kReviewMinCanvas] beside it, it is a side panel, resizable by its left
+/// least [kPanelMinCanvas] beside it, it is a side panel, resizable by its left
 /// edge; when it would not, the same content rises from the status bar as a
-/// sheet instead, so the page keeps its full width. See
+/// sheet instead, so the page keeps its full width. Every panel does the same
+/// (see `SidePanel`); this was the first. See
 /// `spell/writing_review.dart` for what is checked and how a fix is written.
 library;
 
@@ -20,7 +21,6 @@ import '../spell/writing_review.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
-import 'icon_tap.dart';
 import 'side_panel.dart';
 import 'toast.dart';
 
@@ -203,142 +203,22 @@ class _RingPainter extends CustomPainter {
       old.turn != turn || old.color != color;
 }
 
-// ── The side panel ───────────────────────────────────────────────────────────
+// ── The panel ────────────────────────────────────────────────────────────────
 
+/// Beside the page or as a sheet along the bottom, as the shell places it (see
+/// `PanelPlacement`). As a sheet its rows are touch-sized and the three kinds
+/// of mistake are tabs.
 class ReviewPanel extends StatelessWidget {
-  const ReviewPanel({super.key, required this.app, required this.maxWidth});
+  const ReviewPanel({super.key, required this.app});
   final AppState app;
 
-  /// The widest it may be dragged to, which leaves the page its minimum.
-  final double maxWidth;
-
   @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final s = context.surfaces;
-    final width = app.reviewPanelW.clamp(
-        kReviewPanelMin, maxWidth < kReviewPanelMin ? kReviewPanelMin : maxWidth);
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      // The panel's left edge is its handle, the way the navigator's columns
-      // are resized, and it draws the hairline the shell draws for the others.
-      MouseRegion(
-        cursor: SystemMouseCursors.resizeColumn,
-        child: GestureDetector(
-          key: const ValueKey('review-resize'),
-          behavior: HitTestBehavior.opaque,
-          // Dragging left widens it: the panel is on the right.
-          onHorizontalDragUpdate: (d) {
-            app.reviewPanelW = (app.reviewPanelW - d.delta.dx).clamp(
-                kReviewPanelMin,
-                maxWidth < kReviewPanelMin ? kReviewPanelMin : maxWidth);
-            app.refresh();
-          },
-          onHorizontalDragEnd: (_) => app.setReviewPanelW(app.reviewPanelW),
-          child: Container(
-            width: 5,
-            alignment: Alignment.center,
-            color: s.chrome,
-            child: Container(width: 1, color: s.border),
-          ),
-        ),
-      ),
-      SidePanel(
-        title: l.reviewTitle,
+  Widget build(BuildContext context) => SidePanel(
+        title: L.of(context).reviewTitle,
         icon: Icons.spellcheck,
-        width: width,
         onClose: app.closePanel,
-        child: ReviewBody(app: app, narrow: false),
-      ),
-    ]);
-  }
-}
-
-// ── The sheet ────────────────────────────────────────────────────────────────
-
-/// The same content over the lower part of a narrow window, with a grab bar,
-/// the three kinds as tabs, and touch-sized controls. Sits in the shell's
-/// column between the page and the status bar, so the page above it shrinks to
-/// what is left instead of being covered.
-class ReviewSheet extends StatelessWidget {
-  const ReviewSheet({super.key, required this.app});
-  final AppState app;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final s = context.surfaces;
-    final h = MediaQuery.sizeOf(context).height;
-    // A share of the window, kept between a floor that still shows a few rows
-    // and a ceiling that leaves the page its top.
-    final top = (h * kReviewSheetMax).clamp(160.0, double.infinity);
-    final height = (h * app.reviewSheetShare).clamp(160.0, top).toDouble();
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: s.chrome,
-        border: Border(top: BorderSide(color: s.border)),
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x33000000), blurRadius: 18, offset: Offset(0, -4))
-        ],
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-      ),
-      child: Column(children: [
-        // The grey bar is a handle, and does what it looks like it does: drag it
-        // up for more of the list, down for more of the page. The strip around
-        // it is the target, so it does not have to be hit exactly.
-        MouseRegion(
-          cursor: SystemMouseCursors.resizeRow,
-          child: GestureDetector(
-            key: const ValueKey('review-sheet-resize'),
-            behavior: HitTestBehavior.opaque,
-            onVerticalDragUpdate: (d) {
-              app.reviewSheetShare = (app.reviewSheetShare - d.delta.dy / h)
-                  .clamp(kReviewSheetMin, kReviewSheetMax)
-                  .toDouble();
-              app.refresh();
-            },
-            onVerticalDragEnd: (_) =>
-                app.setReviewSheetShare(app.reviewSheetShare),
-            child: SizedBox(
-              height: 22,
-              width: double.infinity,
-              child: Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: s.border, borderRadius: BorderRadius.circular(2)),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
-          child: Row(children: [
-            Icon(Icons.spellcheck,
-                size: 16, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(l.reviewTitle,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
-            ),
-            IconTap(
-              icon: Icons.close,
-              label: l.navClose,
-              size: 18,
-              width: 40,
-              height: 40,
-              onPressed: app.closePanel,
-            ),
-          ]),
-        ),
-        Expanded(child: ReviewBody(app: app, narrow: true)),
-      ]),
-    );
-  }
+        child: ReviewBody(app: app, narrow: SidePanel.isSheet(context)),
+      );
 }
 
 // ── The content, shared ──────────────────────────────────────────────────────

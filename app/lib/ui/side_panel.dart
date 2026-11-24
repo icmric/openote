@@ -79,36 +79,182 @@ class SidePanel extends StatelessWidget {
 
   final VoidCallback onClose;
 
+  /// True when this panel is drawn as a sheet along the bottom of the window,
+  /// so its content can use touch-sized controls.
+  static bool isSheet(BuildContext context) =>
+      PanelPlacement.maybeOf(context)?.sheet ?? false;
+
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final place = PanelPlacement.maybeOf(context);
     // `skipTraversal`: this node marks where F6 arrives, it is not itself a
     // Tab stop — otherwise Tab through the panel would pause on an invisible
     // wrapper before reaching the first real control.
     final entry = PanelEntryFocus.maybeOf(context);
-    return Container(
-      width: width,
-      // `chrome`, never `canvas`: in dark mode a panel on the canvas colour
-      // merged into the page, so the two regions became one black rectangle.
-      color: s.chrome,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PanelHeader(
-              title: title, icon: icon, actions: actions, onClose: onClose),
-          if (banner != null) banner!,
-          Expanded(
-              child: entry == null
-                  ? child
-                  : Focus(focusNode: entry, skipTraversal: true, child: child)),
-          if (footer != null) ...[
-            Divider(height: 1, color: s.border),
-            footer!,
-          ],
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PanelHeader(
+            title: title,
+            icon: icon,
+            actions: actions,
+            onClose: onClose,
+            touch: place?.sheet ?? false),
+        if (banner != null) banner!,
+        Expanded(
+            child: entry == null
+                ? child
+                : Focus(focusNode: entry, skipTraversal: true, child: child)),
+        if (footer != null) ...[
+          Divider(height: 1, color: s.border),
+          footer!,
         ],
+      ],
+    );
+    if (place == null) {
+      return Container(
+        width: width,
+        // `chrome`, never `canvas`: in dark mode a panel on the canvas colour
+        // merged into the page, so the two regions became one black rectangle.
+        color: s.chrome,
+        child: body,
+      );
+    }
+    if (place.sheet) return _sheet(context, place, body);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      // The panel's left edge is its handle, the way the navigator's columns
+      // are resized, and it draws the hairline between the page and the panel.
+      MouseRegion(
+        cursor: SystemMouseCursors.resizeColumn,
+        child: GestureDetector(
+          key: const ValueKey('panel-resize'),
+          behavior: HitTestBehavior.opaque,
+          // Dragging left widens it: the panel is on the right.
+          onHorizontalDragUpdate: (d) => place.onWidthBy(-d.delta.dx),
+          onHorizontalDragEnd: (_) => place.onResizeEnd(),
+          child: Container(
+            width: 5,
+            alignment: Alignment.center,
+            color: s.chrome,
+            child: Container(width: 1, color: s.border),
+          ),
+        ),
       ),
+      Container(
+        width: place.width.clamp(place.minWidth, place.maxWidth),
+        color: s.chrome,
+        child: body,
+      ),
+    ]);
+  }
+
+  /// The same panel over the lower part of a narrow window: a grab bar that
+  /// sets its height, then the header and the body. It sits in the shell's
+  /// column between the page and the status bar, so the page above shrinks to
+  /// what is left instead of being covered.
+  Widget _sheet(BuildContext context, PanelPlacement place, Widget body) {
+    final s = context.surfaces;
+    final h = MediaQuery.sizeOf(context).height;
+    return Container(
+      height: place.sheetHeight,
+      decoration: BoxDecoration(
+        color: s.chrome,
+        border: Border(top: BorderSide(color: s.border)),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x33000000), blurRadius: 18, offset: Offset(0, -4))
+        ],
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      child: Column(children: [
+        // The grey bar is a handle, and does what it looks like it does: drag
+        // it up for more of the panel, down for more of the page. The strip
+        // around it is the target, so it does not have to be hit exactly.
+        MouseRegion(
+          cursor: SystemMouseCursors.resizeRow,
+          child: GestureDetector(
+            key: const ValueKey('panel-sheet-resize'),
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragUpdate: (d) => place.onSheetShareBy(-d.delta.dy / h),
+            onVerticalDragEnd: (_) => place.onResizeEnd(),
+            child: SizedBox(
+              height: 22,
+              width: double.infinity,
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: s.border, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: body),
+      ]),
     );
   }
+}
+
+/// **Where the shell has put the open panel**, and how it is resized.
+///
+/// Every right-hand panel is drawn the way Review writing first was: beside the
+/// page with a left edge that drags its width, or, when the window is too
+/// narrow to keep the page usable beside it, as a sheet along the bottom with a
+/// bar that drags its height. The shell decides which and provides this;
+/// [SidePanel] reads it, so a panel built on [SidePanel] gets both with nothing
+/// of its own to write. Kept free of `AppState` so the scaffold can be built
+/// and tested without an app.
+class PanelPlacement extends InheritedWidget {
+  const PanelPlacement({
+    super.key,
+    required this.sheet,
+    required this.width,
+    required this.minWidth,
+    required this.maxWidth,
+    required this.onWidthBy,
+    required this.sheetHeight,
+    required this.onSheetShareBy,
+    required this.onResizeEnd,
+    required super.child,
+  });
+
+  /// Drawn as a sheet along the bottom rather than beside the page.
+  final bool sheet;
+
+  /// Beside the page: the remembered width, and how far it may be dragged
+  /// ([maxWidth] leaves the page its minimum).
+  final double width;
+  final double minWidth;
+  final double maxWidth;
+
+  /// Told how much wider the drag has made it since the last report.
+  ///
+  /// A CHANGE, not a new width: several drag updates can arrive between two
+  /// frames, and a width worked out from the last one drawn would throw all
+  /// but the final update away. The owner adds it to the width it holds.
+  final void Function(double dx) onWidthBy;
+
+  /// As a sheet: the height it is drawn at, and the change to its share of the
+  /// window a drag has made, reported the same way as [onWidthBy].
+  final double sheetHeight;
+  final void Function(double dShare) onSheetShareBy;
+
+  /// A drag has ended: the moment to remember the size.
+  final VoidCallback onResizeEnd;
+
+  static PanelPlacement? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PanelPlacement>();
+
+  @override
+  bool updateShouldNotify(PanelPlacement old) =>
+      old.sheet != sheet ||
+      old.width != width ||
+      old.minWidth != minWidth ||
+      old.maxWidth != maxWidth ||
+      old.sheetHeight != sheetHeight;
 }
 
 /// The panel header, separately available for surfaces that need the anatomy
@@ -120,6 +266,7 @@ class PanelHeader extends StatelessWidget {
     required this.icon,
     required this.onClose,
     this.actions = const [],
+    this.touch = false,
   });
 
   final String title;
@@ -127,12 +274,15 @@ class PanelHeader extends StatelessWidget {
   final List<Widget> actions;
   final VoidCallback onClose;
 
+  /// A sheet on a narrow window: a close button big enough for a finger.
+  final bool touch;
+
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          OnoteSpace.x5, OnoteSpace.x5, OnoteSpace.x2, OnoteSpace.x2),
+      padding: EdgeInsets.fromLTRB(OnoteSpace.x5, touch ? 0 : OnoteSpace.x5,
+          OnoteSpace.x2, OnoteSpace.x2),
       child: Row(children: [
         Icon(icon, size: OnoteIcon.sm, color: s.textSecondary),
         const SizedBox(width: OnoteSpace.x3),
@@ -143,8 +293,8 @@ class PanelHeader extends StatelessWidget {
         ),
         ...actions,
         IconButton(
-          icon: const Icon(Icons.close, size: OnoteIcon.sm),
-          visualDensity: VisualDensity.compact,
+          icon: Icon(Icons.close, size: touch ? 18 : OnoteIcon.sm),
+          visualDensity: touch ? VisualDensity.standard : VisualDensity.compact,
           tooltip: 'Close $title',
           onPressed: onClose,
         ),
@@ -241,8 +391,7 @@ class PanelAction extends StatelessWidget {
           // fixed-width panel, which is how a 23px overflow shipped in the
           // planner's empty state.
           Expanded(
-            child:
-                Text(label, style: OnoteType.ui.copyWith(color: primary)),
+            child: Text(label, style: OnoteType.ui.copyWith(color: primary)),
           ),
         ]),
       ),

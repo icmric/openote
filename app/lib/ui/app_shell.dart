@@ -1048,21 +1048,59 @@ class _AppShellState extends State<AppShell> {
   /// The one open panel, or null. A single switch rather than five `if`s in
   /// the Row so the F6 marker is applied in exactly one place — a panel that
   /// grew its own `if` would quietly drop out of the rotation.
-  Widget? _openPanel(TreeNode? page,
-          {required double reviewMaxWidth, required bool reviewAsSheet}) =>
-      switch (app.openPanel) {
+  Widget? _openPanel(TreeNode? page) => switch (app.openPanel) {
         SidePanelKind.study => StudyPanel(app: app),
         SidePanelKind.planner => PlannerPanel(app: app),
         SidePanelKind.tags => _TagsPanel(app: app),
         SidePanelKind.outline => page == null ? null : _TocPanel(app: app),
         SidePanelKind.links => page == null ? null : _LinksPanel(app: app),
-        // Gone for anyone not writing English, and drawn as a sheet instead of
-        // in this slot when the page would be left too narrow (see `_shell`).
-        SidePanelKind.review => !app.review.available || reviewAsSheet
-            ? null
-            : ReviewPanel(app: app, maxWidth: reviewMaxWidth),
+        // Gone for anyone not writing English.
+        SidePanelKind.review =>
+          !app.review.available ? null : ReviewPanel(app: app),
         null => null,
       };
+
+  /// **Where the open panel goes, and how it is resized** — the same for every
+  /// panel (style guide §7c). Beside the page while the page keeps at least
+  /// [kPanelMinCanvas] beside it, dragged wider or narrower by its left edge;
+  /// otherwise a sheet over the lower part of the window, dragged taller or
+  /// shorter by its top bar. [room] is the width the page and panel share.
+  ({Widget panel, bool sheet})? _placedPanel(TreeNode? page,
+      {required double room, bool forceSheet = false}) {
+    final kind = app.openPanel;
+    final panel = _openPanel(page);
+    if (kind == null || panel == null) return null;
+    final sheet = forceSheet || room < app.panelWidth(kind) + kPanelMinCanvas;
+    final h = MediaQuery.sizeOf(context).height;
+    // A floor that still shows a few rows, a ceiling that leaves the page its
+    // top.
+    final top = (h * kPanelSheetMax).clamp(160.0, double.infinity);
+    final roomLeft = room - kPanelMinCanvas;
+    final maxW = roomLeft < kPanelMin ? kPanelMin : roomLeft;
+    return (
+      sheet: sheet,
+      panel: PanelPlacement(
+        sheet: sheet,
+        width: app.panelWidth(kind),
+        minWidth: kPanelMin,
+        maxWidth: maxW,
+        // Read live from the app at each report, never from this build.
+        onWidthBy: (dx) => app.dragPanelWidth(
+            kind, (app.panelWidth(kind) + dx).clamp(kPanelMin, maxW)),
+        sheetHeight: (h * app.panelSheetShare).clamp(160.0, top).toDouble(),
+        onSheetShareBy: (d) =>
+            app.dragPanelSheetShare(app.panelSheetShare + d),
+        onResizeEnd: () {
+          app.setPanelWidth(kind, app.panelWidth(kind));
+          app.setPanelSheetShare(app.panelSheetShare);
+        },
+        child: PanelEntryFocus(
+          node: _panelEntry,
+          child: _regionWrap(_Region.panel, panel),
+        ),
+      ),
+    );
+  }
 
   /// True when any route (dialog, viewer, menu) sits above the shell. The
   /// global handler fires regardless, so every canvas-traversal key checks
@@ -1502,15 +1540,8 @@ class _AppShellState extends State<AppShell> {
                 // window.** The column to the right of the navigator is what
                 // the canvas and any panel share, so that is the width asked:
                 // a wide window with the navigator open and a narrow one with
-                // it folded can leave the same room. Review writing is a side
-                // panel while the page would keep at least [kReviewMinCanvas]
-                // beside it, and a sheet over the lower half when it would not.
-                final reviewSheet = app.openPanel == SidePanelKind.review &&
-                    app.review.available &&
-                    size.maxWidth < app.reviewPanelW + kReviewMinCanvas;
-                final panel = _openPanel(page,
-                    reviewMaxWidth: size.maxWidth - kReviewMinCanvas,
-                    reviewAsSheet: reviewSheet);
+                // it folded can leave the same room. See [_placedPanel].
+                final placed = _placedPanel(page, room: size.maxWidth);
                 return Column(
                   children: [
                     _regionWrap(_Region.toolbar, CommandBar(app: app)),
@@ -1556,20 +1587,13 @@ class _AppShellState extends State<AppShell> {
                                             key: ValueKey(app.pageId),
                                             state: app))),
                           ),
-                          if (panel != null) ...[
-                            // The review panel draws its own edge, which is
-                            // also the handle that resizes it.
-                            if (app.openPanel != SidePanelKind.review)
-                              const VerticalDivider(width: 1),
-                            PanelEntryFocus(
-                              node: _panelEntry,
-                              child: _regionWrap(_Region.panel, panel),
-                            ),
-                          ],
+                          // The panel draws its own left edge, which is also
+                          // the handle that resizes it.
+                          if (placed != null && !placed.sheet) placed.panel,
                         ],
                       ),
                     ),
-                    if (reviewSheet) ReviewSheet(app: app),
+                    if (placed != null && placed.sheet) placed.panel,
                     _StatusBar(app: app),
                   ],
                 );
@@ -1590,14 +1614,12 @@ class _AppShellState extends State<AppShell> {
 extension _PhoneShell on _AppShellState {
   /// **The phone: the page gets the screen.** A slim top bar, the page, and the
   /// tools at the bottom where the thumb is; the navigator is a drawer, and
-  /// every panel is a sheet or floats over the page. Everything sits inside the
+  /// every panel is a sheet along the bottom. Everything sits inside the
   /// safe area, so nothing is under the status bar, the notch or the gesture bar.
   Widget _phoneShell(BuildContext context, TreeNode? page) {
     final w = MediaQuery.sizeOf(context).width;
-    final reviewSheet =
-        app.openPanel == SidePanelKind.review && app.review.available;
-    final panel = _openPanel(page,
-        reviewMaxWidth: 0, reviewAsSheet: reviewSheet);
+    // Every panel is a sheet here: there is no room beside the page.
+    final placed = _placedPanel(page, room: w, forceSheet: true);
     return Scaffold(
       key: _scaffoldKey,
       drawer: Drawer(
@@ -1627,16 +1649,9 @@ extension _PhoneShell on _AppShellState {
                             : _canvasKeys(PageCanvas(
                                 key: ValueKey(app.pageId), state: app)),
                   ),
-                  // Any other panel floats over the right edge of the page.
-                  if (panel != null && !reviewSheet)
-                    Positioned(
-                        right: 0,
-                        top: 0,
-                        bottom: 0,
-                        child: PanelEntryFocus(node: _panelEntry, child: panel)),
                 ]),
               ),
-              if (reviewSheet) ReviewSheet(app: app),
+              if (placed != null) placed.panel,
               _regionWrap(_Region.toolbar, CommandBar(app: app)),
             ]),
             AlertPopup(app: app, regionFocus: _alertRegion),

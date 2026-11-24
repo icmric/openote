@@ -75,6 +75,7 @@ class _RunWarningState extends State<_RunWarning> {
                 style: OnoteType.ui.copyWith(color: s.textPrimary, height: 1.5)),
             const SizedBox(height: OnoteSpace.x4),
             InkWell(
+              mouseCursor: WidgetStateMouseCursor.clickable,
               borderRadius: OnoteRadius.mdAll,
               onTap: () => setState(() => _again = !_again),
               child: Padding(

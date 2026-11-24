@@ -402,7 +402,12 @@ These standardise what every menu, button, and click does, so the UI stays consi
 - **Single click** = primary action (select an object; *editable blocks: enter editing*; navigator: open page). **Drag** = move. **Right-click** = context menu. **Double-click** is never the *only* path to anything.
 - **Toggle buttons** (snap, panels, tools) show selected state via `primary` tint + `primary.withValues(.14)` fill — never colour alone; the tooltip states the current state and what a click does ("Snap to grid: ON …").
 - **Split buttons** (e.g. text colour): the main area applies the *current/last* value; the attached arrow (or long-press) opens the full picker. The button displays the current value (colour swatch underline, font name).
-- **Icon-only buttons** always carry a tooltip; tooltips always include the shortcut in the form "Label  (Ctrl+X)".
+- **Anything that can be pressed shows the hand pointer and a hover box** *(added 2026-11-24, after the flashcard's pencil, tick and Question / Answer switch shipped without either)*. On a desktop the hand is the clearest sign a thing is pressable, and Flutter does not give it: an `InkWell`, `InkResponse` or `GestureDetector` defaults to the plain arrow on Windows, macOS and Linux, and takes no theme for it. The theme covers every Material button (`click_cursor_test.dart`); everything hand-built must do it itself:
+  - Build small icon controls from **`IconTap`** (`ui/icon_tap.dart`). It has the hand, a faint rounded box under the icon on hover (`radius-md`, the glyph's colour at `selected` .10), no tooltip and a screen-reader label. Do not write a private copy of it.
+  - A bare `InkWell` / `InkResponse` passes `mouseCursor: WidgetStateMouseCursor.clickable` and a `hoverColor`. `click_cursor_source_test.dart` fails the build when one omits the cursor.
+  - A `GestureDetector` with `onTap` sits under a `MouseRegion(cursor: SystemMouseCursors.click)`. No test can find these, so reviewers check by hand.
+  - A whole-app test with a real mouse (`card_cursor_shell_test.dart` is the pattern) is the proof for a control that lives inside the canvas or an editor, where something above it could set a pointer of its own.
+- **Icon-only buttons** always carry a tooltip; tooltips always include the shortcut in the form "Label  (Ctrl+X)". *(Exception, §12 / the "quiet icons" rule: controls whose glyph says it all, such as close, undo, the card's pencil and tick, use `IconTap` with no tooltip.)*
 - **A label does not change a command's colour** *(added 2026-08-05)*. Icon-only and icon-plus-label commands are the same control at two widths, and both take their foreground from `textPrimary`. This has to be said because Material 3 gives `TextButton` a `primary` foreground by default: the Insert tab, built from `TextButton.icon` because `Icons.functions` does not read as "equation" the way `B` reads as bold, therefore rendered its whole row in the accent while every other tab rendered in ink — so switching tabs changed the toolbar's palette. The accent is reserved for **state** (§3.5); spending it on "this is a button" leaves nothing to say "this one is on". Use the shared `CommandButton` / `CommandTextButton` rather than a bare `TextButton` anywhere in the command bar.
 - **Disabled ≠ hidden, and a command row never changes shape** *(strengthened 2026-08-05)*. Commands that could apply but currently don't (formatting with no editor focused) render **disabled in place**, with a one-line hint appended *after* the last control so it displaces nothing.
 
@@ -470,8 +475,17 @@ page outline) that each hand-rolled the same anatomy at four different widths
 (240–320px), and all five could open at once — 1,360px of chrome on a Row,
 which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
 
-- **One slot, one panel.** Right-hand panels share a single **320px** slot;
-  opening one closes the current one. The command bar presents the panel
+- **One slot, one panel.** Right-hand panels share a single slot, **320px** to
+  start; opening one closes the current one.
+- **Every panel is resized and placed the same way** *(added 2026-11-24; Review
+  writing did it first)*. Beside the page, its left edge is a handle that drags
+  it between 280 and 560px (never so wide the page keeps under 460), and each
+  panel remembers its own width. When the page would keep less than 460px, the
+  panel becomes a sheet along the bottom of the window instead, with a grab bar
+  that drags its height (one remembered share for all panels). The shell decides
+  and provides `PanelPlacement`; `SidePanel` draws the edge or the sheet, so a
+  panel built on `SidePanel` gets all of this and writes none of it. A panel
+  that needs touch-sized rows in the sheet asks `SidePanel.isSheet(context)`. The command bar presents the panel
   toggles as one segmented group. *(Rationale: no found workflow needs two at
   once, and OneNote's task-pane model is the familiar shape. If a real
   two-panel workflow emerges, the slot gains a pin — the Row does not gain a

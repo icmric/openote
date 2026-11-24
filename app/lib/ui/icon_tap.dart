@@ -9,6 +9,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../theme/tokens.dart';
+
 class IconTap extends StatelessWidget {
   const IconTap({
     super.key,
@@ -47,11 +49,20 @@ class IconTap extends StatelessWidget {
       child: SizedBox(
         width: width,
         height: height,
-        child: InkResponse(
+        // **It says it is a button before it is pressed**: the hand pointer,
+        // and a faint rounded box under the icon while the pointer is on it
+        // (the same shape and tint an `IconButton` has, style guide §3.7).
+        // Without the box, a bare glyph on a card or a panel gives no sign
+        // that it can be pressed at all.
+        child: InkWell(
           mouseCursor: enabled
               ? WidgetStateMouseCursor.clickable
               : SystemMouseCursors.basic,
-          radius: (width < height ? width : height) / 2 + 2,
+          borderRadius: OnoteRadius.mdAll,
+          // The glyph's own colour, which is usually a quiet grey: at the
+          // plain hover strength that vanishes on white, so the next step up.
+          hoverColor: base.withValues(alpha: OnoteAlpha.selected),
+          splashFactory: NoSplash.splashFactory,
           onTap: onPressed,
           child: Center(
             child: Icon(icon,
