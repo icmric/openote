@@ -9,6 +9,11 @@ Written 25 November 2026 on the owner's request: *"it is currently quite obtuse 
 - **Move a notebook to another folder on this computer**, under *Where the files are*.
 - **Remove from list** for a notebook that lives in the cloud, clear that it does not delete anything.
 - **Several clouds** (two Google accounts, OneDrive, Dropbox, a NAS) have to work.
+- **One delete, one wording: "Move to recycle bin", for every notebook.** (Second round, 25 Nov.) Permanent deletion, including from the cloud, happens only from the recycle bin, never as a first button. This is a **change** from today, where *Delete everywhere* is immediate from the manager.
+- **Remove from list asks first, in a popup.** Its button uses a list icon, not a chevron (the chevron read as a fold-out).
+- **Where Openote looks** is a tick box per folder, not "forget" or "hide".
+- **Export a copy of the whole notebook** is in the details: an Openote file, a PDF, or Markdown in a zip.
+- **Every word is translated, with a guard** (below), not by good intentions.
 
 ## What is wrong, from the code
 
@@ -33,8 +38,10 @@ Written 25 November 2026 on the owner's request: *"it is currently quite obtuse 
 | Notebook name, rename | **Stay**, as a field at the top of the details | The most common edit. |
 | Open this notebook | **Stay**: the row is the button; found ones get *Open* | |
 | Duplicate | **Stay**, in the details' ⋯ menu | Occasional. |
-| Move to recycle bin (local) | **Stay**, at the foot of the details, with "kept 30 days" | |
-| Remove from this computer / Delete everywhere (shared) | **Stay, reworded**: *Remove from list* first, with a sentence; *Delete everywhere…* in red, asks twice | Owner's request. |
+| Move to recycle bin | **Stay, and is the only delete**, for every notebook, at the foot of the details, in a popup that says what it does *to that notebook* (a synced one: "it stays in Google Drive and on your other devices until you delete it for good, everywhere, from the recycle bin") | Owner: consistent wording. |
+| Remove from this computer (shared) | **Becomes *Remove from list***: no bin, nothing deleted, the notebook reappears under *Found in your cloud*; popup first | Owner's request. |
+| Delete everywhere (shared; immediate today) | **Moves into the recycle bin**: a bin entry for a synced notebook offers *Delete for good…*, which asks whether to delete it from the cloud too, and asks twice for that | The permanent step stops being a first button; the 30 days protect against a slip. Needs the owner's yes: it changes the C12 behaviour. |
+| *Export a copy* (new) | **In the details**, beside the name: whole notebook as an Openote file, a PDF, or Markdown in a zip. A frozen copy, no device history, safe to email; each choice says what it leaves out | Owner. See *Export a copy* below. |
 | The recycle bin of notebooks, duplicates, Repair | **Fold into one quiet line** (*Recycle bin · 2 · 1 possible duplicate · Check notebooks*), counts only when there is something | They are real but are not everyday. |
 | New, Open, Import (OneNote export, one file, Markdown folder, git) | **One menu**: *Add a notebook* | Things you do once. |
 | **Get started** (the welcome tour) | **Goes from here** | *Settings ▸ Help* already has the tour (`settings_dialog.dart` `settingsWelcomeTourHint`); keeping a third door is the clutter. |
@@ -54,7 +61,19 @@ Written 25 November 2026 on the owner's request: *"it is currently quite obtuse 
 
 **How found notebooks are found.** The app's own folder inside each known cloud folder (`<root>/Openote/*`), one level deep, one folder at a time, off the paint path, each with a time limit. A folder that does not answer (a NAS that is off) is skipped quietly and listed in *Where Openote looks…* as "not reachable", never as an error over the list. No scan runs until the dialog opens. **Fail safe:** if nothing is found or a scan fails, the section is simply absent and nothing else changes (v1.0.2 bug 5 is why).
 
-*Where Openote looks…*: every detected and every picked folder, with *Add a folder…* and *Forget* (forgetting never touches the folder).
+*Where Openote looks…*: every detected and every picked folder with a **tick box** (ticked = look for notebooks here), its path and whether it answered, and *Add a folder…*. Unticking only stops the looking and hides that folder's notebooks from *Found*; nothing in the folder changes, and the folder still appears in a notebook's *Put it in a cloud folder* choices. (Forgetting and hiding would have been the same thing; a tick says it in one control.)
+
+## Export a copy (new, in the details)
+
+Today only a single page can be exported. This adds the whole notebook, as a copy as it is at that moment, and is the notebook-level half of *Hand a copy of something to somebody* (below in this file's neighbour, `v1.0.3.md`), which already designs the share file. Three choices in one popup:
+
+| Choice | What it is | Left out |
+|---|---|---|
+| **Openote file** (default) | One file; double-click opens it as a **new** notebook with fresh ids. Not a `.onotebook` (no device registry, no op logs), so it is safe to email. | Nothing. |
+| **PDF** | The whole notebook as one document, pages in order. | Anything that has no printed form (audio, video, live blocks): the popup says so. |
+| **Markdown** | Text and pictures as plain files in a zip. | Handwriting and drawings (no text form): the popup says so. |
+
+What exists: `export/pdf_export.dart`, `pdf_vector_export.dart`, `markdown_export.dart` and `open_export.dart` (which already walks a section's pages and the blobs they use and writes them to a folder), and `save_where.dart` for the save dialog. **Not yet checked:** that the PDF and Markdown exporters can run over a whole notebook rather than a page. What is missing, as the existing plan says: the single-file container and the import that reads it. Fail safe: export only reads, never changes the notebook; a failed export leaves no half-written file at the destination.
 
 ## Narrow screens (investigated)
 
@@ -74,11 +93,13 @@ Rejected for narrow: expanding the details under the row (long, and the list los
 
 ## Build order
 
-1. **Localise the Sync dialog first**, as it stands (all seven languages), so nothing built after is on English-only text. Mechanical, large, and independently shippable. Tests: every string key exists in every language; a German screenshot of the dialog.
+1. **Localise the Sync dialog first**, as it stands (all seven languages), so nothing built after is on English-only text. Mechanical, large, and independently shippable. Tests: every string key exists in every language; a German screenshot of the dialog. **And a guard so it cannot come back:** a ratchet test in the style of the colour one, counting hard-coded English strings (`Text('…')`, `title: '…'`, `content: Text('…')`) per file under `lib/ui` and `lib/editor`, which may only go down; new UI text goes through `L.of(context)`. The count starts from today's real number and the same pass lists the other files that still have English literals (the owner's rule is that nothing in the app is tied to English).
 2. **Extract** its cards, folds and actions into `ui/notebook_details.dart` taking a notebook id (no behaviour change). The Sync dialog becomes a thin shell around it. Existing sync tests pass unchanged.
 3. **The manager shell**: list pane, details pane, `LayoutBuilder` wide/narrow switch, back handling. The list's sync lines are read lazily. Tests: both layouts at 320, 400, 620 and 900 widths; back and Esc; every old action still reachable, each by name.
 4. **Move to another folder** with the verify-before-delete step. Tests with a real temp directory: copy complete → old removed; a file missing at the destination → old kept and an error shown; a registry write failure → undone (already covered, extend to the new button).
-5. **Remove from list** and the found-in-cloud list. Tests: remove keeps every file and the cloud copy; the notebook shows under *Found*; *Open* brings it back with its content; two Google accounts and a folder that does not answer.
+5. **One delete:** *Move to recycle bin* for every notebook with the popup wording; the bin gains *Delete for good…* with the two-step cloud question; *Delete everywhere* leaves the details. Tests: a synced notebook moved to the bin leaves its cloud files untouched; delete-for-good-everywhere removes them only after the second confirmation; restore brings back the notebook and its content.
+5b. **Export a copy:** the popup and the three outputs. Tests: each output opens or reads back (the Openote file imports as a new notebook with the same pages and fresh ids; the PDF has every page; the zip holds every text box and picture); a failed write leaves nothing at the destination.
+5c. **Remove from list** and the found-in-cloud list. Tests: remove keeps every file and the cloud copy; the notebook shows under *Found*; *Open* brings it back with its content; two Google accounts and a folder that does not answer.
 6. **Entry points** (status chip, Settings, notebook bar, onboarding). Tests: each opens the right notebook.
 7. **Retire** the old Sync dialog window, the foot buttons and *Get started* from the manager.
 
@@ -91,6 +112,8 @@ Rejected for narrow: expanding the details under the row (long, and the list los
 
 ## Still open
 
-1. The *Where Openote looks…* dialog: is *Forget* enough, or should a folder also be hideable without forgetting it?
-2. Should *Remove from list* ask before acting? Drawn with a confirmation (it is recoverable and it says so); it could be a one-click with an *Undo* toast instead.
-3. Export a copy of a notebook is not in the manager today; if it lives elsewhere, it could move into the details' ⋯ menu. Not checked yet.
+1. **The owner's yes on the delete change:** *Delete everywhere* leaves the manager and lives only in the recycle bin (the 30-day net sits in front of the permanent step). It changes C12, which the owner asked for on 12 November.
+2. Should the exports let you pick **part** of a notebook (a section or group) rather than the whole? The details export the whole; sections and pages already have, or will get, their own export from the navigator (a separate item).
+3. The recycle bin is drawn as a popup here; it is also reachable from the navigator's *Places* row for pages. One bin panel for both, or two? Not decided.
+
+Answered in the second round: Forget versus hide (a tick box); whether *Remove from list* asks (yes, a popup); where export lives (in the details).
