@@ -281,25 +281,30 @@ class _CodeCellState extends State<CodeCell> {
                   mouseCursor: WidgetStateMouseCursor.clickable,
                   onTap: widget.editing ? _pickLanguage : null,
                   borderRadius: BorderRadius.circular(4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // The display name, not the id: a student reads "C++",
-                      // never "cpp".
-                      Flexible(
-                        child: Text(lang.name,
+                  // Scaled down together rather than overflowing at the very
+                  // narrowest, where even the arrow (a fixed 14px) has no
+                  // room left; at any ordinary width it is its own size.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // The display name, not the id: a student reads
+                        // "C++", never "cpp".
+                        Text(lang.name,
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: OnoteColors.graphite400)),
-                      ),
-                      // Only while editing, because only then is it a button.
-                      if (widget.editing)
-                        const Icon(Icons.arrow_drop_down,
-                            size: 14, color: OnoteColors.graphite400),
-                    ],
+                        // Only while editing, because only then is it a
+                        // button.
+                        if (widget.editing)
+                          const Icon(Icons.arrow_drop_down,
+                              size: 14, color: OnoteColors.graphite400),
+                      ],
+                    ),
                   ),
                  ),
                 ),

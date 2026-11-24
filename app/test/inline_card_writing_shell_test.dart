@@ -16,6 +16,7 @@
 //
 // Through the whole app, with a real mouse and the platform's own text input,
 // because nested editors are where focus bugs live.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -663,6 +664,237 @@ void main() {
       await settle(t);
       expect(InlineAtom.allIn(card().content), isEmpty,
           reason: 'no card is ever kept inside a card');
+      app.cancelPendingSave();
+    });
+  });
+
+  // **Everything that can be pasted into a card, pasted with Ctrl+V.** The
+  // owner: "Ensure there is proper testing for all things that can be pasted
+  // into it." Each case cuts a box off the page, opens the card, presses the
+  // real keys, and reads what the card holds.
+  group('Ctrl+V into a card: every kind of box', () {
+    /// The page with the paragraph card, plus the boxes [make] builds cut to
+    /// the clipboard; [make] is handed a picture already in the notebook.
+    Future<void> cutThen(
+        WidgetTester t, List<Block> Function(String picture) make) async {
+      await shell(t);
+      final picture = app.addBlob(
+          base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8Dw'
+              'HwAFAAH/iZk9HQAAAABJRU5ErkJggg=='),
+          'image/png');
+      app.select(null);
+      await settle(t);
+      final boxes = make(picture);
+      for (final b in boxes) {
+        app.addBlock(b);
+      }
+      for (final b in boxes) {
+        app.select(b.id, additive: true);
+      }
+      app.cutSelectedBlocks();
+      await settle(t);
+      app.select('para', edit: true);
+      await settle(t, frames: 8);
+      await click(t, find.byKey(const ValueKey('card-pencil')));
+      final c = app.activeEditor!.controller;
+      c.selection = TextSelection.collapsed(offset: c.text.length);
+      await settle(t);
+    }
+
+    Future<void> ctrlV(WidgetTester t, bool Function() landed, String what) async {
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await pumpUntil(t, landed, what: what);
+      await settle(t);
+    }
+
+    String front() => card().content['front'] as String;
+    Iterable<InlineAtom> objects(String type) =>
+        InlineAtom.allIn(card().content).values.where((a) => a.type == type);
+    void nothingLeftInTheParagraph() => expect(
+        InlineAtom.allIn(para().content).values.map((a) => a.type), ['card'],
+        reason: 'all of it went into the card');
+
+    testWidgets('a picture', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      late String hash;
+      await cutThen(t, (picture) {
+        hash = picture;
+        return [
+          Block(
+              type: BlockType.image,
+              x: 600,
+              y: 300,
+              w: 120,
+              h: 80,
+              content: {'blob': 'sha256:$picture'})
+        ];
+      });
+      await ctrlV(t, () => front().contains('sha256:'), 'the picture');
+      expect(front(), contains('![](sha256:$hash =120x80)'));
+      expect(
+          find.descendant(
+              of: find.byType(CardEditor), matching: find.byType(Image)),
+          findsOneWidget,
+          reason: 'drawn as a picture');
+      app.cancelPendingSave();
+    });
+
+    testWidgets('a table box', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await cutThen(t, (_) => [
+        Block(type: BlockType.table, x: 600, y: 300, w: 200, content: {
+          'cells': [
+            ['Element', 'Symbol'],
+            ['Sodium', 'Na']
+          ]
+        })
+      ]);
+      await ctrlV(t, () => objects('table').isNotEmpty, 'the table');
+      expect(TableData.from(objects('table').single.content).cells, [
+        ['Element', 'Symbol'],
+        ['Sodium', 'Na']
+      ]);
+      expect(
+          find.descendant(
+              of: find.byType(CardEditor), matching: find.byType(InlineTable)),
+          findsOneWidget);
+      nothingLeftInTheParagraph();
+      app.cancelPendingSave();
+    });
+
+    testWidgets('an equation', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await cutThen(t, (_) => [
+        Block(
+            type: BlockType.math,
+            x: 600,
+            y: 300,
+            w: 200,
+            content: {'latex': r'x^2+1'})
+      ]);
+      await ctrlV(t, () => front().contains('x^2+1'), 'the equation');
+      expect(front(), contains('\$\$\nx^2+1\n\$\$'));
+      app.cancelPendingSave();
+    });
+
+    testWidgets('a text box with words, a table and a picture in it',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      const tableId = '01a20000-0000-7000-8000-0000000000t1';
+      await cutThen(t, (_) => [
+        Block(type: BlockType.text, x: 600, y: 300, w: 300, content: {
+          'text': 'Some words\n'
+              '![2x1 table](onote://atom/$tableId)',
+          'atoms': {
+            tableId: {
+              'id': tableId,
+              'type': 'table',
+              'content': {
+                'cells': [
+                  ['a', 'b']
+                ]
+              }
+            }
+          },
+        }),
+      ]);
+      await ctrlV(t, () => objects('table').isNotEmpty, 'the box');
+      expect(front(), contains('Some words'));
+      expect(TableData.from(objects('table').single.content).cells, [
+        ['a', 'b']
+      ]);
+      expect(objects('table').single.id, isNot(tableId),
+          reason: 'a paste makes its own copy');
+      nothingLeftInTheParagraph();
+      app.cancelPendingSave();
+    });
+
+    testWidgets('several boxes at once, in the order they sat', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await cutThen(t, (_) => [
+        Block(
+            type: BlockType.text,
+            x: 600,
+            y: 300,
+            w: 200,
+            content: {'text': 'First words'}),
+        Block(
+            type: BlockType.code,
+            x: 600,
+            y: 400,
+            w: 200,
+            content: {'language': 'sql', 'source': 'SELECT 1;'}),
+      ]);
+      await ctrlV(t, () => objects('code').isNotEmpty, 'both boxes');
+      final code = objects('code').single;
+      expect(code.content['source'], 'SELECT 1;');
+      expect(front().indexOf('First words'),
+          lessThan(front().indexOf('onote://atom/${code.id}')));
+      app.cancelPendingSave();
+    });
+
+    testWidgets('a card arrives as its words: a card never holds a card',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      const other = 'c0000000000000000000000p2';
+      await cutThen(t, (_) => [
+        Block(type: BlockType.text, x: 600, y: 300, w: 300, content: {
+          'text': '![update Openote to see the card](onote://atom/$other)',
+          'atoms': {
+            other: {
+              'id': other,
+              'type': 'card',
+              'content': {'front': 'Capital of Peru?', 'back': 'Lima'}
+            }
+          },
+        }),
+      ]);
+      await ctrlV(t, () => front().contains('Lima'), 'the card\'s words');
+      expect(front(), contains('Capital of Peru?\nLima'));
+      expect(front(), isNot(contains('onote://atom/')),
+          reason: 'no reference left with nothing behind it');
+      expect(InlineAtom.allIn(card().content), isEmpty);
+      app.cancelPendingSave();
+    });
+
+    testWidgets('plain text from another program', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.getData') {
+          return {'text': 'Copied elsewhere'};
+        }
+        if (call.method == 'Clipboard.hasStrings') return {'value': true};
+        return null;
+      });
+      addTearDown(() => t.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await shell(t);
+      await click(t, find.byKey(const ValueKey('card-pencil')));
+      final c = app.activeEditor!.controller;
+      c.selection = TextSelection.collapsed(offset: c.text.length);
+      await settle(t);
+      await ctrlV(t, () => front().contains('Copied elsewhere'), 'the text');
+      expect(front(), 'What is osmosis?Copied elsewhere');
+      app.cancelPendingSave();
+    });
+
+    testWidgets('a box with no writing in it (handwriting) changes nothing',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await cutThen(t, (_) => [
+        Block(type: BlockType.ink, x: 600, y: 300, w: 100, content: {}),
+      ]);
+      final before = front();
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await settle(t, frames: 10);
+      expect(front(), before);
+      expect(InlineAtom.allIn(card().content), isEmpty);
       app.cancelPendingSave();
     });
   });

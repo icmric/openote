@@ -8689,11 +8689,29 @@ class AppState extends ChangeNotifier
     // each beside the reference that names it, wherever the writing keeps
     // its objects: the paragraph's map, or the card's own when the caret is
     // in a card. One rule for both, the one typing and pasting text follow.
+    var text = projected.text;
     for (final e in projected.atoms.entries) {
       final a = InlineAtom.fromJson(e.value);
-      if (a != null) rememberAtom(a);
+      if (a == null) continue;
+      if (a.type == 'card' && writingInCard) {
+        // **A card pasted into a card arrives as its words**, question then
+        // answer: a card never holds a card, and a reference left with
+        // nothing behind it would read "update Openote to see the card". Its
+        // own objects (a code block, a table) come with it, through the store.
+        final r = InlineAtom.rangeIn(text, a.id);
+        if (r != null) {
+          final words = [a.content['front'], a.content['back']]
+              .map((s) => '${s ?? ''}'.trim())
+              .where((s) => s.isNotEmpty)
+              .join('\n');
+          text = text.replaceRange(r.start, r.end, words);
+        }
+        InlineAtom.allIn(a.content).values.forEach(rememberAtom);
+        continue;
+      }
+      rememberAtom(a);
     }
-    insertTextAtActiveCursor(projected.text, recordUndo: false);
+    insertTextAtActiveCursor(text, recordUndo: false);
     return true;
   }
 
