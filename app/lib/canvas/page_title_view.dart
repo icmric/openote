@@ -4,7 +4,6 @@ import '../core/focus_claim.dart';
 import '../editor/wrap_selection.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 
 /// In-page title band (OneNote-style): the title and date live at the top of
@@ -88,7 +87,6 @@ class _PageTitleViewState extends State<PageTitleView> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final page = _page;
     if (page == null) return const SizedBox.shrink();
 
@@ -100,7 +98,7 @@ class _PageTitleViewState extends State<PageTitleView> {
       });
     }
 
-    final titleColor = dark ? OnoteColors.moon0 : OnoteColors.graphite900;
+    final titleColor = context.surfaces.textStrong;
     final titleStyle = TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.w600,
@@ -191,7 +189,7 @@ class _PageTitleViewState extends State<PageTitleView> {
           const SizedBox(height: 6),
           Container(
               height: 1,
-              color: dark ? OnoteColors.night200 : OnoteColors.paper200),
+              color: context.surfaces.border),
         ],
       ),
     );

@@ -278,7 +278,9 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     required this.chrome2,
     required this.raised,
     required this.border,
+    required this.borderStrong,
     required this.textPrimary,
+    required this.textStrong,
     required this.textSecondary,
     required this.textDisabled,
   });
@@ -300,8 +302,17 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
   /// Every hairline. Regions do not draw private borders on top of the shell's.
   final Color border;
 
+  /// A firmer line than [border]: the outline of a field, a card or a control
+  /// that has to be found, rather than a divider between regions.
+  final Color borderStrong;
+
   /// Body text on chrome.
   final Color textPrimary;
+
+  /// The strongest text: a page's title and headings, and the page's own
+  /// ink (what an "automatic" pen colour draws in). A theme sets how far
+  /// this is from [textPrimary]; high contrast sets it to the extreme.
+  final Color textStrong;
 
   /// Metadata, subtitles, hints. **AA-compliant** — this is the token that
   /// replaces the ~130 uses of `graphite400` the contrast audit found failing
@@ -317,7 +328,9 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     chrome2: OnoteColors.paper100,
     raised: OnoteColors.paper0,
     border: OnoteColors.paper200,
+    borderStrong: OnoteColors.paper300,
     textPrimary: OnoteColors.graphite700,
+    textStrong: OnoteColors.graphite900,
     textSecondary: OnoteColors.graphite500,
     textDisabled: OnoteColors.graphite400,
   );
@@ -328,7 +341,9 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     chrome2: OnoteColors.night100,
     raised: OnoteColors.night100,
     border: OnoteColors.night200,
+    borderStrong: OnoteColors.night300,
     textPrimary: OnoteColors.moon100,
+    textStrong: OnoteColors.moon100,
     textSecondary: OnoteColors.moon300,
     textDisabled: OnoteColors.moon400,
   );
@@ -340,7 +355,9 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     Color? chrome2,
     Color? raised,
     Color? border,
+    Color? borderStrong,
     Color? textPrimary,
+    Color? textStrong,
     Color? textSecondary,
     Color? textDisabled,
   }) =>
@@ -350,7 +367,9 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
         chrome2: chrome2 ?? this.chrome2,
         raised: raised ?? this.raised,
         border: border ?? this.border,
+        borderStrong: borderStrong ?? this.borderStrong,
         textPrimary: textPrimary ?? this.textPrimary,
+        textStrong: textStrong ?? this.textStrong,
         textSecondary: textSecondary ?? this.textSecondary,
         textDisabled: textDisabled ?? this.textDisabled,
       );
@@ -364,7 +383,9 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
       chrome2: Color.lerp(chrome2, other.chrome2, t)!,
       raised: Color.lerp(raised, other.raised, t)!,
       border: Color.lerp(border, other.border, t)!,
+      borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
+      textStrong: Color.lerp(textStrong, other.textStrong, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textDisabled: Color.lerp(textDisabled, other.textDisabled, t)!,
     );

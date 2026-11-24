@@ -557,7 +557,7 @@ class _BlockViewState extends State<BlockView> {
             decoration: BoxDecoration(
               color: live
                   ? primaryColor.withValues(alpha: .85)
-                  : (dark ? OnoteColors.night200 : OnoteColors.paper200),
+                  : (context.surfaces.border),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
             ),
             child: Row(
@@ -878,9 +878,7 @@ class _BlockViewState extends State<BlockView> {
                         : selected
                             ? primaryColor
                             : _hover
-                                ? (dark
-                                    ? OnoteColors.night300
-                                    : OnoteColors.paper300)
+                                ? (context.surfaces.borderStrong)
                                 : Colors.transparent,
                   ),
                 )

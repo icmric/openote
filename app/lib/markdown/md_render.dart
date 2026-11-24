@@ -492,7 +492,7 @@ class _MarkdownViewState extends State<MarkdownView> {
           style: baseStyle.copyWith(
             fontSize: sizes[level - 1],
             fontWeight: FontWeight.w600,
-            color: dark ? OnoteColors.moon0 : OnoteColors.graphite900,
+            color: context.surfaces.textStrong,
           ),
         ),
       );
@@ -871,7 +871,7 @@ TextStyle inlineRunStyle(MdMatch c, TextStyle acc,
           backgroundColor: within.contains(MdInline.highlight) ||
                   within.contains(MdInline.highlightColour)
               ? null
-              : ((dark ? OnoteColors.night100 : OnoteColors.paper100)));
+              : (dark ? OnoteColors.night100 : OnoteColors.paper100));
       return within.contains(MdInline.colour)
           ? mono
           : _inked(mono, dark ? OnoteColors.ink300 : OnoteColors.ink700);

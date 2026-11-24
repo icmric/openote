@@ -1710,7 +1710,7 @@ class _PageCanvasState extends State<PageCanvas> {
             decoration: BoxDecoration(
               color: _scrollbarDrag
                   ? Theme.of(context).colorScheme.primary
-                  : (dark ? OnoteColors.moon100 : OnoteColors.graphite500)
+                  : (context.surfaces.textSecondary)
                       .withValues(alpha: _scrollbarHover ? .85 : .55),
               borderRadius: BorderRadius.circular(4),
             ),
@@ -1968,9 +1968,7 @@ class _PageCanvasState extends State<PageCanvas> {
                                         [_wetTick, app.dragOffset]),
                                     // Theme default for "auto" strokes: dark
                                     // ink on light pages, light ink on dark.
-                                    autoColor: dark
-                                        ? OnoteColors.moon100
-                                        : OnoteColors.graphite900,
+                                    autoColor: context.surfaces.textStrong,
                                     // …except where the page is not what is
                                     // underneath. See [InkPainter.overDocument].
                                     documentRects: app.documentRects,

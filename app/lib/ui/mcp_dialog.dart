@@ -196,9 +196,7 @@ class _McpDialogState extends State<_McpDialog> {
         width: double.infinity,
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? OnoteColors.night100
-              : OnoteColors.paper100,
+          color: context.surfaces.chrome2,
           borderRadius: BorderRadius.circular(6),
         ),
         child: SelectableText(

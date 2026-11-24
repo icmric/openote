@@ -19,7 +19,6 @@ import '../markdown/md_render.dart';
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/color_picker.dart';
 import 'ink_painter.dart';
@@ -253,9 +252,7 @@ class PortalContent extends StatelessWidget {
                         child: CustomPaint(
                           size: Size.zero,
                           painter: InkPainter(strokes,
-                              autoColor: dark
-                                  ? OnoteColors.moon100
-                                  : OnoteColors.graphite900),
+                              autoColor: context.surfaces.textStrong),
                         ),
                       ),
                     for (final b in visible)

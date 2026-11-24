@@ -191,7 +191,7 @@ class _CardFlipState extends State<CardFlip>
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: dark ? OnoteColors.night100 : Colors.white,
+                color: context.surfaces.raised,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: widget.selected
@@ -563,7 +563,7 @@ class _CardEditorState extends State<CardEditor> {
         constraints: BoxConstraints(minHeight: widget.minHeight),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: dark ? OnoteColors.night100 : Colors.white,
+            color: context.surfaces.raised,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: primary, width: 2),
             boxShadow: [

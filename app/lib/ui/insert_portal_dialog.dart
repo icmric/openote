@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../canvas/portal_view.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'protect_dialog.dart' show confirmWindowOnto;
@@ -167,7 +166,6 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
     final title = portalTitle(app, pageId);
     final source = PortalSource.of(app, pageId);
     final extent = portalExtentOf(app, source.blocks);
-    final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,11 +201,9 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: dark ? OnoteColors.night0 : OnoteColors.paper0,
+                        color: context.surfaces.canvas,
                         border: Border.all(
-                            color: dark
-                                ? OnoteColors.night300
-                                : OnoteColors.paper300),
+                            color: context.surfaces.borderStrong),
                       ),
                     ),
                   ),

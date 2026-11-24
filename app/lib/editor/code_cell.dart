@@ -249,7 +249,7 @@ class _CodeCellState extends State<CodeCell> {
       fontFamilyFallback: onoteFontFallback,
       fontSize: 13,
       height: 1.45,
-      color: dark ? OnoteColors.moon100 : OnoteColors.graphite700,
+      color: context.surfaces.textPrimary,
     );
     final lang = _language;
     final source = _source;

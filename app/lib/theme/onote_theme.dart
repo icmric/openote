@@ -178,7 +178,7 @@ ThemeData onoteTheme(Brightness brightness, {OnoteSurfaces? surfaces}) {
     surface: surfaces.chrome,
     onSurface: surfaces.textPrimary,
     surfaceContainerHighest: surfaces.chrome2,
-    outline: dark ? OnoteColors.night300 : OnoteColors.paper300,
+    outline: surfaces.borderStrong,
   );
 
   // The chrome ramp (style guide §4.2a) as Material's text theme, so anything

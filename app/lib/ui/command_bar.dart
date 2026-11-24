@@ -2802,12 +2802,11 @@ String _penSizeLabel(double v) =>
 /// wrote white in dark mode, which is the exact defect the toolbar's own
 /// default swatch was fixed for.
 Color currentInkColor(BuildContext context, AppState app) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
   if (app.inkColor == 'auto') {
-    return dark ? OnoteColors.moon100 : OnoteColors.graphite900;
+    return context.surfaces.textStrong;
   }
   return onoteColorFromHex(app.inkColor) ??
-      (dark ? OnoteColors.moon100 : OnoteColors.graphite900);
+      context.surfaces.textStrong;
 }
 
 /// **Half-pixel steps, kept half-pixel.**

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../model/inline_atom.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'flashcard_view.dart';
 import 'inline_table.dart';
 import 'live_markdown_controller.dart' show kEditorCaretMargin;
@@ -442,15 +443,15 @@ class _NewerVersion extends StatelessWidget {
     final line = madeIn == null
         ? l.atomNewerVersionUnknown
         : l.atomNewerVersion(madeIn!);
-    final ink = dark ? OnoteColors.moon300 : OnoteColors.graphite500;
+    final ink = context.surfaces.textSecondary;
     return Container(
       width: maxWidth == null ? 280 : (maxWidth! < 280 ? maxWidth : 280),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         border: Border.all(
-            color: dark ? OnoteColors.night300 : OnoteColors.paper300),
+            color: context.surfaces.borderStrong),
         borderRadius: BorderRadius.circular(4),
-        color: dark ? OnoteColors.night100 : OnoteColors.paper100,
+        color: context.surfaces.chrome2,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

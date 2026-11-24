@@ -4,7 +4,6 @@ import '../math/equation_editor.dart';
 import '../math/math_view.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 
 /// Math block: the equation is built VISUALLY while editing — symbols drawn as
@@ -152,8 +151,7 @@ class _MathBlockViewState extends State<MathBlockView> {
   @override
   Widget build(BuildContext context) {
     _handleExitTransition();
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = dark ? OnoteColors.moon0 : OnoteColors.graphite900;
+    final textColor = context.surfaces.textStrong;
 
     if (editing) {
       // Consume the click-point token the canvas set, once the field exists
