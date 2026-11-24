@@ -1627,7 +1627,7 @@ class LFr extends L {
   String get settingsTheme => 'Thème';
 
   @override
-  String get settingsThemeAppearance => 'Apparence';
+  String get settingsThemeAppearance => 'Palette de couleurs';
 
   @override
   String get settingsThemeDark => 'Sombre';

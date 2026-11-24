@@ -1544,7 +1544,7 @@ class LZh extends L {
   String get settingsTheme => '主题';
 
   @override
-  String get settingsThemeAppearance => '外观';
+  String get settingsThemeAppearance => '配色';
 
   @override
   String get settingsThemeDark => '深色';

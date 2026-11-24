@@ -2678,7 +2678,7 @@ abstract class L {
   /// Row label: which built-in appearance the app wears (theme catalogue).
   ///
   /// In en, this message translates to:
-  /// **'Appearance'**
+  /// **'Colour scheme'**
   String get settingsThemeAppearance;
 
   /// Theme choice: pale text on a dark page.

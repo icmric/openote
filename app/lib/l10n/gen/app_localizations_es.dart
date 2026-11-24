@@ -1621,7 +1621,7 @@ class LEs extends L {
   String get settingsTheme => 'Tema';
 
   @override
-  String get settingsThemeAppearance => 'Apariencia';
+  String get settingsThemeAppearance => 'Combinación de colores';
 
   @override
   String get settingsThemeDark => 'Oscuro';

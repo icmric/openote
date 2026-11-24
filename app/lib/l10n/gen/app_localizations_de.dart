@@ -1628,7 +1628,7 @@ class LDe extends L {
   String get settingsTheme => 'Design';
 
   @override
-  String get settingsThemeAppearance => 'Erscheinungsbild';
+  String get settingsThemeAppearance => 'Farbschema';
 
   @override
   String get settingsThemeDark => 'Dunkel';

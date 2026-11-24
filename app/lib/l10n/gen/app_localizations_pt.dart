@@ -1622,7 +1622,7 @@ class LPt extends L {
   String get settingsTheme => 'Tema';
 
   @override
-  String get settingsThemeAppearance => 'Aparência';
+  String get settingsThemeAppearance => 'Esquema de cores';
 
   @override
   String get settingsThemeDark => 'Escuro';
