@@ -1612,7 +1612,13 @@ class LEn extends L {
   String get settingsTheme => 'Theme';
 
   @override
-  String get settingsThemeAppearance => 'Colour scheme';
+  String get settingsThemeLightPick => 'Light theme';
+
+  @override
+  String get settingsThemeDarkPick => 'Dark theme';
+
+  @override
+  String get appearanceNightInk => 'Night ink';
 
   @override
   String get settingsThemeDark => 'Dark';

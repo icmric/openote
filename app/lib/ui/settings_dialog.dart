@@ -326,23 +326,32 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 onSelectionChanged: (s) => app.setThemeMode(s.first),
               ),
             ),
-            // The catalogue row (PR #22). Two entries today; the Midnight and
-            // high-contrast themes append to `appearances` and appear here.
-            _row(
-              l.settingsThemeAppearance,
-              DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: app.appearance.id,
-                  isDense: true,
-                  style: const TextStyle(fontSize: 12),
-                  items: [
-                    for (final a in appearances)
-                      DropdownMenuItem(value: a.id, child: Text(a.label)),
-                  ],
-                  onChanged: (id) => app.setAppearance(id!),
+            // The catalogue (PR #22): one choice per slot. Auto / Light / Dark
+            // above picks which slot is showing; these say what each holds. A
+            // slot with a single appearance has nothing to choose, so it shows
+            // no picker until the catalogue gives it a second entry.
+            for (final family in [Brightness.light, Brightness.dark])
+              if (appearancesOf(family).length > 1)
+                _row(
+                  family == Brightness.light
+                      ? l.settingsThemeLightPick
+                      : l.settingsThemeDarkPick,
+                  DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: (family == Brightness.light
+                              ? app.lightAppearance
+                              : app.darkAppearance)
+                          .id,
+                      isDense: true,
+                      style: const TextStyle(fontSize: 12),
+                      items: [
+                        for (final a in appearancesOf(family))
+                          DropdownMenuItem(value: a.id, child: Text(a.name(l))),
+                      ],
+                      onChanged: (id) => app.setAppearance(id!),
+                    ),
+                  ),
                 ),
-              ),
-            ),
             // **Interface size: one dropdown, and a line when the window says no.**
             // Zooms the whole window. Never more than the window can hold, so
             // this dialog can always be reached to put it back; when the size

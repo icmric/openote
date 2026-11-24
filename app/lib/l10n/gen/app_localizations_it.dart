@@ -1627,7 +1627,13 @@ class LIt extends L {
   String get settingsTheme => 'Tema';
 
   @override
-  String get settingsThemeAppearance => 'Combinazione di colori';
+  String get settingsThemeLightPick => 'Tema chiaro';
+
+  @override
+  String get settingsThemeDarkPick => 'Tema scuro';
+
+  @override
+  String get appearanceNightInk => 'Inchiostro notturno';
 
   @override
   String get settingsThemeDark => 'Scuro';

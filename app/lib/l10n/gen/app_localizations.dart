@@ -2675,11 +2675,23 @@ abstract class L {
   /// **'Theme'**
   String get settingsTheme;
 
-  /// Row label: which built-in appearance the app wears (theme catalogue).
+  /// Row label: which appearance fills the light slot of the theme catalogue.
   ///
   /// In en, this message translates to:
-  /// **'Colour scheme'**
-  String get settingsThemeAppearance;
+  /// **'Light theme'**
+  String get settingsThemeLightPick;
+
+  /// Row label: which appearance fills the dark slot of the theme catalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark theme'**
+  String get settingsThemeDarkPick;
+
+  /// Name of the built-in dark appearance (the original dark theme).
+  ///
+  /// In en, this message translates to:
+  /// **'Night ink'**
+  String get appearanceNightInk;
 
   /// Theme choice: pale text on a dark page.
   ///

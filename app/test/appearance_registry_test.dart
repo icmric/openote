@@ -1,18 +1,16 @@
 // The appearance registry — the plumbing half of the theme catalogue (#12).
 //
-// The catalogue's palettes are a design-review question and are NOT here.
-// What this file pins is the contract every future palette will rest on:
+// What this file pins is the contract every palette rests on:
 //
-//   * an appearance is a registry entry, and the registry answers by id;
-//   * a saved id this build does not know falls back to the default rather
-//     than crashing — a student who tries a newer Openote and goes back
-//     keeps a working app;
-//   * the chosen appearance persists through the settings store and comes
-//     back on init;
-//   * `MaterialApp`'s light/dark pair is resolved from mode + appearance,
-//     and with today's two-entry registry resolves to exactly the themes
-//     the app has always been built with — which is what makes this a
-//     refactor and not a change.
+//   * there are TWO choices, one per slot (light, dark); Auto / Light / Dark
+//     picks which slot shows and never changes what a slot holds;
+//   * the theme served for a slot IS the chosen entry — asserted by identity
+//     (its own colours), not just by brightness, so a third entry cannot be
+//     silently swapped for the first;
+//   * a saved id this build does not know, or one saved in the wrong slot,
+//     falls back to that slot's default rather than crashing or painting the
+//     wrong family;
+//   * each choice persists and comes back on init.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -21,67 +19,120 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/theme/appearances.dart';
+import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/theme/tokens.dart';
 
 import 'support/sqlite.dart';
+
+/// Stand-ins for catalogue entries that do not exist yet: two per family,
+/// distinguishable by their page colour.
+OnoteAppearance _fake(String id, Brightness b, Color canvas) =>
+    OnoteAppearance(
+      id: id,
+      brightness: b,
+      name: (_) => id,
+      surfaces: OnoteSurfaces(
+        canvas: canvas,
+        chrome: canvas,
+        chrome2: canvas,
+        raised: canvas,
+        border: canvas,
+        textPrimary: Colors.grey,
+        textSecondary: Colors.grey,
+        textDisabled: Colors.grey,
+      ),
+    );
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
 
+  final lightA = _fake('light-a', Brightness.light, const Color(0xFFF0F0F0));
+  final lightB = _fake('light-b', Brightness.light, const Color(0xFFFFFFF0));
+  final darkA = _fake('dark-a', Brightness.dark, const Color(0xFF101010));
+  final darkB = _fake('dark-b', Brightness.dark, const Color(0xFF000000));
+  final all = [lightA, lightB, darkA, darkB];
+
   test('the registry holds the two appearances that exist today', () {
     expect(appearances.map((a) => a.id), ['light', 'night-ink'],
-        reason: 'these two ids are the app the catalogue is built on; '
-            'removing either reverts somebody\'s saved choice');
+        reason: 'removing either reverts somebody\'s saved choice');
     expect(appearances.map((a) => a.brightness),
         [Brightness.light, Brightness.dark]);
+    expect(appearances.map((a) => a.id).toSet().length, appearances.length,
+        reason: 'ids are unique, since a saved choice is only an id');
   });
 
-  test('an id the build does not know answers with the default', () {
-    expect(appearanceById(null).id, 'light');
-    expect(appearanceById('true-black').id, 'light',
-        reason: 'a saved choice from a newer Openote must not crash an '
-            'older one — same rule as every other settings read');
-    expect(appearanceById('night-ink').id, 'night-ink');
-  });
-
-  test('every registry entry paints with a working theme of its family', () {
+  test('every registry entry paints with its own roles and its own family', () {
     for (final a in appearances) {
       final t = a.buildTheme();
-      expect(t.colorScheme.brightness, a.brightness,
-          reason: '${a.id} declares its family and its theme must agree');
-      expect(t.extension<OnoteSurfaces>(), isNotNull,
-          reason: '${a.id} carries the OnoteSurfaces roles widgets read');
+      expect(t.colorScheme.brightness, a.brightness);
+      expect(t.surfaces, same(a.surfaces),
+          reason: '${a.id}\'s theme carries ITS roles, not its family\'s');
     }
   });
 
-  group('themesForMode', () {
-    test('the pair is the one the app has always been built with', () {
-      // This is the refactor's own safety net: with two entries the
-      // resolution must answer the identical pair main.dart used to hand
-      // MaterialApp inline. If this fails, the plumbing changed behaviour
-      // and the "no visual change" claim is false.
-      final pair = themesForMode(ThemeMode.system, appearanceById('light'));
-      expect(pair.light.colorScheme.brightness, Brightness.light);
-      expect(pair.dark.colorScheme.brightness, Brightness.dark);
+  test('today\'s pair is the one the app has always been built with', () {
+    final pair = defaultThemes();
+    final oldLight = onoteTheme(Brightness.light);
+    final oldDark = onoteTheme(Brightness.dark);
+    expect(pair.light.colorScheme, oldLight.colorScheme);
+    expect(pair.dark.colorScheme, oldDark.colorScheme);
+    expect(pair.light.surfaces.canvas, oldLight.surfaces.canvas);
+    expect(pair.dark.surfaces.canvas, oldDark.surfaces.canvas);
+  });
+
+  group('lookup', () {
+    test('an id the build does not know answers with the slot\'s default', () {
+      expect(appearanceById(null, Brightness.light).id, 'light');
+      expect(appearanceById('from-the-future', Brightness.dark).id,
+          'night-ink');
     });
 
-    testWidgets(
-        'a mode that disagrees with the appearance still paints the '
-        'family the mode asked for', (t) async {
-      // Light chosen, dark mode: the dark slot must be a DARK theme — Night
-      // ink today — not the light one wearing the dark slot.
-      final pair = themesForMode(ThemeMode.dark, appearanceById('light'));
-      expect(pair.dark.colorScheme.brightness, Brightness.dark);
-      final pair2 = themesForMode(ThemeMode.light, appearanceById('night-ink'));
-      expect(pair2.light.colorScheme.brightness, Brightness.light);
+    test('an id from the other slot is not accepted', () {
+      expect(appearanceById('night-ink', Brightness.light).id, 'light',
+          reason: 'a dark id in the light slot must not paint a dark theme');
+      expect(appearanceById('light', Brightness.dark).id, 'night-ink');
+    });
+
+    test('with several entries in a family, the named one is returned', () {
+      expect(appearanceById('light-b', Brightness.light, all), same(lightB));
+      expect(appearanceById('dark-b', Brightness.dark, all), same(darkB));
+      expect(appearanceById('dark-b', Brightness.light, all), same(lightA),
+          reason: 'and an id from the other family falls back to the default');
+      expect(appearancesOf(Brightness.dark, all), [darkA, darkB]);
     });
   });
 
-  group('persistence (§7a.5, the settings store)', () {
-    test('setAppearance chooses, persists, and init restores', () async {
-      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+  group('themesFor — each slot serves the chosen entry', () {
+    for (final light in [lightA, lightB]) {
+      for (final dark in [darkA, darkB]) {
+        test('${light.id} + ${dark.id}', () {
+          final pair = themesFor(light, dark);
+          expect(pair.light.surfaces.canvas, light.surfaces.canvas);
+          expect(pair.dark.surfaces.canvas, dark.surfaces.canvas);
+          expect(pair.light.colorScheme.brightness, Brightness.light);
+          expect(pair.dark.colorScheme.brightness, Brightness.dark);
+        });
+      }
+    }
+
+    testWidgets(
+        'whatever the mode and the computer say, a chosen dark theme is '
+        'never lost to the light slot', (t) async {
+      // The bug the review found in the PR: a single choice, collapsed onto
+      // both slots by the mode and the platform brightness. Here the platform
+      // is light and the mode is Auto; the dark slot must still hold darkB.
+      t.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+      final pair = themesFor(lightA, darkB);
+      expect(pair.dark.surfaces.canvas, darkB.surfaces.canvas);
+      expect(pair.light.surfaces.canvas, lightA.surfaces.canvas);
+    });
+  });
+
+  group('persistence (the settings store)', () {
+    Future<Repository> open() async {
       final dir = Directory.systemTemp.createTempSync('onote_appearance_');
       addTearDown(() {
         try {
@@ -90,60 +141,54 @@ void main() {
       });
       final repo = await Repository.openAt(dir);
       addTearDown(repo.dispose);
+      return repo;
+    }
 
+    test('each slot is chosen on its own, persisted, and restored by init',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final repo = await open();
       final app = AppState(repo);
       addTearDown(app.dispose);
-      expect(app.appearance.id, 'light', reason: 'the default is unchanged');
+      expect(app.lightAppearance.id, 'light');
+      expect(app.darkAppearance.id, 'night-ink');
 
       expect(app.setAppearance('night-ink'), isTrue);
-      expect(repo.getSetting('appearanceId'), 'night-ink');
+      expect(repo.getSetting('appearanceDark'), isNull,
+          reason: 'choosing what is already chosen writes nothing');
+      expect(repo.getSetting('appearanceLight'), isNull);
 
-      // A second AppState over the same store — the next launch.
       final again = AppState(repo);
       addTearDown(again.dispose);
       await again.init();
-      expect(again.appearance.id, 'night-ink',
-          reason: 'the choice survives the restart, like themeMode does');
+      expect(again.lightAppearance.id, 'light');
+      expect(again.darkAppearance.id, 'night-ink');
       again.cancelPendingSave();
     });
 
     test('an unknown id changes nothing and reports it', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      final dir = Directory.systemTemp.createTempSync('onote_appearance_');
-      addTearDown(() {
-        try {
-          dir.deleteSync(recursive: true);
-        } catch (_) {}
-      });
-      final repo = await Repository.openAt(dir);
-      addTearDown(repo.dispose);
-
+      final repo = await open();
       final app = AppState(repo);
       addTearDown(app.dispose);
-      expect(app.setAppearance('rose-pine'), isFalse,
-          reason: 'a theme this build does not ship cannot be selected');
-      expect(app.appearance.id, 'light');
-      expect(repo.getSetting('appearanceId'), isNull,
-          reason: 'and nothing was written');
+      expect(app.setAppearance('rose-pine'), isFalse);
+      expect(app.lightAppearance.id, 'light');
+      expect(app.darkAppearance.id, 'night-ink');
+      expect(repo.getSetting('appearanceLight'), isNull);
+      expect(repo.getSetting('appearanceDark'), isNull);
     });
 
-    test('init falls back on a stored id this build does not know', () async {
+    test('init falls back on an unknown id, and on an id in the wrong slot',
+        () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      final dir = Directory.systemTemp.createTempSync('onote_appearance_');
-      addTearDown(() {
-        try {
-          dir.deleteSync(recursive: true);
-        } catch (_) {}
-      });
-      final repo = await Repository.openAt(dir);
-      addTearDown(repo.dispose);
-      repo.setSetting('appearanceId', 'from-the-future');
-
+      final repo = await open();
+      repo.setSetting('appearanceLight', 'night-ink'); // the wrong family
+      repo.setSetting('appearanceDark', 'from-the-future');
       final app = AppState(repo);
       addTearDown(app.dispose);
       await app.init();
-      expect(app.appearance.id, 'light',
-          reason: 'the same defensive read themeMode has always had');
+      expect(app.lightAppearance.id, 'light');
+      expect(app.darkAppearance.id, 'night-ink');
       app.cancelPendingSave();
     });
   });

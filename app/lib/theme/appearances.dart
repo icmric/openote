@@ -1,110 +1,99 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import 'onote_theme.dart';
+import 'tokens.dart';
 
 /// **One built-in appearance, as data.**
 ///
 /// Until the theme catalogue (#12) this app had exactly two `ThemeData`s —
 /// one light, one dark — handed to `MaterialApp` as `theme:` and
-/// `darkTheme:`. That shape cannot hold a third appearance: every new theme
-/// would need another field on `MaterialApp`, and "which theme does System
-/// mode pick up" would stop having an answer.
+/// `darkTheme:`. An appearance is a registry entry instead: the catalogue is a
+/// list of these, Settings persists ids, and `MaterialApp` is handed whichever
+/// two entries the student has chosen.
 ///
-/// An appearance here is a registry entry, not a branch in a switch: the
-/// catalogue is a list of these, Settings persists the id, and `MaterialApp`
-/// is handed whichever entries the id and the mode resolve to. Adding True
-/// Black or a high-contrast variant later is adding a value to [appearances]
-/// — no call site changes.
+/// **There are two choices, not one.** `MaterialApp` has a light slot and a
+/// dark slot, and Auto / Light / Dark (`ThemeMode`) decides which slot is
+/// showing. So the student picks the appearance for each slot: a light one and
+/// a dark one. Nothing here reads the platform brightness — that is the mode's
+/// job — so a student's choice for one slot can never be lost by the other.
 @immutable
 class OnoteAppearance {
   const OnoteAppearance({
     required this.id,
     required this.brightness,
-    required this.label,
+    required this.name,
+    required this.surfaces,
   });
 
-  /// Stable, machine-readable, and persisted (`Settings → appearanceId`).
-  /// Never rename a live id: a student's saved choice is a string, and
-  /// renaming it silently reverts them to the default.
+  /// Stable, machine-readable, and persisted. Never rename a live id: a
+  /// student's saved choice is a string, and renaming it silently reverts them
+  /// to the default.
   final String id;
 
-  /// Which brightness family this appearance belongs to. An appearance is
-  /// concrete — it knows whether it is light or dark — so a mode that
-  /// resolves to the other family falls back to that family's own entry
-  /// rather than rendering a light theme in a dark slot.
+  /// Which slot this appearance fills. It also tells Material whether the
+  /// theme is a light or a dark one (text selection, scrollbars, status bar).
   final Brightness brightness;
 
-  /// The Settings row's caption. Plain English rather than a localisation
-  /// key: the two existing appearances were never named anywhere a student
-  /// could see them, and the catalogue's names are a design-review question
-  /// (#12), not a translation question.
-  final String label;
+  /// The name shown in Settings, in the student's language.
+  final String Function(L l) name;
 
-  /// The `ThemeData` this appearance paints with. Built on demand and not
-  /// cached by the registry: `MaterialApp` already memoises against its
-  /// theme arguments, so a second build with the same appearance is free
-  /// without the registry holding theme objects alive.
-  ThemeData buildTheme() => onoteTheme(brightness);
+  /// This appearance's colour roles — the page, the chrome, the borders and
+  /// the three text levels. This is what makes two dark appearances differ.
+  final OnoteSurfaces surfaces;
+
+  /// The `ThemeData` this appearance paints with.
+  ThemeData buildTheme() => onoteTheme(brightness, surfaces: surfaces);
 }
 
-/// **The catalogue of built-in appearances, in Settings order.**
-///
-/// The registry #12 asks for, holding the two appearances that exist today
-/// and nothing else — this change is the plumbing, not the palette. New
-/// entries append here and nowhere else.
-const List<OnoteAppearance> appearances = [
-  OnoteAppearance(id: 'light', brightness: Brightness.light, label: 'Light'),
+String _lightName(L l) => l.settingsThemeLight;
+String _nightInkName(L l) => l.appearanceNightInk;
+
+/// **The catalogue of built-in appearances, in Settings order.** New entries
+/// append here and nowhere else; the first of each family is that family's
+/// default.
+final List<OnoteAppearance> appearances = [
   OnoteAppearance(
-      id: 'night-ink', brightness: Brightness.dark, label: 'Night ink'),
+      id: 'light',
+      brightness: Brightness.light,
+      name: _lightName,
+      surfaces: OnoteSurfaces.light),
+  OnoteAppearance(
+      id: 'night-ink',
+      brightness: Brightness.dark,
+      name: _nightInkName,
+      surfaces: OnoteSurfaces.dark),
 ];
 
-/// The entry [id] names, or the light default for an id this build does not
-/// know — a saved choice from a newer Openote must not crash an older one,
-/// which is the same rule every settings read in `AppState.init` follows.
-OnoteAppearance appearanceById(String? id) => appearances.firstWhere(
-      (a) => a.id == id,
-      orElse: () => appearances.first,
-    );
+/// The entries of one family, in Settings order. Never empty for either
+/// family: the first entry of each is the default.
+List<OnoteAppearance> appearancesOf(Brightness family,
+        [List<OnoteAppearance>? from]) =>
+    [
+      for (final a in from ?? appearances)
+        if (a.brightness == family) a
+    ];
 
-/// **The appearance that serves the brightness [b], given the student's
-/// choice [preferred].**
-///
-/// Their choice wins when it belongs to the family the mode resolved to;
-/// otherwise the family's own entry serves, so System mode on a machine set
-/// dark still paints a dark theme even if the last concrete appearance they
-/// picked was light. With today's one-entry-per-family registry both
-/// branches answer the same entry, which is what keeps this refactor
-/// invisible.
-OnoteAppearance appearanceFor(Brightness b, OnoteAppearance preferred) =>
-    preferred.brightness == b
-        ? preferred
-        : appearances.firstWhere((a) => a.brightness == b);
-
-/// **The two `ThemeData`s `MaterialApp` is handed for [mode], given the
-/// chosen [appearance].**
-///
-/// `MaterialApp` takes exactly one light and one dark theme and picks
-/// between them by mode; that contract does not change with a catalogue —
-/// what changes is which appearance fills each slot. With the two-entry
-/// registry this resolves to the same pair the app has always been built
-/// with, `onoteTheme(Brightness.light)` and `onoteTheme(Brightness.dark)`.
-({ThemeData light, ThemeData dark}) themesForMode(
-    ThemeMode mode, OnoteAppearance appearance) {
-  // System mode follows the platform, as before; the concrete modes are the
-  // student overriding it. Only System reads the platform brightness, and
-  // only here — nothing else in the app needs to know how the mode resolves.
-  final platformLight =
-      WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-          Brightness.light;
-  final modeLight = switch (mode) {
-    ThemeMode.system => platformLight,
-    ThemeMode.light => true,
-    ThemeMode.dark => false,
-  };
-  final chosen =
-      appearanceFor(modeLight ? Brightness.light : Brightness.dark, appearance);
-  return (
-    light: appearanceFor(Brightness.light, chosen).buildTheme(),
-    dark: appearanceFor(Brightness.dark, chosen).buildTheme(),
-  );
+/// The entry [id] names **within [family]**, or that family's default for an id
+/// this build does not know, or one that belongs to the other family. A saved
+/// choice from a newer Openote must not crash an older one, and a dark id found
+/// in the light slot must not paint a dark theme there.
+OnoteAppearance appearanceById(String? id, Brightness family,
+    [List<OnoteAppearance>? from]) {
+  final own = appearancesOf(family, from);
+  return own.firstWhere((a) => a.id == id, orElse: () => own.first);
 }
+
+/// **The two `ThemeData`s `MaterialApp` is handed.** [light] fills the light
+/// slot and [dark] the dark one; Auto / Light / Dark picks between them. No
+/// mode and no platform read here — that is what lets every combination of
+/// mode and system setting show exactly what the student chose.
+({ThemeData light, ThemeData dark}) themesFor(
+        OnoteAppearance light, OnoteAppearance dark) =>
+    (light: light.buildTheme(), dark: dark.buildTheme());
+
+/// The pair for screens drawn before the student's settings are known (startup
+/// errors, the blocked-workspace screen): each family's default.
+({ThemeData light, ThemeData dark}) defaultThemes() => themesFor(
+    appearanceById(null, Brightness.light),
+    appearanceById(null, Brightness.dark));

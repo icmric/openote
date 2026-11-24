@@ -1627,7 +1627,13 @@ class LFr extends L {
   String get settingsTheme => 'Thème';
 
   @override
-  String get settingsThemeAppearance => 'Palette de couleurs';
+  String get settingsThemeLightPick => 'Thème clair';
+
+  @override
+  String get settingsThemeDarkPick => 'Thème sombre';
+
+  @override
+  String get appearanceNightInk => 'Encre de nuit';
 
   @override
   String get settingsThemeDark => 'Sombre';

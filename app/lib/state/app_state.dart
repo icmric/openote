@@ -6915,23 +6915,28 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
-  /// The concrete appearance the student has chosen, from the built-in
-  /// catalogue ([appearances]). Separate from [themeMode], which stays
-  /// exactly what it was: Auto/Light/Dark says WHICH family serves, this
-  /// says which appearance WITHIN that family — today one of two, later the
-  /// True Black and high-contrast entries #12 asks for. The default is the
-  /// light appearance, which is what the app has always opened in.
-  OnoteAppearance appearance = appearances.first;
+  /// The appearance in each slot, from the built-in catalogue
+  /// ([appearances]). [themeMode] says which slot is showing; these say what
+  /// each slot is. Each defaults to its family's first entry, which is what
+  /// the app has always opened in.
+  OnoteAppearance lightAppearance = appearanceById(null, Brightness.light);
+  OnoteAppearance darkAppearance = appearanceById(null, Brightness.dark);
 
-  /// Choose an appearance, if it is in the catalogue. Returns false and
-  /// changes nothing for an unknown id, so a settings string from a
-  /// different version cannot leave the app holding an appearance it cannot
-  /// paint with — the same defensive read [init] applies on the way in.
+  /// Choose an appearance by id: it takes the slot its family names. Returns
+  /// false and changes nothing for an id this build does not ship, so a
+  /// settings string from a different version cannot leave the app holding an
+  /// appearance it cannot paint with.
   bool setAppearance(String id) {
     final a = appearances.where((x) => x.id == id).firstOrNull;
-    if (a == null || a == appearance) return a == appearance;
-    appearance = a;
-    _repo.setSetting('appearanceId', a.id);
+    if (a == null) return false;
+    final light = a.brightness == Brightness.light;
+    if (identical(a, light ? lightAppearance : darkAppearance)) return true;
+    if (light) {
+      lightAppearance = a;
+    } else {
+      darkAppearance = a;
+    }
+    _repo.setSetting(light ? 'appearanceLight' : 'appearanceDark', a.id);
     notifyListeners();
     return true;
   }
@@ -9003,10 +9008,13 @@ class AppState extends ChangeNotifier
     // Session restore (§7a.5): theme, custom colours, per-page views, last loc.
     final tm = _repo.getSetting('themeMode') as String?;
     if (tm != null) themeMode = ThemeMode.values.asNameMap()[tm] ?? themeMode;
-    // An appearance id this build does not know (a newer Openote wrote it)
-    // falls back to the default rather than crashing — appearanceById's own
-    // rule, same as the themeMode read above it.
-    appearance = appearanceById(_repo.getSetting('appearanceId') as String?);
+    // An id this build does not know (a newer Openote wrote it), or one that
+    // belongs to the other slot, falls back to that slot's default rather
+    // than crashing — appearanceById's own rule, same as themeMode above.
+    lightAppearance = appearanceById(
+        _repo.getSetting('appearanceLight') as String?, Brightness.light);
+    darkAppearance = appearanceById(
+        _repo.getSetting('appearanceDark') as String?, Brightness.dark);
     uiLocale = parseLocale(_repo.getSetting('uiLocale') as String?);
     final nsw = _repo.getSetting('navSectionsW');
     if (nsw is num) navSectionsW = nsw.toDouble().clamp(96, 220);

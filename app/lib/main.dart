@@ -233,8 +233,8 @@ class _OpenoteBootState extends State<OpenoteBoot> {
       // These pre-AppState shells wear the registry's default pair — the same
       // two themes they have always worn, now resolved through the catalogue
       // rather than past it.
-      theme: themesForMode(ThemeMode.system, appearances.first).light,
-      darkTheme: themesForMode(ThemeMode.system, appearances.first).dark,
+      theme: defaultThemes().light,
+      darkTheme: defaultThemes().dark,
       home: const Scaffold(
         body: Center(
           child: Column(
@@ -310,8 +310,8 @@ class _BlockedWorkspaceState extends State<_BlockedWorkspace> {
       // These pre-AppState shells wear the registry's default pair — the same
       // two themes they have always worn, now resolved through the catalogue
       // rather than past it.
-      theme: themesForMode(ThemeMode.system, appearances.first).light,
-      darkTheme: themesForMode(ThemeMode.system, appearances.first).dark,
+      theme: defaultThemes().light,
+      darkTheme: defaultThemes().dark,
       home: Scaffold(
         body: Center(
           child: ConstrainedBox(
@@ -417,7 +417,7 @@ class _StartupError extends StatelessWidget {
       localizationsDelegates: kOnoteLocalizations,
       supportedLocales: kOnoteLocales,
       localeListResolutionCallback: onoteResolveLocale,
-      theme: themesForMode(ThemeMode.system, appearances.first).light,
+      theme: defaultThemes().light,
       home: Scaffold(
         body: Center(
           child: ConstrainedBox(
@@ -455,6 +455,10 @@ class OpenoteApp extends StatefulWidget {
   State<OpenoteApp> createState() => _OpenoteAppState();
 }
 
+/// What the root MaterialApp's themes depend on besides the mode.
+String _appearanceKey(AppState app) =>
+    '${app.lightAppearance.id}/${app.darkAppearance.id}';
+
 class _OpenoteAppState extends State<OpenoteApp> {
   ThemeMode? _builtMode;
   String? _builtAppearance;
@@ -472,12 +476,12 @@ class _OpenoteAppState extends State<OpenoteApp> {
         // keystroke, drag frame) doubled per-frame build work.
         if (_built != null &&
             _builtMode == widget.app.themeMode &&
-            _builtAppearance == widget.app.appearance.id &&
+            _builtAppearance == _appearanceKey(widget.app) &&
             _builtLocale == widget.app.uiLocale) {
           return _built!;
         }
         _builtMode = widget.app.themeMode;
-        _builtAppearance = widget.app.appearance.id;
+        _builtAppearance = _appearanceKey(widget.app);
         _builtLocale = widget.app.uiLocale;
         return _built = MaterialApp(
           title: 'Openote',
@@ -492,11 +496,10 @@ class _OpenoteAppState extends State<OpenoteApp> {
           // is set here only when the student has picked one in Settings.
           locale: widget.app.uiLocale,
           debugShowCheckedModeBanner: false,
-          // The catalogue resolves the pair from the chosen appearance; with
-          // today's two entries this is the identical light and dark themes
-          // this MaterialApp has always been built with.
-          theme: themesForMode(widget.app.themeMode, widget.app.appearance).light,
-          darkTheme: themesForMode(widget.app.themeMode, widget.app.appearance).dark,
+          // The catalogue: the light slot and the dark slot each hold the
+          // appearance the student chose for it. The mode picks between them.
+          theme: themesFor(widget.app.lightAppearance, widget.app.darkAppearance).light,
+          darkTheme: themesFor(widget.app.lightAppearance, widget.app.darkAppearance).dark,
           themeMode: widget.app.themeMode, // Settings: Auto / Light / Dark
           // The interface size (Settings ▸ Appearance). Under the navigator, so
           // dialogs and menus grow with the window.

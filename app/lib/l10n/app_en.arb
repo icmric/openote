@@ -2191,9 +2191,17 @@
   "@settingsTheme": {
     "description": "Row label: light, dark, or follow the computer."
   },
-  "settingsThemeAppearance": "Colour scheme",
-  "@settingsThemeAppearance": {
-    "description": "Row label: which built-in appearance the app wears (theme catalogue)."
+  "settingsThemeLightPick": "Light theme",
+  "@settingsThemeLightPick": {
+    "description": "Row label: which appearance fills the light slot of the theme catalogue."
+  },
+  "settingsThemeDarkPick": "Dark theme",
+  "@settingsThemeDarkPick": {
+    "description": "Row label: which appearance fills the dark slot of the theme catalogue."
+  },
+  "appearanceNightInk": "Night ink",
+  "@appearanceNightInk": {
+    "description": "Name of the built-in dark appearance (the original dark theme)."
   },
   "settingsThemeDark": "Dark",
   "@settingsThemeDark": {
