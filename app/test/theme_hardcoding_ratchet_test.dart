@@ -58,7 +58,7 @@ const _baseline = <String, (int, int, int)>{
   'ui/settings_dialog.dart': (1, 0, 3),
   'ui/shortcut_overlay.dart': (1, 0, 3),
   'ui/side_panel.dart': (1, 1, 0),
-  'ui/sidebar.dart': (7, 3, 8),
+  'ui/sidebar.dart': (6, 3, 0),
   'ui/study_panel.dart': (1, 0, 0),
   'ui/update_dialog.dart': (0, 0, 1),
 };

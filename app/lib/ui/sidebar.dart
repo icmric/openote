@@ -475,9 +475,7 @@ class _SidebarState extends State<Sidebar> {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .6,
-                    color: dark
-                        ? OnoteColors.moon300
-                        : OnoteColors.graphite500,
+                    color: context.surfaces.textSecondary,
                   ),
                 ),
               ),
@@ -939,7 +937,6 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 8, 4, 2),
       child: Row(
@@ -952,7 +949,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: .6,
-                color: dark ? OnoteColors.moon300 : OnoteColors.graphite500,
+                color: context.surfaces.textSecondary,
               ),
             ),
           ),
@@ -1513,9 +1510,7 @@ class _NavRail extends StatelessWidget {
                               style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: dark
-                                      ? OnoteColors.moon100
-                                      : OnoteColors.graphite700),
+                                  color: context.surfaces.textPrimary),
                             ),
                           ),
                         ),
@@ -1799,9 +1794,7 @@ class _SectionHeaderState extends State<_SectionHeader> {
         // recolouring the name: the colour belongs to the section's ring.
         color: pageTarget
             ? scheme.primary
-            : dark
-                ? OnoteColors.moon100
-                : OnoteColors.graphite700);
+            : context.surfaces.textPrimary);
     return InkWell(
       mouseCursor: WidgetStateMouseCursor.clickable,
       hoverColor: _hoverWash(dark),
@@ -3189,7 +3182,7 @@ class _SectionColorRowState extends State<_SectionColorRow> {
     final current = pickerTokenFor(rawCurrent);
     return Row(children: [
       Text(l.navColour,
-          style: TextStyle(fontSize: 13, color: OnoteColors.graphite500)),
+          style: TextStyle(fontSize: 13, color: context.surfaces.textSecondary)),
       const SizedBox(width: 10),
       // A colour from an earlier version isn't offered again, but a section
       // wearing one still shows it here, chosen, so nothing looks unset.
