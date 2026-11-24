@@ -304,7 +304,7 @@ final List<InsertGroup> kInsertGroups = [
       size: const Size(360, 60),
       run: (context, app, at) async {
         // Writing a card: the equation goes into the side, at the caret.
-        if (app.insertMathInCard()) return;
+        if (app.writingInCard && app.insertMathAtCaret()) return;
         app.insertEquation(at: at);
       },
     ),

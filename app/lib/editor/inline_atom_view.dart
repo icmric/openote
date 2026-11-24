@@ -274,21 +274,6 @@ Widget inlineAtomWidget({
       openFromReading: !h.editable && h.openCard != null
           ? (back) => h.openCard!(id, back)
           : null,
-      onEdit: h.editable
-          ? (front, back) {
-              final live = h.atoms()[id] ?? atom;
-              h.write(
-                  id,
-                  {
-                    // Whatever else the payload carries (the version that
-                    // made it, anything a newer build added) is kept.
-                    ...live.content,
-                    'front': front,
-                    'back': back,
-                  },
-                  pushUndo: true);
-            }
-          : null,
     );
   }
   if (atom.type == 'code') {

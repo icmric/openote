@@ -20,9 +20,8 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../editor/block_atom_host.dart' show codeViewFor;
+import '../editor/block_atom_host.dart' show readingObjectsHost;
 import '../editor/card_view.dart';
-import '../editor/inline_atom_view.dart' show InlineAtomHost;
 import '../l10n/l10n.dart';
 import '../l10n/labels.dart';
 import '../l10n/study_words.dart';
@@ -971,15 +970,11 @@ class _StudyPanelState extends State<StudyPanel> {
                         // nothing but the schedule.
                         objects: c.objects.isEmpty
                             ? null
-                            : InlineAtomHost(
-                                atoms: () => c.objects,
-                                write: (_, __, {required bool pushUndo}) {},
-                                editable: false,
-                                codeView: codeViewFor(app, canRun: false),
+                            : readingObjectsHost(() => c.objects,
+                                app: app,
                                 resolveImage: (src) => src.startsWith('sha256:')
                                     ? app.blob(src)
-                                    : null,
-                              ),
+                                    : null),
                         // Where the pencil is on the page, the way back to it.
                         leading: IconButton(
                           icon: const Icon(Icons.open_in_new, size: 14),

@@ -1,14 +1,9 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'card_view.dart';
 import 'inline_atom_view.dart' show InlineAtomHost;
-import '../theme/onote_theme.dart';
-import '../theme/tokens.dart';
-import 'wrap_selection.dart';
-import '../ui/onote_dialog.dart';
 
 /// **An in-flow card is as wide as the paragraph it sits in**, and this tall.
 ///
@@ -49,112 +44,6 @@ double inlineCardWidth(double? paragraphWidth) =>
 /// pixel for a whole line, so two is ample. See [inlineCardWidth].
 const double _kTailRoom = 2;
 
-/// Ask for a new front and back. Returns null when cancelled.
-///
-/// **Only a fallback now.** A card in a paragraph is written on the card, in
-/// place (`InlineCardWriter`), using the keyboard hand-over a table's cells
-/// proved: the paragraph stands down while the card has the keyboard. This
-/// dialog is what the pencil opens where no writer is supplied.
-Future<({String front, String back})?> editCardDialog(
-        BuildContext context, String front, String back) =>
-    showOnoteDialog<({String front, String back})>(
-      context: context,
-      builder: (_) => _EditCardDialog(front: front, back: back),
-    );
-
-class _EditCardDialog extends StatefulWidget {
-  const _EditCardDialog({required this.front, required this.back});
-  final String front;
-  final String back;
-
-  @override
-  State<_EditCardDialog> createState() => _EditCardDialogState();
-}
-
-class _EditCardDialogState extends State<_EditCardDialog> {
-  late final _front = TextEditingController(text: widget.front);
-  late final _back = TextEditingController(text: widget.back);
-
-  @override
-  void dispose() {
-    _front.dispose();
-    _back.dispose();
-    super.dispose();
-  }
-
-  void _submit() =>
-      Navigator.of(context).pop((front: _front.text, back: _back.text));
-
-  @override
-  Widget build(BuildContext context) => CallbackShortcuts(
-        // Ctrl+Enter (Cmd on a Mac) saves. Both fields are `maxLines: null`
-        // so a card can hold several lines, which means plain Enter must go
-        // on making them — and that left the dialog with NO keyboard way to
-        // save at all: the `onSubmitted` that used to be on the answer field
-        // could never fire on a multi-line field (phase-3 audit). Ctrl+Enter
-        // is the "I'm done with this box" chord everywhere else it appears.
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.enter, control: true):
-              _submit,
-          const SingleActivator(LogicalKeyboardKey.enter, meta: true): _submit,
-          const SingleActivator(LogicalKeyboardKey.numpadEnter, control: true):
-              _submit,
-        },
-        child: _body(context),
-      );
-
-  Widget _body(BuildContext context) => AlertDialog(
-        title: const Text('Edit card'),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('QUESTION',
-                  style:
-                      OnoteType.overline.copyWith(color: OnoteColors.brass400)),
-              const SizedBox(height: OnoteSpace.x2),
-              TextField(
-                controller: _front,
-                autofocus: true,
-                maxLines: null,
-                style: OnoteType.ui.copyWith(fontSize: 15),
-                inputFormatters: const [
-                  WrapSelectionFormatter(
-                      pairs: WrapSelectionFormatter.bracketPairs,
-                      autoCloseFences: false)
-                ],
-                decoration: const InputDecoration(isDense: true),
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: OnoteSpace.x5),
-              Text('ANSWER',
-                  style: OnoteType.overline.copyWith(color: OnoteColors.ink300)),
-              const SizedBox(height: OnoteSpace.x2),
-              TextField(
-                controller: _back,
-                maxLines: null,
-                style: OnoteType.ui.copyWith(fontSize: 15),
-                inputFormatters: const [
-                  WrapSelectionFormatter(
-                      pairs: WrapSelectionFormatter.bracketPairs,
-                      autoCloseFences: false)
-                ],
-                decoration: const InputDecoration(isDense: true),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel')),
-          FilledButton(onPressed: _submit, child: const Text('Done')),
-        ],
-      );
-}
-
 /// **A card that is an object in a paragraph** (an inline atom of type `card`).
 ///
 /// It reads its two sides from the note every time it is built, never from what
@@ -166,16 +55,16 @@ class _EditCardDialogState extends State<_EditCardDialog> {
 /// on-card editor a box card has (each side the text box's own editor), inside
 /// the paragraph, the way a table's cells are typed into inside it. The
 /// owner: *"Existing cards are all in a paragraph … so they are all still
-/// edited in the dialogue."* The dialog stays only for a host that cannot
-/// supply a writer. Sides are stored as they were typed: a bracket or a
-/// parenthesis in an answer is simply a character.
+/// edited in the dialogue."* There is no dialog any more: a card in writing
+/// is written in place, and a card in a box that is only being read opens the
+/// box and the card together. Sides are stored as they were typed: a bracket
+/// or a parenthesis in an answer is simply a character.
 class InlineCardAtom extends StatefulWidget {
   const InlineCardAtom({
     super.key,
     required this.width,
     required this.read,
     required this.revision,
-    this.onEdit,
     this.writer,
     this.takeWrite,
     this.openFromReading,
@@ -205,11 +94,9 @@ class InlineCardAtom extends StatefulWidget {
   final Map<String, dynamic> Function() read;
   final Listenable? revision;
 
-  /// Null when the note cannot be edited here (a window onto another page).
-  final void Function(String front, String back)? onEdit;
-
-  /// Builds the on-card editor, see [InlineAtomHost.cardWriter]. When null
-  /// the pencil falls back to [editCardDialog].
+  /// Builds the on-card editor, see [InlineAtomHost.cardWriter]. Null where
+  /// the card cannot be written here (with [openFromReading] null too, a
+  /// window onto another page: no pencil at all).
   final Widget Function(
       {required bool startOnBack,
       required double minHeight,
@@ -229,22 +116,13 @@ class _InlineCardAtomState extends State<InlineCardAtom> {
     if (widget.writer != null) _writingBack = widget.takeWrite?.call();
   }
 
-  void _edit(bool back, String front, String backText) {
+  void _edit(bool back) {
     final open = widget.openFromReading;
     if (open != null) {
       open(back);
       return;
     }
-    final writer = widget.writer;
-    if (writer != null) {
-      setState(() => _writingBack = back);
-      return;
-    }
-    final onEdit = widget.onEdit;
-    if (onEdit == null) return;
-    unawaited(editCardDialog(context, front, backText).then((r) {
-      if (r != null) onEdit(r.front, r.back);
-    }));
+    if (widget.writer != null) setState(() => _writingBack = back);
   }
 
   @override
@@ -275,15 +153,13 @@ class _InlineCardAtomState extends State<InlineCardAtom> {
                   minHeight: kInlineCardHeight,
                   imageResolver: widget.imageResolver,
                   objects: widget.objects,
-                  // The paragraph is open for editing whenever the pencil is
-                  // offered.
-                  pencilAlways: widget.onEdit != null,
-                  // In a box being read the pencil shows on hover, like any
-                  // card's; one press opens the box and the card.
-                  onEdit: widget.onEdit == null &&
-                          widget.openFromReading == null
+                  // In writing, the pencil is always there; in a box being
+                  // read it shows on hover, and one press opens the box and
+                  // the card.
+                  pencilAlways: writer != null,
+                  onEdit: writer == null && widget.openFromReading == null
                       ? null
-                      : (side) => _edit(side, front, back),
+                      : _edit,
                 ),
         ),
       );

@@ -147,8 +147,16 @@ bool reconcileBlockAtoms(AppState app, String blockId, String text) {
 /// table inside is drawn, and it is inert.
 InlineAtomHost readingAtomHost(Block block,
         {Uint8List? Function(String src)? resolveImage, AppState? app}) =>
+    readingObjectsHost(() => InlineAtom.allIn(block.content),
+        resolveImage: resolveImage, app: app);
+
+/// **Objects that are only being looked at** — a window's paragraph, a card in
+/// the study panel. Drawn as they are anywhere else (a table, a code block,
+/// a picture), and nothing can change them here: no writes, no Run.
+InlineAtomHost readingObjectsHost(Map<String, InlineAtom> Function() objects,
+        {Uint8List? Function(String src)? resolveImage, AppState? app}) =>
     InlineAtomHost(
-      atoms: () => InlineAtom.allIn(block.content),
+      atoms: objects,
       resolveImage: resolveImage,
       codeView: app == null ? null : codeViewFor(app, canRun: false),
       write: (_, __, {required bool pushUndo}) {},

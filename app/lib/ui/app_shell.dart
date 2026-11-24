@@ -374,42 +374,23 @@ class _AppShellState extends State<AppShell> {
       if (b.id == app.editingBlockId && b.type == BlockType.math) return;
     }
 
-    // A card being written takes the equation into its side, at the caret.
-    if (app.insertMathInCard()) return;
+    // **Writing (a paragraph or a card's side), the equation goes in it, at
+    // the caret** (`AppState.insertMathAtCaret`, one way for both). Alt+= in
+    // writing used to drop a separate equation block below it — which is why
+    // the owner reported that Openote "doesnt seem to allow me to do
+    // equations inline with a regular text block yet" — and selected words
+    // were cut OUT and floated below. Now they stay where the student put
+    // them. Alt+Shift+= is the way to a display block of its own (except in a
+    // card, which has no "below").
+    if ((!forceBlock || app.writingInCard) && app.insertMathAtCaret()) return;
 
     final ae = app.activeEditor;
     var seed = '';
     Offset at;
     if (ae != null && ae.block.type == BlockType.text) {
       final sel = ae.controller.selection;
-
-      // **Writing in a paragraph, nothing selected.** This is the ordinary
-      // case, and it used to drop a separate equation block below the
-      // paragraph — which is why the owner reported that Openote "doesnt seem
-      // to allow me to do equations inline with a regular text block yet".
-      // Inline maths worked; there was simply no way to ASK for it that did
-      // not involve knowing to type two dollar signs. Alt+= in a paragraph now
-      // always means "an equation here"; Alt+Shift+= is the way to a block.
-      if (!forceBlock &&
-          sel.isValid &&
-          sel.isCollapsed &&
-          (app.activeSession?.startInlineMath() ?? false)) {
-        return;
-      }
-
       if (sel.isValid && !sel.isCollapsed) {
         seed = ae.controller.text.substring(sel.start, sel.end).trim();
-        if (seed.isNotEmpty && !forceBlock) {
-          // **In place, in the sentence.** Alt+= used to cut the selected words
-          // OUT of the paragraph and drop a separate equation block below it —
-          // so "the area is ½bh" became "the area is " with a floating block
-          // underneath. Wrapping in `$…$` leaves the words exactly where the
-          // student put them, and the live editor draws them as an equation
-          // immediately; one click opens it. Alt+Shift+= is the way to a
-          // display block on its own line.
-          app.insertTextAtActiveCursor('\$$seed\$');
-          return;
-        }
         // Alt+SHIFT+= — a display equation of its own. The words come with it,
         // so they are cut from the paragraph here. Replacing the selection
         // with nothing is the existing "write at the caret" seam, so the text

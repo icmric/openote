@@ -12,16 +12,20 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:openote/editor/flashcard_block_view.dart';
+import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/editor/list_editing.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/markdown/md_syntax.dart';
+import 'package:openote/model/card_upgrade.dart';
+import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/model/tags.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 
 import 'support/sqlite.dart';
+
+const _cardId = 'c0000000000000000000000c1';
 
 void main() {
   var haveSqlite = false;
@@ -53,17 +57,25 @@ void main() {
 
   const front = ValueKey('card-front-field');
 
-  /// A card open for writing, with [frontText] on its question side.
+  /// A card open for writing, with [frontText] on its question side: a text
+  /// box holding one card (the one kind of card there is), opened the way the
+  /// app opens one ([AppState.writeCard]).
   Future<Block> open(WidgetTester t, {String frontText = 'water'}) async {
+    const atom = InlineAtom(
+        id: _cardId, type: 'card', content: {'front': '', 'back': ''});
+    final content = <String, dynamic>{
+      'text': atom.reference(cardReferenceAlt),
+      'autoWidth': false,
+    };
+    InlineAtom.putIn(
+        content,
+        InlineAtom(
+            id: _cardId,
+            type: 'card',
+            content: {'front': frontText, 'back': ''}));
     final b = Block(
-        id: 'card-1',
-        type: BlockType.flashcard,
-        x: 0,
-        y: 0,
-        w: 340,
-        content: {'front': frontText, 'back': ''});
+        id: 'card-1', type: BlockType.text, x: 0, y: 0, w: 340, content: content);
     app.blocks = [b];
-    app.editingBlockId = b.id;
     await t.pumpWidget(MaterialApp(
       localizationsDelegates: kOnoteLocalizations,
       supportedLocales: kOnoteLocales,
@@ -73,13 +85,19 @@ void main() {
           height: 400,
           child: ListenableBuilder(
               listenable: app,
-              builder: (_, __) => FlashcardBlockView(block: b, app: app)),
+              builder: (_, __) =>
+                  TextBlockView(block: app.blocks.single, app: app)),
         ),
       ),
     ));
+    app.writeCard(b.id, _cardId);
     await t.pumpAndSettle();
     return b;
   }
+
+  /// The card's two sides, read live from the box.
+  Map<String, dynamic> side() =>
+      InlineAtom.allIn(app.blocks.single.content)[_cardId]!.content;
 
   /// The side's field: the text box's own editor, mounted under the side's key.
   TextEditingController field(WidgetTester t, Key k) => t
@@ -106,27 +124,27 @@ void main() {
   testWidgets('bold, from the button or Ctrl+B, goes into the card',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final b = await open(t);
+    await open(t);
     select(t, front, 0, 5);
     app.wrapSelection('**');
     await t.pumpAndSettle();
-    expect(b.content['front'], '**water**');
+    expect(side()['front'], '**water**');
     expect(field(t, front).text, '**water**');
     app.cancelPendingSave();
   });
 
   testWidgets('a list, a heading and a colour work too', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final b = await open(t);
+    await open(t);
     select(t, front, 0, 0);
     app.toggleList(ListKind.bullet);
     await t.pumpAndSettle();
-    expect(b.content['front'], startsWith('- '));
+    expect(side()['front'], startsWith('- '));
 
     select(t, front, 2, 7);
     app.applyTextColor('C63838');
     await t.pumpAndSettle();
-    expect(b.content['front'], contains('{{#C63838 water}}'));
+    expect(side()['front'], contains('{{#C63838 water}}'));
     app.cancelPendingSave();
   });
 
@@ -145,14 +163,14 @@ void main() {
   testWidgets('Insert ▸ Equation writes into the card, at the caret',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final b = await open(t, frontText: 'Area of a circle: ');
+    await open(t, frontText: 'Area of a circle: ');
     final c = field(t, front);
     c.selection = TextSelection.collapsed(offset: c.text.length);
-    expect(app.insertMathInCard(), isTrue);
+    expect(app.insertMathAtCaret(), isTrue);
     await t.pumpAndSettle();
     // The equation editor a paragraph opens, in the side, at the caret — not
     // two dollar signs to type between.
-    expect(b.content['front'], 'Area of a circle: \$\$');
+    expect(side()['front'], 'Area of a circle: \$\$');
     expect(app.activeSession?.inlineMathFocused, isTrue,
         reason: 'the equation editor has the keyboard');
     app.cancelPendingSave();
@@ -164,39 +182,40 @@ void main() {
   testWidgets('and with words selected, those words become the equation',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final b = await open(t, frontText: 'value x^2 here');
+    await open(t, frontText: 'value x^2 here');
     select(t, front, 6, 9);
-    expect(app.insertMathInCard(), isTrue);
+    expect(app.insertMathAtCaret(), isTrue);
     await t.pumpAndSettle();
-    expect(b.content['front'], 'value \$x^2\$ here');
+    expect(side()['front'], 'value \$x^2\$ here');
     app.cancelPendingSave();
   });
 
-  testWidgets('Insert ▸ Code writes a fenced block on lines of its own',
+  testWidgets('Insert ▸ Code puts the code block in the side, on its own line',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final b = await open(t, frontText: 'Print it:');
+    await open(t, frontText: 'Print it:');
     final c = field(t, front);
     c.selection = TextSelection.collapsed(offset: c.text.length);
     expect(app.insertCodeInCard(), isTrue);
     await t.pumpAndSettle();
-    expect(b.content['front'], 'Print it:\n```\n\n```\n');
-    expect(field(t, front).selection.baseOffset, 'Print it:\n```\n'.length,
-        reason: 'the caret is inside the block');
+    final code = InlineAtom.allIn(side())
+        .values
+        .singleWhere((a) => a.type == 'code');
+    expect(side()['front'], 'Print it:\n${code.reference('code')}\n');
     app.cancelPendingSave();
   });
 
   testWidgets('insert goes into the side showing, not always the question',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final b = await open(t);
+    await open(t);
     await t.tap(find.byKey(const ValueKey('card-switch-answer')));
     await t.pumpAndSettle();
     expect(app.activeEditor?.contentKey, 'back');
     app.insertTextAtActiveCursor('[[A page|p1]]');
     await t.pumpAndSettle();
-    expect(b.content['back'], '[[A page|p1]]');
-    expect(b.content['front'], 'water', reason: 'the question is untouched');
+    expect(side()['back'], '[[A page|p1]]');
+    expect(side()['front'], 'water', reason: 'the question is untouched');
     app.cancelPendingSave();
   });
 
@@ -213,36 +232,35 @@ void main() {
     app.undo();
     app.cancelPendingSave();
     await t.pumpAndSettle();
-    expect(app.blocks.single.content['front'], 'water',
+    expect(side()['front'], 'water',
         reason: 'one Ctrl+Z takes the bold off');
   });
 
   testWidgets('typing, then a button, is two things to undo, not one',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final b = await open(t, frontText: '');
+    await open(t, frontText: '');
     await t.enterText(find.byKey(front), 'water');
     await t.pumpAndSettle();
     select(t, front, 0, 5);
     app.wrapSelection('**');
     await t.pumpAndSettle();
-    expect(b.content['front'], '**water**');
+    expect(side()['front'], '**water**');
     app.undo();
     app.cancelPendingSave();
     await t.pumpAndSettle();
-    expect(app.blocks.single.content['front'], 'water');
+    expect(side()['front'], 'water');
   });
 
   testWidgets('the marker chords (Ctrl+* and friends) reach a card side',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final b = await open(t);
-    expect(b.type, BlockType.flashcard);
+    await open(t);
     // The registered editor is a card side, which writes Markdown.
     select(t, front, 0, 5);
     app.cycleMarker('*');
     await t.pumpAndSettle();
-    expect(b.content['front'], isNot('water'),
+    expect(side()['front'], isNot('water'),
         reason: 'the chord reached the card');
     app.cancelPendingSave();
   });
@@ -250,9 +268,10 @@ void main() {
   testWidgets('tags belong to a text box, so a card side takes none',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final b = await open(t);
+    await open(t);
     app.toggleTagOnSelection(TagKind.todo);
-    expect(NoteTag.listFrom(b.content), isEmpty);
+    // Not even on the box the card sits in: the line would be the side's.
+    expect(NoteTag.listFrom(app.blocks.single.content), isEmpty);
     expect(app.blankOutSelection(), isFalse);
   });
 

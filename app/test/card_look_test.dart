@@ -127,12 +127,6 @@ void main() {
                             'Double membrane; inner folded into cristae; makes ATP; has its own DNA.')),
                 cell('Empty side',
                     const CardFlip(front: 'A question with no answer yet', back: '')),
-                cell('Editing the question',
-                    CardEditor(
-                        front: 'What is a prime number?',
-                        back: '',
-                        onChanged: (_, __) {},
-                        onDone: () {})),
                 cell('Inside a paragraph (compact)',
                     const CardFlip(
                         compact: true,

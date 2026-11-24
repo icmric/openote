@@ -10,7 +10,6 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/icon_tap.dart';
 import 'inline_atom_view.dart';
-import 'live_markdown_controller.dart';
 import 'nested_field.dart';
 import 'onote_text_editor.dart';
 
@@ -377,8 +376,8 @@ class CardEditor extends StatefulWidget {
     required this.onDone,
     this.minHeight = 150,
     this.startOnBack = false,
-    this.app,
-    this.block,
+    required this.app,
+    required this.block,
     this.imageResolver,
     this.write,
     this.onFocusReturned,
@@ -416,8 +415,8 @@ class CardEditor extends StatefulWidget {
   /// the keyboard chords (Ctrl+B and the rest) and Insert (equation, code,
   /// picture, link) all act on it, at the caret. Without them the card is a
   /// plain pair of fields, which is what a test or a preview wants.
-  final AppState? app;
-  final Block? block;
+  final AppState app;
+  final Block block;
 
   /// Draws a picture reference (`![](sha256:…)`) in the side while it is being
   /// written, rather than showing its source.
@@ -442,7 +441,6 @@ class _CardEditorState extends State<CardEditor> {
 
   final Map<bool, OnoteEditSession> _sessions = {};
 
-  bool get _live => widget.app != null && widget.block != null;
 
   /// What a side holds now. **Read from the side's own editor whenever it has
   /// one**, never from a copy kept here: Insert and the Home buttons save a
@@ -451,7 +449,6 @@ class _CardEditorState extends State<CardEditor> {
   /// and overwrite what was just inserted.
   String _text(bool back) =>
       _sessions[back]?.text ??
-      (back ? _plainBack?.text : _plainFront?.text) ??
       (back ? widget.back : widget.front);
 
   /// Both sides, reported together: the owner saves a card as one thing.
@@ -459,17 +456,14 @@ class _CardEditorState extends State<CardEditor> {
 
   OnoteEditSession _session(bool back) => _sessions[back] ??=
       OnoteEditors.active.openSession(
-        block: widget.block!,
-        app: widget.app!,
+        block: widget.block,
+        app: widget.app,
         text: back ? widget.back : widget.front,
         part: true,
         partObjects: widget.objects,
         onChanged: (_) => _report(),
       );
 
-  // ── Without one (a preview or a screenshot): two plain fields ───────────
-
-  LiveMarkdownController? _plainFront, _plainBack;
 
   @override
   void didUpdateWidget(CardEditor old) {
@@ -489,16 +483,12 @@ class _CardEditorState extends State<CardEditor> {
       // Give the registration back BEFORE the controller goes, so nothing acts
       // on a controller that no longer exists (see [AppState.releaseEditor]).
       final c = s.commandController;
-      if (app != null && c != null) app.releaseEditor(c);
+      if (c != null) app.releaseEditor(c);
       s.dispose();
     }
-    _plainFront?.dispose();
-    _plainBack?.dispose();
     _frame.dispose();
     // The box the card sits in takes the buttons back (see `TextBlockView`).
-    if (app != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => app.refreshChrome());
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => app.refreshChrome());
     super.dispose();
   }
 
@@ -611,9 +601,7 @@ class _CardEditorState extends State<CardEditor> {
                   child: KeyedSubtree(
                     key: ValueKey(
                         _onBack ? 'card-back-field' : 'card-front-field'),
-                    child: _live
-                        ? _liveField(context, _onBack, style, dark)
-                        : _plainField(context, _onBack, style),
+                    child: _liveField(context, _onBack, style, dark),
                   ),
                 ),
               ),
@@ -627,7 +615,7 @@ class _CardEditorState extends State<CardEditor> {
 
   Widget _liveField(
       BuildContext context, bool back, TextStyle style, bool dark) {
-    final app = widget.app!, block = widget.block!;
+    final app = widget.app, block = widget.block;
     final s = _session(back);
     final c = s.commandController;
     // The side showing is the one the Home buttons, the chords and Insert act
@@ -656,31 +644,6 @@ class _CardEditorState extends State<CardEditor> {
     );
   }
 
-  Widget _plainField(BuildContext context, bool back, TextStyle style) {
-    final c = back
-        ? (_plainBack ??= LiveMarkdownController(text: widget.back, dark: false)
-          ..imageResolver = widget.imageResolver)
-        : (_plainFront ??=
-            LiveMarkdownController(text: widget.front, dark: false)
-              ..imageResolver = widget.imageResolver);
-    return TextField(
-      controller: c,
-      autofocus: true,
-      maxLines: null,
-      style: style,
-      onChanged: (_) => _report(),
-      decoration: InputDecoration(
-        isDense: true,
-        filled: false,
-        contentPadding: EdgeInsets.zero,
-        border: InputBorder.none,
-        enabledBorder: InputBorder.none,
-        focusedBorder: InputBorder.none,
-        hintText: back ? 'Type the answer' : 'Type the question',
-        hintStyle: style.copyWith(color: context.surfaces.textSecondary),
-      ),
-    );
-  }
 }
 
 class _Switch extends StatelessWidget {

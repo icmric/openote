@@ -5766,6 +5766,10 @@ class AppState extends ChangeNotifier
         .where((x) => x.id == (editingBlockId ?? selectedBlockId))
         .firstOrNull;
     if (b == null || b.type != BlockType.text) return;
+    // A tag belongs to a LINE of the box's own text. With the caret in a
+    // card's side the line would be the side's, written onto the box as if it
+    // were the box's: a card side takes no tags.
+    if (writingInCard) return;
     final idx = line ?? _caretLine(b);
     pushUndo();
     final tags = [...NoteTag.listFrom(b.content)];
@@ -5959,7 +5963,9 @@ class AppState extends ChangeNotifier
     final ed = activeEditor;
     // A blank is the old line card's shape (`==word==` on a tagged line); a
     // card's own sides have no such thing yet.
-    if (ed == null || ed.block.type != BlockType.text) return false;
+    if (ed == null || ed.block.type != BlockType.text || writingInCard) {
+      return false;
+    }
     final sel = ed.controller.selection;
     if (!sel.isValid || sel.isCollapsed) return false;
     final text = ed.controller.text;
@@ -7195,14 +7201,18 @@ class AppState extends ChangeNotifier
         ae.block.id == editingBlockId;
   }
 
-  /// **An equation, at the caret of the card side being written.** Nothing
-  /// selected: the same equation editor a paragraph opens, in the side, at the
-  /// caret. Words selected: they are wrapped in `$…$`, so they stay where they
-  /// are and are drawn as maths. False when no card is being written, so the
-  /// caller carries on with its own way.
-  bool insertMathInCard() {
-    if (!writingInCard) return false;
-    final c = activeEditor!.controller;
+  /// **An equation in the writing, at the caret** — a paragraph or a card's
+  /// side alike, the one way both do it. Nothing selected: the equation
+  /// editor opens there. Words selected: they are wrapped in `$…$`, so they
+  /// stay where they are and are drawn as maths, one click from the editor.
+  ///
+  /// False when no writing is being edited (or the selection is only
+  /// spaces), and the caller makes an equation block instead. In a card it is
+  /// never false: a card has no "below" for a block to go.
+  bool insertMathAtCaret() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block, editingBlockId)) return false;
+    final c = ae.controller;
     final sel = c.selection;
     if (sel.isValid &&
         sel.isCollapsed &&
@@ -7212,6 +7222,7 @@ class AppState extends ChangeNotifier
     final seed = sel.isValid && !sel.isCollapsed
         ? c.text.substring(sel.start, sel.end).trim()
         : '';
+    if (seed.isEmpty && !writingInCard) return false;
     insertTextAtActiveCursor('\$$seed\$');
     if (seed.isEmpty) {
       c.selection = TextSelection.collapsed(offset: c.selection.baseOffset - 1);

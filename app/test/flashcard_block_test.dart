@@ -19,6 +19,7 @@ import 'package:openote/canvas/block_view.dart';
 import 'package:openote/editor/card_view.dart';
 import 'package:openote/editor/flashcard_block_view.dart';
 import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/model/tags.dart';
 import 'package:openote/state/app_state.dart';
@@ -234,71 +235,31 @@ void main() {
       await t.pumpAndSettle();
     });
 
-    testWidgets('a fresh card opens ready to be written', (t) async {
-      // Dropped from the Insert menu it has nothing on it; showing an empty
-      // rectangle you have to work out how to fill is how a feature goes
-      // unused, which is the whole complaint this replaces.
-      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      final b = card(front: '', back: '');
-      app.blocks = [b];
-      app.editingBlockId = b.id; // what Insert ▸ Flashcard does
-      await show(t, b);
-      expect(find.byKey(const ValueKey('card-front-field')), findsOneWidget);
-      expect(find.byKey(const ValueKey('card-done')), findsOneWidget);
-      expect(find.text('Type the question'), findsOneWidget);
-    });
-
-    testWidgets('editing it writes through to the block, once, undoably',
+    // **An old card box has no editor of its own.** Its pencil upgrades it
+    // there and then into a text box holding the card, and opens the card in
+    // the one card editor every card uses (tested in card_object_test and
+    // inline_card_writing_shell_test). There is one way a card is written.
+    testWidgets('its pencil upgrades the box and opens the card to write',
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      final b = card(front: '', back: '');
-      app.blocks = [b];
-      app.editingBlockId = b.id;
-      await show(t, b);
-      await t.enterText(
-          find.byKey(const ValueKey('card-front-field')), 'What is 7 x 8?');
-      await t.tap(find.byKey(const ValueKey('card-switch-answer')));
-      await t.pumpAndSettle();
-      await t.enterText(find.byKey(const ValueKey('card-back-field')), '56');
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('card-done')));
-      await t.pumpAndSettle();
-      // Saving is debounced; the pending timer outlives the widget tree and
-      // trips the binding's "a Timer is still pending" invariant otherwise.
-      app.cancelPendingSave();
-
-      expect(b.content['front'], 'What is 7 x 8?');
-      expect(b.content['back'], '56');
-      expect(find.text('What is 7 x 8?'), findsOneWidget,
-          reason: 'and it is showing the card again, not the editor');
-
-      // Against app.blocks, not the local reference: undo restores a snapshot
-      // of fresh Block objects, so `b` is detached from the page afterwards.
-      app.undo();
-      app.cancelPendingSave(); // undo saves too
-      expect(app.blocks.single.content['front'], anyOf('', isNull),
-          reason: 'one Ctrl+Z takes the card back to blank');
-    });
-
-    testWidgets('an existing card can be edited without losing the other half',
-        (t) async {
-      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+      await app.selectPage(page.id);
       final b = card();
       app.blocks = [b];
       await show(t, b);
-      // The pencil shows when the card is the one picked.
       app.select(b.id);
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('card-pencil')));
-      await t.pumpAndSettle();
-      await t.enterText(
-          find.byKey(const ValueKey('card-front-field')), 'Capital of Japan?');
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('card-done')));
-      await t.pumpAndSettle();
+      await t.pump();
+      final now = app.blockById(b.id)!;
+      expect(now.type, BlockType.text, reason: 'upgraded in place');
+      final atom = InlineAtom.allIn(now.content).values.single;
+      expect(atom.content['front'], 'Capital of France?');
+      expect(atom.content['back'], 'Paris', reason: 'nothing lost');
+      expect(app.editingBlockId, b.id);
+      expect(app.pendingCardWrite?.atomId, atom.id,
+          reason: 'the card opens as its box does');
       app.cancelPendingSave();
-      expect(b.content['front'], 'Capital of Japan?');
-      expect(b.content['back'], 'Paris', reason: 'the answer was not touched');
     });
 
     testWidgets('the canvas knows how to draw one', (t) async {
