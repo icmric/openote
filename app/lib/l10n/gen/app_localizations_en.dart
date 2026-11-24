@@ -1612,12 +1612,6 @@ class LEn extends L {
   String get settingsTheme => 'Theme';
 
   @override
-  String get settingsThemeLightPick => 'Light theme';
-
-  @override
-  String get settingsThemeDarkPick => 'Dark theme';
-
-  @override
   String get appearanceNightInk => 'Night ink';
 
   @override
@@ -1625,6 +1619,32 @@ class LEn extends L {
 
   @override
   String get appearanceHighContrast => 'High contrast';
+
+  @override
+  String get settingsMatchComputer => 'Match my computer';
+
+  @override
+  String get settingsMatchComputerHint =>
+      'Switch between a light and a dark look when it does.';
+
+  @override
+  String get settingsWhenLight => 'When my computer is light';
+
+  @override
+  String get settingsWhenDark => 'When my computer is dark';
+
+  @override
+  String get settingsThemeGallery => 'Looks';
+
+  @override
+  String settingsThemeFollowingLight(String name) {
+    return 'Your computer is light right now, so Openote shows $name.';
+  }
+
+  @override
+  String settingsThemeFollowingDark(String name) {
+    return 'Your computer is dark right now, so Openote shows $name.';
+  }
 
   @override
   String get settingsFestive => 'Seasonal decorations';

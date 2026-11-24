@@ -122,7 +122,7 @@ void main() {
     }
     // The first group's own rows, and nobody else's: the whole point of a rail
     // is that you are not reading four other groups to find one.
-    expect(find.text('Theme'), findsOneWidget);
+    expect(find.text('Match my computer'), findsOneWidget);
     expect(find.text('Spell check'), findsNothing);
     expect(find.text('Sync'), findsNothing);
     expect(t.takeException(), isNull);
@@ -136,7 +136,7 @@ void main() {
     await t.pumpAndSettle();
 
     expect(find.text('Spell check'), findsOneWidget);
-    expect(find.text('Theme'), findsNothing,
+    expect(find.text('Match my computer'), findsNothing,
         reason: 'the page it replaced really went away');
     expect(t.takeException(), isNull);
   });

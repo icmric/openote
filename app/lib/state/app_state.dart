@@ -6937,6 +6937,41 @@ class AppState extends ChangeNotifier
   /// false and changes nothing for an id this build does not ship, so a
   /// settings string from a different version cannot leave the app holding an
   /// appearance it cannot paint with.
+  /// Whether Openote follows the computer's light/dark setting.
+  bool get matchesComputer => themeMode == ThemeMode.system;
+
+  /// The appearance on screen, given the computer's brightness [platform].
+  OnoteAppearance shownAppearance(Brightness platform) => switch (themeMode) {
+        ThemeMode.light => lightAppearance,
+        ThemeMode.dark => darkAppearance,
+        ThemeMode.system =>
+          platform == Brightness.dark ? darkAppearance : lightAppearance,
+      };
+
+  /// Turn "match my computer" on or off. Turning it off keeps what is on
+  /// screen: the look shown for [platform] becomes the one choice.
+  void setMatchComputer(bool on, Brightness platform) {
+    if (on == matchesComputer) return;
+    if (on) {
+      setThemeMode(ThemeMode.system);
+    } else {
+      setThemeMode(shownAppearance(platform).brightness == Brightness.dark
+          ? ThemeMode.dark
+          : ThemeMode.light);
+    }
+  }
+
+  /// Pick a look from the gallery. It fills its slot; and when Openote is not
+  /// following the computer, it is also the one showing, so the mode moves
+  /// to its family.
+  void chooseAppearance(OnoteAppearance a) {
+    setAppearance(a.id);
+    if (!matchesComputer) {
+      setThemeMode(
+          a.brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light);
+    }
+  }
+
   bool setAppearance(String id) {
     final a = appearances.where((x) => x.id == id).firstOrNull;
     if (a == null) return false;

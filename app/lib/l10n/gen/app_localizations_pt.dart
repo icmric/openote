@@ -1622,12 +1622,6 @@ class LPt extends L {
   String get settingsTheme => 'Tema';
 
   @override
-  String get settingsThemeLightPick => 'Tema claro';
-
-  @override
-  String get settingsThemeDarkPick => 'Tema escuro';
-
-  @override
   String get appearanceNightInk => 'Tinta noturna';
 
   @override
@@ -1635,6 +1629,32 @@ class LPt extends L {
 
   @override
   String get appearanceHighContrast => 'Alto contraste';
+
+  @override
+  String get settingsMatchComputer => 'Acompanhar o meu computador';
+
+  @override
+  String get settingsMatchComputerHint =>
+      'Alterna entre um visual claro e um escuro quando o computador o faz.';
+
+  @override
+  String get settingsWhenLight => 'Quando o meu computador é claro';
+
+  @override
+  String get settingsWhenDark => 'Quando o meu computador é escuro';
+
+  @override
+  String get settingsThemeGallery => 'Visuais';
+
+  @override
+  String settingsThemeFollowingLight(String name) {
+    return 'O seu computador está no modo claro agora, por isso o Openote mostra $name.';
+  }
+
+  @override
+  String settingsThemeFollowingDark(String name) {
+    return 'O seu computador está no modo escuro agora, por isso o Openote mostra $name.';
+  }
 
   @override
   String get settingsFestive => 'Decorações sazonais';

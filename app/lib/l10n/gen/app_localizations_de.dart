@@ -1628,12 +1628,6 @@ class LDe extends L {
   String get settingsTheme => 'Design';
 
   @override
-  String get settingsThemeLightPick => 'Helles Design';
-
-  @override
-  String get settingsThemeDarkPick => 'Dunkles Design';
-
-  @override
   String get appearanceNightInk => 'Nachttinte';
 
   @override
@@ -1641,6 +1635,32 @@ class LDe extends L {
 
   @override
   String get appearanceHighContrast => 'Hoher Kontrast';
+
+  @override
+  String get settingsMatchComputer => 'Wie mein Computer';
+
+  @override
+  String get settingsMatchComputerHint =>
+      'Wechselt zwischen hellem und dunklem Design, wenn der Computer es tut.';
+
+  @override
+  String get settingsWhenLight => 'Wenn mein Computer hell ist';
+
+  @override
+  String get settingsWhenDark => 'Wenn mein Computer dunkel ist';
+
+  @override
+  String get settingsThemeGallery => 'Designs';
+
+  @override
+  String settingsThemeFollowingLight(String name) {
+    return 'Dein Computer ist gerade hell, deshalb zeigt Openote $name.';
+  }
+
+  @override
+  String settingsThemeFollowingDark(String name) {
+    return 'Dein Computer ist gerade dunkel, deshalb zeigt Openote $name.';
+  }
 
   @override
   String get settingsFestive => 'Saisonale Dekoration';

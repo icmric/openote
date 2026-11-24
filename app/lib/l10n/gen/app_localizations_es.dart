@@ -1621,12 +1621,6 @@ class LEs extends L {
   String get settingsTheme => 'Tema';
 
   @override
-  String get settingsThemeLightPick => 'Tema claro';
-
-  @override
-  String get settingsThemeDarkPick => 'Tema oscuro';
-
-  @override
   String get appearanceNightInk => 'Tinta nocturna';
 
   @override
@@ -1634,6 +1628,32 @@ class LEs extends L {
 
   @override
   String get appearanceHighContrast => 'Alto contraste';
+
+  @override
+  String get settingsMatchComputer => 'Igual que mi ordenador';
+
+  @override
+  String get settingsMatchComputerHint =>
+      'Cambia entre un aspecto claro y uno oscuro cuando lo hace el ordenador.';
+
+  @override
+  String get settingsWhenLight => 'Cuando mi ordenador es claro';
+
+  @override
+  String get settingsWhenDark => 'Cuando mi ordenador es oscuro';
+
+  @override
+  String get settingsThemeGallery => 'Aspectos';
+
+  @override
+  String settingsThemeFollowingLight(String name) {
+    return 'Tu ordenador es claro ahora mismo, así que Openote muestra $name.';
+  }
+
+  @override
+  String settingsThemeFollowingDark(String name) {
+    return 'Tu ordenador es oscuro ahora mismo, así que Openote muestra $name.';
+  }
 
   @override
   String get settingsFestive => 'Decoraciones de temporada';

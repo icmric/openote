@@ -1627,12 +1627,6 @@ class LFr extends L {
   String get settingsTheme => 'Thème';
 
   @override
-  String get settingsThemeLightPick => 'Thème clair';
-
-  @override
-  String get settingsThemeDarkPick => 'Thème sombre';
-
-  @override
   String get appearanceNightInk => 'Encre de nuit';
 
   @override
@@ -1640,6 +1634,32 @@ class LFr extends L {
 
   @override
   String get appearanceHighContrast => 'Contraste élevé';
+
+  @override
+  String get settingsMatchComputer => 'Suivre mon ordinateur';
+
+  @override
+  String get settingsMatchComputerHint =>
+      'Passe d’un aspect clair à un aspect sombre quand l’ordinateur le fait.';
+
+  @override
+  String get settingsWhenLight => 'Quand mon ordinateur est clair';
+
+  @override
+  String get settingsWhenDark => 'Quand mon ordinateur est sombre';
+
+  @override
+  String get settingsThemeGallery => 'Apparences';
+
+  @override
+  String settingsThemeFollowingLight(String name) {
+    return 'Votre ordinateur est clair en ce moment, Openote affiche donc $name.';
+  }
+
+  @override
+  String settingsThemeFollowingDark(String name) {
+    return 'Votre ordinateur est sombre en ce moment, Openote affiche donc $name.';
+  }
 
   @override
   String get settingsFestive => 'Décorations de saison';

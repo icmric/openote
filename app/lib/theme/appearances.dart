@@ -53,6 +53,9 @@ class OnoteAppearance {
   /// appearances commit to.
   final double minTextContrast;
 
+  /// The accent colour this appearance paints with.
+  Color get accent => primary ?? onoteDefaultPrimary(brightness);
+
   /// The `ThemeData` this appearance paints with.
   ThemeData buildTheme() => onoteTheme(brightness,
       surfaces: surfaces, primaryColor: primary);

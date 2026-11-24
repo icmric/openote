@@ -1544,12 +1544,6 @@ class LZh extends L {
   String get settingsTheme => '主题';
 
   @override
-  String get settingsThemeLightPick => '浅色主题';
-
-  @override
-  String get settingsThemeDarkPick => '深色主题';
-
-  @override
   String get appearanceNightInk => '夜墨';
 
   @override
@@ -1557,6 +1551,31 @@ class LZh extends L {
 
   @override
   String get appearanceHighContrast => '高对比度';
+
+  @override
+  String get settingsMatchComputer => '跟随我的电脑';
+
+  @override
+  String get settingsMatchComputerHint => '电脑切换浅色或深色时，自动切换外观。';
+
+  @override
+  String get settingsWhenLight => '电脑为浅色时';
+
+  @override
+  String get settingsWhenDark => '电脑为深色时';
+
+  @override
+  String get settingsThemeGallery => '外观';
+
+  @override
+  String settingsThemeFollowingLight(String name) {
+    return '你的电脑现在是浅色，因此 Openote 显示“$name”。';
+  }
+
+  @override
+  String settingsThemeFollowingDark(String name) {
+    return '你的电脑现在是深色，因此 Openote 显示“$name”。';
+  }
 
   @override
   String get settingsFestive => '节日装饰';

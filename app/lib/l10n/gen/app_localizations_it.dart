@@ -1627,12 +1627,6 @@ class LIt extends L {
   String get settingsTheme => 'Tema';
 
   @override
-  String get settingsThemeLightPick => 'Tema chiaro';
-
-  @override
-  String get settingsThemeDarkPick => 'Tema scuro';
-
-  @override
   String get appearanceNightInk => 'Inchiostro notturno';
 
   @override
@@ -1640,6 +1634,32 @@ class LIt extends L {
 
   @override
   String get appearanceHighContrast => 'Contrasto elevato';
+
+  @override
+  String get settingsMatchComputer => 'Segui il mio computer';
+
+  @override
+  String get settingsMatchComputerHint =>
+      'Passa da un aspetto chiaro a uno scuro quando lo fa il computer.';
+
+  @override
+  String get settingsWhenLight => 'Quando il mio computer è chiaro';
+
+  @override
+  String get settingsWhenDark => 'Quando il mio computer è scuro';
+
+  @override
+  String get settingsThemeGallery => 'Aspetti';
+
+  @override
+  String settingsThemeFollowingLight(String name) {
+    return 'Il tuo computer è chiaro in questo momento, quindi Openote mostra $name.';
+  }
+
+  @override
+  String settingsThemeFollowingDark(String name) {
+    return 'Il tuo computer è scuro in questo momento, quindi Openote mostra $name.';
+  }
 
   @override
   String get settingsFestive => 'Decorazioni stagionali';

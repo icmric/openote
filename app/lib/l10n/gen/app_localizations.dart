@@ -2675,18 +2675,6 @@ abstract class L {
   /// **'Theme'**
   String get settingsTheme;
 
-  /// Row label: which appearance fills the light slot of the theme catalogue.
-  ///
-  /// In en, this message translates to:
-  /// **'Light theme'**
-  String get settingsThemeLightPick;
-
-  /// Row label: which appearance fills the dark slot of the theme catalogue.
-  ///
-  /// In en, this message translates to:
-  /// **'Dark theme'**
-  String get settingsThemeDarkPick;
-
   /// Name of the built-in dark appearance (the original dark theme).
   ///
   /// In en, this message translates to:
@@ -2704,6 +2692,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'High contrast'**
   String get appearanceHighContrast;
+
+  /// Row label: switch for following the computer's light/dark setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Match my computer'**
+  String get settingsMatchComputer;
+
+  /// Hint under the match-my-computer switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between a light and a dark look when it does.'**
+  String get settingsMatchComputerHint;
+
+  /// Caption over the looks used when the computer is light.
+  ///
+  /// In en, this message translates to:
+  /// **'When my computer is light'**
+  String get settingsWhenLight;
+
+  /// Caption over the looks used when the computer is dark.
+  ///
+  /// In en, this message translates to:
+  /// **'When my computer is dark'**
+  String get settingsWhenDark;
+
+  /// Screen-reader name for the group of look cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks'**
+  String get settingsThemeGallery;
+
+  /// Status line while following the computer, which is light.
+  ///
+  /// In en, this message translates to:
+  /// **'Your computer is light right now, so Openote shows {name}.'**
+  String settingsThemeFollowingLight(String name);
+
+  /// Status line while following the computer, which is dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Your computer is dark right now, so Openote shows {name}.'**
+  String settingsThemeFollowingDark(String name);
 
   /// Row label: switch for small seasonal decorations (a hat at Christmas).
   ///

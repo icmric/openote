@@ -9,7 +9,6 @@ import '../l10n/labels.dart';
 import '../spell/writing_language.dart' show kSpellLanguages;
 import '../state/app_state.dart';
 import '../state/ui_scale.dart';
-import '../theme/appearances.dart';
 import '../theme/tokens.dart';
 import '../update/app_update.dart';
 import 'mcp_dialog.dart';
@@ -18,6 +17,7 @@ import 'onote_dialog.dart';
 import 'pen_test_dialog.dart';
 import 'shortcut_overlay.dart';
 import 'sync_dialog.dart';
+import 'theme_gallery.dart';
 import 'update_dialog.dart';
 
 /// The centralised settings page (PLANNING "Consistency/UX"): one place
@@ -56,6 +56,9 @@ Future<void> showSettingsDialog(BuildContext context, AppState app) {
 /// enough that no group has to scroll on an ordinary window.
 const double _kWidth = 620;
 const double _kHeight = 380;
+
+/// Below this window width the groups become a strip across the top.
+const double _kNarrow = 560;
 
 /// The groups in the rail, in rail order.
 ///
@@ -246,7 +249,12 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   /// One entry in the rail. No heading is repeated on the page beside it: the
   /// highlighted entry already says which group is open, and saying it twice
   /// in one dialog is how a page of preferences starts reading like a form.
-  Widget _railEntry(_Group g, L l) {
+  /// In the side rail the label takes the room left; in the narrow strip it
+  /// is as wide as its words.
+  Widget _railLabel(bool strip, Widget text) =>
+      strip ? text : Expanded(child: text);
+
+  Widget _railEntry(_Group g, L l, {bool strip = false}) {
     final on = g == _group;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
@@ -261,13 +269,12 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             borderRadius: OnoteRadius.smAll,
             color: on ? scheme.primary.withValues(alpha: .12) : null,
           ),
-          child: Row(children: [
+          child: Row(mainAxisSize: strip ? MainAxisSize.min : MainAxisSize.max, children: [
             Icon(_icon(g),
                 size: 16,
                 color: on ? scheme.primary : context.surfaces.textSecondary),
             const SizedBox(width: 8),
-            Expanded(
-              child: Text(
+            _railLabel(strip, Text(
                 _label(g, l),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -275,8 +282,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                   fontWeight: on ? FontWeight.w600 : FontWeight.w400,
                   color: on ? scheme.primary : null,
                 ),
-              ),
-            ),
+              )),
           ]),
         ),
       ),
@@ -305,52 +311,19 @@ class _SettingsDialogState extends State<_SettingsDialog> {
 
   List<Widget> _page(_Group g, L l) => switch (g) {
         _Group.appearance => [
+            // The looks. One switch decides whether Openote follows the
+            // computer's light/dark setting; the gallery under it is one choice
+            // when it does not, and one choice per setting when it does.
             _row(
-              l.settingsTheme,
-              SegmentedButton<ThemeMode>(
-                showSelectedIcon: false,
-                style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11))),
-                segments: [
-                  ButtonSegment(
-                      value: ThemeMode.system,
-                      label: Text(l.settingsThemeSystem)),
-                  ButtonSegment(
-                      value: ThemeMode.light, label: Text(l.settingsThemeLight)),
-                  ButtonSegment(
-                      value: ThemeMode.dark, label: Text(l.settingsThemeDark)),
-                ],
-                selected: {app.themeMode},
-                onSelectionChanged: (s) => app.setThemeMode(s.first),
+              l.settingsMatchComputer,
+              Switch(
+                value: app.matchesComputer,
+                onChanged: (on) => app.setMatchComputer(
+                    on, MediaQuery.platformBrightnessOf(context)),
               ),
+              hint: l.settingsMatchComputerHint,
             ),
-            // The catalogue (PR #22): one choice per slot. Auto / Light / Dark
-            // above picks which slot is showing; these say what each holds. A
-            // slot with a single appearance has nothing to choose, so it shows
-            // no picker until the catalogue gives it a second entry.
-            for (final family in [Brightness.light, Brightness.dark])
-              if (appearancesOf(family).length > 1)
-                _row(
-                  family == Brightness.light
-                      ? l.settingsThemeLightPick
-                      : l.settingsThemeDarkPick,
-                  DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: (family == Brightness.light
-                              ? app.lightAppearance
-                              : app.darkAppearance)
-                          .id,
-                      isDense: true,
-                      style: const TextStyle(fontSize: 12),
-                      items: [
-                        for (final a in appearancesOf(family))
-                          DropdownMenuItem(value: a.id, child: Text(a.name(l))),
-                      ],
-                      onChanged: (id) => app.setAppearance(id!),
-                    ),
-                  ),
-                ),
+            ThemeGallery(app: app),
             // Seasonal decorations: a layer on top of the colours above, never
             // one of them. Off here and it never shows.
             _row(
@@ -566,7 +539,23 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       listenable: app,
       builder: (context, _) {
         final l = L.of(context);
+        // **A narrow window gets the groups as a strip across the top**, not a
+        // rail down the side. The rail costs 169 points, and on a phone that
+        // leaves the page about 100 points to draw its rows in. The page is
+        // the same list either way.
+        final size = MediaQuery.sizeOf(context);
+        final narrow = size.width < _kNarrow;
+        final page = ListView(
+          // Keyed by the group, so moving between groups starts the new page
+          // at the top rather than at the old one's scroll offset.
+          key: ValueKey(_group),
+          padding: EdgeInsets.zero,
+          children: _ruled(_page(_group, l)),
+        );
         return AlertDialog(
+          insetPadding: narrow
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 24)
+              : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
           title: Text(l.settingsTitle),
           content: SizedBox(
             // **Both fixed, and that is what keeps the dialog still.** A page
@@ -574,39 +563,47 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             // and a dialog that resized as you moved down the rail would be a
             // dialog whose rail moved under the pointer. A `SizedBox` takes
             // the smaller of this and what the window leaves, so a small
-            // window gets a smaller dialog rather than an overflow — and the
-            // height is held to the style guide's §7h ceiling of 60% of the
-            // window, which on a short window is less than this asks for.
-            width: _kWidth,
-            height: math.min(
-                _kHeight, MediaQuery.sizeOf(context).height * 0.6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: 152,
-                  child: ListView(
-                    padding: EdgeInsets.zero,
+            // window gets a smaller dialog rather than an overflow, and the
+            // height is held to the style guide's section 7h ceiling of 60% of
+            // the window, which on a short window is less than this asks for.
+            width: narrow ? size.width - 24 - 48 : _kWidth,
+            height: math.min(_kHeight, size.height * 0.6),
+            child: narrow
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final g in _Group.values) _railEntry(g, l),
+                      SizedBox(
+                        height: 40,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            for (final g in _Group.values)
+                              _railEntry(g, l, strip: true),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 9, thickness: 1),
+                      Expanded(child: page),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: 152,
+                        child: ListView(
+                          padding: EdgeInsets.zero,
+                          children: [
+                            for (final g in _Group.values) _railEntry(g, l),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const VerticalDivider(width: 1, thickness: 1),
+                      const SizedBox(width: 8),
+                      Expanded(child: page),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                const VerticalDivider(width: 1, thickness: 1),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ListView(
-                    // Keyed by the group, so moving down the rail starts the
-                    // new page at the top rather than at the old one's scroll
-                    // offset.
-                    key: ValueKey(_group),
-                    padding: EdgeInsets.zero,
-                    children: _ruled(_page(_group, l)),
-                  ),
-                ),
-              ],
-            ),
           ),
           actions: [
             TextButton(

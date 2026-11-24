@@ -2191,14 +2191,6 @@
   "@settingsTheme": {
     "description": "Row label: light, dark, or follow the computer."
   },
-  "settingsThemeLightPick": "Light theme",
-  "@settingsThemeLightPick": {
-    "description": "Row label: which appearance fills the light slot of the theme catalogue."
-  },
-  "settingsThemeDarkPick": "Dark theme",
-  "@settingsThemeDarkPick": {
-    "description": "Row label: which appearance fills the dark slot of the theme catalogue."
-  },
   "appearanceNightInk": "Night ink",
   "@appearanceNightInk": {
     "description": "Name of the built-in dark appearance (the original dark theme)."
@@ -2210,6 +2202,44 @@
   "appearanceHighContrast": "High contrast",
   "@appearanceHighContrast": {
     "description": "Name of the high-contrast appearances (one in the light slot, one in the dark slot)."
+  },
+  "settingsMatchComputer": "Match my computer",
+  "@settingsMatchComputer": {
+    "description": "Row label: switch for following the computer's light/dark setting."
+  },
+  "settingsMatchComputerHint": "Switch between a light and a dark look when it does.",
+  "@settingsMatchComputerHint": {
+    "description": "Hint under the match-my-computer switch."
+  },
+  "settingsWhenLight": "When my computer is light",
+  "@settingsWhenLight": {
+    "description": "Caption over the looks used when the computer is light."
+  },
+  "settingsWhenDark": "When my computer is dark",
+  "@settingsWhenDark": {
+    "description": "Caption over the looks used when the computer is dark."
+  },
+  "settingsThemeGallery": "Looks",
+  "@settingsThemeGallery": {
+    "description": "Screen-reader name for the group of look cards."
+  },
+  "settingsThemeFollowingLight": "Your computer is light right now, so Openote shows {name}.",
+  "@settingsThemeFollowingLight": {
+    "description": "Status line while following the computer, which is light.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsThemeFollowingDark": "Your computer is dark right now, so Openote shows {name}.",
+  "@settingsThemeFollowingDark": {
+    "description": "Status line while following the computer, which is dark.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "settingsFestive": "Seasonal decorations",
   "@settingsFestive": {

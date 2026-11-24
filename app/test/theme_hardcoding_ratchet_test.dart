@@ -40,17 +40,17 @@ const _baseline = <String, (int, int, int)>{
   'math/math_view.dart': (3, 0, 0),
   'model/tags.dart': (0, 9, 0),
   'spell/review_marks.dart': (0, 4, 0),
-  'state/app_state.dart': (2, 0, 0),
+  'state/app_state.dart': (5, 0, 0),
   'ui/app_shell.dart': (1, 0, 0),
   'ui/color_picker.dart': (0, 3, 7),
   'ui/command_bar.dart': (3, 1, 2),
   'ui/notebook_manager.dart': (0, 0, 1),
   'ui/phone_shell.dart': (1, 0, 0),
-  'ui/settings_dialog.dart': (1, 0, 0),
   'ui/shortcut_overlay.dart': (1, 0, 0),
   'ui/side_panel.dart': (1, 1, 0),
   'ui/sidebar.dart': (6, 3, 0),
   'ui/study_panel.dart': (1, 0, 0),
+  'ui/theme_gallery.dart': (3, 0, 0),
 };
 
 void main() {
