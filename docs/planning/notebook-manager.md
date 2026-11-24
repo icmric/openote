@@ -112,8 +112,14 @@ Rejected for narrow: expanding the details under the row (long, and the list los
 
 ## Still open
 
-1. **The owner's yes on the delete change:** *Delete everywhere* leaves the manager and lives only in the recycle bin (the 30-day net sits in front of the permanent step). It changes C12, which the owner asked for on 12 November.
-2. Should the exports let you pick **part** of a notebook (a section or group) rather than the whole? The details export the whole; sections and pages already have, or will get, their own export from the navigator (a separate item).
-3. The recycle bin is drawn as a popup here; it is also reachable from the navigator's *Places* row for pages. One bin panel for both, or two? Not decided.
+Nothing in the manager itself is open any more. Open items are now elsewhere:
 
-Answered in the second round: Forget versus hide (a tick box); whether *Remove from list* asks (yes, a popup); where export lives (in the details).
+1. **When the sidebar holds several notebooks** the manager gains the *Show in the sidebar* switch (drawn). See `several-notebooks.md`; it is a decision about that work, not this.
+2. The recycle bin's *Delete for good…* on a notebook that is also in the cloud: the two-step wording needs the same translation care as the rest.
+
+**Settled (owner, 25 November, third round):**
+
+- **Delete everywhere leaves the manager and lives only in the recycle bin.** Yes. (This changes C12, which the owner asked for on 12 November.)
+- **Export covers a page, section, group or notebook**, from the manager, from right-click menus and from the ribbon, through one rebuilt export dialog: see `export.md`. The manager's *Export a copy…* opens that dialog with *Notebook* chosen.
+- **One recycle bin for notebooks, sections, groups and pages.** Only the thing that was deleted is listed, not the pages inside a deleted section or group; restoring it brings everything inside back. The node bin already behaves this way: `Repository.loadDeletedNodes` leaves out a child deleted at the same moment as its parent. What is new is putting trashed **notebooks** in the same list (today they are a separate section of the manager) and having the navigator's bin and the manager's bin open the one panel. With several notebooks open, deletions from all of them show, each marked with its notebook.
+- Answered earlier: Forget versus hide (a tick box); *Remove from list* asks (a popup); export sits in the details.
