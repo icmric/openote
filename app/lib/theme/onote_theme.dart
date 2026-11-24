@@ -163,10 +163,12 @@ String inkHexOf(Color c) =>
 /// The rule for anything added later: if a Material component can appear in
 /// the app, it gets a theme here. A component that inherits M3 defaults is a
 /// component that will look like a different product.
-ThemeData onoteTheme(Brightness brightness, {OnoteSurfaces? surfaces}) {
+ThemeData onoteTheme(Brightness brightness,
+    {OnoteSurfaces? surfaces, Color? primaryColor}) {
   final dark = brightness == Brightness.dark;
   surfaces ??= dark ? OnoteSurfaces.dark : OnoteSurfaces.light;
-  final primary = dark ? OnoteColors.ink400 : OnoteColors.ink500;
+  final primary =
+      primaryColor ?? (dark ? OnoteColors.ink400 : OnoteColors.ink500);
   final scheme = ColorScheme(
     brightness: brightness,
     primary: primary,

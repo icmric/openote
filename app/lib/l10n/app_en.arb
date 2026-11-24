@@ -2203,6 +2203,14 @@
   "@appearanceNightInk": {
     "description": "Name of the built-in dark appearance (the original dark theme)."
   },
+  "appearanceMidnight": "Midnight",
+  "@appearanceMidnight": {
+    "description": "Name of the built-in dark appearance whose page is true black."
+  },
+  "appearanceHighContrast": "High contrast",
+  "@appearanceHighContrast": {
+    "description": "Name of the high-contrast appearances (one in the light slot, one in the dark slot)."
+  },
   "settingsThemeDark": "Dark",
   "@settingsThemeDark": {
     "description": "Theme choice: pale text on a dark page."

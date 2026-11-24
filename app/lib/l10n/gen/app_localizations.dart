@@ -2693,6 +2693,18 @@ abstract class L {
   /// **'Night ink'**
   String get appearanceNightInk;
 
+  /// Name of the built-in dark appearance whose page is true black.
+  ///
+  /// In en, this message translates to:
+  /// **'Midnight'**
+  String get appearanceMidnight;
+
+  /// Name of the high-contrast appearances (one in the light slot, one in the dark slot).
+  ///
+  /// In en, this message translates to:
+  /// **'High contrast'**
+  String get appearanceHighContrast;
+
   /// Theme choice: pale text on a dark page.
   ///
   /// In en, this message translates to:

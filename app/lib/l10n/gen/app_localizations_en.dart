@@ -1621,6 +1621,12 @@ class LEn extends L {
   String get appearanceNightInk => 'Night ink';
 
   @override
+  String get appearanceMidnight => 'Midnight';
+
+  @override
+  String get appearanceHighContrast => 'High contrast';
+
+  @override
   String get settingsThemeDark => 'Dark';
 
   @override

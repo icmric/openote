@@ -1631,6 +1631,12 @@ class LPt extends L {
   String get appearanceNightInk => 'Tinta noturna';
 
   @override
+  String get appearanceMidnight => 'Meia-noite';
+
+  @override
+  String get appearanceHighContrast => 'Alto contraste';
+
+  @override
   String get settingsThemeDark => 'Escuro';
 
   @override

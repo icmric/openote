@@ -24,6 +24,8 @@ class OnoteAppearance {
     required this.brightness,
     required this.name,
     required this.surfaces,
+    this.primary,
+    this.minTextContrast = 4.5,
   });
 
   /// Stable, machine-readable, and persisted. Never rename a live id: a
@@ -42,12 +44,24 @@ class OnoteAppearance {
   /// the three text levels. This is what makes two dark appearances differ.
   final OnoteSurfaces surfaces;
 
+  /// The accent colour (links, selection, focus rings). Null means the app's
+  /// default for the family.
+  final Color? primary;
+
+  /// The text contrast this appearance promises, checked by a test: 4.5 is
+  /// the WCAG minimum for AA text, 7 is AAA, which the high-contrast
+  /// appearances commit to.
+  final double minTextContrast;
+
   /// The `ThemeData` this appearance paints with.
-  ThemeData buildTheme() => onoteTheme(brightness, surfaces: surfaces);
+  ThemeData buildTheme() => onoteTheme(brightness,
+      surfaces: surfaces, primaryColor: primary);
 }
 
 String _lightName(L l) => l.settingsThemeLight;
 String _nightInkName(L l) => l.appearanceNightInk;
+String _midnightName(L l) => l.appearanceMidnight;
+String _highContrastName(L l) => l.appearanceHighContrast;
 
 /// **The catalogue of built-in appearances, in Settings order.** New entries
 /// append here and nowhere else; the first of each family is that family's
@@ -63,6 +77,29 @@ final List<OnoteAppearance> appearances = [
       brightness: Brightness.dark,
       name: _nightInkName,
       surfaces: OnoteSurfaces.dark),
+  // Midnight: the page itself is black (not a dark grey), for screens where
+  // black is off and for anyone who wants the page to disappear.
+  OnoteAppearance(
+      id: 'midnight',
+      brightness: Brightness.dark,
+      name: _midnightName,
+      surfaces: OnoteSurfaces.midnight),
+  // High contrast, light and dark: pure black on white and white on black,
+  // firm borders, and every text role at 7:1 or better.
+  OnoteAppearance(
+      id: 'high-contrast-light',
+      brightness: Brightness.light,
+      name: _highContrastName,
+      surfaces: OnoteSurfaces.highContrastLight,
+      primary: OnoteColors.ink800,
+      minTextContrast: 7),
+  OnoteAppearance(
+      id: 'high-contrast-dark',
+      brightness: Brightness.dark,
+      name: _highContrastName,
+      surfaces: OnoteSurfaces.highContrastDark,
+      primary: OnoteColors.ink200,
+      minTextContrast: 7),
 ];
 
 /// The entries of one family, in Settings order. Never empty for either

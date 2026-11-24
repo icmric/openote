@@ -1636,6 +1636,12 @@ class LFr extends L {
   String get appearanceNightInk => 'Encre de nuit';
 
   @override
+  String get appearanceMidnight => 'Minuit';
+
+  @override
+  String get appearanceHighContrast => 'Contraste élevé';
+
+  @override
   String get settingsThemeDark => 'Sombre';
 
   @override

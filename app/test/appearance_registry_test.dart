@@ -56,11 +56,18 @@ void main() {
   final darkB = _fake('dark-b', Brightness.dark, const Color(0xFF000000));
   final all = [lightA, lightB, darkA, darkB];
 
-  test('the registry holds the two appearances that exist today', () {
-    expect(appearances.map((a) => a.id), ['light', 'night-ink'],
-        reason: 'removing either reverts somebody\'s saved choice');
-    expect(appearances.map((a) => a.brightness),
-        [Brightness.light, Brightness.dark]);
+  test('the registry holds the appearances that ship', () {
+    expect(appearances.map((a) => a.id), [
+      'light',
+      'night-ink',
+      'midnight',
+      'high-contrast-light',
+      'high-contrast-dark',
+    ], reason: 'removing one reverts somebody\'s saved choice');
+    expect(appearancesOf(Brightness.light).map((a) => a.id),
+        ['light', 'high-contrast-light']);
+    expect(appearancesOf(Brightness.dark).map((a) => a.id),
+        ['night-ink', 'midnight', 'high-contrast-dark']);
     expect(appearances.map((a) => a.id).toSet().length, appearances.length,
         reason: 'ids are unique, since a saved choice is only an id');
   });

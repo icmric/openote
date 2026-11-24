@@ -1637,6 +1637,12 @@ class LDe extends L {
   String get appearanceNightInk => 'Nachttinte';
 
   @override
+  String get appearanceMidnight => 'Mitternacht';
+
+  @override
+  String get appearanceHighContrast => 'Hoher Kontrast';
+
+  @override
   String get settingsThemeDark => 'Dunkel';
 
   @override

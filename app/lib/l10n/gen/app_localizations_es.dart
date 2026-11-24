@@ -1630,6 +1630,12 @@ class LEs extends L {
   String get appearanceNightInk => 'Tinta nocturna';
 
   @override
+  String get appearanceMidnight => 'Medianoche';
+
+  @override
+  String get appearanceHighContrast => 'Alto contraste';
+
+  @override
   String get settingsThemeDark => 'Oscuro';
 
   @override

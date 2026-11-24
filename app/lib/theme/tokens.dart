@@ -348,6 +348,48 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     textDisabled: OnoteColors.moon400,
   );
 
+  /// Midnight: a true black page, chrome a step above it.
+  static const midnight = OnoteSurfaces(
+    canvas: Color(0xFF000000),
+    chrome: Color(0xFF0A0A0D),
+    chrome2: Color(0xFF15151A),
+    raised: Color(0xFF15151A),
+    border: Color(0xFF26252E),
+    borderStrong: Color(0xFF3A3844),
+    textPrimary: OnoteColors.moon100,
+    textStrong: OnoteColors.moon100,
+    textSecondary: OnoteColors.moon300,
+    textDisabled: OnoteColors.moon400,
+  );
+
+  /// High contrast, light: black on white, firm lines.
+  static const highContrastLight = OnoteSurfaces(
+    canvas: Color(0xFFFFFFFF),
+    chrome: Color(0xFFFFFFFF),
+    chrome2: OnoteColors.paper100,
+    raised: Color(0xFFFFFFFF),
+    border: OnoteColors.graphite500,
+    borderStrong: Color(0xFF000000),
+    textPrimary: Color(0xFF000000),
+    textStrong: Color(0xFF000000),
+    textSecondary: OnoteColors.graphite900,
+    textDisabled: OnoteColors.graphite700,
+  );
+
+  /// High contrast, dark: white on black, firm lines.
+  static const highContrastDark = OnoteSurfaces(
+    canvas: Color(0xFF000000),
+    chrome: Color(0xFF000000),
+    chrome2: Color(0xFF111114),
+    raised: Color(0xFF0A0A0D),
+    border: OnoteColors.moon400,
+    borderStrong: Color(0xFFFFFFFF),
+    textPrimary: Color(0xFFFFFFFF),
+    textStrong: Color(0xFFFFFFFF),
+    textSecondary: OnoteColors.moon100,
+    textDisabled: OnoteColors.moon300,
+  );
+
   @override
   OnoteSurfaces copyWith({
     Color? canvas,

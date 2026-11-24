@@ -1636,6 +1636,12 @@ class LIt extends L {
   String get appearanceNightInk => 'Inchiostro notturno';
 
   @override
+  String get appearanceMidnight => 'Mezzanotte';
+
+  @override
+  String get appearanceHighContrast => 'Contrasto elevato';
+
+  @override
   String get settingsThemeDark => 'Scuro';
 
   @override

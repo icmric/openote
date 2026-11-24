@@ -1553,6 +1553,12 @@ class LZh extends L {
   String get appearanceNightInk => '夜墨';
 
   @override
+  String get appearanceMidnight => '午夜';
+
+  @override
+  String get appearanceHighContrast => '高对比度';
+
+  @override
   String get settingsThemeDark => '深色';
 
   @override
