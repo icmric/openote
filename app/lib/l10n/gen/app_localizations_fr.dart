@@ -2746,6 +2746,27 @@ class LFr extends L {
   String get studyAnswer => 'RÉPONSE';
 
   @override
+  String get cardQuestion => 'QUESTION';
+
+  @override
+  String get cardAnswer => 'RÉPONSE';
+
+  @override
+  String get cardNoQuestion => 'Pas encore de question';
+
+  @override
+  String get cardNoAnswer => 'Pas encore de réponse';
+
+  @override
+  String get cardTypeQuestion => 'Saisissez la question';
+
+  @override
+  String get cardTypeAnswer => 'Saisissez la réponse';
+
+  @override
+  String get cardEditSide => 'Modifier ce côté';
+
+  @override
   String get studyFillBlank => 'TEXTE À TROUS';
 
   @override

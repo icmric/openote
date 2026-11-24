@@ -331,9 +331,14 @@ void main() {
       expect(after.line, 3);
     });
 
-    test('a side left empty is not studied', () {
-      expect(cardsFromBlock(cardBlock(back: '   '), 'p', 'P'), isEmpty);
-      expect(cardsFromBlock(cardBlock(front: ''), 'p', 'P'), isEmpty);
+    // The owner: "If it is missing an answer it simply wont appear … It
+    // should still appear there but just have a placeholder value". Only a
+    // card with nothing on it at all is left out.
+    test('a half-written card is still studied; a blank one is not', () {
+      expect(cardsFromBlock(cardBlock(back: '   '), 'p', 'P').single.back, '');
+      expect(cardsFromBlock(cardBlock(front: ''), 'p', 'P').single.front, '');
+      expect(cardsFromBlock(cardBlock(front: ' ', back: ''), 'p', 'P'),
+          isEmpty);
     });
 
     test('several cards in one box keep their order', () {

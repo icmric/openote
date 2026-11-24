@@ -2743,6 +2743,27 @@ class LIt extends L {
   String get studyAnswer => 'RISPOSTA';
 
   @override
+  String get cardQuestion => 'DOMANDA';
+
+  @override
+  String get cardAnswer => 'RISPOSTA';
+
+  @override
+  String get cardNoQuestion => 'Ancora nessuna domanda';
+
+  @override
+  String get cardNoAnswer => 'Ancora nessuna risposta';
+
+  @override
+  String get cardTypeQuestion => 'Scrivi la domanda';
+
+  @override
+  String get cardTypeAnswer => 'Scrivi la risposta';
+
+  @override
+  String get cardEditSide => 'Modifica questo lato';
+
+  @override
   String get studyFillBlank => 'COMPLETA LO SPAZIO';
 
   @override

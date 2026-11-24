@@ -3641,6 +3641,34 @@
   "@studyAnswer": {
     "description": "Small capitals heading over the answer."
   },
+  "cardQuestion": "QUESTION",
+  "@cardQuestion": {
+    "description": "A flashcard's front, named on the card itself. In capitals."
+  },
+  "cardAnswer": "ANSWER",
+  "@cardAnswer": {
+    "description": "A flashcard's back, named on the card itself. In capitals."
+  },
+  "cardNoQuestion": "No question yet",
+  "@cardNoQuestion": {
+    "description": "Shown on a flashcard whose question has not been written."
+  },
+  "cardNoAnswer": "No answer yet",
+  "@cardNoAnswer": {
+    "description": "Shown on a flashcard whose answer has not been written, on the page and in Study."
+  },
+  "cardTypeQuestion": "Type the question",
+  "@cardTypeQuestion": {
+    "description": "Faint hint in an empty flashcard question while it is being written."
+  },
+  "cardTypeAnswer": "Type the answer",
+  "@cardTypeAnswer": {
+    "description": "Faint hint in an empty flashcard answer while it is being written."
+  },
+  "cardEditSide": "Edit this side",
+  "@cardEditSide": {
+    "description": "Screen-reader name of the pencil on a flashcard that opens the side showing for writing."
+  },
   "studyFillBlank": "FILL IN THE BLANK",
   "@studyFillBlank": {
     "description": "Small capitals label of a fill-in-the-blank card."

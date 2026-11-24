@@ -2736,6 +2736,27 @@ class LEs extends L {
   String get studyAnswer => 'RESPUESTA';
 
   @override
+  String get cardQuestion => 'PREGUNTA';
+
+  @override
+  String get cardAnswer => 'RESPUESTA';
+
+  @override
+  String get cardNoQuestion => 'Aún no hay pregunta';
+
+  @override
+  String get cardNoAnswer => 'Aún no hay respuesta';
+
+  @override
+  String get cardTypeQuestion => 'Escribe la pregunta';
+
+  @override
+  String get cardTypeAnswer => 'Escribe la respuesta';
+
+  @override
+  String get cardEditSide => 'Editar este lado';
+
+  @override
   String get studyFillBlank => 'RELLENA EL HUECO';
 
   @override

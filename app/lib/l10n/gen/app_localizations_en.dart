@@ -2720,6 +2720,27 @@ class LEn extends L {
   String get studyAnswer => 'ANSWER';
 
   @override
+  String get cardQuestion => 'QUESTION';
+
+  @override
+  String get cardAnswer => 'ANSWER';
+
+  @override
+  String get cardNoQuestion => 'No question yet';
+
+  @override
+  String get cardNoAnswer => 'No answer yet';
+
+  @override
+  String get cardTypeQuestion => 'Type the question';
+
+  @override
+  String get cardTypeAnswer => 'Type the answer';
+
+  @override
+  String get cardEditSide => 'Edit this side';
+
+  @override
   String get studyFillBlank => 'FILL IN THE BLANK';
 
   @override

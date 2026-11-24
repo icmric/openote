@@ -2615,6 +2615,27 @@ class LZh extends L {
   String get studyAnswer => '答案';
 
   @override
+  String get cardQuestion => '问题';
+
+  @override
+  String get cardAnswer => '答案';
+
+  @override
+  String get cardNoQuestion => '还没有问题';
+
+  @override
+  String get cardNoAnswer => '还没有答案';
+
+  @override
+  String get cardTypeQuestion => '输入问题';
+
+  @override
+  String get cardTypeAnswer => '输入答案';
+
+  @override
+  String get cardEditSide => '编辑这一面';
+
+  @override
   String get studyFillBlank => '填空';
 
   @override

@@ -127,9 +127,9 @@ List<Flashcard> cardsFromBlock(
   if (block.type == BlockType.flashcard) {
     final front = (block.content['front'] as String? ?? '').trim();
     final back = (block.content['back'] as String? ?? '').trim();
-    // A half-written card is not a card. Reviewing a blank front teaches
-    // nothing and cannot be graded honestly.
-    if (front.isEmpty || back.isEmpty) return const [];
+    // Only a card with nothing on it at all is left out. A half-written one
+    // is still studied, its empty side saying "No answer yet".
+    if (front.isEmpty && back.isEmpty) return const [];
     return [
       Flashcard(
         pageId: pageId,
@@ -250,7 +250,11 @@ void _cardObjectsIn(Block block, String text, String pageId, String pageTitle,
     if (atom == null || atom.type != 'card') continue;
     final front = '${atom.content['front'] ?? ''}'.trim();
     final back = '${atom.content['back'] ?? ''}'.trim();
-    if (front.isEmpty || back.isEmpty) continue;
+    // A card with nothing on it at all is left out; a half-written one is
+    // studied, its empty side drawn as "No answer yet" (the owner: "If it is
+    // missing an answer it simply wont appear … It should still appear there
+    // but just have a placeholder value").
+    if (front.isEmpty && back.isEmpty) continue;
     out.add(Flashcard(
       pageId: pageId,
       pageTitle: pageTitle,

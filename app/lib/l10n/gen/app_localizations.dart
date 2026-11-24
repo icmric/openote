@@ -4367,6 +4367,48 @@ abstract class L {
   /// **'ANSWER'**
   String get studyAnswer;
 
+  /// A flashcard's front, named on the card itself. In capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'QUESTION'**
+  String get cardQuestion;
+
+  /// A flashcard's back, named on the card itself. In capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'ANSWER'**
+  String get cardAnswer;
+
+  /// Shown on a flashcard whose question has not been written.
+  ///
+  /// In en, this message translates to:
+  /// **'No question yet'**
+  String get cardNoQuestion;
+
+  /// Shown on a flashcard whose answer has not been written, on the page and in Study.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet'**
+  String get cardNoAnswer;
+
+  /// Faint hint in an empty flashcard question while it is being written.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the question'**
+  String get cardTypeQuestion;
+
+  /// Faint hint in an empty flashcard answer while it is being written.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the answer'**
+  String get cardTypeAnswer;
+
+  /// Screen-reader name of the pencil on a flashcard that opens the side showing for writing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this side'**
+  String get cardEditSide;
+
   /// Small capitals label of a fill-in-the-blank card.
   ///
   /// In en, this message translates to:

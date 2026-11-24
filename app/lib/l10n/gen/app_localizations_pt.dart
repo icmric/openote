@@ -2737,6 +2737,27 @@ class LPt extends L {
   String get studyAnswer => 'RESPOSTA';
 
   @override
+  String get cardQuestion => 'PERGUNTA';
+
+  @override
+  String get cardAnswer => 'RESPOSTA';
+
+  @override
+  String get cardNoQuestion => 'Ainda sem pergunta';
+
+  @override
+  String get cardNoAnswer => 'Ainda sem resposta';
+
+  @override
+  String get cardTypeQuestion => 'Escreva a pergunta';
+
+  @override
+  String get cardTypeAnswer => 'Escreva a resposta';
+
+  @override
+  String get cardEditSide => 'Editar este lado';
+
+  @override
   String get studyFillBlank => 'PREENCHA A LACUNA';
 
   @override

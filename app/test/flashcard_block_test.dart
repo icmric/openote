@@ -66,11 +66,12 @@ void main() {
           reason: 'rewriting both sides keeps the schedule');
     });
 
-    test('a half-written card is not dealt into the deck', () {
-      // Reviewing a blank front teaches nothing and cannot be graded honestly,
-      // and a card is blank for as long as it takes to type the second half.
-      expect(cardsFromBlock(card(front: '', back: 'Paris'), 'p', 't'), isEmpty);
-      expect(cardsFromBlock(card(front: 'Q', back: ''), 'p', 't'), isEmpty);
+    test('a half-written card is dealt in; a blank one is not', () {
+      // Its empty side shows "No answer yet" in Study.
+      expect(cardsFromBlock(card(front: '', back: 'Paris'), 'p', 't'),
+          hasLength(1));
+      expect(cardsFromBlock(card(front: 'Q', back: ''), 'p', 't'),
+          hasLength(1));
       expect(cardsFromBlock(card(front: '   ', back: ' '), 'p', 't'), isEmpty);
     });
 

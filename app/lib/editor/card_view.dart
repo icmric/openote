@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
 import '../markdown/md_render.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -175,7 +176,8 @@ class _CardFlipState extends State<CardFlip>
   Widget _card(BuildContext context, {required bool back, required bool dark}) {
     final surfaces = context.surfaces;
     final accent = back ? _inkOf(dark) : _brassOf(dark);
-    final label = back ? 'ANSWER' : 'QUESTION';
+    final l = L.of(context);
+    final label = back ? l.cardAnswer : l.cardQuestion;
     final live = _hover || widget.selected || widget.pencilAlways;
     const pad = kCardSideInset;
     final style = cardSideStyle(dark);
@@ -217,7 +219,7 @@ class _CardFlipState extends State<CardFlip>
                 padding: EdgeInsets.fromLTRB(pad, 38, pad, 24),
                 child: _SideContent(
                   text: isBack ? widget.back : widget.front,
-                  empty: isBack ? 'No answer yet' : 'No question yet',
+                  empty: isBack ? l.cardNoAnswer : l.cardNoQuestion,
                   style: style,
                   dark: dark,
                   imageResolver: widget.imageResolver,
@@ -263,7 +265,7 @@ class _CardFlipState extends State<CardFlip>
                                   width: 26,
                                   height: 26,
                                   color: surfaces.textSecondary,
-                                  label: 'Edit this side',
+                                  label: l.cardEditSide,
                                   onPressed: () => widget.onEdit!(back),
                                 ),
                               ),
@@ -600,7 +602,7 @@ class _CardEditorState extends State<CardEditor> {
                       width: 26,
                       height: 26,
                       color: primary,
-                      label: 'Done',
+                      label: L.of(context).commonDone,
                       onPressed: widget.onDone,
                     ),
                   ],
@@ -656,7 +658,9 @@ class _CardEditorState extends State<CardEditor> {
         baseStyle: style.copyWith(fontFamilyFallback: onoteFontFallback),
         inset: EdgeInsets.zero,
         dark: dark,
-        hintText: back ? 'Type the answer' : 'Type the question',
+        hintText: back
+            ? L.of(context).cardTypeAnswer
+            : L.of(context).cardTypeQuestion,
       ),
      ),
     );
@@ -717,8 +721,8 @@ class _Switch extends StatelessWidget {
         borderRadius: BorderRadius.circular(13),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        seg('QUESTION', false),
-        seg('ANSWER', true),
+        seg(L.of(context).cardQuestion, false),
+        seg(L.of(context).cardAnswer, true),
       ]),
     );
   }

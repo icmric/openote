@@ -2744,6 +2744,27 @@ class LDe extends L {
   String get studyAnswer => 'ANTWORT';
 
   @override
+  String get cardQuestion => 'FRAGE';
+
+  @override
+  String get cardAnswer => 'ANTWORT';
+
+  @override
+  String get cardNoQuestion => 'Noch keine Frage';
+
+  @override
+  String get cardNoAnswer => 'Noch keine Antwort';
+
+  @override
+  String get cardTypeQuestion => 'Schreib die Frage';
+
+  @override
+  String get cardTypeAnswer => 'Schreib die Antwort';
+
+  @override
+  String get cardEditSide => 'Diese Seite bearbeiten';
+
+  @override
   String get studyFillBlank => 'LÜCKE FÜLLEN';
 
   @override
