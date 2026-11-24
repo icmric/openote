@@ -1074,7 +1074,7 @@ class _CommandBarState extends State<CommandBar>
                     icon: Icons.format_color_text,
                     label: plain(l.barTextColour),
                     swatch: app.lastColor == 'auto'
-                        ? (dark ? OnoteColors.moon100 : OnoteColors.graphite700)
+                        ? context.surfaces.textPrimary
                         : null,
                     onTap: can
                         ? () async {
@@ -1416,7 +1416,7 @@ class _CommandBarState extends State<CommandBar>
     final curHighlight = inlineHighlightColour(app.lastHighlight, dark);
     final lcv = int.tryParse(app.lastColor, radix: 16) ?? 0;
     final curColor = app.lastColor == 'auto'
-        ? (dark ? OnoteColors.moon100 : OnoteColors.graphite700)
+        ? context.surfaces.textPrimary
         : app.lastColor.length == 8
             ? Color(((lcv & 0xFF) << 24) | (lcv >> 8))
             : Color(0xFF000000 | lcv);

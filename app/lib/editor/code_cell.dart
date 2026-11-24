@@ -429,7 +429,7 @@ class _CodeCellState extends State<CodeCell> {
     final cellStyle = mono.copyWith(fontSize: 12);
     return [
       Divider(
-          height: 1, color: dark ? OnoteColors.night300 : OnoteColors.paper300),
+          height: 1, color: Theme.of(context).colorScheme.outline),
       Padding(
         padding: const EdgeInsets.fromLTRB(10, 2, 4, 6),
         child: Column(
@@ -458,7 +458,7 @@ class _CodeCellState extends State<CodeCell> {
                 child: Table(
                   defaultColumnWidth: const IntrinsicColumnWidth(),
                   border: TableBorder.all(
-                      color: dark ? OnoteColors.night300 : OnoteColors.paper300,
+                      color: Theme.of(context).colorScheme.outline,
                       width: .5),
                   children: [
                     for (var r = 0; r < out.cells!.length; r++)

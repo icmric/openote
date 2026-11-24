@@ -11,6 +11,7 @@ import '../model/tags.dart';
 import '../editor/inline_math_editor.dart';
 import '../math/math_view.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'md_syntax.dart';
 import 'md_table.dart';
 import '../ui/toast.dart';
@@ -286,7 +287,7 @@ class _MarkdownViewState extends State<MarkdownView> {
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: dark ? OnoteColors.night100 : OnoteColors.paper100,
+          color: context.surfaces.chrome2,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(fenceBuf.join('\n'),
@@ -428,7 +429,7 @@ class _MarkdownViewState extends State<MarkdownView> {
   }
 
   Widget _renderTable(BuildContext context, MdTable t, bool dark) {
-    final border = dark ? OnoteColors.night100 : OnoteColors.paper100;
+    final border = context.surfaces.chrome2;
     final scheme = Theme.of(context).colorScheme;
 
     TextAlign textAlign(int col) => switch (t.align[col]) {
@@ -870,7 +871,7 @@ TextStyle inlineRunStyle(MdMatch c, TextStyle acc,
           backgroundColor: within.contains(MdInline.highlight) ||
                   within.contains(MdInline.highlightColour)
               ? null
-              : (dark ? OnoteColors.night100 : OnoteColors.paper100));
+              : ((dark ? OnoteColors.night100 : OnoteColors.paper100)));
       return within.contains(MdInline.colour)
           ? mono
           : _inked(mono, dark ? OnoteColors.ink300 : OnoteColors.ink700);
