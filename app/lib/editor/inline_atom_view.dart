@@ -30,7 +30,19 @@ class InlineAtomHost {
     this.undo,
     this.redo,
     this.onWikiLink,
+    this.cardWriter,
   });
+
+  /// **A card in this paragraph, being written where it sits.**
+  ///
+  /// Built by whoever knows the app (`blockAtomHost`), because each side is
+  /// the text box's own editor and that needs the app. [onDone] is called
+  /// when the writing ends (the tick, Esc, or a click elsewhere in the
+  /// paragraph). Null where the note cannot be written here.
+  final Widget Function(String id,
+      {required bool startOnBack,
+      required double minHeight,
+      required VoidCallback onDone})? cardWriter;
 
   /// The atoms this block is carrying, read fresh. Never a snapshot: an atom
   /// widget is built once per id and then handed back unchanged for as long
@@ -150,6 +162,13 @@ Widget inlineAtomWidget({
           : maxWidth - kEditorCaretMargin),
       read: () => (h.atoms()[id] ?? atom).content,
       revision: h.revision,
+      writer: h.editable && h.cardWriter != null
+          ? ({required startOnBack, required minHeight, required onDone}) =>
+              h.cardWriter!(id,
+                  startOnBack: startOnBack,
+                  minHeight: minHeight,
+                  onDone: onDone)
+          : null,
       onEdit: h.editable
           ? (front, back) {
               final live = h.atoms()[id] ?? atom;

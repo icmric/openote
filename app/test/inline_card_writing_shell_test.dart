@@ -1,0 +1,233 @@
+// **A card inside a paragraph is written where it sits.**
+//
+// The owner: *"Existing cards are all in a paragraph from what i can tell, so
+// they are all still edited in the dialogue"*, and of a `?[]()` line that had
+// just become a card: *"it has the old popup editor rather than in place
+// editor"*. The pencil now swaps the card for the same on-card editor a box
+// card has, inside the paragraph, the way a table's cells are typed into.
+//
+// What must hold, beyond "it can be typed into":
+//  * the card's sides go into the card's own object, and the paragraph's text
+//    and its other objects are untouched (a side is a PART of the box, and the
+//    box's objects belong to its text);
+//  * the paragraph stands down while the card has the keyboard, and gets it
+//    back afterwards;
+//  * the side is the text box's editor: a list carries on.
+//
+// Through the whole app, with a real mouse and the platform's own text input,
+// because nested editors are where focus bugs live.
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/editor/card_view.dart';
+import 'package:openote/model/inline_atom.dart';
+import 'package:openote/model/models.dart';
+import 'package:openote/state/app_state.dart';
+import 'package:openote/store/repository.dart';
+import 'package:openote/ui/app_shell.dart';
+
+import 'support/app.dart';
+import 'support/sqlite.dart';
+
+Future<void> settle(WidgetTester t, {int frames = 6}) async {
+  for (var i = 0; i < frames; i++) {
+    await t.pump(const Duration(milliseconds: 60));
+  }
+}
+
+void main() {
+  var haveSqlite = false;
+  setUpAll(() => haveSqlite = initSqliteForTests());
+
+  late AppState app;
+  late TestGesture mouse;
+
+  Block para() => app.blockById('para')!;
+  InlineAtom card() => InlineAtom.allIn(para().content)
+      .values
+      .firstWhere((a) => a.type == 'card');
+
+  /// The whole app, with a paragraph holding a card between two lines and a
+  /// table after them, open for editing.
+  Future<void> shell(WidgetTester t) async {
+    late Directory tmp;
+    late Repository repo;
+    AppState.syncLogEnabled = false;
+    addTearDown(() => AppState.syncLogEnabled = true);
+    await t.runAsync(() async {
+      tmp = Directory.systemTemp.createTempSync('onote_inlinecard_');
+      repo = await Repository.openAt(tmp);
+      final nb = await repo.createNotebook('C');
+      app = AppState(repo)
+        ..notebookId = nb.id
+        ..spellCheckEnabled = false
+        ..onboardingSeen = true;
+      app.reloadNodes();
+      final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+      app.importPage(
+          nb.id,
+          page.id,
+          [
+            Block(
+                id: 'para',
+                type: BlockType.text,
+                x: 40,
+                y: 80,
+                w: 460,
+                // Upgraded to a card object when the page opens.
+                content: {
+                  'text': 'Before\n?[What is osmosis?](Water crossing a '
+                      'membrane)\nAfter'
+                }),
+          ],
+          PageProps());
+      app.reloadNodes();
+      await app.selectPage(page.id);
+    });
+    addTearDown(() {
+      app.cancelPendingSave();
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    t.view.physicalSize = const Size(1400, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(testApp(AppShell(app: app)));
+    await settle(t, frames: 20);
+    mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(1, 1));
+    addTearDown(mouse.removePointer);
+    app.select('para', edit: true);
+    await settle(t, frames: 10);
+  }
+
+  Future<void> click(WidgetTester t, Finder f) async {
+    await mouse.moveTo(t.getCenter(f));
+    await settle(t, frames: 2);
+    await mouse.down(t.getCenter(f));
+    await t.pump(const Duration(milliseconds: 40));
+    await mouse.up();
+    await settle(t);
+  }
+
+  testWidgets('the pencil opens the card for writing in the paragraph, '
+      'not in a dialog', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t);
+    expect(card().content['front'], 'What is osmosis?');
+    final textBefore = para().content['text'];
+
+    await click(t, find.byKey(const ValueKey('card-pencil')));
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byType(CardEditor), findsOneWidget);
+    expect(app.writingInCard, isTrue);
+
+    t.testTextInput.enterText('- osmosis');
+    await settle(t);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(t);
+    expect(card().content['front'], '- osmosis\n- ',
+        reason: 'the side is the text box editor: the list carried on');
+    expect(card().content['back'], 'Water crossing a membrane');
+    expect(para().content['text'], textBefore,
+        reason: 'the paragraph itself is not touched by writing the card');
+    app.cancelPendingSave();
+  });
+
+  testWidgets('Esc ends the writing, and the paragraph has the keyboard back',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t);
+    await click(t, find.byKey(const ValueKey('card-pencil')));
+    t.testTextInput.enterText('Osmosis?');
+    await settle(t);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t);
+    expect(find.byType(CardEditor), findsNothing);
+    expect(find.byType(CardFlip), findsOneWidget);
+    expect(card().content['front'], 'Osmosis?');
+    expect(app.writingInCard, isFalse);
+
+    // Typed at nobody in particular: whoever holds the keyboard now.
+    final before = para().content['text'] as String;
+    expect(app.editingBlockId, 'para',
+        reason: 'Escape finished the card, not the paragraph');
+    t.testTextInput.enterText('${before}x');
+    await settle(t);
+    expect(para().content['text'], endsWith('x'),
+        reason: 'the paragraph is the one being typed into again');
+    expect(card().content['front'], 'Osmosis?');
+    app.cancelPendingSave();
+  });
+
+  testWidgets('leaving the paragraph while its card is open loses nothing',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t);
+    final before = para().content['text'] as String;
+    await click(t, find.byKey(const ValueKey('card-pencil')));
+    t.testTextInput.enterText('Osmosis?');
+    await settle(t);
+    // Out of the box altogether, the way the shell's Escape ladder does it:
+    // the focus let go first, then the box closed. Nothing may be left
+    // holding a keyboard connection to a field that is gone.
+    FocusManager.instance.primaryFocus?.unfocus();
+    app.select(null);
+    await settle(t, frames: 10);
+    expect(para().content['text'], before);
+    expect(card().content['front'], 'Osmosis?');
+    expect(t.testTextInput.hasAnyClients, isFalse);
+    app.cancelPendingSave();
+  });
+
+  testWidgets('a click in the paragraph\'s words ends the card, and the caret '
+      'is where the click was', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t);
+    await click(t, find.byKey(const ValueKey('card-pencil')));
+    t.testTextInput.enterText('Osmosis?');
+    await settle(t);
+    // The first line, "Before": the top-left of the paragraph's own field.
+    final field = find
+        .ancestor(of: find.byType(CardEditor), matching: find.byType(TextField))
+        .first;
+    final r = t.getRect(field);
+    await mouse.moveTo(r.topLeft + const Offset(6, 8));
+    await mouse.down(r.topLeft + const Offset(6, 8));
+    await t.pump(const Duration(milliseconds: 40));
+    await mouse.up();
+    await settle(t, frames: 8);
+    expect(find.byType(CardEditor), findsNothing);
+    expect(app.editingBlockId, 'para');
+    expect(app.writingInCard, isFalse);
+    expect(app.activeEditor?.controller.selection.baseOffset, lessThan(7),
+        reason: 'on the first line, where the click was');
+    expect(card().content['front'], 'Osmosis?');
+    app.cancelPendingSave();
+  });
+
+  testWidgets('one visit to the card is one undo step', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t);
+    await click(t, find.byKey(const ValueKey('card-pencil')));
+    t.testTextInput.enterText('A');
+    await settle(t);
+    t.testTextInput.enterText('AB');
+    await settle(t);
+    t.testTextInput.enterText('ABC');
+    await settle(t);
+    expect(card().content['front'], 'ABC');
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t);
+    app.undo();
+    await settle(t);
+    expect(card().content['front'], 'What is osmosis?');
+    app.cancelPendingSave();
+  });
+}

@@ -459,6 +459,13 @@ class _AppShellState extends State<AppShell> {
       // and the HOST decides where the caret lands. Without this gate one
       // Escape both closed the equation AND deselected the block.
       if (_mathFieldFocused()) return false;
+      // The same for a card being written inside a paragraph: Escape finishes
+      // the CARD (its own handler), and the paragraph stays open with the
+      // caret just after it. Leaving the paragraph is the next Escape.
+      if (app.writingInCard &&
+          app.activeEditor?.block.type == BlockType.text) {
+        return false;
+      }
       if (app.findOpen) {
         app.toggleFind();
         return true;
@@ -1235,10 +1242,9 @@ class _AppShellState extends State<AppShell> {
         text: c.text.replaceRange(at, end, ch),
         selection: TextSelection.collapsed(offset: at + ch.length),
       );
-      // Through the same write the editor's own onChanged would do.
-      ed.block.content[ed.contentKey] = c.text;
-      ed.block.updatedAt = nowMs();
-      app.markDirty();
+      // Through the one save every registered editor has (a card's side, in
+      // a paragraph, is not `block.content[contentKey]`).
+      app.commitActiveEditor();
     });
   }
 

@@ -155,7 +155,6 @@ void main() {
         'image/png');
     // Through the Insert route, at the caret of the side.
     app.insertTextAtActiveCursor('![](sha256:$hash =200x240)');
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await settle(t);
     expect(front(), contains(hash));
     final picture = find.descendant(
@@ -167,6 +166,24 @@ void main() {
     final pic = t.getRect(picture);
     expect(pic.bottom, lessThanOrEqualTo(card.bottom),
         reason: 'the card is as tall as what is in it while it is written');
+    app.cancelPendingSave();
+  });
+
+  testWidgets('an Insert on one side survives typing on the other', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    // Insert saves a side without passing through its field's onChanged. A
+    // card that kept its own copy of each side reported the stale copy on the
+    // next keystroke anywhere, overwriting what was inserted.
+    await shell(t, front: 'Area: ');
+    app.insertTextAtActiveCursor('πr²');
+    await settle(t);
+    expect(front(), 'Area: πr²');
+    await t.tap(find.byKey(const ValueKey('card-switch-answer')));
+    await settle(t);
+    t.testTextInput.enterText('pi times r squared');
+    await settle(t);
+    expect(card.content['back'], 'pi times r squared');
+    expect(front(), 'Area: πr²', reason: 'the question kept the insert');
     app.cancelPendingSave();
   });
 

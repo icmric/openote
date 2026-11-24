@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import 'card_view.dart';
 import 'inline_atom_view.dart';
 
 /// **The bridge between an inline atom and the note it lives in.**
@@ -61,6 +62,21 @@ InlineAtomHost blockAtomHost(
       // A page link in a cell follows, the same as one in the sentence
       // around it.
       onWikiLink: app.openWikiLink,
+      // A card is written where it sits only from the live editor: the read
+      // view has no keyboard to hand over.
+      cardWriter: !editable
+          ? null
+          : (id, {required startOnBack, required minHeight, required onDone}) =>
+              InlineCardWriter(
+                app: app,
+                blockId: blockId,
+                atomId: id,
+                startOnBack: startOnBack,
+                minHeight: minHeight,
+                onDone: onDone,
+                onKeyboard: onKeyboard,
+                onExit: onExit,
+              ),
       takeInitialCell: (id) => app.takePendingAtomCell(blockId, id),
       // Read fresh each time the dialog opens: a page added or renamed since
       // the block was mounted must be in the list, and this widget is built
@@ -114,3 +130,165 @@ InlineAtomHost readingAtomHost(Block block) => InlineAtomHost(
       write: (_, __, {required bool pushUndo}) {},
       editable: false,
     );
+
+/// **A card inside a paragraph, being written where it sits.**
+///
+/// The same [CardEditor] a box card uses, each side the text box's own editor,
+/// mounted in the paragraph in the card's place. Its sides are saved into the
+/// card's object in the paragraph's object map, under the card's id, and
+/// nowhere else: the paragraph's text and its other objects are never touched.
+///
+/// The keyboard is handed over the way a table cell takes it: the paragraph is
+/// told ([onKeyboard]) so it stands down (no second caret, no second text
+/// input), and given back when the writing ends, with the caret just after
+/// the card ([onExit]) when it ended from the keyboard.
+///
+/// **Nothing here captures the block** (see [blockAtomHost]): it is looked up
+/// by id at every read and every write, so an undo or a sync that rebuilds the
+/// page's blocks is followed, not written past.
+class InlineCardWriter extends StatefulWidget {
+  const InlineCardWriter({
+    super.key,
+    required this.app,
+    required this.blockId,
+    required this.atomId,
+    required this.startOnBack,
+    required this.minHeight,
+    required this.onDone,
+    this.onKeyboard,
+    this.onExit,
+  });
+
+  final AppState app;
+  final String blockId;
+  final String atomId;
+  final bool startOnBack;
+  final double minHeight;
+  final VoidCallback onDone;
+  final void Function(bool holding)? onKeyboard;
+  final void Function(String id)? onExit;
+
+  @override
+  State<InlineCardWriter> createState() => _InlineCardWriterState();
+}
+
+class _InlineCardWriterState extends State<InlineCardWriter> {
+  AppState get app => widget.app;
+
+  /// How many undo steps had been taken when writing began, so the first
+  /// change can tell whether an Insert or a Home button already took the step
+  /// for it (the same rule a box card follows).
+  late final int _undoSerialAtOpen = app.undoSerial;
+  bool _undoPushed = false;
+  bool _holding = false;
+
+  // After the frame, both ways: the paragraph rebuilds when it is told, and
+  // being told in the middle of a build is not allowed.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _hold(true);
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_holding) {
+      final tell = widget.onKeyboard;
+      _holding = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => tell?.call(false));
+    }
+    super.dispose();
+  }
+
+  void _hold(bool holding) {
+    if (_holding == holding) return;
+    _holding = holding;
+    widget.onKeyboard?.call(holding);
+  }
+
+  InlineAtom? _atom() {
+    final b = app.blockById(widget.blockId);
+    return b == null ? null : InlineAtom.allIn(b.content)[widget.atomId];
+  }
+
+  /// Write both sides into the card's own object. Does nothing when the card
+  /// is no longer there (deleted, or undone away while it was open): a write
+  /// must never bring back a card somebody removed.
+  void _save(String front, String back, {required bool pushUndo}) {
+    final b = app.blockById(widget.blockId);
+    if (b == null) return;
+    final was = InlineAtom.allIn(b.content)[widget.atomId];
+    if (was == null) return;
+    if (was.content['front'] == front && was.content['back'] == back) return;
+    if (pushUndo) app.pushUndo();
+    InlineAtom.putIn(
+        b.content,
+        InlineAtom(
+            id: was.id,
+            type: was.type,
+            // Whatever else the card carries (the version that made it,
+            // anything a newer build added) is kept.
+            content: {...was.content, 'front': front, 'back': back}));
+    b.updatedAt = nowMs();
+    app.markDirty();
+  }
+
+  void _changed(String front, String back) {
+    final first = !_undoPushed;
+    _undoPushed = true;
+    _save(front, back,
+        pushUndo: first && app.undoSerial == _undoSerialAtOpen);
+  }
+
+  /// A side saved from outside its field (Insert, a Home button). Whoever
+  /// called this has already taken the undo step.
+  void _write(bool back, String text) {
+    final c = _atom()?.content ?? const {};
+    _save(back ? '${c['front'] ?? ''}' : text, back ? text : '${c['back'] ?? ''}',
+        pushUndo: false);
+  }
+
+  /// Finished from the card itself (the tick, Esc): the caret goes back into
+  /// the paragraph just after the card.
+  void _done() {
+    _hold(false);
+    widget.onDone();
+    widget.onExit?.call(widget.atomId);
+  }
+
+  /// The keyboard went back to the paragraph (a click in its words): stop
+  /// writing the card, and leave the caret where the click put it.
+  void _left() {
+    _hold(false);
+    widget.onDone();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final block = app.blockById(widget.blockId);
+    final c = _atom()?.content;
+    if (block == null || c == null) {
+      // The card is gone from under us: nothing to write into.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _left());
+      return const SizedBox.shrink();
+    }
+    return CardEditor(
+      front: '${c['front'] ?? ''}',
+      back: '${c['back'] ?? ''}',
+      startOnBack: widget.startOnBack,
+      minHeight: widget.minHeight,
+      onChanged: _changed,
+      onDone: _done,
+      onFocusReturned: _left,
+      app: app,
+      block: block,
+      write: _write,
+      imageResolver: (src) {
+        if (app.notebookId == null || !src.startsWith('sha256:')) return null;
+        return app.blob(src);
+      },
+    );
+  }
+}

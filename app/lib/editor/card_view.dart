@@ -370,7 +370,14 @@ class CardEditor extends StatefulWidget {
     this.block,
     this.imageResolver,
     this.write,
+    this.onFocusReturned,
   });
+
+  /// For a card written inside a paragraph: the keyboard went back to the
+  /// paragraph around it (a click in its words), so the writing is over. Not
+  /// called while switching sides, nor when the keyboard goes somewhere else
+  /// entirely (a dialog, the equation panel), which comes back.
+  final VoidCallback? onFocusReturned;
 
   final String front;
   final String back;
@@ -382,8 +389,8 @@ class CardEditor extends StatefulWidget {
   /// How a change made from outside the field (Insert, a Home button) saves
   /// the side being written, when it is not `block.content['front'|'back']`:
   /// a card inside a paragraph keeps its sides in the paragraph's object map.
-  /// Told the side's whole new text. See [AppState.setActiveEditor].
-  final ValueChanged<String>? write;
+  /// Told which side and its whole new text. See [AppState.setActiveEditor].
+  final void Function(bool back, String text)? write;
 
   /// With these two, the side being written is **the active editor**, exactly
   /// as a text box is: the Home buttons (bold, lists, headings, colour),
@@ -416,12 +423,20 @@ class _CardEditorState extends State<CardEditor> {
 
   final Map<bool, OnoteEditSession> _sessions = {};
 
-  /// What each side holds now, as typed. Reported together, since the owner
-  /// saves a card as one thing.
-  late String _front = widget.front;
-  late String _back = widget.back;
-
   bool get _live => widget.app != null && widget.block != null;
+
+  /// What a side holds now. **Read from the side's own editor whenever it has
+  /// one**, never from a copy kept here: Insert and the Home buttons save a
+  /// side without going through its `onChanged` (see `write`), so a copy
+  /// would be stale, and the next keystroke on the OTHER side would report it
+  /// and overwrite what was just inserted.
+  String _text(bool back) =>
+      _sessions[back]?.text ??
+      (back ? _plainBack?.text : _plainFront?.text) ??
+      (back ? widget.back : widget.front);
+
+  /// Both sides, reported together: the owner saves a card as one thing.
+  void _report() => widget.onChanged(_text(false), _text(true));
 
   OnoteEditSession _session(bool back) => _sessions[back] ??=
       OnoteEditors.active.openSession(
@@ -429,14 +444,7 @@ class _CardEditorState extends State<CardEditor> {
         app: widget.app!,
         text: back ? widget.back : widget.front,
         part: true,
-        onChanged: (t) {
-          if (back) {
-            _back = t;
-          } else {
-            _front = t;
-          }
-          widget.onChanged(_front, _back);
-        },
+        onChanged: (_) => _report(),
       );
 
   // ── Without one (a preview or a screenshot): two plain fields ───────────
@@ -447,15 +455,11 @@ class _CardEditorState extends State<CardEditor> {
   void didUpdateWidget(CardEditor old) {
     super.didUpdateWidget(old);
     // Something else changed the card underneath (an undo, a sync): the side
-    // follows it, the way a text box follows its block.
-    if (widget.front != _front) {
-      _front = widget.front;
-      _sessions[false]?.text = widget.front;
-    }
-    if (widget.back != _back) {
-      _back = widget.back;
-      _sessions[true]?.text = widget.back;
-    }
+    // follows it, the way a text box follows its block. A side's own edits
+    // arrive here equal to what it holds, and setting the same text is a
+    // no-op (see the session's `text` setter).
+    _sessions[false]?.text = widget.front;
+    _sessions[true]?.text = widget.back;
   }
 
   @override
@@ -470,6 +474,7 @@ class _CardEditorState extends State<CardEditor> {
     }
     _plainFront?.dispose();
     _plainBack?.dispose();
+    _frame.dispose();
     // The box the card sits in takes the buttons back (see `TextBlockView`).
     if (app != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => app.refreshChrome());
@@ -477,7 +482,41 @@ class _CardEditorState extends State<CardEditor> {
     super.dispose();
   }
 
-  void _show(bool back) => setState(() => _onBack = back);
+  /// Around both sides, so it has focus whenever either side (or anything in
+  /// one, an equation being written) does. Never itself a stop.
+  final FocusNode _frame =
+      FocusNode(debugLabel: 'card', canRequestFocus: false, skipTraversal: true);
+
+  /// Set while one side's field is replaced by the other's. For a frame or two
+  /// nothing in the card holds the keyboard and the paragraph may get it back
+  /// from the focus history, which is not the person leaving.
+  bool _switching = false;
+
+  void _show(bool back) {
+    if (back == _onBack) return;
+    _switching = true;
+    setState(() => _onBack = back);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _switching = false);
+    });
+  }
+
+  void _focusChanged(bool has) {
+    final returned = widget.onFocusReturned;
+    if (has || returned == null) return;
+    // Decided a frame later, once the focus has settled where it is going.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _switching || _frame.hasFocus) return;
+      final holder = FocusManager.instance.primaryFocus;
+      // Back to the paragraph this card sits in: an ancestor of the card that
+      // is a field, not merely the scope everything lives in.
+      if (holder != null &&
+          holder is! FocusScopeNode &&
+          _frame.ancestors.contains(holder)) {
+        returned();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -490,7 +529,10 @@ class _CardEditorState extends State<CardEditor> {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): widget.onDone,
       },
-      child: ConstrainedBox(
+      child: Focus(
+       focusNode: _frame,
+       onFocusChange: _focusChanged,
+       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: widget.minHeight),
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -511,12 +553,21 @@ class _CardEditorState extends State<CardEditor> {
                 padding: const EdgeInsets.fromLTRB(14, 6, 6, 0),
                 child: Row(
                   children: [
-                    _Switch(
-                        onBack: _onBack,
-                        accent: accent,
-                        dark: dark,
-                        onPick: _show),
-                    const Spacer(),
+                    // Shrinks rather than overflowing on a narrow card (one in
+                    // a short paragraph is only as wide as the paragraph).
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _Switch(
+                              onBack: _onBack,
+                              accent: accent,
+                              dark: dark,
+                              onPick: _show),
+                        ),
+                      ),
+                    ),
                     IconTap(
                       key: const ValueKey('card-done'),
                       icon: Icons.check,
@@ -549,6 +600,7 @@ class _CardEditorState extends State<CardEditor> {
             ],
           ),
         ),
+       ),
       ),
     );
   }
@@ -562,8 +614,9 @@ class _CardEditorState extends State<CardEditor> {
     // on — registered on every build, as a text box does, so it is still the
     // answer after anything else has rebuilt.
     if (c != null) {
+      final write = widget.write;
       app.setActiveEditor(c, block, back ? 'back' : 'front',
-          session: s, write: widget.write);
+          session: s, write: write == null ? null : (t) => write(back, t));
     }
     return s.build(
       context,
@@ -590,14 +643,7 @@ class _CardEditorState extends State<CardEditor> {
       autofocus: true,
       maxLines: null,
       style: style,
-      onChanged: (t) {
-        if (back) {
-          _back = t;
-        } else {
-          _front = t;
-        }
-        widget.onChanged(_front, _back);
-      },
+      onChanged: (_) => _report(),
       decoration: InputDecoration(
         isDense: true,
         filled: false,

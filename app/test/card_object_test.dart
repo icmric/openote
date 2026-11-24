@@ -135,16 +135,21 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byIcon(Icons.edit_outlined));
     await t.pumpAndSettle();
-    expect(find.text('Edit card'), findsOneWidget);
+    // Written on the card, in the paragraph: no dialog.
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(CardEditor), findsOneWidget);
 
     const front = 'What is f(x) = [x]?';
     const back = 'A function (a rule)\nthat maps [x] to f(x)';
-    final fields = find.descendant(
-        of: find.byType(AlertDialog), matching: find.byType(TextField));
-    expect(fields, findsNWidgets(2));
-    await t.enterText(fields.at(0), front);
-    await t.enterText(fields.at(1), back);
-    await t.tap(find.text('Done'));
+    Finder side(String key) => find.descendant(
+        of: find.byKey(ValueKey(key)), matching: find.byType(EditableText));
+    await t.enterText(side('card-front-field'), front);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('card-switch-answer')));
+    await t.pumpAndSettle();
+    await t.enterText(side('card-back-field'), back);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('card-done')));
     await t.pumpAndSettle();
 
     final atom = InlineAtom.allIn(app.blockById(b.id)!.content)[_atomId]!;

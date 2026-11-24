@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -49,11 +50,10 @@ const double _kTailRoom = 2;
 
 /// Ask for a new front and back. Returns null when cancelled.
 ///
-/// A dialog rather than fields on the card itself, and that is deliberate: an
-/// in-flow card lives inside a `TextField`'s span tree, and putting editable
-/// fields in there means two editors competing for focus and a caret that
-/// belongs to neither. The block form can afford inline fields because it is a
-/// block; this one cannot.
+/// **Only a fallback now.** A card in a paragraph is written on the card, in
+/// place (`InlineCardWriter`), using the keyboard hand-over a table's cells
+/// proved: the paragraph stands down while the card has the keyboard. This
+/// dialog is what the pencil opens where no writer is supplied.
 Future<({String front, String back})?> editCardDialog(
         BuildContext context, String front, String back) =>
     showOnoteDialog<({String front, String back})>(
@@ -161,17 +161,21 @@ class _EditCardDialogState extends State<_EditCardDialog> {
 /// (or an undo, or a sync pull) changes the note underneath it. [read] returns
 /// the live content; [revision] says when to look again.
 ///
-/// The edit is the same dialog as ever (see [editCardDialog] for why a field
-/// cannot live in a paragraph). What differs from the old line form is that the
-/// sides are now stored as they were typed: nothing is stripped, so a bracket
-/// or a parenthesis in an answer is simply a character.
-class InlineCardAtom extends StatelessWidget {
+/// **Written where it sits.** The pencil swaps the card for [writer], the same
+/// on-card editor a box card has (each side the text box's own editor), inside
+/// the paragraph, the way a table's cells are typed into inside it. The
+/// owner: *"Existing cards are all in a paragraph … so they are all still
+/// edited in the dialogue."* The dialog stays only for a host that cannot
+/// supply a writer. Sides are stored as they were typed: a bracket or a
+/// parenthesis in an answer is simply a character.
+class InlineCardAtom extends StatefulWidget {
   const InlineCardAtom({
     super.key,
     required this.width,
     required this.read,
     required this.revision,
     this.onEdit,
+    this.writer,
   });
 
   final double width;
@@ -183,39 +187,72 @@ class InlineCardAtom extends StatelessWidget {
   /// Null when the note cannot be edited here (a window onto another page).
   final void Function(String front, String back)? onEdit;
 
+  /// Builds the on-card editor, see [InlineAtomHost.cardWriter]. When null
+  /// the pencil falls back to [editCardDialog].
+  final Widget Function(
+      {required bool startOnBack,
+      required double minHeight,
+      required VoidCallback onDone})? writer;
+
+  @override
+  State<InlineCardAtom> createState() => _InlineCardAtomState();
+}
+
+class _InlineCardAtomState extends State<InlineCardAtom> {
+  /// Which side the pencil was pressed on, while the card is being written.
+  bool? _writingBack;
+
+  void _edit(bool back, String front, String backText) {
+    final writer = widget.writer;
+    if (writer != null) {
+      setState(() => _writingBack = back);
+      return;
+    }
+    final onEdit = widget.onEdit;
+    if (onEdit == null) return;
+    unawaited(editCardDialog(context, front, backText).then((r) {
+      if (r != null) onEdit(r.front, r.back);
+    }));
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget body() {
-      final c = read();
+      final c = widget.read();
       final front = '${c['front'] ?? ''}';
       final back = '${c['back'] ?? ''}';
+      final writer = widget.writer;
+      final writing = _writingBack;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: SizedBox(
-          width: width,
+          width: widget.width,
           // As tall as its taller side, never shorter than a card has always
           // been in a line of writing.
-          child: CardFlip(
-            front: front,
-            back: back,
-            compact: true,
-            minHeight: kInlineCardHeight,
-            // The paragraph is open for editing whenever the pencil is offered.
-            pencilAlways: onEdit != null,
-            // The pencil opens the dialog: a field cannot live inside a
-            // paragraph's own editor (see [editCardDialog]).
-            onEdit: onEdit == null
-                ? null
-                : (_) async {
-                    final r = await editCardDialog(context, front, back);
-                    if (r != null) onEdit!(r.front, r.back);
-                  },
-          ),
+          child: writing != null && writer != null
+              ? writer(
+                  startOnBack: writing,
+                  minHeight: kInlineCardHeight,
+                  onDone: () {
+                    if (mounted) setState(() => _writingBack = null);
+                  })
+              : CardFlip(
+                  front: front,
+                  back: back,
+                  compact: true,
+                  minHeight: kInlineCardHeight,
+                  // The paragraph is open for editing whenever the pencil is
+                  // offered.
+                  pencilAlways: widget.onEdit != null,
+                  onEdit: widget.onEdit == null
+                      ? null
+                      : (side) => _edit(side, front, back),
+                ),
         ),
       );
     }
 
-    final rev = revision;
+    final rev = widget.revision;
     if (rev == null) return body();
     return ListenableBuilder(listenable: rev, builder: (_, __) => body());
   }
