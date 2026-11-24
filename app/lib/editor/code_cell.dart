@@ -59,7 +59,17 @@ class CodeCell extends StatefulWidget {
     this.onController,
     this.onFocusChange,
     this.onExit,
+    this.focusOnMount = false,
+    this.canRun = true,
   });
+
+  /// False where a run's output would have nowhere to be saved: the Run
+  /// button is not offered.
+  final bool canRun;
+
+  /// Take the keyboard once, as it first appears: a code block just inserted
+  /// into a card, ready to type into.
+  final bool focusOnMount;
 
   final AppState app;
   final CodeBinding binding;
@@ -105,7 +115,7 @@ class _CodeCellState extends State<CodeCell> {
   String get _source => _content['source'] as String? ?? '';
 
   CodeLanguage get _language => languageFor(_content['language'] as String?);
-  bool get _runnable => _language.runnable;
+  bool get _runnable => widget.canRun && _language.runnable;
 
   @override
   void initState() {
@@ -115,6 +125,11 @@ class _CodeCellState extends State<CodeCell> {
       if (!_focus.hasFocus) _undoPushed = false;
       widget.onFocusChange?.call(_focus.hasFocus);
     });
+    if (widget.focusOnMount) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
   }
 
   @override

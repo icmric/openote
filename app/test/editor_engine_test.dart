@@ -16,6 +16,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/editor/inline_atom_view.dart';
 import 'package:openote/editor/live_markdown_engine.dart';
 import 'package:openote/editor/onote_text_editor.dart';
 import 'package:openote/editor/text_block_view.dart';
@@ -52,6 +53,10 @@ class _ProbeEngine extends OnoteTextEditor {
     required ValueChanged<String> onChanged,
     String? text,
     bool part = false,
+    InlineAtomHost Function(
+            {required void Function(bool holding) onKeyboard,
+            required void Function(String id) onExit})?
+        partObjects,
   }) {
     sessionsOpened++;
     return _ProbeSession(this, text ?? deserialize(block.content));

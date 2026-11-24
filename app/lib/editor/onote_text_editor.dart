@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../model/models.dart';
 import '../state/app_state.dart';
+import 'inline_atom_view.dart';
 import 'live_markdown_engine.dart';
 
 /// The rich-text **editor-engine seam** (ADR-0004).
@@ -46,13 +47,19 @@ abstract class OnoteTextEditor {
   /// belongs to the block's own text, and a part that reconciled against it
   /// would delete every object its own text does not mention. [block] is still
   /// the box being edited, which is what the queued-style and spelling
-  /// machinery key on.
+  /// machinery key on. [partObjects] gives a part objects of its OWN (a card's
+  /// code blocks, kept in the card): told the session's keyboard hand-over,
+  /// it returns the host they are drawn and saved through.
   OnoteEditSession openSession({
     required Block block,
     required AppState app,
     required ValueChanged<String> onChanged,
     String? text,
     bool part = false,
+    InlineAtomHost Function(
+            {required void Function(bool holding) onKeyboard,
+            required void Function(String id) onExit})?
+        partObjects,
   });
 
   /// Width of the longest line of [text] at [style], excluding chrome. Used for

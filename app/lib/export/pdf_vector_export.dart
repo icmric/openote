@@ -578,8 +578,10 @@ pw.Widget? _mixedFlow(AppState app, Block b,
         at = r.end;
         if (before.trim().isNotEmpty) run.add(before);
         flushRun();
-        children.add(_cardWidget(card!.content['front'] as String? ?? '',
-            card.content['back'] as String? ?? ''));
+        // A code block inside a side prints as the fenced code it is.
+        children.add(_cardWidget(
+            expandAtoms(card!.content['front'] as String? ?? '', card.content),
+            expandAtoms(card.content['back'] as String? ?? '', card.content)));
       }
       final after = line.substring(at);
       if (after.trim().isNotEmpty) run.add(after);

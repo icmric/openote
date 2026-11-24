@@ -27,6 +27,7 @@ import 'auto_writing.dart';
 import 'block_atom_host.dart';
 import 'emphasis_guard.dart';
 import 'fix_notice.dart';
+import 'inline_atom_view.dart' show InlineAtomHost;
 import 'inline_math_editor.dart';
 import 'list_editing.dart';
 import 'math_paste_formatter.dart';
@@ -116,6 +117,10 @@ class LiveMarkdownEngine extends OnoteTextEditor {
     required ValueChanged<String> onChanged,
     String? text,
     bool part = false,
+    InlineAtomHost Function(
+            {required void Function(bool holding) onKeyboard,
+            required void Function(String id) onExit})?
+        partObjects,
   }) {
     final session = _LiveMarkdownSession(
       app: app,
@@ -142,6 +147,11 @@ class LiveMarkdownEngine extends OnoteTextEditor {
       },
     );
     if (part) {
+      if (partObjects != null) {
+        session.controller.atomHost = partObjects(
+            onKeyboard: session._atomTookKeyboard,
+            onExit: session._leaveAtom);
+      }
       return session
         ..spellCheckEnabled = app.spellCheckEnabled
         ..scheduleInitialSpellCheck();
@@ -1000,11 +1010,12 @@ class _LiveMarkdownSession extends OnoteEditSession {
     final sel = controller.selection;
     if (!sel.isValid || !sel.isCollapsed) return false;
     final at = sel.baseOffset;
-    final b = app.blockById(blockId);
-    if (b == null) return false;
+    // The objects this field draws: the block's, or a card side's own.
+    final host = controller.atomHost;
+    if (host == null) return false;
     for (final r in InlineAtom.referencesIn(controller.text)) {
       if (at != (fromRight ? r.end : r.start)) continue;
-      final atom = InlineAtom.allIn(b.content)[r.id];
+      final atom = host.atoms()[r.id];
       // A picture, or something a newer build made: nothing to step into, so
       // the caret goes on past it as it always did.
       if (atom == null || atom.type != 'table') return false;

@@ -35,6 +35,7 @@ class InlineAtomHost {
     this.takeCardWrite,
     this.openCard,
     this.resolveImage,
+    this.codeView,
   });
 
   /// A picture's bytes from the notebook, for a picture inside an atom (a
@@ -51,6 +52,66 @@ class InlineAtomHost {
   /// card together. Null where there is nothing to open (a window onto
   /// another page).
   final void Function(String id, bool back)? openCard;
+
+  /// **Draws a code block** (an atom of type `code`, inside a card's side):
+  /// the page's own code view, which needs the app, so it is supplied by
+  /// whoever has one. [content] reads it fresh; [write] saves it; [editable]
+  /// says whether it can be typed into here; [focusNow] asks it to take the
+  /// keyboard as it appears (it was just inserted). Null: drawn as the plain
+  /// fenced code it would export as.
+  final Widget Function({
+    required Map<String, dynamic> Function() content,
+    required void Function(Map<String, dynamic> c, {required bool pushUndo})
+        write,
+    required bool editable,
+    required bool focusNow,
+    void Function(bool holding)? onKeyboard,
+    VoidCallback? onExit,
+  })? codeView;
+
+  /// **The objects inside the card [id]**: the same host, pointed at the
+  /// card's own object map rather than the paragraph's. A card's side refers
+  /// to its objects (a code block) exactly as a paragraph refers to a table,
+  /// and they are saved inside the card, through this host's [write].
+  ///
+  /// Card-only hooks are not carried in: there is no card inside a card.
+  /// [onKeyboard] and [onExit] are the side's own (the side being written is
+  /// what hands the keyboard to a code block and gets it back).
+  InlineAtomHost nestedIn(
+    String id, {
+    void Function(bool holding)? onKeyboard,
+    void Function(String id)? onExit,
+  }) {
+    Map<String, dynamic>? card() => atoms()[id]?.content;
+    return InlineAtomHost(
+      atoms: () {
+        final c = card();
+        return c == null ? const {} : InlineAtom.allIn(c);
+      },
+      write: (nid, content, {required bool pushUndo}) {
+        final c = card();
+        if (c == null) return;
+        final was = InlineAtom.allIn(c)[nid];
+        // Only an object that is there: a write never brings one back.
+        if (was == null) return;
+        final next = Map<String, dynamic>.of(c);
+        InlineAtom.putIn(
+            next, InlineAtom(id: nid, type: was.type, content: content));
+        write(id, next, pushUndo: pushUndo);
+      },
+      editable: editable,
+      revision: revision,
+      onKeyboard: onKeyboard,
+      onExit: onExit,
+      takeInitialCell: takeInitialCell,
+      undo: undo,
+      redo: redo,
+      onWikiLink: onWikiLink,
+      linkPages: linkPages,
+      resolveImage: resolveImage,
+      codeView: codeView,
+    );
+  }
 
   /// **A card in this paragraph, being written where it sits.**
   ///
@@ -182,6 +243,7 @@ Widget inlineAtomWidget({
       read: () => (h.atoms()[id] ?? atom).content,
       revision: h.revision,
       imageResolver: h.resolveImage,
+      objects: h.nestedIn(id),
       writer: h.editable && h.cardWriter != null
           ? ({required startOnBack, required minHeight, required onDone}) =>
               h.cardWriter!(id,
@@ -208,6 +270,17 @@ Widget inlineAtomWidget({
                   pushUndo: true);
             }
           : null,
+    );
+  }
+  if (atom.type == 'code') {
+    final h = host!;
+    return _InlineCode(
+      key: ValueKey('code-$id'),
+      host: h,
+      id: id,
+      fallback: atom,
+      maxWidth: maxWidth,
+      style: style,
     );
   }
   if (atom.type != 'table') {
@@ -273,6 +346,75 @@ Widget inlineAtomWidget({
 /// still there and still syncing: what is missing is a way to READ it, not
 /// the data. Nothing here writes, so an old build cannot damage a new one's
 /// work by looking at it.
+/// **A code block inside a card's side**: the page's own code view, as wide as
+/// the side, reading its content from the card every time it is built.
+///
+/// Takes the keyboard once as it mounts when it was just inserted (the host
+/// says so through [InlineAtomHost.takeInitialCell], asked by the widget that
+/// mounts, not by one that is merely built).
+class _InlineCode extends StatefulWidget {
+  const _InlineCode({
+    super.key,
+    required this.host,
+    required this.id,
+    required this.fallback,
+    required this.style,
+    this.maxWidth,
+  });
+
+  final InlineAtomHost host;
+  final String id;
+  final InlineAtom fallback;
+  final TextStyle style;
+  final double? maxWidth;
+
+  @override
+  State<_InlineCode> createState() => _InlineCodeState();
+}
+
+class _InlineCodeState extends State<_InlineCode> {
+  late final bool _focusNow =
+      widget.host.takeInitialCell?.call(widget.id) != null;
+
+  Map<String, dynamic> _content() =>
+      (widget.host.atoms()[widget.id] ?? widget.fallback).content;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = widget.host;
+    final view = h.codeView;
+    Widget body() {
+      if (view == null) {
+        // Nothing to draw the real thing with: the fenced code it exports as.
+        final c = _content();
+        return Text('```${c['language'] ?? ''}\n${c['source'] ?? ''}\n```',
+            style: widget.style.copyWith(fontFamily: 'JetBrains Mono'));
+      }
+      return view(
+        content: _content,
+        write: (c, {required pushUndo}) =>
+            h.write(widget.id, c, pushUndo: pushUndo),
+        editable: h.editable,
+        focusNow: _focusNow,
+        onKeyboard: h.onKeyboard,
+        onExit: h.onExit == null ? null : () => h.onExit!(widget.id),
+      );
+    }
+
+    final w = widget.maxWidth;
+    final rev = h.revision;
+    final child = rev == null
+        ? body()
+        : ListenableBuilder(listenable: rev, builder: (_, __) => body());
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: w == null || !w.isFinite
+          ? child
+          : SizedBox(width: w - kEditorCaretMargin, child: child),
+    );
+  }
+}
+
 class _NewerVersion extends StatelessWidget {
   const _NewerVersion({
     required this.madeIn,

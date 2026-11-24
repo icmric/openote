@@ -314,7 +314,7 @@ class PortalContent extends StatelessWidget {
               // A table in the paragraph is drawn, and is not editable
               // through a window: a window is a view of another page, and
               // every callback on this one is a read.
-              atomHost: readingAtomHost(b, resolveImage: (src) {
+              atomHost: readingAtomHost(b, app: app, resolveImage: (src) {
                 final nb = app.notebookId;
                 if (nb == null || !src.startsWith('sha256:')) return null;
                 return app.blob(src);

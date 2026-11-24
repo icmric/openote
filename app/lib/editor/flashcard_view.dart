@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'card_view.dart';
+import 'inline_atom_view.dart' show InlineAtomHost;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'wrap_selection.dart';
@@ -179,7 +180,12 @@ class InlineCardAtom extends StatefulWidget {
     this.takeWrite,
     this.openFromReading,
     this.imageResolver,
+    this.objects,
   });
+
+  /// The card's own objects (a code block in a side). See
+  /// [InlineAtomHost.nestedIn].
+  final InlineAtomHost? objects;
 
   /// A picture in a side, drawn from the notebook (see
   /// [InlineAtomHost.resolveImage]).
@@ -268,6 +274,7 @@ class _InlineCardAtomState extends State<InlineCardAtom> {
                   compact: true,
                   minHeight: kInlineCardHeight,
                   imageResolver: widget.imageResolver,
+                  objects: widget.objects,
                   // The paragraph is open for editing whenever the pencil is
                   // offered.
                   pencilAlways: widget.onEdit != null,

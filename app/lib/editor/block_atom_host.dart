@@ -5,6 +5,7 @@ import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import 'card_view.dart';
+import 'code_cell.dart';
 import 'inline_atom_view.dart';
 
 /// **The bridge between an inline atom and the note it lives in.**
@@ -82,6 +83,7 @@ InlineAtomHost blockAtomHost(
         if (app.notebookId == null || !src.startsWith('sha256:')) return null;
         return app.blob(src);
       },
+      codeView: codeViewFor(app),
       takeCardWrite: !editable
           ? null
           : (id) => app.takePendingCardWrite(blockId, id),
@@ -138,10 +140,11 @@ bool reconcileBlockAtoms(AppState app, String blockId, String text) {
 /// view is allowed to change: every callback on a window is a read. The
 /// table inside is drawn, and it is inert.
 InlineAtomHost readingAtomHost(Block block,
-        {Uint8List? Function(String src)? resolveImage}) =>
+        {Uint8List? Function(String src)? resolveImage, AppState? app}) =>
     InlineAtomHost(
       atoms: () => InlineAtom.allIn(block.content),
       resolveImage: resolveImage,
+      codeView: app == null ? null : codeViewFor(app, canRun: false),
       write: (_, __, {required bool pushUndo}) {},
       editable: false,
     );
@@ -243,14 +246,21 @@ class _InlineCardWriterState extends State<InlineCardWriter> {
     if (was == null) return;
     if (was.content['front'] == front && was.content['back'] == back) return;
     if (pushUndo) app.pushUndo();
+    // Whatever else the card carries (the version that made it, its own
+    // objects, anything a newer build added) is kept.
+    final next = {...was.content, 'front': front, 'back': back};
+    // **The card's own objects follow its two sides**, as a paragraph's
+    // follow its text: one neither side refers to any more is put aside (and
+    // comes back if its reference does, by undo or paste). Both sides at
+    // once, so deleting a code block from the question can never drop one the
+    // answer still shows.
+    final both = '$front\n$back';
+    if (next.containsKey('atoms') || both.contains(InlineAtom.scheme)) {
+      reconcileAtoms(next, both,
+          remember: app.rememberAtom, recall: app.recallAtom);
+    }
     InlineAtom.putIn(
-        b.content,
-        InlineAtom(
-            id: was.id,
-            type: was.type,
-            // Whatever else the card carries (the version that made it,
-            // anything a newer build added) is kept.
-            content: {...was.content, 'front': front, 'back': back}));
+        b.content, InlineAtom(id: was.id, type: was.type, content: next));
     b.updatedAt = nowMs();
     app.markDirty();
   }
@@ -312,6 +322,11 @@ class _InlineCardWriterState extends State<InlineCardWriter> {
       app: app,
       block: block,
       write: _write,
+      objects: ({required onKeyboard, required onExit}) =>
+          blockAtomHost(app, widget.blockId, editable: true).nestedIn(
+              widget.atomId,
+              onKeyboard: onKeyboard,
+              onExit: onExit),
       imageResolver: (src) {
         if (app.notebookId == null || !src.startsWith('sha256:')) return null;
         return app.blob(src);
@@ -319,3 +334,38 @@ class _InlineCardWriterState extends State<InlineCardWriter> {
     );
   }
 }
+
+/// **The page's code view, for a code block inside a card's side** (see
+/// [InlineAtomHost.codeView]): the very same [CodeCell] a code block on the
+/// page is, saved through the card. [canRun] false where a run's output would
+/// have nowhere to go (a window onto another page, the study panel).
+Widget Function({
+  required Map<String, dynamic> Function() content,
+  required void Function(Map<String, dynamic> c, {required bool pushUndo})
+      write,
+  required bool editable,
+  required bool focusNow,
+  void Function(bool holding)? onKeyboard,
+  VoidCallback? onExit,
+}) codeViewFor(AppState app, {bool canRun = true}) =>
+    ({
+      required content,
+      required write,
+      required editable,
+      required focusNow,
+      onKeyboard,
+      onExit,
+    }) =>
+        CodeCell(
+          app: app,
+          binding: CodeBinding(
+            read: content,
+            write: (c, {required pushUndo, required typing}) =>
+                write(c, pushUndo: pushUndo),
+          ),
+          editing: editable,
+          canRun: canRun,
+          focusOnMount: focusNow,
+          onFocusChange: onKeyboard,
+          onExit: onExit,
+        );

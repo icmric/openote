@@ -9,6 +9,7 @@ import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/icon_tap.dart';
+import 'inline_atom_view.dart';
 import 'live_markdown_controller.dart';
 import 'onote_text_editor.dart';
 
@@ -42,10 +43,15 @@ class CardFlip extends StatefulWidget {
     this.pencilAlways = false,
     this.revealed,
     this.onTurned,
+    this.objects,
   });
 
   final String front;
   final String back;
+
+  /// The card's own objects (a code block in a side), drawn where its sides
+  /// refer to them. See [InlineAtomHost.nestedIn].
+  final InlineAtomHost? objects;
 
   /// The pencil, told which side was showing. Null when this card cannot be
   /// edited here (a window onto another page, the study panel).
@@ -219,6 +225,7 @@ class _CardFlipState extends State<CardFlip>
                   style: style,
                   dark: dark,
                   imageResolver: widget.imageResolver,
+                  objects: widget.objects,
                 ),
               ),
             ),
@@ -292,6 +299,7 @@ class _SideContent extends StatelessWidget {
     required this.style,
     required this.dark,
     this.imageResolver,
+    this.objects,
   });
 
   final String text;
@@ -299,6 +307,7 @@ class _SideContent extends StatelessWidget {
   final TextStyle style;
   final bool dark;
   final Uint8List? Function(String src)? imageResolver;
+  final InlineAtomHost? objects;
 
   /// A single line of plain writing: no list, heading, quote, fence, table,
   /// picture or paragraph break.
@@ -334,6 +343,7 @@ class _SideContent extends StatelessWidget {
         text: t,
         baseStyle: style,
         imageResolver: imageResolver,
+        atomHost: objects,
       ),
     );
   }
@@ -371,7 +381,15 @@ class CardEditor extends StatefulWidget {
     this.imageResolver,
     this.write,
     this.onFocusReturned,
+    this.objects,
   });
+
+  /// The card's own objects, for the side being written: given the side's
+  /// keyboard hand-over ([onKeyboard], [onExit]), returns the host its
+  /// objects are drawn and saved through. See [InlineAtomHost.nestedIn].
+  final InlineAtomHost Function(
+      {required void Function(bool holding) onKeyboard,
+      required void Function(String id) onExit})? objects;
 
   /// For a card written inside a paragraph: the keyboard went back to the
   /// paragraph around it (a click in its words), so the writing is over. Not
@@ -444,6 +462,7 @@ class _CardEditorState extends State<CardEditor> {
         app: widget.app!,
         text: back ? widget.back : widget.front,
         part: true,
+        partObjects: widget.objects,
         onChanged: (_) => _report(),
       );
 
