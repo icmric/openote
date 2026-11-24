@@ -24,6 +24,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/editor/card_view.dart';
+import 'package:openote/editor/code_cell.dart';
+import 'package:openote/export/md_common.dart';
 import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -359,6 +361,103 @@ void main() {
       expect(c.text, 'What is osmosis?');
       expect(c.selection.isCollapsed, isFalse);
       expect(card().content['front'], 'What is osmosis?');
+      app.cancelPendingSave();
+    });
+  });
+
+  // **A code block in a card is the page's own code block.** The owner: "It
+  // should be identical to using it on the main canvas as it is the same
+  // button so therefore should behave the same here."
+  group('code in a card', () {
+    Future<InlineAtom> insertCode(WidgetTester t) async {
+      await shell(t);
+      await click(t, find.byKey(const ValueKey('card-pencil')));
+      final c = app.activeEditor!.controller;
+      c.selection = TextSelection.collapsed(offset: c.text.length);
+      await settle(t);
+      expect(app.insertCodeInCard(), isTrue);
+      await settle(t, frames: 8);
+      return InlineAtom.allIn(card().content).values.single;
+    }
+
+    bool focusInCode() {
+      var inCode = false;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((e) {
+        if (e.widget is CodeCell) {
+          inCode = true;
+          return false;
+        }
+        return true;
+      });
+      return inCode;
+    }
+
+    testWidgets('Insert ▸ Code puts the code block in the card, ready to type',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final code = await insertCode(t);
+      expect(code.type, 'code');
+      expect(card().content['front'], contains('onote://atom/${code.id}'));
+      expect(card().content['front'], isNot(contains('```')),
+          reason: 'not fenced text: the code block itself');
+      expect(find.descendant(
+              of: find.byType(CardEditor), matching: find.byType(CodeCell)),
+          findsOneWidget);
+      expect(focusInCode(), isTrue, reason: 'it has the keyboard');
+      expect(InlineAtom.allIn(para().content), hasLength(1),
+          reason: 'kept inside the card, not beside it in the paragraph');
+
+      t.testTextInput.enterText('SELECT 1;');
+      await settle(t);
+      expect(InlineAtom.allIn(card().content)[code.id]!.content['source'],
+          'SELECT 1;');
+
+      // Backspace is the code block's own, inside a side inside a paragraph.
+      await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await settle(t);
+      expect(InlineAtom.allIn(card().content)[code.id]!.content['source'],
+          'SELECT 1');
+      app.cancelPendingSave();
+    });
+
+    testWidgets('Esc leaves the code block for the side, then the card',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await insertCode(t);
+      t.testTextInput.enterText('print(1)');
+      await settle(t);
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(t);
+      expect(focusInCode(), isFalse);
+      expect(find.byType(CardEditor), findsOneWidget,
+          reason: 'still writing the card');
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(t);
+      expect(find.byType(CardEditor), findsNothing);
+      expect(app.editingBlockId, 'para');
+      app.cancelPendingSave();
+    });
+
+    testWidgets('the closed card, the deck and an export all have the code',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final code = await insertCode(t);
+      t.testTextInput.enterText('x = 1');
+      await settle(t);
+      app.select(null);
+      await settle(t, frames: 8);
+      expect(
+          find.descendant(
+              of: find.byType(CardFlip), matching: find.byType(CodeCell)),
+          findsOneWidget,
+          reason: 'the closed card draws the code block');
+      final md = expandAtoms(para().content['text'] as String, para().content);
+      expect(md, contains('x = 1'));
+      expect(md, contains('```'));
+      expect(md, isNot(contains('onote://atom/${code.id}')));
+      final deckCard =
+          app.study.deck().firstWhere((c) => c.objects.containsKey(code.id));
+      expect(deckCard.objects[code.id]!.content['source'], 'x = 1');
       app.cancelPendingSave();
     });
   });

@@ -459,6 +459,12 @@ class _AppShellState extends State<AppShell> {
       // and the HOST decides where the caret lands. Without this gate one
       // Escape both closed the equation AND deselected the block.
       if (_mathFieldFocused()) return false;
+      // Something inside the card's side has the keyboard (a code block):
+      // Escape leaves THAT, back to the side, and nothing more.
+      if (app.writingInCard &&
+          (app.activeSession?.inlineChildFocused ?? false)) {
+        return false;
+      }
       // The same for a card being written beside other writing: Escape
       // finishes the CARD (its own handler), and the box stays open with the
       // caret just after it. Leaving the box is the next Escape. A card that

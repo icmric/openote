@@ -7195,14 +7195,51 @@ class AppState extends ChangeNotifier
 
   /// **A code block, at the caret of the card side being written**, on lines of
   /// its own, with the caret inside it. False when no card is being written.
+  ///
+  /// **The page's own code block**, not fenced text: the owner, *"It should be
+  /// identical to using it on the main canvas as it is the same button so
+  /// therefore should behave the same here."* It is a code object kept inside
+  /// the card (its sides refer to it the way a paragraph refers to a table),
+  /// drawn by the same `CodeCell` a code block on the page is, and it takes
+  /// the keyboard as it appears. It starts in the language last picked, as a
+  /// new code block on the page does. Exports write it as fenced code.
+  ///
+  /// Only a card in a box being written (every card, now that a card is
+  /// always an object in a text box); a card box left unconverted in a
+  /// notebook that cannot be written gets the fenced text it always did.
   bool insertCodeInCard() {
     if (!writingInCard) return false;
     final c = activeEditor!.controller;
     final sel = c.selection;
     final at = sel.isValid ? sel.start : c.text.length;
     final lead = at == 0 || c.text[at - 1] == '\n' ? '' : '\n';
-    insertTextAtActiveCursor('$lead```\n\n```\n');
-    c.selection = TextSelection.collapsed(offset: at + lead.length + 4);
+    final writing = cardBeingWritten;
+    final host = writing == null ? null : blockById(writing.blockId);
+    final card = host == null
+        ? null
+        : InlineAtom.allIn(host.content)[writing!.atomId];
+    if (host == null || card == null || card.type != 'card') {
+      insertTextAtActiveCursor('$lead```\n\n```\n');
+      c.selection = TextSelection.collapsed(offset: at + lead.length + 4);
+      return true;
+    }
+    pushUndo();
+    final code = InlineAtom(
+      id: newId(),
+      type: 'code',
+      content: {'language': lastCodeLanguage, 'source': ''},
+    );
+    // The object goes into the card BEFORE its reference reaches the side:
+    // saving the side keeps the card's objects in step with what its sides
+    // refer to, and a reference that arrived first would be to nothing.
+    final next = Map<String, dynamic>.of(card.content);
+    InlineAtom.putIn(next, code);
+    InlineAtom.putIn(
+        host.content, InlineAtom(id: card.id, type: card.type, content: next));
+    // And it takes the keyboard as it appears, ready to type into.
+    pendingAtomCell = (blockId: host.id, atomId: code.id, row: 0, col: 0);
+    insertTextAtActiveCursor('$lead${code.reference('code')}\n',
+        recordUndo: false);
     return true;
   }
 

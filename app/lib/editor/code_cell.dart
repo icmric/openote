@@ -265,7 +265,10 @@ class _CodeCellState extends State<CodeCell> {
             padding: const EdgeInsets.fromLTRB(10, 4, 4, 0),
             child: Row(
               children: [
-                InkWell(
+                // Flexible, so on a narrow card (one in a short paragraph)
+                // the name shortens and the buttons still fit.
+                Flexible(
+                 child: InkWell(
                   mouseCursor: WidgetStateMouseCursor.clickable,
                   onTap: widget.editing ? _pickLanguage : null,
                   borderRadius: BorderRadius.circular(4),
@@ -274,17 +277,22 @@ class _CodeCellState extends State<CodeCell> {
                     children: [
                       // The display name, not the id: a student reads "C++",
                       // never "cpp".
-                      Text(lang.name,
-                          style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: OnoteColors.graphite400)),
+                      Flexible(
+                        child: Text(lang.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: OnoteColors.graphite400)),
+                      ),
                       // Only while editing, because only then is it a button.
                       if (widget.editing)
                         const Icon(Icons.arrow_drop_down,
                             size: 14, color: OnoteColors.graphite400),
                     ],
                   ),
+                 ),
                 ),
                 const Spacer(),
                 if (_runnable)

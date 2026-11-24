@@ -40,7 +40,12 @@ class Flashcard {
     required this.back,
     required this.kind,
     this.atomId,
+    this.objects = const {},
   });
+
+  /// The card's own objects (a code block in a side), so the study panel
+  /// draws them as they are on the page. Empty for a card that has none.
+  final Map<String, InlineAtom> objects;
 
   final String pageId;
   final String pageTitle;
@@ -255,6 +260,7 @@ void _cardObjectsIn(Block block, String text, String pageId, String pageTitle,
       back: back,
       kind: TagKind.question,
       atomId: r.id,
+      objects: InlineAtom.allIn(atom.content),
     ));
   }
 }
