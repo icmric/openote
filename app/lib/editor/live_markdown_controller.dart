@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../markdown/md_render.dart'
     show indentPx, inlineLinkStyle, inlineRunStyle, kBulletGutter;
 import '../core/picture_bytes.dart';
+import '../core/pointer_claims.dart';
 import '../math/math_view.dart' show mathStyleIn;
 import '../markdown/md_syntax.dart';
 import '../model/inline_atom.dart';
@@ -2261,24 +2262,27 @@ class _EditImageState extends State<_EditImage> {
 
   /// The corner grip.
   ///
-  /// It claims the pointer on the FIRST movement rather than after a pan's
-  /// 36px slop, because the field's own selection drag settles at 18px and
-  /// would otherwise win the arena on every slow drag — the handle worked when
-  /// yanked and did nothing when eased, which is the worst of both. A grip that
-  /// exists for one purpose and is 18px across can afford to be certain.
+  /// **It claims the pointer the moment it goes down**, before any movement.
+  /// It used to claim on the first movement, which was already earlier than a
+  /// pan would — but the field's own tap and selection recognisers were still
+  /// in the arena for the press itself, and they moved the caret on it, so a
+  /// resize flicked the picture between selected and not as the caret came
+  /// and went. The owner: *"when scaling the image gets repeatedly selected
+  /// and unselected … i think its because the cursor is still trying to select
+  /// stuff while i click and drag"*. A grip that exists for one purpose and is
+  /// 18px across can afford to be certain on press.
   Widget _handle() => MouseRegion(
         cursor: SystemMouseCursors.resizeUpLeftDownRight,
         child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
           gestures: {
-            ImmediateMultiDragGestureRecognizer:
-                GestureRecognizerFactoryWithHandlers<
-                    ImmediateMultiDragGestureRecognizer>(
-              ImmediateMultiDragGestureRecognizer.new,
-              (r) => r.onStart = (_) {
-                _startDrag();
-                return _ResizeDrag(onMove: _updateDrag, onDone: _endDrag);
-              },
+            _GripRecognizer: GestureRecognizerFactoryWithHandlers<
+                _GripRecognizer>(
+              _GripRecognizer.new,
+              (r) => r
+                ..onStart = _startDrag
+                ..onMove = _updateDrag
+                ..onDone = _endDrag,
             ),
           },
           child: Container(
@@ -2294,22 +2298,60 @@ class _EditImageState extends State<_EditImage> {
       );
 }
 
-class _ResizeDrag extends Drag {
-  _ResizeDrag({required this.onMove, required this.onDone});
-  final ValueChanged<Offset> onMove;
-  final VoidCallback onDone;
+/// **A drag that wins on press.** Accepts the pointer as it goes down, so no
+/// other recogniser under it (the text field's tap and selection) ever acts on
+/// the press, then reports every movement and the release. A cancelled drag
+/// still reports done: snapping back would lose work for no visible reason.
+class _GripRecognizer extends OneSequenceGestureRecognizer {
+  VoidCallback? onStart;
+  ValueChanged<Offset>? onMove;
+  VoidCallback? onDone;
+  bool _active = false;
+  int? _pointer;
 
   @override
-  void update(DragUpdateDetails details) => onMove(details.delta);
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+    _active = true;
+    // The box's own drag-select is a raw listener the arena cannot stop.
+    _pointer = event.pointer;
+    PointerClaims.claim(event.pointer);
+    onStart?.call();
+  }
 
   @override
-  void end(DragEndDetails details) => onDone();
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent) {
+      onMove?.call(event.localDelta);
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _finish();
+      stopTrackingPointer(event.pointer);
+    }
+  }
 
-  /// A cancelled drag still commits what was dragged so far. The alternative —
-  /// snapping back — loses work for no reason the user can see.
+  void _finish() {
+    final p = _pointer;
+    if (p != null) PointerClaims.release(p);
+    _pointer = null;
+    if (!_active) return;
+    _active = false;
+    onDone?.call();
+  }
+
   @override
-  void cancel() => onDone();
+  void rejectGesture(int pointer) {
+    _finish();
+    super.rejectGesture(pointer);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'picture resize grip';
 }
+
 
 // WrapSelectionFormatter moved to wrap_selection.dart, where every content
 // editor can reach it without importing this whole controller — the export

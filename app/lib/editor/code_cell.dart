@@ -61,7 +61,14 @@ class CodeCell extends StatefulWidget {
     this.onExit,
     this.focusOnMount = false,
     this.canRun = true,
+    this.raised = false,
   });
+
+  /// Sitting on a surface that is itself raised off the page (a flashcard's
+  /// face): the block takes the next shade up, so it still reads as a block.
+  /// On the page it is `night100` / `paper100`, which is exactly a card's face
+  /// in dark mode, and a code block on a card disappeared into it.
+  final bool raised;
 
   /// False where a run's output would have nowhere to be saved: the Run
   /// button is not offered.
@@ -254,7 +261,9 @@ class _CodeCellState extends State<CodeCell> {
 
     return Container(
       decoration: BoxDecoration(
-        color: dark ? OnoteColors.night100 : OnoteColors.paper100,
+        color: dark
+            ? (widget.raised ? OnoteColors.night200 : OnoteColors.night100)
+            : OnoteColors.paper100,
         borderRadius: BorderRadius.circular(11),
       ),
       child: Column(

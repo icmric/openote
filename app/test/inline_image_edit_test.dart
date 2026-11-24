@@ -16,6 +16,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -417,6 +418,33 @@ void main() {
       final m = RegExp(r'=(\d+)x(\d+)').firstMatch(controller.text)!;
       expect(int.parse(m.group(1)!), closeTo(200, 12),
           reason: 'back to roughly the width it began at');
+    });
+
+    testWidgets('the caret stays put while the grip is dragged', (t) async {
+      // The owner: "when scaling the image gets repeatedly selected and
+      // unselected … i think its because the cursor is still trying to select
+      // stuff while i click and drag". The field's own tap and selection
+      // recognisers acted on the press until the grip claimed the pointer.
+      await edit(t, 'Words before\n![](sha256:abc123 =200x100)\nafter');
+      controller.selection = const TextSelection.collapsed(offset: 3);
+      await t.pump();
+      final seen = <TextSelection>{};
+      void watch() => seen.add(controller.selection);
+      controller.addListener(watch);
+      final g = await t.startGesture(
+          t.getCenter(find.byIcon(Icons.south_east)),
+          kind: PointerDeviceKind.mouse);
+      await t.pump(const Duration(milliseconds: 40));
+      for (var i = 0; i < 5; i++) {
+        await g.moveBy(const Offset(-6, 0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.pumpAndSettle();
+      controller.removeListener(watch);
+      expect(seen.where((s) => s.baseOffset != 3 || !s.isCollapsed), isEmpty,
+          reason: 'the drag never moved the caret or selected anything');
+      expect(controller.text, contains('=170x85'));
     });
 
     testWidgets('it cannot be dragged away to nothing', (t) async {

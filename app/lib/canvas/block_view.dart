@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/pen_buttons.dart';
+import '../core/pointer_claims.dart';
 import '../editor/board_block_view.dart';
 import '../editor/code_block_view.dart';
 import '../editor/file_block_view.dart';
@@ -305,6 +306,10 @@ class _BlockViewState extends State<BlockView> {
 
   void _pointerMove(PointerMoveEvent e) {
     if (_isMiddle(e)) return; // see [_isMiddle]
+    // A control inside the text has this pointer for a drag of its own (a
+    // picture's resize grip): selecting text under it is what made the
+    // picture flick between selected and not. See [PointerClaims].
+    if (PointerClaims.isClaimed(e.pointer)) return;
     final from = _pressGlobal;
     // **A finger dragged over a box scrolls the page** (v1.0.2 bug 8, the
     // owner's own note before release: *"dragging over a box still selects

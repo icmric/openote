@@ -371,6 +371,9 @@ Widget Function({
           ),
           editing: editable,
           canRun: canRun,
+          // A code object only ever sits inside a card's side today, on the
+          // card's raised face.
+          raised: true,
           focusOnMount: focusNow,
           onFocusChange: onKeyboard,
           onExit: onExit,
