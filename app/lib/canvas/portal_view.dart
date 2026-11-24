@@ -302,7 +302,8 @@ class PortalContent extends StatelessWidget {
             padding: TextBlockView.insetFor(b),
             child: MarkdownView(
               text: OnoteEditors.active.deserialize(b.content),
-              baseStyle: TextBlockView.baseStyle(b, dark: dark),
+              baseStyle: TextBlockView.baseStyle(b,
+                  dark: dark, ink: context.surfaces.textPrimary),
               onWikiLink: (label, id) => app.openWikiLink(label, id),
               imageResolver: (src) {
                 final nb = app.notebookId;

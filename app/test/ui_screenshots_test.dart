@@ -36,6 +36,7 @@ import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/export/import_job.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
@@ -150,7 +151,8 @@ void main() {
   }
 
   Future<void> shot(WidgetTester tester, AppState app, Brightness b,
-      String name) async {
+      String name,
+      {OnoteAppearance? appearance}) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -163,8 +165,12 @@ void main() {
       // language the same way `main.dart` does — otherwise a screenshot
       // "in Spanish" is a screenshot in English.
       locale: app.uiLocale,
-      theme: onoteTheme(b),
-      darkTheme: onoteTheme(Brightness.dark),
+      theme: b == Brightness.light && appearance != null
+          ? appearance.buildTheme()
+          : onoteTheme(Brightness.light),
+      darkTheme: b == Brightness.dark && appearance != null
+          ? appearance.buildTheme()
+          : onoteTheme(Brightness.dark),
       themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
       debugShowCheckedModeBanner: false,
       home: RepaintBoundary(key: key, child: AppShell(app: app)),
@@ -179,17 +185,24 @@ void main() {
 
   Future<void> run(WidgetTester tester, String name,
       {Brightness brightness = Brightness.light,
+      OnoteAppearance? appearance,
       void Function(AppState app)? arrange}) async {
     if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final app = await seed(tester);
     arrange?.call(app);
-    await shot(tester, app, brightness, name);
+    await shot(tester, app, brightness, name, appearance: appearance);
   }
 
   testWidgets('shell light', (t) => run(t, 'shell_light'));
   testWidgets('shell dark',
       (t) => run(t, 'shell_dark', brightness: Brightness.dark));
+  // The catalogue's other looks, so each can be judged by eye.
+  for (final id in ['midnight', 'high-contrast-light', 'high-contrast-dark']) {
+    final a = appearances.firstWhere((x) => x.id == id);
+    testWidgets('shell $id',
+        (t) => run(t, 'shell_${id.replaceAll("-", "_")}', brightness: a.brightness, appearance: a));
+  }
   testWidgets('study panel',
       (t) => run(t, 'shell_study', arrange: (a) => a.toggleStudyPanel()));
   testWidgets('planner panel',

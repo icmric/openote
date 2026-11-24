@@ -10,6 +10,7 @@ import '../model/tags.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import 'onote_text_editor.dart';
+import '../theme/tokens.dart';
 
 /// Text block — the **host** for a text container, not an editor.
 ///
@@ -91,7 +92,7 @@ class TextBlockView extends StatefulWidget {
   /// pen has worked this way since the same report was made about ink; a
   /// chosen colour is never overridden, here or there.
   static TextStyle baseStyle(Block b,
-          {required bool dark, bool onDocument = false}) =>
+          {required bool dark, bool onDocument = false, Color? ink}) =>
       TextStyle(
         fontSize: (b.content['fontSize'] as num?)?.toDouble() ?? 15,
         height: _lineHeightOf(b),
@@ -104,7 +105,7 @@ class TextBlockView extends StatefulWidget {
         fontFamilyFallback: onoteFontFallback,
         color: onDocument
             ? OnoteColors.graphite900
-            : (dark ? OnoteColors.moon100 : OnoteColors.graphite700),
+            : (ink ?? (dark ? OnoteColors.moon100 : OnoteColors.graphite700)),
       );
 
   /// The line-height multiplier for a block, healing the legacy import value.
@@ -424,7 +425,9 @@ class _TextBlockViewState extends State<TextBlockView> {
       block: widget.block,
       app: widget.app,
       baseStyle: TextBlockView.baseStyle(widget.block,
-          dark: dark, onDocument: widget.app.overDocument(widget.block)),
+          dark: dark,
+          onDocument: widget.app.overDocument(widget.block),
+          ink: context.surfaces.textPrimary),
       inset: TextBlockView.insetFor(widget.block),
       dark: dark,
       // **Name first, then the marks.** The caret is already blinking here,
