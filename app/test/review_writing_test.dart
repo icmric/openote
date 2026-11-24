@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/core/onote_text.dart';
 import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/spell/spell_checker.dart';
 import 'package:openote/spell/writing_checker.dart';
@@ -151,6 +152,62 @@ void main() {
   String textOf(String id) => app.blockById(id)!.content['text'] as String;
 
   // ── The model ─────────────────────────────────────────────────────────────
+
+  // **A card's sides are writing too.** The owner: an inserted card "never
+  // comes up in" Review writing. A card is an object in a text box, and the
+  // panel only read the box's own text; it now reads every piece of writing
+  // in a box (`WritingPiece`), the box's text and each card's two sides.
+  group('cards', () {
+    Block cardBox(String id, double y, String front, String back) {
+      const cardId = 'c0000000000000000000000r1';
+      final content = <String, dynamic>{
+        'text': 'Notes\n![update Openote to see the card]'
+            '(onote://atom/$cardId)',
+        'autoWidth': false,
+        'atoms': {
+          cardId: {
+            'id': cardId,
+            'type': 'card',
+            'content': {'front': front, 'back': back},
+          }
+        },
+      };
+      return Block(
+          id: id, type: BlockType.text, x: 40, y: y, w: 400, content: content);
+    }
+
+    String sideOf(String id, String side) =>
+        '${InlineAtom.allIn(app.blockById(id)!.content).values.single.content[side]}';
+
+    tw('a mistake in a card\'s question or answer is listed', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await start(t, [
+        cardBox('k', 100, 'Do cells recieve signals?', 'Yes, seperated ones.')
+      ]);
+      await look(t);
+      expect(
+          app.review
+              .itemsOf(ReviewCategory.spelling)
+              .map((i) => i.finding.word),
+          ['recieve', 'seperated'],
+          reason: 'question first, then answer');
+      expect(app.review.items.first.blockId, 'k',
+          reason: 'it takes you to the box the card is in');
+    });
+
+    tw('accepting fixes the card, and only the card', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await start(t, [
+        cardBox('k', 100, 'Do cells recieve signals?', 'Yes, seperated ones.')
+      ]);
+      await look(t);
+      final textBefore = textOf('k');
+      expect(app.review.fixAll(ReviewCategory.spelling), 2);
+      expect(sideOf('k', 'front'), 'Do cells receive signals?');
+      expect(sideOf('k', 'back'), 'Yes, separated ones.');
+      expect(textOf('k'), textBefore, reason: 'the box\'s own text untouched');
+    });
+  });
 
   group('what is found', () {
     tw('every text box on the page, sorted into three kinds',

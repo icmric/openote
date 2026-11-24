@@ -6321,7 +6321,12 @@ class AppState extends ChangeNotifier
   ({TextRange range, String word, Color color})? reviewMarkFor(String blockId) {
     if (openPanel != SidePanelKind.review || _review == null) return null;
     final item = _review!.current;
-    if (item == null || item.blockId != blockId) return null;
+    // Only on the box's own text: a word in a card's side is not at that
+    // place in the box's text, and lighting it there would light the wrong
+    // letters.
+    if (item == null || item.blockId != blockId || item.piece != blockId) {
+      return null;
+    }
     final f = item.finding;
     return (
       range: TextRange(start: f.start, end: f.end),

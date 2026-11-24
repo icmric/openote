@@ -22,6 +22,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../core/onote_text.dart';
+import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import 'spell_checker.dart';
@@ -47,10 +48,19 @@ enum ReviewCategory {
 /// One suggestion on the page.
 class ReviewItem {
   const ReviewItem(
-      {required this.blockId, required this.finding, required this.text});
+      {required this.blockId,
+      required this.finding,
+      required this.text,
+      String? piece})
+      : piece = piece ?? blockId;
 
   /// The text box it is in.
   final String blockId;
+
+  /// **Which piece of writing in the box**: the box's own text (the box's id),
+  /// or one side of a card inside it (see [WritingPiece]). A card's sides are
+  /// writing like any other, so they are checked and fixed the same way.
+  final String piece;
   final TextFinding finding;
 
   /// The box's whole text when it was checked, so the card can show the words
@@ -73,7 +83,7 @@ class ReviewItem {
 
   /// Unique on the page and stable while the text is untouched.
   String get key =>
-      '$blockId:${finding.start}:${finding.end}:${finding.word}';
+      '$piece:${finding.start}:${finding.end}:${finding.word}';
 
   /// A few words before and after, for the card.
   ({String before, String after}) get around {
@@ -84,6 +94,61 @@ class ReviewItem {
     b = b.contains('\n') ? b.substring(b.lastIndexOf('\n') + 1) : b;
     a = a.contains('\n') ? a.substring(0, a.indexOf('\n')) : a;
     return (before: b, after: a);
+  }
+}
+
+/// **One piece of writing on the page**: a text box's own text, or one side of
+/// a card inside a text box. Review writing checks and fixes pieces, so a card
+/// is reviewed exactly as the text around it is, through one path.
+class WritingPiece {
+  const WritingPiece(
+      {required this.id,
+      required this.block,
+      required this.read,
+      required this.write});
+
+  /// The box's id for its own text; `box/card/front` or `/back` for a side.
+  final String id;
+  final Block block;
+  final String Function() read;
+  final void Function(String text) write;
+
+  /// Every piece of writing in [b], the box's own text first, then each card's
+  /// question and answer in the order the cards appear.
+  static List<WritingPiece> allIn(Block b) {
+    if (b.type != BlockType.text) return const [];
+    final out = <WritingPiece>[
+      WritingPiece(
+          id: b.id,
+          block: b,
+          read: () => b.content['text'] as String? ?? '',
+          write: (t) => b.content['text'] = t),
+    ];
+    final text = b.content['text'] as String? ?? '';
+    if (!text.contains(InlineAtom.scheme)) return out;
+    for (final r in InlineAtom.referencesIn(text)) {
+      final card = InlineAtom.allIn(b.content)[r.id];
+      if (card == null || card.type != 'card') continue;
+      for (final side in const ['front', 'back']) {
+        out.add(WritingPiece(
+          id: '${b.id}/${card.id}/$side',
+          block: b,
+          read: () =>
+              '${InlineAtom.allIn(b.content)[card.id]?.content[side] ?? ''}',
+          write: (t) {
+            final now = InlineAtom.allIn(b.content)[card.id];
+            if (now == null) return;
+            InlineAtom.putIn(
+                b.content,
+                InlineAtom(
+                    id: now.id,
+                    type: now.type,
+                    content: {...now.content, side: t}));
+          },
+        ));
+      }
+    }
+    return out;
   }
 }
 
@@ -264,20 +329,24 @@ class WritingReview extends ChangeNotifier {
     final grammar = app.grammarCheckEnabled;
     final boxes = [
       for (final b in app.blocks)
-        if (b.type == BlockType.text &&
-            (b.content['text'] as String? ?? '').trim().isNotEmpty)
-          b
+        if (b.type == BlockType.text) b
     ]..sort((a, b) {
         final dy = a.y.compareTo(b.y);
         return dy != 0 ? dy : a.x.compareTo(b.x);
       });
-    final live = {for (final b in boxes) b.id};
+    final pieces = [
+      for (final b in boxes)
+        for (final p in WritingPiece.allIn(b))
+          if (p.read().trim().isNotEmpty) p
+    ];
+    final live = {for (final p in pieces) p.id};
     _cache.removeWhere((id, _) => !live.contains(id));
 
     final out = <ReviewItem>[];
-    for (final b in boxes) {
-      final text = b.content['text'] as String? ?? '';
-      var hit = _cache[b.id];
+    for (final p in pieces) {
+      final b = p.block;
+      final text = p.read();
+      var hit = _cache[p.id];
       if (hit == null || hit.text != text) {
         // A checker that fails is a box with nothing found, not a panel that
         // stops working.
@@ -301,14 +370,15 @@ class WritingReview extends ChangeNotifier {
                   fixes: const []),
         ]..sort((a, c) => a.start.compareTo(c.start));
         hit = (text: text, found: found);
-        _cache[b.id] = hit;
+        _cache[p.id] = hit;
       }
       for (final f in hit.found) {
         if (app.isWritingIgnored(b.id, text, f)) continue;
         if (f.isSpelling && isKnownWord(f.word)) {
           continue;
         }
-        out.add(ReviewItem(blockId: b.id, finding: f, text: text));
+        out.add(
+            ReviewItem(blockId: b.id, piece: p.id, finding: f, text: text));
       }
     }
     if (_disposed || gen != _generation) return;
@@ -422,17 +492,25 @@ class WritingReview extends ChangeNotifier {
   /// still listed for that box is moved by what was added or taken away.
   int _apply(List<(ReviewItem, String)> edits, {required bool undoStep}) {
     var applied = 0;
-    final byBlock = <String, List<(ReviewItem, String)>>{};
+    final byPiece = <String, List<(ReviewItem, String)>>{};
     for (final e in edits) {
-      byBlock.putIfAbsent(e.$1.blockId, () => []).add(e);
+      byPiece.putIfAbsent(e.$1.piece, () => []).add(e);
+    }
+    WritingPiece? pieceOf(ReviewItem i) {
+      final b = app.blockById(i.blockId);
+      if (b == null) return null;
+      for (final p in WritingPiece.allIn(b)) {
+        if (p.id == i.piece) return p;
+      }
+      return null;
     }
     var pushed = false;
     final done = <String>{};
     final moved = <String, List<({int at, int from, int delta})>>{};
-    for (final entry in byBlock.entries) {
-      final b = app.blockById(entry.key);
-      if (b == null || b.type != BlockType.text) continue;
-      var text = b.content['text'] as String? ?? '';
+    for (final entry in byPiece.entries) {
+      final piece = pieceOf(entry.value.first.$1);
+      if (piece == null) continue;
+      var text = piece.read();
       final list = entry.value
         ..sort((a, c) => c.$1.finding.start.compareTo(a.$1.finding.start));
       var changed = false;
@@ -461,8 +539,9 @@ class WritingReview extends ChangeNotifier {
         ));
       }
       if (changed) {
-        b.content['text'] = text;
-        _cache.remove(b.id);
+        piece.write(text);
+        piece.block.updatedAt = nowMs();
+        _cache.remove(piece.id);
       }
     }
     if (applied == 0) return 0;
@@ -472,12 +551,12 @@ class WritingReview extends ChangeNotifier {
     final next = <ReviewItem>[];
     for (final i in _items) {
       if (done.contains(i.key)) continue;
-      final shifts = moved[i.blockId];
+      final shifts = moved[i.piece];
       if (shifts == null) {
         next.add(i);
         continue;
       }
-      final b = app.blockById(i.blockId);
+      final piece = pieceOf(i);
       // In the coordinates the text had BEFORE the edits: wholly after one
       // moves by what it added or took away; wholly before it stays; anything
       // between is an overlap and is dropped.
@@ -492,11 +571,12 @@ class WritingReview extends ChangeNotifier {
         }
       }
       final start = os + shift, end = oe + shift;
-      if (drop || b == null) continue;
+      if (drop || piece == null) continue;
       final f = i.finding;
       next.add(ReviewItem(
           blockId: i.blockId,
-          text: b.content['text'] as String? ?? '',
+          piece: i.piece,
+          text: piece.read(),
           finding: TextFinding(
               start: start,
               end: end,
