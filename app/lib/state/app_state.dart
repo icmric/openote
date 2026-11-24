@@ -8454,6 +8454,14 @@ class AppState extends ChangeNotifier
   String? get debugBlockClipboard => _blockClipboard;
   bool get canPasteBlocks => _blockClipboard != null;
 
+  /// **The app's own paste into the writing being edited** — cut boxes as the
+  /// objects they are, a picture as a picture — set by the shell. Returns
+  /// false when it is plain text after all, and the field pastes it itself.
+  /// A card's side answers its own editing keys (see `OwnEditingKeys`), so
+  /// without asking this its Ctrl+V only ever pasted plain text: a code block
+  /// cut from the page arrived as Markdown.
+  bool Function()? pasteIntoWriting;
+
   /// When the block clipboard was filled (ms since epoch), and what the
   /// SYSTEM clipboard's plain text was at that same moment. Together they
   /// let a canvas Ctrl+V answer "which clipboard is newer?" — the OS cannot

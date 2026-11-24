@@ -12,6 +12,7 @@ import '../ui/icon_tap.dart';
 import 'inline_atom_view.dart';
 import 'nested_field.dart';
 import 'onote_text_editor.dart';
+import 'text_block_view.dart' show TextBlockView;
 
 /// **The flashcard: two sides, each one a box of Markdown, turned by a tap.**
 ///
@@ -176,13 +177,8 @@ class _CardFlipState extends State<CardFlip>
     final accent = back ? _inkOf(dark) : _brassOf(dark);
     final label = back ? 'ANSWER' : 'QUESTION';
     final live = _hover || widget.selected || widget.pencilAlways;
-    final pad = widget.compact ? 16.0 : 24.0;
-    final ink = dark ? OnoteColors.moon100 : OnoteColors.graphite700;
-    final style = OnoteType.ui.copyWith(
-      fontSize: widget.compact ? 14 : 16,
-      height: 1.5,
-      color: ink,
-    );
+    const pad = kCardSideInset;
+    final style = cardSideStyle(dark);
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: widget.minHeight),
       child: Stack(
@@ -348,6 +344,26 @@ class _SideContent extends StatelessWidget {
     );
   }
 }
+
+/// **The one text style a card's side is written and read in.**
+///
+/// The face and the editor each set their own, and they did not agree: a card
+/// in a box was drawn at 14px and written at 16px, and neither said a letter
+/// spacing, so each inherited a different Flutter default (0.25 read, 0.5
+/// written). The owner: *"it seems to shrink the text when in viewing mode
+/// compared to editing mode. It pulls it in horizontally a bit and makes it a
+/// bit smaller, i want it to always be the same size."* So both use this, with
+/// the spacing pinned the way a text box pins it.
+TextStyle cardSideStyle(bool dark) => OnoteType.ui.copyWith(
+      fontSize: 16,
+      height: 1.5,
+      letterSpacing: TextBlockView.letterSpacing,
+      color: dark ? OnoteColors.moon100 : OnoteColors.graphite700,
+    );
+
+/// The side's left and right margin, the same written and read, so its lines
+/// wrap in the same places.
+const double kCardSideInset = 24;
 
 /// The two side colours, for the theme in force. Gold for the question and
 /// indigo for the answer, the pair the card has always had.
@@ -533,8 +549,7 @@ class _CardEditorState extends State<CardEditor> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = Theme.of(context).colorScheme.primary;
     final accent = _onBack ? _inkOf(dark) : _brassOf(dark);
-    final ink = dark ? OnoteColors.moon100 : OnoteColors.graphite700;
-    final style = OnoteType.ui.copyWith(fontSize: 16, height: 1.5, color: ink);
+    final style = cardSideStyle(dark);
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): widget.onDone,
@@ -592,7 +607,8 @@ class _CardEditorState extends State<CardEditor> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 6, 24, 22),
+                padding: const EdgeInsets.fromLTRB(
+                    kCardSideInset, 6, kCardSideInset, 22),
                 // Three lines' room when empty, as the side always had, so a
                 // new card reads as somewhere to write.
                 child: ConstrainedBox(
@@ -630,6 +646,8 @@ class _CardEditorState extends State<CardEditor> {
     // this the paragraph answers Backspace and the arrows for it. See
     // [OwnEditingKeys].
     return OwnEditingKeys(
+     // Ctrl+V asks the app first: a box cut from the page arrives as itself.
+     paste: () => app.pasteIntoWriting?.call() ?? false,
      child: s.build(
       context,
       TextSurface(

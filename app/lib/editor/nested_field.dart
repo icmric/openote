@@ -114,10 +114,42 @@ final Map<Type, Action<Intent>> ownEditingKeys = <Type, Action<Intent>>{
 /// Puts [ownEditingKeys] above [child], so a field inside it answers its own
 /// editing keys rather than a field it sits inside.
 class OwnEditingKeys extends StatelessWidget {
-  const OwnEditingKeys({super.key, required this.child});
+  const OwnEditingKeys({super.key, required this.child, this.paste});
   final Widget child;
 
+  /// Asked first on Ctrl+V; true when it pasted (or will). False, or null,
+  /// and the field pastes plain text itself. A card's side passes the app's
+  /// own paste, so boxes cut from the page arrive as the objects they are; a
+  /// table cell, which cannot hold objects, passes nothing.
+  final bool Function()? paste;
+
   @override
-  Widget build(BuildContext context) =>
-      Actions(actions: ownEditingKeys, child: child);
+  Widget build(BuildContext context) => Actions(
+        actions: paste == null
+            ? ownEditingKeys
+            : {...ownEditingKeys, PasteTextIntent: _AppFirstPaste(paste!)},
+        child: child,
+      );
+}
+
+/// The app's paste first, then the field's own. See [OwnEditingKeys.paste].
+class _AppFirstPaste extends ContextAction<PasteTextIntent> {
+  _AppFirstPaste(this.app);
+  final bool Function() app;
+
+  @override
+  Object? invoke(PasteTextIntent intent, [BuildContext? context]) {
+    if (app()) return null;
+    final a = callingAction;
+    if (a == null) return null;
+    return a is ContextAction<PasteTextIntent>
+        ? a.invoke(intent, context)
+        : a.invoke(intent);
+  }
+
+  @override
+  bool get isActionEnabled => callingAction?.isActionEnabled ?? true;
+
+  @override
+  bool consumesKey(PasteTextIntent intent) => true;
 }

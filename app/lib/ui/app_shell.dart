@@ -87,6 +87,9 @@ class _AppShellState extends State<AppShell> {
     // The OneNote-style pending caret's arrow keys (live_markdown_engine.dart)
     // reuse this same block-nudge rather than reimplementing it.
     app.navigateNudge = _nudge;
+    // The app's own paste into writing, for a field that answers its own keys
+    // (a card's side): see [AppState.pasteIntoWriting].
+    app.pasteIntoWriting = _pasteIntoEditor;
     // One listener, every region: the moment focus leaves the region F6 put
     // it in, the ring is a lie and goes away.
     for (final n in [
@@ -169,6 +172,7 @@ class _AppShellState extends State<AppShell> {
     _resumeTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_onKey);
     app.navigateNudge = null;
+    app.pasteIntoWriting = null;
     app.removeListener(_openNoticeChanged);
     for (final n in [
       _canvasFocus,

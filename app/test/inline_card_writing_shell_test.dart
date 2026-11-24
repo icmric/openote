@@ -35,6 +35,7 @@ import 'package:openote/ui/app_shell.dart';
 
 import 'support/app.dart';
 import 'support/sqlite.dart';
+import 'support/wait.dart';
 
 Future<void> settle(WidgetTester t, {int frames = 6}) async {
   for (var i = 0; i < frames; i++) {
@@ -577,6 +578,43 @@ void main() {
       app.cancelPendingSave();
     });
 
+    testWidgets('Ctrl+V in a card pastes a cut code block as itself',
+        (t) async {
+      // The owner: "If i cut and paste a code block into the flashcard it
+      // just does it as standard markdown code". The test above called the
+      // paste directly; the key went to the card field's own plain paste.
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await shell(t);
+      await cutBlock(
+          t,
+          Block(
+              type: BlockType.code,
+              x: 600,
+              y: 400,
+              w: 300,
+              content: {'language': 'python', 'source': 'print(2)'}));
+      await openCardAtEnd(t);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      // The paste decides after reading the clipboard, which is real I/O.
+      await pumpUntil(
+          t,
+          () => InlineAtom.allIn(card().content)
+              .values
+              .any((a) => a.type == 'code'),
+          what: 'the pasted code block reaches the card');
+      await settle(t);
+      final code = InlineAtom.allIn(card().content)
+          .values
+          .where((a) => a.type == 'code')
+          .toList();
+      expect(code, hasLength(1), reason: 'the code block, not its Markdown');
+      expect(code.single.content['source'], 'print(2)');
+      expect(card().content['front'], isNot(contains('```')));
+      app.cancelPendingSave();
+    });
+
     testWidgets('a table from a card pastes into the page as the same table',
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -627,6 +665,36 @@ void main() {
           reason: 'no card is ever kept inside a card');
       app.cancelPendingSave();
     });
+  });
+
+  testWidgets('the text is the same size written and read', (t) async {
+    // The owner: "it seems to shrink the text when in viewing mode compared
+    // to editing mode. It pulls it in horizontally a bit and makes it a bit
+    // smaller". The face drew 14px with one letter spacing, the editor 16px
+    // with another.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t);
+    TextStyle read() {
+      final rich = t.widget<RichText>(find
+          .descendant(
+              of: find.byType(CardFlip),
+              matching: find.byWidgetPredicate((w) =>
+                  w is RichText &&
+                  w.text.toPlainText().contains('What is osmosis?')))
+          .first);
+      return rich.text.style!;
+    }
+
+    final shown = read();
+    await click(t, find.byKey(const ValueKey('card-pencil')));
+    final written = t
+        .widget<EditableText>(find.descendant(
+            of: find.byType(CardEditor), matching: find.byType(EditableText)))
+        .style;
+    expect(written.fontSize, shown.fontSize);
+    expect(written.letterSpacing, shown.letterSpacing);
+    expect(written.height, shown.height);
+    app.cancelPendingSave();
   });
 
   testWidgets('one visit to the card is one undo step', (t) async {
