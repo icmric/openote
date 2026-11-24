@@ -5478,7 +5478,13 @@ class AppState extends ChangeNotifier
   final Map<String, InlineAtom> _atomMorgue = {};
 
   void rememberAtom(InlineAtom atom) {
-    if (_atomMorgue.length > 64) _atomMorgue.clear();
+    // The oldest go first, never the lot: a paste hands every object it
+    // carries through here at once, and clearing the store part-way through
+    // would drop the ones handed in before the clear.
+    _atomMorgue.remove(atom.id);
+    while (_atomMorgue.length >= 1024) {
+      _atomMorgue.remove(_atomMorgue.keys.first);
+    }
     _atomMorgue[atom.id] = atom;
   }
 
@@ -5495,12 +5501,23 @@ class AppState extends ChangeNotifier
   /// The same id then appears in two blocks, which is harmless: a payload is
   /// stored per block, so the two copies are separate tables from the moment
   /// either is edited.
+  ///
+  /// **Inside cards too.** A card keeps its own objects (a table, a code
+  /// block), so a table copied out of a card's side and pasted into a
+  /// paragraph, or the other way, is found wherever it came from: an object
+  /// is the same thing in either place.
   InlineAtom? recallAtom(String id) {
     final kept = _atomMorgue[id];
     if (kept != null) return kept;
     for (final b in blocks) {
-      final found = InlineAtom.allIn(b.content)[id];
+      final top = InlineAtom.allIn(b.content);
+      final found = top[id];
       if (found != null) return found;
+      for (final a in top.values) {
+        if (a.type != 'card') continue;
+        final inner = InlineAtom.allIn(a.content)[id];
+        if (inner != null) return inner;
+      }
     }
     return null;
   }
@@ -7072,6 +7089,15 @@ class AppState extends ChangeNotifier
         NoteTag.rebase(ae.block.content, was, now);
         study.remapCardStates(ae.block.id, NoteTag.lineMoves(was, now));
       }
+      // **Objects follow the text here too**, as they do when typing (the
+      // session's own save): a reference that arrived without its object (a
+      // paste) is given it from the store, and one taken away is put aside.
+      // A card's side does the same through its own save (see `write`).
+      if (now.contains(InlineAtom.scheme) ||
+          ae.block.content.containsKey('atoms')) {
+        reconcileAtoms(ae.block.content, now,
+            remember: rememberAtom, recall: recallAtom);
+      }
     }
     ae.block.content[ae.contentKey] = now;
     ae.block.updatedAt = nowMs();
@@ -8571,9 +8597,18 @@ class AppState extends ChangeNotifier
         }
         return text;
       case BlockType.code:
-        final lang = b.content['language'] as String? ?? '';
-        final src = b.content['source'] as String? ?? '';
-        return '```$lang\n$src\n```';
+        // **The code block itself**, not fenced text: the same object a card
+        // holds, drawn by the same view, with its language and any output.
+        // So a code block cut from the page and pasted into a card (or into a
+        // paragraph) is still that code block.
+        final fresh = newId();
+        atoms[fresh] = InlineAtom(
+          id: fresh,
+          type: 'code',
+          content: Map<String, dynamic>.of(b.content),
+        ).toJson();
+        return InlineAtom(id: fresh, type: 'code', content: const {})
+            .reference('code');
       case BlockType.math:
         final latex = b.content['latex'] as String? ?? '';
         return latex.isEmpty ? '' : '\$\$\n$latex\n\$\$';
@@ -8626,15 +8661,13 @@ class AppState extends ChangeNotifier
     // undo gave back the text while leaving a table's or a picture's data
     // behind in the block for good.
     pushUndo();
-    // Atoms land in the destination block, beside the reference that names
-    // them — otherwise the paste would write a pointer to a payload nothing
-    // can reach.
-    if (projected.atoms.isNotEmpty) {
-      final existing = ae.block.content['atoms'];
-      ae.block.content['atoms'] = {
-        if (existing is Map) ...existing.cast<String, dynamic>(),
-        ...projected.atoms,
-      };
+    // The objects go to the store, and the save that follows the insert puts
+    // each beside the reference that names it, wherever the writing keeps
+    // its objects: the paragraph's map, or the card's own when the caret is
+    // in a card. One rule for both, the one typing and pasting text follow.
+    for (final e in projected.atoms.entries) {
+      final a = InlineAtom.fromJson(e.value);
+      if (a != null) rememberAtom(a);
     }
     insertTextAtActiveCursor(projected.text, recordUndo: false);
     return true;

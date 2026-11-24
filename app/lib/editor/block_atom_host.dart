@@ -269,7 +269,13 @@ class _InlineCardWriterState extends State<InlineCardWriter> {
     final both = '$front\n$back';
     if (next.containsKey('atoms') || both.contains(InlineAtom.scheme)) {
       reconcileAtoms(next, both,
-          remember: app.rememberAtom, recall: app.recallAtom);
+          remember: app.rememberAtom,
+          // Never a card inside a card: a card pasted into a side stays a
+          // reference with nothing behind it, never a nested card.
+          recall: (id) {
+            final a = app.recallAtom(id);
+            return a == null || a.type == 'card' ? null : a;
+          });
     }
     InlineAtom.putIn(
         b.content, InlineAtom(id: was.id, type: was.type, content: next));

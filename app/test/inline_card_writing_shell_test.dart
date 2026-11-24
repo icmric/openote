@@ -526,6 +526,109 @@ void main() {
     });
   });
 
+  // **Anything moves between the page and a card.** The owner: "id like to be
+  // able to cut a code block, image, whatever and paste it into a flashcard or
+  // vice versa".
+  group('cut and paste between the page and a card', () {
+    Future<void> cutBlock(WidgetTester t, Block b) async {
+      app.select(null);
+      await settle(t);
+      app.addBlock(b);
+      app.select(b.id);
+      app.cutSelectedBlocks();
+      await settle(t);
+    }
+
+    Future<void> openCardAtEnd(WidgetTester t) async {
+      app.select('para', edit: true);
+      await settle(t, frames: 8);
+      await click(t, find.byKey(const ValueKey('card-pencil')));
+      final c = app.activeEditor!.controller;
+      c.selection = TextSelection.collapsed(offset: c.text.length);
+      await settle(t);
+    }
+
+    testWidgets('a code block from the page pastes into a card as itself',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await shell(t);
+      await cutBlock(
+          t,
+          Block(
+              type: BlockType.code,
+              x: 600,
+              y: 400,
+              w: 300,
+              content: {'language': 'python', 'source': 'print(1)'}));
+      await openCardAtEnd(t);
+      expect(app.pasteBlocksIntoText(), isTrue);
+      await settle(t, frames: 8);
+      final code = InlineAtom.allIn(card().content)
+          .values
+          .singleWhere((a) => a.type == 'code');
+      expect(code.content['source'], 'print(1)');
+      expect(code.content['language'], 'python');
+      expect(InlineAtom.allIn(para().content).values.map((a) => a.type),
+          ['card'], reason: 'into the card, nothing left in the paragraph');
+      expect(
+          find.descendant(
+              of: find.byType(CardEditor), matching: find.byType(CodeCell)),
+          findsOneWidget);
+      app.cancelPendingSave();
+    });
+
+    testWidgets('a table from a card pastes into the page as the same table',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await shell(t);
+      await openCardAtEnd(t);
+      expect(app.activeSession!.startInlineTable(), isTrue);
+      await settle(t);
+      t.testTextInput.enterText('Na');
+      await settle(t);
+      final tableId = InlineAtom.allIn(card().content).keys.single;
+      final ref = InlineAtom.referencesIn(card().content['front'] as String)
+          .single;
+      final refText =
+          (card().content['front'] as String).substring(ref.start, ref.end);
+      // Out of the card, and its reference (what a copy of the side's text
+      // carries) pasted into another box on the page.
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(t);
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(t);
+      app.select(null);
+      await settle(t);
+      final other = app.addBlock(Block(
+          type: BlockType.text, x: 600, y: 80, w: 300, content: {'text': ''}));
+      app.select(other.id, edit: true);
+      await settle(t, frames: 8);
+      app.insertTextAtActiveCursor(refText);
+      await settle(t);
+      final pasted = InlineAtom.allIn(app.blockById(other.id)!.content);
+      expect(pasted[tableId]?.type, 'table',
+          reason: 'found inside the card it was copied from');
+      // The line the caret was on became the first cell, as in a paragraph.
+      expect(TableData.from(pasted[tableId]!.content).cells.first,
+          ['What is osmosis?', 'Na']);
+      app.cancelPendingSave();
+    });
+
+    testWidgets('a card pasted into a card never nests', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await shell(t);
+      final cardRef = (para().content['text'] as String)
+          .split('\n')
+          .firstWhere((l) => l.contains(InlineAtom.scheme));
+      await openCardAtEnd(t);
+      app.insertTextAtActiveCursor(cardRef);
+      await settle(t);
+      expect(InlineAtom.allIn(card().content), isEmpty,
+          reason: 'no card is ever kept inside a card');
+      app.cancelPendingSave();
+    });
+  });
+
   testWidgets('one visit to the card is one undo step', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);

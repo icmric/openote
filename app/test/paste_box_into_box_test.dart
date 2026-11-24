@@ -106,12 +106,21 @@ void main() {
       expect(app.blockClipboardAsText()?.text, 'osmosis is diffusion');
     });
 
-    test('a code box comes as a fence, with its language', () {
+    test('a code box comes as the code block itself, with its language', () {
+      // The owner: "id like to be able to cut a code block, image, whatever
+      // and paste it into a flashcard or vice versa". So it arrives as the
+      // same code block (a code object, drawn by the same view), not as
+      // fenced text that stopped being one.
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       cut([
         add(BlockType.code, {'source': 'print(1)', 'language': 'python'})
       ]);
-      expect(app.blockClipboardAsText()?.text, '```python\nprint(1)\n```');
+      final p = app.blockClipboardAsText()!;
+      final ref = InlineAtom.referencesIn(p.text).single;
+      final code = InlineAtom.fromJson(p.atoms[ref.id])!;
+      expect(code.type, 'code');
+      expect(code.content['source'], 'print(1)');
+      expect(code.content['language'], 'python');
     });
 
     test('an equation comes as an equation', () {
