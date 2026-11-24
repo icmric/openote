@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../model/inline_atom.dart';
 import 'inline_atom_view.dart';
 import 'live_markdown_engine.dart';
 
@@ -245,6 +246,12 @@ abstract class OnoteEditSession {
   /// "insert a table" from the ribbon passes false and gets one wherever the
   /// caret is.
   bool startInlineTable({bool onlyAfterText = false}) => false;
+
+  /// **Put an object ([atom]) into the writing at the caret**, on a line of
+  /// its own, through the same host the field draws its objects from (a
+  /// paragraph's, or a card's own). False when this field cannot hold objects,
+  /// and the caller then does what it does without one.
+  bool insertObject(InlineAtom atom, {required String alt}) => false;
 
   void dispose();
 }

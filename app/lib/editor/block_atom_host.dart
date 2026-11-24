@@ -84,6 +84,12 @@ InlineAtomHost blockAtomHost(
         return app.blob(src);
       },
       codeView: codeViewFor(app),
+      add: !editable
+          ? null
+          : (a) {
+              final b = app.blockById(blockId);
+              if (b != null) InlineAtom.putIn(b.content, a);
+            },
       takeCardWrite: !editable
           ? null
           : (id) => app.takePendingCardWrite(blockId, id),

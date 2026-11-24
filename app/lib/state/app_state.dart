@@ -7209,37 +7209,26 @@ class AppState extends ChangeNotifier
   /// notebook that cannot be written gets the fenced text it always did.
   bool insertCodeInCard() {
     if (!writingInCard) return false;
-    final c = activeEditor!.controller;
-    final sel = c.selection;
-    final at = sel.isValid ? sel.start : c.text.length;
-    final lead = at == 0 || c.text[at - 1] == '\n' ? '' : '\n';
-    final writing = cardBeingWritten;
-    final host = writing == null ? null : blockById(writing.blockId);
-    final card = host == null
-        ? null
-        : InlineAtom.allIn(host.content)[writing!.atomId];
-    if (host == null || card == null || card.type != 'card') {
-      insertTextAtActiveCursor('$lead```\n\n```\n');
-      c.selection = TextSelection.collapsed(offset: at + lead.length + 4);
-      return true;
-    }
-    pushUndo();
+    final ae = activeEditor!;
     final code = InlineAtom(
       id: newId(),
       type: 'code',
       content: {'language': lastCodeLanguage, 'source': ''},
     );
-    // The object goes into the card BEFORE its reference reaches the side:
-    // saving the side keeps the card's objects in step with what its sides
-    // refer to, and a reference that arrived first would be to nothing.
-    final next = Map<String, dynamic>.of(card.content);
-    InlineAtom.putIn(next, code);
-    InlineAtom.putIn(
-        host.content, InlineAtom(id: card.id, type: card.type, content: next));
-    // And it takes the keyboard as it appears, ready to type into.
-    pendingAtomCell = (blockId: host.id, atomId: code.id, row: 0, col: 0);
-    insertTextAtActiveCursor('$lead${code.reference('code')}\n',
-        recordUndo: false);
+    pushUndo();
+    // It takes the keyboard as it appears, ready to type into.
+    pendingAtomCell = (blockId: ae.block.id, atomId: code.id, row: 0, col: 0);
+    // The one way an object goes into writing (`insertObject`), through the
+    // card's own object host: the same path a table takes.
+    if (activeSession?.insertObject(code, alt: 'code') ?? false) return true;
+    pendingAtomCell = null;
+    // A side that cannot hold objects: the fenced text it always had.
+    final c = ae.controller;
+    final sel = c.selection;
+    final at = sel.isValid ? sel.start : c.text.length;
+    final lead = at == 0 || c.text[at - 1] == '\n' ? '' : '\n';
+    insertTextAtActiveCursor('$lead```\n\n```\n', recordUndo: false);
+    c.selection = TextSelection.collapsed(offset: at + lead.length + 4);
     return true;
   }
 

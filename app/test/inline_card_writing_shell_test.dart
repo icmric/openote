@@ -25,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/editor/card_view.dart';
 import 'package:openote/editor/code_cell.dart';
+import 'package:openote/editor/inline_table.dart';
 import 'package:openote/export/md_common.dart';
 import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
@@ -458,6 +459,69 @@ void main() {
       final deckCard =
           app.study.deck().firstWhere((c) => c.objects.containsKey(code.id));
       expect(deckCard.objects[code.id]!.content['source'], 'x = 1');
+      app.cancelPendingSave();
+    });
+  });
+
+  // **A table in a card is the paragraph's table**, made by the same code
+  // (`startInlineTable`, through the host the side draws its objects from).
+  group('tables in a card', () {
+    /// The cells of the one table the card holds.
+    List<List<String>> cells() => TableData.from(InlineAtom.allIn(card().content)
+            .values
+            .singleWhere((a) => a.type == 'table')
+            .content)
+        .cells;
+
+    Future<void> openCard(WidgetTester t, String front) async {
+      await shell(t);
+      await click(t, find.byKey(const ValueKey('card-pencil')));
+      t.testTextInput.enterText(front);
+      await settle(t);
+    }
+
+    testWidgets('Tab after words makes a table in the side, kept in the card',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await openCard(t, 'Element');
+      await t.sendKeyEvent(LogicalKeyboardKey.tab);
+      await settle(t);
+      final table = InlineAtom.allIn(card().content).values.single;
+      expect(table.type, 'table');
+      expect(cells(), [
+        ['Element', '']
+      ]);
+      expect(InlineAtom.allIn(para().content), hasLength(1),
+          reason: 'in the card, not beside it in the paragraph');
+
+      // The caret went to the second cell, as in a paragraph.
+      t.testTextInput.enterText('Symbol');
+      await settle(t);
+      expect(cells(), [
+        ['Element', 'Symbol']
+      ]);
+      app.cancelPendingSave();
+    });
+
+    testWidgets('Insert ▸ Table works in a card, and the closed card draws it',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await openCard(t, '');
+      // What Insert ▸ Table runs while writing (see insert_catalog.dart).
+      expect(app.canFormatText, isTrue);
+      expect(app.activeSession!.startInlineTable(), isTrue);
+      await settle(t);
+      t.testTextInput.enterText('H');
+      await settle(t);
+      expect(cells(), isNotEmpty);
+      app.select(null);
+      await settle(t, frames: 8);
+      expect(
+          find.descendant(
+              of: find.byType(CardFlip), matching: find.byType(InlineTable)),
+          findsOneWidget);
+      final md = expandAtoms(para().content['text'] as String, para().content);
+      expect(md, contains('| H'), reason: 'exported as a GFM table');
       app.cancelPendingSave();
     });
   });

@@ -37,7 +37,16 @@ class InlineAtomHost {
     this.openCard,
     this.resolveImage,
     this.codeView,
+    this.add,
   });
+
+  /// **Put a new object where this host keeps them**: the paragraph's object
+  /// map, or a card's own. The one way an object is made (a table started
+  /// with Tab or Insert, a code block inserted into a card), so a table in a
+  /// card is the very same table as one in a paragraph, made by the same
+  /// code. The caller puts the reference in the text straight after. Null
+  /// where nothing can be made (a surface that is only read).
+  final void Function(InlineAtom atom)? add;
 
   /// A picture's bytes from the notebook, for a picture inside an atom (a
   /// card's side). Null where there is no notebook to look in: the picture is
@@ -100,6 +109,15 @@ class InlineAtomHost {
             next, InlineAtom(id: nid, type: was.type, content: content));
         write(id, next, pushUndo: pushUndo);
       },
+      add: add == null
+          ? null
+          : (a) {
+              final c = card();
+              if (c == null) return;
+              final next = Map<String, dynamic>.of(c);
+              InlineAtom.putIn(next, a);
+              write(id, next, pushUndo: false);
+            },
       editable: editable,
       revision: revision,
       onKeyboard: onKeyboard,

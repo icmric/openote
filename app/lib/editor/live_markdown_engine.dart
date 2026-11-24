@@ -493,11 +493,11 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// would be a reference to nothing for as long as that took.
   @override
   bool startInlineTable({bool onlyAfterText = false}) {
-    // A card side holds no objects of its own yet; Tab is the indent it
-    // always was, and an explicit Insert ▸ Table goes to the page.
-    if (part) return false;
-    final b = app.blockById(blockId);
-    if (b == null) return false;
+    // Made through whichever host this field draws its objects from: the
+    // paragraph's, or a card's own. One way to make a table, wherever it goes.
+    final host = controller.atomHost;
+    final add = host?.add;
+    if (add == null) return false;
     final v = controller.value;
     final t = v.text;
     if (!v.selection.isValid || !v.selection.isCollapsed) return false;
@@ -529,7 +529,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
       type: 'table',
       content: {...table.toContent(), 'madeIn': kAppVersion},
     );
-    InlineAtom.putIn(b.content, atom);
+    add(atom);
     // An empty line means you are starting from scratch, so the caret goes
     // in the FIRST cell; a line with writing on it has just become that
     // cell, so the caret goes to the next one.
@@ -543,6 +543,32 @@ class _LiveMarkdownSession extends OnoteEditSession {
     _applyEdit(TextEditingValue(
       text: t.replaceRange(start, end, ref),
       selection: TextSelection.collapsed(offset: start + ref.length),
+      composing: TextRange.empty,
+    ));
+    return true;
+  }
+
+  @override
+  bool insertObject(InlineAtom atom, {required String alt}) {
+    final add = controller.atomHost?.add;
+    if (add == null) return false;
+    final v = controller.value;
+    final t = v.text;
+    final at =
+        v.selection.isValid ? v.selection.start.clamp(0, t.length) : t.length;
+    final end = v.selection.isValid ? v.selection.end.clamp(0, t.length) : at;
+    // On a line of its own: an object is a block in the writing.
+    final lead = at == 0 || t[at - 1] == '\n' ? '' : '\n';
+    final trail = end < t.length && t[end] == '\n' ? '' : '\n';
+    // The object before its reference, as for a table: the save that follows
+    // keeps objects and references in step, and a reference that arrived
+    // first would point at nothing.
+    add(atom);
+    final ref = atom.reference(alt);
+    final insert = '$lead$ref$trail';
+    _applyEdit(TextEditingValue(
+      text: t.replaceRange(at, end, insert),
+      selection: TextSelection.collapsed(offset: at + insert.length),
       composing: TextRange.empty,
     ));
     return true;
