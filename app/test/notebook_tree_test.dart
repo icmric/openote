@@ -157,6 +157,39 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   });
 
+  testWidgets('a notebook folds smoothly: its rows slide away and the rows '
+      'below follow the edge, then they are gone', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    final alphaSection =
+        app.nodes.firstWhere((n) => n.kind == NodeKind.section);
+    final row = find.byKey(ValueKey(alphaSection.id));
+    expect(row, findsOneWidget);
+    double betaTop() =>
+        tester.getTopLeft(find.byKey(ValueKey('nb-row-$beta'))).dy;
+    final openTop = betaTop();
+
+    app.setNotebookUnfolded(alpha, false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 110));
+    final midTop = betaTop();
+    expect(row, findsOneWidget, reason: 'still there, halfway out');
+    expect(midTop, lessThan(openTop), reason: 'Beta moves up with the fold');
+
+    await tester.pumpAndSettle();
+    expect(row, findsNothing, reason: 'folded away, not just hidden');
+    expect(betaTop(), lessThan(midTop));
+
+    app.setNotebookUnfolded(alpha, true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 110));
+    expect(betaTop(), allOf(greaterThan(midTop - 40), lessThan(openTop)),
+        reason: 'and pushed back down as it opens');
+    await tester.pumpAndSettle();
+    expect(betaTop(), openTop);
+    await drain(tester);
+  });
+
   testWidgets('the notebooks row and its eye fit the narrowest navigator',
       (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

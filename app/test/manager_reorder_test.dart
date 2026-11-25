@@ -2,7 +2,9 @@
 // changes the one order the sidebar shares (owner, 25 Nov).
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/state/app_state.dart';
@@ -54,10 +56,27 @@ void main() {
         [for (final n in app.orderedNotebooks) n.title];
     expect(order(), ['Alpha', 'Beta', 'Gamma']);
 
-    // Gamma's handle, dragged up past Alpha.
+    // The grab hand over the handle and the strip left of it, the full
+    // height of the row.
     final handles = find.byIcon(Icons.drag_indicator);
     expect(handles, findsNWidgets(3));
-    final gesture = await tester.startGesture(tester.getCenter(handles.at(2)));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    final g = tester.getRect(handles.at(2));
+    for (final at in [g.center, Offset(g.left - 4, g.center.dy),
+        Offset(g.center.dx, g.top - 8)]) {
+      await mouse.moveTo(at);
+      await tester.pump();
+      expect(
+          RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+          SystemMouseCursors.grab,
+          reason: 'grab hand at $at');
+    }
+
+    // Gamma's handle, dragged up past Alpha, held left of the glyph.
+    final gesture =
+        await tester.startGesture(Offset(g.left - 3, g.center.dy));
     await tester.pump(const Duration(milliseconds: 50));
     for (var i = 0; i < 10; i++) {
       await gesture.moveBy(const Offset(0, -20));

@@ -22,7 +22,15 @@ class IconTap extends StatefulWidget {
     this.height = 28,
     this.color,
     this.selected = false,
+    this.turns = 0,
+    this.turnDuration = const Duration(milliseconds: 220),
   });
+
+  /// How far the glyph is turned, animated when it changes: a fold caret is
+  /// one `chevron_right` turned a quarter when open, so it swings with the
+  /// fold instead of swapping. Only the glyph turns, never the hover box.
+  final double turns;
+  final Duration turnDuration;
 
   final IconData icon;
 
@@ -100,11 +108,16 @@ class _IconTapState extends State<IconTap> {
                       : scheme.primary.withValues(alpha: 0),
                   width: 2),
             ),
-            child: Icon(widget.icon,
-                size: widget.size,
-                color: enabled
-                    ? (widget.selected ? scheme.primary : base)
-                    : base.withValues(alpha: .38)),
+            child: AnimatedRotation(
+              turns: widget.turns,
+              duration: widget.turnDuration,
+              curve: Curves.easeInOutCubic,
+              child: Icon(widget.icon,
+                  size: widget.size,
+                  color: enabled
+                      ? (widget.selected ? scheme.primary : base)
+                      : base.withValues(alpha: .38)),
+            ),
           ),
          ),
         ),

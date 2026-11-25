@@ -2281,11 +2281,16 @@ class _StatusBar extends StatelessWidget {
               // The row of shortcut hints ("V select · T text …") used to fill
               // this space. It was plain text, not something to press, and
               // the keyboard map (F1) lists the same keys, so it is gone.
-              return Row(children: [
-              const Spacer(),
               // How much is written, at the far right of the bar (owner, 25
               // Nov: it swapped places with the spell-check pill).
               // It takes the room there is and shortens rather than spill.
+              //
+              // Pushed right by the row's alignment, NOT by a Spacer: a Spacer
+              // beside a Flexible splits the row between them 1:1, so the
+              // count got the right half only and stopped short of the edge
+              // by whatever of that half it did not need. See style guide §2
+              // ("Pinning to an edge").
+              return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               if (chipMax >= 56)
                 Flexible(child: WordCount(app: app, compact: true)),
             ]);

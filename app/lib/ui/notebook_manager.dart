@@ -396,10 +396,9 @@ class _ListPane extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
-            onReorder: (from, to) {
-              final list = app.orderedNotebooks;
-              app.moveNotebookTo(list[from].id, to > from ? to - 1 : to);
-            },
+            // The new place is given with the moved one already taken out.
+            onReorderItem: (from, to) =>
+                app.moveNotebookTo(app.orderedNotebooks[from].id, to),
             children: [
               for (final (i, nb) in app.orderedNotebooks.indexed)
                 ReorderableDelayedDragStartListener(
@@ -427,7 +426,7 @@ class _ListPane extends StatelessWidget {
                 )),
           for (final g in groups.entries) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
               child: Row(children: [
                 Icon(Icons.cloud_outlined, size: 13, color: s.textSecondary),
                 const SizedBox(width: 6),
@@ -509,24 +508,38 @@ class _NotebookRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
             decoration: BoxDecoration(
               color: selected ? scheme.primary.withValues(alpha: .12) : null,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Row(children: [
+            // IntrinsicHeight so the handle's zone can run the full height
+            // of the row: the handle and everything left of it grabs, with
+            // the grab hand over all of it (owner, 25 Nov). A 16 px glyph
+            // alone was too small a target to find the hand on.
+            child: IntrinsicHeight(
+              child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
               ReorderableDragStartListener(
                 index: index,
                 child: MouseRegion(
+                  key: ValueKey('mgr-grab-${notebook.id}'),
                   cursor: SystemMouseCursors.grab,
+                  opaque: true,
                   child: Semantics(
-                    label: L.of(context).nbmDragToReorder,
-                    child: Icon(Icons.drag_indicator,
-                        size: 16, color: s.textSecondary),
+                    label: l.nbmDragToReorder,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 0, 4, 0),
+                      child: Icon(Icons.drag_indicator,
+                          size: 16, color: s.textSecondary),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 7, 8, 7),
+                  child: Row(children: [
               NotebookIcon(color: colour),
               const SizedBox(width: 10),
               Expanded(
@@ -563,7 +576,11 @@ class _NotebookRow extends StatelessWidget {
                 Icon(Icons.visibility_off_outlined,
                     size: 14, color: s.textSecondary,
                     semanticLabel: l.nbmHidden),
+                  ]),
+                ),
+              ),
             ]),
+            ),
           ),
         ),
       ),
@@ -590,7 +607,9 @@ class _FoundRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onOpen,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+          // The same height as a notebook row above, so the found ones read
+          // as a list and not a squeeze (owner, 25 Nov).
+          padding: const EdgeInsets.fromLTRB(10, 9, 6, 9),
           child: Row(children: [
             Expanded(
               child: Text(found.name,

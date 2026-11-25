@@ -318,6 +318,8 @@ Prefer **borders and subtle tints over heavy shadows** (flat, paper-like). Three
 - **Right panel** is optional and on-demand (backlinks, search, page properties).
 - **Tablet:** navigator becomes a slide-over; the pen toolbar can dock to a screen edge and be repositioned. **Phone (later):** single-column, canvas-first, gestures over chrome.
 
+**Pinning to an edge** *(added 2026-11-25)*. To push something to the far end of a row, use the row's `mainAxisAlignment: end` (or an `Expanded` on what comes before it). Never a `Spacer()` beside a `Flexible`: the two share the row 1:1, so the flexible thing gets half the row and stops short of the edge by whatever of that half it does not use. That is why the word count sat away from the right of the status bar.
+
 ---
 
 ## 6. Iconography *(revised 2026-08-05)*

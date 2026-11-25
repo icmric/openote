@@ -76,6 +76,7 @@ List<Widget> _pageEntriesFor(AppState app, TreeNode section) {
           app: app, page: p, hasChildren: hasKids, collapsed: collapsed));
       if (hasKids) {
         out.add(_Reveal(
+          key: ValueKey('fold-${p.id}'),
           open: !collapsed,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,25 +127,97 @@ class _DoubleTapGate {
 @visibleForTesting
 DateTime Function() sidebarNow = DateTime.now;
 
-/// Animated expand/collapse for tree groups (Eric: "an animation when
-/// opening and closing groups (both page and section)"). The child stays
-/// in the tree; its height animates between natural and zero in the app's
-/// one motion register (150 ms, ease-out).
-class _Reveal extends StatelessWidget {
-  const _Reveal({required this.open, required this.child});
+/// The caret beside anything that folds: one chevron that swings a quarter
+/// turn with the fold, in step with [_Reveal], rather than two glyphs that
+/// swap.
+class _FoldCaret extends StatelessWidget {
+  const _FoldCaret({required this.open});
   final bool open;
-  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedRotation(
+        turns: open ? .25 : 0,
+        duration: _Reveal.duration,
+        curve: Curves.easeInOutCubic,
+        child: Icon(Icons.chevron_right,
+            size: 16, color: context.surfaces.textSecondary),
+      );
+}
+
+/// Animated unfold for everything in the tree that folds: a notebook, a
+/// section group, a page with subpages (owner, 25 Nov: "smoothly animate the
+/// unfold, smoothly pushing anything below it down as it expands").
+///
+/// The contents slide out from under their header and back in, and the rows
+/// below move with the edge. The earlier version swapped the contents for an
+/// empty box and let `AnimatedSize` shrink the gap, so on closing the rows
+/// vanished at once and only the empty space animated — the "dodgy" one.
+/// Here the contents stay built until they have folded away, and are not
+/// built at all while folded ([builder] runs only when they can be seen, so a
+/// folded notebook does not read its file).
+///
+/// With the system's reduce-motion setting on, it folds at once.
+class _Reveal extends StatefulWidget {
+  const _Reveal({super.key, required this.open, this.child, this.builder})
+      : assert((child == null) != (builder == null));
+  final bool open;
+  final Widget? child;
+  final WidgetBuilder? builder;
+
+  /// One register for every fold in the navigator.
+  static const duration = Duration(milliseconds: 220);
+
+  @override
+  State<_Reveal> createState() => _RevealState();
+}
+
+class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: _Reveal.duration, value: widget.open ? 1 : 0);
+  late final Animation<double> _size =
+      CurvedAnimation(parent: _c, curve: Curves.easeInOutCubic);
+
+  @override
+  void didUpdateWidget(_Reveal old) {
+    super.didUpdateWidget(old);
+    if (old.open == widget.open) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _c.value = widget.open ? 1 : 0;
+    } else if (widget.open) {
+      _c.forward();
+    } else {
+      _c.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Only the end of a fold changes what is built (the contents go); the
+    // frames in between are the SizeTransition's own.
+    _c.addStatusListener((s) {
+      if (s == AnimationStatus.dismissed && mounted) setState(() {});
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_c.isDismissed && !widget.open) {
+      return const SizedBox(width: double.infinity, height: 0);
+    }
+    // One shape whether moving or still, so a row inside keeps its state
+    // (a rename in progress, focus) when a fold starts or ends.
     return ClipRect(
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOutCubic,
+      child: SizeTransition(
+        sizeFactor: _size,
         alignment: Alignment.topCenter,
-        child: open
-            ? child
-            : const SizedBox(width: double.infinity, height: 0),
+        child: widget.child ?? widget.builder!(context),
       ),
     );
   }
@@ -592,6 +665,7 @@ class _SidebarState extends State<Sidebar> {
           // in a column, an indent that just stops is ambiguous, because the
           // next group's header looks like an outdented sibling either way.
           _Reveal(
+            key: ValueKey('fold-${g.id}'),
             open: !app.collapsedGroups.contains(g.id),
             child: Padding(
               padding: const EdgeInsets.only(left: 13),
@@ -631,8 +705,10 @@ class _SidebarState extends State<Sidebar> {
                 app: app,
                 notebook: nb,
                 festive: i == 0 && app.festiveDecorations),
-            if (app.isNotebookUnfolded(nb.id))
-              Padding(
+            _Reveal(
+              key: ValueKey('nb-fold-${nb.id}'),
+              open: app.isNotebookUnfolded(nb.id),
+              builder: (_) => Padding(
                 padding: const EdgeInsets.only(left: 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -641,6 +717,7 @@ class _SidebarState extends State<Sidebar> {
                       : _otherTree(nb.id),
                 ),
               ),
+            ),
           ],
         ],
       ),
@@ -810,8 +887,7 @@ class _GroupHeaderState extends State<_GroupHeader> {
             padding: const EdgeInsets.fromLTRB(8, 10, 8, 2),
             child: Row(
               children: [
-                Icon(collapsed ? Icons.chevron_right : Icons.expand_more,
-                    size: 16, color: context.surfaces.textSecondary),
+                _FoldCaret(open: !collapsed),
                 const SizedBox(width: 6),
                 // A small folder in the group's colour, not a dot: a dot beside
                 // a name is what "unread" and "unsaved" look like.
@@ -1064,20 +1140,36 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
     final l = L.of(context);
     return Container(
       height: _kHeaderH,
-      padding: const EdgeInsets.fromLTRB(10, 0, 4, 0),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
       decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: context.surfaces.border))),
       child: Row(
         children: [
+          // The heading opens the notebook manager too, as Notebooks… below
+          // does (owner, 25 Nov). It hugs its words so the space beside it
+          // stays plain.
           Expanded(
-            child: Text(
-              l.navNotebooksHeader.toUpperCase(),
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .6,
-                color: context.surfaces.textSecondary,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                key: const ValueKey('nav-notebooks-heading'),
+                mouseCursor: WidgetStateMouseCursor.clickable,
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => showNotebookManager(context, widget.app),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                  child: Text(
+                    l.navNotebooksHeader.toUpperCase(),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .6,
+                      color: context.surfaces.textSecondary,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -2452,12 +2544,7 @@ class _PageTileState extends State<_PageTile> {
                     ? InkWell(
                         mouseCursor: WidgetStateMouseCursor.clickable,
                         onTap: () => app.togglePageCollapsed(page.id),
-                        child: Icon(
-                            widget.collapsed
-                                ? Icons.chevron_right
-                                : Icons.expand_more,
-                            size: 16,
-                            color: context.surfaces.textSecondary),
+                        child: _FoldCaret(open: !widget.collapsed),
                       )
                     : null,
               ),
@@ -3312,7 +3399,9 @@ class _NotebookRow extends StatelessWidget {
           height: 32,
           child: Row(children: [
             IconTap(
-              icon: open ? Icons.expand_more : Icons.chevron_right,
+              icon: Icons.chevron_right,
+              turns: open ? .25 : 0,
+              turnDuration: _Reveal.duration,
               label: open ? l.navFoldNotebook(notebook.title)
                   : l.navUnfoldNotebook(notebook.title),
               size: 15,
