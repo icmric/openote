@@ -531,10 +531,16 @@ class StudyState extends ChangeNotifier {
     _writeCardStates();
   }
 
-  /// Counts for the study surface: (due now, total).
+  /// Counts for the Study badge: (reviews due now, total).
+  ///
+  /// **Reviews only**: a card never studied is "due" from the moment it is made
+  /// (`dueAt == 0`), and counting those lit the badge with every card the
+  /// person wrote. The badge is a reminder that a review they started has come
+  /// round again (owner, 25 Nov), so new cards are left out here; the study
+  /// panel still offers them.
   (int, int) deckCounts({String? sectionId}) {
     final s = deckStats(sectionId: sectionId);
-    return (s.due, s.total);
+    return (s.due - s.unseen, s.total);
   }
 
   /// Everything a study surface needs to say something useful.

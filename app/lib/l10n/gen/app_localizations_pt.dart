@@ -3236,4 +3236,696 @@ class LPt extends L {
   @override
   String get studyGettingReadyNote =>
       'Isso acontece só uma vez por caderno e leva só um momento.';
+
+  @override
+  String get agoJustNow => 'agora mesmo';
+
+  @override
+  String agoSeconds(int n) {
+    return 'há $n s';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return 'há $n min';
+  }
+
+  @override
+  String agoHours(int n) {
+    return 'há $n h';
+  }
+
+  @override
+  String sizeBytes(String n) {
+    return '$n B';
+  }
+
+  @override
+  String sizeKB(String n) {
+    return '$n KB';
+  }
+
+  @override
+  String sizeMB(String n) {
+    return '$n MB';
+  }
+
+  @override
+  String sizeGB(String n) {
+    return '$n GB';
+  }
+
+  @override
+  String barBadgeOverflow(int count) {
+    return '$count+';
+  }
+
+  @override
+  String syncMovedToast(String path) {
+    return 'Caderno movido para $path. Abra o Openote no outro dispositivo e adicione-o a partir da mesma pasta.';
+  }
+
+  @override
+  String get syncMovedTitle => 'Movido – falta uma coisa';
+
+  @override
+  String syncMovedBody(String folder) {
+    return 'O seu caderno está agora em $folder e os seus outros dispositivos podem buscá-lo na mesma pasta.';
+  }
+
+  @override
+  String syncMovedCaveatNote(String folder) {
+    return 'O Openote não pode alterar essa definição por si: pertence ao $folder, não ao Openote. Sem ela, as suas notas podem não abrir sem ligação.';
+  }
+
+  @override
+  String get syncOpenFolder => 'Abrir pasta';
+
+  @override
+  String get syncGotIt => 'Entendi';
+
+  @override
+  String syncCouldNotOpen(String path) {
+    return 'Não foi possível abrir $path';
+  }
+
+  @override
+  String get syncPickerConfirm => 'Sincronizar aqui';
+
+  @override
+  String get syncPhonePickerFailed =>
+      'Não foi possível abrir o seletor de pastas neste telemóvel.';
+
+  @override
+  String get syncStarting => 'A iniciar…';
+
+  @override
+  String get syncDriveDone =>
+      'Feito. Este caderno está no seu Google Drive e vai manter-se atualizado.';
+
+  @override
+  String get syncDriveKeepTitle => 'Guardar este caderno no Google Drive';
+
+  @override
+  String get syncDriveKeepBody =>
+      'Escolha uma pasta no seu Google Drive e toque em «Usar esta pasta». O Openote cria lá dentro uma pasta para este caderno e mantém-na atualizada, para o poder abrir no computador ou noutro telemóvel. Sem iniciar sessão.';
+
+  @override
+  String get syncWorking => 'A trabalhar…';
+
+  @override
+  String get syncChooseDriveFolder => 'Escolher uma pasta do Drive';
+
+  @override
+  String get syncNotOnDriveYet => 'Ainda não está no Drive';
+
+  @override
+  String get syncInGoogleDrive => 'No Google Drive';
+
+  @override
+  String get syncDriveFailedBody =>
+      'As suas alterações estão seguras neste telemóvel. Serão enviadas assim que o Drive estiver acessível.';
+
+  @override
+  String get syncCheckingDrive => 'A verificar o Drive…';
+
+  @override
+  String syncDriveAllIn(String when) {
+    return 'Tudo o que está neste telemóvel está no Drive. Verificado $when.';
+  }
+
+  @override
+  String syncDevicesEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dispositivos editaram este caderno no último mês.',
+      one: '1 dispositivo editou este caderno no último mês.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncDriveOpenOnComputer =>
+      'Para o abrir no computador: abra lá a lista de cadernos e escolha Abrir. O Openote encontra-o na sua pasta do Google Drive.';
+
+  @override
+  String get syncCheckDriveNow => 'Verificar o Drive agora';
+
+  @override
+  String get syncBackUpHere => 'Cópia de segurança aqui';
+
+  @override
+  String get syncMirrorHere => 'Espelhar aqui';
+
+  @override
+  String get syncTitleSyncing => 'A sincronizar';
+
+  @override
+  String get syncTitleSetUp => 'Sincronizar este caderno';
+
+  @override
+  String get syncIntro =>
+      'O Openote sincroniza através de uma pasta que a sua nuvem já mantém em dia: sem conta, sem iniciar sessão e sem acesso ao resto do seu armazenamento. Cada dispositivo só escreve o seu próprio ficheiro, por isso os seus dispositivos nunca criam uma cópia em conflito.';
+
+  @override
+  String get syncMoveElsewhereHeading => 'Movê-lo para outro sítio';
+
+  @override
+  String get syncNoCloudFolders =>
+      'Nenhuma pasta na nuvem encontrada. Se usa Drive, OneDrive, iCloud, Dropbox, Nextcloud ou Syncthing, instale primeiro a respetiva aplicação de computador, ou escolha abaixo qualquer pasta (uma partilha de rede ou uma pen USB também serve).';
+
+  @override
+  String get syncChooseFolder => 'Escolher uma pasta…';
+
+  @override
+  String get syncGitTitle => 'Sincronizar com git';
+
+  @override
+  String get syncGitLocalOnly => 'Ativado – só este computador';
+
+  @override
+  String get syncCopiesTitle => 'Cópias adicionais';
+
+  @override
+  String get syncCopiesNone => 'Nenhuma';
+
+  @override
+  String syncCopiesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count configuradas',
+      one: '1 configurada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncFilesTitle => 'Onde estão os ficheiros';
+
+  @override
+  String get syncFilesSubtitle => 'Tamanhos, caminhos e restos';
+
+  @override
+  String get syncAutoPull => 'Obter alterações automaticamente';
+
+  @override
+  String get syncAutoPullHint =>
+      'Vigia as alterações dos outros dispositivos e incorpora-as.';
+
+  @override
+  String get syncWatching => 'A vigiar este caderno.';
+
+  @override
+  String get syncNothingArrived => 'Ainda não chegou nada.';
+
+  @override
+  String syncLastChangeSeen(String when) {
+    return 'Última alteração vista $when.';
+  }
+
+  @override
+  String syncLastPull(String when, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Última receção $when ($count alterações).',
+      one: 'Última receção $when (1 alteração).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncNotWatching(String reason) {
+    return 'Sem vigiar: $reason.';
+  }
+
+  @override
+  String get syncWhyNotLogOff =>
+      'o registo de alterações está desativado nesta versão';
+
+  @override
+  String get syncWhyNotSwitchedOff =>
+      'obter alterações automaticamente está desativado, abaixo';
+
+  @override
+  String get syncWhyNotNoNotebook => 'nenhum caderno está aberto';
+
+  @override
+  String get syncWhyNotNoLog =>
+      'este caderno ainda não tem registo de alterações';
+
+  @override
+  String get syncWhyNotNoOps =>
+      'este caderno ainda não tem pasta de alterações; aparece ao guardar pela primeira vez';
+
+  @override
+  String get syncWhyNotUnwatchable => 'não foi possível vigiar a pasta';
+
+  @override
+  String get syncOwnServer =>
+      'Tem o seu próprio servidor? Aponte o Syncthing, o Nextcloud ou uma tarefa rsync para a mesma pasta: serve qualquer coisa que copie ficheiros.';
+
+  @override
+  String get syncAddNotebook => 'Adicionar um caderno…';
+
+  @override
+  String syncWorkingFileTitle(String folder) {
+    return 'Este caderno guarda um ficheiro de trabalho em $folder';
+  }
+
+  @override
+  String syncWorkingFileBody(String folder) {
+    return 'O Openote usa esse ficheiro para abrir este caderno rapidamente. Não são as notas em si, e deve ficar neste computador: enquanto o $folder o copia, o Openote pode estar a escrever nele, o que pode danificar o caderno.\n\nMovê-lo para fora não muda nada que se veja. As suas notas ficam no $folder e continuam a sincronizar com os seus outros dispositivos exatamente como agora.';
+  }
+
+  @override
+  String syncMoveWorkingFileOut(String folder) {
+    return 'Tirar o ficheiro de trabalho do $folder';
+  }
+
+  @override
+  String get syncWorkingFileDetails =>
+      'O contentor é uma base de dados SQLite em modo WAL. Os ficheiros auxiliares -wal e -shm são replicados independentemente do ficheiro principal, por isso um cliente que os copie dessincronizados pode produzir uma base de dados rasgada que mesmo assim passa no PRAGMA integrity_check (ADR-0006 §2). Mover copia o ficheiro para o seu espaço de trabalho, faz primeiro o checkpoint do WAL, compara o SHA-256 das duas cópias e só então apaga o original e os auxiliares. A pasta .onotebook não é tocada.';
+
+  @override
+  String get syncWorkingFileMoved =>
+      'Feito: o ficheiro de trabalho voltou a este computador e as suas notas continuam a sincronizar.';
+
+  @override
+  String syncInYourFolder(String folder) {
+    return 'Na sua pasta do $folder';
+  }
+
+  @override
+  String get syncNoOtherDevice =>
+      'Nenhum outro dispositivo o buscou ainda: instale lá o Openote e abra-o a partir da mesma pasta.';
+
+  @override
+  String get syncMoveElsewhere => 'Mover para outro sítio';
+
+  @override
+  String get syncMirrorsIntro =>
+      'Um espelho mantém uma cópia atualizada noutro sítio; uma cópia de segurança guarda os últimos dez instantâneos datados. Ambos vão num só sentido e nunca são lidos de volta, por isso pode apontá-los para uma segunda nuvem, um NAS ou uma pen USB sem risco de dois dispositivos disputarem o mesmo ficheiro.';
+
+  @override
+  String syncBackupKeeps(int count) {
+    return 'Cópia de segurança · guarda $count';
+  }
+
+  @override
+  String get syncMirror => 'Espelho';
+
+  @override
+  String syncMirrorUnreachable(String reason) {
+    return 'Não foi possível chegar lá na última tentativa: $reason';
+  }
+
+  @override
+  String get syncRemoveCopy => 'Remover';
+
+  @override
+  String get syncAddMirror => 'Adicionar um espelho…';
+
+  @override
+  String get syncAddBackup => 'Adicionar uma cópia de segurança…';
+
+  @override
+  String syncCopiedTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copiado para $count sítios.',
+      one: 'Copiado para 1 sítio.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncCopiesUnreachable(int bad, int total) {
+    return 'Não foi possível chegar a $bad de $total – veja a lista acima.';
+  }
+
+  @override
+  String get syncRunNow => 'Executar agora';
+
+  @override
+  String get syncUse => 'Usar';
+
+  @override
+  String get syncWhereLives => 'Onde vive este caderno';
+
+  @override
+  String get syncMeasuring => 'A medir…';
+
+  @override
+  String get syncRowNotes => 'Notas';
+
+  @override
+  String get syncRowLog => 'Registo';
+
+  @override
+  String syncMediaIncluded(String size) {
+    return 'incluindo $size de vídeo e gravações que copiou';
+  }
+
+  @override
+  String syncStateSyncs(String folder) {
+    return 'O registo está na sua pasta do $folder, por isso este caderno chega aos seus outros dispositivos.';
+  }
+
+  @override
+  String syncStateHalf(String folder) {
+    return 'O ficheiro de notas está na sua pasta do $folder, mas o registo não, por isso é reenviado a cada gravação sem sincronizar de facto. Use «Mover para outro sítio» acima para colocar os dois no lugar.';
+  }
+
+  @override
+  String syncStateGit(String remote) {
+    return 'As notas são enviadas para $remote. O ficheiro de trabalho fica de propósito neste computador: duas máquinas a partilhar um é o que o registo evita.';
+  }
+
+  @override
+  String get syncStateLocal =>
+      'Ambos estão só neste computador. Escolha uma pasta acima para sincronizar este caderno.';
+
+  @override
+  String get syncCompacting => 'A compactar…';
+
+  @override
+  String get syncReclaimSpace => 'Recuperar espaço';
+
+  @override
+  String get syncCouldNotTidy => 'Não foi possível arrumar';
+
+  @override
+  String get syncNothingToReclaim => 'Nada a recuperar';
+
+  @override
+  String syncReclaimed(String size) {
+    return '$size recuperados';
+  }
+
+  @override
+  String get syncFindLeftovers => 'Procurar restos…';
+
+  @override
+  String get syncConvertingInk => 'A converter a escrita à mão…';
+
+  @override
+  String syncShrinkInk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reduzir a escrita à mão em $count páginas',
+      one: 'Reduzir a escrita à mão em 1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncCheckVideos => 'Procurar vídeos que já não usa…';
+
+  @override
+  String get syncStorageUndo =>
+      'Voltar à forma antiga de guardar este caderno…';
+
+  @override
+  String get syncStorageUpdate =>
+      'Atualizar a forma como este caderno é guardado…';
+
+  @override
+  String get syncStorageUpdated =>
+      'Feito. Este caderno guarda agora o ficheiro de trabalho à parte neste computador, e as suas notas estão na pasta ao lado como antes.';
+
+  @override
+  String get syncStorageReverted =>
+      'Feito. Este caderno voltou a ser guardado da forma antiga.';
+
+  @override
+  String get syncUpdateTitle =>
+      'Atualizar a forma como este caderno é guardado?';
+
+  @override
+  String get syncUpdateBody =>
+      'O Openote guarda duas coisas para cada caderno: as suas notas, na pasta do próprio caderno, e um ficheiro de trabalho que usa para as abrir depressa.\n\nIsto arruma o ficheiro de trabalho no sítio certo, fora de vista e só neste computador, e torna-o algo que o Openote pode sempre voltar a criar a partir das suas notas. Primeiro verifica que as suas notas descrevem mesmo tudo o que há neste caderno, e para sem alterar nada se não for o caso.\n\nO que fica igual: cada página, imagem, desenho, ficheiro e gravação, a reciclagem e a partilha com os seus outros computadores.\n\nO que perde: as cópias automáticas de cada página que o Openote fazia a cada dez minutos. Anular, a reciclagem e as suas cópias de segurança não são afetados.\n\nPode voltar atrás neste mesmo painel mais tarde, exceto essas cópias automáticas, que desaparecem de vez.';
+
+  @override
+  String get syncNotNow => 'Agora não';
+
+  @override
+  String get syncUpdateIt => 'Atualizar';
+
+  @override
+  String get syncUndoTitle => 'Voltar à forma antiga?';
+
+  @override
+  String get syncUndoBody =>
+      'Isto devolve o ficheiro de trabalho do caderno ao sítio onde um Openote mais antigo o procura, e volta a pôr lá dentro a sua própria cópia de cada imagem e desenho.\n\nAs suas notas não mudam. As cópias automáticas de cada página que a atualização removeu não podem voltar: foram apagadas nessa altura, não agora.';
+
+  @override
+  String get syncPutBack => 'Repor';
+
+  @override
+  String get syncCheckingPictures => 'A verificar as suas imagens…';
+
+  @override
+  String get syncTidyPictures => 'Deixar de guardar as imagens em duplicado…';
+
+  @override
+  String syncPicturesDone(String size, int count) {
+    return 'Feito. $size libertados, e todas as $count imagens e desenhos estão seguros na pasta deste caderno.';
+  }
+
+  @override
+  String get syncTidyTitle => 'Deixar de guardar as imagens em duplicado?';
+
+  @override
+  String get syncTidyBody =>
+      'Cada imagem e desenho deste caderno está guardado duas vezes neste momento: uma dentro do ficheiro de notas e outra na pasta do próprio caderno, ao lado.\n\nO Openote vai remover a cópia dentro do ficheiro de notas. A da pasta do caderno fica: é para ela que as suas notas apontam, é a que chega aos seus outros dispositivos e a que as suas cópias de segurança copiam.\n\nVerifica primeiro cada imagem, e para sem alterar nada se uma só não estiver segura nessa pasta. Se algum dia precisar da segunda cópia, o Openote pode voltar a pô-la lá.';
+
+  @override
+  String get syncRemoveExtraCopy => 'Remover a cópia extra';
+
+  @override
+  String get syncNotCreatedYet => 'ainda não criado';
+
+  @override
+  String get syncThisComputer => 'este computador';
+
+  @override
+  String get syncOpenContainingFolder => 'Abrir a pasta que o contém';
+
+  @override
+  String get syncLookingThroughNotes => 'A percorrer as suas notas…';
+
+  @override
+  String get syncVideosAllUsed =>
+      'Todos os vídeos deste caderno ainda são usados nalgum sítio. Nada a libertar.';
+
+  @override
+  String syncVideosUnused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vídeos para os quais nada aponta',
+      one: '1 vídeo para o qual nada aponta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncVideosCaveat =>
+      'Um vídeo que ainda está numa página, nos seus itens apagados, numa versão anterior de uma página, num modelo ou em uso noutro dos seus computadores não é tocado. Nem os vídeos adicionados no último mês. Apagar estes não pode ser anulado.';
+
+  @override
+  String syncFreed(String size) {
+    return '$size libertados';
+  }
+
+  @override
+  String syncDeleteVideos(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Apagar $count vídeos ($size)',
+      one: 'Apagar 1 vídeo ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncLooking => 'A procurar…';
+
+  @override
+  String get syncNoLeftovers =>
+      'Não foram encontrados ficheiros de caderno sobrantes.';
+
+  @override
+  String syncLeftovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ficheiros sobrantes para os quais nada aponta',
+      one: '1 ficheiro sobrante para o qual nada aponta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncSharedFolder => 'pasta partilhada';
+
+  @override
+  String get syncLeftoversCaveat =>
+      'Os ficheiros numa pasta partilhada não são tocados: podem pertencer a outro dispositivo. Abra a pasta para os rever.';
+
+  @override
+  String syncReclaimedToast(String size) {
+    return '$size recuperados';
+  }
+
+  @override
+  String syncDeleteLeftovers(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Apagar $count neste computador ($size)',
+      one: 'Apagar 1 neste computador ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncGitPublicKey =>
+      'Essa é a metade pública de uma chave. Escolha o ficheiro com o mesmo nome mas sem «.pub» no fim.';
+
+  @override
+  String get syncGitMissing =>
+      'O git não está instalado neste computador, por isso isto não está disponível aqui. Basta instalá-lo a partir de git-scm.com.';
+
+  @override
+  String get syncGitIntro =>
+      'Guarda este caderno num repositório git e envia-o enquanto trabalha. As suas notas vão; o ficheiro de trabalho que o Openote guarda neste computador não.';
+
+  @override
+  String get syncGitSwitch => 'Sincronizar este caderno com git';
+
+  @override
+  String get syncGitOrExisting => 'ou use um repositório que já tenha';
+
+  @override
+  String get syncGitRemoteLabel => 'Endereço remoto';
+
+  @override
+  String get syncGitRemoteHelper =>
+      'Deixe vazio para manter um histórico só neste computador';
+
+  @override
+  String get syncGitUsualKey => 'A usar a chave habitual deste computador';
+
+  @override
+  String get syncGitOtherKey => 'Usar outra chave…';
+
+  @override
+  String get syncGitChange => 'Alterar…';
+
+  @override
+  String get syncGitUsualKeyBack => 'Voltar à chave habitual';
+
+  @override
+  String get syncGitKeyNote =>
+      'Só é preciso se estas notas estiverem num servidor onde entra com um utilizador diferente do resto do seu trabalho.';
+
+  @override
+  String get syncGitSyncing => 'A sincronizar…';
+
+  @override
+  String get syncGitSyncNow => 'Sincronizar agora';
+
+  @override
+  String syncGitSignedIn(String login) {
+    return 'Sessão iniciada no GitHub como $login. O Openote guarda o token no armazenamento de palavras-passe deste computador e envia-o só ao GitHub: nunca é escrito num ficheiro simples, no caderno ou no seu repositório.';
+  }
+
+  @override
+  String get syncGitNoPassword =>
+      'O Openote nunca pede a sua palavra-passe: usa o git que já está neste computador com o início de sessão que configurou. Se um envio precisar de credenciais que não configurou, di-lo-á aqui em vez de parecer funcionar.';
+
+  @override
+  String get syncGhTitle => 'Pôr este caderno no GitHub';
+
+  @override
+  String get syncGhIntro =>
+      'O Openote pode criar o repositório e enviar para ele por si. Primeiro precisa de um token do GitHub: uma página, uma só vez.';
+
+  @override
+  String syncGhNoBrowser(String url) {
+    return 'O Openote não conseguiu abrir o seu navegador. Vá a $url e crie lá um token.';
+  }
+
+  @override
+  String get syncGhConnect => 'Ligar o GitHub';
+
+  @override
+  String get syncGhPasteSteps =>
+      'Na página que acabou de abrir, desça até ao fim e carregue em «Generate token»; depois copie-o e cole-o aqui. O Openote só pediu a permissão «repo».';
+
+  @override
+  String get syncGhPasteLabel => 'Cole o seu token';
+
+  @override
+  String get syncGhChecking => 'A verificar…';
+
+  @override
+  String get syncGhConnectButton => 'Ligar';
+
+  @override
+  String get syncGhRepoName => 'Nome do repositório';
+
+  @override
+  String get syncGhPrivate => 'Mantê-lo privado';
+
+  @override
+  String get syncGhPrivateYes => 'Só você o pode ver';
+
+  @override
+  String get syncGhPublicWarn =>
+      'QUALQUER PESSOA NA INTERNET PODERÁ LER ESTAS NOTAS';
+
+  @override
+  String get syncGhCreate => 'Criar e enviar';
+
+  @override
+  String get syncGhSignOut => 'Terminar sessão';
+
+  @override
+  String get syncNameSaveFailed =>
+      'O Openote não conseguiu guardar esse nome. As suas notas não são afetadas.';
+
+  @override
+  String get syncNameLabel => 'Como devem os outros chamar a este computador?';
+
+  @override
+  String get syncNameNote =>
+      'As alterações que fizer aparecem com este nome, por isso todos os que partilham o caderno o podem ver.';
+
+  @override
+  String get cloudCaveatGoogleDrive =>
+      'O Google Drive transfere os ficheiros a pedido. Ative «Disponível offline» na pasta do caderno para que as suas notas funcionem sem ligação.';
+
+  @override
+  String get cloudCaveatOneDrive =>
+      'Os Ficheiros a Pedido do OneDrive podem deixar ficheiros como marcadores. Clique com o botão direito na pasta do caderno ▸ «Manter sempre neste dispositivo».';
+
+  @override
+  String get cloudCaveatICloud =>
+      'O iCloud pode retirar ficheiros que julga não usados. Se um caderno parecer vazio passado algum tempo, abra a pasta no Finder para o recuperar.';
+
+  @override
+  String get cloudCaveatDropbox =>
+      'Se usa o Smart Sync do Dropbox, defina a pasta do caderno como «Local».';
+
+  @override
+  String get cloudCaveatSelfHosted =>
+      'Boa escolha para alojamento próprio: tudo fica em máquinas que controla.';
 }

@@ -559,6 +559,14 @@ application's.
 you*. **A badge shows only actionable counts** — a number that is permanently
 non-zero stops being read, so badge "due now", never "total". Colour never
 carries the meaning alone (§9): the tooltip says which state it is.
+*(25 November, owner:)* **a badge never shows more than "9+"**, and every
+badge is the one `CountBadge` widget (`ui/count_badge.dart`), so the cap,
+size and place are the same everywhere. The **Study** badge counts only
+reviews the person has started that have come due, never cards not yet
+studied; any later study tool follows the same rule. **No other button
+carries a count** (sections in a group, items in the bin, hidden notebooks):
+a number earns a place only where it is the content, such as the pages an
+export will hold.
 
 **Inline counts** in list headers ("Question (12)") are plain `caption` in
 `textSecondary`, never badges — a badge in a list header is decoration.

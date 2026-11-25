@@ -38,7 +38,7 @@ class CloudFolder {
     this.account,
   });
 
-  /// What the provider is called — "Google Drive", "OneDrive (work)". Used in
+  /// What the provider is called — "Google Drive", "OneDrive - Contoso". Used in
   /// prose, so it stays a provider name rather than growing a path or an email.
   final String name;
   final String path;
@@ -245,7 +245,9 @@ List<CloudFolder> detectCloudFolders() {
   final od = _env('OneDrive') ?? _env('OneDriveConsumer');
   if (od != null) add('OneDrive', od, CloudKind.oneDrive);
   final odc = _env('OneDriveCommercial');
-  if (odc != null) add('OneDrive (work)', odc, CloudKind.oneDrive);
+  // Named as OneDrive names it (the folder is "OneDrive - Company"), so
+  // the label needs no words of ours and reads the same in every language.
+  if (odc != null) add(p.basename(odc), odc, CloudKind.oneDrive);
   add('OneDrive', p.join(home, 'OneDrive'), CloudKind.oneDrive);
 
   // ── iCloud Drive ──
@@ -271,24 +273,3 @@ List<CloudFolder> detectCloudFolders() {
   return out;
 }
 
-/// Advice shown next to a chosen folder.
-///
-/// Providers differ in ways that matter to an append-only log, and saying so
-/// up front is cheaper than debugging it later with a confused user.
-String? cloudCaveat(CloudKind kind) => switch (kind) {
-      CloudKind.googleDrive =>
-        'Google Drive mounts files on demand. Turn on "Available offline" for '
-            'the notebook folder so your notes work without a connection.',
-      CloudKind.oneDrive =>
-        'OneDrive Files On-Demand can leave files as placeholders. Right-click '
-            'the notebook folder ▸ "Always keep on this device".',
-      CloudKind.iCloud =>
-        'iCloud may evict files it thinks are unused. If a notebook seems '
-            'empty after a while, open its folder in Finder to fetch it back.',
-      CloudKind.dropbox =>
-        'If you use Dropbox Smart Sync, set the notebook folder to "Local".',
-      CloudKind.syncthing || CloudKind.nextcloud =>
-        'Good choice for self-hosting — this stays entirely on machines you '
-            'control.',
-      CloudKind.other => null,
-    };

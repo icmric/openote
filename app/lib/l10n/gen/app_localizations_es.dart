@@ -3235,4 +3235,694 @@ class LEs extends L {
   @override
   String get studyGettingReadyNote =>
       'Esto solo ocurre una vez por cuaderno y tarda un momento.';
+
+  @override
+  String get agoJustNow => 'justo ahora';
+
+  @override
+  String agoSeconds(int n) {
+    return 'hace $n s';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return 'hace $n min';
+  }
+
+  @override
+  String agoHours(int n) {
+    return 'hace $n h';
+  }
+
+  @override
+  String sizeBytes(String n) {
+    return '$n B';
+  }
+
+  @override
+  String sizeKB(String n) {
+    return '$n KB';
+  }
+
+  @override
+  String sizeMB(String n) {
+    return '$n MB';
+  }
+
+  @override
+  String sizeGB(String n) {
+    return '$n GB';
+  }
+
+  @override
+  String barBadgeOverflow(int count) {
+    return '$count+';
+  }
+
+  @override
+  String syncMovedToast(String path) {
+    return 'Cuaderno movido a $path. Abre Openote en tu otro dispositivo y añádelo desde la misma carpeta.';
+  }
+
+  @override
+  String get syncMovedTitle => 'Movido: queda una cosa por hacer';
+
+  @override
+  String syncMovedBody(String folder) {
+    return 'Tu cuaderno está ahora en $folder y tus otros dispositivos pueden recogerlo de la misma carpeta.';
+  }
+
+  @override
+  String syncMovedCaveatNote(String folder) {
+    return 'Openote no puede cambiar ese ajuste por ti: pertenece a $folder, no a Openote. Sin él, puede que tus notas no se abran sin conexión.';
+  }
+
+  @override
+  String get syncOpenFolder => 'Abrir carpeta';
+
+  @override
+  String get syncGotIt => 'Entendido';
+
+  @override
+  String syncCouldNotOpen(String path) {
+    return 'No se pudo abrir $path';
+  }
+
+  @override
+  String get syncPickerConfirm => 'Sincronizar aquí';
+
+  @override
+  String get syncPhonePickerFailed =>
+      'No se pudo abrir el selector de carpetas en este teléfono.';
+
+  @override
+  String get syncStarting => 'Empezando…';
+
+  @override
+  String get syncDriveDone =>
+      'Listo. Este cuaderno está en tu Google Drive y se mantendrá al día solo.';
+
+  @override
+  String get syncDriveKeepTitle => 'Guardar este cuaderno en Google Drive';
+
+  @override
+  String get syncDriveKeepBody =>
+      'Elige una carpeta de tu Google Drive y toca «Usar esta carpeta». Openote crea dentro una carpeta para este cuaderno y la mantiene al día, para que puedas abrirlo en tu ordenador u otro teléfono. Sin iniciar sesión.';
+
+  @override
+  String get syncWorking => 'Trabajando…';
+
+  @override
+  String get syncChooseDriveFolder => 'Elegir una carpeta de Drive';
+
+  @override
+  String get syncNotOnDriveYet => 'Aún no está en Drive';
+
+  @override
+  String get syncInGoogleDrive => 'En Google Drive';
+
+  @override
+  String get syncDriveFailedBody =>
+      'Tus cambios están a salvo en este teléfono. Se enviarán en cuanto se pueda llegar a Drive.';
+
+  @override
+  String get syncCheckingDrive => 'Comprobando Drive…';
+
+  @override
+  String syncDriveAllIn(String when) {
+    return 'Todo lo de este teléfono está en Drive. Comprobado $when.';
+  }
+
+  @override
+  String syncDevicesEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dispositivos han editado este cuaderno en el último mes.',
+      one: '1 dispositivo ha editado este cuaderno en el último mes.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncDriveOpenOnComputer =>
+      'Para abrirlo en tu ordenador: abre allí la lista de cuadernos y elige Abrir. Openote lo encuentra en tu carpeta de Google Drive.';
+
+  @override
+  String get syncCheckDriveNow => 'Comprobar Drive ahora';
+
+  @override
+  String get syncBackUpHere => 'Copia de seguridad aquí';
+
+  @override
+  String get syncMirrorHere => 'Duplicar aquí';
+
+  @override
+  String get syncTitleSyncing => 'Sincronizando';
+
+  @override
+  String get syncTitleSetUp => 'Sincronizar este cuaderno';
+
+  @override
+  String get syncIntro =>
+      'Openote sincroniza a través de una carpeta que tu nube ya mantiene al día: sin cuenta, sin iniciar sesión y sin acceso al resto de tu almacenamiento. Cada dispositivo solo escribe su propio archivo, así que tus dispositivos nunca pueden crear una copia en conflicto.';
+
+  @override
+  String get syncMoveElsewhereHeading => 'Moverlo a otro sitio';
+
+  @override
+  String get syncNoCloudFolders =>
+      'No se ha encontrado ninguna carpeta en la nube. Si usas Drive, OneDrive, iCloud, Dropbox, Nextcloud o Syncthing, instala primero su aplicación de escritorio, o elige abajo cualquier carpeta (también vale una unidad de red o un USB).';
+
+  @override
+  String get syncChooseFolder => 'Elegir una carpeta…';
+
+  @override
+  String get syncGitTitle => 'Sincronizar con git';
+
+  @override
+  String get syncGitLocalOnly => 'Activado: solo este ordenador';
+
+  @override
+  String get syncCopiesTitle => 'Copias adicionales';
+
+  @override
+  String get syncCopiesNone => 'Ninguna';
+
+  @override
+  String syncCopiesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count configuradas',
+      one: '1 configurada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncFilesTitle => 'Dónde están los archivos';
+
+  @override
+  String get syncFilesSubtitle => 'Tamaños, rutas y restos';
+
+  @override
+  String get syncAutoPull => 'Traer cambios automáticamente';
+
+  @override
+  String get syncAutoPullHint =>
+      'Vigila los cambios de otros dispositivos y los incorpora.';
+
+  @override
+  String get syncWatching => 'Vigilando este cuaderno.';
+
+  @override
+  String get syncNothingArrived => 'Todavía no ha llegado nada.';
+
+  @override
+  String syncLastChangeSeen(String when) {
+    return 'Último cambio visto $when.';
+  }
+
+  @override
+  String syncLastPull(String when, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Última recepción $when ($count cambios).',
+      one: 'Última recepción $when (1 cambio).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncNotWatching(String reason) {
+    return 'Sin vigilar: $reason.';
+  }
+
+  @override
+  String get syncWhyNotLogOff =>
+      'el registro de cambios está desactivado en esta versión';
+
+  @override
+  String get syncWhyNotSwitchedOff =>
+      'traer cambios automáticamente está desactivado, abajo';
+
+  @override
+  String get syncWhyNotNoNotebook => 'no hay ningún cuaderno abierto';
+
+  @override
+  String get syncWhyNotNoLog =>
+      'este cuaderno aún no tiene registro de cambios';
+
+  @override
+  String get syncWhyNotNoOps =>
+      'este cuaderno aún no tiene carpeta de cambios; aparece al guardar por primera vez';
+
+  @override
+  String get syncWhyNotUnwatchable => 'no se pudo vigilar la carpeta';
+
+  @override
+  String get syncOwnServer =>
+      '¿Tienes tu propio servidor? Apunta Syncthing, Nextcloud o una tarea de rsync a la misma carpeta: sirve cualquier cosa que copie archivos.';
+
+  @override
+  String get syncAddNotebook => 'Añadir un cuaderno…';
+
+  @override
+  String syncWorkingFileTitle(String folder) {
+    return 'Este cuaderno guarda un archivo de trabajo en $folder';
+  }
+
+  @override
+  String syncWorkingFileBody(String folder) {
+    return 'Openote usa ese archivo para abrir este cuaderno rápidamente. No son las notas en sí, y debería quedarse en este ordenador: mientras $folder lo copia, Openote puede estar escribiendo en él, y eso puede dañar el cuaderno.\n\nSacarlo no cambia nada que puedas ver. Tus notas se quedan en $folder y se siguen sincronizando con tus otros dispositivos igual que ahora.';
+  }
+
+  @override
+  String syncMoveWorkingFileOut(String folder) {
+    return 'Sacar el archivo de trabajo de $folder';
+  }
+
+  @override
+  String get syncWorkingFileDetails =>
+      'El contenedor es una base de datos SQLite en modo WAL. Sus archivos auxiliares -wal y -shm se replican por separado del archivo principal, así que un cliente que los copie desacompasados puede producir una base de datos rota que aun así supera PRAGMA integrity_check (ADR-0006 §2). Al moverlo se copia el archivo a tu espacio de trabajo, primero se hace checkpoint del WAL, se compara el SHA-256 de ambas copias y solo entonces se borran el original y sus auxiliares. La carpeta .onotebook no se toca.';
+
+  @override
+  String get syncWorkingFileMoved =>
+      'Listo: el archivo de trabajo vuelve a estar en este ordenador y tus notas se siguen sincronizando.';
+
+  @override
+  String syncInYourFolder(String folder) {
+    return 'En tu carpeta de $folder';
+  }
+
+  @override
+  String get syncNoOtherDevice =>
+      'Ningún otro dispositivo lo ha recogido aún: instala Openote allí y ábrelo desde la misma carpeta.';
+
+  @override
+  String get syncMoveElsewhere => 'Mover a otro sitio';
+
+  @override
+  String get syncMirrorsIntro =>
+      'Un espejo mantiene una copia al día en otro sitio; una copia de seguridad guarda las diez últimas instantáneas con fecha. Ambas van en un solo sentido y nunca se vuelven a leer, así que puedes apuntarlas a una segunda nube, un NAS o un USB sin riesgo de que dos dispositivos se peleen por el mismo archivo.';
+
+  @override
+  String syncBackupKeeps(int count) {
+    return 'Copia de seguridad · guarda $count';
+  }
+
+  @override
+  String get syncMirror => 'Espejo';
+
+  @override
+  String syncMirrorUnreachable(String reason) {
+    return 'No se pudo llegar a ella la última vez que lo intentó: $reason';
+  }
+
+  @override
+  String get syncRemoveCopy => 'Quitar';
+
+  @override
+  String get syncAddMirror => 'Añadir un espejo…';
+
+  @override
+  String get syncAddBackup => 'Añadir una copia de seguridad…';
+
+  @override
+  String syncCopiedTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copiado en $count sitios.',
+      one: 'Copiado en 1 sitio.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncCopiesUnreachable(int bad, int total) {
+    return 'No se pudo llegar a $bad de $total: mira la lista de arriba.';
+  }
+
+  @override
+  String get syncRunNow => 'Ejecutar ahora';
+
+  @override
+  String get syncUse => 'Usar';
+
+  @override
+  String get syncWhereLives => 'Dónde vive este cuaderno';
+
+  @override
+  String get syncMeasuring => 'Midiendo…';
+
+  @override
+  String get syncRowNotes => 'Notas';
+
+  @override
+  String get syncRowLog => 'Registro';
+
+  @override
+  String syncMediaIncluded(String size) {
+    return 'incluidos $size de vídeo y grabaciones que copiaste';
+  }
+
+  @override
+  String syncStateSyncs(String folder) {
+    return 'El registro está en tu carpeta de $folder, así que este cuaderno llega a tus otros dispositivos.';
+  }
+
+  @override
+  String syncStateHalf(String folder) {
+    return 'El archivo de notas está en tu carpeta de $folder pero el registro no, así que se vuelve a subir en cada guardado sin sincronizar de verdad. Usa «Mover a otro sitio» arriba para colocar los dos.';
+  }
+
+  @override
+  String syncStateGit(String remote) {
+    return 'Las notas se envían a $remote. El archivo de trabajo se queda en este ordenador a propósito: que dos máquinas compartan uno es lo que evita el registro.';
+  }
+
+  @override
+  String get syncStateLocal =>
+      'Los dos están solo en este ordenador. Elige una carpeta arriba para sincronizar este cuaderno.';
+
+  @override
+  String get syncCompacting => 'Compactando…';
+
+  @override
+  String get syncReclaimSpace => 'Recuperar espacio';
+
+  @override
+  String get syncCouldNotTidy => 'No se pudo ordenar';
+
+  @override
+  String get syncNothingToReclaim => 'Nada que recuperar';
+
+  @override
+  String syncReclaimed(String size) {
+    return '$size recuperados';
+  }
+
+  @override
+  String get syncFindLeftovers => 'Buscar restos…';
+
+  @override
+  String get syncConvertingInk => 'Convirtiendo la escritura a mano…';
+
+  @override
+  String syncShrinkInk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reducir la escritura a mano en $count páginas',
+      one: 'Reducir la escritura a mano en 1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncCheckVideos => 'Buscar vídeos que ya no usas…';
+
+  @override
+  String get syncStorageUndo =>
+      'Volver a la forma antigua de guardar este cuaderno…';
+
+  @override
+  String get syncStorageUpdate => 'Actualizar cómo se guarda este cuaderno…';
+
+  @override
+  String get syncStorageUpdated =>
+      'Listo. Este cuaderno guarda ahora su archivo de trabajo apartado en este ordenador, y tus notas siguen en la carpeta de al lado como antes.';
+
+  @override
+  String get syncStorageReverted =>
+      'Listo. Este cuaderno vuelve a guardarse de la forma antigua.';
+
+  @override
+  String get syncUpdateTitle => '¿Actualizar cómo se guarda este cuaderno?';
+
+  @override
+  String get syncUpdateBody =>
+      'Openote guarda dos cosas por cada cuaderno: tus notas, en la carpeta propia del cuaderno, y un archivo de trabajo que usa para abrirlas rápido.\n\nEsto aparta el archivo de trabajo a su sitio, oculto y solo en este ordenador, y lo convierte en algo que Openote siempre puede volver a crear a partir de tus notas. Antes comprueba que tus notas describen de verdad todo lo que hay en este cuaderno, y se detiene sin cambiar nada si no es así.\n\nLo que no cambia: cada página, imagen, dibujo, archivo y grabación, tu papelera y el uso compartido con tus otros ordenadores.\n\nLo que pierdes: las copias automáticas de cada página que Openote hacía cada diez minutos. Deshacer, la papelera y tus copias de seguridad no se ven afectados.\n\nDespués puedes volver atrás desde este mismo panel, salvo esas copias automáticas, que desaparecen para siempre.';
+
+  @override
+  String get syncNotNow => 'Ahora no';
+
+  @override
+  String get syncUpdateIt => 'Actualizar';
+
+  @override
+  String get syncUndoTitle => '¿Volver a la forma antigua?';
+
+  @override
+  String get syncUndoBody =>
+      'Esto devuelve el archivo de trabajo del cuaderno al sitio donde lo busca un Openote antiguo, y vuelve a meter en él su propia copia de cada imagen y dibujo.\n\nTus notas no cambian. Las copias automáticas de cada página que quitó la actualización no pueden volver: se borraron entonces, no ahora.';
+
+  @override
+  String get syncPutBack => 'Volver atrás';
+
+  @override
+  String get syncCheckingPictures => 'Comprobando tus imágenes…';
+
+  @override
+  String get syncTidyPictures => 'Dejar de guardar las imágenes dos veces…';
+
+  @override
+  String syncPicturesDone(String size, int count) {
+    return 'Listo. $size liberados, y tus $count imágenes y dibujos están a salvo en la carpeta propia de este cuaderno.';
+  }
+
+  @override
+  String get syncTidyTitle => '¿Dejar de guardar las imágenes dos veces?';
+
+  @override
+  String get syncTidyBody =>
+      'Cada imagen y dibujo de este cuaderno está guardado dos veces ahora mismo: una dentro del archivo de notas y otra en la carpeta propia del cuaderno, al lado.\n\nOpenote quitará la copia de dentro del archivo de notas. Se conserva la de la carpeta del cuaderno: es a la que apuntan tus notas, la que llega a tus otros dispositivos y la que copian tus copias de seguridad.\n\nAntes comprueba cada imagen, y se detiene sin cambiar nada si aunque sea una no está a salvo en esa carpeta. Si alguna vez necesitas la segunda copia, Openote puede volver a ponerla.';
+
+  @override
+  String get syncRemoveExtraCopy => 'Quitar la copia extra';
+
+  @override
+  String get syncNotCreatedYet => 'aún no creado';
+
+  @override
+  String get syncThisComputer => 'este ordenador';
+
+  @override
+  String get syncOpenContainingFolder => 'Abrir la carpeta que lo contiene';
+
+  @override
+  String get syncLookingThroughNotes => 'Revisando tus notas…';
+
+  @override
+  String get syncVideosAllUsed =>
+      'Todos los vídeos de este cuaderno se usan en algún sitio. Nada que liberar.';
+
+  @override
+  String syncVideosUnused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vídeos a los que nada apunta',
+      one: '1 vídeo al que nada apunta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncVideosCaveat =>
+      'No se tocan los vídeos que siguen en una página, en tus elementos eliminados, en una versión anterior de una página, en una plantilla o en uso en otro de tus ordenadores. Tampoco los añadidos el último mes. Borrar estos no se puede deshacer.';
+
+  @override
+  String syncFreed(String size) {
+    return '$size liberados';
+  }
+
+  @override
+  String syncDeleteVideos(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Borrar $count vídeos ($size)',
+      one: 'Borrar 1 vídeo ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncLooking => 'Buscando…';
+
+  @override
+  String get syncNoLeftovers =>
+      'No se encontraron archivos de cuaderno sobrantes.';
+
+  @override
+  String syncLeftovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos sobrantes a los que nada apunta',
+      one: '1 archivo sobrante al que nada apunta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncSharedFolder => 'carpeta compartida';
+
+  @override
+  String get syncLeftoversCaveat =>
+      'Los archivos de una carpeta compartida no se tocan: pueden ser de otro dispositivo. Abre la carpeta para revisarlos tú.';
+
+  @override
+  String syncReclaimedToast(String size) {
+    return '$size recuperados';
+  }
+
+  @override
+  String syncDeleteLeftovers(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Borrar $count en este ordenador ($size)',
+      one: 'Borrar 1 en este ordenador ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncGitPublicKey =>
+      'Esa es la mitad pública de una clave. Elige el archivo con el mismo nombre pero sin «.pub» al final.';
+
+  @override
+  String get syncGitMissing =>
+      'Git no está instalado en este ordenador, así que esto no está disponible aquí. Basta con instalarlo desde git-scm.com.';
+
+  @override
+  String get syncGitIntro =>
+      'Guarda este cuaderno en un repositorio git y lo envía mientras trabajas. Tus notas entran; el archivo de trabajo que Openote tiene en este ordenador, no.';
+
+  @override
+  String get syncGitSwitch => 'Sincronizar este cuaderno con git';
+
+  @override
+  String get syncGitOrExisting => 'o usa un repositorio que ya tengas';
+
+  @override
+  String get syncGitRemoteLabel => 'Dirección remota';
+
+  @override
+  String get syncGitRemoteHelper =>
+      'Déjalo vacío para guardar un historial solo en este ordenador';
+
+  @override
+  String get syncGitUsualKey => 'Usando la clave habitual de este ordenador';
+
+  @override
+  String get syncGitOtherKey => 'Usar otra clave…';
+
+  @override
+  String get syncGitChange => 'Cambiar…';
+
+  @override
+  String get syncGitUsualKeyBack => 'Volver a la clave habitual';
+
+  @override
+  String get syncGitKeyNote =>
+      'Solo hace falta si estas notas están en un servidor en el que entras con un usuario distinto del del resto de tu trabajo.';
+
+  @override
+  String get syncGitSyncing => 'Sincronizando…';
+
+  @override
+  String get syncGitSyncNow => 'Sincronizar ahora';
+
+  @override
+  String syncGitSignedIn(String login) {
+    return 'Sesión iniciada en GitHub como $login. Openote guarda el token en el almacén de contraseñas de este ordenador y solo lo envía a GitHub: nunca se escribe en un archivo normal, en el cuaderno ni en su repositorio.';
+  }
+
+  @override
+  String get syncGitNoPassword =>
+      'Openote nunca te pide la contraseña: usa el git que ya hay en este ordenador con el inicio de sesión que hayas configurado. Si un envío necesita credenciales que no has configurado, lo dirá aquí en lugar de aparentar que funciona.';
+
+  @override
+  String get syncGhTitle => 'Poner este cuaderno en GitHub';
+
+  @override
+  String get syncGhIntro =>
+      'Openote puede crear el repositorio y enviar a él por ti. Primero necesita un token de GitHub: una página, una sola vez.';
+
+  @override
+  String syncGhNoBrowser(String url) {
+    return 'Openote no pudo abrir tu navegador. Ve a $url y crea allí un token.';
+  }
+
+  @override
+  String get syncGhConnect => 'Conectar GitHub';
+
+  @override
+  String get syncGhPasteSteps =>
+      'En la página que se acaba de abrir, baja hasta el final y pulsa «Generate token»; después cópialo y pégalo aquí. Openote solo ha pedido el permiso «repo».';
+
+  @override
+  String get syncGhPasteLabel => 'Pega tu token';
+
+  @override
+  String get syncGhChecking => 'Comprobando…';
+
+  @override
+  String get syncGhConnectButton => 'Conectar';
+
+  @override
+  String get syncGhRepoName => 'Nombre del repositorio';
+
+  @override
+  String get syncGhPrivate => 'Mantenerlo privado';
+
+  @override
+  String get syncGhPrivateYes => 'Solo tú puedes verlo';
+
+  @override
+  String get syncGhPublicWarn =>
+      'CUALQUIERA EN INTERNET PODRÁ LEER ESTAS NOTAS';
+
+  @override
+  String get syncGhCreate => 'Crear y enviar';
+
+  @override
+  String get syncGhSignOut => 'Cerrar sesión';
+
+  @override
+  String get syncNameSaveFailed =>
+      'Openote no pudo guardar ese nombre. Tus notas no se ven afectadas.';
+
+  @override
+  String get syncNameLabel => '¿Cómo deben llamar los demás a este ordenador?';
+
+  @override
+  String get syncNameNote =>
+      'Los cambios que hagas aparecen con este nombre, así que todos los que comparten el cuaderno pueden verlo.';
+
+  @override
+  String get cloudCaveatGoogleDrive =>
+      'Google Drive descarga los archivos cuando hacen falta. Activa «Disponible sin conexión» en la carpeta del cuaderno para que tus notas funcionen sin conexión.';
+
+  @override
+  String get cloudCaveatOneDrive =>
+      'Archivos a petición de OneDrive puede dejar los archivos como marcadores. Clic derecho en la carpeta del cuaderno ▸ «Mantener siempre en este dispositivo».';
+
+  @override
+  String get cloudCaveatICloud =>
+      'iCloud puede quitar archivos que cree que no se usan. Si un cuaderno parece vacío al cabo de un tiempo, abre su carpeta en el Finder para recuperarlo.';
+
+  @override
+  String get cloudCaveatDropbox =>
+      'Si usas Smart Sync de Dropbox, pon la carpeta del cuaderno en «Local».';
+
+  @override
+  String get cloudCaveatSelfHosted =>
+      'Buena opción para alojarlo tú: todo se queda en máquinas que controlas.';
 }

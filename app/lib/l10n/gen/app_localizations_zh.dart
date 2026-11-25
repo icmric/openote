@@ -3100,4 +3100,659 @@ class LZh extends L {
 
   @override
   String get studyGettingReadyNote => '每个笔记本只需要这样做一次，只需片刻。';
+
+  @override
+  String get agoJustNow => '刚刚';
+
+  @override
+  String agoSeconds(int n) {
+    return '$n 秒前';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return '$n 分钟前';
+  }
+
+  @override
+  String agoHours(int n) {
+    return '$n 小时前';
+  }
+
+  @override
+  String sizeBytes(String n) {
+    return '$n B';
+  }
+
+  @override
+  String sizeKB(String n) {
+    return '$n KB';
+  }
+
+  @override
+  String sizeMB(String n) {
+    return '$n MB';
+  }
+
+  @override
+  String sizeGB(String n) {
+    return '$n GB';
+  }
+
+  @override
+  String barBadgeOverflow(int count) {
+    return '$count+';
+  }
+
+  @override
+  String syncMovedToast(String path) {
+    return '笔记本已移到 $path。在你的另一台设备上打开 Openote，从同一个文件夹添加它。';
+  }
+
+  @override
+  String get syncMovedTitle => '已移动——还剩一件事';
+
+  @override
+  String syncMovedBody(String folder) {
+    return '你的笔记本现在在 $folder 中，其他设备可以从同一个文件夹获取它。';
+  }
+
+  @override
+  String syncMovedCaveatNote(String folder) {
+    return 'Openote 无法替你更改这个设置——它属于 $folder，不属于 Openote。没有它，离线时你的笔记可能打不开。';
+  }
+
+  @override
+  String get syncOpenFolder => '打开文件夹';
+
+  @override
+  String get syncGotIt => '知道了';
+
+  @override
+  String syncCouldNotOpen(String path) {
+    return '无法打开 $path';
+  }
+
+  @override
+  String get syncPickerConfirm => '在这里同步';
+
+  @override
+  String get syncPhonePickerFailed => '无法在这部手机上打开文件夹选择器。';
+
+  @override
+  String get syncStarting => '正在开始…';
+
+  @override
+  String get syncDriveDone => '完成。这个笔记本已在你的 Google 云端硬盘中，并会自动保持最新。';
+
+  @override
+  String get syncDriveKeepTitle => '把这个笔记本放在 Google 云端硬盘中';
+
+  @override
+  String get syncDriveKeepBody =>
+      '在你的 Google 云端硬盘中选择一个文件夹，然后点按“使用此文件夹”。Openote 会在其中为这个笔记本建一个文件夹并保持最新，这样你就能在电脑或另一部手机上打开它。无需登录。';
+
+  @override
+  String get syncWorking => '正在处理…';
+
+  @override
+  String get syncChooseDriveFolder => '选择云端硬盘文件夹';
+
+  @override
+  String get syncNotOnDriveYet => '尚未在云端硬盘中';
+
+  @override
+  String get syncInGoogleDrive => '在 Google 云端硬盘中';
+
+  @override
+  String get syncDriveFailedBody => '你的更改已安全保存在这部手机上。一旦能连接到云端硬盘就会发送。';
+
+  @override
+  String get syncCheckingDrive => '正在检查云端硬盘…';
+
+  @override
+  String syncDriveAllIn(String when) {
+    return '这部手机上的所有内容都在云端硬盘中。$when检查过。';
+  }
+
+  @override
+  String syncDevicesEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '过去一个月内有 $count 台设备编辑过这个笔记本。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncDriveOpenOnComputer =>
+      '要在电脑上打开它：在电脑上打开笔记本列表并选择“打开”。Openote 会在你的 Google 云端硬盘文件夹中找到它。';
+
+  @override
+  String get syncCheckDriveNow => '立即检查云端硬盘';
+
+  @override
+  String get syncBackUpHere => '备份到这里';
+
+  @override
+  String get syncMirrorHere => '镜像到这里';
+
+  @override
+  String get syncTitleSyncing => '正在同步';
+
+  @override
+  String get syncTitleSetUp => '同步这个笔记本';
+
+  @override
+  String get syncIntro =>
+      'Openote 通过你的云盘本来就会同步的文件夹进行同步——无需账户，无需登录，也不会访问你云盘的其他内容。每台设备只写入自己的文件，所以你的设备永远不会产生冲突副本。';
+
+  @override
+  String get syncMoveElsewhereHeading => '移到别处';
+
+  @override
+  String get syncNoCloudFolders =>
+      '未检测到云盘文件夹。如果你使用 Drive、OneDrive、iCloud、Dropbox、Nextcloud 或 Syncthing，请先安装它的电脑客户端——或者在下方选择任意文件夹（网络共享或 U 盘也可以）。';
+
+  @override
+  String get syncChooseFolder => '选择文件夹…';
+
+  @override
+  String get syncGitTitle => '用 git 同步';
+
+  @override
+  String get syncGitLocalOnly => '开启——仅限这台电脑';
+
+  @override
+  String get syncCopiesTitle => '额外副本';
+
+  @override
+  String get syncCopiesNone => '无';
+
+  @override
+  String syncCopiesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已设置 $count 个',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncFilesTitle => '文件在哪里';
+
+  @override
+  String get syncFilesSubtitle => '大小、路径和残留文件';
+
+  @override
+  String get syncAutoPull => '自动获取更改';
+
+  @override
+  String get syncAutoPullHint => '留意其他设备的更改并把它们合并进来。';
+
+  @override
+  String get syncWatching => '正在关注这个笔记本。';
+
+  @override
+  String get syncNothingArrived => '还没有收到任何内容。';
+
+  @override
+  String syncLastChangeSeen(String when) {
+    return '$when看到最后一次更改。';
+  }
+
+  @override
+  String syncLastPull(String when, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$when最后一次获取（$count 处更改）。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncNotWatching(String reason) {
+    return '未在关注：$reason。';
+  }
+
+  @override
+  String get syncWhyNotLogOff => '此版本关闭了更改记录';
+
+  @override
+  String get syncWhyNotSwitchedOff => '下方的“自动获取更改”已关闭';
+
+  @override
+  String get syncWhyNotNoNotebook => '没有打开笔记本';
+
+  @override
+  String get syncWhyNotNoLog => '这个笔记本还没有更改记录';
+
+  @override
+  String get syncWhyNotNoOps => '这个笔记本还没有更改文件夹；第一次保存时会出现';
+
+  @override
+  String get syncWhyNotUnwatchable => '无法关注该文件夹';
+
+  @override
+  String get syncOwnServer =>
+      '在用自己的服务器？把 Syncthing、Nextcloud 或 rsync 任务指向同一个文件夹即可——任何能复制文件的工具都行。';
+
+  @override
+  String get syncAddNotebook => '添加笔记本…';
+
+  @override
+  String syncWorkingFileTitle(String folder) {
+    return '这个笔记本在 $folder 中保存了一个工作文件';
+  }
+
+  @override
+  String syncWorkingFileBody(String folder) {
+    return 'Openote 用这个文件来快速打开笔记本。它不是笔记本身，应该留在这台电脑上：$folder 复制它的时候，Openote 可能正在写入它，这可能会损坏笔记本。\n\n把它移出来不会改变你能看到的任何东西。你的笔记仍在 $folder 中，并像现在一样继续同步到你的其他设备。';
+  }
+
+  @override
+  String syncMoveWorkingFileOut(String folder) {
+    return '把工作文件移出 $folder';
+  }
+
+  @override
+  String get syncWorkingFileDetails =>
+      '容器是一个 WAL 模式的 SQLite 数据库。它的 -wal 和 -shm 附属文件与主文件分开复制，因此不同步复制它们的客户端可能产生一个仍能通过 PRAGMA integrity_check 的撕裂数据库（ADR-0006 §2）。移动时会把文件复制到你的工作区，先对 WAL 做检查点，比较两份副本的 SHA-256，然后才删除原文件及其附属文件。.onotebook 文件夹不受影响。';
+
+  @override
+  String get syncWorkingFileMoved => '完成——工作文件已回到这台电脑，你的笔记仍在同步。';
+
+  @override
+  String syncInYourFolder(String folder) {
+    return '在你的 $folder 文件夹中';
+  }
+
+  @override
+  String get syncNoOtherDevice => '还没有其他设备获取它——在那台设备上安装 Openote，然后从同一个文件夹打开它。';
+
+  @override
+  String get syncMoveElsewhere => '移到别处';
+
+  @override
+  String get syncMirrorsIntro =>
+      '镜像在别处保留一份最新副本；备份保留最近十个带日期的快照。两者都是单向的，从不读回，所以可以放心地指向第二个云盘、NAS 或 U 盘，不会有两台设备争抢同一个文件的风险。';
+
+  @override
+  String syncBackupKeeps(int count) {
+    return '备份 · 保留 $count 份';
+  }
+
+  @override
+  String get syncMirror => '镜像';
+
+  @override
+  String syncMirrorUnreachable(String reason) {
+    return '上次尝试时无法访问：$reason';
+  }
+
+  @override
+  String get syncRemoveCopy => '移除';
+
+  @override
+  String get syncAddMirror => '添加镜像…';
+
+  @override
+  String get syncAddBackup => '添加备份…';
+
+  @override
+  String syncCopiedTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已复制到 $count 个位置。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncCopiesUnreachable(int bad, int total) {
+    return '$total 个中有 $bad 个无法访问——请看上方列表。';
+  }
+
+  @override
+  String get syncRunNow => '立即运行';
+
+  @override
+  String get syncUse => '使用';
+
+  @override
+  String get syncWhereLives => '这个笔记本存放在哪里';
+
+  @override
+  String get syncMeasuring => '正在测量…';
+
+  @override
+  String get syncRowNotes => '笔记';
+
+  @override
+  String get syncRowLog => '同步记录';
+
+  @override
+  String syncMediaIncluded(String size) {
+    return '其中包括你复制进来的 $size 视频和录音';
+  }
+
+  @override
+  String syncStateSyncs(String folder) {
+    return '同步记录在你的 $folder 文件夹中，所以这个笔记本会同步到你的其他设备。';
+  }
+
+  @override
+  String syncStateHalf(String folder) {
+    return '笔记文件在你的 $folder 文件夹中，但同步记录不在——所以每次保存都会重新上传却并没有真正同步。用上方的“移到别处”把两者都放好。';
+  }
+
+  @override
+  String syncStateGit(String remote) {
+    return '笔记已推送到 $remote。工作文件有意留在这台电脑上——同步记录正是为了避免两台机器共用一个工作文件。';
+  }
+
+  @override
+  String get syncStateLocal => '两者都只在这台电脑上。在上方选择一个文件夹来同步这个笔记本。';
+
+  @override
+  String get syncCompacting => '正在压缩…';
+
+  @override
+  String get syncReclaimSpace => '回收空间';
+
+  @override
+  String get syncCouldNotTidy => '无法整理';
+
+  @override
+  String get syncNothingToReclaim => '没有可回收的空间';
+
+  @override
+  String syncReclaimed(String size) {
+    return '已回收 $size';
+  }
+
+  @override
+  String get syncFindLeftovers => '查找残留文件…';
+
+  @override
+  String get syncConvertingInk => '正在转换手写内容…';
+
+  @override
+  String syncShrinkInk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '缩小 $count 页上的手写内容',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncCheckVideos => '查找不再使用的视频…';
+
+  @override
+  String get syncStorageUndo => '改回旧的存储方式…';
+
+  @override
+  String get syncStorageUpdate => '更新这个笔记本的存储方式…';
+
+  @override
+  String get syncStorageUpdated => '完成。这个笔记本现在把工作文件收在这台电脑上，你的笔记仍像以前一样在旁边的文件夹里。';
+
+  @override
+  String get syncStorageReverted => '完成。这个笔记本已改回旧的存储方式。';
+
+  @override
+  String get syncUpdateTitle => '要更新这个笔记本的存储方式吗？';
+
+  @override
+  String get syncUpdateBody =>
+      'Openote 为每个笔记本保存两样东西：放在笔记本自己文件夹里的笔记，以及一个用来快速打开它们的工作文件。\n\n这一步会把工作文件收到它该在的地方——隐藏起来，只留在这台电脑上——并让 Openote 随时可以从你的笔记重新生成它。它会先检查你的笔记是否确实描述了这个笔记本的全部内容，如果不是，就什么也不改并停止。\n\n不变的：每一页、每张图片、绘图、文件和录音，你的回收站，以及与其他电脑的共享。\n\n你会失去：Openote 以前每十分钟为每页自动保存的副本。撤销、回收站和你的备份不受影响。\n\n之后你可以在同一个面板里改回来，但那些自动副本除外——它们会永久消失。';
+
+  @override
+  String get syncNotNow => '暂不';
+
+  @override
+  String get syncUpdateIt => '更新';
+
+  @override
+  String get syncUndoTitle => '要改回旧方式吗？';
+
+  @override
+  String get syncUndoBody =>
+      '这会把笔记本的工作文件放回旧版 Openote 查找它的位置，并把每张图片和绘图的副本放回其中。\n\n你的笔记不会改变。更新时删除的每页自动副本无法恢复——它们是当时删除的，不是现在。';
+
+  @override
+  String get syncPutBack => '改回去';
+
+  @override
+  String get syncCheckingPictures => '正在检查你的图片…';
+
+  @override
+  String get syncTidyPictures => '不再重复保存图片…';
+
+  @override
+  String syncPicturesDone(String size, int count) {
+    return '完成。已释放 $size，你的 $count 张图片和绘图都安全地保存在这个笔记本自己的文件夹中。';
+  }
+
+  @override
+  String get syncTidyTitle => '要停止重复保存图片吗？';
+
+  @override
+  String get syncTidyBody =>
+      '这个笔记本里的每张图片和绘图目前都保存了两份：一份在笔记文件里，另一份在旁边笔记本自己的文件夹里。\n\nOpenote 会删除笔记文件里的那份。笔记本文件夹里的那份会保留——你的笔记指向的是它，同步到其他设备的是它，备份复制的也是它。\n\n它会先检查每张图片，只要有一张不在那个文件夹里，就什么也不改并停止。如果你以后需要第二份副本，Openote 可以再放回去。';
+
+  @override
+  String get syncRemoveExtraCopy => '删除多余副本';
+
+  @override
+  String get syncNotCreatedYet => '尚未创建';
+
+  @override
+  String get syncThisComputer => '这台电脑';
+
+  @override
+  String get syncOpenContainingFolder => '打开所在文件夹';
+
+  @override
+  String get syncLookingThroughNotes => '正在查看你的笔记…';
+
+  @override
+  String get syncVideosAllUsed => '这个笔记本里的每个视频都仍在某处使用。没有可释放的空间。';
+
+  @override
+  String syncVideosUnused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个没有任何地方引用的视频',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncVideosCaveat =>
+      '仍在某页上、在你已删除的项目中、在某页的旧版本中、在模板中，或正在你其他电脑上使用的视频都不会动。上个月内添加的视频也一样。删除后无法撤销。';
+
+  @override
+  String syncFreed(String size) {
+    return '已释放 $size';
+  }
+
+  @override
+  String syncDeleteVideos(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '删除 $count 个视频（$size）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncLooking => '正在查找…';
+
+  @override
+  String get syncNoLeftovers => '没有找到残留的笔记本文件。';
+
+  @override
+  String syncLeftovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个没有任何地方引用的残留文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncSharedFolder => '共享文件夹';
+
+  @override
+  String get syncLeftoversCaveat => '共享文件夹中的文件不会动——它们可能属于另一台设备。请打开文件夹自行检查。';
+
+  @override
+  String syncReclaimedToast(String size) {
+    return '已回收 $size';
+  }
+
+  @override
+  String syncDeleteLeftovers(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '在这台电脑上删除 $count 个（$size）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncGitPublicKey => '这是密钥的公钥部分。请选择同名但末尾没有“.pub”的文件。';
+
+  @override
+  String get syncGitMissing => '这台电脑没有安装 Git，所以这里无法使用。只需从 git-scm.com 安装即可。';
+
+  @override
+  String get syncGitIntro =>
+      '把这个笔记本放在 git 仓库中，并在你工作时推送。你的笔记会放进去；Openote 留在这台电脑上的工作文件不会。';
+
+  @override
+  String get syncGitSwitch => '用 git 同步这个笔记本';
+
+  @override
+  String get syncGitOrExisting => '或使用你已有的仓库';
+
+  @override
+  String get syncGitRemoteLabel => '远程地址';
+
+  @override
+  String get syncGitRemoteHelper => '留空则只在这台电脑上保留历史记录';
+
+  @override
+  String get syncGitUsualKey => '使用这台电脑的常用密钥';
+
+  @override
+  String get syncGitOtherKey => '使用其他密钥…';
+
+  @override
+  String get syncGitChange => '更改…';
+
+  @override
+  String get syncGitUsualKeyBack => '改回常用密钥';
+
+  @override
+  String get syncGitKeyNote => '只有当这些笔记位于一台你用不同于其他工作的用户身份登录的服务器上时才需要。';
+
+  @override
+  String get syncGitSyncing => '正在同步…';
+
+  @override
+  String get syncGitSyncNow => '立即同步';
+
+  @override
+  String syncGitSignedIn(String login) {
+    return '已以 $login 身份登录 GitHub。Openote 把令牌保存在这台电脑自己的密码存储中，只发送给 GitHub——它从不写入普通文件、笔记本或其仓库。';
+  }
+
+  @override
+  String get syncGitNoPassword =>
+      'Openote 从不询问你的密码：它使用这台电脑上已有的 git 以及你为它设置的登录方式。如果推送需要你没有配置的凭据，它会在这里说明，而不是看起来像成功了。';
+
+  @override
+  String get syncGhTitle => '把这个笔记本放到 GitHub 上';
+
+  @override
+  String get syncGhIntro =>
+      'Openote 可以替你创建仓库并推送。它需要先从 GitHub 获取一个令牌——一个页面，只需一次。';
+
+  @override
+  String syncGhNoBrowser(String url) {
+    return 'Openote 无法打开你的浏览器。请前往 $url 并在那里创建令牌。';
+  }
+
+  @override
+  String get syncGhConnect => '连接 GitHub';
+
+  @override
+  String get syncGhPasteSteps =>
+      '在刚打开的页面上滚动到底部，点按“Generate token”，然后复制并粘贴到这里。Openote 只申请了“repo”权限。';
+
+  @override
+  String get syncGhPasteLabel => '粘贴你的令牌';
+
+  @override
+  String get syncGhChecking => '正在检查…';
+
+  @override
+  String get syncGhConnectButton => '连接';
+
+  @override
+  String get syncGhRepoName => '仓库名称';
+
+  @override
+  String get syncGhPrivate => '保持私密';
+
+  @override
+  String get syncGhPrivateYes => '只有你能看到';
+
+  @override
+  String get syncGhPublicWarn => '互联网上的任何人都能阅读这些笔记';
+
+  @override
+  String get syncGhCreate => '创建并推送';
+
+  @override
+  String get syncGhSignOut => '退出登录';
+
+  @override
+  String get syncNameSaveFailed => 'Openote 无法保存这个名称。你的笔记不受影响。';
+
+  @override
+  String get syncNameLabel => '其他人应如何称呼这台电脑？';
+
+  @override
+  String get syncNameNote => '你做的更改会显示在这个名称下，所以共享这个笔记本的每个人都能看到它。';
+
+  @override
+  String get cloudCaveatGoogleDrive =>
+      'Google 云端硬盘按需加载文件。请为笔记本文件夹开启“离线可用”，这样没有网络时你的笔记也能使用。';
+
+  @override
+  String get cloudCaveatOneDrive =>
+      'OneDrive 按需文件可能只留下占位文件。右键点按笔记本文件夹 ▸“始终保留在此设备上”。';
+
+  @override
+  String get cloudCaveatICloud =>
+      'iCloud 可能会移除它认为不用的文件。如果一段时间后笔记本看起来是空的，请在访达中打开它的文件夹把它取回来。';
+
+  @override
+  String get cloudCaveatDropbox => '如果你使用 Dropbox 智能同步，请把笔记本文件夹设为“本地”。';
+
+  @override
+  String get cloudCaveatSelfHosted => '自托管的好选择——所有内容都留在你自己控制的机器上。';
 }

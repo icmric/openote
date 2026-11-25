@@ -6,6 +6,7 @@ import '../export/import_job.dart';
 import '../export/md_import.dart';
 import '../export/onenote_import.dart';
 import '../model/models.dart';
+import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../core/capabilities.dart';
 import '../state/app_state.dart';
@@ -426,12 +427,8 @@ class _NotebookManagerState extends State<_NotebookManager> {
     ];
   }
 
-  static String _bytes(int n) {
-    if (n >= 1 << 30) return '${(n / (1 << 30)).toStringAsFixed(1)} GB';
-    if (n >= 1 << 20) return '${(n / (1 << 20)).toStringAsFixed(0)} MB';
-    if (n >= 1 << 10) return '${(n / (1 << 10)).toStringAsFixed(0)} KB';
-    return '$n B';
-  }
+  /// A size in the reader's language (one formatter for the whole app).
+  String _bytes(int n) => formatBytes(L.of(context), n);
 
   Widget _sectionLabel(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(6, 8, 6, 4),

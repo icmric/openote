@@ -3219,4 +3219,691 @@ class LEn extends L {
   @override
   String get studyGettingReadyNote =>
       'This only happens once for this notebook, and only takes a moment.';
+
+  @override
+  String get agoJustNow => 'just now';
+
+  @override
+  String agoSeconds(int n) {
+    return '$n s ago';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String agoHours(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String sizeBytes(String n) {
+    return '$n B';
+  }
+
+  @override
+  String sizeKB(String n) {
+    return '$n KB';
+  }
+
+  @override
+  String sizeMB(String n) {
+    return '$n MB';
+  }
+
+  @override
+  String sizeGB(String n) {
+    return '$n GB';
+  }
+
+  @override
+  String barBadgeOverflow(int count) {
+    return '$count+';
+  }
+
+  @override
+  String syncMovedToast(String path) {
+    return 'Notebook moved to $path. Open Openote on your other device and add it from the same folder.';
+  }
+
+  @override
+  String get syncMovedTitle => 'Moved — one thing left to do';
+
+  @override
+  String syncMovedBody(String folder) {
+    return 'Your notebook is in $folder now, and your other devices can pick it up from the same folder.';
+  }
+
+  @override
+  String syncMovedCaveatNote(String folder) {
+    return 'Openote cannot change that setting for you — it belongs to $folder, not to Openote. Without it, your notes may not open when you are offline.';
+  }
+
+  @override
+  String get syncOpenFolder => 'Open folder';
+
+  @override
+  String get syncGotIt => 'Got it';
+
+  @override
+  String syncCouldNotOpen(String path) {
+    return 'Couldn\'t open $path';
+  }
+
+  @override
+  String get syncPickerConfirm => 'Sync here';
+
+  @override
+  String get syncPhonePickerFailed =>
+      'Could not open the folder picker on this phone.';
+
+  @override
+  String get syncStarting => 'Starting…';
+
+  @override
+  String get syncDriveDone =>
+      'Done. This notebook is in your Google Drive and will keep itself up to date.';
+
+  @override
+  String get syncDriveKeepTitle => 'Keep this notebook in Google Drive';
+
+  @override
+  String get syncDriveKeepBody =>
+      'Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your computer or another phone. No sign-in.';
+
+  @override
+  String get syncWorking => 'Working…';
+
+  @override
+  String get syncChooseDriveFolder => 'Choose a Drive folder';
+
+  @override
+  String get syncNotOnDriveYet => 'Not on Drive yet';
+
+  @override
+  String get syncInGoogleDrive => 'In Google Drive';
+
+  @override
+  String get syncDriveFailedBody =>
+      'Your changes are safe on this phone. They will be sent as soon as Drive can be reached.';
+
+  @override
+  String get syncCheckingDrive => 'Checking Drive…';
+
+  @override
+  String syncDriveAllIn(String when) {
+    return 'Everything on this phone is in Drive. Checked $when.';
+  }
+
+  @override
+  String syncDevicesEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices have edited this notebook in the last month.',
+      one: '1 device has edited this notebook in the last month.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncDriveOpenOnComputer =>
+      'To open it on your computer: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.';
+
+  @override
+  String get syncCheckDriveNow => 'Check Drive now';
+
+  @override
+  String get syncBackUpHere => 'Back up here';
+
+  @override
+  String get syncMirrorHere => 'Mirror here';
+
+  @override
+  String get syncTitleSyncing => 'Syncing';
+
+  @override
+  String get syncTitleSetUp => 'Sync this notebook';
+
+  @override
+  String get syncIntro =>
+      'Openote syncs through a folder your cloud already keeps in step — no account, no sign-in, and no access to the rest of your Drive. Each device only ever writes its own file, so your devices can never produce a conflicting copy.';
+
+  @override
+  String get syncMoveElsewhereHeading => 'Move it somewhere else';
+
+  @override
+  String get syncNoCloudFolders =>
+      'No cloud folders detected. If you use Drive, OneDrive, iCloud, Dropbox, Nextcloud or Syncthing, install its desktop app first — or pick any folder below (a network share or a USB drive works too).';
+
+  @override
+  String get syncChooseFolder => 'Choose a folder…';
+
+  @override
+  String get syncGitTitle => 'Sync with git';
+
+  @override
+  String get syncGitLocalOnly => 'On — this computer only';
+
+  @override
+  String get syncCopiesTitle => 'Extra copies';
+
+  @override
+  String get syncCopiesNone => 'None';
+
+  @override
+  String syncCopiesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count set up',
+      one: '1 set up',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncFilesTitle => 'Where the files are';
+
+  @override
+  String get syncFilesSubtitle => 'Sizes, paths and leftovers';
+
+  @override
+  String get syncAutoPull => 'Pull changes automatically';
+
+  @override
+  String get syncAutoPullHint =>
+      'Watches for other devices\' changes and folds them in.';
+
+  @override
+  String get syncWatching => 'Watching this notebook.';
+
+  @override
+  String get syncNothingArrived => 'Nothing has arrived yet.';
+
+  @override
+  String syncLastChangeSeen(String when) {
+    return 'Last change seen $when.';
+  }
+
+  @override
+  String syncLastPull(String when, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Last pull $when ($count changes).',
+      one: 'Last pull $when (1 change).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncNotWatching(String reason) {
+    return 'Not watching: $reason.';
+  }
+
+  @override
+  String get syncWhyNotLogOff => 'the change log is turned off in this build';
+
+  @override
+  String get syncWhyNotSwitchedOff =>
+      'pulling changes automatically is switched off, below';
+
+  @override
+  String get syncWhyNotNoNotebook => 'no notebook is open';
+
+  @override
+  String get syncWhyNotNoLog => 'this notebook has no change log yet';
+
+  @override
+  String get syncWhyNotNoOps =>
+      'this notebook has no changes folder yet; it appears on the first save';
+
+  @override
+  String get syncWhyNotUnwatchable => 'the folder could not be watched';
+
+  @override
+  String get syncOwnServer =>
+      'Running your own server? Point Syncthing, Nextcloud, or an rsync job at the same folder — anything that copies files works.';
+
+  @override
+  String get syncAddNotebook => 'Add a notebook…';
+
+  @override
+  String syncWorkingFileTitle(String folder) {
+    return 'This notebook keeps a working file in $folder';
+  }
+
+  @override
+  String syncWorkingFileBody(String folder) {
+    return 'Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this computer: while $folder is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in $folder and keep syncing to your other devices exactly as they do now.';
+  }
+
+  @override
+  String syncMoveWorkingFileOut(String folder) {
+    return 'Move the working file out of $folder';
+  }
+
+  @override
+  String get syncWorkingFileDetails =>
+      'The container is a WAL SQLite database. Its -wal and -shm sidecars are replicated independently of the main file, so a client that copies them out of step can produce a torn database that still passes PRAGMA integrity_check (ADR-0006 §2). Moving it copies the file into your workspace, checkpoints the WAL first, compares SHA-256 of both copies, and only then deletes the original and its sidecars. The .onotebook directory is not touched.';
+
+  @override
+  String get syncWorkingFileMoved =>
+      'Done — the working file is back on this computer, and your notes are still syncing.';
+
+  @override
+  String syncInYourFolder(String folder) {
+    return 'In your $folder folder';
+  }
+
+  @override
+  String get syncNoOtherDevice =>
+      'No other device has picked it up yet — install Openote there and open it from the same folder.';
+
+  @override
+  String get syncMoveElsewhere => 'Move elsewhere';
+
+  @override
+  String get syncMirrorsIntro =>
+      'A mirror keeps one up-to-date copy somewhere else; a backup keeps the last ten dated snapshots. Both are one-way and never read back, so they are safe to point at a second cloud, a NAS or a USB stick without any risk of two devices fighting over the same file.';
+
+  @override
+  String syncBackupKeeps(int count) {
+    return 'Backup · keeps $count';
+  }
+
+  @override
+  String get syncMirror => 'Mirror';
+
+  @override
+  String syncMirrorUnreachable(String reason) {
+    return 'Couldn\'t reach this the last time it tried: $reason';
+  }
+
+  @override
+  String get syncRemoveCopy => 'Remove';
+
+  @override
+  String get syncAddMirror => 'Add a mirror…';
+
+  @override
+  String get syncAddBackup => 'Add a backup…';
+
+  @override
+  String syncCopiedTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copied to $count places.',
+      one: 'Copied to 1 place.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncCopiesUnreachable(int bad, int total) {
+    return '$bad of $total couldn\'t be reached — see the list above.';
+  }
+
+  @override
+  String get syncRunNow => 'Run now';
+
+  @override
+  String get syncUse => 'Use';
+
+  @override
+  String get syncWhereLives => 'Where this notebook lives';
+
+  @override
+  String get syncMeasuring => 'Measuring…';
+
+  @override
+  String get syncRowNotes => 'Notes';
+
+  @override
+  String get syncRowLog => 'Sync log';
+
+  @override
+  String syncMediaIncluded(String size) {
+    return 'including $size of video and recordings you copied in';
+  }
+
+  @override
+  String syncStateSyncs(String folder) {
+    return 'The sync log is in your $folder folder, so this notebook reaches your other devices.';
+  }
+
+  @override
+  String syncStateHalf(String folder) {
+    return 'The notes file is in your $folder folder but the sync log is not — so it is being re-uploaded on every save without actually syncing. Use \"Move elsewhere\" above to put both in place.';
+  }
+
+  @override
+  String syncStateGit(String remote) {
+    return 'The notes are pushed to $remote. The working file stays on this computer, which is deliberate — two machines sharing one is what the sync log prevents.';
+  }
+
+  @override
+  String get syncStateLocal =>
+      'Both are on this computer only. Pick a folder above to sync this notebook.';
+
+  @override
+  String get syncCompacting => 'Compacting…';
+
+  @override
+  String get syncReclaimSpace => 'Reclaim space';
+
+  @override
+  String get syncCouldNotTidy => 'Could not tidy up';
+
+  @override
+  String get syncNothingToReclaim => 'Nothing to reclaim';
+
+  @override
+  String syncReclaimed(String size) {
+    return '$size reclaimed';
+  }
+
+  @override
+  String get syncFindLeftovers => 'Find leftovers…';
+
+  @override
+  String get syncConvertingInk => 'Converting handwriting…';
+
+  @override
+  String syncShrinkInk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Shrink handwriting on $count pages',
+      one: 'Shrink handwriting on 1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncCheckVideos => 'Check for videos you no longer use…';
+
+  @override
+  String get syncStorageUndo =>
+      'Go back to the old way of storing this notebook…';
+
+  @override
+  String get syncStorageUpdate => 'Update how this notebook is stored…';
+
+  @override
+  String get syncStorageUpdated =>
+      'Done. This notebook now keeps its working file tucked away on this computer, and your notes are in the folder beside them as before.';
+
+  @override
+  String get syncStorageReverted =>
+      'Done. This notebook is stored the old way again.';
+
+  @override
+  String get syncUpdateTitle => 'Update how this notebook is stored?';
+
+  @override
+  String get syncUpdateBody =>
+      'Openote keeps two things for every notebook: your notes, in the notebook\'s own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this computer only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other computers.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.';
+
+  @override
+  String get syncNotNow => 'Not now';
+
+  @override
+  String get syncUpdateIt => 'Update it';
+
+  @override
+  String get syncUndoTitle => 'Go back to the old way?';
+
+  @override
+  String get syncUndoBody =>
+      'This puts the notebook\'s working file back where an older Openote looks for it, and puts its own copy of every picture and drawing back inside it.\n\nYour notes are not changed. The automatic copies of each page that the update removed cannot come back — they were deleted then, not now.';
+
+  @override
+  String get syncPutBack => 'Put it back';
+
+  @override
+  String get syncCheckingPictures => 'Checking your pictures…';
+
+  @override
+  String get syncTidyPictures => 'Stop keeping pictures twice…';
+
+  @override
+  String syncPicturesDone(String size, int count) {
+    return 'Done. $size freed, and all $count of your pictures and drawings are safe in this notebook\'s own folder.';
+  }
+
+  @override
+  String get syncTidyTitle => 'Stop keeping pictures twice?';
+
+  @override
+  String get syncTidyBody =>
+      'Every picture and drawing in this notebook is stored twice at the moment: once inside the notes file, and once in the notebook\'s own folder beside it.\n\nOpenote will remove the copy inside the notes file. The copy in the notebook\'s folder is kept — that is the one your notes point at, the one that reaches your other devices, and the one your backups copy.\n\nIt checks every picture first, and stops without changing anything if even one of them is not safely in that folder. If you ever need the second copy back, Openote can put it there again.';
+
+  @override
+  String get syncRemoveExtraCopy => 'Remove the extra copy';
+
+  @override
+  String get syncNotCreatedYet => 'not created yet';
+
+  @override
+  String get syncThisComputer => 'this computer';
+
+  @override
+  String get syncOpenContainingFolder => 'Open containing folder';
+
+  @override
+  String get syncLookingThroughNotes => 'Looking through your notes…';
+
+  @override
+  String get syncVideosAllUsed =>
+      'Every video in this notebook is still used somewhere. Nothing to free up.';
+
+  @override
+  String syncVideosUnused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count videos nothing points at',
+      one: '1 video nothing points at',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncVideosCaveat =>
+      'A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your computers is left alone. So are videos added in the last month. Deleting these cannot be undone.';
+
+  @override
+  String syncFreed(String size) {
+    return 'Freed $size';
+  }
+
+  @override
+  String syncDeleteVideos(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count videos ($size)',
+      one: 'Delete 1 video ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncLooking => 'Looking…';
+
+  @override
+  String get syncNoLeftovers => 'No leftover notebook files found.';
+
+  @override
+  String syncLeftovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count leftover files nothing points at',
+      one: '1 leftover file nothing points at',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncSharedFolder => 'shared folder';
+
+  @override
+  String get syncLeftoversCaveat =>
+      'Files in a shared folder are left alone — they may belong to another device. Open the folder to review those yourself.';
+
+  @override
+  String syncReclaimedToast(String size) {
+    return 'Reclaimed $size';
+  }
+
+  @override
+  String syncDeleteLeftovers(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count on this computer ($size)',
+      one: 'Delete 1 on this computer ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncGitPublicKey =>
+      'That is the public half of a key. Choose the file with the same name but no “.pub” on the end.';
+
+  @override
+  String get syncGitMissing =>
+      'Git is not installed on this computer, so this is not available here. Installing it from git-scm.com is all that is needed.';
+
+  @override
+  String get syncGitIntro =>
+      'Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this computer does not.';
+
+  @override
+  String get syncGitSwitch => 'Sync this notebook with git';
+
+  @override
+  String get syncGitOrExisting => 'or use a repository you already have';
+
+  @override
+  String get syncGitRemoteLabel => 'Remote address';
+
+  @override
+  String get syncGitRemoteHelper =>
+      'Leave empty to keep a history on this computer only';
+
+  @override
+  String get syncGitUsualKey => 'Using this computer\'s usual key';
+
+  @override
+  String get syncGitOtherKey => 'Use another key…';
+
+  @override
+  String get syncGitChange => 'Change…';
+
+  @override
+  String get syncGitUsualKeyBack => 'Go back to the usual key';
+
+  @override
+  String get syncGitKeyNote =>
+      'Only needed if these notes live on a server you sign in to as a different user from the rest of your work.';
+
+  @override
+  String get syncGitSyncing => 'Syncing…';
+
+  @override
+  String get syncGitSyncNow => 'Sync now';
+
+  @override
+  String syncGitSignedIn(String login) {
+    return 'Signed in to GitHub as $login. Openote keeps the token in this computer\'s own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.';
+  }
+
+  @override
+  String get syncGitNoPassword =>
+      'Openote never asks for your password: it runs the git already on this computer and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.';
+
+  @override
+  String get syncGhTitle => 'Put this notebook on GitHub';
+
+  @override
+  String get syncGhIntro =>
+      'Openote can create the repository and push to it for you. It needs a token from GitHub first — one page, once.';
+
+  @override
+  String syncGhNoBrowser(String url) {
+    return 'Openote couldn\'t open your browser. Go to $url and make a token there.';
+  }
+
+  @override
+  String get syncGhConnect => 'Connect GitHub';
+
+  @override
+  String get syncGhPasteSteps =>
+      'On the page that just opened, scroll to the bottom and press “Generate token”, then copy it and paste it here. Openote asked for the “repo” permission and nothing else.';
+
+  @override
+  String get syncGhPasteLabel => 'Paste your token';
+
+  @override
+  String get syncGhChecking => 'Checking…';
+
+  @override
+  String get syncGhConnectButton => 'Connect';
+
+  @override
+  String get syncGhRepoName => 'Repository name';
+
+  @override
+  String get syncGhPrivate => 'Keep it private';
+
+  @override
+  String get syncGhPrivateYes => 'Only you can see it';
+
+  @override
+  String get syncGhPublicWarn =>
+      'ANYONE ON THE INTERNET WILL BE ABLE TO READ THESE NOTES';
+
+  @override
+  String get syncGhCreate => 'Create and push';
+
+  @override
+  String get syncGhSignOut => 'Sign out';
+
+  @override
+  String get syncNameSaveFailed =>
+      'Openote couldn\'t save that name. Your notes are unaffected.';
+
+  @override
+  String get syncNameLabel => 'What should other people call this computer?';
+
+  @override
+  String get syncNameNote =>
+      'Changes you make are shown against this name, so everyone sharing the notebook can see it.';
+
+  @override
+  String get cloudCaveatGoogleDrive =>
+      'Google Drive mounts files on demand. Turn on \"Available offline\" for the notebook folder so your notes work without a connection.';
+
+  @override
+  String get cloudCaveatOneDrive =>
+      'OneDrive Files On-Demand can leave files as placeholders. Right-click the notebook folder ▸ \"Always keep on this device\".';
+
+  @override
+  String get cloudCaveatICloud =>
+      'iCloud may evict files it thinks are unused. If a notebook seems empty after a while, open its folder in Finder to fetch it back.';
+
+  @override
+  String get cloudCaveatDropbox =>
+      'If you use Dropbox Smart Sync, set the notebook folder to \"Local\".';
+
+  @override
+  String get cloudCaveatSelfHosted =>
+      'Good choice for self-hosting — this stays entirely on machines you control.';
 }

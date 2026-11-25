@@ -18,6 +18,8 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/platform_open.dart';
+import '../l10n/formats.dart';
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/git_sync.dart' show isSshRemote;
 import '../store/media_gc.dart' show VideoSweep;
@@ -43,19 +45,27 @@ Future<void> showSyncDialog(BuildContext context, AppState app) async {
   );
 }
 
-/// "3s ago", for the sync readout. [absent] when there is no time yet.
-String _ago(DateTime? t, String absent, String label) {
-  if (t == null) return absent;
-  final s = DateTime.now().difference(t).inSeconds;
-  final when = s < 2
-      ? 'just now'
-      : s < 60
-          ? '${s}s ago'
-          : s < 3600
-              ? '${s ~/ 60} min ago'
-              : '${s ~/ 3600} h ago';
-  return '$label $when.';
-}
+/// What a cloud folder's own app needs setting, in the reader's language, or
+/// null when it needs nothing. The settings named are the cloud app's own,
+/// so Openote can only say where they are.
+String? cloudCaveat(L l, CloudKind kind) => switch (kind) {
+      CloudKind.googleDrive => l.cloudCaveatGoogleDrive,
+      CloudKind.oneDrive => l.cloudCaveatOneDrive,
+      CloudKind.iCloud => l.cloudCaveatICloud,
+      CloudKind.dropbox => l.cloudCaveatDropbox,
+      CloudKind.syncthing || CloudKind.nextcloud => l.cloudCaveatSelfHosted,
+      CloudKind.other => null,
+    };
+
+/// Why changes are not being watched for, in words.
+String _whyNotWatching(L l, NotWatchingReason why) => switch (why) {
+      NotWatchingReason.logDisabled => l.syncWhyNotLogOff,
+      NotWatchingReason.switchedOff => l.syncWhyNotSwitchedOff,
+      NotWatchingReason.noNotebook => l.syncWhyNotNoNotebook,
+      NotWatchingReason.noLog => l.syncWhyNotNoLog,
+      NotWatchingReason.noOpsFolder => l.syncWhyNotNoOps,
+      NotWatchingReason.unwatchable => l.syncWhyNotUnwatchable,
+    };
 
 /// The foldable halves of the dialog.
 enum _Pane { git, mirrors, storage }
@@ -216,13 +226,13 @@ class _SyncDialogState extends State<_SyncDialog> {
       // OneDrive desktop client's offline flag; it is a setting in that
       // client's own interface, so the best this can do is say so clearly and
       // open the folder.
+      final l = L.of(context);
       final moved = app.syncStatus(nb).folder;
-      final caveat = moved == null ? null : cloudCaveat(moved.kind);
+      final caveat = moved == null ? null : cloudCaveat(l, moved.kind);
       if (caveat == null) {
         ScaffoldMessenger.of(context).showToast(SnackBar(
           duration: const Duration(seconds: 7),
-          content: Text('Notebook moved to $path — open Openote on your other '
-              'device and add it from the same folder.'),
+          content: Text(l.syncMovedToast(path)),
         ));
       } else {
         await _offlineAccessDialog(moved!.name, caveat, path);
@@ -248,16 +258,16 @@ class _SyncDialogState extends State<_SyncDialog> {
   Future<void> _offlineAccessDialog(
       String folderName, String caveat, String path) async {
     if (!mounted) return;
+    final l = L.of(context);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Moved — one thing left to do'),
+        title: Text(l.syncMovedTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Your notebook is in $folderName now, and your other devices '
-                'can pick it up from the same folder.'),
+            Text(l.syncMovedBody(folderName)),
             const SizedBox(height: 12),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.cloud_off_outlined, size: 18),
@@ -267,10 +277,7 @@ class _SyncDialogState extends State<_SyncDialog> {
                       style: const TextStyle(fontWeight: FontWeight.w600))),
             ]),
             const SizedBox(height: 10),
-            Text(
-                'Openote cannot change that setting for you — it belongs to '
-                '$folderName, not to Openote. Without it, your notes may not '
-                'open when you are offline.',
+            Text(l.syncMovedCaveatNote(folderName),
                 style: TextStyle(
                     fontSize: 12, color: context.surfaces.textSecondary)),
             const SizedBox(height: 10),
@@ -286,13 +293,13 @@ class _SyncDialogState extends State<_SyncDialog> {
               if (await PlatformOpen.folder(path)) return;
               if (!ctx.mounted) return;
               ScaffoldMessenger.of(ctx)
-                  .showToast(SnackBar(content: Text("Couldn't open $path")));
+                  .showToast(SnackBar(content: Text(l.syncCouldNotOpen(path))));
             },
-            child: const Text('Open folder'),
+            child: Text(l.syncOpenFolder),
           ),
           FilledButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Got it')),
+              child: Text(l.syncGotIt)),
         ],
       ),
     );
@@ -301,7 +308,8 @@ class _SyncDialogState extends State<_SyncDialog> {
   Future<void> _chooseFolder() async {
     // No spinner while the OS picker is up: nothing is happening yet, and the
     // native dialog is the feedback. It starts when the move does.
-    final dir = await getDirectoryPath(confirmButtonText: 'Sync here');
+    final dir = await getDirectoryPath(
+        confirmButtonText: L.of(context).syncPickerConfirm);
     if (dir != null) {
       await _moveTo(dir, subfolder: 'Openote', button: _chooserButton);
     }
@@ -328,7 +336,7 @@ class _SyncDialogState extends State<_SyncDialog> {
       tree = await SafFolder.pick();
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not open the folder picker on this phone.');
+        setState(() => _error = L.of(context).syncPhonePickerFailed);
       }
       return;
     }
@@ -337,7 +345,7 @@ class _SyncDialogState extends State<_SyncDialog> {
       _busy = true;
       _busyButton = _driveButton;
       _error = null;
-      _stage = 'Starting…';
+      _stage = L.of(context).syncStarting;
     });
     String? problem;
     try {
@@ -358,10 +366,9 @@ class _SyncDialogState extends State<_SyncDialog> {
       setState(() => _error = problem);
       return;
     }
-    ScaffoldMessenger.of(context).showToast(const SnackBar(
-        duration: Duration(seconds: 6),
-        content: Text('Done. This notebook is in your Google Drive and will '
-            'keep itself up to date.')));
+    ScaffoldMessenger.of(context).showToast(SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text(L.of(context).syncDriveDone)));
   }
 
   /// Look for the other devices' changes and send this phone's, now.
@@ -388,6 +395,7 @@ class _SyncDialogState extends State<_SyncDialog> {
   /// or that it is there and whether it is up to date.
   Widget _driveCard(SyncStatus status) {
     final s = context.surfaces;
+    final l = L.of(context);
     final linked = app.isFolderNotebook(nb);
     Widget working(String text) => Row(children: [
           const SizedBox(
@@ -408,29 +416,25 @@ class _SyncDialogState extends State<_SyncDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(children: [
-              Icon(Icons.cloud_upload_outlined, size: 18),
-              SizedBox(width: 8),
+            Row(children: [
+              const Icon(Icons.cloud_upload_outlined, size: 18),
+              const SizedBox(width: 8),
               Expanded(
-                  child: Text('Keep this notebook in Google Drive',
-                      style: OnoteType.uiStrong)),
+                  child: Text(l.syncDriveKeepTitle, style: OnoteType.uiStrong)),
             ]),
             const SizedBox(height: 6),
-            const Text(
-              'Choose a folder in your Google Drive and tap "Use this folder". '
-              'Openote makes a folder for this notebook inside it and keeps it '
-              'up to date, so you can open it on your computer or another '
-              'phone. No sign-in.',
-              style: TextStyle(fontSize: 13, height: 1.45),
+            Text(
+              l.syncDriveKeepBody,
+              style: const TextStyle(fontSize: 13, height: 1.45),
             ),
             const SizedBox(height: 10),
             if (_busyButton == _driveButton)
-              working(_stage ?? 'Working…')
+              working(_stage ?? l.syncWorking)
             else
               FilledButton.icon(
                 onPressed: _busy ? null : _putInDrive,
                 icon: const Icon(Icons.folder_open_outlined, size: 18),
-                label: const Text('Choose a Drive folder'),
+                label: Text(l.syncChooseDriveFolder),
               ),
           ],
         ),
@@ -456,7 +460,7 @@ class _SyncDialogState extends State<_SyncDialog> {
                 color: failed ? OnoteColors.danger : OnoteColors.success),
             const SizedBox(width: 8),
             Expanded(
-                child: Text(failed ? 'Not on Drive yet' : 'In Google Drive',
+                child: Text(failed ? l.syncNotOnDriveYet : l.syncInGoogleDrive,
                     style: OnoteType.uiStrong)),
           ]),
           if (name != null) ...[
@@ -468,32 +472,27 @@ class _SyncDialogState extends State<_SyncDialog> {
           const SizedBox(height: 6),
           Text(
             failed
-                ? 'Your changes are safe on this phone. They will be sent as '
-                    'soon as Drive can be reached.'
+                ? l.syncDriveFailedBody
                 : checked == null
-                    ? 'Checking Drive…'
-                    : 'Everything on this phone is in Drive. '
-                        '${_ago(checked, '', 'Checked')}',
+                    ? l.syncCheckingDrive
+                    : l.syncDriveAllIn(timeAgo(l, checked)),
             style: const TextStyle(fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 4),
           Text(
             status.hasOtherDevices
-                ? '${status.devices} devices have edited this notebook in the '
-                    'last month.'
-                : 'To open it on your computer: open the notebook list there '
-                    'and choose Open. Openote finds it in your Google Drive '
-                    'folder.',
+                ? l.syncDevicesEdited(status.devices)
+                : l.syncDriveOpenOnComputer,
             style: TextStyle(fontSize: 12, height: 1.35, color: s.textSecondary),
           ),
           const SizedBox(height: 10),
           if (_busyButton == _nowButton)
-            working('Checking Drive…')
+            working(l.syncCheckingDrive)
           else
             OutlinedButton.icon(
               onPressed: _busy ? null : _sendNow,
               icon: const Icon(Icons.sync, size: 18),
-              label: const Text('Check Drive now'),
+              label: Text(l.syncCheckDriveNow),
             ),
         ],
       ),
@@ -502,7 +501,9 @@ class _SyncDialogState extends State<_SyncDialog> {
 
   Future<void> _addMirror({required bool backup}) async {
     final dir = await getDirectoryPath(
-        confirmButtonText: backup ? 'Back up here' : 'Mirror here');
+        confirmButtonText: backup
+            ? L.of(context).syncBackUpHere
+            : L.of(context).syncMirrorHere);
     if (dir == null || !mounted) return;
     app.addMirror(
         nb, MirrorTarget(path: dir, keepVersions: backup ? 10 : 0));
@@ -511,6 +512,7 @@ class _SyncDialogState extends State<_SyncDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = L.of(context);
     final status = app.syncStatus(nb);
     final path = app.notebookPath(nb);
     // A notebook synced through git is still not in a cloud folder, so the
@@ -525,7 +527,7 @@ class _SyncDialogState extends State<_SyncDialog> {
         // Given only the room that is left, so a narrow screen shortens the
         // words rather than running them off the side.
         Flexible(
-          child: Text(status.isSynced ? 'Syncing' : 'Sync this notebook',
+          child: Text(status.isSynced ? l.syncTitleSyncing : l.syncTitleSetUp,
               maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       ]),
@@ -567,28 +569,22 @@ class _SyncDialogState extends State<_SyncDialog> {
               if (!drive && status.isFolderSynced) const SizedBox(height: 4),
               if (!drive) _containerInCloudCard(),
               if (!drive && !status.isFolderSynced)
-                const Text(
-                  'Openote syncs through a folder your cloud already keeps in '
-                  'step — no account, no sign-in, and no access to the rest of '
-                  'your Drive. Each device only ever writes its own file, so '
-                  'your devices can never produce a conflicting copy.',
-                  style: TextStyle(fontSize: 13, height: 1.45),
+                Text(
+                  l.syncIntro,
+                  style: const TextStyle(fontSize: 13, height: 1.45),
                 ),
               if (showChooser) ...[
                 const Divider(height: 22),
                 if (_changing)
-                  const Text('Move it somewhere else',
-                      style:
-                          TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  Text(l.syncMoveElsewhereHeading,
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600)),
                 if (_folders.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      'No cloud folders detected. If you use Drive, OneDrive, '
-                      'iCloud, Dropbox, Nextcloud or Syncthing, install its '
-                      'desktop app first — or pick any folder below (a network '
-                      'share or a USB drive works too).',
-                      style: TextStyle(fontSize: 12, height: 1.4),
+                      l.syncNoCloudFolders,
+                      style: const TextStyle(fontSize: 12, height: 1.4),
                     ),
                   )
                 else
@@ -599,13 +595,13 @@ class _SyncDialogState extends State<_SyncDialog> {
                     onPressed: _busy ? null : _chooseFolder,
                     icon: const Icon(Icons.folder_open, size: 18),
                     label: _spinning(_busyButton == _chooserButton,
-                        const Text('Choose a folder…')),
+                        Text(l.syncChooseFolder)),
                   ),
                   if (_changing) ...[
                     const SizedBox(width: 8),
                     TextButton(
                         onPressed: () => setState(() => _changing = false),
-                        child: const Text('Cancel')),
+                        child: Text(l.commonCancel)),
                   ],
                 ]),
               ],
@@ -632,19 +628,19 @@ class _SyncDialogState extends State<_SyncDialog> {
               if (!drive)
               _Disclosure(
                 icon: Icons.commit,
-                title: 'Sync with git',
+                title: l.syncGitTitle,
                 // The subtitle answers the question without opening anything,
                 // which is most of what a collapsed section is for.
                 subtitle: app.gitEnabled
                     ? (app.gitRemote == null
-                        ? 'On — this computer only'
+                        ? l.syncGitLocalOnly
                         : SyncStatus(
                                 folder: null,
                                 devices: 1,
                                 mirrors: 0,
                                 gitRemote: app.gitRemote)
                             .gitLabel!)
-                    : 'Off',
+                    : l.commonOff,
                 open: _open == _Pane.git,
                 onTap: () => setState(
                     () => _open = _open == _Pane.git ? null : _Pane.git),
@@ -653,10 +649,10 @@ class _SyncDialogState extends State<_SyncDialog> {
               if (!drive)
               _Disclosure(
                 icon: Icons.folder_copy_outlined,
-                title: 'Extra copies',
+                title: l.syncCopiesTitle,
                 subtitle: app.mirrorsFor(nb).isEmpty
-                    ? 'None'
-                    : '${app.mirrorsFor(nb).length} configured',
+                    ? l.syncCopiesNone
+                    : l.syncCopiesCount(app.mirrorsFor(nb).length),
                 open: _open == _Pane.mirrors,
                 onTap: () => setState(() =>
                     _open = _open == _Pane.mirrors ? null : _Pane.mirrors),
@@ -664,8 +660,8 @@ class _SyncDialogState extends State<_SyncDialog> {
               ),
               _Disclosure(
                 icon: Icons.sd_storage_outlined,
-                title: 'Where the files are',
-                subtitle: 'Sizes, paths and leftovers',
+                title: l.syncFilesTitle,
+                subtitle: l.syncFilesSubtitle,
                 open: _open == _Pane.storage,
                 onTap: () => setState(() =>
                     _open = _open == _Pane.storage ? null : _Pane.storage),
@@ -691,11 +687,10 @@ class _SyncDialogState extends State<_SyncDialog> {
                         unawaited(app.setAutoSync(v));
                         setState(() {});
                       },
-                title: const Text('Pull changes automatically',
-                    style: TextStyle(fontSize: 13)),
-                subtitle: const Text(
-                    "Watches for other devices' changes and folds them in.",
-                    style: TextStyle(fontSize: 11)),
+                title: Text(l.syncAutoPull,
+                    style: const TextStyle(fontSize: 13)),
+                subtitle: Text(l.syncAutoPullHint,
+                    style: const TextStyle(fontSize: 11)),
               ),
               // **Say whether it is actually working.**
               //
@@ -720,10 +715,18 @@ class _SyncDialogState extends State<_SyncDialog> {
                   Expanded(
                     child: Text(
                       app.watchingForChanges
-                          ? 'Watching this notebook. '
-                              '${_ago(app.lastForeignSignalAt, 'Nothing has arrived yet.', 'Last change seen')}'
-                              '${app.lastPullAt == null ? '' : ' ${_ago(app.lastPullAt, '', 'Last pull')} (${app.lastSyncPull} changes).'}'
-                          : 'NOT watching — ${app.notWatchingBecause}.',
+                          ? [
+                              l.syncWatching,
+                              app.lastForeignSignalAt == null
+                                  ? l.syncNothingArrived
+                                  : l.syncLastChangeSeen(
+                                      timeAgo(l, app.lastForeignSignalAt!)),
+                              if (app.lastPullAt != null)
+                                l.syncLastPull(timeAgo(l, app.lastPullAt!),
+                                    app.lastSyncPull),
+                            ].join(' ')
+                          : l.syncNotWatching(_whyNotWatching(
+                              l, app.notWatchingReason!)),
                       style: TextStyle(
                           fontSize: 11,
                           height: 1.35,
@@ -740,11 +743,9 @@ class _SyncDialogState extends State<_SyncDialog> {
               // shipped. A privacy claim that has quietly become false is
               // worse than no claim at all.
               if (!drive)
-              const Text(
-                'Running your own server? Point Syncthing, Nextcloud, or an '
-                'rsync job at the same folder — anything that copies files '
-                'works.',
-                style: TextStyle(fontSize: 12, height: 1.4),
+              Text(
+                l.syncOwnServer,
+                style: const TextStyle(fontSize: 12, height: 1.4),
               ),
             ],
           ),
@@ -766,7 +767,7 @@ class _SyncDialogState extends State<_SyncDialog> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 icon: const Icon(Icons.library_add_outlined, size: 18),
-                label: const Text('Add a notebook…',
+                label: Text(l.syncAddNotebook,
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                 onPressed: _busy
                     ? null
@@ -781,7 +782,7 @@ class _SyncDialogState extends State<_SyncDialog> {
           ),
           TextButton(
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(l.commonClose),
           ),
         ]),
       ],
@@ -804,6 +805,7 @@ class _SyncDialogState extends State<_SyncDialog> {
     final folder = app.containerSyncFolder(nb);
     if (folder == null) return const SizedBox.shrink();
     final path = app.notebookPath(nb);
+    final l = L.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
@@ -819,19 +821,13 @@ class _SyncDialogState extends State<_SyncDialog> {
                 size: 16, color: OnoteColors.danger),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('This notebook keeps a working file in ${folder.name}',
+              child: Text(l.syncWorkingFileTitle(folder.name),
                   style: OnoteType.uiStrong),
             ),
           ]),
           const SizedBox(height: 6),
           Text(
-            'Openote uses that file to open this notebook quickly. It is not '
-            'the notes themselves, and it should stay on this computer: while '
-            '${folder.name} is copying it, Openote may be writing to it, and '
-            'that can damage the notebook.\n\n'
-            'Moving it out changes nothing you can see. Your notes stay in '
-            '${folder.name} and keep syncing to your other devices exactly as '
-            'they do now.',
+            l.syncWorkingFileBody(folder.name),
             style: const TextStyle(fontSize: 12.5, height: 1.45),
           ),
           const SizedBox(height: 8),
@@ -839,28 +835,20 @@ class _SyncDialogState extends State<_SyncDialog> {
             FilledButton.icon(
               onPressed: _busy ? null : _moveContainerOut,
               icon: const Icon(Icons.drive_file_move_outline, size: 18),
-              label: Text('Move the working file out of ${folder.name}'),
+              label: Text(l.syncMoveWorkingFileOut(folder.name)),
             ),
           ]),
           if (path != null)
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               shape: const Border(),
-              title: const Text('Details (advanced)',
-                  style: TextStyle(fontSize: 12.5)),
+              title: Text(l.commonDetailsAdvanced,
+                  style: const TextStyle(fontSize: 12.5)),
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
                   child: SelectableText(
-                    '$path\n\n'
-                    'The container is a WAL SQLite database. Its -wal and -shm '
-                    'sidecars are replicated independently of the main file, '
-                    'so a client that copies them out of step can produce a '
-                    'torn database that still passes PRAGMA integrity_check '
-                    '(ADR-0006 §2). Moving it copies the file into your '
-                    'workspace, checkpoints the WAL first, compares SHA-256 of '
-                    'both copies, and only then deletes the original and its '
-                    'sidecars. The .onotebook directory is not touched.',
+                    '$path\n\n${l.syncWorkingFileDetails}',
                     style: const TextStyle(
                         fontFamily: 'JetBrains Mono',
                         fontFamilyFallback: onoteFontFallback,
@@ -883,10 +871,9 @@ class _SyncDialogState extends State<_SyncDialog> {
       await app.moveContainerOutOfSyncFolder(nb);
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showToast(const SnackBar(
-        duration: Duration(seconds: 6),
-        content: Text('Done — the working file is back on this computer, and '
-            'your notes are still syncing.'),
+      ScaffoldMessenger.of(context).showToast(SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text(L.of(context).syncWorkingFileMoved),
       ));
     } catch (e) {
       if (mounted) {
@@ -913,6 +900,7 @@ class _SyncDialogState extends State<_SyncDialog> {
     // .onote files."* Both statements were true and they were about different
     // directories. The container has its own card below.
     final path = app.notebookLogDir(nb);
+    final l = L.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
@@ -926,7 +914,7 @@ class _SyncDialogState extends State<_SyncDialog> {
             Icon(_iconFor(folder.kind), size: 16, color: OnoteColors.success),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('In your ${folder.name} folder',
+              child: Text(l.syncInYourFolder(folder.name),
                   style: const TextStyle(
                       fontSize: 13, fontWeight: FontWeight.w600)),
             ),
@@ -939,16 +927,14 @@ class _SyncDialogState extends State<_SyncDialog> {
           const SizedBox(height: 2),
           Text(
             status.hasOtherDevices
-                ? '${status.devices} devices have edited this notebook in the '
-                    'last month.'
-                : 'No other device has picked it up yet — install Openote '
-                    'there and open it from the same folder.',
+                ? l.syncDevicesEdited(status.devices)
+                : l.syncNoOtherDevice,
             style:
                 const TextStyle(fontSize: 12, height: 1.35),
           ),
-          if (cloudCaveat(folder.kind) != null) ...[
+          if (cloudCaveat(l, folder.kind) case final caveat?) ...[
             const SizedBox(height: 6),
-            Text(cloudCaveat(folder.kind)!,
+            Text(caveat,
                 style: TextStyle(
                     fontSize: 11, height: 1.35, color: context.surfaces.textSecondary)),
           ],
@@ -963,19 +949,20 @@ class _SyncDialogState extends State<_SyncDialog> {
                 // failed is indistinguishable from one that is broken, which
                 // is precisely how this went unnoticed.
                 onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
                   if (await PlatformOpen.folder(path)) return;
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showToast(SnackBar(
-                      content: Text("Couldn't open $path")));
+                  messenger.showToast(
+                      SnackBar(content: Text(l.syncCouldNotOpen(path))));
                 },
                 icon: const Icon(Icons.folder_open, size: 16),
-                label: const Text('Open folder', style: TextStyle(fontSize: 12)),
+                label: Text(l.syncOpenFolder,
+                    style: const TextStyle(fontSize: 12)),
               ),
             TextButton.icon(
               onPressed: _busy ? null : () => setState(() => _changing = true),
               icon: const Icon(Icons.drive_file_move_outline, size: 16),
-              label:
-                  const Text('Move elsewhere', style: TextStyle(fontSize: 12)),
+              label: Text(l.syncMoveElsewhere,
+                  style: const TextStyle(fontSize: 12)),
             ),
           ]),
         ],
@@ -986,6 +973,7 @@ class _SyncDialogState extends State<_SyncDialog> {
   /// Mirrors and backups: a second copy, one way, never read back.
   Widget _mirrorSection() {
     final targets = app.mirrorsFor(nb);
+    final l = L.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -994,10 +982,7 @@ class _SyncDialogState extends State<_SyncDialog> {
         // the same weight.
         const SizedBox(height: 2),
         Text(
-          'A mirror keeps one up-to-date copy somewhere else; a backup keeps '
-          'the last ten dated snapshots. Both are one-way and never read back, '
-          'so they are safe to point at a second cloud, a NAS or a USB stick '
-          'without any risk of two devices fighting over the same file.',
+          l.syncMirrorsIntro,
           style: TextStyle(
               fontSize: 12, height: 1.4, color: context.surfaces.textSecondary),
         ),
@@ -1015,7 +1000,7 @@ class _SyncDialogState extends State<_SyncDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${t.isBackup ? 'Backup · keeps ${t.keepVersions}' : 'Mirror'} · ${t.path}',
+                  '${t.isBackup ? l.syncBackupKeeps(t.keepVersions) : l.syncMirror} · ${t.path}',
                   style: const TextStyle(fontSize: 11),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -1026,7 +1011,7 @@ class _SyncDialogState extends State<_SyncDialog> {
                 // did.
                 if (app.mirrorTroubleFor(nb)[t.path] case final why?)
                   Text(
-                    "Couldn't reach this the last time it tried — $why",
+                    l.syncMirrorUnreachable(why),
                     style: TextStyle(
                         fontSize: 11, color: Theme.of(context).colorScheme.error),
                     maxLines: 2,
@@ -1036,7 +1021,7 @@ class _SyncDialogState extends State<_SyncDialog> {
             ),
             trailing: IconButton(
               icon: const Icon(Icons.close, size: 16),
-              tooltip: 'Remove',
+              tooltip: l.syncRemoveCopy,
               visualDensity: VisualDensity.compact,
               onPressed: () {
                 app.removeMirror(nb, t.path);
@@ -1048,12 +1033,12 @@ class _SyncDialogState extends State<_SyncDialog> {
           TextButton.icon(
             onPressed: _busy ? null : () => _addMirror(backup: false),
             icon: const Icon(Icons.copy_all_outlined, size: 16),
-            label: const Text('Add a mirror…', style: TextStyle(fontSize: 12)),
+            label: Text(l.syncAddMirror, style: const TextStyle(fontSize: 12)),
           ),
           TextButton.icon(
             onPressed: _busy ? null : () => _addMirror(backup: true),
             icon: const Icon(Icons.history, size: 16),
-            label: const Text('Add a backup…', style: TextStyle(fontSize: 12)),
+            label: Text(l.syncAddBackup, style: const TextStyle(fontSize: 12)),
           ),
           if (targets.isNotEmpty)
             TextButton(
@@ -1072,13 +1057,12 @@ class _SyncDialogState extends State<_SyncDialog> {
                       final messenger = ScaffoldMessenger.maybeOf(context);
                       messenger?.showToast(SnackBar(
                         content: Text(bad.isEmpty
-                            ? 'Copied to ${targets.length} '
-                                '${targets.length == 1 ? 'place' : 'places'}.'
-                            : "${bad.length} of ${targets.length} couldn't be "
-                                'reached — see the list above.'),
+                            ? l.syncCopiedTo(targets.length)
+                            : l.syncCopiesUnreachable(
+                                bad.length, targets.length)),
                       ));
                     },
-              child: const Text('Run now', style: TextStyle(fontSize: 12)),
+              child: Text(l.syncRunNow, style: const TextStyle(fontSize: 12)),
             ),
         ]),
       ],
@@ -1113,7 +1097,7 @@ class _SyncDialogState extends State<_SyncDialog> {
       : label;
 
   Widget _folderTile(CloudFolder f) {
-    final caveat = cloudCaveat(f.kind);
+    final caveat = cloudCaveat(L.of(context), f.kind);
     return ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
@@ -1128,19 +1112,10 @@ class _SyncDialogState extends State<_SyncDialog> {
       trailing: TextButton(
         onPressed: _busy ? null : () => _moveTo(f.path, subfolder: 'Openote'),
         child: _spinning(_busyButton == f.path,
-            const Text('Use', style: TextStyle(fontSize: 12))),
+            Text(L.of(context).syncUse, style: const TextStyle(fontSize: 12))),
       ),
     );
   }
-}
-
-String _bytes(int n) {
-  if (n < 1024) return '$n B';
-  if (n < 1024 * 1024) return '${(n / 1024).toStringAsFixed(0)} KB';
-  if (n < 1024 * 1024 * 1024) {
-    return '${(n / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
-  return '${(n / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
 }
 
 /// Where this notebook's bytes are, said plainly — and what else is lying
@@ -1165,30 +1140,34 @@ class _StorageSectionState extends State<_StorageSection> {
   Future<List<OrphanFile>>? _orphans;
   bool _busy = false;
 
+  /// A size in the reader's language.
+  String _bytes(int n) => formatBytes(L.of(context), n);
+
   @override
   Widget build(BuildContext context) {
+    final l = L.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Where this notebook lives',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(l.syncWhereLives,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         FutureBuilder<NotebookStorage>(
           future: _storage,
           builder: (_, snap) {
             final s = snap.data;
             if (s == null) {
-              return Text('Measuring…',
+              return Text(l.syncMeasuring,
                   style: TextStyle(
                       fontSize: 12, color: context.surfaces.textSecondary));
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _row('Notes', s.containerPath, s.containerBytes,
+                _row(l.syncRowNotes, s.containerPath, s.containerBytes,
                     s.containerCloud, isContainer: true),
                 const SizedBox(height: 6),
-                _row('Sync log', s.logPath, s.logBytes, s.logCloud,
+                _row(l.syncRowLog, s.logPath, s.logBytes, s.logCloud,
                     missing: !s.logExists),
                 // Said separately because it is the number that can be
                 // gigabytes: a video copied into the notebook lives in the
@@ -1197,9 +1176,7 @@ class _StorageSectionState extends State<_StorageSection> {
                 if (s.mediaBytes > 0)
                   Padding(
                     padding: const EdgeInsets.only(left: 92, top: 2),
-                    child: Text(
-                        'including ${_bytes(s.mediaBytes)} of video and '
-                        'recordings you copied in',
+                    child: Text(l.syncMediaIncluded(_bytes(s.mediaBytes)),
                         style: TextStyle(
                             fontSize: 11,
                             color: context.surfaces.textSecondary)),
@@ -1207,26 +1184,17 @@ class _StorageSectionState extends State<_StorageSection> {
                 const SizedBox(height: 8),
                 Text(
                   s.syncs
-                      ? 'The sync log is in your ${s.logCloud!.name} folder, '
-                          'so this notebook reaches your other devices.'
+                      ? l.syncStateSyncs(s.logCloud!.name)
                       : s.containerCloud != null
-                          ? 'The notes file is in your '
-                              '${s.containerCloud!.name} folder but the sync '
-                              'log is not — so it is being re-uploaded on '
-                              'every save without actually syncing. Use '
-                              '"Move elsewhere" above to put both in place.'
+                          ? l.syncStateHalf(s.containerCloud!.name)
                           : app.gitRemoteFor(widget.notebookId) != null
                               // Git is a second way of being somewhere else,
                               // and this used to flatly deny it — telling
                               // someone whose notes had just been pushed to
                               // GitHub that they were on this computer only.
-                              ? 'The notes are pushed to '
-                                  '${app.gitRemoteFor(widget.notebookId)}. '
-                                  'The working file stays on this computer, '
-                                  'which is deliberate — two machines sharing '
-                                  'one is what the sync log prevents.'
-                              : 'Both are on this computer only. Pick a '
-                                  'folder above to sync this notebook.',
+                              ? l.syncStateGit(
+                                  app.gitRemoteFor(widget.notebookId)!)
+                              : l.syncStateLocal,
                   style: const TextStyle(fontSize: 12, height: 1.4),
                 ),
               ],
@@ -1263,18 +1231,18 @@ class _StorageSectionState extends State<_StorageSection> {
                 : const Icon(Icons.compress, size: 16),
             label: Text(
                 _reclaiming
-                    ? 'Compacting…'
+                    ? l.syncCompacting
                     : _reclaimed == null
-                        ? 'Reclaim space'
+                        ? l.syncReclaimSpace
                         // "Could not run" is no longer spelled the same as
                         // "nothing to do": a compaction that died on a full
                         // disk or a locked file used to say "Nothing to
                         // reclaim" and the user had no way to tell.
                         : !_reclaimed!.ran
-                            ? 'Could not tidy up'
+                            ? l.syncCouldNotTidy
                             : _reclaimed!.freed == 0
-                                ? 'Nothing to reclaim'
-                                : '${_bytes(_reclaimed!.freed)} reclaimed',
+                                ? l.syncNothingToReclaim
+                                : l.syncReclaimed(_bytes(_reclaimed!.freed)),
                 style: TextStyle(
                     fontSize: 12,
                     color: _reclaimed?.ran == false ? OnoteColors.danger : null)),
@@ -1284,8 +1252,8 @@ class _StorageSectionState extends State<_StorageSection> {
               onPressed: () => setState(
                   () => _orphans = app.findOrphanFiles()),
               icon: const Icon(Icons.cleaning_services_outlined, size: 16),
-              label: const Text('Find leftovers…',
-                  style: TextStyle(fontSize: 12)),
+              label: Text(l.syncFindLeftovers,
+                  style: const TextStyle(fontSize: 12)),
             ),
         ]),
         // Converting handwriting is offered only when there is handwriting to
@@ -1325,9 +1293,8 @@ class _StorageSectionState extends State<_StorageSection> {
                     : const Icon(Icons.gesture, size: 16),
                 label: Text(
                     _converting
-                        ? 'Converting handwriting…'
-                        : 'Shrink handwriting on $_inkPages '
-                            '${_inkPages == 1 ? 'page' : 'pages'}',
+                        ? l.syncConvertingInk
+                        : l.syncShrinkInk(_inkPages!),
                     style: const TextStyle(fontSize: 12)),
               ),
               if (_inkResult != null)
@@ -1367,8 +1334,8 @@ class _StorageSectionState extends State<_StorageSection> {
                 onPressed: () => setState(
                     () => _videos = app.findUnusedVideos(widget.notebookId)),
                 icon: const Icon(Icons.videocam_off_outlined, size: 16),
-                label: const Text('Check for videos you no longer use…',
-                    style: TextStyle(fontSize: 12)),
+                label: Text(l.syncCheckVideos,
+                    style: const TextStyle(fontSize: 12)),
               ),
             );
           },
@@ -1397,6 +1364,7 @@ class _StorageSectionState extends State<_StorageSection> {
   Widget _storageUpgrade() {
     final done = app.notebookIsDemoted(widget.notebookId);
     final r = _upgraded;
+    final l = L.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Column(
@@ -1414,10 +1382,10 @@ class _StorageSectionState extends State<_StorageSection> {
                 : Icon(done ? Icons.undo : Icons.upgrade, size: 16),
             label: Text(
                 _upgrading
-                    ? 'Working…'
+                    ? l.syncWorking
                     : done
-                        ? 'Go back to the old way of storing this notebook…'
-                        : 'Update how this notebook is stored…',
+                        ? l.syncStorageUndo
+                        : l.syncStorageUpdate,
                 style: const TextStyle(fontSize: 12)),
           ),
           if (r != null)
@@ -1425,11 +1393,7 @@ class _StorageSectionState extends State<_StorageSection> {
               padding: const EdgeInsets.only(left: 12, right: 4),
               child: Text(
                   r.done
-                      ? (done
-                          ? 'Done. This notebook now keeps its working file '
-                              'tucked away on this computer, and your notes are '
-                              'in the folder beside them as before.'
-                          : 'Done. This notebook is stored the old way again.')
+                      ? (done ? l.syncStorageUpdated : l.syncStorageReverted)
                       : r.refusal!,
                   style: TextStyle(
                       fontSize: 11,
@@ -1442,8 +1406,8 @@ class _StorageSectionState extends State<_StorageSection> {
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               shape: const Border(),
-              title: const Text('Details (advanced)',
-                  style: TextStyle(fontSize: 12.5)),
+              title: Text(L.of(context).commonDetailsAdvanced,
+                  style: const TextStyle(fontSize: 12.5)),
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
@@ -1466,32 +1430,18 @@ class _StorageSectionState extends State<_StorageSection> {
   /// all of that is in the Advanced fold, which is where the jargon rule
   /// (PLANNING, year-10 bar) puts it.
   Future<void> _confirmUpgrade() async {
+    final l = L.of(context);
     final ok = await showOnoteDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Update how this notebook is stored?'),
-        content: const DialogScrollBody(
+        title: Text(l.syncUpdateTitle),
+        content: DialogScrollBody(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Openote keeps two things for every notebook: your notes, in '
-                "the notebook's own folder, and a working file it uses to open "
-                'them quickly.\n\n'
-                'This tucks the working file away where it belongs — out of '
-                'sight, on this computer only — and makes it something Openote '
-                'can always build again from your notes. It checks first that '
-                'your notes really do describe everything in this notebook, and '
-                'stops without changing anything if they do not.\n\n'
-                'What stays the same: every page, every picture, drawing, file '
-                'and recording, your recycle bin, and sharing with your other '
-                'computers.\n\n'
-                'What you lose: the automatic copies of each page that Openote '
-                'used to take every ten minutes. Undo, the recycle bin and your '
-                'backups are unaffected.\n\n'
-                'You can put this back from this same panel afterwards, except '
-                'for those automatic copies — those are gone for good.',
-                style: TextStyle(fontSize: 13, height: 1.45),
+                l.syncUpdateBody,
+                style: const TextStyle(fontSize: 13, height: 1.45),
               ),
             ],
           ),
@@ -1499,10 +1449,10 @@ class _StorageSectionState extends State<_StorageSection> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Not now')),
+              child: Text(l.syncNotNow)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Update it')),
+              child: Text(l.syncUpdateIt)),
         ],
       ),
     );
@@ -1521,26 +1471,22 @@ class _StorageSectionState extends State<_StorageSection> {
   }
 
   Future<void> _confirmUndoUpgrade() async {
+    final l = L.of(context);
     final ok = await showOnoteDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Go back to the old way?'),
-        content: const Text(
-          "This puts the notebook's working file back where an older Openote "
-          'looks for it, and puts its own copy of every picture and drawing '
-          'back inside it.\n\n'
-          'Your notes are not changed. The automatic copies of each page that '
-          'the update removed cannot come back — they were deleted then, not '
-          'now.',
-          style: TextStyle(fontSize: 13, height: 1.45),
+        title: Text(l.syncUndoTitle),
+        content: Text(
+          l.syncUndoBody,
+          style: const TextStyle(fontSize: 13, height: 1.45),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              child: Text(l.commonCancel)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Put it back')),
+              child: Text(l.syncPutBack)),
         ],
       ),
     );
@@ -1578,6 +1524,7 @@ class _StorageSectionState extends State<_StorageSection> {
   /// refusal a user cannot read is a bug report that never gets filed.
   Widget _tidyPictures() {
     final r = _tidied;
+    final l = L.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Column(
@@ -1592,9 +1539,7 @@ class _StorageSectionState extends State<_StorageSection> {
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.photo_library_outlined, size: 16),
             label: Text(
-                _tidying
-                    ? 'Checking your pictures…'
-                    : 'Stop keeping pictures twice…',
+                _tidying ? l.syncCheckingPictures : l.syncTidyPictures,
                 style: const TextStyle(fontSize: 12)),
           ),
           if (r != null)
@@ -1602,9 +1547,7 @@ class _StorageSectionState extends State<_StorageSection> {
               padding: const EdgeInsets.only(left: 12, right: 4),
               child: Text(
                   r.done
-                      ? 'Done. ${_bytes(r.freed)} freed, and all '
-                          '${r.checked} of your pictures and drawings are '
-                          "safe in this notebook's own folder."
+                      ? l.syncPicturesDone(_bytes(r.freed), r.checked)
                       : r.refusal!,
                   style: TextStyle(
                       fontSize: 11,
@@ -1617,8 +1560,8 @@ class _StorageSectionState extends State<_StorageSection> {
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               shape: const Border(),
-              title: const Text('Details (advanced)',
-                  style: TextStyle(fontSize: 12.5)),
+              title: Text(L.of(context).commonDetailsAdvanced,
+                  style: const TextStyle(fontSize: 12.5)),
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
@@ -1634,30 +1577,22 @@ class _StorageSectionState extends State<_StorageSection> {
   }
 
   Future<void> _confirmTidyPictures() async {
+    final l = L.of(context);
     final ok = await showOnoteDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Stop keeping pictures twice?'),
-        content: const Text(
-          'Every picture and drawing in this notebook is stored twice at the '
-          "moment: once inside the notes file, and once in the notebook's own "
-          'folder beside it.\n\n'
-          'Openote will remove the copy inside the notes file. The copy in the '
-          "notebook's folder is kept — that is the one your notes point at, "
-          'the one that reaches your other devices, and the one your backups '
-          'copy.\n\n'
-          'It checks every picture first, and stops without changing anything '
-          'if even one of them is not safely in that folder. If you ever need '
-          'the second copy back, Openote can put it there again.',
-          style: TextStyle(fontSize: 13, height: 1.45),
+        title: Text(l.syncTidyTitle),
+        content: Text(
+          l.syncTidyBody,
+          style: const TextStyle(fontSize: 13, height: 1.45),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              child: Text(l.commonCancel)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Remove the extra copy')),
+              child: Text(l.syncRemoveExtraCopy)),
         ],
       ),
     );
@@ -1699,6 +1634,7 @@ class _StorageSectionState extends State<_StorageSection> {
 
   Widget _row(String label, String path, int bytes, CloudFolder? cloud,
       {bool isContainer = false, bool missing = false}) {
+    final l = L.of(context);
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
         width: 62,
@@ -1729,8 +1665,8 @@ class _StorageSectionState extends State<_StorageSection> {
               const SizedBox(width: 4),
               Text(
                 missing
-                    ? 'not created yet'
-                    : '${cloud?.name ?? 'this computer'} · ${_bytes(bytes)}',
+                    ? l.syncNotCreatedYet
+                    : '${cloud?.name ?? l.syncThisComputer} · ${_bytes(bytes)}',
                 style: TextStyle(
                     fontSize: 11, color: context.surfaces.textSecondary),
               ),
@@ -1741,17 +1677,16 @@ class _StorageSectionState extends State<_StorageSection> {
       IconButton(
         icon: const Icon(Icons.folder_open, size: 16),
         visualDensity: VisualDensity.compact,
-        tooltip: 'Open containing folder',
+        tooltip: l.syncOpenContainingFolder,
         // Both branches were broken, for one reason: `PlatformOpen.file`
         // refuses a directory, and `path` here is a directory when this row is
         // the log folder, while `p.dirname` makes one when it is the
         // container. See the note on the "Open folder" button above.
         onPressed: () async {
           final dir = isContainer ? p.dirname(path) : path;
+          final messenger = ScaffoldMessenger.of(context);
           if (await PlatformOpen.folder(dir)) return;
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context)
-              .showToast(SnackBar(content: Text("Couldn't open $dir")));
+          messenger.showToast(SnackBar(content: Text(l.syncCouldNotOpen(dir))));
         },
       ),
     ]);
@@ -1767,9 +1702,10 @@ class _StorageSectionState extends State<_StorageSection> {
   Widget _videoList() => FutureBuilder<VideoSweep>(
         future: _videos,
         builder: (_, snap) {
+          final l = L.of(context);
           final s = snap.data;
           if (s == null) {
-            return Text('Looking through your notes…',
+            return Text(l.syncLookingThroughNotes,
                 style: TextStyle(
                     fontSize: 12, color: context.surfaces.textSecondary));
           }
@@ -1783,9 +1719,7 @@ class _StorageSectionState extends State<_StorageSection> {
           if (s.unused.isEmpty) {
             return Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                  'Every video in this notebook is still used somewhere. '
-                  'Nothing to free up.',
+              child: Text(l.syncVideosAllUsed,
                   style: TextStyle(
                       fontSize: 12,
                       height: 1.35,
@@ -1797,8 +1731,8 @@ class _StorageSectionState extends State<_StorageSection> {
             children: [
               const SizedBox(height: 4),
               Text(
-                  '${s.unused.length} video${s.unused.length == 1 ? '' : 's'} '
-                  'nothing points at  ·  ${_bytes(s.freeableBytes)}',
+                  '${l.syncVideosUnused(s.unused.length)}  ·  '
+                  '${_bytes(s.freeableBytes)}',
                   style: const TextStyle(
                       fontSize: 12, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
@@ -1818,10 +1752,7 @@ class _StorageSectionState extends State<_StorageSection> {
                 ),
               const SizedBox(height: 4),
               Text(
-                'A video still on a page, in your deleted items, in an earlier '
-                'version of a page, in a template, or in use on another one of '
-                'your computers is left alone. So are videos added in the last '
-                'month. Deleting these cannot be undone.',
+                l.syncVideosCaveat,
                 style: TextStyle(
                     fontSize: 11,
                     height: 1.35,
@@ -1841,13 +1772,12 @@ class _StorageSectionState extends State<_StorageSection> {
                           _storage = app.storageFor(widget.notebookId);
                         });
                         ScaffoldMessenger.of(context).showToast(
-                            SnackBar(content: Text('Freed ${_bytes(freed)}')));
+                            SnackBar(content: Text(l.syncFreed(_bytes(freed)))));
                       },
                 icon: const Icon(Icons.delete_outline, size: 16),
                 label: Text(
-                    'Delete ${s.unused.length} video'
-                    '${s.unused.length == 1 ? '' : 's'} '
-                    '(${_bytes(s.freeableBytes)})',
+                    l.syncDeleteVideos(
+                        s.unused.length, _bytes(s.freeableBytes)),
                     style: const TextStyle(fontSize: 12)),
               ),
             ],
@@ -1858,14 +1788,15 @@ class _StorageSectionState extends State<_StorageSection> {
   Widget _orphanList() => FutureBuilder<List<OrphanFile>>(
         future: _orphans,
         builder: (_, snap) {
+          final l = L.of(context);
           final list = snap.data;
           if (list == null) {
-            return Text('Looking…',
+            return Text(l.syncLooking,
                 style:
                     TextStyle(fontSize: 12, color: context.surfaces.textSecondary));
           }
           if (list.isEmpty) {
-            return Text('No leftover notebook files found.',
+            return Text(l.syncNoLeftovers,
                 style:
                     TextStyle(fontSize: 12, color: context.surfaces.textSecondary));
           }
@@ -1874,8 +1805,7 @@ class _StorageSectionState extends State<_StorageSection> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${list.length} leftover file'
-                  '${list.length == 1 ? '' : 's'} nothing points at',
+              Text(l.syncLeftovers(list.length),
                   style: const TextStyle(
                       fontSize: 12, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
@@ -1888,7 +1818,7 @@ class _StorageSectionState extends State<_StorageSection> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text('${p.basename(o.path)}  ·  ${_bytes(o.bytes)}'
-                          '${o.safeToDelete ? '' : '  ·  shared folder'}',
+                          '${o.safeToDelete ? '' : '  ·  ${l.syncSharedFolder}'}',
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11)),
                     ),
@@ -1900,8 +1830,7 @@ class _StorageSectionState extends State<_StorageSection> {
               // has never joined, and removing it would destroy data this
               // device never owned.
               Text(
-                'Files in a shared folder are left alone — they may belong to '
-                'another device. Open the folder to review those yourself.',
+                l.syncLeftoversCaveat,
                 style: TextStyle(
                     fontSize: 11, height: 1.35, color: context.surfaces.textSecondary),
               ),
@@ -1920,12 +1849,11 @@ class _StorageSectionState extends State<_StorageSection> {
                           });
                           ScaffoldMessenger.of(context).showToast(SnackBar(
                               content:
-                                  Text('Reclaimed ${_bytes(freed)}')));
+                                  Text(l.syncReclaimedToast(_bytes(freed)))));
                         },
                   icon: const Icon(Icons.delete_outline, size: 16),
                   label: Text(
-                      'Delete ${safe.length} on this computer '
-                      '(${_bytes(safeBytes)})',
+                      l.syncDeleteLeftovers(safe.length, _bytes(safeBytes)),
                       style: const TextStyle(fontSize: 12)),
                 ),
             ],
@@ -2077,9 +2005,8 @@ class _GitSectionState extends State<_GitSection> {
       if (File(private).existsSync()) {
         path = private;
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showToast(const SnackBar(
-            content: Text('That is the public half of a key. Choose the file '
-                'with the same name but no “.pub” on the end.')));
+        ScaffoldMessenger.of(context).showToast(
+            SnackBar(content: Text(L.of(context).syncGitPublicKey)));
         return;
       }
     }
@@ -2103,8 +2030,12 @@ class _GitSectionState extends State<_GitSection> {
 
   AppState get app => widget.app;
 
+  /// An example address, not words: the same in every language.
+  static const _exampleRemote = 'https://github.com/you/my-notes.git';
+
   @override
   Widget build(BuildContext context) {
+    final l = L.of(context);
     final available = app.gitAvailable;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2112,13 +2043,7 @@ class _GitSectionState extends State<_GitSection> {
         // Same as "Extra copies": the disclosure row above says this already.
         const SizedBox(height: 4),
         Text(
-          available == false
-              ? 'Git is not installed on this computer, so this is not '
-                  'available here. Installing it from git-scm.com is all that '
-                  'is needed.'
-              : 'Keeps this notebook in a git repository and pushes it as you '
-                  'work. Your notes go in; the working file Openote keeps on '
-                  'this computer does not.',
+          available == false ? l.syncGitMissing : l.syncGitIntro,
           style: TextStyle(
               fontSize: 12, height: 1.4, color: context.surfaces.textSecondary),
         ),
@@ -2126,8 +2051,7 @@ class _GitSectionState extends State<_GitSection> {
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: const Text('Sync this notebook with git',
-              style: TextStyle(fontSize: 13)),
+          title: Text(l.syncGitSwitch, style: const TextStyle(fontSize: 13)),
           subtitle: app.gitStatus == null
               ? null
               : Text(app.gitStatus!,
@@ -2160,7 +2084,7 @@ class _GitSectionState extends State<_GitSection> {
               Expanded(child: Divider(color: context.surfaces.border)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text('or use a repository you already have',
+                child: Text(l.syncGitOrExisting,
                     style: TextStyle(
                         fontSize: 11, color: context.surfaces.textSecondary)),
               ),
@@ -2171,11 +2095,11 @@ class _GitSectionState extends State<_GitSection> {
           TextField(
             controller: _remote,
             style: const TextStyle(fontSize: 12),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               isDense: true,
-              labelText: 'Remote address',
-              hintText: 'https://github.com/you/my-notes.git',
-              helperText: 'Leave empty to keep a history on this computer only',
+              labelText: l.syncGitRemoteLabel,
+              hintText: _exampleRemote,
+              helperText: l.syncGitRemoteHelper,
               helperMaxLines: 2,
             ),
             onSubmitted: (v) async {
@@ -2200,7 +2124,7 @@ class _GitSectionState extends State<_GitSection> {
               Expanded(
                 child: Text(
                   app.gitSshKey == null
-                      ? 'Using this computer\'s usual key'
+                      ? l.syncGitUsualKey
                       : p.basename(app.gitSshKey!),
                   style: const TextStyle(fontSize: 12),
                   overflow: TextOverflow.ellipsis,
@@ -2209,14 +2133,14 @@ class _GitSectionState extends State<_GitSection> {
               TextButton(
                 onPressed: _pickSshKey,
                 child: Text(
-                    app.gitSshKey == null ? 'Use another key…' : 'Change…',
+                    app.gitSshKey == null ? l.syncGitOtherKey : l.syncGitChange,
                     style: const TextStyle(fontSize: 12)),
               ),
               if (app.gitSshKey != null)
                 IconButton(
                   icon: const Icon(Icons.close, size: 15),
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'Go back to the usual key',
+                  tooltip: l.syncGitUsualKeyBack,
                   onPressed: () {
                     app.setGitSshKey(null);
                     setState(() {});
@@ -2224,8 +2148,7 @@ class _GitSectionState extends State<_GitSection> {
                 ),
             ]),
             Text(
-              'Only needed if these notes live on a server you sign in to as '
-              'a different user from the rest of your work.',
+              l.syncGitKeyNote,
               style: TextStyle(
                   fontSize: 11,
                   height: 1.4,
@@ -2247,22 +2170,15 @@ class _GitSectionState extends State<_GitSection> {
                       height: 13,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.sync, size: 16),
-              label: Text(app.gitBusy ? 'Syncing…' : 'Sync now',
+              label: Text(app.gitBusy ? l.syncGitSyncing : l.syncGitSyncNow,
                   style: const TextStyle(fontSize: 12)),
             ),
           ]),
           const SizedBox(height: 4),
           Text(
             app.githubConnected
-                ? 'Signed in to GitHub as ${app.githubLogin}. Openote keeps '
-                    'the token in this computer\'s own password storage and '
-                    'sends it only to GitHub — it is never written into a '
-                    'plain file, the notebook, or its repository.'
-                : 'Openote never asks for your password: it runs the git '
-                    'already on this computer and uses whatever sign-in you '
-                    'have set up for it. If a push needs credentials you have '
-                    'not configured, it will say so here rather than appear '
-                    'to work.',
+                ? l.syncGitSignedIn(app.githubLogin ?? '')
+                : l.syncGitNoPassword,
             style: TextStyle(
                 fontSize: 11, height: 1.4, color: context.surfaces.textSecondary),
           ),
@@ -2347,8 +2263,12 @@ class _GitHubPublishState extends State<_GitHubPublish> {
     if (problem == null) widget.onDone();
   }
 
+  /// What a GitHub token starts with: a hint, not words.
+  static const _tokenHint = 'ghp_…';
+
   @override
   Widget build(BuildContext context) {
+    final l = L.of(context);
     final connected = app.githubConnected;
     return Container(
       padding: const EdgeInsets.all(10),
@@ -2363,9 +2283,10 @@ class _GitHubPublishState extends State<_GitHubPublish> {
           Row(children: [
             const Icon(Icons.cloud_upload_outlined, size: 16),
             const SizedBox(width: 6),
-            const Expanded(
-              child: Text('Put this notebook on GitHub',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            Expanded(
+              child: Text(l.syncGhTitle,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w600)),
             ),
             if (connected)
               Text(app.githubLogin!,
@@ -2375,8 +2296,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
           const SizedBox(height: 8),
           if (!connected && !_pasting)
             Text(
-              'Openote can create the repository and push to it for you. It '
-              'needs a token from GitHub first — one page, once.',
+              l.syncGhIntro,
               style: TextStyle(
                   fontSize: 11,
                   height: 1.4,
@@ -2390,13 +2310,12 @@ class _GitHubPublishState extends State<_GitHubPublish> {
                 // was discarded, so a machine with no registered browser
                 // flipped straight to "paste your token here" — asking for
                 // something the student had never been shown how to get.
+                final messenger = ScaffoldMessenger.maybeOf(context);
                 final opened = await PlatformOpen.url(GitHubApi.tokenPage);
                 if (!mounted) return;
                 if (!opened) {
-                  ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
-                    content: Text(
-                        "Openote couldn't open your browser. Go to "
-                        '${GitHubApi.tokenPage} and make a token there.'),
+                  messenger?.showToast(SnackBar(
+                    content: Text(l.syncGhNoBrowser(GitHubApi.tokenPage)),
                     duration: const Duration(seconds: 10),
                   ));
                   return;
@@ -2404,14 +2323,12 @@ class _GitHubPublishState extends State<_GitHubPublish> {
                 setState(() => _pasting = true);
               },
               icon: const Icon(Icons.open_in_new, size: 15),
-              label: const Text('Connect GitHub', style: TextStyle(fontSize: 12)),
+              label: Text(l.syncGhConnect, style: const TextStyle(fontSize: 12)),
             ),
           ],
           if (!connected && _pasting) ...[
             Text(
-              'On the page that just opened, scroll to the bottom and press '
-              '“Generate token”, then copy it and paste it here. Openote asked '
-              'for the “repo” permission and nothing else.',
+              l.syncGhPasteSteps,
               style: TextStyle(
                   fontSize: 11,
                   height: 1.4,
@@ -2425,10 +2342,10 @@ class _GitHubPublishState extends State<_GitHubPublish> {
               // matters, and this dialog gets opened while screen sharing.
               obscureText: true,
               style: const TextStyle(fontSize: 12),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                labelText: 'Paste your token',
-                hintText: 'ghp_…',
+                labelText: l.syncGhPasteLabel,
+                hintText: _tokenHint,
               ),
               onSubmitted: (_) => _connect(),
             ),
@@ -2436,12 +2353,12 @@ class _GitHubPublishState extends State<_GitHubPublish> {
             Row(children: [
               FilledButton(
                 onPressed: _busy ? null : _connect,
-                child: Text(_busy ? 'Checking…' : 'Connect',
+                child: Text(_busy ? l.syncGhChecking : l.syncGhConnectButton,
                     style: const TextStyle(fontSize: 12)),
               ),
               TextButton(
                 onPressed: _busy ? null : () => setState(() => _pasting = false),
-                child: const Text('Cancel', style: TextStyle(fontSize: 12)),
+                child: Text(l.commonCancel, style: const TextStyle(fontSize: 12)),
               ),
             ]),
           ],
@@ -2449,9 +2366,9 @@ class _GitHubPublishState extends State<_GitHubPublish> {
             TextField(
               controller: _name,
               style: const TextStyle(fontSize: 12),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                labelText: 'Repository name',
+                labelText: l.syncGhRepoName,
               ),
             ),
             const SizedBox(height: 2),
@@ -2461,11 +2378,9 @@ class _GitHubPublishState extends State<_GitHubPublish> {
               controlAffinity: ListTileControlAffinity.leading,
               value: _private,
               onChanged: _busy ? null : (v) => setState(() => _private = v ?? true),
-              title: const Text('Keep it private', style: TextStyle(fontSize: 12)),
+              title: Text(l.syncGhPrivate, style: const TextStyle(fontSize: 12)),
               subtitle: Text(
-                _private
-                    ? 'Only you can see it'
-                    : 'ANYONE ON THE INTERNET WILL BE ABLE TO READ THESE NOTES',
+                _private ? l.syncGhPrivateYes : l.syncGhPublicWarn,
                 style: TextStyle(
                     fontSize: 11,
                     color: _private
@@ -2482,7 +2397,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
                         height: 13,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.add, size: 15),
-                label: Text(_busy || app.gitBusy ? 'Working…' : 'Create and push',
+                label: Text(_busy || app.gitBusy ? l.syncWorking : l.syncGhCreate,
                     style: const TextStyle(fontSize: 12)),
               ),
               const Spacer(),
@@ -2493,7 +2408,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
                         app.disconnectGitHub();
                         setState(() {});
                       },
-                child: const Text('Sign out', style: TextStyle(fontSize: 12)),
+                child: Text(l.syncGhSignOut, style: const TextStyle(fontSize: 12)),
               ),
             ]),
           ],
@@ -2552,7 +2467,7 @@ class _ComputerNameFieldState extends State<_ComputerNameField> {
         widget.app.setThisComputerLabel(widget.notebookId, _c.text);
     setState(() => _problem = ok
         ? null
-        : "Openote couldn't save that name. Your notes are unaffected.");
+        : L.of(context).syncNameSaveFailed);
   }
 
   @override
@@ -2562,17 +2477,16 @@ class _ComputerNameFieldState extends State<_ComputerNameField> {
           TextField(
             controller: _c,
             style: const TextStyle(fontSize: 13),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               isDense: true,
-              labelText: 'What should other people call this computer?',
+              labelText: L.of(context).syncNameLabel,
             ),
             onEditingComplete: _save,
             onTapOutside: (_) => _save(),
           ),
           const SizedBox(height: 4),
           Text(
-            'Changes you make are shown against this name, so everyone sharing '
-            'the notebook can see it.',
+            L.of(context).syncNameNote,
             style: TextStyle(
                 fontSize: 11, height: 1.35, color: context.surfaces.textSecondary),
           ),

@@ -164,18 +164,23 @@ class _PageTitleViewState extends State<PageTitleView> {
                 : Semantics(
                     label: 'Page title: ${page.title}',
                     button: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _startEdit,
-                      child: Text(
-                        isPlaceholder ? 'Untitled page' : page.title,
-                        style: titleStyle.copyWith(
-                          color: isPlaceholder
-                              ? context.surfaces.textDisabled
-                              : titleColor,
+                    // A click starts typing, so the pointer is the text
+                    // cursor, as over any other text that can be edited.
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.text,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _startEdit,
+                        child: Text(
+                          isPlaceholder ? 'Untitled page' : page.title,
+                          style: titleStyle.copyWith(
+                            color: isPlaceholder
+                                ? context.surfaces.textDisabled
+                                : titleColor,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
@@ -187,9 +192,7 @@ class _PageTitleViewState extends State<PageTitleView> {
                 TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
           ),
           const SizedBox(height: 6),
-          Container(
-              height: 1,
-              color: context.surfaces.border),
+          Container(height: 1, color: context.surfaces.border),
         ],
       ),
     );

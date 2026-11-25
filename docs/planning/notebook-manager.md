@@ -153,3 +153,7 @@ Nothing in the manager itself is open any more. Open items are now elsewhere:
 
 - **Remove from this computer** stays as worded. Known limit: if the person has told their cloud app to always keep the files on this device, the files stay on the disk; Openote only stops tracking the notebook and cannot change the cloud app's setting. The confirmation does not claim the files leave the disk.
 - **The folds are independent**: *Where the files are* and *Advanced* can be open together, and stay as they were left.
+
+## Building it: decisions on the way (25 November, owner)
+
+- **Git and automatic pulling, for a notebook you are not working in.** Git runs only for the notebook you are working in, and *Pull changes automatically* is one switch for the whole app. So: *Sync with git* shows in **Advanced** only on the notebook you are in; on any other notebook, Advanced says *Open this notebook to set up git*. **Pull changes automatically moves to Settings ▸ Connections**, beside this computer's name, because it covers every notebook. Making git run for every notebook at once was the alternative, and is not in v1.0.3.

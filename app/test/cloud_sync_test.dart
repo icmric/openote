@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -19,7 +20,10 @@ import 'package:openote/sync/folder_watch.dart';
 import 'package:openote/sync/op.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/sync_recorder.dart';
-import 'package:openote/ui/sync_dialog.dart' show findExistingNotebooks;
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/l10n/gen/app_localizations.dart' show lookupL;
+import 'package:openote/ui/sync_dialog.dart'
+    show cloudCaveat, findExistingNotebooks;
 
 import 'support/sqlite.dart';
 import 'support/wait.dart';
@@ -47,10 +51,17 @@ void main() {
     test('self-hosted options say so; cloud ones carry their caveat', () {
       // The caveats exist because providers evict files by default, which
       // looks exactly like data loss to a user.
-      expect(cloudCaveat(CloudKind.googleDrive), contains('offline'));
-      expect(cloudCaveat(CloudKind.oneDrive), contains('Always keep'));
-      expect(cloudCaveat(CloudKind.syncthing), contains('control'));
-      expect(cloudCaveat(CloudKind.other), isNull);
+      final L l = lookupL(const Locale('en'));
+      expect(cloudCaveat(l, CloudKind.googleDrive), contains('offline'));
+      expect(cloudCaveat(l, CloudKind.oneDrive), contains('Always keep'));
+      expect(cloudCaveat(l, CloudKind.syncthing), contains('control'));
+      expect(cloudCaveat(l, CloudKind.other), isNull);
+      // Every cloud that needs advice has it in every language.
+      for (final loc in L.supportedLocales) {
+        for (final k in CloudKind.values.where((k) => k != CloudKind.other)) {
+          expect(cloudCaveat(lookupL(loc), k), isNotEmpty, reason: '$loc $k');
+        }
+      }
     });
   });
 

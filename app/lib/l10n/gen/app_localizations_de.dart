@@ -3244,4 +3244,698 @@ class LDe extends L {
   @override
   String get studyGettingReadyNote =>
       'Das passiert nur einmal pro Notizbuch und dauert nur einen Moment.';
+
+  @override
+  String get agoJustNow => 'gerade eben';
+
+  @override
+  String agoSeconds(int n) {
+    return 'vor $n s';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return 'vor $n Min.';
+  }
+
+  @override
+  String agoHours(int n) {
+    return 'vor $n Std.';
+  }
+
+  @override
+  String sizeBytes(String n) {
+    return '$n B';
+  }
+
+  @override
+  String sizeKB(String n) {
+    return '$n KB';
+  }
+
+  @override
+  String sizeMB(String n) {
+    return '$n MB';
+  }
+
+  @override
+  String sizeGB(String n) {
+    return '$n GB';
+  }
+
+  @override
+  String barBadgeOverflow(int count) {
+    return '$count+';
+  }
+
+  @override
+  String syncMovedToast(String path) {
+    return 'Notizbuch nach $path verschoben. Öffne Openote auf deinem anderen Gerät und füge es aus demselben Ordner hinzu.';
+  }
+
+  @override
+  String get syncMovedTitle => 'Verschoben – eine Sache bleibt zu tun';
+
+  @override
+  String syncMovedBody(String folder) {
+    return 'Dein Notizbuch ist jetzt in $folder, und deine anderen Geräte können es aus demselben Ordner holen.';
+  }
+
+  @override
+  String syncMovedCaveatNote(String folder) {
+    return 'Openote kann diese Einstellung nicht für dich ändern – sie gehört zu $folder, nicht zu Openote. Ohne sie öffnen sich deine Notizen offline vielleicht nicht.';
+  }
+
+  @override
+  String get syncOpenFolder => 'Ordner öffnen';
+
+  @override
+  String get syncGotIt => 'Verstanden';
+
+  @override
+  String syncCouldNotOpen(String path) {
+    return '$path konnte nicht geöffnet werden';
+  }
+
+  @override
+  String get syncPickerConfirm => 'Hier synchronisieren';
+
+  @override
+  String get syncPhonePickerFailed =>
+      'Die Ordnerauswahl ließ sich auf diesem Telefon nicht öffnen.';
+
+  @override
+  String get syncStarting => 'Wird gestartet…';
+
+  @override
+  String get syncDriveDone =>
+      'Fertig. Dieses Notizbuch ist in deinem Google Drive und hält sich selbst aktuell.';
+
+  @override
+  String get syncDriveKeepTitle =>
+      'Dieses Notizbuch in Google Drive aufbewahren';
+
+  @override
+  String get syncDriveKeepBody =>
+      'Wähle einen Ordner in deinem Google Drive und tippe auf „Diesen Ordner verwenden“. Openote legt darin einen Ordner für dieses Notizbuch an und hält ihn aktuell, damit du es auf deinem Computer oder einem anderen Telefon öffnen kannst. Ohne Anmeldung.';
+
+  @override
+  String get syncWorking => 'Wird ausgeführt…';
+
+  @override
+  String get syncChooseDriveFolder => 'Drive-Ordner wählen';
+
+  @override
+  String get syncNotOnDriveYet => 'Noch nicht in Drive';
+
+  @override
+  String get syncInGoogleDrive => 'In Google Drive';
+
+  @override
+  String get syncDriveFailedBody =>
+      'Deine Änderungen sind auf diesem Telefon sicher. Sie werden gesendet, sobald Drive erreichbar ist.';
+
+  @override
+  String get syncCheckingDrive => 'Drive wird geprüft…';
+
+  @override
+  String syncDriveAllIn(String when) {
+    return 'Alles auf diesem Telefon ist in Drive. Geprüft $when.';
+  }
+
+  @override
+  String syncDevicesEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Geräte haben dieses Notizbuch im letzten Monat bearbeitet.',
+      one: '1 Gerät hat dieses Notizbuch im letzten Monat bearbeitet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncDriveOpenOnComputer =>
+      'So öffnest du es auf deinem Computer: Öffne dort die Notizbuchliste und wähle Öffnen. Openote findet es in deinem Google-Drive-Ordner.';
+
+  @override
+  String get syncCheckDriveNow => 'Drive jetzt prüfen';
+
+  @override
+  String get syncBackUpHere => 'Hierhin sichern';
+
+  @override
+  String get syncMirrorHere => 'Hierhin spiegeln';
+
+  @override
+  String get syncTitleSyncing => 'Wird synchronisiert';
+
+  @override
+  String get syncTitleSetUp => 'Dieses Notizbuch synchronisieren';
+
+  @override
+  String get syncIntro =>
+      'Openote synchronisiert über einen Ordner, den deine Cloud ohnehin abgleicht – kein Konto, keine Anmeldung und kein Zugriff auf den Rest deines Speichers. Jedes Gerät schreibt nur seine eigene Datei, deshalb können deine Geräte nie eine widersprüchliche Kopie erzeugen.';
+
+  @override
+  String get syncMoveElsewhereHeading => 'An einen anderen Ort verschieben';
+
+  @override
+  String get syncNoCloudFolders =>
+      'Keine Cloud-Ordner gefunden. Wenn du Drive, OneDrive, iCloud, Dropbox, Nextcloud oder Syncthing nutzt, installiere zuerst dessen Desktop-App – oder wähle unten einen beliebigen Ordner (ein Netzlaufwerk oder ein USB-Stick geht auch).';
+
+  @override
+  String get syncChooseFolder => 'Ordner wählen…';
+
+  @override
+  String get syncGitTitle => 'Mit Git synchronisieren';
+
+  @override
+  String get syncGitLocalOnly => 'An – nur dieser Computer';
+
+  @override
+  String get syncCopiesTitle => 'Zusätzliche Kopien';
+
+  @override
+  String get syncCopiesNone => 'Keine';
+
+  @override
+  String syncCopiesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eingerichtet',
+      one: '1 eingerichtet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncFilesTitle => 'Wo die Dateien liegen';
+
+  @override
+  String get syncFilesSubtitle => 'Größen, Pfade und Reste';
+
+  @override
+  String get syncAutoPull => 'Änderungen automatisch abholen';
+
+  @override
+  String get syncAutoPullHint =>
+      'Achtet auf Änderungen anderer Geräte und übernimmt sie.';
+
+  @override
+  String get syncWatching => 'Dieses Notizbuch wird beobachtet.';
+
+  @override
+  String get syncNothingArrived => 'Bisher ist nichts angekommen.';
+
+  @override
+  String syncLastChangeSeen(String when) {
+    return 'Letzte Änderung gesehen $when.';
+  }
+
+  @override
+  String syncLastPull(String when, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zuletzt abgeholt $when ($count Änderungen).',
+      one: 'Zuletzt abgeholt $when (1 Änderung).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncNotWatching(String reason) {
+    return 'Wird nicht beobachtet: $reason.';
+  }
+
+  @override
+  String get syncWhyNotLogOff =>
+      'das Änderungsprotokoll ist in dieser Version ausgeschaltet';
+
+  @override
+  String get syncWhyNotSwitchedOff =>
+      'das automatische Abholen ist unten ausgeschaltet';
+
+  @override
+  String get syncWhyNotNoNotebook => 'kein Notizbuch ist geöffnet';
+
+  @override
+  String get syncWhyNotNoLog =>
+      'dieses Notizbuch hat noch kein Änderungsprotokoll';
+
+  @override
+  String get syncWhyNotNoOps =>
+      'dieses Notizbuch hat noch keinen Änderungsordner; er entsteht beim ersten Speichern';
+
+  @override
+  String get syncWhyNotUnwatchable =>
+      'der Ordner konnte nicht beobachtet werden';
+
+  @override
+  String get syncOwnServer =>
+      'Du betreibst einen eigenen Server? Richte Syncthing, Nextcloud oder einen rsync-Auftrag auf denselben Ordner – alles, was Dateien kopiert, funktioniert.';
+
+  @override
+  String get syncAddNotebook => 'Notizbuch hinzufügen…';
+
+  @override
+  String syncWorkingFileTitle(String folder) {
+    return 'Dieses Notizbuch hat eine Arbeitsdatei in $folder';
+  }
+
+  @override
+  String syncWorkingFileBody(String folder) {
+    return 'Openote nutzt diese Datei, um das Notizbuch schnell zu öffnen. Sie enthält nicht die Notizen selbst und sollte auf diesem Computer bleiben: Während $folder sie kopiert, schreibt Openote vielleicht gerade hinein, und das kann das Notizbuch beschädigen.\n\nDas Herausverschieben ändert nichts Sichtbares. Deine Notizen bleiben in $folder und werden weiter genau wie jetzt mit deinen anderen Geräten synchronisiert.';
+  }
+
+  @override
+  String syncMoveWorkingFileOut(String folder) {
+    return 'Arbeitsdatei aus $folder herausverschieben';
+  }
+
+  @override
+  String get syncWorkingFileDetails =>
+      'Der Container ist eine SQLite-Datenbank im WAL-Modus. Seine Begleitdateien -wal und -shm werden unabhängig von der Hauptdatei repliziert, daher kann ein Client, der sie nicht im Gleichschritt kopiert, eine zerrissene Datenbank erzeugen, die PRAGMA integrity_check trotzdem besteht (ADR-0006 §2). Beim Verschieben wird die Datei in deinen Arbeitsbereich kopiert, zuerst der WAL-Checkpoint gesetzt, SHA-256 beider Kopien verglichen und erst dann das Original samt Begleitdateien gelöscht. Der Ordner .onotebook bleibt unberührt.';
+
+  @override
+  String get syncWorkingFileMoved =>
+      'Fertig – die Arbeitsdatei ist wieder auf diesem Computer, und deine Notizen werden weiter synchronisiert.';
+
+  @override
+  String syncInYourFolder(String folder) {
+    return 'In deinem $folder-Ordner';
+  }
+
+  @override
+  String get syncNoOtherDevice =>
+      'Noch kein anderes Gerät hat es abgeholt – installiere Openote dort und öffne es aus demselben Ordner.';
+
+  @override
+  String get syncMoveElsewhere => 'Woandershin verschieben';
+
+  @override
+  String get syncMirrorsIntro =>
+      'Ein Spiegel hält eine aktuelle Kopie an einem anderen Ort; eine Sicherung behält die letzten zehn datierten Stände. Beide laufen nur in eine Richtung und werden nie zurückgelesen, daher kannst du sie gefahrlos auf eine zweite Cloud, ein NAS oder einen USB-Stick richten, ohne dass sich zwei Geräte um dieselbe Datei streiten.';
+
+  @override
+  String syncBackupKeeps(int count) {
+    return 'Sicherung · behält $count';
+  }
+
+  @override
+  String get syncMirror => 'Spiegel';
+
+  @override
+  String syncMirrorUnreachable(String reason) {
+    return 'Beim letzten Versuch nicht erreichbar: $reason';
+  }
+
+  @override
+  String get syncRemoveCopy => 'Entfernen';
+
+  @override
+  String get syncAddMirror => 'Spiegel hinzufügen…';
+
+  @override
+  String get syncAddBackup => 'Sicherung hinzufügen…';
+
+  @override
+  String syncCopiedTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'An $count Orte kopiert.',
+      one: 'An 1 Ort kopiert.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncCopiesUnreachable(int bad, int total) {
+    return '$bad von $total waren nicht erreichbar – siehe Liste oben.';
+  }
+
+  @override
+  String get syncRunNow => 'Jetzt ausführen';
+
+  @override
+  String get syncUse => 'Verwenden';
+
+  @override
+  String get syncWhereLives => 'Wo dieses Notizbuch liegt';
+
+  @override
+  String get syncMeasuring => 'Wird gemessen…';
+
+  @override
+  String get syncRowNotes => 'Notizen';
+
+  @override
+  String get syncRowLog => 'Sync-Protokoll';
+
+  @override
+  String syncMediaIncluded(String size) {
+    return 'davon $size Videos und Aufnahmen, die du hineinkopiert hast';
+  }
+
+  @override
+  String syncStateSyncs(String folder) {
+    return 'Das Sync-Protokoll liegt in deinem $folder-Ordner, daher erreicht dieses Notizbuch deine anderen Geräte.';
+  }
+
+  @override
+  String syncStateHalf(String folder) {
+    return 'Die Notizdatei liegt in deinem $folder-Ordner, das Sync-Protokoll aber nicht – sie wird also bei jedem Speichern neu hochgeladen, ohne wirklich zu synchronisieren. Nutze oben „Woandershin verschieben“, um beides an seinen Platz zu bringen.';
+  }
+
+  @override
+  String syncStateGit(String remote) {
+    return 'Die Notizen werden nach $remote übertragen. Die Arbeitsdatei bleibt absichtlich auf diesem Computer – genau dass zwei Rechner sich eine teilen, verhindert das Sync-Protokoll.';
+  }
+
+  @override
+  String get syncStateLocal =>
+      'Beides liegt nur auf diesem Computer. Wähle oben einen Ordner, um dieses Notizbuch zu synchronisieren.';
+
+  @override
+  String get syncCompacting => 'Wird verdichtet…';
+
+  @override
+  String get syncReclaimSpace => 'Speicher freigeben';
+
+  @override
+  String get syncCouldNotTidy => 'Aufräumen nicht möglich';
+
+  @override
+  String get syncNothingToReclaim => 'Nichts freizugeben';
+
+  @override
+  String syncReclaimed(String size) {
+    return '$size freigegeben';
+  }
+
+  @override
+  String get syncFindLeftovers => 'Reste suchen…';
+
+  @override
+  String get syncConvertingInk => 'Handschrift wird umgewandelt…';
+
+  @override
+  String syncShrinkInk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Handschrift auf $count Seiten verkleinern',
+      one: 'Handschrift auf 1 Seite verkleinern',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncCheckVideos => 'Nach nicht mehr genutzten Videos suchen…';
+
+  @override
+  String get syncStorageUndo => 'Zur alten Speicherweise zurückkehren…';
+
+  @override
+  String get syncStorageUpdate =>
+      'Speicherweise dieses Notizbuchs aktualisieren…';
+
+  @override
+  String get syncStorageUpdated =>
+      'Fertig. Dieses Notizbuch bewahrt seine Arbeitsdatei jetzt versteckt auf diesem Computer auf, und deine Notizen liegen wie bisher im Ordner daneben.';
+
+  @override
+  String get syncStorageReverted =>
+      'Fertig. Dieses Notizbuch wird wieder auf die alte Weise gespeichert.';
+
+  @override
+  String get syncUpdateTitle =>
+      'Speicherweise dieses Notizbuchs aktualisieren?';
+
+  @override
+  String get syncUpdateBody =>
+      'Openote bewahrt für jedes Notizbuch zwei Dinge auf: deine Notizen im eigenen Ordner des Notizbuchs und eine Arbeitsdatei, mit der es sie schnell öffnet.\n\nDies verstaut die Arbeitsdatei dort, wo sie hingehört – unsichtbar, nur auf diesem Computer – und macht sie zu etwas, das Openote jederzeit aus deinen Notizen neu erstellen kann. Vorher wird geprüft, ob deine Notizen wirklich alles in diesem Notizbuch beschreiben; wenn nicht, wird ohne Änderung abgebrochen.\n\nGleich bleibt: jede Seite, jedes Bild, jede Zeichnung, Datei und Aufnahme, dein Papierkorb und das Teilen mit deinen anderen Computern.\n\nDu verlierst: die automatischen Kopien jeder Seite, die Openote bisher alle zehn Minuten angelegt hat. Rückgängig, der Papierkorb und deine Sicherungen sind nicht betroffen.\n\nDu kannst das später in diesem Bereich zurücksetzen, außer diesen automatischen Kopien – die sind endgültig weg.';
+
+  @override
+  String get syncNotNow => 'Nicht jetzt';
+
+  @override
+  String get syncUpdateIt => 'Aktualisieren';
+
+  @override
+  String get syncUndoTitle => 'Zur alten Weise zurückkehren?';
+
+  @override
+  String get syncUndoBody =>
+      'Damit kommt die Arbeitsdatei des Notizbuchs wieder dorthin, wo ein älteres Openote sie sucht, und erhält wieder ihre eigene Kopie jedes Bildes und jeder Zeichnung.\n\nDeine Notizen werden nicht verändert. Die automatischen Kopien jeder Seite, die das Update entfernt hat, kommen nicht zurück – sie wurden damals gelöscht, nicht jetzt.';
+
+  @override
+  String get syncPutBack => 'Zurücksetzen';
+
+  @override
+  String get syncCheckingPictures => 'Deine Bilder werden geprüft…';
+
+  @override
+  String get syncTidyPictures => 'Bilder nicht mehr doppelt aufbewahren…';
+
+  @override
+  String syncPicturesDone(String size, int count) {
+    return 'Fertig. $size freigegeben, und alle $count Bilder und Zeichnungen sind sicher im eigenen Ordner dieses Notizbuchs.';
+  }
+
+  @override
+  String get syncTidyTitle => 'Bilder nicht mehr doppelt aufbewahren?';
+
+  @override
+  String get syncTidyBody =>
+      'Jedes Bild und jede Zeichnung in diesem Notizbuch ist derzeit zweimal gespeichert: einmal in der Notizdatei und einmal im Ordner des Notizbuchs daneben.\n\nOpenote entfernt die Kopie in der Notizdatei. Die Kopie im Ordner des Notizbuchs bleibt – auf sie verweisen deine Notizen, sie erreicht deine anderen Geräte, und sie wird von deinen Sicherungen kopiert.\n\nZuerst wird jedes Bild geprüft; ist auch nur eines nicht sicher in diesem Ordner, wird ohne Änderung abgebrochen. Falls du die zweite Kopie je zurück brauchst, kann Openote sie wieder anlegen.';
+
+  @override
+  String get syncRemoveExtraCopy => 'Zusätzliche Kopie entfernen';
+
+  @override
+  String get syncNotCreatedYet => 'noch nicht angelegt';
+
+  @override
+  String get syncThisComputer => 'dieser Computer';
+
+  @override
+  String get syncOpenContainingFolder => 'Übergeordneten Ordner öffnen';
+
+  @override
+  String get syncLookingThroughNotes => 'Deine Notizen werden durchsucht…';
+
+  @override
+  String get syncVideosAllUsed =>
+      'Jedes Video in diesem Notizbuch wird noch irgendwo verwendet. Nichts freizugeben.';
+
+  @override
+  String syncVideosUnused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Videos, auf die nichts verweist',
+      one: '1 Video, auf das nichts verweist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncVideosCaveat =>
+      'Ein Video, das noch auf einer Seite, unter deinen gelöschten Elementen, in einer früheren Version einer Seite, in einer Vorlage oder auf einem deiner anderen Computer verwendet wird, bleibt unangetastet. Ebenso Videos aus dem letzten Monat. Das Löschen kann nicht rückgängig gemacht werden.';
+
+  @override
+  String syncFreed(String size) {
+    return '$size freigegeben';
+  }
+
+  @override
+  String syncDeleteVideos(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Videos löschen ($size)',
+      one: '1 Video löschen ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncLooking => 'Wird gesucht…';
+
+  @override
+  String get syncNoLeftovers =>
+      'Keine übrig gebliebenen Notizbuchdateien gefunden.';
+
+  @override
+  String syncLeftovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count übrig gebliebene Dateien, auf die nichts verweist',
+      one: '1 übrig gebliebene Datei, auf die nichts verweist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncSharedFolder => 'geteilter Ordner';
+
+  @override
+  String get syncLeftoversCaveat =>
+      'Dateien in einem geteilten Ordner bleiben unangetastet – sie könnten zu einem anderen Gerät gehören. Öffne den Ordner, um sie selbst zu prüfen.';
+
+  @override
+  String syncReclaimedToast(String size) {
+    return '$size freigegeben';
+  }
+
+  @override
+  String syncDeleteLeftovers(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count auf diesem Computer löschen ($size)',
+      one: '1 auf diesem Computer löschen ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncGitPublicKey =>
+      'Das ist die öffentliche Hälfte eines Schlüssels. Wähle die Datei mit demselben Namen, aber ohne „.pub“ am Ende.';
+
+  @override
+  String get syncGitMissing =>
+      'Git ist auf diesem Computer nicht installiert, deshalb ist dies hier nicht verfügbar. Es reicht, Git von git-scm.com zu installieren.';
+
+  @override
+  String get syncGitIntro =>
+      'Hält dieses Notizbuch in einem Git-Repository und überträgt es, während du arbeitest. Deine Notizen kommen hinein; die Arbeitsdatei, die Openote auf diesem Computer hält, nicht.';
+
+  @override
+  String get syncGitSwitch => 'Dieses Notizbuch mit Git synchronisieren';
+
+  @override
+  String get syncGitOrExisting => 'oder ein vorhandenes Repository verwenden';
+
+  @override
+  String get syncGitRemoteLabel => 'Remote-Adresse';
+
+  @override
+  String get syncGitRemoteHelper =>
+      'Leer lassen, um nur auf diesem Computer einen Verlauf zu führen';
+
+  @override
+  String get syncGitUsualKey =>
+      'Der übliche Schlüssel dieses Computers wird verwendet';
+
+  @override
+  String get syncGitOtherKey => 'Anderen Schlüssel verwenden…';
+
+  @override
+  String get syncGitChange => 'Ändern…';
+
+  @override
+  String get syncGitUsualKeyBack => 'Zum üblichen Schlüssel zurück';
+
+  @override
+  String get syncGitKeyNote =>
+      'Nur nötig, wenn diese Notizen auf einem Server liegen, bei dem du dich als ein anderer Benutzer als für deine übrige Arbeit anmeldest.';
+
+  @override
+  String get syncGitSyncing => 'Wird synchronisiert…';
+
+  @override
+  String get syncGitSyncNow => 'Jetzt synchronisieren';
+
+  @override
+  String syncGitSignedIn(String login) {
+    return 'Bei GitHub angemeldet als $login. Openote bewahrt das Token im Passwortspeicher dieses Computers auf und sendet es nur an GitHub – es wird nie in eine einfache Datei, das Notizbuch oder sein Repository geschrieben.';
+  }
+
+  @override
+  String get syncGitNoPassword =>
+      'Openote fragt nie nach deinem Passwort: Es nutzt das Git, das schon auf diesem Computer ist, mit der Anmeldung, die du dafür eingerichtet hast. Braucht eine Übertragung Zugangsdaten, die du nicht eingerichtet hast, steht das hier, statt dass es so aussieht, als würde es funktionieren.';
+
+  @override
+  String get syncGhTitle => 'Dieses Notizbuch auf GitHub stellen';
+
+  @override
+  String get syncGhIntro =>
+      'Openote kann das Repository für dich anlegen und hineinübertragen. Dafür braucht es zuerst ein Token von GitHub – eine Seite, einmalig.';
+
+  @override
+  String syncGhNoBrowser(String url) {
+    return 'Openote konnte deinen Browser nicht öffnen. Gehe zu $url und erstelle dort ein Token.';
+  }
+
+  @override
+  String get syncGhConnect => 'GitHub verbinden';
+
+  @override
+  String get syncGhPasteSteps =>
+      'Scrolle auf der gerade geöffneten Seite nach unten und drücke „Generate token“, kopiere es und füge es hier ein. Openote hat nur die Berechtigung „repo“ angefragt.';
+
+  @override
+  String get syncGhPasteLabel => 'Token einfügen';
+
+  @override
+  String get syncGhChecking => 'Wird geprüft…';
+
+  @override
+  String get syncGhConnectButton => 'Verbinden';
+
+  @override
+  String get syncGhRepoName => 'Name des Repositorys';
+
+  @override
+  String get syncGhPrivate => 'Privat halten';
+
+  @override
+  String get syncGhPrivateYes => 'Nur du kannst es sehen';
+
+  @override
+  String get syncGhPublicWarn => 'JEDER IM INTERNET KANN DIESE NOTIZEN LESEN';
+
+  @override
+  String get syncGhCreate => 'Anlegen und übertragen';
+
+  @override
+  String get syncGhSignOut => 'Abmelden';
+
+  @override
+  String get syncNameSaveFailed =>
+      'Openote konnte diesen Namen nicht speichern. Deine Notizen sind nicht betroffen.';
+
+  @override
+  String get syncNameLabel => 'Wie sollen andere diesen Computer nennen?';
+
+  @override
+  String get syncNameNote =>
+      'Deine Änderungen werden unter diesem Namen angezeigt, daher können ihn alle sehen, die das Notizbuch teilen.';
+
+  @override
+  String get cloudCaveatGoogleDrive =>
+      'Google Drive lädt Dateien erst bei Bedarf. Aktiviere „Offline verfügbar“ für den Notizbuchordner, damit deine Notizen ohne Verbindung funktionieren.';
+
+  @override
+  String get cloudCaveatOneDrive =>
+      'OneDrive-Dateien bei Bedarf können Dateien als Platzhalter belassen. Rechtsklick auf den Notizbuchordner ▸ „Immer auf diesem Gerät beibehalten“.';
+
+  @override
+  String get cloudCaveatICloud =>
+      'iCloud entfernt manchmal Dateien, die es für ungenutzt hält. Wirkt ein Notizbuch nach einer Weile leer, öffne seinen Ordner im Finder, um es zurückzuholen.';
+
+  @override
+  String get cloudCaveatDropbox =>
+      'Wenn du Dropbox Smart Sync nutzt, stelle den Notizbuchordner auf „Lokal“.';
+
+  @override
+  String get cloudCaveatSelfHosted =>
+      'Gute Wahl fürs Selbsthosten – alles bleibt auf Rechnern, die du kontrollierst.';
 }

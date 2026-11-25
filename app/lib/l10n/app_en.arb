@@ -4339,5 +4339,905 @@
   "studyGettingReadyNote": "This only happens once for this notebook, and only takes a moment.",
   "@studyGettingReadyNote": {
     "description": "Why the wait is short and happens once."
+  },
+  "agoJustNow": "just now",
+  "@agoJustNow": {
+    "description": "A time that has only just passed, used inside sentences such as \"Checked {when}.\""
+  },
+  "agoSeconds": "{n} s ago",
+  "@agoSeconds": {
+    "description": "A time a few seconds in the past, used inside sentences such as \"Checked {when}.\"",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "agoMinutes": "{n} min ago",
+  "@agoMinutes": {
+    "description": "A time some minutes in the past, used inside sentences such as \"Checked {when}.\"",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "agoHours": "{n} h ago",
+  "@agoHours": {
+    "description": "A time some hours in the past, used inside sentences such as \"Checked {when}.\"",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sizeBytes": "{n} B",
+  "@sizeBytes": {
+    "description": "A file size in bytes. {n} is already formatted for the language.",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeKB": "{n} KB",
+  "@sizeKB": {
+    "description": "A file size in kilobytes. {n} is already formatted for the language.",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeMB": "{n} MB",
+  "@sizeMB": {
+    "description": "A file size in megabytes. {n} is already formatted for the language.",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeGB": "{n} GB",
+  "@sizeGB": {
+    "description": "A file size in gigabytes. {n} is already formatted for the language.",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "barBadgeOverflow": "{count}+",
+  "@barBadgeOverflow": {
+    "description": "A toolbar badge when there are more than {count} items (it is always 9): \"9+\".",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncMovedToast": "Notebook moved to {path}. Open Openote on your other device and add it from the same folder.",
+  "@syncMovedToast": {
+    "description": "Notice after a notebook was moved into a synced folder. {path} is a folder path.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "syncMovedTitle": "Moved — one thing left to do",
+  "@syncMovedTitle": {
+    "description": "Title of the message shown after moving a notebook into a cloud folder that needs an offline setting."
+  },
+  "syncMovedBody": "Your notebook is in {folder} now, and your other devices can pick it up from the same folder.",
+  "@syncMovedBody": {
+    "description": "First line of that message. {folder} is the cloud name, such as Google Drive.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "syncMovedCaveatNote": "Openote cannot change that setting for you — it belongs to {folder}, not to Openote. Without it, your notes may not open when you are offline.",
+  "@syncMovedCaveatNote": {
+    "description": "Below the cloud app setting the person must turn on. {folder} is the cloud name.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "syncOpenFolder": "Open folder",
+  "@syncOpenFolder": {
+    "description": "Button: open the folder in the computer's file manager."
+  },
+  "syncGotIt": "Got it",
+  "@syncGotIt": {
+    "description": "Button closing an explanation the person has read."
+  },
+  "syncCouldNotOpen": "Couldn't open {path}",
+  "@syncCouldNotOpen": {
+    "description": "Notice when a folder could not be opened. {path} is the folder.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPickerConfirm": "Sync here",
+  "@syncPickerConfirm": {
+    "description": "The confirm button of the folder picker when choosing where to sync a notebook."
+  },
+  "syncPhonePickerFailed": "Could not open the folder picker on this phone.",
+  "@syncPhonePickerFailed": {
+    "description": "Error on a phone when the system folder picker would not open."
+  },
+  "syncStarting": "Starting…",
+  "@syncStarting": {
+    "description": "Progress line when putting a notebook into Google Drive has just begun."
+  },
+  "syncDriveDone": "Done. This notebook is in your Google Drive and will keep itself up to date.",
+  "@syncDriveDone": {
+    "description": "Notice after a notebook was put into Google Drive on a phone."
+  },
+  "syncDriveKeepTitle": "Keep this notebook in Google Drive",
+  "@syncDriveKeepTitle": {
+    "description": "Heading of the card on a phone that offers to put the notebook in Google Drive."
+  },
+  "syncDriveKeepBody": "Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your computer or another phone. No sign-in.",
+  "@syncDriveKeepBody": {
+    "description": "Text of that card. \"Use this folder\" is the button on the phone's own folder picker: use the words the phone uses in this language."
+  },
+  "syncWorking": "Working…",
+  "@syncWorking": {
+    "description": "Progress label while something is being done."
+  },
+  "syncChooseDriveFolder": "Choose a Drive folder",
+  "@syncChooseDriveFolder": {
+    "description": "Button on a phone: pick a Google Drive folder."
+  },
+  "syncNotOnDriveYet": "Not on Drive yet",
+  "@syncNotOnDriveYet": {
+    "description": "Heading on a phone when the latest changes could not be sent to Google Drive."
+  },
+  "syncInGoogleDrive": "In Google Drive",
+  "@syncInGoogleDrive": {
+    "description": "Heading on a phone when the notebook is in Google Drive and up to date."
+  },
+  "syncDriveFailedBody": "Your changes are safe on this phone. They will be sent as soon as Drive can be reached.",
+  "@syncDriveFailedBody": {
+    "description": "Below \"Not on Drive yet\"."
+  },
+  "syncCheckingDrive": "Checking Drive…",
+  "@syncCheckingDrive": {
+    "description": "Progress line while the phone checks Google Drive."
+  },
+  "syncDriveAllIn": "Everything on this phone is in Drive. Checked {when}.",
+  "@syncDriveAllIn": {
+    "description": "Below \"In Google Drive\". {when} is agoJustNow, agoSeconds, agoMinutes or agoHours.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDevicesEdited": "{count, plural, =1{1 device has edited this notebook in the last month.} other{{count} devices have edited this notebook in the last month.}}",
+  "@syncDevicesEdited": {
+    "description": "How many devices have changed the notebook recently.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncDriveOpenOnComputer": "To open it on your computer: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.",
+  "@syncDriveOpenOnComputer": {
+    "description": "On a phone, how to open the same notebook on a computer."
+  },
+  "syncCheckDriveNow": "Check Drive now",
+  "@syncCheckDriveNow": {
+    "description": "Button on a phone: fetch and send changes with Google Drive now."
+  },
+  "syncBackUpHere": "Back up here",
+  "@syncBackUpHere": {
+    "description": "Confirm button of the folder picker when choosing where backups go."
+  },
+  "syncMirrorHere": "Mirror here",
+  "@syncMirrorHere": {
+    "description": "Confirm button of the folder picker when choosing where a mirror copy goes."
+  },
+  "syncTitleSyncing": "Syncing",
+  "@syncTitleSyncing": {
+    "description": "Title of the sync dialog when the notebook already syncs."
+  },
+  "syncTitleSetUp": "Sync this notebook",
+  "@syncTitleSetUp": {
+    "description": "Title of the sync dialog when the notebook does not sync yet."
+  },
+  "syncIntro": "Openote syncs through a folder your cloud already keeps in step — no account, no sign-in, and no access to the rest of your Drive. Each device only ever writes its own file, so your devices can never produce a conflicting copy.",
+  "@syncIntro": {
+    "description": "How syncing works, shown before a notebook syncs."
+  },
+  "syncMoveElsewhereHeading": "Move it somewhere else",
+  "@syncMoveElsewhereHeading": {
+    "description": "Heading over the list of folders when moving an already-synced notebook."
+  },
+  "syncNoCloudFolders": "No cloud folders detected. If you use Drive, OneDrive, iCloud, Dropbox, Nextcloud or Syncthing, install its desktop app first — or pick any folder below (a network share or a USB drive works too).",
+  "@syncNoCloudFolders": {
+    "description": "When no cloud folder was found on this computer."
+  },
+  "syncChooseFolder": "Choose a folder…",
+  "@syncChooseFolder": {
+    "description": "Button opening the folder picker."
+  },
+  "syncGitTitle": "Sync with git",
+  "@syncGitTitle": {
+    "description": "A folding section of the sync dialog about keeping the notebook in git."
+  },
+  "syncGitLocalOnly": "On — this computer only",
+  "@syncGitLocalOnly": {
+    "description": "Beside \"Sync with git\" when git is on without a remote."
+  },
+  "syncCopiesTitle": "Extra copies",
+  "@syncCopiesTitle": {
+    "description": "A folding section about mirrors and backups."
+  },
+  "syncCopiesNone": "None",
+  "@syncCopiesNone": {
+    "description": "Beside \"Extra copies\" when there are none."
+  },
+  "syncCopiesCount": "{count, plural, =1{1 set up} other{{count} set up}}",
+  "@syncCopiesCount": {
+    "description": "Beside \"Extra copies\": how many there are.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFilesTitle": "Where the files are",
+  "@syncFilesTitle": {
+    "description": "A folding section about where the notebook's files are on disk."
+  },
+  "syncFilesSubtitle": "Sizes, paths and leftovers",
+  "@syncFilesSubtitle": {
+    "description": "Beside \"Where the files are\"."
+  },
+  "syncAutoPull": "Pull changes automatically",
+  "@syncAutoPull": {
+    "description": "Switch: fetch other devices' changes on its own."
+  },
+  "syncAutoPullHint": "Watches for other devices' changes and folds them in.",
+  "@syncAutoPullHint": {
+    "description": "Under that switch."
+  },
+  "syncWatching": "Watching this notebook.",
+  "@syncWatching": {
+    "description": "Status line when changes from other devices are being watched for."
+  },
+  "syncNothingArrived": "Nothing has arrived yet.",
+  "@syncNothingArrived": {
+    "description": "Status line: no change from another device has come in yet."
+  },
+  "syncLastChangeSeen": "Last change seen {when}.",
+  "@syncLastChangeSeen": {
+    "description": "Status line. {when} is agoJustNow, agoSeconds, agoMinutes or agoHours.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLastPull": "{count, plural, =1{Last pull {when} (1 change).} other{Last pull {when} ({count} changes).}}",
+  "@syncLastPull": {
+    "description": "Status line. {when} is agoJustNow, agoSeconds, agoMinutes or agoHours.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncNotWatching": "Not watching: {reason}.",
+  "@syncNotWatching": {
+    "description": "Status line when changes are not being watched for. {reason} is one of the syncWhyNot… messages.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWhyNotLogOff": "the change log is turned off in this build",
+  "@syncWhyNotLogOff": {
+    "description": "Reason inside syncNotWatching."
+  },
+  "syncWhyNotSwitchedOff": "pulling changes automatically is switched off, below",
+  "@syncWhyNotSwitchedOff": {
+    "description": "Reason inside syncNotWatching."
+  },
+  "syncWhyNotNoNotebook": "no notebook is open",
+  "@syncWhyNotNoNotebook": {
+    "description": "Reason inside syncNotWatching."
+  },
+  "syncWhyNotNoLog": "this notebook has no change log yet",
+  "@syncWhyNotNoLog": {
+    "description": "Reason inside syncNotWatching."
+  },
+  "syncWhyNotNoOps": "this notebook has no changes folder yet; it appears on the first save",
+  "@syncWhyNotNoOps": {
+    "description": "Reason inside syncNotWatching."
+  },
+  "syncWhyNotUnwatchable": "the folder could not be watched",
+  "@syncWhyNotUnwatchable": {
+    "description": "Reason inside syncNotWatching."
+  },
+  "syncOwnServer": "Running your own server? Point Syncthing, Nextcloud, or an rsync job at the same folder — anything that copies files works.",
+  "@syncOwnServer": {
+    "description": "Tip at the foot of the sync dialog."
+  },
+  "syncAddNotebook": "Add a notebook…",
+  "@syncAddNotebook": {
+    "description": "Button at the foot of the sync dialog opening the notebook list."
+  },
+  "syncWorkingFileTitle": "This notebook keeps a working file in {folder}",
+  "@syncWorkingFileTitle": {
+    "description": "Warning heading: a file that must stay on this computer is inside a cloud folder. {folder} is the cloud name.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWorkingFileBody": "Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this computer: while {folder} is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in {folder} and keep syncing to your other devices exactly as they do now.",
+  "@syncWorkingFileBody": {
+    "description": "Text under that heading.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "syncMoveWorkingFileOut": "Move the working file out of {folder}",
+  "@syncMoveWorkingFileOut": {
+    "description": "Button under that text.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWorkingFileDetails": "The container is a WAL SQLite database. Its -wal and -shm sidecars are replicated independently of the main file, so a client that copies them out of step can produce a torn database that still passes PRAGMA integrity_check (ADR-0006 §2). Moving it copies the file into your workspace, checkpoints the WAL first, compares SHA-256 of both copies, and only then deletes the original and its sidecars. The .onotebook directory is not touched.",
+  "@syncWorkingFileDetails": {
+    "description": "Technical detail behind \"Details (advanced)\". Keep the technical terms (WAL, SQLite, -wal, -shm, PRAGMA integrity_check, SHA-256, .onotebook) as they are."
+  },
+  "syncWorkingFileMoved": "Done — the working file is back on this computer, and your notes are still syncing.",
+  "@syncWorkingFileMoved": {
+    "description": "Notice after the working file was moved out of the cloud folder."
+  },
+  "syncInYourFolder": "In your {folder} folder",
+  "@syncInYourFolder": {
+    "description": "Heading of the card for a notebook that syncs through a cloud folder. {folder} is the cloud name.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNoOtherDevice": "No other device has picked it up yet — install Openote there and open it from the same folder.",
+  "@syncNoOtherDevice": {
+    "description": "In that card, when only this computer has used the notebook."
+  },
+  "syncMoveElsewhere": "Move elsewhere",
+  "@syncMoveElsewhere": {
+    "description": "Button: move an already-synced notebook to another folder."
+  },
+  "syncMirrorsIntro": "A mirror keeps one up-to-date copy somewhere else; a backup keeps the last ten dated snapshots. Both are one-way and never read back, so they are safe to point at a second cloud, a NAS or a USB stick without any risk of two devices fighting over the same file.",
+  "@syncMirrorsIntro": {
+    "description": "Explains mirrors and backups."
+  },
+  "syncBackupKeeps": "Backup · keeps {count}",
+  "@syncBackupKeeps": {
+    "description": "Kind of an extra copy: a backup that keeps {count} dated copies.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncMirror": "Mirror",
+  "@syncMirror": {
+    "description": "Kind of an extra copy: one up-to-date copy."
+  },
+  "syncMirrorUnreachable": "Couldn't reach this the last time it tried: {reason}",
+  "@syncMirrorUnreachable": {
+    "description": "Under an extra copy that failed. {reason} is the system's own error text.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncRemoveCopy": "Remove",
+  "@syncRemoveCopy": {
+    "description": "Tooltip on the cross that removes an extra copy from the list (the copy itself is not deleted)."
+  },
+  "syncAddMirror": "Add a mirror…",
+  "@syncAddMirror": {
+    "description": "Button: add a mirror copy."
+  },
+  "syncAddBackup": "Add a backup…",
+  "@syncAddBackup": {
+    "description": "Button: add a backup copy."
+  },
+  "syncCopiedTo": "{count, plural, =1{Copied to 1 place.} other{Copied to {count} places.}}",
+  "@syncCopiedTo": {
+    "description": "Notice after the extra copies were made.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncCopiesUnreachable": "{bad} of {total} couldn't be reached — see the list above.",
+  "@syncCopiesUnreachable": {
+    "description": "Notice when some extra copies failed.",
+    "placeholders": {
+      "bad": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "syncRunNow": "Run now",
+  "@syncRunNow": {
+    "description": "Button: make the extra copies now."
+  },
+  "syncUse": "Use",
+  "@syncUse": {
+    "description": "Button beside a cloud folder: sync the notebook there."
+  },
+  "syncWhereLives": "Where this notebook lives",
+  "@syncWhereLives": {
+    "description": "Heading inside \"Where the files are\"."
+  },
+  "syncMeasuring": "Measuring…",
+  "@syncMeasuring": {
+    "description": "While file sizes are being measured."
+  },
+  "syncRowNotes": "Notes",
+  "@syncRowNotes": {
+    "description": "Short label of a row naming where the notes file is. Very short."
+  },
+  "syncRowLog": "Sync log",
+  "@syncRowLog": {
+    "description": "Short label of a row naming where the sync log is. Very short."
+  },
+  "syncMediaIncluded": "including {size} of video and recordings you copied in",
+  "@syncMediaIncluded": {
+    "description": "Under the sync log row. {size} is a size such as 4.1 GB.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStateSyncs": "The sync log is in your {folder} folder, so this notebook reaches your other devices.",
+  "@syncStateSyncs": {
+    "description": "Summary when the notebook syncs through a cloud folder.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStateHalf": "The notes file is in your {folder} folder but the sync log is not — so it is being re-uploaded on every save without actually syncing. Use \"Move elsewhere\" above to put both in place.",
+  "@syncStateHalf": {
+    "description": "Summary when only half of the notebook is in a cloud folder. \"Move elsewhere\" must match syncMoveElsewhere.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStateGit": "The notes are pushed to {remote}. The working file stays on this computer, which is deliberate — two machines sharing one is what the sync log prevents.",
+  "@syncStateGit": {
+    "description": "Summary when the notebook is kept in git. {remote} is a repository address.",
+    "placeholders": {
+      "remote": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStateLocal": "Both are on this computer only. Pick a folder above to sync this notebook.",
+  "@syncStateLocal": {
+    "description": "Summary when nothing syncs."
+  },
+  "syncCompacting": "Compacting…",
+  "@syncCompacting": {
+    "description": "While the notebook file is being compacted."
+  },
+  "syncReclaimSpace": "Reclaim space",
+  "@syncReclaimSpace": {
+    "description": "Button: shrink the notebook file."
+  },
+  "syncCouldNotTidy": "Could not tidy up",
+  "@syncCouldNotTidy": {
+    "description": "When shrinking the notebook file failed."
+  },
+  "syncNothingToReclaim": "Nothing to reclaim",
+  "@syncNothingToReclaim": {
+    "description": "When shrinking found nothing to free."
+  },
+  "syncReclaimed": "{size} reclaimed",
+  "@syncReclaimed": {
+    "description": "After shrinking. {size} is a size.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFindLeftovers": "Find leftovers…",
+  "@syncFindLeftovers": {
+    "description": "Button: look for leftover notebook files nothing uses."
+  },
+  "syncConvertingInk": "Converting handwriting…",
+  "@syncConvertingInk": {
+    "description": "While older handwriting is being stored in a smaller form."
+  },
+  "syncShrinkInk": "{count, plural, =1{Shrink handwriting on 1 page} other{Shrink handwriting on {count} pages}}",
+  "@syncShrinkInk": {
+    "description": "Button: store older handwriting in a smaller form.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncCheckVideos": "Check for videos you no longer use…",
+  "@syncCheckVideos": {
+    "description": "Button: look for videos no page uses any more."
+  },
+  "syncStorageUndo": "Go back to the old way of storing this notebook…",
+  "@syncStorageUndo": {
+    "description": "Button: undo the storage update."
+  },
+  "syncStorageUpdate": "Update how this notebook is stored…",
+  "@syncStorageUpdate": {
+    "description": "Button: update how the notebook is stored."
+  },
+  "syncStorageUpdated": "Done. This notebook now keeps its working file tucked away on this computer, and your notes are in the folder beside them as before.",
+  "@syncStorageUpdated": {
+    "description": "After the storage update."
+  },
+  "syncStorageReverted": "Done. This notebook is stored the old way again.",
+  "@syncStorageReverted": {
+    "description": "After undoing the storage update."
+  },
+  "syncUpdateTitle": "Update how this notebook is stored?",
+  "@syncUpdateTitle": {
+    "description": "Title of the confirmation for the storage update."
+  },
+  "syncUpdateBody": "Openote keeps two things for every notebook: your notes, in the notebook's own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this computer only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other computers.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.",
+  "@syncUpdateBody": {
+    "description": "Text of the confirmation for the storage update."
+  },
+  "syncNotNow": "Not now",
+  "@syncNotNow": {
+    "description": "Button declining a change."
+  },
+  "syncUpdateIt": "Update it",
+  "@syncUpdateIt": {
+    "description": "Button confirming the storage update."
+  },
+  "syncUndoTitle": "Go back to the old way?",
+  "@syncUndoTitle": {
+    "description": "Title of the confirmation for undoing the storage update."
+  },
+  "syncUndoBody": "This puts the notebook's working file back where an older Openote looks for it, and puts its own copy of every picture and drawing back inside it.\n\nYour notes are not changed. The automatic copies of each page that the update removed cannot come back — they were deleted then, not now.",
+  "@syncUndoBody": {
+    "description": "Text of that confirmation."
+  },
+  "syncPutBack": "Put it back",
+  "@syncPutBack": {
+    "description": "Button confirming undoing the storage update."
+  },
+  "syncCheckingPictures": "Checking your pictures…",
+  "@syncCheckingPictures": {
+    "description": "While pictures are being checked before removing the extra copy."
+  },
+  "syncTidyPictures": "Stop keeping pictures twice…",
+  "@syncTidyPictures": {
+    "description": "Button: remove the second copy of each picture."
+  },
+  "syncPicturesDone": "Done. {size} freed, and all {count} of your pictures and drawings are safe in this notebook's own folder.",
+  "@syncPicturesDone": {
+    "description": "After removing the extra picture copies.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncTidyTitle": "Stop keeping pictures twice?",
+  "@syncTidyTitle": {
+    "description": "Title of the confirmation for removing the extra picture copies."
+  },
+  "syncTidyBody": "Every picture and drawing in this notebook is stored twice at the moment: once inside the notes file, and once in the notebook's own folder beside it.\n\nOpenote will remove the copy inside the notes file. The copy in the notebook's folder is kept — that is the one your notes point at, the one that reaches your other devices, and the one your backups copy.\n\nIt checks every picture first, and stops without changing anything if even one of them is not safely in that folder. If you ever need the second copy back, Openote can put it there again.",
+  "@syncTidyBody": {
+    "description": "Text of that confirmation."
+  },
+  "syncRemoveExtraCopy": "Remove the extra copy",
+  "@syncRemoveExtraCopy": {
+    "description": "Button confirming removing the extra picture copies."
+  },
+  "syncNotCreatedYet": "not created yet",
+  "@syncNotCreatedYet": {
+    "description": "In a file row, when that file does not exist yet."
+  },
+  "syncThisComputer": "this computer",
+  "@syncThisComputer": {
+    "description": "In a file row: the file is on this computer (not in a cloud)."
+  },
+  "syncOpenContainingFolder": "Open containing folder",
+  "@syncOpenContainingFolder": {
+    "description": "Tooltip on the folder button of a file row."
+  },
+  "syncLookingThroughNotes": "Looking through your notes…",
+  "@syncLookingThroughNotes": {
+    "description": "While looking for unused videos."
+  },
+  "syncVideosAllUsed": "Every video in this notebook is still used somewhere. Nothing to free up.",
+  "@syncVideosAllUsed": {
+    "description": "When no unused video was found."
+  },
+  "syncVideosUnused": "{count, plural, =1{1 video nothing points at} other{{count} videos nothing points at}}",
+  "@syncVideosUnused": {
+    "description": "Heading over the list of unused videos; a size follows it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncVideosCaveat": "A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your computers is left alone. So are videos added in the last month. Deleting these cannot be undone.",
+  "@syncVideosCaveat": {
+    "description": "Under the list of unused videos."
+  },
+  "syncFreed": "Freed {size}",
+  "@syncFreed": {
+    "description": "Notice after deleting unused videos.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDeleteVideos": "{count, plural, =1{Delete 1 video ({size})} other{Delete {count} videos ({size})}}",
+  "@syncDeleteVideos": {
+    "description": "Button deleting the unused videos.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLooking": "Looking…",
+  "@syncLooking": {
+    "description": "While looking for leftover files."
+  },
+  "syncNoLeftovers": "No leftover notebook files found.",
+  "@syncNoLeftovers": {
+    "description": "When no leftover file was found."
+  },
+  "syncLeftovers": "{count, plural, =1{1 leftover file nothing points at} other{{count} leftover files nothing points at}}",
+  "@syncLeftovers": {
+    "description": "Heading over the list of leftover files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSharedFolder": "shared folder",
+  "@syncSharedFolder": {
+    "description": "After a leftover file: it is in a shared folder, so it will not be deleted."
+  },
+  "syncLeftoversCaveat": "Files in a shared folder are left alone — they may belong to another device. Open the folder to review those yourself.",
+  "@syncLeftoversCaveat": {
+    "description": "Under the list of leftover files."
+  },
+  "syncReclaimedToast": "Reclaimed {size}",
+  "@syncReclaimedToast": {
+    "description": "Notice after deleting leftover files.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDeleteLeftovers": "{count, plural, =1{Delete 1 on this computer ({size})} other{Delete {count} on this computer ({size})}}",
+  "@syncDeleteLeftovers": {
+    "description": "Button deleting leftover files on this computer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "syncGitPublicKey": "That is the public half of a key. Choose the file with the same name but no “.pub” on the end.",
+  "@syncGitPublicKey": {
+    "description": "When the person picked the public half of an SSH key."
+  },
+  "syncGitMissing": "Git is not installed on this computer, so this is not available here. Installing it from git-scm.com is all that is needed.",
+  "@syncGitMissing": {
+    "description": "Inside \"Sync with git\" when git is not installed."
+  },
+  "syncGitIntro": "Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this computer does not.",
+  "@syncGitIntro": {
+    "description": "Inside \"Sync with git\"."
+  },
+  "syncGitSwitch": "Sync this notebook with git",
+  "@syncGitSwitch": {
+    "description": "Switch turning git on for this notebook."
+  },
+  "syncGitOrExisting": "or use a repository you already have",
+  "@syncGitOrExisting": {
+    "description": "Divider between creating a GitHub repository and typing an existing address."
+  },
+  "syncGitRemoteLabel": "Remote address",
+  "@syncGitRemoteLabel": {
+    "description": "Label of the field for the git repository address."
+  },
+  "syncGitRemoteHelper": "Leave empty to keep a history on this computer only",
+  "@syncGitRemoteHelper": {
+    "description": "Under that field."
+  },
+  "syncGitUsualKey": "Using this computer's usual key",
+  "@syncGitUsualKey": {
+    "description": "Which SSH key is used, when none was chosen."
+  },
+  "syncGitOtherKey": "Use another key…",
+  "@syncGitOtherKey": {
+    "description": "Button choosing a different SSH key file."
+  },
+  "syncGitChange": "Change…",
+  "@syncGitChange": {
+    "description": "Button changing the chosen SSH key file."
+  },
+  "syncGitUsualKeyBack": "Go back to the usual key",
+  "@syncGitUsualKeyBack": {
+    "description": "Tooltip on the cross that stops using the chosen SSH key."
+  },
+  "syncGitKeyNote": "Only needed if these notes live on a server you sign in to as a different user from the rest of your work.",
+  "@syncGitKeyNote": {
+    "description": "Under the SSH key row."
+  },
+  "syncGitSyncing": "Syncing…",
+  "@syncGitSyncing": {
+    "description": "While git syncs."
+  },
+  "syncGitSyncNow": "Sync now",
+  "@syncGitSyncNow": {
+    "description": "Button syncing with git now."
+  },
+  "syncGitSignedIn": "Signed in to GitHub as {login}. Openote keeps the token in this computer's own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.",
+  "@syncGitSignedIn": {
+    "description": "Under the git controls when connected to GitHub. {login} is the GitHub user name.",
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  },
+  "syncGitNoPassword": "Openote never asks for your password: it runs the git already on this computer and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.",
+  "@syncGitNoPassword": {
+    "description": "Under the git controls when not connected to GitHub."
+  },
+  "syncGhTitle": "Put this notebook on GitHub",
+  "@syncGhTitle": {
+    "description": "Heading of the box that creates a GitHub repository."
+  },
+  "syncGhIntro": "Openote can create the repository and push to it for you. It needs a token from GitHub first — one page, once.",
+  "@syncGhIntro": {
+    "description": "Inside that box before connecting."
+  },
+  "syncGhNoBrowser": "Openote couldn't open your browser. Go to {url} and make a token there.",
+  "@syncGhNoBrowser": {
+    "description": "When the browser would not open. {url} is a web address.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "syncGhConnect": "Connect GitHub",
+  "@syncGhConnect": {
+    "description": "Button opening GitHub's token page."
+  },
+  "syncGhPasteSteps": "On the page that just opened, scroll to the bottom and press “Generate token”, then copy it and paste it here. Openote asked for the “repo” permission and nothing else.",
+  "@syncGhPasteSteps": {
+    "description": "Steps on GitHub's page. “Generate token” and “repo” are words on GitHub's English page; keep them as they are."
+  },
+  "syncGhPasteLabel": "Paste your token",
+  "@syncGhPasteLabel": {
+    "description": "Label of the token field."
+  },
+  "syncGhChecking": "Checking…",
+  "@syncGhChecking": {
+    "description": "While the token is being checked."
+  },
+  "syncGhConnectButton": "Connect",
+  "@syncGhConnectButton": {
+    "description": "Button checking and saving the token."
+  },
+  "syncGhRepoName": "Repository name",
+  "@syncGhRepoName": {
+    "description": "Label of the repository name field."
+  },
+  "syncGhPrivate": "Keep it private",
+  "@syncGhPrivate": {
+    "description": "Tick box: make the repository private."
+  },
+  "syncGhPrivateYes": "Only you can see it",
+  "@syncGhPrivateYes": {
+    "description": "Under that tick box when ticked."
+  },
+  "syncGhPublicWarn": "ANYONE ON THE INTERNET WILL BE ABLE TO READ THESE NOTES",
+  "@syncGhPublicWarn": {
+    "description": "Warning under that tick box when not ticked. Written in capitals on purpose."
+  },
+  "syncGhCreate": "Create and push",
+  "@syncGhCreate": {
+    "description": "Button creating the repository and sending the notes."
+  },
+  "syncGhSignOut": "Sign out",
+  "@syncGhSignOut": {
+    "description": "Button disconnecting GitHub."
+  },
+  "syncNameSaveFailed": "Openote couldn't save that name. Your notes are unaffected.",
+  "@syncNameSaveFailed": {
+    "description": "When the computer name could not be saved."
+  },
+  "syncNameLabel": "What should other people call this computer?",
+  "@syncNameLabel": {
+    "description": "Label of the field naming this computer for people sharing the notebook."
+  },
+  "syncNameNote": "Changes you make are shown against this name, so everyone sharing the notebook can see it.",
+  "@syncNameNote": {
+    "description": "Under that field."
+  },
+  "cloudCaveatGoogleDrive": "Google Drive mounts files on demand. Turn on \"Available offline\" for the notebook folder so your notes work without a connection.",
+  "@cloudCaveatGoogleDrive": {
+    "description": "Advice for a notebook in Google Drive. \"Available offline\" is a setting in Google Drive; use the words Google Drive uses in this language."
+  },
+  "cloudCaveatOneDrive": "OneDrive Files On-Demand can leave files as placeholders. Right-click the notebook folder ▸ \"Always keep on this device\".",
+  "@cloudCaveatOneDrive": {
+    "description": "Advice for a notebook in OneDrive. \"Always keep on this device\" is OneDrive's menu item; use the words OneDrive uses in this language."
+  },
+  "cloudCaveatICloud": "iCloud may evict files it thinks are unused. If a notebook seems empty after a while, open its folder in Finder to fetch it back.",
+  "@cloudCaveatICloud": {
+    "description": "Advice for a notebook in iCloud."
+  },
+  "cloudCaveatDropbox": "If you use Dropbox Smart Sync, set the notebook folder to \"Local\".",
+  "@cloudCaveatDropbox": {
+    "description": "Advice for a notebook in Dropbox. \"Local\" is Dropbox's own word; use the one Dropbox uses in this language."
+  },
+  "cloudCaveatSelfHosted": "Good choice for self-hosting — this stays entirely on machines you control.",
+  "@cloudCaveatSelfHosted": {
+    "description": "Note for a notebook in Syncthing or Nextcloud."
   }
 }

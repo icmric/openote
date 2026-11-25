@@ -5,11 +5,10 @@
 /// file and is the source of truth; `flutter gen-l10n` turns it into
 /// `gen/app_localizations.dart`, which is checked in.
 ///
-/// **This is a migration in progress, not a finished job.** Most of the app
-/// still holds its words as Dart string literals; the surfaces converted so
-/// far are listed in `docs/planning/archive/v0.24-road-to-1.0.md`, and
-/// `test/l10n_test.dart` fails if one of them grows a new hardcoded string.
-/// Convert a surface at a time, and add its file to that guard when you do.
+/// **Some screens still hold English words in the code.** How many, file by
+/// file, is the baseline in `test/english_text_ratchet_test.dart`: it can
+/// only go down, and a new file starts at zero. Moving a screen's words here
+/// means lowering its number there.
 library;
 
 import 'package:flutter/widgets.dart';

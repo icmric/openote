@@ -329,6 +329,17 @@ enum SaveProblemKind {
   listNotSaved,
 }
 
+/// Why other devices' changes are not being watched for
+/// ([AppState.notWatchingReason]); the Sync dialog says each in words.
+enum NotWatchingReason {
+  logDisabled,
+  switchedOff,
+  noNotebook,
+  noLog,
+  noOpsFolder,
+  unwatchable,
+}
+
 /// App-wide state. Deliberately simple (ChangeNotifier) for the MVP; the
 /// domain layer beneath it is what carries forward.
 class AppState extends ChangeNotifier
@@ -3464,22 +3475,20 @@ class AppState extends ChangeNotifier
   /// Whether the folder watcher is armed for the open notebook.
   bool get watchingForChanges => _watcher?.isWatching ?? false;
 
-  /// Why it is not armed, in words, or null when it is.
+  /// Why it is not armed, or null when it is. The Sync dialog puts it into
+  /// words in the reader's language.
   ///
   /// Each of these is a real reason it has been off in practice, and none of
   /// them said anything to the user.
-  String? get notWatchingBecause {
+  NotWatchingReason? get notWatchingReason {
     if (watchingForChanges) return null;
-    if (!syncLogEnabled) return 'the operation log is disabled in this build';
-    if (!autoSync) return 'automatic pulling is switched off, below';
-    if (notebookId == null) return 'no notebook is open';
+    if (!syncLogEnabled) return NotWatchingReason.logDisabled;
+    if (!autoSync) return NotWatchingReason.switchedOff;
+    if (notebookId == null) return NotWatchingReason.noNotebook;
     final store = _bareLog(notebookId!);
-    if (store == null) return 'this notebook has no sync log yet';
-    if (!store.opsDir.existsSync()) {
-      return 'this notebook has no ops folder yet — it appears on the first '
-          'save';
-    }
-    return 'the folder could not be watched';
+    if (store == null) return NotWatchingReason.noLog;
+    if (!store.opsDir.existsSync()) return NotWatchingReason.noOpsFolder;
+    return NotWatchingReason.unwatchable;
   }
 
   /// Start watching, having first stopped whatever was watching before.

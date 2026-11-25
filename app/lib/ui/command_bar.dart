@@ -26,6 +26,7 @@ import 'color_picker.dart';
 import 'command_faces.dart';
 import 'command_button.dart';
 import 'compacting_toolbar.dart';
+import 'count_badge.dart';
 import 'memo.dart';
 import 'font_picker.dart';
 import 'icon_tap.dart';
@@ -2416,32 +2417,9 @@ class _StudyButton extends StatelessWidget {
           onPressed: app.toggleStudyPanel,
         ),
         if (due > 0)
-          Positioned(
-            right: 2,
-            top: 2,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
-                  // Brass once the exam is inside a week. Colour never carries
-                  // this alone (style guide §3.5) — the tooltip says how many
-                  // days, and the count itself is unchanged.
-                  color: urgent
-                      ? OnoteColors.brass500
-                      : Theme.of(context).colorScheme.primary,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(l.barBadgeCount(due),
-                    style: TextStyle(
-                        fontSize: 11,
-                        height: 1.2,
-                        fontWeight: FontWeight.w700,
-                        color: urgent
-                            ? Colors.white
-                            : Theme.of(context).colorScheme.onPrimary)),
-              ),
-            ),
-          ),
+          // Brass once the exam is inside a week. Colour never carries this
+          // alone (style guide §3.5) — the tooltip says how many days.
+          CountBadge(count: due, tone: urgent ? BadgeTone.warn : BadgeTone.plain),
       ]),
     );
   }
@@ -2516,35 +2494,16 @@ class _PlannerButton extends StatelessWidget {
           onPressed: app.togglePlannerPanel,
         ),
         if (count > 0 || alerts > 0)
-          Positioned(
-            right: 2,
-            top: 2,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
-                  // Red only for something already late; a waiting reminder is
-                  // brass, and an ordinary "3 today" is the primary accent.
-                  // Colour never carries this alone (style guide §3.5) — the
-                  // tooltip says which it is.
-                  color: overdue
-                      ? OnoteColors.danger
-                      : alerts > 0
-                          ? OnoteColors.brass500
-                          : Theme.of(context).colorScheme.primary,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(l.barBadgeCount(alerts > 0 ? alerts : count),
-                    style: TextStyle(
-                        fontSize: 11,
-                        height: 1.2,
-                        fontWeight: FontWeight.w700,
-                        color: overdue || alerts > 0
-                            ? Colors.white
-                            : Theme.of(context).colorScheme.onPrimary)),
-              ),
-            ),
-          ),
+          // Red only for something already late; a waiting reminder is brass,
+          // and an ordinary "3 today" is the primary accent. Colour never
+          // carries this alone (style guide §3.5) — the tooltip says which.
+          CountBadge(
+              count: alerts > 0 ? alerts : count,
+              tone: overdue
+                  ? BadgeTone.danger
+                  : alerts > 0
+                      ? BadgeTone.warn
+                      : BadgeTone.plain),
       ]),
     );
   }

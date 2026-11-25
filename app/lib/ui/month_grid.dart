@@ -52,8 +52,8 @@ class _MonthGridState extends State<MonthGrid> {
   /// clear what you were looking at.
   late DateTime _month = DateTime(widget.now.year, widget.now.month);
 
-  void _step(int months) => setState(
-      () => _month = DateTime(_month.year, _month.month + months));
+  void _step(int months) =>
+      setState(() => _month = DateTime(_month.year, _month.month + months));
 
   @override
   Widget build(BuildContext context) {
@@ -75,14 +75,21 @@ class _MonthGridState extends State<MonthGrid> {
             onPressed: () => _step(-1),
           ),
           Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() =>
-                  _month = DateTime(widget.now.year, widget.now.month)),
-              child: Text(
-                monthYearIn(L.of(context), _month.month, _month.year),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w600),
+            // Back to this month. Pressable, so it has the hand and a hover
+            // box like every other control (style guide §7a.2).
+            child: InkWell(
+              mouseCursor: WidgetStateMouseCursor.clickable,
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => setState(
+                  () => _month = DateTime(widget.now.year, widget.now.month)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  monthYearIn(L.of(context), _month.month, _month.year),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
           ),
@@ -153,7 +160,8 @@ class _MonthGridState extends State<MonthGrid> {
                     // full weight makes the month's own boundary invisible.
                     color: inMonth
                         ? null
-                        : context.surfaces.textSecondary.withValues(alpha: .65))),
+                        : context.surfaces.textSecondary
+                            .withValues(alpha: .65))),
             const SizedBox(height: 2),
             SizedBox(
               height: 4,
@@ -182,8 +190,7 @@ class _MonthGridState extends State<MonthGrid> {
     );
   }
 
-  static Color _dotColour(
-          DatedKind k, ColorScheme scheme, OnoteSurfaces s) =>
+  static Color _dotColour(DatedKind k, ColorScheme scheme, OnoteSurfaces s) =>
       switch (k) {
         DatedKind.exam => OnoteColors.brass500,
         DatedKind.task => scheme.primary,
