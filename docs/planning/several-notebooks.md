@@ -25,31 +25,51 @@ So the cheap half and the costly half are cleanly separable:
 
 The honest cost of a tree is length. The design relies on four things, none of which is a limit on how many notebooks you may have:
 
-- **Open versus in your list.** A notebook is *open* (in the sidebar) or only *in your list* (in the manager). *Close notebook* takes it out of the sidebar and keeps it in the list; *Remove from list* (manager) takes it out of both and deletes nothing. The manager has a *Show in the sidebar* switch per notebook; *Open* on a found notebook adds it to the sidebar.
+- **Hide and show.** A notebook can be *hidden* from the sidebar (an eye with a line through it) and shown again. Hiding changes nothing else: it keeps syncing and stays in the manager. *Remove from list* (manager) is a different act: it takes the notebook out of the manager too, and deletes nothing. Wording decided 25 Nov: **Hide notebook** / **Show**, with the eye, because *Close notebook* needed a sentence to explain it.
 - **Fold.** Only the current notebook is unfolded by default. A folded row shows its section count. Fold state is remembered. *Fold all others* is one button on the header.
-- **Pin and order.** Pinned notebooks sit first; the rest follow in the order you drag them, or most recently used (a setting).
-- **Search.** *Search or jump to…* already exists. It would also list closed notebooks and open them.
+- **Your order.** Notebooks stay where you put them; drag a row to reorder (a line shows where it will land). **No pins**: nothing moves on its own. The manager's list is in the same order, hidden notebooks in their own place, and dragging there reorders the sidebar too (one stored order).
+- **Search.** *Search or jump to…* already exists. It would also find hidden notebooks and show them.
 
-At about eight open notebooks the tree works as drawn. Past that, these four carry it; if it is still long, B's rail of tiles (jump) can sit beside A's tree (structure). B and C stay drawn as alternatives; C (the notebook name becomes a switcher) is the cheapest first step if the tree has to wait.
+**Icons (acceptance, not decoration).** Sections keep the app's own mark: the **open ring with a dot** (`SectionRingPainter` in `theme/section_palette.dart`, used by `_SectionRing` in `sidebar.dart`), not a plain circle; the design boards had drifted to a plain circle in a mock and are fixed. Notebooks get their own, more distinctive icon: a book with binding tabs and the same open ring on its cover, in the notebook's colour, replacing the stock book glyph in the sidebar and the manager. A widget test on the sidebar and the manager looks for the ring painter on every section row and for the notebook icon (not `Icons.menu_book_outlined`) on every notebook row, so it cannot silently drift.
+
+At about eight shown notebooks the tree works as drawn. Past that, fold, hide, your own order and search carry it. B and C stay drawn as alternatives that were not chosen.
 
 ## The three options
 
-**A, tree (recommended).** The OneNote shape. Notebook rows fold; the right-click menu is *New section, New section group, Sync and storage…, Export…, Pin to the top, Close notebook*. **B, rail of tiles**: one tile per open notebook down the far left, the sections column unchanged; scales best, not the OneNote shape. **C, switcher**: the notebook bar opens a searchable popover of open notebooks; smallest change, does not give the all-notebooks view.
+**A, tree (chosen).** The OneNote shape. Notebook rows fold; the right-click menu is *New section, New section group, Sync and storage…, Export…, Hide notebook*. **B, rail of tiles**: one tile per open notebook down the far left, the sections column unchanged; scales best, not the OneNote shape. **C, switcher**: the notebook bar opens a searchable popover of open notebooks; smallest change, does not give the all-notebooks view.
 
 ## How it joins the rest
 
 | Surface | Change |
 |---|---|
-| Manager | *Show in the sidebar* switch per notebook; dimmed rows for notebooks not in the sidebar; *Open* adds to the sidebar. |
+| Manager | The eye by a notebook's name hides or shows it; a hidden notebook is a greyed row with the eye-off mark; the list follows the sidebar's order; *Open* on a found notebook adds it to the sidebar. |
 | Recycle bin | One panel for notebooks, sections, groups and pages (see `notebook-manager.md`); the sidebar's bin opens the same one. With several notebooks open it lists deletions from all of them, each marked with its notebook. |
 | Export | A notebook row's *Export…* opens the export dialog on that notebook (`export.md`). |
 | Navigator right-click | New items per kind of row; the notebook row's menu is drawn. |
 | Narrow screens | The drill-in gets one more level at the front: notebooks, then sections, then pages. B does not fit a phone; C becomes a sheet. |
 | MCP and the API (`api/mcp_tools.dart`) | `list_notebooks` already names the open page; it would name every open notebook. Not a blocker. |
 
-## Decisions for the owner
+## Dragging a section or group to another notebook (stage 2)
 
-1. **A, B or C**, and whether stage 1 goes in v1.0.3 or after it. The manager, the one-delete change, translating the Sync dialog and export are already a full release; this is the next step after them.
-2. Should *closing* a notebook stop it syncing, or only hide it? Plan: hide only. Sync keeps running as long as it is in the list.
-3. Ordering: manual with pins (plan), most recent, or both as a setting.
-4. A colour per notebook (the drawn tiles and book icons use one)? Optional, defaulting to the section palette order; not needed for A.
+**Possible, and it follows from stage 1.** Within a notebook, sections and groups already reorder and join groups by dragging. Across notebooks it is a different operation, because the two notebooks have separate ids, files and sync logs:
+
+- **What travels:** the section, its pages, and every file those pages use (pictures, PDFs, ink). A group takes its sections with it. Ids are minted fresh on arrival (the rule paste already follows); links between pages inside what moved are rewritten, links to pages left behind show as missing rather than being dropped. A card's schedule travels with it.
+- **Move is copy, verify, delete.** Copy into the target notebook, check everything arrived (counts and files), only then remove the original, as one step the undo can reverse; if anything fails the original stays and nothing half-arrives. **Hold Ctrl to copy** and keep the original.
+- **Drop targets:** on a notebook row (it goes to the end of that notebook), or between its sections (it goes there). Only sidebar-visible notebooks can be targets; a hidden one is not.
+- **Both notebooks sync it normally:** the target records new content, the source records the deletion; another device sees a delete in one notebook and an add in the other, which is what it is.
+- **Shares its code** with *Export a copy* and the Openote file (`export.md`): the same subtree walker and the same id minting. So it should be built after them.
+- **On a narrow screen** the same thing is *Move to…* in the row menu, since dragging between two columns is awkward.
+
+## Settled (owner, 25 November)
+
+- **Option A, the tree.** B (a rail of tiles) takes too much width; A also keeps several notebooks open and a click apart. B and C stay drawn, marked *not chosen*.
+- **Hide only; keep syncing.** Hiding never stops sync.
+- **Manual order, no pins**, drag to reorder, one order shared by the sidebar and the manager.
+- **Hide / Show with an eye**, not *Close*. In the manager a hidden notebook is a subtly greyed row (still fully editable, with the eye-off mark); the eye next to the name in the details shows it again.
+- **Primary design is the wide window**; narrow is accounted for and drawn, not led by.
+- **Dragging sections and groups between notebooks is wanted** (above).
+
+## Still open
+
+1. Whether stage 1 goes in v1.0.3 or straight after it. The manager, the one-delete change, translating the Sync dialog and export are already a full release; this is the next step after them.
+2. A colour per notebook (the drawn icons use one, defaulting to the section palette order). Optional; not needed for A.

@@ -114,7 +114,7 @@ Rejected for narrow: expanding the details under the row (long, and the list los
 
 Nothing in the manager itself is open any more. Open items are now elsewhere:
 
-1. **When the sidebar holds several notebooks** the manager gains the *Show in the sidebar* switch (drawn). See `several-notebooks.md`; it is a decision about that work, not this.
+1. **When the sidebar holds several notebooks** the manager gains the **eye** next to a notebook's name (hide or show in the sidebar; drawn), replacing the switch row first drawn. A hidden notebook is a subtly greyed row with an eye-off mark, still fully editable; the list is in the sidebar's order, and dragging rows there reorders the sidebar too. The manager's icon for a notebook is the new notebook icon (a book with the open ring on its cover). Details in `several-notebooks.md`.
 2. The recycle bin's *Delete for good…* on a notebook that is also in the cloud: the two-step wording needs the same translation care as the rest.
 
 **Settled (owner, 25 November, third round):**

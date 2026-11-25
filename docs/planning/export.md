@@ -16,7 +16,7 @@ So "a section or group" is mostly present in pieces: `open_export.dart` already 
 
 ## The design
 
-**One dialog, opened with the selection already chosen.** Scope: **Page, Section, Group, Notebook** (a segmented control, with *Change…* to pick another). Format: **Openote file**, **PDF**, **Markdown (zip, or a folder)**; each states what it leaves out. For a single page, *More formats for one page* holds PDF-as-a-picture, Obsidian Canvas and the drawing-only file. *Print…* stays beside the buttons, for a page or section.
+**One dialog, opened with the selection already chosen.** Scope: **Page, Section, Group, Notebook** (a segmented control, with *Change…* to pick another). Format, **in this order, and PDF is the default** because it is what most people want: **PDF**, **Markdown (zip, or a folder)**, **Openote file**. Each has **one short line**, not a paragraph (owner, 25 Nov): *PDF: One document, pages in order. Markdown: Plain files in a zip. No handwriting or drawings. Openote file: Opens as a new notebook in Openote. Nothing left out.* The fuller explanation of what a format leaves out stays out of the dialog; the short line is the whole of it. For a single page, *More formats for one page* holds PDF-as-a-picture, Obsidian Canvas and the drawing-only file. *Print…* stays beside the buttons, for a page or section.
 
 | | Page | Section | Group | Notebook |
 |---|---|---|---|---|
