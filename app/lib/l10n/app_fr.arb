@@ -1076,5 +1076,19 @@
   "nbmKeepLargest": "le plus grand, gardez celui-ci",
   "nbmOpenNow": "ouvert en ce moment",
   "settingsNotebooks": "Carnets et synchronisation",
-  "settingsNotebooksHint": "Où se trouve chaque carnet et comment il se synchronise."
+  "settingsNotebooksHint": "Où se trouve chaque carnet et comment il se synchronise.",
+  "navNotebooksHeader": "Carnets",
+  "navNotebookDetails": "Synchronisation et stockage…",
+  "navHideNotebook": "Masquer le carnet",
+  "navShowNotebook": "Afficher le carnet",
+  "navFoldNotebook": "Replier {name}",
+  "navUnfoldNotebook": "Déplier {name}",
+  "navNotebookSynced": "Synchronisé",
+  "navNotebookMenu": "Menu du carnet",
+  "navNotebooksPlace": "Carnets…",
+  "navRevealHidden": "Afficher les carnets masqués",
+  "navTuckHidden": "Masquer à nouveau les carnets masqués",
+  "navHidePages": "Replier le navigateur",
+  "navShowPages": "Afficher les pages",
+  "nbmDragToReorder": "Faites glisser pour changer l’ordre"
 }

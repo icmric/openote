@@ -247,7 +247,7 @@ void main() {
         (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await shell(tester, extra: 0);
-      expect(inNav(find.text('SECTIONS')), findsOneWidget);
+      expect(inNav(find.text('NOTEBOOKS')), findsOneWidget);
       expect(find.byKey(const ValueKey('nav-add-section')), findsOneWidget);
       // The big button and the small group button at the foot are gone.
       expect(inNav(find.text('Section')), findsNothing);
@@ -305,17 +305,21 @@ void main() {
       expect(app.navHome, isTrue);
     });
 
-    testWidgets('the bin carries a count of what is in it', (tester) async {
+    // No count on the bin (owner, 25 Nov): its icon says full or empty.
+    testWidgets('the bin says whether anything is in it, never how much',
+        (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await shell(tester);
       expect(app.binCount, 0);
+      expect(inNav(find.byIcon(Icons.delete_outline)), findsOneWidget);
       await deletePageOf(tester, 1);
       await settle(tester);
       expect(app.binCount, 1);
-      expect(inNav(find.text('1')), findsOneWidget);
+      expect(inNav(find.byIcon(Icons.delete)), findsOneWidget);
+      expect(inNav(find.text('1')), findsNothing);
     });
 
-    testWidgets('and gives up its words before it gives up its count',
+    testWidgets('and gives up its words before its icon',
         (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await shell(tester);
@@ -327,7 +331,6 @@ void main() {
       expect(inNav(find.text('Recycle bin')), findsNothing,
           reason: 'the bin\'s name goes first');
       expect(inNav(find.text('Recent')), findsOneWidget);
-      expect(inNav(find.text('1')), findsOneWidget, reason: 'the count stays');
 
       app.navPagesW = 150;
       app.refresh();

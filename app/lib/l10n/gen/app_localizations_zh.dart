@@ -3892,4 +3892,50 @@ class LZh extends L {
 
   @override
   String get settingsNotebooksHint => '每个笔记本存放在哪里，以及如何同步。';
+
+  @override
+  String get navNotebooksHeader => '笔记本';
+
+  @override
+  String get navNotebookDetails => '同步与存储…';
+
+  @override
+  String get navHideNotebook => '隐藏笔记本';
+
+  @override
+  String get navShowNotebook => '显示笔记本';
+
+  @override
+  String navFoldNotebook(String name) {
+    return '折叠 $name';
+  }
+
+  @override
+  String navUnfoldNotebook(String name) {
+    return '展开 $name';
+  }
+
+  @override
+  String get navNotebookSynced => '已同步';
+
+  @override
+  String get navNotebookMenu => '笔记本菜单';
+
+  @override
+  String get navNotebooksPlace => '笔记本…';
+
+  @override
+  String get navRevealHidden => '显示隐藏的笔记本';
+
+  @override
+  String get navTuckHidden => '再次隐藏隐藏的笔记本';
+
+  @override
+  String get navHidePages => '收起导航栏';
+
+  @override
+  String get navShowPages => '显示页面';
+
+  @override
+  String get nbmDragToReorder => '拖动以更改顺序';
 }

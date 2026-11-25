@@ -1076,5 +1076,19 @@
   "nbmKeepLargest": "最大的，保留这个",
   "nbmOpenNow": "当前已打开",
   "settingsNotebooks": "笔记本与同步",
-  "settingsNotebooksHint": "每个笔记本存放在哪里，以及如何同步。"
+  "settingsNotebooksHint": "每个笔记本存放在哪里，以及如何同步。",
+  "navNotebooksHeader": "笔记本",
+  "navNotebookDetails": "同步与存储…",
+  "navHideNotebook": "隐藏笔记本",
+  "navShowNotebook": "显示笔记本",
+  "navFoldNotebook": "折叠 {name}",
+  "navUnfoldNotebook": "展开 {name}",
+  "navNotebookSynced": "已同步",
+  "navNotebookMenu": "笔记本菜单",
+  "navNotebooksPlace": "笔记本…",
+  "navRevealHidden": "显示隐藏的笔记本",
+  "navTuckHidden": "再次隐藏隐藏的笔记本",
+  "navHidePages": "收起导航栏",
+  "navShowPages": "显示页面",
+  "nbmDragToReorder": "拖动以更改顺序"
 }

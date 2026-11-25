@@ -57,13 +57,16 @@ void main() {
     expect(find.byType(MenuAnchor), findsNothing,
         reason: 'the notebook dropdown was replaced by the manager');
 
-    await tester.tap(find.text('Alpha'));
+    // Both notebooks are in the tree now (v1.0.3), and the Notebooks… row
+    // under it opens the manager.
+    expect(find.text('Beta'), findsOneWidget);
+    await tester.tap(find.text('Notebooks…'));
     await tester.pumpAndSettle();
 
     // The manager is open: it lists BOTH notebooks (so it can switch) and offers
     // the management actions (so it is the single surface).
     expect(find.text('Notebooks'), findsOneWidget);
-    expect(find.text('Beta'), findsOneWidget);
+    expect(find.text('Beta'), findsWidgets);
     expect(find.text('Add a notebook'), findsOneWidget);
     expect(find.text('Recycle bin'), findsWidgets);
     expect(find.text('Check notebooks'), findsOneWidget);

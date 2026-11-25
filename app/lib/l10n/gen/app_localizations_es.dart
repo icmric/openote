@@ -4068,4 +4068,50 @@ class LEs extends L {
   @override
   String get settingsNotebooksHint =>
       'Dónde vive cada cuaderno y cómo se sincroniza.';
+
+  @override
+  String get navNotebooksHeader => 'Cuadernos';
+
+  @override
+  String get navNotebookDetails => 'Sincronización y almacenamiento…';
+
+  @override
+  String get navHideNotebook => 'Ocultar cuaderno';
+
+  @override
+  String get navShowNotebook => 'Mostrar cuaderno';
+
+  @override
+  String navFoldNotebook(String name) {
+    return 'Plegar $name';
+  }
+
+  @override
+  String navUnfoldNotebook(String name) {
+    return 'Desplegar $name';
+  }
+
+  @override
+  String get navNotebookSynced => 'Sincronizado';
+
+  @override
+  String get navNotebookMenu => 'Menú del cuaderno';
+
+  @override
+  String get navNotebooksPlace => 'Cuadernos…';
+
+  @override
+  String get navRevealHidden => 'Mostrar cuadernos ocultos';
+
+  @override
+  String get navTuckHidden => 'Volver a ocultar los cuadernos ocultos';
+
+  @override
+  String get navHidePages => 'Plegar el navegador';
+
+  @override
+  String get navShowPages => 'Mostrar las páginas';
+
+  @override
+  String get nbmDragToReorder => 'Arrastra para cambiar el orden';
 }

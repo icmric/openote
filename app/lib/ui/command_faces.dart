@@ -25,6 +25,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 
 import '../math/active_math.dart';
 import '../math/evaluate.dart';
@@ -225,7 +226,11 @@ class PageFace extends StatelessWidget {
 /// twenty times an hour has no business behind a tab. Characters and reading
 /// time stay one click behind it, because those are not.
 class WordCount extends StatefulWidget {
-  const WordCount({super.key, required this.app, this.width});
+  const WordCount(
+      {super.key, required this.app, this.width, this.compact = false});
+
+  /// Shorter, for the status bar's 24-point row.
+  final bool compact;
 
   final AppState app;
 
@@ -304,7 +309,8 @@ class _WordCountState extends State<WordCount> {
           ),
         ],
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: EdgeInsets.symmetric(
+              horizontal: 8, vertical: widget.compact ? 2 : 6),
           child: SizedBox(
             width: widget.width == null ? null : widget.width! - 16,
             child: Text(
@@ -338,16 +344,10 @@ class _WordCountState extends State<WordCount> {
       );
 
   /// Thousands separated, because 12480 and 1248 are one glance apart and a
-  /// word limit is exactly the number you are squinting at.
-  static String _n(int v) {
-    final digits = v.toString();
-    final out = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
-      out.write(digits[i]);
-    }
-    return out.toString();
-  }
+  /// word limit is exactly the number you are squinting at — and separated
+  /// the reader's way (12.480 in German, 12 480 in French).
+  String _n(int v) =>
+      NumberFormat.decimalPattern(L.of(context).localeName).format(v);
 }
 
 class _Sep extends StatelessWidget {

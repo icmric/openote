@@ -1,0 +1,171 @@
+// Several notebooks in the navigator (v1.0.3, S11 stage 1, owner 25 Nov):
+// every shown notebook is a folding row with its sections inside, each with
+// its own icon and colour; a hidden notebook can be shown for a look; the
+// navigator folds one step at a time.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/models.dart';
+import 'package:openote/state/app_state.dart';
+import 'package:openote/store/repository.dart';
+import 'package:openote/theme/section_palette.dart';
+import 'package:openote/ui/sidebar.dart';
+
+import 'support/sqlite.dart';
+
+void main() {
+  var haveSqlite = false;
+  setUpAll(() => haveSqlite = initSqliteForTests());
+
+  late Repository repo;
+  late AppState app;
+  late String alpha, beta;
+
+  Future<void> build(WidgetTester tester, {double width = 320}) async {
+    final tmp = Directory.systemTemp.createTempSync('onote_tree_');
+    addTearDown(() {
+      app.cancelPendingSave();
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    await tester.runAsync(() async {
+      repo = await Repository.openAt(tmp);
+      alpha = (await repo.createNotebook('Alpha')).id;
+      beta = (await repo.createNotebook('Beta')).id;
+      app = AppState(repo)..notebookId = alpha;
+      app.nodes = repo.loadNodes(alpha);
+      app.activeSectionId =
+          app.nodes.firstWhere((n) => n.kind == NodeKind.section).id;
+    });
+    tester.view.physicalSize = Size(width + 400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      home: Scaffold(
+          body: Align(
+              alignment: Alignment.topLeft,
+              child: ListenableBuilder(
+                  listenable: app,
+                  builder: (_, __) => Sidebar(app: app)))),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  /// Settings writes arm a 400 ms workspace save; let it fire before the
+  /// test ends.
+  Future<void> drain(WidgetTester tester) =>
+      tester.pump(const Duration(milliseconds: 500));
+
+  Finder inNav(Finder f) => find.descendant(of: find.byType(Sidebar), matching: f);
+
+  testWidgets('both notebooks are rows, each with the notebook mark, and '
+      'every section has the open ring', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    expect(inNav(find.text('Alpha')), findsOneWidget);
+    expect(inNav(find.text('Beta')), findsOneWidget);
+    expect(inNav(find.byType(NotebookIcon)), findsWidgets);
+    expect(inNav(find.byIcon(Icons.menu_book_outlined)), findsNothing,
+        reason: 'the stock book glyph is not a notebook\'s mark any more');
+    final rings = inNav(find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is SectionRingPainter));
+    expect(rings, findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a section in another notebook opens that notebook there',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    app.setNotebookUnfolded(beta, true);
+    await tester.pumpAndSettle();
+    final betaSection =
+        repo.loadNodes(beta).firstWhere((n) => n.kind == NodeKind.section);
+    // Alpha's section has the same default name; Beta's is the second.
+    await tester.tap(inNav(find.text(betaSection.title)).last);
+    // sleep-ok: the notebook switch does real disk work outside fake time.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(app.notebookId, beta);
+    expect(app.activeSectionId, betaSection.id);
+    await drain(tester);
+    // Opening a notebook starts its sync timers; ending the app stops them.
+    await tester.pumpWidget(const SizedBox());
+    app.dispose();
+  });
+
+  testWidgets('a hidden notebook leaves the tree; the eye shows it for a look, '
+      'and its own eye shows it again', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    expect(inNav(find.byIcon(Icons.visibility_off_outlined)), findsNothing,
+        reason: 'no eye while nothing is hidden');
+
+    app.setNotebookHidden(beta, true);
+    await tester.pumpAndSettle();
+    expect(inNav(find.text('Beta')), findsNothing);
+
+    // The eye beside Notebooks… peeks.
+    await tester.tap(inNav(find.byIcon(Icons.visibility_off_outlined)));
+    await tester.pumpAndSettle();
+    expect(app.revealHidden, isTrue);
+    expect(inNav(find.text('Beta')), findsOneWidget, reason: 'shown, dimmed');
+
+    // Its own eye-off mark unhides it, and the peek ends with nothing hidden.
+    final rowEye = find.descendant(
+        of: find.byKey(ValueKey('nb-row-$beta')),
+        matching: find.byIcon(Icons.visibility_off_outlined));
+    await tester.tap(rowEye);
+    await tester.pumpAndSettle();
+    expect(app.isNotebookHidden(beta), isFalse);
+    expect(app.revealHidden, isFalse);
+    await drain(tester);
+  });
+
+  testWidgets('the navigator folds one step at a time and opens one step',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    const close = ValueKey('nav-step-close');
+    const open = ValueKey('nav-step-open');
+    expect(find.byKey(open), findsNothing, reason: 'nothing folded yet');
+
+    await tester.tap(find.byKey(close));
+    await tester.pumpAndSettle();
+    expect(app.navSectionsCollapsed, isTrue);
+    expect(app.navCollapsed, isFalse);
+    expect(find.byKey(open), findsOneWidget);
+
+    await tester.tap(find.byKey(close));
+    await tester.pumpAndSettle();
+    expect(app.navCollapsed, isTrue, reason: 'the second step: the strip');
+    expect(inNav(find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is SectionRingPainter)),
+        findsWidgets, reason: 'the strip shows the section rings');
+
+    await tester.tap(find.byKey(open));
+    await tester.pumpAndSettle();
+    expect(app.navCollapsed, isFalse);
+    expect(app.navSectionsCollapsed, isTrue, reason: 'one step, not all the way');
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  testWidgets('the notebooks row and its eye fit the narrowest navigator',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    app.navSectionsW = 96; // the narrowest it can be dragged
+    app.setNotebookHidden(beta, true);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'no overflow');
+    expect(inNav(find.text('Notebooks…')), findsOneWidget);
+    await drain(tester);
+  });
+}

@@ -26,6 +26,7 @@ import 'onboarding.dart';
 import 'open_notice_dialog.dart';
 import 'planner_panel.dart';
 import 'phone_shell.dart';
+import 'command_faces.dart' show WordCount;
 import 'review_panel.dart';
 import 'side_panel.dart';
 import 'protect_dialog.dart';
@@ -975,7 +976,16 @@ class _AppShellState extends State<AppShell> {
         final dy = a.rect.top.compareTo(b.rect.top);
         return dy != 0 ? dy : a.rect.left.compareTo(b.rect.left);
       });
-    (candidates.firstOrNull ?? region).requestFocus();
+    // **Not into a text field.** The navigator's first control is its search
+    // box now; landing in it would put a caret there and swallow the keys
+    // someone pressed F6 to use. A field is still a Tab away.
+    bool typing(FocusNode n) =>
+        n.context?.findAncestorWidgetOfExactType<EditableText>() != null ||
+        n.context?.widget is EditableText;
+    (candidates.where((n) => !typing(n)).firstOrNull ??
+            candidates.firstOrNull ??
+            region)
+        .requestFocus();
   }
 
   /// The ring tracks focus rather than only the F6 press: click away, or Tab
@@ -2273,14 +2283,11 @@ class _StatusBar extends StatelessWidget {
               // the keyboard map (F1) lists the same keys, so it is gone.
               return Row(children: [
               const Spacer(),
-              // Review writing, at the far right of the bar.
-              // Nothing here for anyone who is not writing English.
-              if (app.review.available && chipMax >= 56) ...[
-                const SizedBox(width: 10),
-                ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: chipMax),
-                    child: ReviewChip(app: app)),
-              ],
+              // How much is written, at the far right of the bar (owner, 25
+              // Nov: it swapped places with the spell-check pill).
+              // It takes the room there is and shortens rather than spill.
+              if (chipMax >= 56)
+                Flexible(child: WordCount(app: app, compact: true)),
             ]);
             }),
           ),

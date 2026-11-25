@@ -2758,6 +2758,8 @@ class AppState extends ChangeNotifier
       return 0;
     }
     _pulling = true;
+    // Whatever this brings in, the navigator's kept tree for [nb] is stale.
+    forgetTrees(nb);
     try {
       // A notebook that lives in a Drive folder: bring the other devices' logs
       // down first, so the replay below has them.
@@ -9460,6 +9462,8 @@ class AppState extends ChangeNotifier
 
   Future<void> selectNotebook(String id) async {
     await flushSave();
+    // The one being left is drawn from its own file now; read it afresh.
+    forgetTrees();
     notebookId = id;
     // Replay this notebook's log in the background now, so the first edit
     // finds a ready recorder instead of paying the replay synchronously.
@@ -9985,8 +9989,88 @@ class AppState extends ChangeNotifier
       if (hidden) nb,
     ];
     _repo.setSetting(_nbHiddenKey, list.isEmpty ? null : list);
+    // Nothing left hidden: the peek ends too, so the next hide starts hidden.
+    if (list.isEmpty) revealHidden = false;
+    navRevision++;
     notifyListeners();
   }
+
+  // ── Several notebooks in the sidebar (v1.0.3, S11 stage 1) ─────────────
+  //
+  // Every shown notebook is a folding row in the navigator with its sections
+  // inside. The one that holds the selected section is the open one, and
+  // `notebookId` stays a single value: clicking a section in another
+  // notebook opens that notebook through the ordinary path.
+
+  static const _nbTreeOpenKey = 'nbTreeOpen';
+
+  /// The other notebooks' trees, read from their own files and kept until
+  /// something says they have changed.
+  final Map<String, List<TreeNode>> _trees = {};
+
+  /// [nb]'s sections and groups for the navigator. The open notebook's are
+  /// the live [nodes]; another's are read once and kept. A notebook whose
+  /// file will not open shows as empty rather than taking the navigator down.
+  List<TreeNode> treeOf(String nb) {
+    if (nb == notebookId) return nodes;
+    return _trees[nb] ??= () {
+      try {
+        return _repo.loadNodes(nb);
+      } catch (_) {
+        return const <TreeNode>[];
+      }
+    }();
+  }
+
+  /// Forget the kept trees, so the next draw reads them afresh (after a
+  /// switch, a pull, a rename or a delete).
+  void forgetTrees([String? nb]) {
+    nb == null ? _trees.clear() : _trees.remove(nb);
+  }
+
+  /// Is [nb] unfolded in the navigator? The open notebook starts unfolded.
+  bool isNotebookUnfolded(String nb) {
+    final raw = _repo.getSetting(_nbTreeOpenKey);
+    if (raw is! List) return nb == notebookId;
+    return raw.contains(nb);
+  }
+
+  void setNotebookUnfolded(String nb, bool open) {
+    final raw = _repo.getSetting(_nbTreeOpenKey);
+    final now = raw is List
+        ? raw.whereType<String>().toSet()
+        : {if (notebookId != null) notebookId!};
+    open ? now.add(nb) : now.remove(nb);
+    _repo.setSetting(_nbTreeOpenKey, now.toList());
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// Show the hidden notebooks in the navigator (dimmed), or tuck them away
+  /// again. For this session only: hiding is the setting, this is a peek.
+  bool revealHidden = false;
+
+  void setRevealHidden(bool on) {
+    revealHidden = on;
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// The notebooks the navigator shows, in the person's order.
+  List<NotebookRef> get shownNotebooks => [
+        for (final n in orderedNotebooks)
+          if (revealHidden || !isNotebookHidden(n.id) || n.id == notebookId) n
+      ];
+
+  /// Open [sectionId] in [nb], switching notebook first when it is another.
+  Future<void> openSectionIn(String nb, String sectionId) async {
+    if (nb != notebookId) {
+      await selectNotebook(nb);
+      setNotebookUnfolded(nb, true);
+    }
+    await activateSection(sectionId);
+  }
+
 
   /// The notebooks, in the person's own order. One order, shared by the
   /// sidebar and the notebook manager. A notebook not yet placed goes at the
@@ -11049,7 +11133,12 @@ class AppState extends ChangeNotifier
   /// the plus menu can show it before anyone clicks.
   String get nextSectionColorToken {
     final count = nodes.where((n) => n.kind == NodeKind.section).length;
-    return _sectionColors[count % _sectionColors.length];
+    // Sections flow on from the notebook's own colour (owner, 25 Nov): a
+    // notebook in Fern starts its sections at Fern and runs round the wheel.
+    final start = notebookId == null
+        ? 0
+        : _sectionColors.indexOf(notebookColour(notebookId!));
+    return _sectionColors[(start + count) % _sectionColors.length];
   }
 
   /// A new page beside the one you are on — never one of its children, and

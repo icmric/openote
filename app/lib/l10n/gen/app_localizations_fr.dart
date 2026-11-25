@@ -4076,4 +4076,50 @@ class LFr extends L {
   @override
   String get settingsNotebooksHint =>
       'Où se trouve chaque carnet et comment il se synchronise.';
+
+  @override
+  String get navNotebooksHeader => 'Carnets';
+
+  @override
+  String get navNotebookDetails => 'Synchronisation et stockage…';
+
+  @override
+  String get navHideNotebook => 'Masquer le carnet';
+
+  @override
+  String get navShowNotebook => 'Afficher le carnet';
+
+  @override
+  String navFoldNotebook(String name) {
+    return 'Replier $name';
+  }
+
+  @override
+  String navUnfoldNotebook(String name) {
+    return 'Déplier $name';
+  }
+
+  @override
+  String get navNotebookSynced => 'Synchronisé';
+
+  @override
+  String get navNotebookMenu => 'Menu du carnet';
+
+  @override
+  String get navNotebooksPlace => 'Carnets…';
+
+  @override
+  String get navRevealHidden => 'Afficher les carnets masqués';
+
+  @override
+  String get navTuckHidden => 'Masquer à nouveau les carnets masqués';
+
+  @override
+  String get navHidePages => 'Replier le navigateur';
+
+  @override
+  String get navShowPages => 'Afficher les pages';
+
+  @override
+  String get nbmDragToReorder => 'Faites glisser pour changer l’ordre';
 }

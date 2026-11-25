@@ -1076,5 +1076,19 @@
   "nbmKeepLargest": "la más grande, conserva esta",
   "nbmOpenNow": "abierto ahora",
   "settingsNotebooks": "Cuadernos y sincronización",
-  "settingsNotebooksHint": "Dónde vive cada cuaderno y cómo se sincroniza."
+  "settingsNotebooksHint": "Dónde vive cada cuaderno y cómo se sincroniza.",
+  "navNotebooksHeader": "Cuadernos",
+  "navNotebookDetails": "Sincronización y almacenamiento…",
+  "navHideNotebook": "Ocultar cuaderno",
+  "navShowNotebook": "Mostrar cuaderno",
+  "navFoldNotebook": "Plegar {name}",
+  "navUnfoldNotebook": "Desplegar {name}",
+  "navNotebookSynced": "Sincronizado",
+  "navNotebookMenu": "Menú del cuaderno",
+  "navNotebooksPlace": "Cuadernos…",
+  "navRevealHidden": "Mostrar cuadernos ocultos",
+  "navTuckHidden": "Volver a ocultar los cuadernos ocultos",
+  "navHidePages": "Plegar el navegador",
+  "navShowPages": "Mostrar las páginas",
+  "nbmDragToReorder": "Arrastra para cambiar el orden"
 }

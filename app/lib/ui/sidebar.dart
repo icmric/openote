@@ -15,9 +15,9 @@ import '../study/study_stats.dart';
 import '../theme/festive.dart';
 import '../theme/onote_theme.dart';
 import 'exam_date.dart';
+import 'icon_tap.dart';
 import 'notebook_manager.dart';
 import 'protect_dialog.dart';
-import 'sync_dot.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
@@ -37,6 +37,10 @@ class _SectionRing extends StatelessWidget {
       height: 16,
       child: CustomPaint(painter: SectionRingPainter(color)));
 }
+
+/// The navigator's column headers are the command row's height, so their
+/// line meets the line under it.
+const _kHeaderH = 44.0;
 
 /// Hover wash for navigator rows: neutral, and quieter than the tinted wash a
 /// selected section gets, so the two never read as the same thing.
@@ -200,10 +204,15 @@ class _SidebarState extends State<Sidebar> {
               ? app.navPagesW
               : app.navSectionsW + app.navPagesW,
           color: context.surfaces.chrome2,
-          child: Column(
+          // One traversal group: Tab walks the navigator in reading order
+          // (the search row, then the tree, then the places) before it
+          // leaves, rather than jumping from the fold arrow at its top
+          // corner to whatever is level with it in the top bar.
+          child: FocusTraversalGroup(
+            policy: ReadingOrderTraversalPolicy(),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _NotebookHeader(app: app),
               _searchRow(context),
               const Divider(height: 1),
               Expanded(
@@ -217,6 +226,7 @@ class _SidebarState extends State<Sidebar> {
               const Divider(height: 1),
               _footer(context),
             ],
+          ),
           ),
         ),
         // The navigator's own right edge resizes the pages column, so the
@@ -238,12 +248,15 @@ class _SidebarState extends State<Sidebar> {
     final l = L.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 2, 4, 6),
+      // The top bar's tab row is 32 points, and so is this: the navigator's
+      // lines meet the top bar's (owner, 25 Nov: "it would be nice if this all
+      // aligned").
+      padding: const EdgeInsets.fromLTRB(8, 1, 4, 1),
       child: Row(
         children: [
           Expanded(
             child: SizedBox(
-              height: 32,
+              height: 30,
               child: TextField(
                 controller: _searchCtl,
                 onChanged: (v) => setState(() => _query = v),
@@ -279,6 +292,32 @@ class _SidebarState extends State<Sidebar> {
               ),
             ),
           ),
+          // **One arrow that folds one step at a time** (owner, 25 Nov): the
+          // sections column first, then the whole navigator to a strip of
+          // rings. The other arrow appears once something is folded and opens
+          // one step. More clicks, fewer controls, and nothing jumps.
+          const SizedBox(width: 2),
+          IconTap(
+            key: const ValueKey('nav-step-close'),
+            icon: Icons.chevron_left,
+            label: app.navSectionsCollapsed ? l.navHidePages : l.navHideSections,
+            size: 20,
+            width: 32,
+            height: 30,
+            onPressed: app.navSectionsCollapsed
+                ? app.toggleNavCollapsed
+                : app.toggleNavSectionsCollapsed,
+          ),
+          if (app.navSectionsCollapsed)
+            IconTap(
+              key: const ValueKey('nav-step-open'),
+              icon: Icons.chevron_right,
+              label: l.navShowSections,
+              size: 20,
+              width: 32,
+              height: 30,
+              onPressed: app.toggleNavSectionsCollapsed,
+            ),
         ],
       ),
     );
@@ -405,15 +444,7 @@ class _SidebarState extends State<Sidebar> {
     final sections =
         app.nodes.where((n) => n.kind == NodeKind.section).toList();
     if (sections.isEmpty && app.openingNotebook) return const OpeningMark();
-    if (sections.isEmpty) {
-      return _EmptyHint(
-        icon: Icons.folder_outlined,
-        text: l.navNoSections,
-        actionLabel: l.navNewSection,
-        onAction: app.addSection,
-      );
-    }
-    final active = app.activeSection ?? sections.first;
+    final active = app.activeSection ?? sections.firstOrNull;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -429,6 +460,7 @@ class _SidebarState extends State<Sidebar> {
                 Expanded(
                     child: _CreateOnEmpty(
                         app: app, child: _sectionsColumn(context))),
+                _NotebooksPlace(app: app),
               ],
             ),
           ),
@@ -447,7 +479,14 @@ class _SidebarState extends State<Sidebar> {
             color: context.surfaces.chrome,
             child: app.navHome
                 ? _HomePane(app: app)
-                : _pagesZone(context, active),
+                : active == null
+                    ? _EmptyHint(
+                        icon: Icons.folder_outlined,
+                        text: l.navNoSections,
+                        actionLabel: l.navNewSection,
+                        onAction: app.addSection,
+                      )
+                    : _pagesZone(context, active),
           ),
         ),
       ],
@@ -462,8 +501,12 @@ class _SidebarState extends State<Sidebar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 4, 2),
+        Container(
+          height: _kHeaderH,
+          padding: const EdgeInsets.fromLTRB(10, 0, 4, 0),
+          decoration: BoxDecoration(
+              border: Border(
+                  bottom: BorderSide(color: context.surfaces.border))),
           child: Row(
             children: [
               _SectionRing(color: color),
@@ -525,15 +568,6 @@ class _SidebarState extends State<Sidebar> {
         .where((n) => n.kind == NodeKind.section && n.parentId == null)
         .toList();
 
-    if (groups.isEmpty && looseSections.isEmpty) {
-      return _EmptyHint(
-        icon: Icons.folder_outlined,
-        text: l.navNoSections,
-        actionLabel: l.navNewSection,
-        onAction: app.addSection,
-      );
-    }
-
     Widget row(TreeNode s) => _SectionHeader(
         key: ValueKey(s.id),
         app: app,
@@ -541,12 +575,16 @@ class _SidebarState extends State<Sidebar> {
         dark: dark,
         active: app.activeSectionId == s.id);
 
-    return _DropAtEnd(
-      app: app,
-      kind: NodeKind.section,
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 8),
-        children: [
+    // The open notebook's sections: everything they could do before (drag,
+    // group, rename, menus), indented under its row.
+    final mine = <Widget>[
+        if (groups.isEmpty && looseSections.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 4, 8, 6),
+            child: Text(l.navNoSections,
+                style: TextStyle(
+                    fontSize: 12, color: context.surfaces.textSecondary)),
+          ),
         for (final g in groups) ...[
           _GroupHeader(key: ValueKey(g.id), app: app, group: g),
           // Indented AND railed. Indentation alone says "these are children";
@@ -577,9 +615,74 @@ class _SidebarState extends State<Sidebar> {
           ),
         ],
         for (final s in looseSections) row(s),
+    ];
+
+    // Every shown notebook, in the person's order; the hat goes on the first.
+    final notebooks = app.shownNotebooks;
+    return _DropAtEnd(
+      app: app,
+      kind: NodeKind.section,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 8),
+        children: [
+          for (final (i, nb) in notebooks.indexed) ...[
+            _NotebookRow(
+                key: ValueKey('nb-row-${nb.id}'),
+                app: app,
+                notebook: nb,
+                festive: i == 0 && app.festiveDecorations),
+            if (app.isNotebookUnfolded(nb.id))
+              Padding(
+                padding: const EdgeInsets.only(left: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: nb.id == app.notebookId
+                      ? mine
+                      : _otherTree(nb.id),
+                ),
+              ),
+          ],
         ],
       ),
     );
+  }
+
+  /// Another notebook's groups and sections, from its own file. A click on a
+  /// section opens that notebook there.
+  List<Widget> _otherTree(String nb) {
+    final tree = app.treeOf(nb);
+    final out = <Widget>[];
+    void sectionsUnder(String? parent, {double indent = 0}) {
+      for (final s in tree.where(
+          (n) => n.kind == NodeKind.section && n.parentId == parent)) {
+        out.add(Padding(
+          padding: EdgeInsets.only(left: indent),
+          child: _OtherSectionRow(app: app, notebookId: nb, section: s),
+        ));
+      }
+    }
+    for (final g in tree.where(
+        (n) => n.kind == NodeKind.sectionGroup && n.parentId == null)) {
+      out.add(Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
+        child: Row(children: [
+          Icon(Icons.folder_outlined,
+              size: 14, color: context.surfaces.textSecondary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(g.title,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: context.surfaces.textSecondary)),
+          ),
+        ]),
+      ));
+      sectionsUnder(g.id, indent: 13);
+    }
+    sectionsUnder(null);
+    return out;
   }
 
   // ── Footer toolbar ────────────────────────────────────────────────────
@@ -924,6 +1027,22 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
         ),
         _nodeItem('group', Icons.create_new_folder_outlined,
             l.navNewSectionGroup),
+        const PopupMenuDivider(),
+        // The colour it will take, beside it, as New section shows its own.
+        PopupMenuItem<String>(
+          value: 'notebook',
+          height: 36,
+          child: Row(children: [
+            NotebookIcon(
+                color: sectionColorIn(context, app.nextNotebookColour),
+                size: 16),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(l.nbNewTitle,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13))),
+          ]),
+        ),
       ],
     );
     if (mounted) setState(() => _open = false);
@@ -932,19 +1051,27 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
         await app.addSection();
       case 'group':
         app.addSectionGroup();
+      case 'notebook':
+        if (!mounted) return;
+        final title = await promptForText(context,
+            title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
+        if (title != null) await app.createNotebook(title);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 4, 2),
+    return Container(
+      height: _kHeaderH,
+      padding: const EdgeInsets.fromLTRB(10, 0, 4, 0),
+      decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.surfaces.border))),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              l.navSectionsHeader.toUpperCase(),
+              l.navNotebooksHeader.toUpperCase(),
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
@@ -1061,7 +1188,8 @@ class _Places extends StatelessWidget {
       final w = c.maxWidth;
       final recentLabel = w > 150;
       final binLabel = w > 230;
-      final count = app.binCount;
+      // No number (owner, 25 Nov): the icon says whether anything is in it.
+      final full = app.binCount > 0;
       return SizedBox(
         height: 36,
         child: Padding(
@@ -1078,12 +1206,10 @@ class _Places extends StatelessWidget {
             const SizedBox(width: 4),
             Flexible(
               child: _Place(
-                  icon: Icons.delete_outline,
+                  icon: full ? Icons.delete : Icons.delete_outline,
                   label: binLabel ? l.navRecycleBin : null,
                   tooltip: l.navRecycleBin,
                   on: binOpen,
-                  count: count,
-                  badge: !binLabel,
                   onTap: () {
                     final row = context.findRenderObject() as RenderBox;
                     onBin(row.localToGlobal(Offset.zero) & row.size);
@@ -1103,17 +1229,11 @@ class _Place extends StatelessWidget {
     required this.onTap,
     this.label,
     this.on = false,
-    this.count = 0,
-    this.badge = false,
   });
   final IconData icon;
   final String? label;
   final String tooltip;
   final bool on;
-  final int count;
-
-  /// The count sits on the icon's corner instead of beside the name.
-  final bool badge;
   final VoidCallback onTap;
 
   @override
@@ -1150,40 +1270,10 @@ class _Place extends StatelessWidget {
                       style: TextStyle(fontSize: 12, color: fg)),
                 ),
               ],
-              if (count > 0 && !badge) ...[
-                const SizedBox(width: 7),
-                _CountPill(count, small: false),
-              ],
             ]),
           ),
-          if (count > 0 && badge)
-            Positioned(top: -3, right: -3, child: _CountPill(count, small: true)),
         ]),
       ),
-    );
-  }
-}
-
-class _CountPill extends StatelessWidget {
-  const _CountPill(this.n, {required this.small});
-  final int n;
-  final bool small;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.surfaces;
-    final h = small ? 16.0 : 18.0;
-    return Container(
-      constraints: BoxConstraints(minWidth: h),
-      height: h,
-      padding: EdgeInsets.symmetric(horizontal: small ? 4 : 6),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-          color: small ? s.border : s.border.withValues(alpha: .7),
-          borderRadius: BorderRadius.circular(h / 2)),
-      child: Text('$n',
-          style: TextStyle(
-              fontSize: small ? 10 : 11, height: 1, color: s.textSecondary)),
     );
   }
 }
@@ -1414,11 +1504,11 @@ class _NavRail extends StatelessWidget {
   final AppState app;
   final bool dark;
 
+  /// The navigator folded all the way: the arrow that opens one step, and the
+  /// open notebook's sections as their rings (owner, 25 Nov).
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final current = app.notebooks.firstWhere((n) => n.id == app.notebookId);
     final sections =
         app.nodes.where((n) => n.kind == NodeKind.section).toList();
     return Container(
@@ -1426,93 +1516,44 @@ class _NavRail extends StatelessWidget {
       color: context.surfaces.chrome2,
       child: Column(
         children: [
-          const SizedBox(height: 6),
-          IconButton(
-            icon: const Icon(Icons.keyboard_double_arrow_right, size: 18),
-            tooltip: l.navExpand,
-            visualDensity: VisualDensity.compact,
+          const SizedBox(height: 4),
+          IconTap(
+            key: const ValueKey('nav-step-open'),
+            icon: Icons.chevron_right,
+            label: l.navShowPages,
+            size: 20,
+            width: 32,
+            height: 30,
             onPressed: app.toggleNavCollapsed,
           ),
-          Tooltip(
-            message: current.title,
-            child: InkWell(
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => showNotebookManager(context, app),
-              child: Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: .14),
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  current.title.isEmpty
-                      ? '?'
-                      : current.title.characters.first.toUpperCase(),
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 2),
-          IconButton(
-            icon: const Icon(Icons.star_outline, size: 16),
-            color: OnoteColors.brass400,
-            tooltip: l.navRecentTip,
-            visualDensity: VisualDensity.compact,
-            onPressed: () {
-              app.toggleNavCollapsed();
-              app.openHome();
-            },
-          ),
-          const Divider(height: 10, indent: 10, endIndent: 10),
-          // Initial chips, not bare colour dots: section colours only exist on
-          // imported notebooks, so dots alone would be fifteen identical grey
-          // circles. A letter is scannable either way; the colour tints it
-          // when there is one.
+          const SizedBox(height: 4),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.only(bottom: 8),
               children: [
                 for (final s in sections)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 1),
                     child: Center(
                       child: Tooltip(
                         message: s.title,
                         child: InkWell(
                           mouseCursor: WidgetStateMouseCursor.clickable,
                           borderRadius: BorderRadius.circular(6),
-                          onTap: () {
-                            app.toggleNavCollapsed();
-                            app.activateSection(s.id);
-                          },
+                          onTap: () => app.activateSection(s.id),
                           child: Container(
-                            width: 24,
-                            height: 24,
+                            width: 32,
+                            height: 28,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _sectionColor(s.color, dark)
-                                  .withValues(alpha: .18),
-                              borderRadius: BorderRadius.circular(6),
-                              border: app.activeSectionId == s.id
-                                  ? Border.all(color: scheme.primary)
+                              color: app.activeSectionId == s.id
+                                  ? _sectionColor(s.color, dark)
+                                      .withValues(alpha: .18)
                                   : null,
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(
-                              s.title.isEmpty
-                                  ? '·'
-                                  : s.title.characters.first.toUpperCase(),
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: context.surfaces.textPrimary),
-                            ),
+                            child: _SectionRing(
+                                color: _sectionColor(s.color, dark)),
                           ),
                         ),
                       ),
@@ -1522,109 +1563,6 @@ class _NavRail extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The notebook bar: shows the current notebook and opens the notebook manager.
-///
-/// **One surface, not two.** This used to be a dropdown for switching plus a
-/// manager panel for everything else, which read as two different menus for one
-/// job. The manager now does both — its rows switch notebooks *and* carry the
-/// per-notebook actions — so there is a single place notebooks are dealt with,
-/// and switching still takes the same two clicks it did through the dropdown.
-class _NotebookHeader extends StatelessWidget {
-  const _NotebookHeader({required this.app});
-  final AppState app;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final current =
-        app.notebooks.firstWhere((n) => n.id == app.notebookId,
-            // **Never throws.** This ran `firstWhere` with no `orElse`, so a
-            // `notebookId` naming a notebook that had just been deleted took
-            // the entire sidebar down with `Bad state: No element` — and an
-            // error widget inside a stretched Column then reported an
-            // overflow of ninety-odd thousand pixels, which is what somebody
-            // actually sees.
-            //
-            // The cause is fixed where it belongs, in
-            // `discardImportedNotebook`. This stays because a header is not
-            // a place worth crashing from: whatever goes wrong upstream, the
-            // chrome should still draw.
-            orElse: () => NotebookRef(
-                  id: app.notebookId ?? '',
-                  title: '',
-                  file: '',
-                ));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 10, 6, 4),
-      child: Tooltip(
-        message: l.navNotebooksTip,
-        waitDuration: const Duration(milliseconds: 600),
-        child: InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => showNotebookManager(context, app),
-          onSecondaryTapUp: (_) =>
-              showNotebookManager(context, app, focusId: current.id),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Row(
-              children: [
-                festiveDecorated(
-                    enabled: app.festiveDecorations,
-                    child: Icon(Icons.menu_book_outlined,
-                        size: 18, color: scheme.primary)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(current.title,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                          overflow: TextOverflow.ellipsis),
-                      // Where the open notebook lives, said once where the
-                      // notebook is named. The status bar's chip answers the
-                      // same question but is easy to never look at.
-                      SyncDotWithLabel(app: app, notebookId: current.id),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.unfold_more, size: 16),
-                // **Beside the one that folds the whole navigator**, because
-                // it is the same question asked about a smaller part of it.
-                // Not in the pages pane's own header, which would read better
-                // and is not drawn on Home — and a button you can fold the
-                // sections away with but then cannot find again is worse than
-                // no button at all.
-                IconButton(
-                  icon: Icon(
-                      app.navSectionsCollapsed
-                          ? Icons.chevron_right
-                          : Icons.chevron_left,
-                      size: 16),
-                  tooltip: app.navSectionsCollapsed
-                      ? l.navShowSections
-                      : l.navHideSections,
-                  isSelected: app.navSectionsCollapsed,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: app.toggleNavSectionsCollapsed,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.keyboard_double_arrow_left, size: 16),
-                  tooltip: l.navCollapse,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: app.toggleNavCollapsed,
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -3272,3 +3210,246 @@ Future<void> _onPage(AppState app, String pageId, Future<void> Function() body)
   }
 }
 
+
+// ── Several notebooks (v1.0.3, S11 stage 1) ──────────────────────────────
+
+/// One notebook in the navigator: fold it, open it, and its menu.
+///
+/// Its icon and colour are the notebook's own; a synced notebook carries a
+/// small cloud (a notebook only here carries nothing, owner 25 Nov). A hidden
+/// notebook shown for a peek is dimmed, and its eye-off mark is a button that
+/// shows it again.
+class _NotebookRow extends StatelessWidget {
+  const _NotebookRow({
+    super.key,
+    required this.app,
+    required this.notebook,
+    required this.festive,
+  });
+  final AppState app;
+  final NotebookRef notebook;
+  final bool festive;
+
+  Future<void> _menu(BuildContext context, Offset at) async {
+    final l = L.of(context);
+    final hidden = app.isNotebookHidden(notebook.id);
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    PopupMenuItem<String> item(String v, IconData icon, String label) =>
+        PopupMenuItem<String>(
+          value: v,
+          height: 36,
+          child: Row(children: [
+            Icon(icon, size: 16, color: context.surfaces.textSecondary),
+            const SizedBox(width: 10),
+            Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
+          ]),
+        );
+    final chosen = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
+      items: [
+        item('rename', Icons.edit_outlined, l.nbRename),
+        item('section', Icons.add, l.navNewSection),
+        item('group', Icons.create_new_folder_outlined, l.navNewSectionGroup),
+        const PopupMenuDivider(),
+        item('details', Icons.sync, l.navNotebookDetails),
+        const PopupMenuDivider(),
+        item('hide', hidden ? Icons.visibility_outlined
+            : Icons.visibility_off_outlined,
+            hidden ? l.navShowNotebook : l.navHideNotebook),
+      ],
+    );
+    if (!context.mounted) return;
+    switch (chosen) {
+      case 'rename':
+        final title = await promptForText(context,
+            title: l.nbRename, okLabel: l.nbRename, hintText: notebook.title);
+        if (title != null) await app.renameNotebook(notebook.id, title);
+      case 'section':
+        if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
+        app.setNotebookUnfolded(notebook.id, true);
+        await app.addSection();
+      case 'group':
+        if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
+        app.setNotebookUnfolded(notebook.id, true);
+        app.addSectionGroup();
+      case 'details':
+        await showNotebookManager(context, app, focusId: notebook.id);
+      case 'hide':
+        app.setNotebookHidden(notebook.id, !hidden);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final current = notebook.id == app.notebookId;
+    final open = app.isNotebookUnfolded(notebook.id);
+    final hidden = app.isNotebookHidden(notebook.id);
+    final synced = app.syncStatus(notebook.id).isSynced;
+    final colour = sectionColorIn(context, app.notebookColour(notebook.id));
+    Offset down = Offset.zero;
+    return Opacity(
+      opacity: hidden ? .55 : 1,
+      child: InkWell(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        hoverColor: Theme.of(context).hoverColor,
+        onTapDown: (d) => down = d.globalPosition,
+        onTap: () async {
+          // Opening a notebook unfolds it; clicking the open one folds or
+          // unfolds it, as its caret does.
+          if (current) {
+            app.setNotebookUnfolded(notebook.id, !open);
+            return;
+          }
+          app.setNotebookUnfolded(notebook.id, true);
+          await app.selectNotebook(notebook.id);
+        },
+        onSecondaryTapUp: (d) => _menu(context, d.globalPosition),
+        onLongPress: () => _menu(context, down),
+        child: SizedBox(
+          height: 32,
+          child: Row(children: [
+            IconTap(
+              icon: open ? Icons.expand_more : Icons.chevron_right,
+              label: open ? l.navFoldNotebook(notebook.title)
+                  : l.navUnfoldNotebook(notebook.title),
+              size: 15,
+              width: 22,
+              height: 28,
+              color: s.textSecondary,
+              onPressed: () => app.setNotebookUnfolded(notebook.id, !open),
+            ),
+            festiveDecorated(
+                enabled: festive, child: NotebookIcon(color: colour, size: 16)),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(notebook.title,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: current ? s.textPrimary : s.textSecondary)),
+            ),
+            if (synced) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.cloud_outlined,
+                  size: 13, color: OnoteColors.success,
+                  semanticLabel: l.navNotebookSynced),
+            ],
+            if (hidden)
+              IconTap(
+                icon: Icons.visibility_off_outlined,
+                label: l.navShowNotebook,
+                size: 14,
+                width: 24,
+                height: 26,
+                color: s.textSecondary,
+                onPressed: () => app.setNotebookHidden(notebook.id, false),
+              ),
+            Builder(
+              builder: (b) => IconTap(
+                icon: Icons.more_vert,
+                label: l.navNotebookMenu,
+                size: 15,
+                width: 24,
+                height: 26,
+                color: s.textSecondary,
+                onPressed: () {
+                  final box = b.findRenderObject() as RenderBox;
+                  _menu(b, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+                },
+              ),
+            ),
+            const SizedBox(width: 2),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A section in a notebook that is not the open one: its ring and name.
+/// A click opens that notebook at that section.
+class _OtherSectionRow extends StatelessWidget {
+  const _OtherSectionRow(
+      {required this.app, required this.notebookId, required this.section});
+  final AppState app;
+  final String notebookId;
+  final TreeNode section;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
+      hoverColor: Theme.of(context).hoverColor,
+      onTap: () => app.openSectionIn(notebookId, section.id),
+      child: SizedBox(
+        height: 28,
+        child: Row(children: [
+          const SizedBox(width: 6),
+          _SectionRing(color: sectionColorIn(context, section.color)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(section.title,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12, color: context.surfaces.textPrimary)),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The row under the notebooks: **Notebooks…**, which opens the manager, and,
+/// only while a notebook is hidden, an eye that shows the hidden ones for a
+/// look and tucks them away again. No numbers (owner, 25 Nov).
+class _NotebooksPlace extends StatelessWidget {
+  const _NotebooksPlace({required this.app});
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    final anyHidden = app.notebooks.any((n) => app.isNotebookHidden(n.id));
+    return Container(
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: s.border))),
+      padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
+      child: Row(children: [
+        Expanded(
+          child: InkWell(
+            mouseCursor: WidgetStateMouseCursor.clickable,
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => showNotebookManager(context, app),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Row(children: [
+                NotebookIcon(color: scheme.primary, size: 15),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(l.navNotebooksPlace,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: s.textPrimary)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        if (anyHidden)
+          IconTap(
+            icon: app.revealHidden
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
+            label: app.revealHidden ? l.navTuckHidden : l.navRevealHidden,
+            selected: app.revealHidden,
+            size: 15,
+            onPressed: () => app.setRevealHidden(!app.revealHidden),
+          ),
+      ]),
+    );
+  }
+}

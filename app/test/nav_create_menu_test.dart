@@ -166,9 +166,8 @@ void main() {
     await shell(tester);
     final section = app.nodes.firstWhere((n) => n.kind == NodeKind.section);
     final groups = count(NodeKind.sectionGroup);
-    // The section row sits just under the SECTIONS header and its plus.
-    final plus = tester.getRect(find.byKey(const ValueKey('nav-add-section')));
-    await rightClick(tester, Offset(plus.left - 40, plus.bottom + 18));
+    // The section's own row in the notebook tree.
+    await rightClick(tester, tester.getCenter(find.text(section.title).first));
     await tester.tap(find.text('Move to group…'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New group'));

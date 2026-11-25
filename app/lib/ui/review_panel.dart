@@ -65,24 +65,27 @@ class ReviewChip extends StatelessWidget {
         final scheme = Theme.of(context).colorScheme;
         final open = app.openPanel == SidePanelKind.review;
         final clear = checked && n == 0;
+        // **Green when there is nothing to fix, orange when there are
+        // suggestions** (owner, 25 Nov), and the mark in the slot changes too
+        // (a tick, or a dot), so colour is never the only sign. No number: a
+        // count on a button is clutter (owner, 25 Nov); the panel has it.
+        const warn = OnoteColors.brass500;
         final fg = open
             ? scheme.onPrimary
             : clear
                 ? OnoteColors.success
                 : checked
-                    ? scheme.primary
+                    ? warn
                     : context.surfaces.textSecondary;
         final Widget slot = !checked
             ? _WorkingRing(key: const ValueKey('review-working'), color: fg)
             : clear
                 ? Icon(Icons.check,
                     key: const ValueKey('review-clear'), size: 14, color: fg)
-                : Text(n > 99 ? '99+' : '$n',
-                    key: const ValueKey('review-count'),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w700, color: fg));
+                : Icon(Icons.circle,
+                    key: const ValueKey('review-suggestions'),
+                    size: 8,
+                    color: fg);
         // No tooltip: an icon and a number need no bubble. The words are here
         // for a screen reader only.
         return Semantics(
@@ -104,7 +107,7 @@ class ReviewChip extends StatelessWidget {
                 color: open
                     ? scheme.primary
                     : checked && !clear
-                        ? scheme.primary.withValues(alpha: .18)
+                        ? warn.withValues(alpha: .14)
                         : null,
                 // An outline even when nothing needs attention, so it reads
                 // as a button and is not missed at the end of the bar.
@@ -113,7 +116,9 @@ class ReviewChip extends StatelessWidget {
                         ? scheme.primary
                         : clear
                             ? OnoteColors.success.withValues(alpha: .6)
-                            : scheme.primary.withValues(alpha: .5)),
+                            : checked
+                                ? warn.withValues(alpha: .6)
+                                : scheme.primary.withValues(alpha: .5)),
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [

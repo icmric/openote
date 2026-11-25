@@ -1076,5 +1076,19 @@
   "nbmKeepLargest": "die größte, diese behalten",
   "nbmOpenNow": "gerade geöffnet",
   "settingsNotebooks": "Notizbücher und Synchronisierung",
-  "settingsNotebooksHint": "Wo jedes Notizbuch liegt und wie es synchronisiert wird."
+  "settingsNotebooksHint": "Wo jedes Notizbuch liegt und wie es synchronisiert wird.",
+  "navNotebooksHeader": "Notizbücher",
+  "navNotebookDetails": "Synchronisierung und Speicher…",
+  "navHideNotebook": "Notizbuch ausblenden",
+  "navShowNotebook": "Notizbuch anzeigen",
+  "navFoldNotebook": "{name} einklappen",
+  "navUnfoldNotebook": "{name} ausklappen",
+  "navNotebookSynced": "Synchronisiert",
+  "navNotebookMenu": "Notizbuch-Menü",
+  "navNotebooksPlace": "Notizbücher…",
+  "navRevealHidden": "Ausgeblendete Notizbücher anzeigen",
+  "navTuckHidden": "Ausgeblendete Notizbücher wieder ausblenden",
+  "navHidePages": "Navigator einklappen",
+  "navShowPages": "Seiten anzeigen",
+  "nbmDragToReorder": "Ziehen, um die Reihenfolge zu ändern"
 }

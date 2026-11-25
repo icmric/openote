@@ -4078,4 +4078,50 @@ class LIt extends L {
   @override
   String get settingsNotebooksHint =>
       'Dove si trova ogni quaderno e come si sincronizza.';
+
+  @override
+  String get navNotebooksHeader => 'Quaderni';
+
+  @override
+  String get navNotebookDetails => 'Sincronizzazione e archiviazione…';
+
+  @override
+  String get navHideNotebook => 'Nascondi quaderno';
+
+  @override
+  String get navShowNotebook => 'Mostra quaderno';
+
+  @override
+  String navFoldNotebook(String name) {
+    return 'Comprimi $name';
+  }
+
+  @override
+  String navUnfoldNotebook(String name) {
+    return 'Espandi $name';
+  }
+
+  @override
+  String get navNotebookSynced => 'Sincronizzato';
+
+  @override
+  String get navNotebookMenu => 'Menu del quaderno';
+
+  @override
+  String get navNotebooksPlace => 'Quaderni…';
+
+  @override
+  String get navRevealHidden => 'Mostra i quaderni nascosti';
+
+  @override
+  String get navTuckHidden => 'Nascondi di nuovo i quaderni nascosti';
+
+  @override
+  String get navHidePages => 'Comprimi il navigatore';
+
+  @override
+  String get navShowPages => 'Mostra le pagine';
+
+  @override
+  String get nbmDragToReorder => 'Trascina per cambiare l’ordine';
 }

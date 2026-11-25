@@ -389,14 +389,33 @@ class _ListPane extends StatelessWidget {
         child: ListView(padding: const EdgeInsets.symmetric(horizontal: 6),
             children: [
           heading(l.nbmOnThisComputer),
-          for (final nb in app.orderedNotebooks)
-            _NotebookRow(
-              app: app,
-              notebook: nb,
-              selected: nb.id == selected,
-              colour: sectionColorIn(context, app.notebookColour(nb.id)),
-              onTap: () => onSelect(nb.id),
-            ),
+          // **Your order, by dragging** (owner, 25 Nov): the handle on the
+          // left with a mouse, press and hold anywhere on a touch screen. One
+          // order, shared with the sidebar; nothing moves on its own.
+          ReorderableListView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            onReorder: (from, to) {
+              final list = app.orderedNotebooks;
+              app.moveNotebookTo(list[from].id, to > from ? to - 1 : to);
+            },
+            children: [
+              for (final (i, nb) in app.orderedNotebooks.indexed)
+                ReorderableDelayedDragStartListener(
+                  key: ValueKey('mgr-nb-${nb.id}'),
+                  index: i,
+                  child: _NotebookRow(
+                    app: app,
+                    notebook: nb,
+                    index: i,
+                    selected: nb.id == selected,
+                    colour: sectionColorIn(context, app.notebookColour(nb.id)),
+                    onTap: () => onSelect(nb.id),
+                  ),
+                ),
+            ],
+          ),
           if (groups.isNotEmpty || found != null)
             heading(l.nbmFound,
                 trailing: IconButton(
@@ -456,12 +475,16 @@ class _NotebookRow extends StatelessWidget {
   const _NotebookRow({
     required this.app,
     required this.notebook,
+    required this.index,
     required this.selected,
     required this.colour,
     required this.onTap,
   });
   final AppState app;
   final NotebookRef notebook;
+
+  /// Its place in the list, for the drag handle.
+  final int index;
   final bool selected;
   final Color colour;
   final VoidCallback onTap;
@@ -492,6 +515,18 @@ class _NotebookRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(children: [
+              ReorderableDragStartListener(
+                index: index,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.grab,
+                  child: Semantics(
+                    label: L.of(context).nbmDragToReorder,
+                    child: Icon(Icons.drag_indicator,
+                        size: 16, color: s.textSecondary),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
               NotebookIcon(color: colour),
               const SizedBox(width: 10),
               Expanded(

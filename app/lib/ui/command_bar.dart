@@ -39,6 +39,7 @@ import 'update_dialog.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'pen_size_button.dart';
+import 'review_panel.dart' show ReviewChip;
 import '../canvas/ink_shapes.dart';
 import 'toast.dart';
 
@@ -266,6 +267,10 @@ class _CommandBarState extends State<CommandBar>
         // picking a shape appears to do nothing at all.
         app.inkShape,
         app.pickingInkColor,
+        // The spell-check pill: whether it is there, and lit while its panel
+        // is open. Its own state (checked, how many) it listens to itself.
+        app.review.available,
+        app.openPanel,
         app.penSize,
         app.touchDrawing,
         app.eraserMode,
@@ -452,12 +457,23 @@ class _CommandBarState extends State<CommandBar>
                       // band which is not a setting — you do not change it,
                       // you glance at it — and a number checked twenty times
                       // an hour has no business behind a tab.
-                      ToolbarControl(
-                        width: 96,
-                        icon: Icons.numbers,
-                        label: l.objectRowWordCount,
-                        inline: WordCount(app: app, width: 96),
-                      ),
+                      // **The spell-check pill, here at the top** (owner, 25
+                      // Nov: it swapped places with the word count, which is
+                      // now at the right of the status bar). Nothing for
+                      // anyone not writing English.
+                      if (app.review.available)
+                        ToolbarControl(
+                          // The pill (9 + 16 + 5 + 14 + 9) and 4 either side.
+                          width: 64,
+                          icon: Icons.spellcheck,
+                          label: l.reviewTitle,
+                          selected: app.openPanel == SidePanelKind.review,
+                          onPressed: app.toggleReview,
+                          inline: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: ReviewChip(app: app),
+                          ),
+                        ),
                       // Study: the due count is the whole nudge, so it's on the
                       // badge rather than hidden behind the panel.
                       ToolbarControl(

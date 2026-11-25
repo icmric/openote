@@ -397,11 +397,12 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      expect(find.text('3 words'), findsOneWidget);
+      // The word count moved to the right of the status bar (owner, 25 Nov),
+      // swapping with the spell-check pill; nothing of it is left up here.
+      expect(find.text('3 words'), findsNothing);
       await tester.tap(find.text('Draw'));
       await tester.pumpAndSettle();
-      expect(find.text('3 words'), findsOneWidget,
-          reason: 'a number checked twenty times an hour is not behind a tab');
+      expect(find.text('3 words'), findsNothing);
       app.cancelPendingSave();
     });
   });

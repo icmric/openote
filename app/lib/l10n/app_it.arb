@@ -1076,5 +1076,19 @@
   "nbmKeepLargest": "il più grande, tieni questo",
   "nbmOpenNow": "aperto ora",
   "settingsNotebooks": "Quaderni e sincronizzazione",
-  "settingsNotebooksHint": "Dove si trova ogni quaderno e come si sincronizza."
+  "settingsNotebooksHint": "Dove si trova ogni quaderno e come si sincronizza.",
+  "navNotebooksHeader": "Quaderni",
+  "navNotebookDetails": "Sincronizzazione e archiviazione…",
+  "navHideNotebook": "Nascondi quaderno",
+  "navShowNotebook": "Mostra quaderno",
+  "navFoldNotebook": "Comprimi {name}",
+  "navUnfoldNotebook": "Espandi {name}",
+  "navNotebookSynced": "Sincronizzato",
+  "navNotebookMenu": "Menu del quaderno",
+  "navNotebooksPlace": "Quaderni…",
+  "navRevealHidden": "Mostra i quaderni nascosti",
+  "navTuckHidden": "Nascondi di nuovo i quaderni nascosti",
+  "navHidePages": "Comprimi il navigatore",
+  "navShowPages": "Mostra le pagine",
+  "nbmDragToReorder": "Trascina per cambiare l’ordine"
 }

@@ -4079,4 +4079,50 @@ class LDe extends L {
   @override
   String get settingsNotebooksHint =>
       'Wo jedes Notizbuch liegt und wie es synchronisiert wird.';
+
+  @override
+  String get navNotebooksHeader => 'Notizbücher';
+
+  @override
+  String get navNotebookDetails => 'Synchronisierung und Speicher…';
+
+  @override
+  String get navHideNotebook => 'Notizbuch ausblenden';
+
+  @override
+  String get navShowNotebook => 'Notizbuch anzeigen';
+
+  @override
+  String navFoldNotebook(String name) {
+    return '$name einklappen';
+  }
+
+  @override
+  String navUnfoldNotebook(String name) {
+    return '$name ausklappen';
+  }
+
+  @override
+  String get navNotebookSynced => 'Synchronisiert';
+
+  @override
+  String get navNotebookMenu => 'Notizbuch-Menü';
+
+  @override
+  String get navNotebooksPlace => 'Notizbücher…';
+
+  @override
+  String get navRevealHidden => 'Ausgeblendete Notizbücher anzeigen';
+
+  @override
+  String get navTuckHidden => 'Ausgeblendete Notizbücher wieder ausblenden';
+
+  @override
+  String get navHidePages => 'Navigator einklappen';
+
+  @override
+  String get navShowPages => 'Seiten anzeigen';
+
+  @override
+  String get nbmDragToReorder => 'Ziehen, um die Reihenfolge zu ändern';
 }

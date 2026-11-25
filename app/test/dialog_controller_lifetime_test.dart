@@ -151,7 +151,7 @@ void main() {
       expect(app.activeEditor, isNotNull,
           reason: 'precondition: a live editor is registered');
 
-      await t.tap(find.text('First').first);
+      await t.tap(find.text('Notebooks…'));
       await t.pumpAndSettle();
       await t.tap(find.text('Add a notebook'));
       await t.pumpAndSettle();

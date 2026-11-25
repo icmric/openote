@@ -4049,4 +4049,50 @@ class LEn extends L {
   @override
   String get settingsNotebooksHint =>
       'Where each notebook lives and how it syncs.';
+
+  @override
+  String get navNotebooksHeader => 'Notebooks';
+
+  @override
+  String get navNotebookDetails => 'Sync and storage…';
+
+  @override
+  String get navHideNotebook => 'Hide notebook';
+
+  @override
+  String get navShowNotebook => 'Show notebook';
+
+  @override
+  String navFoldNotebook(String name) {
+    return 'Fold $name';
+  }
+
+  @override
+  String navUnfoldNotebook(String name) {
+    return 'Unfold $name';
+  }
+
+  @override
+  String get navNotebookSynced => 'Synced';
+
+  @override
+  String get navNotebookMenu => 'Notebook menu';
+
+  @override
+  String get navNotebooksPlace => 'Notebooks…';
+
+  @override
+  String get navRevealHidden => 'Show hidden notebooks';
+
+  @override
+  String get navTuckHidden => 'Hide the hidden notebooks again';
+
+  @override
+  String get navHidePages => 'Fold the navigator away';
+
+  @override
+  String get navShowPages => 'Show the pages';
+
+  @override
+  String get nbmDragToReorder => 'Drag to change the order';
 }

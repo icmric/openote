@@ -428,20 +428,23 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    tw('the status bar says how many, and opens it', (t) async {
+    tw('the pill says whether there is anything, and opens it', (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await start(t, texts(), mount: true);
       // Always there, so nothing around it moves when the answer arrives: a
       // turning ring until the page has been looked at.
       expect(find.byKey(const ValueKey('review-working')), findsOneWidget,
           reason: 'it says it is checking, rather than not being there');
-      expect(find.byKey(const ValueKey('review-count')), findsNothing);
+      expect(find.byKey(const ValueKey('review-suggestions')), findsNothing);
       final waiting = t.getSize(find.byType(ReviewChip));
       await look(t);
       await t.pump();
       expect(find.byKey(const ValueKey('review-working')), findsNothing);
-      expect(
-          t.widget<Text>(find.byKey(const ValueKey('review-count'))).data, '3');
+      // Suggestions: an orange dot, and no number (owner, 25 Nov).
+      expect(find.byKey(const ValueKey('review-suggestions')), findsOneWidget);
+      expect(find.descendant(
+              of: find.byType(ReviewChip), matching: find.text('3')),
+          findsNothing);
       expect(t.getSize(find.byType(ReviewChip)), waiting,
           reason: 'the chip is the same size before and after the answer');
 
@@ -603,15 +606,16 @@ void main() {
   group('where it sits and how wide', () {
     List<Block> one() => [box('a', 100, 'Cells recieve signals.')];
 
-    tw('the chip is at the far right of the status bar, with no tooltip',
+    tw('the pill is in the top bar, with no tooltip',
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await start(t, one(), mount: true, window: const Size(1600, 900));
       await look(t);
       await t.pump();
       final chip = t.getRect(find.byType(ReviewChip));
-      expect(chip.right, greaterThan(1600 - 24),
-          reason: 'at the right edge, not floating in the middle of the bar');
+      expect(chip.top, lessThan(80),
+          reason: 'in the top bar, where the word count used to be (owner, '
+              '25 Nov); the word count is at the right of the status bar');
       expect(
           find.descendant(
               of: find.byType(ReviewChip), matching: find.byType(Tooltip)),

@@ -1076,5 +1076,19 @@
   "nbmKeepLargest": "o maior, guarde este",
   "nbmOpenNow": "aberto agora",
   "settingsNotebooks": "Cadernos e sincronização",
-  "settingsNotebooksHint": "Onde vive cada caderno e como se sincroniza."
+  "settingsNotebooksHint": "Onde vive cada caderno e como se sincroniza.",
+  "navNotebooksHeader": "Cadernos",
+  "navNotebookDetails": "Sincronização e armazenamento…",
+  "navHideNotebook": "Ocultar caderno",
+  "navShowNotebook": "Mostrar caderno",
+  "navFoldNotebook": "Recolher {name}",
+  "navUnfoldNotebook": "Expandir {name}",
+  "navNotebookSynced": "Sincronizado",
+  "navNotebookMenu": "Menu do caderno",
+  "navNotebooksPlace": "Cadernos…",
+  "navRevealHidden": "Mostrar cadernos ocultos",
+  "navTuckHidden": "Voltar a ocultar os cadernos ocultos",
+  "navHidePages": "Recolher o navegador",
+  "navShowPages": "Mostrar as páginas",
+  "nbmDragToReorder": "Arraste para mudar a ordem"
 }

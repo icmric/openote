@@ -4070,4 +4070,50 @@ class LPt extends L {
   @override
   String get settingsNotebooksHint =>
       'Onde vive cada caderno e como se sincroniza.';
+
+  @override
+  String get navNotebooksHeader => 'Cadernos';
+
+  @override
+  String get navNotebookDetails => 'Sincronização e armazenamento…';
+
+  @override
+  String get navHideNotebook => 'Ocultar caderno';
+
+  @override
+  String get navShowNotebook => 'Mostrar caderno';
+
+  @override
+  String navFoldNotebook(String name) {
+    return 'Recolher $name';
+  }
+
+  @override
+  String navUnfoldNotebook(String name) {
+    return 'Expandir $name';
+  }
+
+  @override
+  String get navNotebookSynced => 'Sincronizado';
+
+  @override
+  String get navNotebookMenu => 'Menu do caderno';
+
+  @override
+  String get navNotebooksPlace => 'Cadernos…';
+
+  @override
+  String get navRevealHidden => 'Mostrar cadernos ocultos';
+
+  @override
+  String get navTuckHidden => 'Voltar a ocultar os cadernos ocultos';
+
+  @override
+  String get navHidePages => 'Recolher o navegador';
+
+  @override
+  String get navShowPages => 'Mostrar as páginas';
+
+  @override
+  String get nbmDragToReorder => 'Arraste para mudar a ordem';
 }

@@ -5441,5 +5441,71 @@
   "settingsNotebooksHint": "Where each notebook lives and how it syncs.",
   "@settingsNotebooksHint": {
     "description": "Under that row."
+  },
+  "navNotebooksHeader": "Notebooks",
+  "@navNotebooksHeader": {
+    "description": "Heading over the tree of notebooks and their sections in the navigator."
+  },
+  "navNotebookDetails": "Sync and storage…",
+  "@navNotebookDetails": {
+    "description": "Item in a notebook's menu in the navigator: opens that notebook in the notebook manager."
+  },
+  "navHideNotebook": "Hide notebook",
+  "@navHideNotebook": {
+    "description": "Item in a notebook's menu: keep it out of the navigator. It stays open and syncing."
+  },
+  "navShowNotebook": "Show notebook",
+  "@navShowNotebook": {
+    "description": "Item in a hidden notebook's menu, and the label of its eye-off mark: show it in the navigator again."
+  },
+  "navFoldNotebook": "Fold {name}",
+  "@navFoldNotebook": {
+    "description": "Read out for the arrow that folds a notebook's sections away in the navigator.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navUnfoldNotebook": "Unfold {name}",
+  "@navUnfoldNotebook": {
+    "description": "Read out for the arrow that shows a notebook's sections in the navigator.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navNotebookSynced": "Synced",
+  "@navNotebookSynced": {
+    "description": "Read out for the small cloud beside a synced notebook in the navigator."
+  },
+  "navNotebookMenu": "Notebook menu",
+  "@navNotebookMenu": {
+    "description": "Read out for the three dots on a notebook's row."
+  },
+  "navNotebooksPlace": "Notebooks…",
+  "@navNotebooksPlace": {
+    "description": "Row under the notebook tree that opens the notebook manager."
+  },
+  "navRevealHidden": "Show hidden notebooks",
+  "@navRevealHidden": {
+    "description": "Read out for the eye beside \"Notebooks…\": show the hidden notebooks for a look."
+  },
+  "navTuckHidden": "Hide the hidden notebooks again",
+  "@navTuckHidden": {
+    "description": "Read out for that eye while the hidden notebooks are showing."
+  },
+  "navHidePages": "Fold the navigator away",
+  "@navHidePages": {
+    "description": "Read out for the arrow that folds the navigator to a strip, once the section list is already folded."
+  },
+  "navShowPages": "Show the pages",
+  "@navShowPages": {
+    "description": "Read out for the arrow on the folded navigator strip that opens it one step."
+  },
+  "nbmDragToReorder": "Drag to change the order",
+  "@nbmDragToReorder": {
+    "description": "Read out for the drag handle on a notebook in the notebook list."
   }
 }

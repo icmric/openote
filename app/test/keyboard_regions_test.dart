@@ -19,6 +19,7 @@ import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/alert_popup.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/command_bar.dart';
+import 'package:openote/ui/icon_tap.dart';
 import 'package:openote/ui/sidebar.dart';
 import 'package:openote/ui/study_panel.dart';
 
@@ -405,8 +406,15 @@ void main() {
     /// primary colour, so counting those is how the test sees it.
     int rings(WidgetTester tester) {
       final scheme = onoteTheme(Brightness.light).colorScheme;
+      // A focused control draws its own ring of the same colour (IconTap's
+      // keyboard ring); that is the control's, not the region's.
+      final inControls = tester
+          .widgetList<DecoratedBox>(find.descendant(
+              of: find.byType(IconTap), matching: find.byType(DecoratedBox)))
+          .toSet();
       return tester
           .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .where((d) => !inControls.contains(d))
           .where((d) {
         final dec = d.decoration;
         if (dec is! BoxDecoration) return false;

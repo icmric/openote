@@ -6442,6 +6442,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Where each notebook lives and how it syncs.'**
   String get settingsNotebooksHint;
+
+  /// Heading over the tree of notebooks and their sections in the navigator.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks'**
+  String get navNotebooksHeader;
+
+  /// Item in a notebook's menu in the navigator: opens that notebook in the notebook manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and storage…'**
+  String get navNotebookDetails;
+
+  /// Item in a notebook's menu: keep it out of the navigator. It stays open and syncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide notebook'**
+  String get navHideNotebook;
+
+  /// Item in a hidden notebook's menu, and the label of its eye-off mark: show it in the navigator again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show notebook'**
+  String get navShowNotebook;
+
+  /// Read out for the arrow that folds a notebook's sections away in the navigator.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold {name}'**
+  String navFoldNotebook(String name);
+
+  /// Read out for the arrow that shows a notebook's sections in the navigator.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfold {name}'**
+  String navUnfoldNotebook(String name);
+
+  /// Read out for the small cloud beside a synced notebook in the navigator.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get navNotebookSynced;
+
+  /// Read out for the three dots on a notebook's row.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook menu'**
+  String get navNotebookMenu;
+
+  /// Row under the notebook tree that opens the notebook manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks…'**
+  String get navNotebooksPlace;
+
+  /// Read out for the eye beside "Notebooks…": show the hidden notebooks for a look.
+  ///
+  /// In en, this message translates to:
+  /// **'Show hidden notebooks'**
+  String get navRevealHidden;
+
+  /// Read out for that eye while the hidden notebooks are showing.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the hidden notebooks again'**
+  String get navTuckHidden;
+
+  /// Read out for the arrow that folds the navigator to a strip, once the section list is already folded.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold the navigator away'**
+  String get navHidePages;
+
+  /// Read out for the arrow on the folded navigator strip that opens it one step.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the pages'**
+  String get navShowPages;
+
+  /// Read out for the drag handle on a notebook in the notebook list.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to change the order'**
+  String get nbmDragToReorder;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
