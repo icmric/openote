@@ -5362,5 +5362,14 @@
   "expMdFolder": "Save as a folder of files instead of a zip",
   "@expMdFolder": {
     "description": "Tick box in the export dialog for the Markdown format."
+  },
+  "navDeletedNotebook": "Moved notebook “{title}” to the bin",
+  "@navDeletedNotebook": {
+    "description": "Message after a notebook is moved to the recycle bin from the navigator; has an Undo button.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

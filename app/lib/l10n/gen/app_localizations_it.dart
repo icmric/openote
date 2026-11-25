@@ -4019,4 +4019,9 @@ class LIt extends L {
 
   @override
   String get expMdFolder => 'Salva come cartella di file invece di uno zip';
+
+  @override
+  String navDeletedNotebook(String title) {
+    return 'Quaderno «$title» spostato nel cestino';
+  }
 }

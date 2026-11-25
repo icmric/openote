@@ -6340,6 +6340,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Save as a folder of files instead of a zip'**
   String get expMdFolder;
+
+  /// Message after a notebook is moved to the recycle bin from the navigator; has an Undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved notebook “{title}” to the bin'**
+  String navDeletedNotebook(String title);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

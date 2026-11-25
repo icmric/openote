@@ -2844,6 +2844,43 @@ KeyEventResult _nodeDeleteKey(BuildContext context, AppState app, TreeNode node,
   return KeyEventResult.handled;
 }
 
+/// Move a notebook to the recycle bin from the navigator (right-click ▸
+/// Delete, or the Delete key with the notebook row clicked).
+///
+/// The same promise a section makes: no question, a notice with **Undo**, and
+/// 30 days in the bin. The one exception is a notebook that lives in a shared
+/// folder, which asks first in the words the details window uses, because the
+/// other devices keep their copy. The last notebook cannot go (there is always
+/// somewhere to be), and says so.
+Future<void> moveNotebookToBin(
+    BuildContext context, AppState app, NotebookRef nb) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l = L.of(context);
+  if (app.orderedNotebooks.length <= 1) {
+    messenger.showToast(SnackBar(content: Text(l.nbdOnlyNotebook)));
+    return;
+  }
+  if (app.livesInSharedFolder(nb.id)) {
+    final service = app.syncStatus(nb.id).folder?.name ?? l.nbdYourCloud;
+    final ok = await confirmAction(context,
+        title: l.nbdBinTitle(nb.title),
+        body: l.nbdBinBodyShared(app.recycleRetentionDays, service),
+        confirm: l.nbMoveToBin,
+        danger: true);
+    if (!ok) return;
+  }
+  if (!await app.deleteNotebook(nb.id)) {
+    messenger.showToast(SnackBar(content: Text(l.nbdOnlyNotebook)));
+    return;
+  }
+  messenger.hideCurrentSnackBar();
+  messenger.showToast(SnackBar(
+    content: Text(l.navDeletedNotebook(nb.title)),
+    action: SnackBarAction(
+        label: l.navUndo, onPressed: () => app.restoreNotebook(nb.id)),
+  ));
+}
+
 /// "Deleted section X" with an **Undo** beside it, for every route that
 /// deletes a node.
 ///
@@ -3559,7 +3596,7 @@ class _OtherGroupRow extends StatelessWidget {
 /// small cloud (a notebook only here carries nothing, owner 25 Nov). A hidden
 /// notebook shown for a peek is dimmed, and its eye-off mark is a button that
 /// shows it again.
-class _NotebookRow extends StatelessWidget {
+class _NotebookRow extends StatefulWidget {
   const _NotebookRow({
     super.key,
     required this.app,
@@ -3569,6 +3606,37 @@ class _NotebookRow extends StatelessWidget {
   final AppState app;
   final NotebookRef notebook;
   final bool festive;
+
+  @override
+  State<_NotebookRow> createState() => _NotebookRowState();
+}
+
+class _NotebookRowState extends State<_NotebookRow> {
+  AppState get app => widget.app;
+  NotebookRef get notebook => widget.notebook;
+  bool get festive => widget.festive;
+
+  /// The row's place in the keyboard, so a click on a notebook and a press of
+  /// Delete is aimed at THE NOTEBOOK, as it is for a section or a page. Without
+  /// it the key went on to the pane behind and deleted the open page.
+  late final NavRowFocus _rowFocus = NavRowFocus(
+      debugLabel: 'nav-notebook',
+      onKeyEvent: (n, e) {
+        if (e is! KeyDownEvent) return KeyEventResult.ignored;
+        if (e.logicalKey != LogicalKeyboardKey.delete &&
+            e.logicalKey != LogicalKeyboardKey.backspace) {
+          return KeyEventResult.ignored;
+        }
+        if (_textFieldHasKeyboard()) return KeyEventResult.ignored;
+        moveNotebookToBin(context, app, notebook);
+        return KeyEventResult.handled;
+      });
+
+  @override
+  void dispose() {
+    _rowFocus.dispose();
+    super.dispose();
+  }
 
   Future<void> _menu(BuildContext context, Offset at) async {
     final l = L.of(context);
@@ -3598,6 +3666,8 @@ class _NotebookRow extends StatelessWidget {
         item('hide', hidden ? Icons.visibility_outlined
             : Icons.visibility_off_outlined,
             hidden ? l.navShowNotebook : l.navHideNotebook),
+        const PopupMenuDivider(),
+        item('delete', Icons.delete_outline, l.navMenuDelete),
       ],
     );
     if (!context.mounted) return;
@@ -3621,6 +3691,8 @@ class _NotebookRow extends StatelessWidget {
         await showExportDialogForNotebook(context, app, notebook.id);
       case 'hide':
         app.setNotebookHidden(notebook.id, !hidden);
+      case 'delete':
+        await moveNotebookToBin(context, app, notebook);
     }
   }
 
@@ -3645,10 +3717,13 @@ class _NotebookRow extends StatelessWidget {
     return Opacity(
       opacity: hidden ? .55 : 1,
       child: InkWell(
+        focusNode: _rowFocus,
         mouseCursor: WidgetStateMouseCursor.clickable,
         hoverColor: Theme.of(context).hoverColor,
         onTapDown: (d) => down = d.globalPosition,
         onTap: () async {
+          // Aim the keyboard here: a Delete now means this notebook.
+          _rowFocus.requestFocus();
           // Opening a notebook unfolds it; clicking the open one folds or
           // unfolds it, as its caret does.
           if (current) {

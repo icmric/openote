@@ -4010,4 +4010,9 @@ class LPt extends L {
 
   @override
   String get expMdFolder => 'Guardar como pasta de ficheiros em vez de um zip';
+
+  @override
+  String navDeletedNotebook(String title) {
+    return 'Caderno «$title» movido para a lixeira';
+  }
 }

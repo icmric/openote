@@ -3828,4 +3828,9 @@ class LZh extends L {
 
   @override
   String get expMdFolder => '保存为文件夹而不是 zip';
+
+  @override
+  String navDeletedNotebook(String title) {
+    return '已将笔记本“$title”移至回收站';
+  }
 }

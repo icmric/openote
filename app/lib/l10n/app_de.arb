@@ -1059,5 +1059,6 @@
   "navMoveFailed": "„{name}“ konnte nicht verschoben werden und bleibt, wo es ist.",
   "dropMoveToEndOfNotebook": "Ans Ende von „{notebook}“ verschieben",
   "expSizeAbout": "Etwa {size} beim Speichern",
-  "expMdFolder": "Als Ordner mit Dateien statt als Zip speichern"
+  "expMdFolder": "Als Ordner mit Dateien statt als Zip speichern",
+  "navDeletedNotebook": "Notizbuch „{title}“ in den Papierkorb verschoben"
 }

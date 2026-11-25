@@ -4019,4 +4019,9 @@ class LFr extends L {
   @override
   String get expMdFolder =>
       'Enregistrer sous forme de dossier de fichiers plutôt que de zip';
+
+  @override
+  String navDeletedNotebook(String title) {
+    return 'Carnet « $title » déplacé dans la corbeille';
+  }
 }

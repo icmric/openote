@@ -3988,4 +3988,9 @@ class LEn extends L {
 
   @override
   String get expMdFolder => 'Save as a folder of files instead of a zip';
+
+  @override
+  String navDeletedNotebook(String title) {
+    return 'Moved notebook “$title” to the bin';
+  }
 }

@@ -4020,4 +4020,9 @@ class LDe extends L {
 
   @override
   String get expMdFolder => 'Als Ordner mit Dateien statt als Zip speichern';
+
+  @override
+  String navDeletedNotebook(String title) {
+    return 'Notizbuch „$title“ in den Papierkorb verschoben';
+  }
 }

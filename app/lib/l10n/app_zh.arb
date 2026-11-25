@@ -1059,5 +1059,6 @@
   "navMoveFailed": "无法移动“{name}”，它仍保留在原处。",
   "dropMoveToEndOfNotebook": "移到“{notebook}”的末尾",
   "expSizeAbout": "保存后约 {size}",
-  "expMdFolder": "保存为文件夹而不是 zip"
+  "expMdFolder": "保存为文件夹而不是 zip",
+  "navDeletedNotebook": "已将笔记本“{title}”移至回收站"
 }

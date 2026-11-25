@@ -1059,5 +1059,6 @@
   "navMoveFailed": "«{name}» non si è potuto spostare ed è rimasto dov’era.",
   "dropMoveToEndOfNotebook": "Sposta alla fine di «{notebook}»",
   "expSizeAbout": "Circa {size} una volta salvato",
-  "expMdFolder": "Salva come cartella di file invece di uno zip"
+  "expMdFolder": "Salva come cartella di file invece di uno zip",
+  "navDeletedNotebook": "Quaderno «{title}» spostato nel cestino"
 }

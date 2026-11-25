@@ -4010,4 +4010,9 @@ class LEs extends L {
   @override
   String get expMdFolder =>
       'Guardar como carpeta de archivos en lugar de un zip';
+
+  @override
+  String navDeletedNotebook(String title) {
+    return 'Cuaderno «$title» movido a la papelera';
+  }
 }

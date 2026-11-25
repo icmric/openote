@@ -5,6 +5,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/l10n/l10n.dart';
@@ -97,6 +99,75 @@ void main() {
     expect(app.activeSectionId, betaSection.id);
     await drain(tester);
     // Opening a notebook starts its sync timers; ending the app stops them.
+    await tester.pumpWidget(const SizedBox());
+    app.dispose();
+  });
+
+  Future<void> settleOnce(WidgetTester tester) async {
+    // sleep-ok: moving a notebook to the bin does real disk work, step by step.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await settleOnce(tester);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Delete with a notebook row clicked moves THE NOTEBOOK to the '
+      'bin, with an Undo, and leaves the page alone', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    await tester.tap(inNav(find.text('Beta')));
+    await settle(tester);
+    expect(app.notebookId, beta);
+    final pageBefore = app.nodes.where((n) => n.kind == NodeKind.page).length;
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await settle(tester);
+    expect(app.trashedNotebooks.map((n) => n.id), [beta]);
+    expect(app.notebookId, alpha, reason: 'falls back to the other notebook');
+    expect(app.nodes.where((n) => n.kind == NodeKind.page).length, pageBefore,
+        reason: 'no page was deleted');
+    expect(find.text('Moved notebook “Beta” to the bin'), findsOneWidget);
+    await tester.tap(find.text(L.of(tester.element(find.byType(Sidebar))).navUndo));
+    await settle(tester);
+    expect(app.trashedNotebooks, isEmpty);
+    expect(inNav(find.text('Beta')), findsOneWidget);
+    await drain(tester);
+    await tester.pumpWidget(const SizedBox());
+    app.dispose();
+  });
+
+  testWidgets('right-clicking a notebook offers Delete, which bins it',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    await tester.tap(inNav(find.text('Beta')), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    final l = L.of(tester.element(find.byType(Sidebar)));
+    await tester.tap(find.text(l.navMenuDelete));
+    await settle(tester);
+    expect(app.trashedNotebooks.map((n) => n.id), [beta]);
+    await drain(tester);
+    await tester.pumpWidget(const SizedBox());
+    app.dispose();
+  });
+
+  testWidgets('the last notebook cannot be binned, and says so',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    await tester.runAsync(() => app.deleteNotebook(beta));
+    await tester.pumpAndSettle();
+    await tester.tap(inNav(find.text('Alpha')));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await settle(tester);
+    expect(app.trashedNotebooks.map((n) => n.id), [beta]);
+    expect(app.orderedNotebooks.length, 1);
+    await drain(tester);
     await tester.pumpWidget(const SizedBox());
     app.dispose();
   });

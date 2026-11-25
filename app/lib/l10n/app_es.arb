@@ -1059,5 +1059,6 @@
   "navMoveFailed": "«{name}» no se pudo mover y se ha dejado donde estaba.",
   "dropMoveToEndOfNotebook": "Mover al final de «{notebook}»",
   "expSizeAbout": "Unos {size} al guardarlo",
-  "expMdFolder": "Guardar como carpeta de archivos en lugar de un zip"
+  "expMdFolder": "Guardar como carpeta de archivos en lugar de un zip",
+  "navDeletedNotebook": "Cuaderno «{title}» movido a la papelera"
 }
