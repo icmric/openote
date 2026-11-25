@@ -80,3 +80,13 @@ At about eight shown notebooks the tree works as drawn. Past that, fold, hide, y
 **Settled 25 Nov (owner):** a new notebook **picks its own colour**, the next on the wheel, exactly as a new section does; it does not ask. The plus menu shows the colour it will take beside *New notebook*, as it does for *New section*.
 
 **A rule for the sidebar footer, from a mistake in the first drawing:** the footer row is only as wide as the navigator (316 points in the board, less when the navigator is narrowed), so it holds at most two places with labels. A new place goes in the tree's own header or footer line, not in that row; the test for it is a widget test that pumps the sidebar at its narrowest width and fails on any overflow.
+
+## Clutter pass and decisions, 25 November (owner)
+
+The owner's rule, recorded so it holds in the build: **no counts on buttons** (sections in a group, items in the bin, hidden notebooks). A number earns a place only where it is the content (the export dialog's *4 pages*, which stays).
+
+- **The eye beside *Notebooks…*** appears only while a notebook is hidden, with no number. **Clicking it shows the hidden notebooks** in the tree (dimmed, with a small eye-off mark), clicking again tucks the same ones away. A hidden notebook's ⋯ menu says **Show notebook** instead of *Hide notebook*.
+- **Folding the navigator, one step at a time.** The two header buttons (*hide the section list*, *collapse the navigator*) become one arrow that closes a step (sections first, then pages), and a second arrow, pointing the other way, that appears once something is closed and opens one step. Fully closed, the navigator is a thin strip with the open arrow and the current notebook's section rings. More clicks, fewer controls.
+- **Gone:** *fold all other notebooks*; *Manage notebooks…* in the plus menu (the *Notebooks…* row is the way in); the notebook name repeated under the section heading; the computer mark on local notebooks (only synced ones show a cloud); the recycle-bin count (the icon shows full or empty instead).
+- **The spell-check pill and the word count swap places.** The pill (the app's `ReviewChip`, today at the far right of the status bar) moves to the top bar where the word count was; the **word count stays** and moves to the right of the status bar. The shortcut strip in the status bar goes. The pill was missing from the design board and is now on it: **the board must always match the app**, so any change to the shell updates the workspace board in the same piece of work.
+- **Not changed, flagged:** the real app's top bar shows small counts on the Study and Planner icons (cards due, items today). By the rule above they are clutter; not removed yet because the owner has not said so.

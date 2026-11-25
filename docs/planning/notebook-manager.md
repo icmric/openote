@@ -123,3 +123,28 @@ Nothing in the manager itself is open any more. Open items are now elsewhere:
 - **Export covers a page, section, group or notebook**, from the manager, from right-click menus and from the ribbon, through one rebuilt export dialog: see `export.md`. The manager's *Export a copy…* opens that dialog with *Notebook* chosen.
 - **One recycle bin for notebooks, sections, groups and pages.** Only the thing that was deleted is listed, not the pages inside a deleted section or group; restoring it brings everything inside back. The node bin already behaves this way: `Repository.loadDeletedNodes` leaves out a child deleted at the same moment as its parent. What is new is putting trashed **notebooks** in the same list (today they are a separate section of the manager) and having the navigator's bin and the manager's bin open the one panel. With several notebooks open, deletions from all of them show, each marked with its notebook.
 - Answered earlier: Forget versus hide (a tick box); *Remove from list* asks (a popup); export sits in the details.
+
+## Clutter pass and decisions, 25 November (owner), fourth round
+
+**Three ways a notebook leaves, three different things:**
+
+| | What it does | Who gets it |
+|---|---|---|
+| **Hide** (the eye) | Keeps it loaded and syncing; only keeps it out of the sidebar list. | Every notebook. |
+| **Remove from this computer** | Takes it out of the active list and **stops tracking it** on this computer. Before it goes, Openote **saves every pending change and finishes any sync in flight, silently**; if that cannot finish, it does not remove (fail safe) and says why. It then appears under *Found in your cloud*, from where *Open* brings it back. Replaces the ambiguous *Remove from list*. | **Cloud notebooks only.** |
+| **Move to recycle bin** | Marks it to be deleted for good after 30 days. | Every notebook. |
+
+**One layout for every notebook's details**, so nothing moves between cloud and local notebooks:
+
+- The **name is the heading**, click to rename (the separate *Name* field is gone). Beside it, the eye and **Export…** (no ⋯ menu; its only item, Duplicate, joins the actions).
+- The colour swatches, with no sentence.
+- *Synced with Google Drive · account · updated …* for a synced notebook (no "nothing waiting"); *Only on this computer* plus the cloud folders to use for a local one.
+- Two folds: **Where the files are** (path, size, *Move to another folder…*, *Show in folder*, and **backup copies** inside it) and **Advanced** (*Pull changes automatically*, git, your own server, tidying). The size shows only when the fold is open. The reassurance about how moving works goes into the move's own confirmation.
+- **One row of actions, always in this order:** *Duplicate*, *Remove from this computer* (cloud only), then **Move to recycle bin, always last on the right**. The paragraph that explained them is gone (the confirmations do that).
+- The line about what this computer is called moves wholly to Settings > Connections.
+
+**The list:** no count after *ON THIS COMPUTER*; rows say only where a notebook lives (*Google Drive*, *This computer only*); the foot is *Recycle bin* and *Check notebooks* (which now also reports possible duplicates; the separate duplicates line is gone); *Where Openote looks…* is a gear on the *Found in your cloud* heading. **A found notebook has no details page**: its *Open* pill (or the row) opens it, and the pill stays because it says that it can be opened.
+
+**Export:** *Export…* everywhere (not *Export a copy…*); the dialog keeps the counts (*14 sections, 18 pages*) because they tell you what you are about to save, loses the *Change* link (the scope tabs do that) and the *FORMAT* label, and its intro is "A copy as it is now."
+
+**Appearance:** the hint under *Match my computer* and the "your computer is dark right now" line are gone; the captions and the ringed card say it.

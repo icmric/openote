@@ -803,6 +803,21 @@ separately.
 
 **Built, 19 November.** `lockDownScratchDatabase` (`store/sqlite_backend*.dart`) sets `SQLITE_LIMIT_ATTACHED` to 0 and `SQLITE_LIMIT_LENGTH` to 16 MB on the run's database, through `sqlite3_limit` looked up in the library the package loaded, and reads the attached limit back; **if it cannot be confirmed the SQL is not run** and the block says so. The browser build has no disk to reach, so it does nothing there. Tests in `code_runner_test.dart` (`ATTACH`, `VACUUM INTO` and `zeroblob(1e9)` each fail and leave no file; ordinary SQL and page tables still work), all three failing with the lock-down removed. The browser build's runner has not been checked separately.
 
+### 1.22 See and edit your own dictionary · **S–M** — raised 25 November (owner), not for v1.0.3
+
+Words added with *Add to dictionary* (from the editor's menu or Review writing) go into the dictionary and cannot be seen again: there is no list to check a mistaken addition, remove it, or add a word you know is coming. Wanted: a list of the person's own words, with **edit**, **remove** and **add**, reached from Settings > Writing and drawing next to the spelling options, and from Review writing.
+
+To think about before building: whether the list is per computer or travels with the person's settings sync; what happens to a word removed here that is still on an ignore list (the 500 remembered "ignore" entries are a separate store); and that the same list must feed the underline in the editor and the Review writing panel, so there is one source. All text translated. Related: [1.23](#123-your-own-maths-shortcuts--m), which is a similar list with a different job.
+
+### 1.23 Your own maths shortcuts · **M** — raised 25 November (owner), not for v1.0.3
+
+In the maths editor, `\alpha` becomes α. The owner wants people to add their own, in two kinds:
+
+- **A new shortcut for something that already has one**: `\a` as well as `\alpha` for α. An alias; the original keeps working.
+- **An entirely new shortcut for any Unicode character or sequence** that has none today: `\therefore` for ∴ if it were missing, or a subject's own notation.
+
+Similar to [1.22](#122-see-and-edit-your-own-dictionary--sm) in shape (a personal list with add, edit and remove) and different in job, so worth designing together and building as two lists, not one. **To decide before building:** where the list lives (Settings > Writing and drawing, and a "Make a shortcut for this" from the maths editor itself); how a clash is handled (a new shortcut that is the start of an existing one, `\a` against `\alpha`: does typing `\a` then `l` still reach `\alpha`, or does `\a` fire at once?); whether shortcuts travel with the notebook or with the person (a notebook shared with a class that uses someone's private shortcut must still render, so the stored maths has to hold the result, never the shortcut); and how the existing built-in table is shown so a person can see what is already there before adding. All text translated.
+
 ## 2. Structural, blocked on a decision
 
 ### 2.1 The spreadsheet engine · **L**
