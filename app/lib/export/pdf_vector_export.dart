@@ -192,16 +192,40 @@ Future<Uint8List> buildDeckPdf(AppState app, String sectionId,
 /// Build one PDF from [pageIds], in the order given: a page group, a group
 /// of sections, a whole notebook. [onPage] is told after each page, and may
 /// throw to stop (the export's cancel).
+///
+/// [bookmarks] gives, for a page id, the bookmarks to place where that page
+/// starts (see `planBookmarks`): a section, then its pages, so a reader's
+/// outline pane shows the notebook's own shape.
 Future<Uint8List> buildPagesPdf(AppState app, List<String> pageIds,
-    {required String title, void Function(int done)? onPage}) async {
+    {required String title,
+    void Function(int done)? onPage,
+    Map<String, List<PdfBookmark>> bookmarks = const {}}) async {
   final doc = pw.Document(title: title, creator: 'Openote');
   final theme = await _theme();
   for (var i = 0; i < pageIds.length; i++) {
-    await _addPageSheets(doc, app, pageIds[i], theme);
+    await _addPageSheets(doc, app, pageIds[i], theme,
+        marks: bookmarks[pageIds[i]] ?? const []);
     onPage?.call(i + 1);
   }
   return doc.save();
 }
+
+/// One bookmark in a PDF's outline: its text, and how deep it sits (0 is the
+/// top).
+typedef PdfBookmark = ({String title, int level});
+
+/// The bookmarks for [marks] on page [pageId], placed where its first sheet
+/// starts. Titles that are empty are left out; a name is made unique per page.
+List<pw.Widget> _bookmarkWidgets(String pageId, List<PdfBookmark> marks) => [
+      for (final (i, m) in marks.indexed)
+        if (m.title.trim().isNotEmpty)
+          pw.Outline(
+            name: 'bm-$pageId-$i',
+            title: m.title.trim(),
+            level: m.level,
+            child: pw.SizedBox(width: 1, height: 1),
+          ),
+    ];
 
 /// Append one Openote page to [doc] as one or more sheets.
 ///
@@ -209,7 +233,8 @@ Future<Uint8List> buildPagesPdf(AppState app, List<String> pageIds,
 /// a section means most of these pages are closed, and borrowing the open
 /// page's width would have laid every one of them out at the wrong size.
 Future<void> _addPageSheets(
-    pw.Document doc, AppState app, String pageId, pw.ThemeData? theme) async {
+    pw.Document doc, AppState app, String pageId, pw.ThemeData? theme,
+    {List<PdfBookmark> marks = const []}) async {
   final data = app.pageId == pageId ? null : app.readPage(pageId);
   final blocks = data?.blocks ?? app.blocks;
   final props = data?.props ?? app.pageProps;
@@ -245,7 +270,7 @@ Future<void> _addPageSheets(
   // top of text) keeps its exact layout below.
   final plan = _flowPlan(app, blocks, props);
   if (plan != null &&
-      await _addFlowSheets(doc, app, pageId, theme, plan, maths)) {
+      await _addFlowSheets(doc, app, pageId, theme, plan, maths, marks)) {
     return;
   }
 
@@ -302,6 +327,9 @@ Future<void> _addPageSheets(
           // note it was, which is most of what you need from a page you have
           // shared or handed in.
           if (sheet == 0) ..._titleBand(app, pageId, widthPx),
+          if (sheet == 0)
+            for (final w in _bookmarkWidgets(pageId, marks))
+              pw.Positioned(left: 0, top: 0, child: w),
           for (final b in visible)
             if (_blockWidget(app, b, top, maths) case final w?) w,
         ],
@@ -490,7 +518,8 @@ pw.Widget? _flowTitle(AppState app, String pageId, double widthPt) {
 /// Flow one page onto as many sheets as it needs. False when it cannot be done
 /// (the caller then uses the exact layout instead).
 Future<bool> _addFlowSheets(pw.Document doc, AppState app, String pageId,
-    pw.ThemeData? theme, _FlowPlan plan, Map<String, Uint8List> maths) async {
+    pw.ThemeData? theme, _FlowPlan plan, Map<String, Uint8List> maths,
+    List<PdfBookmark> marks) async {
   List<pw.Widget> build() {
     final before = _fit;
     _fit = plan.fit;
@@ -499,7 +528,7 @@ Future<bool> _addFlowSheets(pw.Document doc, AppState app, String pageId,
       const margin = AppState.pageLeftMargin;
       final contentW = plan.format.width - 2 * margin / ppp;
       final contentH = plan.format.height - 2 * margin / ppp;
-      final items = <pw.Widget>[];
+      final items = <pw.Widget>[..._bookmarkWidgets(pageId, marks)];
       final title = _flowTitle(app, pageId, contentW);
       if (title != null) items.add(title);
       var prevBottom = AppState.contentTop;

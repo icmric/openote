@@ -1056,5 +1056,8 @@
   "navMoveUnreadable": "„{name}“ wurde nicht verschoben: Einige Bilder oder Dateien konnten nicht gelesen werden. Es hat sich nichts geändert.",
   "navMoveReadOnly": "Es wurde nichts verschoben: Eines der Notizbücher wird nur angezeigt und nicht verändert, weil ein neueres Openote es geschrieben hat.",
   "navMoveAlreadyThere": "„{name}“ wurde nicht verschoben: Dieses Notizbuch enthält bereits eine Kopie davon.",
-  "navMoveFailed": "„{name}“ konnte nicht verschoben werden und bleibt, wo es ist."
+  "navMoveFailed": "„{name}“ konnte nicht verschoben werden und bleibt, wo es ist.",
+  "dropMoveToEndOfNotebook": "Ans Ende von „{notebook}“ verschieben",
+  "expSizeAbout": "Etwa {size} beim Speichern",
+  "expMdFolder": "Als Ordner mit Dateien statt als Zip speichern"
 }

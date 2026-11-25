@@ -5340,5 +5340,27 @@
         "type": "String"
       }
     }
+  },
+  "dropMoveToEndOfNotebook": "Move to the end of {notebook}",
+  "@dropMoveToEndOfNotebook": {
+    "description": "Small label that follows the pointer while a section is dragged onto the notebook it is already in: it leaves its group and goes last.",
+    "placeholders": {
+      "notebook": {
+        "type": "String"
+      }
+    }
+  },
+  "expSizeAbout": "About {size} when saved",
+  "@expSizeAbout": {
+    "description": "In the export dialog, under the formats, for Markdown and an Openote file: roughly how big the file will be. {size} is a size such as \"120 MB\".",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "expMdFolder": "Save as a folder of files instead of a zip",
+  "@expMdFolder": {
+    "description": "Tick box in the export dialog for the Markdown format."
   }
 }

@@ -3997,4 +3997,17 @@ class LPt extends L {
   String navMoveFailed(String name) {
     return '«$name» não pôde ser movido e ficou onde estava.';
   }
+
+  @override
+  String dropMoveToEndOfNotebook(String notebook) {
+    return 'Mover para o fim de «$notebook»';
+  }
+
+  @override
+  String expSizeAbout(String size) {
+    return 'Cerca de $size depois de guardado';
+  }
+
+  @override
+  String get expMdFolder => 'Guardar como pasta de ficheiros em vez de um zip';
 }

@@ -3975,4 +3975,17 @@ class LEn extends L {
   String navMoveFailed(String name) {
     return '“$name” could not be moved, and has been left where it is.';
   }
+
+  @override
+  String dropMoveToEndOfNotebook(String notebook) {
+    return 'Move to the end of $notebook';
+  }
+
+  @override
+  String expSizeAbout(String size) {
+    return 'About $size when saved';
+  }
+
+  @override
+  String get expMdFolder => 'Save as a folder of files instead of a zip';
 }

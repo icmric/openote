@@ -6322,6 +6322,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'“{name}” could not be moved, and has been left where it is.'**
   String navMoveFailed(String name);
+
+  /// Small label that follows the pointer while a section is dragged onto the notebook it is already in: it leaves its group and goes last.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to the end of {notebook}'**
+  String dropMoveToEndOfNotebook(String notebook);
+
+  /// In the export dialog, under the formats, for Markdown and an Openote file: roughly how big the file will be. {size} is a size such as "120 MB".
+  ///
+  /// In en, this message translates to:
+  /// **'About {size} when saved'**
+  String expSizeAbout(String size);
+
+  /// Tick box in the export dialog for the Markdown format.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a folder of files instead of a zip'**
+  String get expMdFolder;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

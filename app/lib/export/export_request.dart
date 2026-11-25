@@ -21,6 +21,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
@@ -204,6 +205,96 @@ ExportPlan planExport(AppState app, ExportScope scope, String? nodeId) {
   );
 }
 
+/// The bookmarks a PDF of [plan] gets, by page id: what to place where that
+/// page starts. A section (and the groups above it) is bookmarked where its
+/// first page begins, and each page under it, a subpage under its page, so the
+/// outline pane shows the notebook's own shape. A single page has none.
+Map<String, List<PdfBookmark>> planBookmarks(ExportPlan plan) {
+  if (plan.pages.length < 2 && plan.scope == ExportScope.page) return {};
+  final byId = {for (final n in plan.nodes) n.id: n};
+  final flat =
+      plan.scope == ExportScope.page || plan.scope == ExportScope.pageGroup;
+  var open = <String>[];
+  var prevPage = -1;
+  final out = <String, List<PdfBookmark>>{};
+  for (final pg in plan.pages) {
+    final chain = <TreeNode>[];
+    if (!flat) {
+      var cur = byId[pg.parentId];
+      while (cur != null) {
+        chain.insert(0, cur);
+        cur = byId[cur.parentId];
+      }
+    }
+    final marks = <PdfBookmark>[];
+    var k = 0;
+    while (k < chain.length && k < open.length && open[k] == chain[k].id) {
+      k++;
+    }
+    for (var i = k; i < chain.length; i++) {
+      marks.add((title: chain[i].title, level: i));
+    }
+    // Entering a new container: its own level is what the next page sits under.
+    if (marks.isNotEmpty) prevPage = chain.length - 1;
+    open = [for (final c in chain) c.id];
+    // A subpage sits one deeper than the page above, never two.
+    final level = math.min(chain.length + pg.level, prevPage + 1);
+    prevPage = level;
+    marks.add((title: pg.title, level: level));
+    out[pg.id] = marks;
+  }
+  return out;
+}
+
+/// About how big a Markdown or Openote export of [plan] would be before it is
+/// compressed: the pages' own text plus every picture, drawing, video and file
+/// they use. Shown before saving, because a notebook with a few videos in it
+/// can be a few gigabytes and a person should know before they pick a place
+/// for it. A PDF's size cannot be told without making it, so it has none.
+///
+/// Reads the pictures to count them, so it yields to the screen as it goes.
+/// [isStale] stops it early when the choice has changed since it began.
+Future<int?> estimateExportBytes(AppState app, ExportPlan plan,
+    {bool Function()? isStale}) async {
+  var total = 0;
+  final blobs = <String>{};
+  final media = <String>{};
+  for (var i = 0; i < plan.pages.length; i++) {
+    final pg = plan.pages[i];
+    final blocks =
+        app.pageId == pg.id ? app.blocks : app.readPage(pg.id).blocks;
+    for (final b in blocks) {
+      total += jsonEncode(b.toJson()).length;
+      blobs.addAll(_blobsOf(b));
+      media.addAll(_mediaOf(b));
+    }
+    if (i % 8 == 7) {
+      // A real millisecond: a zero timer never lets the Windows message loop
+      // go idle, and idle is when input gets through.
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+      if (isStale?.call() ?? false) return null;
+    }
+  }
+  var n = 0;
+  for (final h in blobs) {
+    total += app.blob(h)?.length ?? 0;
+    if (++n % 16 == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+      if (isStale?.call() ?? false) return null;
+    }
+  }
+  final ref = app.currentNotebook;
+  for (final m in media) {
+    final f = MediaStore.resolve(ref, m);
+    if (f != null) {
+      try {
+        total += await f.length();
+      } catch (_) {}
+    }
+  }
+  return total;
+}
+
 /// How an export ended.
 class ExportOutcome {
   const ExportOutcome({
@@ -244,9 +335,13 @@ Future<ExportOutcome> runExport(
   String destination, {
   void Function(int done, int total)? onProgress,
   bool Function()? isCancelled,
+  bool asFolder = false,
 }) async {
   // The open page's last keystrokes may still be on the save debounce.
   await app.flushSave();
+  if (asFolder && format == ExportFormat.markdown) {
+    return _runFolderExport(app, plan, destination, onProgress, isCancelled);
+  }
   final part = File('$destination.part');
   var missing = 0;
   void step(int done) {
@@ -260,7 +355,9 @@ Future<ExportOutcome> runExport(
       case ExportFormat.pdf:
         final bytes = await buildPagesPdf(
             app, [for (final pg in plan.pages) pg.id],
-            title: plan.title, onPage: step);
+            title: plan.title,
+            onPage: step,
+            bookmarks: planBookmarks(plan));
         await part.writeAsBytes(bytes, flush: true);
       case ExportFormat.markdown:
         missing = await _writeMarkdownZip(app, plan, part.path, step);
@@ -282,6 +379,51 @@ Future<ExportOutcome> runExport(
         path: null, pages: 0, locked: plan.locked, cancelled: true);
   } catch (_) {
     await _remove(part);
+    rethrow;
+  }
+}
+
+/// Markdown as a folder of files. Written into `<name>.part` and renamed into
+/// place when whole, as the single-file formats are; a folder that is already
+/// there is never written into or replaced (the caller picks a free name).
+Future<ExportOutcome> _runFolderExport(
+    AppState app,
+    ExportPlan plan,
+    String destination,
+    void Function(int done, int total)? onProgress,
+    bool Function()? isCancelled) async {
+  final part = Directory('$destination.part');
+  void step(int done) {
+    if (isCancelled?.call() ?? false) throw const ExportCancelled();
+    onProgress?.call(done, plan.pages.length);
+  }
+
+  Future<void> clear() async {
+    try {
+      if (await part.exists()) await part.delete(recursive: true);
+    } catch (_) {}
+  }
+
+  try {
+    await clear();
+    await part.create(recursive: true);
+    final missing = await _writeMarkdown(app, plan, _FolderOut(part), step);
+    if (isCancelled?.call() ?? false) throw const ExportCancelled();
+    if (await Directory(destination).exists()) {
+      throw FileSystemException('That folder already exists', destination);
+    }
+    await part.rename(destination);
+    return ExportOutcome(
+        path: destination,
+        pages: plan.pages.length,
+        locked: plan.locked,
+        missingFiles: missing);
+  } on ExportCancelled {
+    await clear();
+    return ExportOutcome(
+        path: null, pages: 0, locked: plan.locked, cancelled: true);
+  } catch (_) {
+    await clear();
     rethrow;
   }
 }
@@ -318,8 +460,77 @@ List<String> _foldersOf(ExportPlan plan, TreeNode page) {
 Future<int> _writeMarkdownZip(AppState app, ExportPlan plan, String path,
     void Function(int done) step) async {
   final zip = ZipFileEncoder()..create(path);
-  var missing = 0;
   try {
+    return await _writeMarkdown(app, plan, _ZipOut(zip), step);
+  } finally {
+    await zip.close();
+  }
+}
+
+/// Where Markdown goes: into a zip, or into a folder. The same pages and the
+/// same links either way; only the container differs.
+abstract class _MdOut {
+  Future<void> text(String name, String content);
+  Future<void> bytes(String name, List<int> data);
+  Future<void> file(String name, File source);
+}
+
+class _ZipOut implements _MdOut {
+  _ZipOut(this.zip);
+  final ZipFileEncoder zip;
+
+  @override
+  Future<void> text(String name, String content) async =>
+      zip.addArchiveFile(ArchiveFile.string(name, content));
+
+  @override
+  Future<void> bytes(String name, List<int> data) async =>
+      zip.addArchiveFile(ArchiveFile.bytes(name, data));
+
+  @override
+  Future<void> file(String name, File source) => zip.addFile(source, name);
+}
+
+class _FolderOut implements _MdOut {
+  _FolderOut(this.root);
+  final Directory root;
+
+  File _at(String name) {
+    final parts = name.split('/').where((s) => s.isNotEmpty).toList();
+    // Names are made here from safe parts; refuse anything that could climb
+    // out of the folder all the same.
+    if (parts.isEmpty || parts.any((s) => s == '..' || s.contains(':'))) {
+      throw ArgumentError('unsafe name in an export: $name');
+    }
+    return File(p.joinAll([root.path, ...parts]));
+  }
+
+  @override
+  Future<void> text(String name, String content) async {
+    final f = _at(name);
+    await f.parent.create(recursive: true);
+    await f.writeAsString(content);
+  }
+
+  @override
+  Future<void> bytes(String name, List<int> data) async {
+    final f = _at(name);
+    await f.parent.create(recursive: true);
+    await f.writeAsBytes(data);
+  }
+
+  @override
+  Future<void> file(String name, File source) async {
+    final f = _at(name);
+    await f.parent.create(recursive: true);
+    await source.copy(f.path);
+  }
+}
+
+Future<int> _writeMarkdown(AppState app, ExportPlan plan, _MdOut out,
+    void Function(int done) step) async {
+  var missing = 0;
+  {
     final assets = <String, String>{};
     final media = <String, String>{};
     final used = <String>{};
@@ -340,7 +551,7 @@ Future<int> _writeMarkdownZip(AppState app, ExportPlan plan, String path,
       for (var n = 2; !used.add(name.toLowerCase()); n++) {
         name = p.posix.joinAll([...folders, '$base ($n).md']);
       }
-      zip.addArchiveFile(ArchiveFile.string(name, md));
+      await out.text(name, md);
       step(i + 1);
     }
     for (final e in assets.entries) {
@@ -349,7 +560,7 @@ Future<int> _writeMarkdownZip(AppState app, ExportPlan plan, String path,
         missing++;
         continue;
       }
-      zip.addArchiveFile(ArchiveFile.bytes(e.value, bytes));
+      await out.bytes(e.value, bytes);
     }
     final ref = app.currentNotebook;
     for (final e in media.entries) {
@@ -358,10 +569,8 @@ Future<int> _writeMarkdownZip(AppState app, ExportPlan plan, String path,
         missing++;
         continue;
       }
-      await zip.addFile(src, e.value);
+      await out.file(e.value, src);
     }
-  } finally {
-    await zip.close();
   }
   return missing;
 }

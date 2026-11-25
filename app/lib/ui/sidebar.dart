@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
-import '../export/export_request.dart' show ExportScope;
 import '../export/notebook_move.dart';
 import '../export/print_page.dart';
 import '../model/models.dart';
@@ -1757,6 +1756,20 @@ class _SectionHeaderState extends State<_SectionHeader> {
 
   bool _isSection(String id) => app.node(id)?.kind == NodeKind.section;
 
+  /// A section of ANOTHER notebook, which this row can take in beside it.
+  bool _isForeign(String id) => _sectionOutside(app, id, app.notebookId!);
+
+  /// The half of the row the pointer is in: above or below.
+  _DropZone _halfAt(Offset globalOffset) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.height <= 0) {
+      return _DropZone.after;
+    }
+    return box.globalToLocal(globalOffset).dy < box.size.height / 2
+        ? _DropZone.before
+        : _DropZone.after;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -1766,8 +1779,21 @@ class _SectionHeaderState extends State<_SectionHeader> {
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) =>
           app.node(d.data)?.kind == NodeKind.page ||
-          (d.data != section.id && _isSection(d.data)),
+          (d.data != section.id && _isSection(d.data)) ||
+          _isForeign(d.data),
       onMove: (d) {
+        if (_isForeign(d.data)) {
+          // From another notebook: above or below this row, by which half.
+          final zone = _halfAt(d.offset);
+          if (zone != _zone) setState(() => _zone = zone);
+          final l = L.of(context);
+          _DropPill.show(
+              context,
+              d.offset,
+              zone == _DropZone.before ? l.dropMoveAbove : l.dropMoveBelow,
+              Icons.drag_indicator);
+          return;
+        }
         if (!_isSection(d.data)) {
           _DropPill.show(context, d.offset, l.dropMoveToSection,
               Icons.drive_file_move_outlined);
@@ -1797,6 +1823,11 @@ class _SectionHeaderState extends State<_SectionHeader> {
         _DropPill.hide();
         final zone = _zone;
         setState(() => _zone = _DropZone.none);
+        if (_isForeign(d.data)) {
+          _moveAcross(context, app, d.data, app.notebookId!,
+              besideId: section.id, after: zone != _DropZone.before);
+          return;
+        }
         if (!_isSection(d.data)) {
           app.movePageToSection(d.data, section.id);
           return;
@@ -1813,7 +1844,8 @@ class _SectionHeaderState extends State<_SectionHeader> {
       },
       builder: (ctx, cand, rej) {
         final over = cand.isNotEmpty;
-        final sectionOver = over && _isSection(cand.first!);
+        final sectionOver =
+            over && (_isSection(cand.first!) || _isForeign(cand.first!));
         final edge = sectionOver &&
             (_zone == _DropZone.before || _zone == _DropZone.after);
         // The row lights up for a page dropped on it, and for a section
@@ -3342,11 +3374,12 @@ bool _sectionOutside(AppState app, String id, String notebookId) =>
 /// so a refusal leaves everything where it was.
 Future<void> _moveAcross(BuildContext context, AppState app, String id,
     String toNb,
-    {String? intoGroupId}) async {
+    {String? intoGroupId, String? besideId, bool after = true}) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l = L.of(context);
   final into = app.notebooks.where((n) => n.id == toNb).firstOrNull?.title ?? '';
-  final r = await moveNodeToNotebook(app, id, toNb, intoGroupId: intoGroupId);
+  final r = await moveNodeToNotebook(app, id, toNb,
+      intoGroupId: intoGroupId, besideId: besideId, after: after);
   final name = r.title ?? '';
   final text = switch (r.refusal) {
     null => l.navMoveDone(name, into),
@@ -3388,13 +3421,24 @@ class _NotebookBlock extends StatelessWidget {
         app.orderedNotebooks.indexWhere((n) => n.id == id);
     bool isNotebook(String id) => app.notebooks.any((n) => n.id == id);
     final scheme = Theme.of(context).colorScheme;
+    // A section of THIS notebook, when this is the open one: dropping it on
+    // the notebook's own row takes it out of its group to the end.
+    bool ownSection(String id) =>
+        notebook.id == app.notebookId &&
+        app.node(id)?.kind == NodeKind.section;
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) =>
           (d.data != notebook.id && isNotebook(d.data)) ||
-          _movableInto(app, d.data, notebook.id),
+          _movableInto(app, d.data, notebook.id) ||
+          ownSection(d.data),
       onMove: (d) {
         if (isNotebook(d.data)) return;
-        _DropPill.show(context, d.offset, l.dropMoveToNotebook(notebook.title),
+        _DropPill.show(
+            context,
+            d.offset,
+            ownSection(d.data)
+                ? l.dropMoveToEndOfNotebook(notebook.title)
+                : l.dropMoveToNotebook(notebook.title),
             Icons.drive_file_move_outlined);
       },
       onLeave: (_) => _DropPill.hide(),
@@ -3402,6 +3446,9 @@ class _NotebookBlock extends StatelessWidget {
         _DropPill.hide();
         if (isNotebook(d.data)) {
           app.moveNotebookTo(d.data, indexOf(notebook.id));
+        } else if (ownSection(d.data)) {
+          // Out of its group and to the end, as a drop below the last section.
+          app.moveNodeToEnd(d.data, reparent: true);
         } else {
           _moveAcross(context, app, d.data, notebook.id);
         }
@@ -3570,10 +3617,8 @@ class _NotebookRow extends StatelessWidget {
       case 'details':
         await showNotebookManager(context, app, focusId: notebook.id);
       case 'export':
-        // Export reads the notebook that is open, as New section does.
-        if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
-        if (!context.mounted) return;
-        await showExportDialog(context, app, scope: ExportScope.notebook);
+        // Opened for the length of the dialog and put back after.
+        await showExportDialogForNotebook(context, app, notebook.id);
       case 'hide':
         app.setNotebookHidden(notebook.id, !hidden);
     }
@@ -3681,12 +3726,24 @@ class _NotebookRow extends StatelessWidget {
 
 /// A section in a notebook that is not the open one: its ring and name.
 /// A click opens that notebook at that section.
-class _OtherSectionRow extends StatelessWidget {
+class _OtherSectionRow extends StatefulWidget {
   const _OtherSectionRow(
       {required this.app, required this.notebookId, required this.section});
   final AppState app;
   final String notebookId;
   final TreeNode section;
+
+  @override
+  State<_OtherSectionRow> createState() => _OtherSectionRowState();
+}
+
+class _OtherSectionRowState extends State<_OtherSectionRow> {
+  AppState get app => widget.app;
+  String get notebookId => widget.notebookId;
+  TreeNode get section => widget.section;
+
+  /// Above or below, while a section from another notebook is over the row.
+  _DropZone _zone = _DropZone.none;
 
   Widget _row(BuildContext context) => InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
@@ -3708,15 +3765,61 @@ class _OtherSectionRow extends StatelessWidget {
         ),
       );
 
-  /// Draggable onto another notebook, as the open notebook's sections are.
+  /// Draggable onto another notebook, as the open notebook's sections are, and
+  /// a place to drop a section from another notebook, above or below this row
+  /// (owner, 25 Nov: "a specific spot within another notebook").
   @override
-  Widget build(BuildContext context) => Draggable<String>(
-        data: section.id,
-        dragAnchorStrategy: pointerDragAnchorStrategy,
-        feedback: dragChip(context, section.title, Icons.folder_outlined),
-        childWhenDragging: Opacity(opacity: .4, child: _row(context)),
-        child: _row(context),
-      );
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          d.data != section.id && _sectionOutside(app, d.data, notebookId),
+      onMove: (d) {
+        final box = context.findRenderObject() as RenderBox?;
+        final zone = box == null || !box.hasSize || box.size.height <= 0
+            ? _DropZone.after
+            : box.globalToLocal(d.offset).dy < box.size.height / 2
+                ? _DropZone.before
+                : _DropZone.after;
+        if (zone != _zone) setState(() => _zone = zone);
+        _DropPill.show(
+            context,
+            d.offset,
+            zone == _DropZone.before ? l.dropMoveAbove : l.dropMoveBelow,
+            Icons.drag_indicator);
+      },
+      onLeave: (_) {
+        _DropPill.hide();
+        if (_zone != _DropZone.none) setState(() => _zone = _DropZone.none);
+      },
+      onAcceptWithDetails: (d) {
+        _DropPill.hide();
+        final zone = _zone;
+        setState(() => _zone = _DropZone.none);
+        _moveAcross(context, app, d.data, notebookId,
+            besideId: section.id, after: zone != _DropZone.before);
+      },
+      builder: (context, cand, _) {
+        final row = Draggable<String>(
+          data: section.id,
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          feedback: dragChip(context, section.title, Icons.folder_outlined),
+          childWhenDragging: Opacity(opacity: .4, child: _row(context)),
+          child: _row(context),
+        );
+        if (cand.isEmpty) return row;
+        final line = Container(
+            height: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: Theme.of(context).colorScheme.primary);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_zone == _DropZone.before) line,
+          row,
+          if (_zone != _DropZone.before) line,
+        ]);
+      },
+    );
+  }
 }
 
 /// The row under the notebooks: **Notebooks…**, which opens the manager, and,

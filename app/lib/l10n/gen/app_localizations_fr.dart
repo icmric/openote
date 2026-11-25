@@ -4005,4 +4005,18 @@ class LFr extends L {
   String navMoveFailed(String name) {
     return '« $name » n’a pas pu être déplacé et reste où il était.';
   }
+
+  @override
+  String dropMoveToEndOfNotebook(String notebook) {
+    return 'Déplacer à la fin de « $notebook »';
+  }
+
+  @override
+  String expSizeAbout(String size) {
+    return 'Environ $size une fois enregistré';
+  }
+
+  @override
+  String get expMdFolder =>
+      'Enregistrer sous forme de dossier de fichiers plutôt que de zip';
 }

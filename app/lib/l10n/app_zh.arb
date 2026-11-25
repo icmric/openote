@@ -1056,5 +1056,8 @@
   "navMoveUnreadable": "未移动“{name}”：其中的一些图片或文件无法读取。没有任何更改。",
   "navMoveReadOnly": "没有移动任何内容：其中一个笔记本由较新的 Openote 写入，只能查看，不能更改。",
   "navMoveAlreadyThere": "未移动“{name}”：该笔记本中已有一份副本。",
-  "navMoveFailed": "无法移动“{name}”，它仍保留在原处。"
+  "navMoveFailed": "无法移动“{name}”，它仍保留在原处。",
+  "dropMoveToEndOfNotebook": "移到“{notebook}”的末尾",
+  "expSizeAbout": "保存后约 {size}",
+  "expMdFolder": "保存为文件夹而不是 zip"
 }

@@ -40,6 +40,11 @@
 ; below and must match `notebookPointerExtension` in app/lib/core/open_target.dart
 ; and the glob in packaging/linux/openote.xml.
 #define PointerExt ".onotelink"
+; The Openote file (export dialog, "An Openote file"): one zip of pages that
+; opens as a NEW notebook. Spelled once; must match `openoteCopyExtension` in
+; app/lib/export/export_request.dart and the glob in packaging/linux/openote.xml.
+#define CopyExt ".openote"
+#define CopyProgId "Openote.File.1"
 
 [Setup]
 ; A stable GUID identifies the *product* across versions — it is what makes an
@@ -233,6 +238,31 @@ Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command";
   ValueData: """{app}\{#AppExe}"" ""%1"""
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; \
   ValueType: string; ValueName: "{#PointerExt}"; ValueData: ""
+
+; ── The Openote file (.openote) ─────────────────────────────────────────
+; Double-clicking one opens it as a new notebook (the same hand-off a
+; notebook shortcut uses; app/lib/ui/app_shell.dart says, in words, what
+; happened). It is a plain zip with no history and no device list, so it is
+; safe to associate: opening it can only ever ADD a notebook, never replace
+; one. Same shape and reasoning as the shortcut entries above, including the
+; quoted "%1" and the value-not-key deletion on the shared extension key.
+Root: HKA; Subkey: "Software\Classes\{#CopyExt}"; ValueType: string; \
+  ValueName: ""; ValueData: "{#CopyProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\{#CopyExt}"; ValueType: string; \
+  ValueName: "Content Type"; ValueData: "application/x-openote-copy"; \
+  Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\{#CopyProgId}"; ValueType: string; \
+  ValueName: ""; ValueData: "Openote file"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#CopyProgId}\DefaultIcon"; \
+  ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExe},0"
+Root: HKA; Subkey: "Software\Classes\{#CopyProgId}\shell\open\command"; \
+  ValueType: string; ValueName: ""; \
+  ValueData: """{app}\{#AppExe}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\{#CopyExt}\OpenWithProgids"; \
+  ValueType: string; ValueName: "{#CopyProgId}"; ValueData: ""; \
+  Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; \
+  ValueType: string; ValueName: "{#CopyExt}"; ValueData: ""
 
 [Run]
 Filename: "{app}\{#AppExe}"; \

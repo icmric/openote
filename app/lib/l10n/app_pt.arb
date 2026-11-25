@@ -1056,5 +1056,8 @@
   "navMoveUnreadable": "«{name}» não foi movido: algumas imagens ou ficheiros não puderam ser lidos. Nada foi alterado.",
   "navMoveReadOnly": "Nada foi movido: um dos cadernos só é mostrado, não alterado, porque foi escrito por um Openote mais recente.",
   "navMoveAlreadyThere": "«{name}» não foi movido: esse caderno já tem uma cópia.",
-  "navMoveFailed": "«{name}» não pôde ser movido e ficou onde estava."
+  "navMoveFailed": "«{name}» não pôde ser movido e ficou onde estava.",
+  "dropMoveToEndOfNotebook": "Mover para o fim de «{notebook}»",
+  "expSizeAbout": "Cerca de {size} depois de guardado",
+  "expMdFolder": "Guardar como pasta de ficheiros em vez de um zip"
 }

@@ -9288,7 +9288,11 @@ class AppState extends ChangeNotifier
     // folder records that folder — and before the choice below, because being
     // handed a notebook IS the choice.
     String? asked;
-    if (notebookPath != null && notebookPath.trim().isNotEmpty) {
+    if (notebookPath != null && isOpenoteFilePath(notebookPath.trim())) {
+      // Launched by double-clicking an Openote file: the app comes up as it
+      // was, and the shell opens the file as a new notebook once it is drawn.
+      pendingOpenoteFile = notebookPath.trim();
+    } else if (notebookPath != null && notebookPath.trim().isNotEmpty) {
       // Through [_resolveHandedPath], NOT [_resolveNotebookFile]: cold start
       // must open exactly what a double-click into a running app would.
       // Feeding the raw path to the container sniff is how launching Openote
@@ -9629,7 +9633,23 @@ class AppState extends ChangeNotifier
   ///
   /// Never throws for a bad path: the caller is a command line or a
   /// double-click, and both deserve an answer rather than a crash.
+  /// An Openote file (`.openote`) we were handed, waiting for the shell to
+  /// open it as a new notebook and say, in the reader's language, what
+  /// happened. Taken (and cleared) by the shell; see `app_shell.dart`.
+  String? pendingOpenoteFile;
+
+  /// Whether [path] names an Openote file rather than a notebook.
+  static bool isOpenoteFilePath(String path) =>
+      path.toLowerCase().endsWith('.openote');
+
   Future<OpenNotebookResult> openNotebookFile(String path) async {
+    if (isOpenoteFilePath(path)) {
+      // Not a notebook to switch to: a file to open as a new one, which needs
+      // the screen (a toast in the reader's language), so it is handed on.
+      pendingOpenoteFile = path;
+      notifyListeners();
+      return const OpenNotebookResult(OpenNotebookOutcome.opened, '');
+    }
     final resolved = await _resolveHandedPath(path);
     final problem = resolved.problem;
     if (problem != null) {
@@ -12116,6 +12136,55 @@ class AppState extends ChangeNotifier
     _redo.clear();
   }
 
+  /// A section or group was moved to another notebook: Ctrl+Z puts the
+  /// original back from its recycle bin and sends the copy to the other
+  /// notebook's. Redo does it the other way. An edit made to the copy since
+  /// stays in that recycle bin, so nothing is lost either way.
+  void pushMoveUndo(
+      {required String fromNb, required String toNb, required String nodeId}) {
+    _undo.add(jsonEncode({
+      _kSwapNode: {
+        'restore': [fromNb, nodeId],
+        'delete': [toNb, nodeId],
+      }
+    }));
+    if (_undo.length > 100) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  static const _kSwapNode = 'swapNode';
+
+  static Map<String, dynamic>? _swapOf(String entry) {
+    if (!entry.startsWith('{"$_kSwapNode"')) return null;
+    return ((jsonDecode(entry) as Map<String, dynamic>)[_kSwapNode] as Map)
+        .cast<String, dynamic>();
+  }
+
+  /// Bring one node back and send its twin away, restoring FIRST so there is
+  /// never a moment with neither.
+  Future<void> _runSwap(Map<String, dynamic> m) async {
+    final r = (m['restore'] as List).cast<String>();
+    final d = (m['delete'] as List).cast<String>();
+    if (r[0] == notebookId) {
+      await restoreDeleted(r[1]);
+    } else if (!notebookIsReadOnly(r[0])) {
+      _repo.restoreNode(r[0], r[1]);
+      _recorderFor(r[0])?.nodeRestored(r[1]);
+    }
+    if (d[0] == notebookId) {
+      await deleteNode(d[1], record: false);
+    } else {
+      await deleteNodeIn(d[0], d[1]);
+    }
+    forgetTrees();
+    navRevision++;
+    notifyListeners();
+  }
+
+  static String _swapEntry(Map<String, dynamic> m) => jsonEncode({
+        _kSwapNode: {'restore': m['delete'], 'delete': m['restore']}
+      });
+
   /// Marks an undo entry as "put this node back" rather than "restore this
   /// page". A page snapshot has no such key, so the two never collide.
   static const _kRestoreNode = 'restoreNode';
@@ -12145,7 +12214,8 @@ class AppState extends ChangeNotifier
   /// snapshot of one page?
   static bool _isTreeStep(String entry) =>
       entry.startsWith('{"$_kCreatedNode"') ||
-      entry.startsWith('{"$_kRestoreNode"');
+      entry.startsWith('{"$_kRestoreNode"') ||
+      entry.startsWith('{"$_kSwapNode"');
 
   /// The notebook the undo and redo stacks belong to.
   String? _undoNotebook;
@@ -12218,6 +12288,12 @@ class AppState extends ChangeNotifier
           undo: [..._undo], redo: [..._redo, entry]);
       return;
     }
+    final swap = _swapOf(entry);
+    if (swap != null) {
+      _treeStep(() => _runSwap(swap),
+          undo: [..._undo], redo: [..._redo, _swapEntry(swap)]);
+      return;
+    }
     _redo.add(_snapshot());
     _restore(entry);
   }
@@ -12246,6 +12322,12 @@ class AppState extends ChangeNotifier
           ..addAll(rest);
         notifyListeners();
       }));
+      return;
+    }
+    final swap = _swapOf(entry);
+    if (swap != null) {
+      _treeStep(() => _runSwap(swap),
+          undo: [..._undo, _swapEntry(swap)], redo: [..._redo]);
       return;
     }
     final made = _createdOf(entry);

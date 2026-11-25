@@ -647,6 +647,28 @@ void main() {
       expect(mime, contains('application/x-onote-link'));
       expect(mime, isNot(contains('application/x-onote;')));
     });
+
+    test('an Openote file (.openote) is associated on both desktops', () {
+      final iss = File(
+              p.join(repoRoot().path, 'packaging', 'windows', 'openote.iss'))
+          .readAsStringSync();
+      // The extension the installer registers is the one the app writes.
+      expect(iss, contains('#define CopyExt ".openote"'));
+      final live = entries(iss);
+      expect(find(live, 'ValueData: "Openote.File.1"; Flags: uninsdeletevalue'), contains('uninsdeletevalue'));
+      expect(find(live, 'ValueData: "Openote file"'), contains('uninsdeletekey'));
+      expect(find(live, 'ValueName: ".openote"; ValueData: ""'), isNotEmpty,
+          reason: 'listed as a type the exe supports');
+      final xml =
+          File(p.join(repoRoot().path, 'packaging', 'linux', 'openote.xml'))
+              .readAsStringSync();
+      expect(xml, contains('application/x-openote-copy'));
+      expect(xml, contains('*.openote'));
+      final desktop = File(p.join(repoRoot().path, 'packaging', 'linux',
+              'org.openote.openote.desktop'))
+          .readAsStringSync();
+      expect(desktop, contains('application/x-openote-copy'));
+    });
   });
 }
 

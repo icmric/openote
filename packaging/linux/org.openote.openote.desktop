@@ -43,7 +43,7 @@ Terminal=false
 # preference a desktop reads when both could apply, and the folder is the
 # notebook; the pointer file inside it is the fallback for shells that will not
 # open a directory as a document.
-MimeType=application/x-onote-notebook;application/x-onote-link;
+MimeType=application/x-onote-notebook;application/x-onote-link;application/x-openote-copy;
 # Must match what the running window actually reports, or the launcher shows a
 # second, generic icon beside the real one instead of highlighting it.
 # app/linux/runner/my_application.cc:138 calls `g_set_prgname(APPLICATION_ID)`,

@@ -129,4 +129,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Markdown offers a folder instead of a zip, and the formats that '
+      'carry pictures say about how big the file will be', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await open(tester, node: 'sub');
+    expect(find.byKey(const ValueKey('export-md-folder')), findsNothing);
+    expect(find.byKey(const ValueKey('export-size')), findsNothing,
+        reason: 'a PDF cannot say before it is made');
+
+    await tester.tap(find.byKey(const ValueKey('export-format-markdown')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('export-md-folder')), findsOneWidget);
+    expect(find.textContaining('About '), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('export-format-openote')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('export-md-folder')), findsNothing);
+    final size = tester.widget<Text>(find.byKey(const ValueKey('export-size')));
+    expect(size.data, startsWith('About '));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('exporting another notebook visits it and puts you back',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await open(tester, node: 'sub');
+    // Close the dialog from open(); try the notebook-level entry instead.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    late String beta;
+    await tester.runAsync(() async {
+      beta = (await repo.createNotebook('Beta')).id;
+    });
+    final home = app.notebookId;
+    await tester.pumpWidget(testApp(Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showExportDialogForNotebook(context, app, beta),
+          child: const Text('go'),
+        ),
+      ),
+    )));
+    await tester.tap(find.text('go'));
+    await tester.runAsync(() async {
+      // sleep-ok: the visit reads another notebook's file
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect(app.notebookId, beta, reason: 'it is open while its dialog is');
+    expect(find.text('Beta'), findsWidgets);
+    await tester.tap(find.text('Cancel'));
+    await tester.runAsync(() async {
+      // sleep-ok: coming back reads the first notebook's file
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect(app.notebookId, home, reason: 'a visit, not a move');
+    // Settings writes arm a short save; let it fire before the test ends.
+    app.cancelPendingSave();
+    await tester.pump(const Duration(seconds: 3));
+  });
 }

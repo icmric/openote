@@ -4007,4 +4007,17 @@ class LDe extends L {
   String navMoveFailed(String name) {
     return '„$name“ konnte nicht verschoben werden und bleibt, wo es ist.';
   }
+
+  @override
+  String dropMoveToEndOfNotebook(String notebook) {
+    return 'Ans Ende von „$notebook“ verschieben';
+  }
+
+  @override
+  String expSizeAbout(String size) {
+    return 'Etwa $size beim Speichern';
+  }
+
+  @override
+  String get expMdFolder => 'Als Ordner mit Dateien statt als Zip speichern';
 }

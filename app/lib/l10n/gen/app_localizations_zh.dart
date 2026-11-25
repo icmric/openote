@@ -3815,4 +3815,17 @@ class LZh extends L {
   String navMoveFailed(String name) {
     return '无法移动“$name”，它仍保留在原处。';
   }
+
+  @override
+  String dropMoveToEndOfNotebook(String notebook) {
+    return '移到“$notebook”的末尾';
+  }
+
+  @override
+  String expSizeAbout(String size) {
+    return '保存后约 $size';
+  }
+
+  @override
+  String get expMdFolder => '保存为文件夹而不是 zip';
 }

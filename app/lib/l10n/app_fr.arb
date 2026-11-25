@@ -1056,5 +1056,8 @@
   "navMoveUnreadable": "« {name} » n’a pas été déplacé : certaines images ou certains fichiers n’ont pas pu être lus. Rien n’a changé.",
   "navMoveReadOnly": "Rien n’a été déplacé : l’un des carnets est seulement affiché, sans être modifié, car un Openote plus récent l’a écrit.",
   "navMoveAlreadyThere": "« {name} » n’a pas été déplacé : ce carnet en contient déjà une copie.",
-  "navMoveFailed": "« {name} » n’a pas pu être déplacé et reste où il était."
+  "navMoveFailed": "« {name} » n’a pas pu être déplacé et reste où il était.",
+  "dropMoveToEndOfNotebook": "Déplacer à la fin de « {notebook} »",
+  "expSizeAbout": "Environ {size} une fois enregistré",
+  "expMdFolder": "Enregistrer sous forme de dossier de fichiers plutôt que de zip"
 }

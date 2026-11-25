@@ -10,9 +10,11 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 
 import '../export/export_request.dart';
 import '../export/md_common.dart';
@@ -20,6 +22,7 @@ import '../export/open_export.dart';
 import '../export/pdf_export.dart';
 import '../export/print_page.dart';
 import '../export/save_where.dart';
+import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -48,6 +51,31 @@ Future<void> showExportDialog(BuildContext context, AppState app,
   );
 }
 
+/// Export a notebook that may not be the open one.
+///
+/// The export reads the notebook that is open, so another one is opened for
+/// the length of the dialog and the person is put back where they were
+/// afterwards (the notebook and the page): a visit, not a move (owner,
+/// 25 Nov: it should not leave you in the other notebook).
+Future<void> showExportDialogForNotebook(
+    BuildContext context, AppState app, String notebookId) async {
+  final cameFrom = app.notebookId;
+  final cameTo = app.pageId;
+  final visiting = notebookId != cameFrom;
+  if (visiting) await app.selectNotebook(notebookId);
+  if (!context.mounted) return;
+  try {
+    await showExportDialog(context, app, scope: ExportScope.notebook);
+  } finally {
+    if (visiting && cameFrom != null) {
+      await app.selectNotebook(cameFrom);
+      if (cameTo != null && app.node(cameTo) != null) {
+        await app.selectPage(cameTo);
+      }
+    }
+  }
+}
+
 /// The product's name, for the file chooser's type list: a name, not words.
 const _openoteName = 'Openote';
 
@@ -62,8 +90,15 @@ Future<void> openOpenoteCopyWithFeedback(
     XTypeGroup(label: _openoteName, extensions: [openoteCopyExtension]),
   ]);
   if (file == null) return;
+  await openOpenoteFileWithFeedback(messenger, app, file.path);
+}
+
+/// Open the Openote file at [path] as a new notebook, saying what happened.
+/// What a double-click on one in the file manager ends in, too.
+Future<void> openOpenoteFileWithFeedback(
+    ScaffoldMessengerState messenger, AppState app, String path) async {
   final l = L.of(messenger.context);
-  final arrived = await importOpenoteCopy(app, file.path);
+  final arrived = await importOpenoteCopy(app, path);
   final title = app.notebooks
       .where((n) => n.id == arrived.notebookId)
       .firstOrNull
@@ -98,6 +133,15 @@ class _ExportDialogState extends State<_ExportDialog> {
   late bool _wholeGroup = widget.scope == ExportScope.pageGroup;
   ExportFormat _format = ExportFormat.pdf;
   bool _more = false;
+
+  /// Markdown as a folder of files rather than a zip.
+  bool _asFolder = false;
+
+  /// About how big the file will be, worked out in the background for the
+  /// formats that carry the pictures; keyed by what it was worked out for, so
+  /// a change of choice starts it again and an old answer is never shown.
+  String? _sizeKey;
+  Future<int?>? _size;
 
   /// (done, total) while writing; null at rest.
   (int, int)? _progress;
@@ -137,33 +181,60 @@ class _ExportDialogState extends State<_ExportDialog> {
     return planExport(app, scope, node?.id);
   }
 
+  /// The size of [plan] as a [_format] file, started once per choice.
+  Future<int?> _sizeFor(ExportPlan plan) {
+    final key = '${plan.scope.name}/${plan.title}/${plan.pages.length}/'
+        '${_format.name}';
+    if (key != _sizeKey || _size == null) {
+      _sizeKey = key;
+      _size = estimateExportBytes(app, plan, isStale: () => _sizeKey != key);
+    }
+    return _size!;
+  }
+
   Future<void> _save() async {
     final l = L.of(context);
     final plan = _plan;
     if (plan.isEmpty) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final ext = _format.extension;
-    final spot = await chooseSaveLocation(
-      suggestedName: '${safeFilename(plan.title, fallback: 'openote')}.$ext',
-      acceptedTypeGroups: [
-        XTypeGroup(
-            label: switch (_format) {
-              ExportFormat.pdf => l.expPdf,
-              ExportFormat.markdown => _zipName,
-              ExportFormat.openote => l.expOpenote,
-            },
-            extensions: [ext])
-      ],
-    );
-    if (spot == null || !mounted) return;
-    var dest = spot.path;
-    if (!dest.toLowerCase().endsWith('.$ext')) dest = '$dest.$ext';
+    final folder = _format == ExportFormat.markdown && _asFolder;
+    String dest;
+    if (folder) {
+      // A folder of files: pick where, and it is made there under the
+      // notebook's name, or the next free one. Never written into one that
+      // is already there.
+      final parent = await chooseExportFolder(confirmButtonText: l.expSave);
+      if (parent == null || !mounted) return;
+      final base = safeFilename(plan.title, fallback: 'openote');
+      dest = p.join(parent, base);
+      for (var n = 2; Directory(dest).existsSync(); n++) {
+        dest = p.join(parent, '$base ($n)');
+      }
+    } else {
+      final spot = await chooseSaveLocation(
+        suggestedName: '${safeFilename(plan.title, fallback: 'openote')}.$ext',
+        acceptedTypeGroups: [
+          XTypeGroup(
+              label: switch (_format) {
+                ExportFormat.pdf => l.expPdf,
+                ExportFormat.markdown => _zipName,
+                ExportFormat.openote => l.expOpenote,
+              },
+              extensions: [ext])
+        ],
+      );
+      if (spot == null || !mounted) return;
+      dest = spot.path;
+      if (!dest.toLowerCase().endsWith('.$ext')) dest = '$dest.$ext';
+    }
     setState(() {
       _progress = (0, plan.pages.length);
       _cancel = false;
     });
     try {
       final out = await runExport(app, plan, _format, dest,
+          asFolder: folder,
           onProgress: (done, total) {
             if (mounted) setState(() => _progress = (done, total));
           },
@@ -359,6 +430,36 @@ class _ExportDialogState extends State<_ExportDialog> {
                     ),
                 ]),
               ),
+              if (_format == ExportFormat.markdown)
+                CheckboxListTile(
+                  key: const ValueKey('export-md-folder'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _asFolder,
+                  onChanged: busy
+                      ? null
+                      : (v) => setState(() => _asFolder = v ?? false),
+                  title: Text(l.expMdFolder,
+                      style: const TextStyle(fontSize: 13)),
+                ),
+              // How big it will be, for the formats that carry the pictures.
+              // The line's place is kept while it is worked out, so nothing
+              // below it jumps when the figure arrives.
+              if (_format != ExportFormat.pdf && !plan.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2, bottom: 2),
+                  child: FutureBuilder<int?>(
+                    future: _sizeFor(plan),
+                    builder: (_, snap) => Text(
+                        snap.data == null
+                            ? l.syncMeasuring
+                            : l.expSizeAbout(formatBytes(l, snap.data!)),
+                        key: const ValueKey('export-size'),
+                        style:
+                            TextStyle(fontSize: 11, color: s.textSecondary)),
+                  ),
+                ),
               if (plan.locked > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),

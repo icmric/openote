@@ -173,6 +173,118 @@ void main() {
     expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
   });
 
+  testWidgets('a PDF of a notebook is bookmarked by section and page; a single '
+      'page has no bookmarks', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await seed(tester);
+    final all = planBookmarks(planExport(app, ExportScope.notebook, null));
+    // Term 1 > Cells > Mitochondria > ATP, then Plants > Leaves.
+    List<String> shape(String page) =>
+        [for (final m in all[page]!) '${m.level}:${m.title}'];
+    expect(shape(top), ['0:Term 1', '1:Cells', '2:Mitochondria']);
+    expect(shape(sub), ['3:ATP'], reason: 'a subpage sits under its page');
+    expect(shape(other), ['0:Plants', '1:Leaves']);
+    expect(planBookmarks(planExport(app, ExportScope.page, top)), isEmpty);
+    // Between the page group's pages there is no section to bookmark.
+    final grp = planBookmarks(planExport(app, ExportScope.pageGroup, top));
+    expect([for (final m in grp[top]!) m.title], ['Mitochondria']);
+    expect(grp[sub]!.single.level, 1);
+
+    final out = p(tmp, 'Biology.pdf');
+    final one = p(tmp, 'One.pdf');
+    await tester.runAsync(() async {
+      await runExport(app, planExport(app, ExportScope.notebook, null),
+          ExportFormat.pdf, out);
+      await runExport(app, planExport(app, ExportScope.page, other),
+          ExportFormat.pdf, one);
+    });
+    expect(latin1.decode(File(out).readAsBytesSync()), contains('/Outlines'));
+    expect(
+        latin1.decode(File(one).readAsBytesSync()), isNot(contains('/Outlines')));
+  });
+
+  testWidgets('Markdown as a folder: the same files, written whole or not at '
+      'all', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await seed(tester);
+    final out = p(tmp, 'Biology');
+    late ExportOutcome done;
+    await tester.runAsync(() async {
+      done = await runExport(app, planExport(app, ExportScope.notebook, null),
+          ExportFormat.markdown, out,
+          asFolder: true);
+    });
+    expect(done.path, out);
+    expect(File(p(Directory(out), 'Term 1/Cells/Mitochondria.md')).existsSync(),
+        isTrue);
+    expect(File(p(Directory(out), 'Plants/Leaves.md')).existsSync(), isTrue);
+    expect(Directory(p(Directory(out), 'assets')).listSync(), hasLength(1));
+    expect(Directory('$out.part').existsSync(), isFalse);
+
+    // A folder that is already there is never written into or replaced.
+    Object? error;
+    await tester.runAsync(() async {
+      try {
+        await runExport(app, planExport(app, ExportScope.notebook, null),
+            ExportFormat.markdown, out,
+            asFolder: true);
+      } catch (e) {
+        error = e;
+      }
+    });
+    expect(error, isNotNull);
+    expect(File(p(Directory(out), 'Plants/Leaves.md')).existsSync(), isTrue,
+        reason: 'the first export is untouched');
+    expect(Directory('$out.part').existsSync(), isFalse);
+
+    // And a cancel leaves no folder and no part.
+    final cancelled = p(tmp, 'Cancelled');
+    await tester.runAsync(() async {
+      done = await runExport(app, planExport(app, ExportScope.notebook, null),
+          ExportFormat.markdown, cancelled,
+          asFolder: true, isCancelled: () => true);
+    });
+    expect(done.cancelled, isTrue);
+    expect(Directory(cancelled).existsSync(), isFalse);
+    expect(Directory('$cancelled.part').existsSync(), isFalse);
+  });
+
+  testWidgets('the size of an export counts the text, the picture and the '
+      'files', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await seed(tester);
+    int? small, whole;
+    await tester.runAsync(() async {
+      small = await estimateExportBytes(
+          app, planExport(app, ExportScope.page, sub));
+      whole = await estimateExportBytes(
+          app, planExport(app, ExportScope.notebook, null));
+    });
+    expect(small, greaterThan(0));
+    expect(whole, greaterThan(small!));
+    expect(whole! - small!, greaterThanOrEqualTo(64),
+        reason: 'the 64-byte picture is in the notebook and not in ATP');
+    int? stopped;
+    await tester.runAsync(() async {
+      stopped = await estimateExportBytes(
+          app, planExport(app, ExportScope.notebook, null),
+          isStale: () => true);
+    });
+    expect(stopped, isNotNull, reason: 'a short notebook finishes first');
+  });
+
+  testWidgets('an Openote file handed to the app waits for the shell, and is '
+      'not mistaken for a notebook', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await seed(tester);
+    expect(AppState.isOpenoteFilePath('C:/Notes/Term 1.OPENOTE'), isTrue);
+    expect(AppState.isOpenoteFilePath('Physics.onotebook'), isFalse);
+    expect(app.pendingOpenoteFile, isNull);
+    await tester.runAsync(() => app.openNotebookFile('/x/Term 1.openote'));
+    expect(app.pendingOpenoteFile, '/x/Term 1.openote');
+    expect(app.notebookId, nb, reason: 'nothing was switched to');
+  });
+
   testWidgets('a cancelled export leaves nothing behind', (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await seed(tester);

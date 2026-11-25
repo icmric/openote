@@ -80,13 +80,41 @@ Map<String, String> _blobMimes(Block b) {
   return out;
 }
 
+String _padPos(int v) => 'a${v.toString().padLeft(15, '0')}';
+
+int? _posNum(String s) => int.tryParse(s.replaceFirst('a', ''));
+
+/// A position that sorts just before or just after [sibling] among [siblings]
+/// (the other nodes of the same kind under the same parent), or null when
+/// there is no room: two neighbours side by side, or nothing below the first.
+/// The caller then spaces the siblings out and asks again.
+String? _positionBeside(List<TreeNode> siblings, TreeNode sibling, bool after) {
+  final ordered = [...siblings]..sort((a, b) => a.position.compareTo(b.position));
+  final i = ordered.indexWhere((n) => n.id == sibling.id);
+  final here = _posNum(sibling.position);
+  if (here == null) return null;
+  if (after) {
+    final next = i + 1 < ordered.length ? ordered[i + 1] : null;
+    if (next == null) return _padPos(here + 1);
+    final n = _posNum(next.position);
+    return n != null && n - here >= 2 ? _padPos((here + n) ~/ 2) : null;
+  }
+  final prev = i > 0 ? ordered[i - 1] : null;
+  if (prev == null) return here >= 1 ? _padPos(here - 1) : null;
+  final p = _posNum(prev.position);
+  return p != null && here - p >= 2 ? _padPos((p + here) ~/ 2) : null;
+}
+
 /// Move [nodeId] (a section or a section group) into [toNb], at the end of its
-/// sections, or inside [intoGroupId] when that is given.
+/// sections, inside [intoGroupId] when that is given, or just before or after
+/// the section [besideId] (a section, in whatever group it sits).
 Future<NodeMoveOutcome> moveNodeToNotebook(
   AppState app,
   String nodeId,
   String toNb, {
   String? intoGroupId,
+  String? besideId,
+  bool after = true,
 }) async {
   NodeMoveOutcome refuse(NodeMoveRefusal r, [String? title]) =>
       NodeMoveOutcome(title: title, refusal: r);
@@ -116,6 +144,14 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
   final pages = subtree.where((n) => n.kind == NodeKind.page).toList();
 
   final toTree = app.importNodes(toNb);
+  final beside = besideId == null || top.kind != NodeKind.section
+      ? null
+      : toTree
+          .where((n) => n.id == besideId && n.kind == NodeKind.section)
+          .firstOrNull;
+  final parentId = beside != null
+      ? beside.parentId
+      : (top.kind == NodeKind.section ? intoGroupId : null);
   final there = {for (final n in toTree) n.id};
   if (subtree.any((n) => there.contains(n.id))) {
     return refuse(NodeMoveRefusal.alreadyThere, title);
@@ -192,15 +228,40 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
   }
 
   // ── Write the copy. ───────────────────────────────────────────────────
-  var last = nowMs();
-  for (final s in toTree) {
-    if (s.kind != top.kind || s.parentId != intoGroupId) continue;
-    final v = int.tryParse(s.position.replaceFirst('a', ''));
-    if (v != null && v >= last) last = v + 1;
+  String position;
+  // Neighbours spaced out when there was no room beside the one chosen; they
+  // are written with the copy, in the same transaction.
+  final respaced = <TreeNode>[];
+  if (beside != null) {
+    final siblings = [
+      for (final s in toTree)
+        if (s.kind == top.kind && s.parentId == parentId) s
+    ];
+    var found = _positionBeside(siblings, beside, after);
+    if (found == null) {
+      siblings.sort((a, b) => a.position.compareTo(b.position));
+      for (var k = 0; k < siblings.length; k++) {
+        siblings[k].position = _padPos(1000 * (k + 1));
+      }
+      respaced.addAll(siblings);
+      found = _positionBeside(siblings, beside, after) ??
+          _padPos(1000 * (siblings.length + 1));
+    }
+    position = found;
+  } else {
+    var last = nowMs();
+    for (final s in toTree) {
+      if (s.kind != top.kind || s.parentId != parentId) continue;
+      final v = int.tryParse(s.position.replaceFirst('a', ''));
+      if (v != null && v >= last) last = v + 1;
+    }
+    position = 'a${last.toString().padLeft(15, '0')}';
   }
-  final position = 'a${last.toString().padLeft(15, '0')}';
   try {
     app.importBatch(toNb, () {
+      for (final n in respaced) {
+        app.importNode(toNb, n);
+      }
       for (final n in subtree) {
         final isTop = n.id == top.id;
         app.importNode(
@@ -208,9 +269,7 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
             TreeNode(
               id: n.id,
               kind: n.kind,
-              parentId: isTop
-                  ? (top.kind == NodeKind.section ? intoGroupId : null)
-                  : n.parentId,
+              parentId: isTop ? parentId : n.parentId,
               title: n.title,
               position: isTop ? position : n.position,
               color: n.color,
@@ -251,6 +310,9 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
   app.forgetTrees();
   if (toNb == app.notebookId) app.reloadNodes();
   app.setNotebookUnfolded(toNb, true);
+  // Ctrl+Z takes it back: the original comes out of its recycle bin and the
+  // copy goes into the other notebook's.
+  app.pushMoveUndo(fromNb: fromNb, toNb: toNb, nodeId: top.id);
   app.refresh();
   return NodeMoveOutcome(title: title);
 }

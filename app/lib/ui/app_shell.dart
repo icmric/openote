@@ -34,6 +34,7 @@ import 'save_problem_dialog.dart';
 import 'shortcut_overlay.dart';
 import 'sidebar.dart';
 import '../export/print_page.dart';
+import 'export_dialog.dart' show openOpenoteFileWithFeedback;
 import 'study_panel.dart';
 import 'notebook_manager.dart';
 import 'sync_dot.dart';
@@ -116,7 +117,7 @@ class _AppShellState extends State<AppShell> {
       // install whose shortcut points at a moved notebook BOTH would fire, and
       // two modal dialogs stacked on first run is a worse first minute than
       // either alone.
-      if (app.pendingOpenNotice != null) {
+      if (app.pendingOpenNotice != null || app.pendingOpenoteFile != null) {
         _openNoticeChanged();
       } else {
         maybeShowOnboarding(context, app);
@@ -156,7 +157,19 @@ class _AppShellState extends State<AppShell> {
   bool _noticeShowing = false;
 
   Future<void> _openNoticeChanged() async {
-    if (_noticeShowing || !mounted) return;
+    if (!mounted) return;
+    // An Openote file handed over (a double-click on one): opened as a new
+    // notebook, with a toast in the reader's language.
+    final copy = app.pendingOpenoteFile;
+    if (copy != null) {
+      app.pendingOpenoteFile = null;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (messenger != null) {
+        await openOpenoteFileWithFeedback(messenger, app, copy);
+      }
+      return;
+    }
+    if (_noticeShowing) return;
     final notice = app.pendingOpenNotice;
     if (notice == null) return;
     app.pendingOpenNotice = null; // consumed — shown once, never on rebuild

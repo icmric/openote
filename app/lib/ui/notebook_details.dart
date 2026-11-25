@@ -20,7 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/platform_open.dart';
-import '../export/export_request.dart' show ExportScope;
 import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
@@ -719,19 +718,17 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                   icon: const Icon(Icons.copy_all_outlined, size: 16),
                   label: Text(l.nbDuplicate),
                 ),
-                // The whole notebook, in the one export dialog. Export reads
-                // the notebook that is open, so it is offered there, as git
-                // is (v1.0.3 S12).
-                if (nb == app.notebookId)
-                  OutlinedButton.icon(
-                    key: const ValueKey('nbd-export'),
-                    onPressed: _busy
-                        ? null
-                        : () => showExportDialog(context, app,
-                            scope: ExportScope.notebook),
-                    icon: const Icon(Icons.ios_share_outlined, size: 16),
-                    label: Text(l.navMenuExport),
-                  ),
+                // The whole notebook, in the one export dialog, for any
+                // notebook: another one is opened for the length of the
+                // dialog and you are put back after.
+                OutlinedButton.icon(
+                  key: const ValueKey('nbd-export'),
+                  onPressed: _busy
+                      ? null
+                      : () => showExportDialogForNotebook(context, app, nb),
+                  icon: const Icon(Icons.ios_share_outlined, size: 16),
+                  label: Text(l.navMenuExport),
+                ),
                 if (shared)
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _askRemove,

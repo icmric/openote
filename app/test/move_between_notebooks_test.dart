@@ -102,6 +102,19 @@ void main() {
     expect(app.nodes.any((n) => n.id == page), isFalse);
   });
 
+  test('the section you are in, with its page open, moves too', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    await app.selectPage(page);
+    app.blocks.add(Block(id: 'empty', type: BlockType.text, x: 44, y: 500, content: {'text': ''}));
+    expect(app.pageId, page);
+    final r = await moveNodeToNotebook(app, section, beta);
+    expect(r.refusal, isNull);
+    expect(app.treeOf(beta).any((n) => n.id == section), isTrue);
+    expect(app.nodes.any((n) => n.id == section), isFalse);
+    expect(app.pageId, isNot(page), reason: 'the open page left with it');
+  });
+
   test('a group goes with every section in it', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await build();
@@ -167,6 +180,93 @@ void main() {
     expect(r.refusal, NodeMoveRefusal.notFound);
   });
 
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; i < 100 && !done(); i++) {
+      // sleep-ok: undo and redo finish on real file and database calls
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  }
+
+  test('Ctrl+Z takes a move back, and redo does it again', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    expect((await moveNodeToNotebook(app, section, beta)).done, isTrue);
+    expect(app.nodes.any((n) => n.id == section), isFalse);
+
+    app.undo();
+    await until(() {
+      app.forgetTrees();
+      return app.nodes.any((n) => n.id == section) &&
+          !app.treeOf(beta).any((n) => n.id == section);
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(app.nodes.any((n) => n.id == section), isTrue,
+        reason: 'the original is back, from its recycle bin');
+    expect(app.nodes.any((n) => n.id == page), isTrue);
+    app.forgetTrees();
+    expect(app.treeOf(beta).any((n) => n.id == section), isFalse,
+        reason: 'and the copy has gone from the other notebook');
+
+    app.redo();
+    await until(() {
+      app.forgetTrees();
+      return !app.nodes.any((n) => n.id == section) &&
+          app.treeOf(beta).any((n) => n.id == section);
+    });
+    app.forgetTrees();
+    expect(app.nodes.any((n) => n.id == section), isFalse);
+    expect(app.treeOf(beta).any((n) => n.id == section), isTrue);
+  });
+
+  test('dropped beside a section it takes that place, above or below',
+      () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    final x = app.importNode(beta,
+        TreeNode(kind: NodeKind.section, title: 'X', position: 'a000000000000100')).id;
+    final y = app.importNode(beta,
+        TreeNode(kind: NodeKind.section, title: 'Y', position: 'a000000000000200')).id;
+    List<String> order() {
+      app.forgetTrees();
+      final s = app
+          .treeOf(beta)
+          .where((n) => n.kind == NodeKind.section && n.parentId == null)
+          .toList()
+        ..sort((a, b) => a.position.compareTo(b.position));
+      return [for (final n in s) n.id];
+    }
+
+    expect(order().where((i) => i == x || i == y), [x, y]);
+    final r = await moveNodeToNotebook(app, section, beta, besideId: y, after: false);
+    expect(r.done, isTrue);
+    final o = order();
+    expect(o.indexOf(section), o.indexOf(y) - 1, reason: 'just above Y');
+    expect(o.indexOf(x) < o.indexOf(section), isTrue);
+  });
+
+  test('dropped below the last section it goes last, and no room between two '
+      'neighbours still works', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    final x = app.importNode(beta,
+        TreeNode(kind: NodeKind.section, title: 'X', position: 'a000000000000100')).id;
+    final y = app.importNode(beta,
+        TreeNode(kind: NodeKind.section, title: 'Y', position: 'a000000000000101')).id;
+    final r = await moveNodeToNotebook(app, group, beta, besideId: y);
+    expect(r.done, isTrue, reason: 'a group ignores a place beside a section');
+    final r2 = await moveNodeToNotebook(app, section, beta, besideId: x);
+    expect(r2.done, isTrue);
+    app.forgetTrees();
+    final s = app
+        .treeOf(beta)
+        .where((n) => n.kind == NodeKind.section && n.parentId == null)
+        .toList()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    final ids = [for (final n in s) n.id];
+    expect(ids.indexOf(section), ids.indexOf(x) + 1);
+    expect(ids.indexOf(section) < ids.indexOf(y), isTrue);
+  });
+
   testWidgets('dragging a section onto another notebook in the navigator '
       'moves it, and says so', (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -208,6 +308,128 @@ void main() {
     expect(app.nodes.any((n) => n.id == section), isFalse);
     expect(find.textContaining('Moved'), findsOneWidget,
         reason: 'a toast says what happened');
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  testWidgets('the section you are in, dragged onto another notebook, moves too', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await tester.runAsync(() async {
+      await build();
+      await app.selectPage(page);
+    });
+    tester.view.physicalSize = const Size(720, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      home: Scaffold(
+          body: Align(
+              alignment: Alignment.topLeft,
+              child: ListenableBuilder(
+                  listenable: app,
+                  builder: (_, __) => Sidebar(app: app)))),
+    ));
+    await tester.pumpAndSettle();
+
+    // Clicked first, as a person does: the row has focus and is the open one.
+    await tester.tap(find.byKey(ValueKey(section)));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    final from = tester.getCenter(find.byKey(ValueKey(section)));
+    final to = tester.getCenter(find.byKey(ValueKey('nb-row-$beta')));
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 1; i <= 8; i++) {
+      await g.moveTo(Offset.lerp(from, to, i / 8)!);
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await g.up();
+    // The move reads and writes through real file and database calls.
+    await tester.runAsync(() async {
+      for (var i = 0; i < 20; i++) {
+        // sleep-ok: waiting on real I/O the fake clock cannot advance
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pumpAndSettle();
+
+    expect(app.treeOf(beta).any((n) => n.id == section), isTrue);
+    expect(app.nodes.any((n) => n.id == section), isFalse);
+    expect(find.textContaining('Moved'), findsOneWidget,
+        reason: 'a toast says what happened');
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  Future<void> pumpSidebar(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(720, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      home: Scaffold(
+          body: Align(
+              alignment: Alignment.topLeft,
+              child: ListenableBuilder(
+                  listenable: app,
+                  builder: (_, __) => Sidebar(app: app)))),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> drag(WidgetTester tester, Offset from, Offset to) async {
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 1; i <= 8; i++) {
+      await g.moveTo(Offset.lerp(from, to, i / 8)!);
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await g.up();
+    await tester.runAsync(() async {
+      for (var i = 0; i < 20; i++) {
+        // sleep-ok: waiting on real I/O the fake clock cannot advance
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a section dropped on the section of another notebook lands above '
+      'or below it, by the half it is dropped on', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await tester.runAsync(build);
+    final bSection =
+        app.treeOf(beta).firstWhere((n) => n.kind == NodeKind.section).id;
+    app.setNotebookUnfolded(beta, true);
+    await pumpSidebar(tester);
+    final row = tester.getRect(find.byKey(ValueKey('nb-row-$beta')));
+    final target = find.text('Section 1').last;
+    final rect = tester.getRect(target);
+    await drag(tester, tester.getCenter(find.byKey(ValueKey(section))),
+        Offset(rect.center.dx, rect.top + 1));
+    app.forgetTrees();
+    final roots = app
+        .treeOf(beta)
+        .where((n) => n.kind == NodeKind.section && n.parentId == null)
+        .toList()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    expect([for (final n in roots) n.id], [section, bSection],
+        reason: 'dropped on the top half, so above it ($row)');
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  testWidgets('a section dropped on its own notebook leaves its group and '
+      'goes last', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await tester.runAsync(build);
+    final inGroup = app.nodes
+        .firstWhere((n) => n.parentId == group && n.title == 'Physics')
+        .id;
+    await pumpSidebar(tester);
+    await drag(tester, tester.getCenter(find.byKey(ValueKey(inGroup))),
+        tester.getCenter(find.byKey(ValueKey('nb-row-$alpha'))));
+    expect(app.nodes.firstWhere((n) => n.id == inGroup).parentId, isNull);
     await tester.pump(const Duration(milliseconds: 500));
   });
 }

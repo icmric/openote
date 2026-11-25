@@ -1056,5 +1056,8 @@
   "navMoveUnreadable": "«{name}» non è stato spostato: alcune immagini o alcuni file non si sono potuti leggere. Non è cambiato nulla.",
   "navMoveReadOnly": "Non è stato spostato nulla: uno dei quaderni viene solo mostrato, non modificato, perché lo ha scritto un Openote più recente.",
   "navMoveAlreadyThere": "«{name}» non è stato spostato: quel quaderno ne ha già una copia.",
-  "navMoveFailed": "«{name}» non si è potuto spostare ed è rimasto dov’era."
+  "navMoveFailed": "«{name}» non si è potuto spostare ed è rimasto dov’era.",
+  "dropMoveToEndOfNotebook": "Sposta alla fine di «{notebook}»",
+  "expSizeAbout": "Circa {size} una volta salvato",
+  "expMdFolder": "Salva come cartella di file invece di uno zip"
 }

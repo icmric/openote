@@ -3996,4 +3996,18 @@ class LEs extends L {
   String navMoveFailed(String name) {
     return '«$name» no se pudo mover y se ha dejado donde estaba.';
   }
+
+  @override
+  String dropMoveToEndOfNotebook(String notebook) {
+    return 'Mover al final de «$notebook»';
+  }
+
+  @override
+  String expSizeAbout(String size) {
+    return 'Unos $size al guardarlo';
+  }
+
+  @override
+  String get expMdFolder =>
+      'Guardar como carpeta de archivos en lugar de un zip';
 }

@@ -4006,4 +4006,17 @@ class LIt extends L {
   String navMoveFailed(String name) {
     return '«$name» non si è potuto spostare ed è rimasto dov’era.';
   }
+
+  @override
+  String dropMoveToEndOfNotebook(String notebook) {
+    return 'Sposta alla fine di «$notebook»';
+  }
+
+  @override
+  String expSizeAbout(String size) {
+    return 'Circa $size una volta salvato';
+  }
+
+  @override
+  String get expMdFolder => 'Salva come cartella di file invece di uno zip';
 }
