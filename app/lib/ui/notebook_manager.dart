@@ -17,6 +17,7 @@ import '../sync/cloud_folders.dart';
 import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
+import 'export_dialog.dart' show openOpenoteCopyWithFeedback;
 import 'join_git_dialog.dart';
 import 'notebook_details.dart';
 import 'onenote_cloud_dialog.dart';
@@ -684,6 +685,9 @@ class _AddNotebookButton extends StatelessWidget {
         }),
         item(Icons.folder_open_outlined, l.nbmOpenFolder,
             () => closeThen((m, c) => openNotebookFromFolder(c, app, messenger: m))),
+        // A file someone exported from Openote (v1.0.3 S12): a new notebook.
+        item(Icons.file_open_outlined, l.nbmOpenCopy,
+            () => closeThen((m, _) => openOpenoteCopyWithFeedback(m, app))),
         const Divider(height: 8),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),

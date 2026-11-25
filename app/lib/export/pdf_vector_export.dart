@@ -170,6 +170,20 @@ Future<Uint8List> buildDeckPdf(AppState app, String sectionId,
   return doc.save();
 }
 
+/// Build one PDF from [pageIds], in the order given: a page group, a group
+/// of sections, a whole notebook. [onPage] is told after each page, and may
+/// throw to stop (the export's cancel).
+Future<Uint8List> buildPagesPdf(AppState app, List<String> pageIds,
+    {required String title, void Function(int done)? onPage}) async {
+  final doc = pw.Document(title: title, creator: 'Openote');
+  final theme = await _theme();
+  for (var i = 0; i < pageIds.length; i++) {
+    await _addPageSheets(doc, app, pageIds[i], theme);
+    onPage?.call(i + 1);
+  }
+  return doc.save();
+}
+
 /// Append one Openote page to [doc] as one or more sheets.
 ///
 /// Reads the page's **own** properties rather than the open page's — exporting

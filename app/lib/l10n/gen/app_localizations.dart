@@ -6622,6 +6622,162 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Storage'**
   String get nbdStorageHeading;
+
+  /// Title of the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get expTitle;
+
+  /// Choice in the export dialog: export one page.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get expScopePage;
+
+  /// Choice in the export dialog: export a section.
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get expScopeSection;
+
+  /// Choice in the export dialog: export a section group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get expScopeGroup;
+
+  /// Choice in the export dialog: export the whole notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook'**
+  String get expScopeNotebook;
+
+  /// Tick box in the export dialog when the page has subpages or is one: export the page with the other pages of its group, as one.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole page group, {count} pages'**
+  String expWholePageGroup(int count);
+
+  /// How many pages an export holds, under its name in the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No pages} =1{1 page} other{{count} pages}}'**
+  String expPages(int count);
+
+  /// Line in the export dialog: the export is a frozen copy, not linked to the notes.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy as it is now.'**
+  String get expNow;
+
+  /// Export format. Keep the abbreviation.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get expPdf;
+
+  /// The one line under PDF in the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'One document, pages in order.'**
+  String get expPdfLine;
+
+  /// Export format. Markdown is a name and stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown'**
+  String get expMd;
+
+  /// The one line under Markdown in the export dialog: what it leaves out.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain files in a zip. No handwriting or drawings.'**
+  String get expMdLine;
+
+  /// Export format: one file that opens as a new notebook in Openote.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote file'**
+  String get expOpenote;
+
+  /// The one line under Openote file in the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens as a new notebook in Openote. Nothing left out.'**
+  String get expOpenoteLine;
+
+  /// Fold in the export dialog, for a single page, with the less common formats.
+  ///
+  /// In en, this message translates to:
+  /// **'More formats for one page'**
+  String get expMore;
+
+  /// Main button of the export dialog: opens the Save dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where to save…'**
+  String get expSave;
+
+  /// In the export dialog when the chosen part has no pages that can be exported.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to export here.'**
+  String get expNothing;
+
+  /// In the export dialog and after an export: locked pages are never exported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page with a passcode is left out, because it is locked.} other{{count} pages with a passcode are left out, because they are locked.}}'**
+  String expLockedOut(int count);
+
+  /// After an export: some files the pages use were not on this device yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Some pictures or files are still arriving from the cloud, so the copy does not have them.'**
+  String get expMissing;
+
+  /// Progress line in the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting… page {done} of {total}'**
+  String expWorking(int done, int total);
+
+  /// Right-click menu item on a page, section, group or notebook: opens the export dialog on it.
+  ///
+  /// In en, this message translates to:
+  /// **'Export…'**
+  String get navMenuExport;
+
+  /// Item in Add a notebook: open a file someone exported from Openote, as a new notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open an Openote file…'**
+  String get nbmOpenCopy;
+
+  /// After opening an Openote file.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened “{title}” as a new notebook.'**
+  String copyArrived(String title);
+
+  /// When an Openote file cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t an Openote file, or it is damaged. Nothing was added.'**
+  String get copyUnreadable;
+
+  /// When an Openote file is from a newer version.
+  ///
+  /// In en, this message translates to:
+  /// **'That file was made by a newer Openote. Update Openote to open it.'**
+  String get copyNewer;
+
+  /// When an Openote file holds no pages.
+  ///
+  /// In en, this message translates to:
+  /// **'That file has no pages in it. Nothing was added.'**
+  String get copyEmpty;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

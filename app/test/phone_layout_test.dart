@@ -223,9 +223,11 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byIcon(Icons.ios_share));
     await t.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byIcon(Icons.picture_as_pdf_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.folder_zip_outlined), findsOneWidget);
+    // The one export dialog (v1.0.3 S12), laid out at phone width.
+    expect(find.text('Choose where to save…'), findsOneWidget);
+    expect(find.text('PDF'), findsOneWidget);
+    expect(find.text('Openote file'), findsOneWidget);
+    expect(t.takeException(), isNull);
     app.cancelPendingSave();
   });
 

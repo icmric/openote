@@ -5581,5 +5581,137 @@
   "nbdStorageHeading": "Storage",
   "@nbdStorageHeading": {
     "description": "Small heading under Advanced over the one-time update of how a notebook is stored."
+  },
+  "expTitle": "Export",
+  "@expTitle": {
+    "description": "Title of the export dialog."
+  },
+  "expScopePage": "Page",
+  "@expScopePage": {
+    "description": "Choice in the export dialog: export one page."
+  },
+  "expScopeSection": "Section",
+  "@expScopeSection": {
+    "description": "Choice in the export dialog: export a section."
+  },
+  "expScopeGroup": "Group",
+  "@expScopeGroup": {
+    "description": "Choice in the export dialog: export a section group."
+  },
+  "expScopeNotebook": "Notebook",
+  "@expScopeNotebook": {
+    "description": "Choice in the export dialog: export the whole notebook."
+  },
+  "expWholePageGroup": "The whole page group, {count} pages",
+  "@expWholePageGroup": {
+    "description": "Tick box in the export dialog when the page has subpages or is one: export the page with the other pages of its group, as one.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expPages": "{count, plural, =0{No pages} =1{1 page} other{{count} pages}}",
+  "@expPages": {
+    "description": "How many pages an export holds, under its name in the export dialog.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expNow": "A copy as it is now.",
+  "@expNow": {
+    "description": "Line in the export dialog: the export is a frozen copy, not linked to the notes."
+  },
+  "expPdf": "PDF",
+  "@expPdf": {
+    "description": "Export format. Keep the abbreviation."
+  },
+  "expPdfLine": "One document, pages in order.",
+  "@expPdfLine": {
+    "description": "The one line under PDF in the export dialog."
+  },
+  "expMd": "Markdown",
+  "@expMd": {
+    "description": "Export format. Markdown is a name and stays."
+  },
+  "expMdLine": "Plain files in a zip. No handwriting or drawings.",
+  "@expMdLine": {
+    "description": "The one line under Markdown in the export dialog: what it leaves out."
+  },
+  "expOpenote": "Openote file",
+  "@expOpenote": {
+    "description": "Export format: one file that opens as a new notebook in Openote."
+  },
+  "expOpenoteLine": "Opens as a new notebook in Openote. Nothing left out.",
+  "@expOpenoteLine": {
+    "description": "The one line under Openote file in the export dialog."
+  },
+  "expMore": "More formats for one page",
+  "@expMore": {
+    "description": "Fold in the export dialog, for a single page, with the less common formats."
+  },
+  "expSave": "Choose where to save…",
+  "@expSave": {
+    "description": "Main button of the export dialog: opens the Save dialog."
+  },
+  "expNothing": "There is nothing to export here.",
+  "@expNothing": {
+    "description": "In the export dialog when the chosen part has no pages that can be exported."
+  },
+  "expLockedOut": "{count, plural, =1{1 page with a passcode is left out, because it is locked.} other{{count} pages with a passcode are left out, because they are locked.}}",
+  "@expLockedOut": {
+    "description": "In the export dialog and after an export: locked pages are never exported.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expMissing": "Some pictures or files are still arriving from the cloud, so the copy does not have them.",
+  "@expMissing": {
+    "description": "After an export: some files the pages use were not on this device yet."
+  },
+  "expWorking": "Exporting… page {done} of {total}",
+  "@expWorking": {
+    "description": "Progress line in the export dialog.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "navMenuExport": "Export…",
+  "@navMenuExport": {
+    "description": "Right-click menu item on a page, section, group or notebook: opens the export dialog on it."
+  },
+  "nbmOpenCopy": "Open an Openote file…",
+  "@nbmOpenCopy": {
+    "description": "Item in Add a notebook: open a file someone exported from Openote, as a new notebook."
+  },
+  "copyArrived": "Opened “{title}” as a new notebook.",
+  "@copyArrived": {
+    "description": "After opening an Openote file.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "copyUnreadable": "That isn't an Openote file, or it is damaged. Nothing was added.",
+  "@copyUnreadable": {
+    "description": "When an Openote file cannot be read."
+  },
+  "copyNewer": "That file was made by a newer Openote. Update Openote to open it.",
+  "@copyNewer": {
+    "description": "When an Openote file is from a newer version."
+  },
+  "copyEmpty": "That file has no pages in it. Nothing was added.",
+  "@copyEmpty": {
+    "description": "When an Openote file holds no pages."
   }
 }

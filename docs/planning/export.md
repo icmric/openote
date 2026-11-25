@@ -39,6 +39,18 @@ So "a section or group" is mostly present in pieces: `open_export.dart` already 
 
 All text is translated; the dialog is also checked at narrow widths (it becomes a sheet).
 
+## Built (25 November)
+
+- **`export/export_request.dart`**: `ExportScope` (page, **page group**, section, group, notebook), `ExportFormat` (PDF, Markdown, Openote file), `planExport` (the pages in navigator order and the folders they sit in) and `runExport`, which every entry point calls. It writes to `<name>.part` and renames into place only when whole; a cancel or a failure deletes the part file. The open page's last keystrokes are saved first. **A page behind a passcode that is not unlocked now is left out**, and the dialog and the message after say how many.
+- **The page group** (owner, 25 Nov): on a page that has subpages or is one, the dialog offers *The whole page group, N pages*, stitched into one document like a section (backlog 1.26, done here).
+- **PDF** of any scope: `buildPagesPdf` loops the page exporter. No bookmarks yet.
+- **Markdown** is always a zip: one `.md` per page in folders for its groups and section, pictures and videos in one `assets/` at the top, links rewritten for the depth. The *folder instead of a zip* tick box on the design is not built; the old *Save the whole notebook as folders and files* is retired from the menus (its function, `materializeNotebook`, is still there).
+- **The Openote file** (`.openote`): a zip of `copy.json` (format `openote-copy/1`, the structure and every page as Openote stores it, original ids), `blobs/<hash>` and `media/<name>`. No device registry, no history. **Opening one** (*Add a notebook ▸ Open an Openote file…*) reads and checks the whole file first, then makes a new notebook named after what was exported, mints a new id for every node and block, rewrites references inside the copy to them (links to pages outside it are left, so they show as missing), brings videos in under new names, and opens it. A damaged file or one from a newer format makes nothing and says so. Double-clicking an `.openote` in the file manager needs the installers to register the extension: **not done**.
+- **The dialog** (`ui/export_dialog.dart`): scope as a segmented control (only the scopes the node has), the name and page count, PDF / Markdown / Openote file with one line each, *More formats for one page* (PDF as a picture, Obsidian Canvas, just the drawing), Print for a page or section, a progress bar with Cancel.
+- **Entry points**: the ribbon's Export button and the phone's Export tile open the dialog (the old menu is gone); **Export…** on every page, section and group right-click menu (replacing *Share as PDF…* and *Export section as PDF…*) and on a notebook row's menu (which opens that notebook first, as *New section* does); **Export…** in a notebook's details in the manager, for the working notebook.
+- Tests: `export_request_test.dart` (each scope's pages; an Openote file round trip with fresh ids, a link inside followed and one outside left, the picture carried; the Markdown zip's layout and link depth; a page-group PDF; a cancel leaving nothing; a damaged and a newer file making nothing) and `export_dialog_test.dart` (the starting choices, the page group, every old menu item reachable, a phone width).
+- **Not yet:** a size shown before saving a large Openote file; PDF bookmarks per section; the folder option for Markdown; the file-manager association; exporting a notebook that is not open (it is opened first).
+
 ## Risks and open points
 
 - **PDF of a whole notebook** can be large and slow; it needs progress, cancel, and to run off the paint path. **Not yet checked:** that the page-level PDF exporters scale to hundreds of pages in memory.

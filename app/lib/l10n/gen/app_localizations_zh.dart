@@ -3992,4 +3992,102 @@ class LZh extends L {
 
   @override
   String get nbdStorageHeading => '存储';
+
+  @override
+  String get expTitle => '导出';
+
+  @override
+  String get expScopePage => '页面';
+
+  @override
+  String get expScopeSection => '分区';
+
+  @override
+  String get expScopeGroup => '分区组';
+
+  @override
+  String get expScopeNotebook => '笔记本';
+
+  @override
+  String expWholePageGroup(int count) {
+    return '整个页面组，共 $count 页';
+  }
+
+  @override
+  String expPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expNow => '当前状态的副本。';
+
+  @override
+  String get expPdf => 'PDF';
+
+  @override
+  String get expPdfLine => '一个文档，页面按顺序排列。';
+
+  @override
+  String get expMd => 'Markdown';
+
+  @override
+  String get expMdLine => '压缩包中的纯文本文件。不含手写和绘图。';
+
+  @override
+  String get expOpenote => 'Openote 文件';
+
+  @override
+  String get expOpenoteLine => '在 Openote 中作为新笔记本打开。内容完整。';
+
+  @override
+  String get expMore => '单页的更多格式';
+
+  @override
+  String get expSave => '选择保存位置…';
+
+  @override
+  String get expNothing => '这里没有可导出的内容。';
+
+  @override
+  String expLockedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个设有密码的页面因已锁定而未包含在内。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expMissing => '部分图片或文件仍在从云端传输，因此副本中没有它们。';
+
+  @override
+  String expWorking(int done, int total) {
+    return '正在导出… 第 $done 页，共 $total 页';
+  }
+
+  @override
+  String get navMenuExport => '导出…';
+
+  @override
+  String get nbmOpenCopy => '打开 Openote 文件…';
+
+  @override
+  String copyArrived(String title) {
+    return '已将“$title”作为新笔记本打开。';
+  }
+
+  @override
+  String get copyUnreadable => '这不是 Openote 文件，或文件已损坏。未添加任何内容。';
+
+  @override
+  String get copyNewer => '该文件由较新版本的 Openote 创建。请更新 Openote 后再打开。';
+
+  @override
+  String get copyEmpty => '该文件中没有页面。未添加任何内容。';
 }

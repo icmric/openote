@@ -4150,4 +4150,110 @@ class LEn extends L {
 
   @override
   String get nbdStorageHeading => 'Storage';
+
+  @override
+  String get expTitle => 'Export';
+
+  @override
+  String get expScopePage => 'Page';
+
+  @override
+  String get expScopeSection => 'Section';
+
+  @override
+  String get expScopeGroup => 'Group';
+
+  @override
+  String get expScopeNotebook => 'Notebook';
+
+  @override
+  String expWholePageGroup(int count) {
+    return 'The whole page group, $count pages';
+  }
+
+  @override
+  String expPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+      zero: 'No pages',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expNow => 'A copy as it is now.';
+
+  @override
+  String get expPdf => 'PDF';
+
+  @override
+  String get expPdfLine => 'One document, pages in order.';
+
+  @override
+  String get expMd => 'Markdown';
+
+  @override
+  String get expMdLine => 'Plain files in a zip. No handwriting or drawings.';
+
+  @override
+  String get expOpenote => 'Openote file';
+
+  @override
+  String get expOpenoteLine =>
+      'Opens as a new notebook in Openote. Nothing left out.';
+
+  @override
+  String get expMore => 'More formats for one page';
+
+  @override
+  String get expSave => 'Choose where to save…';
+
+  @override
+  String get expNothing => 'There is nothing to export here.';
+
+  @override
+  String expLockedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count pages with a passcode are left out, because they are locked.',
+      one: '1 page with a passcode is left out, because it is locked.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expMissing =>
+      'Some pictures or files are still arriving from the cloud, so the copy does not have them.';
+
+  @override
+  String expWorking(int done, int total) {
+    return 'Exporting… page $done of $total';
+  }
+
+  @override
+  String get navMenuExport => 'Export…';
+
+  @override
+  String get nbmOpenCopy => 'Open an Openote file…';
+
+  @override
+  String copyArrived(String title) {
+    return 'Opened “$title” as a new notebook.';
+  }
+
+  @override
+  String get copyUnreadable =>
+      'That isn\'t an Openote file, or it is damaged. Nothing was added.';
+
+  @override
+  String get copyNewer =>
+      'That file was made by a newer Openote. Update Openote to open it.';
+
+  @override
+  String get copyEmpty => 'That file has no pages in it. Nothing was added.';
 }

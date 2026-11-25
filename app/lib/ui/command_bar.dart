@@ -5,11 +5,6 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../export/markdown_export.dart';
-import '../export/open_export.dart';
-import '../export/pdf_export.dart';
-import '../export/pdf_vector_export.dart';
-import '../export/print_page.dart';
 import '../editor/list_editing.dart';
 import '../markdown/md_syntax.dart';
 import '../markdown/md_render.dart' show inlineHighlightColour;
@@ -26,6 +21,7 @@ import 'color_picker.dart';
 import 'command_faces.dart';
 import 'command_button.dart';
 import 'compacting_toolbar.dart';
+import 'export_dialog.dart';
 import 'count_badge.dart';
 import 'memo.dart';
 import 'font_picker.dart';
@@ -534,74 +530,23 @@ class _CommandBarState extends State<CommandBar>
                           onPressed: app.toggleFind,
                         ),
                       ),
+                      // **One dialog for every export** (v1.0.3 S12): the
+                      // page, its section or group, or the notebook, in one
+                      // of three formats. It replaced the menu of page-only
+                      // items, which now sit under "More formats for one
+                      // page" inside it.
                       ToolbarControl(
                         width: 40,
                         icon: Icons.ios_share_outlined,
                         label: l.barExport,
-                        inline: MenuAnchor(
-                          builder: (context, controller, _) => IconButton(
-                            icon: const Icon(Icons.ios_share_outlined, size: 18),
-                            tooltip: l.barExportTip,
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => controller.isOpen
-                                ? controller.close()
-                                : controller.open(),
-                          ),
-                          menuChildren: _exportMenuItems(context),
+                        onPressed: () => showExportDialog(context, app),
+                        inline: IconButton(
+                          key: const ValueKey('bar-export'),
+                          icon: const Icon(Icons.ios_share_outlined, size: 18),
+                          tooltip: l.navMenuExport,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => showExportDialog(context, app),
                         ),
-                        submenu: [
-                          ToolbarSubmenuItem(
-                            icon: Icons.description_outlined,
-                            label: l.barExportMarkdown,
-                            onPressed: () =>
-                                _export(context, exportPageMarkdown),
-                          ),
-                          // Vector by default: the shared/printed artefact
-                          // should be searchable, selectable and small. The
-                          // raster capture stays available for the rare page
-                          // whose look matters more than its text.
-                          ToolbarSubmenuItem(
-                            icon: Icons.picture_as_pdf_outlined,
-                            label: l.barExportPdf,
-                            onPressed: () =>
-                                _export(context, exportPagePdfVector),
-                          ),
-                          ToolbarSubmenuItem(
-                            icon: Icons.print_outlined,
-                            label: l.barExportPrint,
-                            onPressed: () => printCurrentPage(app),
-                          ),
-                          ToolbarSubmenuItem(
-                            icon: Icons.image_outlined,
-                            label: l.barExportPdfPicture,
-                            onPressed: () => _export(context, exportPagePdf),
-                          ),
-                          ToolbarSubmenuItem(
-                            icon: Icons.hub_outlined,
-                            label: l.barExportCanvas,
-                            onPressed: () =>
-                                _export(context, exportPageJsonCanvas),
-                          ),
-                          ToolbarSubmenuItem(
-                            icon: Icons.gesture,
-                            label: l.barExportInk,
-                            onPressed: () => _export(context, exportPageInkML),
-                          ),
-                          // Say what lands on disk. "Materialize" is this
-                          // codebase's own architecture vocabulary
-                          // (`sync/materializer.dart`) and appears in no
-                          // other user-visible string in the app.
-                          ToolbarSubmenuItem(
-                            icon: Icons.folder_zip_outlined,
-                            label: l.barExportNotebook,
-                            onPressed: () => _exportWithProgress(
-                                context,
-                                l.barExportNotebookBusy,
-                                (report) => materializeNotebook(app,
-                                    onProgress: (done, total) => report(
-                                        l.barExportPageProgress(done, total)))),
-                          ),
-                        ],
                       ),
                       // The one place to LOOK for a setting (PLANNING
                       // "Consistency/UX": centralised settings page).
@@ -1190,7 +1135,7 @@ class _CommandBarState extends State<CommandBar>
                 label: l.barExport,
                 onTap: () {
                   Navigator.of(sheet).pop();
-                  _showShareSheet(context);
+                  showExportDialog(context, app);
                 },
               ),
             ],
@@ -1198,210 +1143,6 @@ class _CommandBarState extends State<CommandBar>
         ),
       ),
     );
-  }
-
-  /// The Export menu as a sheet of big tiles. Each one saves through the
-  /// system's own Save-as screen on a phone (see `export/save_where.dart`).
-  void _showShareSheet(BuildContext context) {
-    _hideKeyboard();
-    final l = L.of(context);
-    final s = context.surfaces;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: s.chrome2,
-      builder: (sheet) {
-        Widget tile(IconData icon, String label, VoidCallback run) => _SheetTile(
-              width: null,
-              icon: icon,
-              label: label,
-              onTap: () {
-                Navigator.of(sheet).pop();
-                run();
-              },
-            );
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-            child: GridView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  mainAxisExtent: 72),
-              children: [
-                tile(Icons.description_outlined, l.barExportMarkdown,
-                    () => _export(context, exportPageMarkdown)),
-                tile(Icons.picture_as_pdf_outlined, l.barExportPdf,
-                    () => _export(context, exportPagePdfVector)),
-                tile(Icons.print_outlined, l.barExportPrint,
-                    () => printCurrentPage(app)),
-                tile(Icons.image_outlined, l.barExportPdfPicture,
-                    () => _export(context, exportPagePdf)),
-                tile(Icons.hub_outlined, l.barExportCanvas,
-                    () => _export(context, exportPageJsonCanvas)),
-                tile(Icons.gesture, l.barExportInk,
-                    () => _export(context, exportPageInkML)),
-                tile(
-                    Icons.folder_zip_outlined,
-                    l.barExportNotebook,
-                    () => _exportWithProgress(
-                        context,
-                        l.barExportNotebookBusy,
-                        (report) => materializeNotebook(app,
-                            onProgress: (done, total) =>
-                                report(l.barExportPageProgress(done, total))))),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  /// Every item in the Export menu comes through here.
-  ///
-  /// **The failure has a face.** There was no `try`: a full disk, a read-only
-  /// USB stick, an offline OneDrive folder or a filename the OS refuses threw
-  /// into an unhandled Future and, with no global handler in the app, into a
-  /// console no student will ever read. The menu closed, nothing happened, and
-  /// they believed the work they were about to hand in was on the desktop.
-  ///
-  /// The messenger is taken BEFORE the await, because by the time the write
-  /// fails the menu route that owned the context is gone.
-  /// An export long enough to need a face, with a live count on it.
-  ///
-  /// The same shape as the PDF import's dialog: modal and undismissable while
-  /// it runs, because half a written folder tree is not a thing anybody wants
-  /// to be given quietly.
-  Future<void> _exportWithProgress(
-    BuildContext context,
-    String opening,
-    Future<String?> Function(void Function(String) report) fn,
-  ) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final progress = ValueNotifier<String>(opening);
-    var open = true;
-    unawaited(showOnoteDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        content: Row(children: [
-          const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.6)),
-          const SizedBox(width: 16),
-          Expanded(
-            child: ValueListenableBuilder<String>(
-              valueListenable: progress,
-              builder: (_, text, __) => Text(text),
-            ),
-          ),
-        ]),
-      ),
-    ).then((_) => open = false));
-    String? path;
-    Object? failed;
-    try {
-      path = await fn((text) => progress.value = text);
-    } catch (e) {
-      failed = e;
-    }
-    if (open && context.mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
-      open = false;
-    }
-    progress.dispose();
-    if (failed != null) {
-      messenger?.showToast(SnackBar(
-        content: Text(L.of(context).barSaveFailed('$failed')),
-        duration: const Duration(seconds: 6),
-      ));
-      return;
-    }
-    if (path != null && context.mounted) {
-      messenger?.showToast(
-          SnackBar(content: Text(L.of(context).barExportedTo(path))));
-    }
-  }
-
-  /// The Export menu's own items — pulled out so the inline `MenuAnchor`
-  /// (shown while there's room) and the folded `ToolbarSubmenuItem` list
-  /// (shown once Export itself has to fold into the command bar's own
-  /// "More" menu) can share one definition rather than drifting apart.
-  List<Widget> _exportMenuItems(BuildContext context) =>
-      _exportMenuItemsFor(context, L.of(context));
-
-  List<Widget> _exportMenuItemsFor(BuildContext context, L l) => [
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.description_outlined, size: 18),
-          onPressed: () => _export(context, exportPageMarkdown),
-          child: Text(l.barExportMarkdown),
-        ),
-        // Vector by default: the shared/printed artefact should be
-        // searchable, selectable and small. The raster capture stays
-        // available for the rare page whose look matters more than its text.
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-          onPressed: () => _export(context, exportPagePdfVector),
-          child: Text(l.barExportPdf),
-        ),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.print_outlined, size: 18),
-          shortcut: const SingleActivator(LogicalKeyboardKey.keyP, control: true),
-          onPressed: () => printCurrentPage(app),
-          child: Text(l.barExportPrint),
-        ),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.image_outlined, size: 18),
-          onPressed: () => _export(context, exportPagePdf),
-          child: Text(l.barExportPdfPicture),
-        ),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.hub_outlined, size: 18),
-          onPressed: () => _export(context, exportPageJsonCanvas),
-          child: Text(l.barExportCanvas),
-        ),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.gesture, size: 18),
-          onPressed: () => _export(context, exportPageInkML),
-          child: Text(l.barExportInk),
-        ),
-        const Divider(height: 6),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.folder_zip_outlined, size: 18),
-          onPressed: () => _exportWithProgress(
-              context,
-              l.barExportNotebookBusy,
-              (report) => materializeNotebook(app,
-                  onProgress: (done, total) =>
-                      report(l.barExportPageProgress(done, total)))),
-          // Say what lands on disk. "Materialize" is this codebase's own
-          // architecture vocabulary (`sync/materializer.dart`) and appears
-          // in no other user-visible string in the app.
-          child: Text(l.barExportNotebook),
-        ),
-      ];
-
-  Future<void> _export(
-      BuildContext context, Future<String?> Function(AppState) fn) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    try {
-      final path = await fn(app);
-      if (path != null && context.mounted) {
-        messenger?.showToast(
-            SnackBar(content: Text(L.of(context).barExportedTo(path))));
-      }
-    } catch (e) {
-      messenger?.showToast(SnackBar(
-        content: Text(L.of(context).barSaveFailed('$e')),
-        duration: const Duration(seconds: 6),
-      ));
-    }
   }
 
   // ── HOME: history + text formatting ──────────────────────────────────

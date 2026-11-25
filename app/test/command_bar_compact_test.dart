@@ -81,7 +81,7 @@ void main() {
       // question asked three ways, and the panel's own header moves between
       // them. See `page_overview_test.dart`.
       'Page overview',
-      'Export page…',
+      'Export…',
       'Settings…',
     ]) {
       expect(find.byTooltip(tip), findsOneWidget, reason: tip);

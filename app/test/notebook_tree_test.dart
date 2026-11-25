@@ -190,6 +190,26 @@ void main() {
     await drain(tester);
   });
 
+  testWidgets('a notebook row dragged onto another takes its place, in the '
+      'one order the manager shares', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    List<String> order() => [for (final n in app.orderedNotebooks) n.id];
+    expect(order(), [alpha, beta]);
+    final from = tester.getCenter(find.byKey(ValueKey('nb-row-$beta')));
+    final to = tester.getCenter(find.byKey(ValueKey('nb-row-$alpha')));
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 1; i <= 8; i++) {
+      await g.moveTo(Offset.lerp(from, to, i / 8)!);
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(order(), [beta, alpha]);
+    await drain(tester);
+  });
+
   testWidgets('the notebooks row and its eye fit the narrowest navigator',
       (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

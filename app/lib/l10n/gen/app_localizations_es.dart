@@ -4170,4 +4170,112 @@ class LEs extends L {
 
   @override
   String get nbdStorageHeading => 'Almacenamiento';
+
+  @override
+  String get expTitle => 'Exportar';
+
+  @override
+  String get expScopePage => 'Página';
+
+  @override
+  String get expScopeSection => 'Sección';
+
+  @override
+  String get expScopeGroup => 'Grupo';
+
+  @override
+  String get expScopeNotebook => 'Cuaderno';
+
+  @override
+  String expWholePageGroup(int count) {
+    return 'Todo el grupo de páginas, $count páginas';
+  }
+
+  @override
+  String expPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas',
+      one: '1 página',
+      zero: 'Ninguna página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expNow => 'Una copia tal como está ahora.';
+
+  @override
+  String get expPdf => 'PDF';
+
+  @override
+  String get expPdfLine => 'Un documento, con las páginas en orden.';
+
+  @override
+  String get expMd => 'Markdown';
+
+  @override
+  String get expMdLine =>
+      'Archivos sencillos en un zip. Sin escritura a mano ni dibujos.';
+
+  @override
+  String get expOpenote => 'Archivo de Openote';
+
+  @override
+  String get expOpenoteLine =>
+      'Se abre como un cuaderno nuevo en Openote. No se deja nada fuera.';
+
+  @override
+  String get expMore => 'Más formatos para una página';
+
+  @override
+  String get expSave => 'Elegir dónde guardar…';
+
+  @override
+  String get expNothing => 'Aquí no hay nada que exportar.';
+
+  @override
+  String expLockedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Se dejan fuera $count páginas con código porque están bloqueadas.',
+      one: 'Se deja fuera 1 página con código porque está bloqueada.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expMissing =>
+      'Algunas imágenes o archivos aún están llegando desde la nube, así que la copia no los incluye.';
+
+  @override
+  String expWorking(int done, int total) {
+    return 'Exportando… página $done de $total';
+  }
+
+  @override
+  String get navMenuExport => 'Exportar…';
+
+  @override
+  String get nbmOpenCopy => 'Abrir un archivo de Openote…';
+
+  @override
+  String copyArrived(String title) {
+    return 'Se abrió «$title» como un cuaderno nuevo.';
+  }
+
+  @override
+  String get copyUnreadable =>
+      'Ese no es un archivo de Openote, o está dañado. No se ha añadido nada.';
+
+  @override
+  String get copyNewer =>
+      'Ese archivo se creó con un Openote más reciente. Actualiza Openote para abrirlo.';
+
+  @override
+  String get copyEmpty =>
+      'Ese archivo no tiene páginas. No se ha añadido nada.';
 }

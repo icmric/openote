@@ -826,7 +826,7 @@ Clicking the word count already opens a small panel with words, characters, char
 
 Some controls have tooltips and most do not, and the ones that exist are written in different ways (a name, a sentence, a shortcut in brackets or not). Wanted: read every tooltip in the app, write down one rule for **when** a control gets one and **what** it says (name first, then the shortcut, no full stop, never a repeat of a visible label; obvious controls get none, per the quiet-icons rule and `IconTap`), then rewrite them all to it, in all seven languages. A guard test like the English-text ratchet can then count `Tooltip(`/`tooltip:` that break the rule so the set cannot drift again. Style guide §7a.2 is where the rule goes.
 
-### 1.26 Export a page group together · **S–M** — raised 25 November (owner)
+### 1.26 Export a page group together · **S–M** — raised 25 November (owner) — **built with S12, 25 November**
 
 When the page being exported has subpages or is a subpage itself, the export dialog's page scope should offer **this page and the pages under it** (or the whole group the page is in), stitched into one document the way a section export joins its pages, but only for that group. Belongs with the v1.0.3 export work (S12); if S12 ships first, it is a scope added to the same dialog.
 

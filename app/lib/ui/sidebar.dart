@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
-import '../export/pdf_vector_export.dart';
+import '../export/export_request.dart' show ExportScope;
 import '../export/print_page.dart';
 import '../model/models.dart';
 import '../planner/agenda.dart';
@@ -15,6 +15,7 @@ import '../study/study_stats.dart';
 import '../theme/festive.dart';
 import '../theme/onote_theme.dart';
 import 'exam_date.dart';
+import 'export_dialog.dart';
 import 'icon_tap.dart';
 import 'notebook_manager.dart';
 import 'protect_dialog.dart';
@@ -3022,11 +3023,6 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         // set. The label carries the current value: a menu that says only
         // "Exam date…" makes you open a dialog to find out whether there is
         // one.
-        // The unit a student shares is "my notes for week 6", which is a
-        // section far more often than a page — and for an imported deck it is
-        // the whole deck. Vector export made the output worth sending.
-        _nodeItem('sectionpdf', Icons.picture_as_pdf_outlined,
-            l.navMenuExportSectionPdf),
         _nodeItem('printsection', Icons.print_outlined, l.navMenuPrintSection),
         if (app.study.examDate(node.id) case final exam?) ...[
           _nodeItem('exam', Icons.flag_outlined,
@@ -3048,11 +3044,14 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
             'favourite',
             app.isFavourite(node.id) ? Icons.star : Icons.star_border,
             app.isFavourite(node.id) ? l.navMenuRemoveFavourite : l.navMenuAddFavourite),
-        _nodeItem('sharepdf', Icons.picture_as_pdf_outlined, l.navMenuSharePdf),
         _nodeItem('print', Icons.print_outlined, l.navMenuPrint),
         _nodeItem('copylink', Icons.link, l.navMenuCopyLink),
       ],
       const PopupMenuDivider(),
+      // **Export…** on every kind (v1.0.3 S12): the one dialog, opened on
+      // this page, section or group. It replaced "Share as PDF…" and "Export
+      // section as PDF…", which are its PDF choice now.
+      _nodeItem('export', Icons.ios_share_outlined, l.navMenuExport),
       // Available on every kind, because the ask was "a page ... a section, or
       // a section group" and protection is resolved by walking up from a page
       // to whichever of those carries it.
@@ -3113,22 +3112,8 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       await _onPage(app, node.id, () => printCurrentPage(app));
     case 'printsection':
       await printSection(app, node.id);
-    case 'sharepdf':
-      if (app.pageId != node.id) await app.selectPage(node.id);
-      if (!context.mounted) return;
-      final cameFrom = app.pageId == node.id ? null : app.pageId;
-      final saved = await exportPagePdfVector(app);
-      if (cameFrom != null) await app.selectPage(cameFrom);
-      if (saved != null && context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showToast(SnackBar(content: Text(l.navSavedTo(saved))));
-      }
-    case 'sectionpdf':
-      final messenger = ScaffoldMessenger.of(context);
-      final saved = await exportSectionPdfVector(app, node.id);
-      if (saved != null) {
-        messenger.showToast(SnackBar(content: Text(l.navSavedTo(saved))));
-      }
+    case 'export':
+      await showExportDialog(context, app, nodeId: node.id);
     case 'copylink':
       // The wiki-link form the editor already resolves. Copying it means
       // cross-referencing is paste, not retype-and-hope.
@@ -3340,6 +3325,7 @@ class _NotebookRow extends StatelessWidget {
         item('group', Icons.create_new_folder_outlined, l.navNewSectionGroup),
         const PopupMenuDivider(),
         item('details', Icons.sync, l.navNotebookDetails),
+        item('export', Icons.ios_share_outlined, l.navMenuExport),
         const PopupMenuDivider(),
         item('hide', hidden ? Icons.visibility_outlined
             : Icons.visibility_off_outlined,
@@ -3362,6 +3348,11 @@ class _NotebookRow extends StatelessWidget {
         app.addSectionGroup();
       case 'details':
         await showNotebookManager(context, app, focusId: notebook.id);
+      case 'export':
+        // Export reads the notebook that is open, as New section does.
+        if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
+        if (!context.mounted) return;
+        await showExportDialog(context, app, scope: ExportScope.notebook);
       case 'hide':
         app.setNotebookHidden(notebook.id, !hidden);
     }
@@ -3369,6 +3360,44 @@ class _NotebookRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // **Dragged into the order you want** (v1.0.3): the one order the
+    // manager also sets. Dropped on another notebook's row, it takes that
+    // row's place; a line shows which side it lands.
+    int indexOf(String id) =>
+        app.orderedNotebooks.indexWhere((n) => n.id == id);
+    bool isNotebook(String id) => app.notebooks.any((n) => n.id == id);
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          d.data != notebook.id && isNotebook(d.data),
+      onAcceptWithDetails: (d) =>
+          app.moveNotebookTo(d.data, indexOf(notebook.id)),
+      builder: (context, candidates, _) {
+        final from = candidates.isEmpty || candidates.first == null
+            ? -1
+            : indexOf(candidates.first!);
+        final row = Draggable<String>(
+          data: notebook.id,
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          feedback: dragChip(context, notebook.title, Icons.menu_book_outlined),
+          childWhenDragging: Opacity(opacity: .4, child: _row(context)),
+          child: _row(context),
+        );
+        if (from < 0) return row;
+        final line = Container(
+            height: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: Theme.of(context).colorScheme.primary);
+        final below = from < indexOf(notebook.id);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (!below) line,
+          row,
+          if (below) line,
+        ]);
+      },
+    );
+  }
+
+  Widget _row(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
     final current = notebook.id == app.notebookId;
