@@ -1177,20 +1177,47 @@ class Repository {
   /// Throws on the first file that does not match, before any deletion, so a
   /// failed move leaves the original where it was.
   static Future<void> _copyDirectory(Directory from, Directory to) async {
-    to.createSync(recursive: true);
-    for (final entity in from.listSync(recursive: true)) {
-      final rel = p.relative(entity.path, from: from.path);
-      final target = p.join(to.path, rel);
-      if (entity is Directory) {
-        Directory(target).createSync(recursive: true);
-      } else if (entity is File) {
-        Directory(p.dirname(target)).createSync(recursive: true);
-        await entity.copy(target);
-        if (!sameBytes(entity.path, target)) {
-          throw StateError(
-              '$rel did not copy completely — nothing has been deleted');
+    // Every caller copies into a place that did not exist; a copy that fails
+    // part way is removed again, so a retry does not meet a half-made folder
+    // (and a name search does not skip past it).
+    final existed = to.existsSync();
+    try {
+      to.createSync(recursive: true);
+      for (final entity in from.listSync(recursive: true)) {
+        final rel = p.relative(entity.path, from: from.path);
+        final target = p.join(to.path, rel);
+        if (entity is Directory) {
+          Directory(target).createSync(recursive: true);
+        } else if (entity is File) {
+          Directory(p.dirname(target)).createSync(recursive: true);
+          await entity.copy(target);
+          if (!sameBytes(entity.path, target)) {
+            throw StateError(
+                '$rel did not copy completely — nothing has been deleted');
+          }
         }
       }
+      // **Every file arrived** (owner, 25 Nov: check before the old copy is
+      // removed). Each file above was compared byte for byte; this compares
+      // the two lists, so a file that appeared at the source during the copy,
+      // or one the copy never reached, stops the move with the original
+      // still in place.
+      Set<String> files(Directory d) => {
+            for (final e in d.listSync(recursive: true))
+              if (e is File) p.relative(e.path, from: d.path)
+          };
+      final want = files(from), got = files(to);
+      if (want.length != got.length || !got.containsAll(want)) {
+        throw StateError('${want.difference(got).length} file(s) did not '
+            'arrive — nothing has been deleted');
+      }
+    } catch (_) {
+      if (!existed) {
+        try {
+          to.deleteSync(recursive: true);
+        } catch (_) {/* a stray copy; the original is still authoritative */}
+      }
+      rethrow;
     }
   }
 
