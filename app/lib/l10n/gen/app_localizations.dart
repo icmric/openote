@@ -6526,6 +6526,102 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Drag to change the order'**
   String get nbmDragToReorder;
+
+  /// Fold in a notebook's details: how much room the notebook takes, by kind, and the tools to tidy it.
+  ///
+  /// In en, this message translates to:
+  /// **'Files and space'**
+  String get nbdSpaceTitle;
+
+  /// The whole size of a notebook on this device, e.g. "168 MB in all".
+  ///
+  /// In en, this message translates to:
+  /// **'{size} in all'**
+  String nbdSpaceTotal(String size);
+
+  /// One kind of thing a notebook takes room for, beside its size.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures, PDFs and files'**
+  String get nbdPartFiles;
+
+  /// One kind of thing a notebook takes room for, beside its size.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos and recordings'**
+  String get nbdPartVideos;
+
+  /// One kind of thing a notebook takes room for: the record of every change, which page history and sync are read from. Must not sound like a log that can be cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Every change, for history and sync'**
+  String get nbdPartChanges;
+
+  /// One kind of thing a notebook takes room for: the file that lets the pages open quickly.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages, ready to open'**
+  String get nbdPartPages;
+
+  /// Under the sizes of a notebook: none of the parts is safe to delete outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'All of it is part of the notebook. Deleting any of it by hand would lose notes.'**
+  String get nbdSpaceKeep;
+
+  /// Warning in a notebook's details when its file is in a cloud folder but the rest of it is not.
+  ///
+  /// In en, this message translates to:
+  /// **'Only part of this notebook is in {folder}, so it isn\'t syncing. Move it to another folder to fix this.'**
+  String nbdHalfSynced(String folder);
+
+  /// Small heading over the tools that make a notebook smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy up'**
+  String get nbdTidyUp;
+
+  /// Short explanation under the Backup copies heading in a notebook's details.
+  ///
+  /// In en, this message translates to:
+  /// **'A mirror is one up-to-date copy somewhere else; a backup keeps the last ten dated copies. Openote only writes to them and never reads them back.'**
+  String get nbdBackupsIntro;
+
+  /// Small heading under Advanced in a notebook's details.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own server'**
+  String get nbdServerHeading;
+
+  /// Under the Your own server heading. Syncthing, Nextcloud and rsync are product names and stay as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Point Syncthing, Nextcloud or rsync at the notebook\'s folder. Anything that copies files works.'**
+  String get nbdOwnServer;
+
+  /// Small heading under Advanced over the two paths a notebook is stored at.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact locations'**
+  String get nbdLocations;
+
+  /// Label over the path of the notebook's own file.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook file'**
+  String get nbdLocFile;
+
+  /// Label over the path of the folder that holds the record of changes and the notebook's pictures, files and videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes, pictures and files'**
+  String get nbdLocFolder;
+
+  /// Small heading under Advanced over the one-time update of how a notebook is stored.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get nbdStorageHeading;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

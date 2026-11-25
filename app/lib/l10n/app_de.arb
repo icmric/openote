@@ -1090,5 +1090,21 @@
   "navTuckHidden": "Ausgeblendete Notizbücher wieder ausblenden",
   "navHidePages": "Navigator einklappen",
   "navShowPages": "Seiten anzeigen",
-  "nbmDragToReorder": "Ziehen, um die Reihenfolge zu ändern"
+  "nbmDragToReorder": "Ziehen, um die Reihenfolge zu ändern",
+  "nbdSpaceTitle": "Dateien und Speicherplatz",
+  "nbdSpaceTotal": "Insgesamt {size}",
+  "nbdPartFiles": "Bilder, PDFs und Dateien",
+  "nbdPartVideos": "Videos und Aufnahmen",
+  "nbdPartChanges": "Jede Änderung, für Verlauf und Synchronisierung",
+  "nbdPartPages": "Seiten, bereit zum Öffnen",
+  "nbdSpaceKeep": "Alles davon gehört zum Notizbuch. Wer etwas davon von Hand löscht, verliert Notizen.",
+  "nbdHalfSynced": "Nur ein Teil dieses Notizbuchs liegt in {folder}, deshalb wird es nicht synchronisiert. Verschiebe es in einen anderen Ordner, um das zu beheben.",
+  "nbdTidyUp": "Aufräumen",
+  "nbdBackupsIntro": "Eine Spiegelung ist eine aktuelle Kopie an einem anderen Ort; eine Sicherung behält die letzten zehn datierten Kopien. Openote schreibt nur hinein und liest nie daraus.",
+  "nbdServerHeading": "Eigener Server",
+  "nbdOwnServer": "Richte Syncthing, Nextcloud oder rsync auf den Ordner des Notizbuchs. Alles, was Dateien kopiert, funktioniert.",
+  "nbdLocations": "Genaue Speicherorte",
+  "nbdLocFile": "Notizbuchdatei",
+  "nbdLocFolder": "Änderungen, Bilder und Dateien",
+  "nbdStorageHeading": "Speicherung"
 }

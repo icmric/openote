@@ -4125,4 +4125,60 @@ class LDe extends L {
 
   @override
   String get nbmDragToReorder => 'Ziehen, um die Reihenfolge zu ändern';
+
+  @override
+  String get nbdSpaceTitle => 'Dateien und Speicherplatz';
+
+  @override
+  String nbdSpaceTotal(String size) {
+    return 'Insgesamt $size';
+  }
+
+  @override
+  String get nbdPartFiles => 'Bilder, PDFs und Dateien';
+
+  @override
+  String get nbdPartVideos => 'Videos und Aufnahmen';
+
+  @override
+  String get nbdPartChanges =>
+      'Jede Änderung, für Verlauf und Synchronisierung';
+
+  @override
+  String get nbdPartPages => 'Seiten, bereit zum Öffnen';
+
+  @override
+  String get nbdSpaceKeep =>
+      'Alles davon gehört zum Notizbuch. Wer etwas davon von Hand löscht, verliert Notizen.';
+
+  @override
+  String nbdHalfSynced(String folder) {
+    return 'Nur ein Teil dieses Notizbuchs liegt in $folder, deshalb wird es nicht synchronisiert. Verschiebe es in einen anderen Ordner, um das zu beheben.';
+  }
+
+  @override
+  String get nbdTidyUp => 'Aufräumen';
+
+  @override
+  String get nbdBackupsIntro =>
+      'Eine Spiegelung ist eine aktuelle Kopie an einem anderen Ort; eine Sicherung behält die letzten zehn datierten Kopien. Openote schreibt nur hinein und liest nie daraus.';
+
+  @override
+  String get nbdServerHeading => 'Eigener Server';
+
+  @override
+  String get nbdOwnServer =>
+      'Richte Syncthing, Nextcloud oder rsync auf den Ordner des Notizbuchs. Alles, was Dateien kopiert, funktioniert.';
+
+  @override
+  String get nbdLocations => 'Genaue Speicherorte';
+
+  @override
+  String get nbdLocFile => 'Notizbuchdatei';
+
+  @override
+  String get nbdLocFolder => 'Änderungen, Bilder und Dateien';
+
+  @override
+  String get nbdStorageHeading => 'Speicherung';
 }

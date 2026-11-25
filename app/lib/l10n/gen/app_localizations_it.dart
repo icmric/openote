@@ -4124,4 +4124,60 @@ class LIt extends L {
 
   @override
   String get nbmDragToReorder => 'Trascina per cambiare l’ordine';
+
+  @override
+  String get nbdSpaceTitle => 'File e spazio';
+
+  @override
+  String nbdSpaceTotal(String size) {
+    return '$size in tutto';
+  }
+
+  @override
+  String get nbdPartFiles => 'Immagini, PDF e file';
+
+  @override
+  String get nbdPartVideos => 'Video e registrazioni';
+
+  @override
+  String get nbdPartChanges =>
+      'Ogni modifica, per la cronologia e la sincronizzazione';
+
+  @override
+  String get nbdPartPages => 'Pagine, pronte da aprire';
+
+  @override
+  String get nbdSpaceKeep =>
+      'Fa tutto parte del quaderno. Eliminarne una parte a mano farebbe perdere delle note.';
+
+  @override
+  String nbdHalfSynced(String folder) {
+    return 'Solo una parte di questo quaderno è in $folder, quindi non si sincronizza. Spostalo in un’altra cartella per risolvere.';
+  }
+
+  @override
+  String get nbdTidyUp => 'Riordina';
+
+  @override
+  String get nbdBackupsIntro =>
+      'Un mirror è una copia aggiornata in un altro posto; un backup conserva le ultime dieci copie datate. Openote ci scrive soltanto e non le rilegge mai.';
+
+  @override
+  String get nbdServerHeading => 'Il tuo server';
+
+  @override
+  String get nbdOwnServer =>
+      'Punta Syncthing, Nextcloud o rsync sulla cartella del quaderno. Va bene qualsiasi cosa copi file.';
+
+  @override
+  String get nbdLocations => 'Percorsi esatti';
+
+  @override
+  String get nbdLocFile => 'File del quaderno';
+
+  @override
+  String get nbdLocFolder => 'Modifiche, immagini e file';
+
+  @override
+  String get nbdStorageHeading => 'Archiviazione';
 }

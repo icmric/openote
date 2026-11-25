@@ -1090,5 +1090,21 @@
   "navTuckHidden": "Masquer à nouveau les carnets masqués",
   "navHidePages": "Replier le navigateur",
   "navShowPages": "Afficher les pages",
-  "nbmDragToReorder": "Faites glisser pour changer l’ordre"
+  "nbmDragToReorder": "Faites glisser pour changer l’ordre",
+  "nbdSpaceTitle": "Fichiers et espace",
+  "nbdSpaceTotal": "{size} au total",
+  "nbdPartFiles": "Images, PDF et fichiers",
+  "nbdPartVideos": "Vidéos et enregistrements",
+  "nbdPartChanges": "Chaque modification, pour l’historique et la synchronisation",
+  "nbdPartPages": "Pages, prêtes à ouvrir",
+  "nbdSpaceKeep": "Tout cela fait partie du carnet. En supprimer une partie à la main ferait perdre des notes.",
+  "nbdHalfSynced": "Seule une partie de ce carnet est dans {folder}, il ne se synchronise donc pas. Déplacez-le dans un autre dossier pour corriger cela.",
+  "nbdTidyUp": "Faire le ménage",
+  "nbdBackupsIntro": "Un miroir est une copie à jour ailleurs ; une sauvegarde garde les dix dernières copies datées. Openote ne fait qu’y écrire et ne les relit jamais.",
+  "nbdServerHeading": "Votre propre serveur",
+  "nbdOwnServer": "Pointez Syncthing, Nextcloud ou rsync vers le dossier du carnet. Tout ce qui copie des fichiers convient.",
+  "nbdLocations": "Emplacements exacts",
+  "nbdLocFile": "Fichier du carnet",
+  "nbdLocFolder": "Modifications, images et fichiers",
+  "nbdStorageHeading": "Stockage"
 }

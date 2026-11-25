@@ -4095,4 +4095,59 @@ class LEn extends L {
 
   @override
   String get nbmDragToReorder => 'Drag to change the order';
+
+  @override
+  String get nbdSpaceTitle => 'Files and space';
+
+  @override
+  String nbdSpaceTotal(String size) {
+    return '$size in all';
+  }
+
+  @override
+  String get nbdPartFiles => 'Pictures, PDFs and files';
+
+  @override
+  String get nbdPartVideos => 'Videos and recordings';
+
+  @override
+  String get nbdPartChanges => 'Every change, for history and sync';
+
+  @override
+  String get nbdPartPages => 'Pages, ready to open';
+
+  @override
+  String get nbdSpaceKeep =>
+      'All of it is part of the notebook. Deleting any of it by hand would lose notes.';
+
+  @override
+  String nbdHalfSynced(String folder) {
+    return 'Only part of this notebook is in $folder, so it isn\'t syncing. Move it to another folder to fix this.';
+  }
+
+  @override
+  String get nbdTidyUp => 'Tidy up';
+
+  @override
+  String get nbdBackupsIntro =>
+      'A mirror is one up-to-date copy somewhere else; a backup keeps the last ten dated copies. Openote only writes to them and never reads them back.';
+
+  @override
+  String get nbdServerHeading => 'Your own server';
+
+  @override
+  String get nbdOwnServer =>
+      'Point Syncthing, Nextcloud or rsync at the notebook\'s folder. Anything that copies files works.';
+
+  @override
+  String get nbdLocations => 'Exact locations';
+
+  @override
+  String get nbdLocFile => 'Notebook file';
+
+  @override
+  String get nbdLocFolder => 'Changes, pictures and files';
+
+  @override
+  String get nbdStorageHeading => 'Storage';
 }

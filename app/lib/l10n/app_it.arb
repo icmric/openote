@@ -1090,5 +1090,21 @@
   "navTuckHidden": "Nascondi di nuovo i quaderni nascosti",
   "navHidePages": "Comprimi il navigatore",
   "navShowPages": "Mostra le pagine",
-  "nbmDragToReorder": "Trascina per cambiare l’ordine"
+  "nbmDragToReorder": "Trascina per cambiare l’ordine",
+  "nbdSpaceTitle": "File e spazio",
+  "nbdSpaceTotal": "{size} in tutto",
+  "nbdPartFiles": "Immagini, PDF e file",
+  "nbdPartVideos": "Video e registrazioni",
+  "nbdPartChanges": "Ogni modifica, per la cronologia e la sincronizzazione",
+  "nbdPartPages": "Pagine, pronte da aprire",
+  "nbdSpaceKeep": "Fa tutto parte del quaderno. Eliminarne una parte a mano farebbe perdere delle note.",
+  "nbdHalfSynced": "Solo una parte di questo quaderno è in {folder}, quindi non si sincronizza. Spostalo in un’altra cartella per risolvere.",
+  "nbdTidyUp": "Riordina",
+  "nbdBackupsIntro": "Un mirror è una copia aggiornata in un altro posto; un backup conserva le ultime dieci copie datate. Openote ci scrive soltanto e non le rilegge mai.",
+  "nbdServerHeading": "Il tuo server",
+  "nbdOwnServer": "Punta Syncthing, Nextcloud o rsync sulla cartella del quaderno. Va bene qualsiasi cosa copi file.",
+  "nbdLocations": "Percorsi esatti",
+  "nbdLocFile": "File del quaderno",
+  "nbdLocFolder": "Modifiche, immagini e file",
+  "nbdStorageHeading": "Archiviazione"
 }

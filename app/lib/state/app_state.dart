@@ -3828,6 +3828,7 @@ class AppState extends ChangeNotifier
           containerBytes: 0,
           logPath: '',
           logBytes: 0,
+          filesBytes: 0,
           mediaBytes: 0,
           logExists: false,
           containerCloud: null,
@@ -3840,6 +3841,7 @@ class AppState extends ChangeNotifier
       containerBytes: _fileBytes(ref.file),
       logPath: logPath,
       logBytes: await _dirBytes(logDir),
+      filesBytes: await _dirBytes(Directory(p.join(logPath, 'blobs'))),
       mediaBytes: MediaStore.totalBytes(ref),
       logExists: logDir.existsSync(),
       containerCloud: cloudFolderContaining(ref.file, also: _syncRoots),
@@ -13838,6 +13840,7 @@ class NotebookStorage {
     required this.containerBytes,
     required this.logPath,
     required this.logBytes,
+    this.filesBytes = 0,
     required this.mediaBytes,
     required this.logExists,
     required this.containerCloud,
@@ -13847,7 +13850,20 @@ class NotebookStorage {
   final String containerPath;
   final int containerBytes;
   final String logPath;
+
+  /// Everything in the log folder: the changes, and the pictures, files and
+  /// videos the notebook holds. **Not a log to clear** — the owner's point,
+  /// 25 Nov: shown as one "sync log" figure it looked like waste, when most
+  /// of it is the notebook's pictures.
   final int logBytes;
+
+  /// The part of [logBytes] that is pictures, PDFs and attached files.
+  final int filesBytes;
+
+  /// The part of [logBytes] that is the record of every change, which is
+  /// what history and sync are read from.
+  int get changesBytes =>
+      (logBytes - filesBytes - mediaBytes).clamp(0, logBytes);
 
   /// The part of [logBytes] that is video and recordings. Broken out because
   /// it is the part that can be gigabytes, and a line labelled "sync log"

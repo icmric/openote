@@ -1090,5 +1090,21 @@
   "navTuckHidden": "Volver a ocultar los cuadernos ocultos",
   "navHidePages": "Plegar el navegador",
   "navShowPages": "Mostrar las páginas",
-  "nbmDragToReorder": "Arrastra para cambiar el orden"
+  "nbmDragToReorder": "Arrastra para cambiar el orden",
+  "nbdSpaceTitle": "Archivos y espacio",
+  "nbdSpaceTotal": "{size} en total",
+  "nbdPartFiles": "Imágenes, PDF y archivos",
+  "nbdPartVideos": "Vídeos y grabaciones",
+  "nbdPartChanges": "Cada cambio, para el historial y la sincronización",
+  "nbdPartPages": "Páginas, listas para abrir",
+  "nbdSpaceKeep": "Todo forma parte del cuaderno. Borrar cualquier parte a mano haría perder notas.",
+  "nbdHalfSynced": "Solo una parte de este cuaderno está en {folder}, así que no se sincroniza. Muévelo a otra carpeta para arreglarlo.",
+  "nbdTidyUp": "Ordenar",
+  "nbdBackupsIntro": "Un espejo es una copia actualizada en otro lugar; una copia de seguridad guarda las diez últimas copias con fecha. Openote solo escribe en ellas y nunca las lee.",
+  "nbdServerHeading": "Tu propio servidor",
+  "nbdOwnServer": "Apunta Syncthing, Nextcloud o rsync a la carpeta del cuaderno. Sirve cualquier cosa que copie archivos.",
+  "nbdLocations": "Ubicaciones exactas",
+  "nbdLocFile": "Archivo del cuaderno",
+  "nbdLocFolder": "Cambios, imágenes y archivos",
+  "nbdStorageHeading": "Almacenamiento"
 }

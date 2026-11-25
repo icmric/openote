@@ -116,10 +116,26 @@ void main() {
           reason: 'the details failed to lay out at $label');
       // One layout for every notebook: the colour, where it lives, the two
       // folds, and the row of actions with the recycle bin last.
-      for (final label in ['Only on this device', 'Where the files are',
+      for (final label in ['Only on this device', 'Files and space',
           'Advanced', 'Duplicate', 'Move to recycle bin']) {
         expect(find.text(label), findsWidgets, reason: '"$label" is missing');
       }
+      // Both folds open at once, and still lay out: what it takes and the
+      // tidying tools in one, git, server, paths and storage in the other.
+      for (final fold in ['Files and space', 'Advanced']) {
+        await tester.ensureVisible(find.text(fold));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(fold));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull,
+          reason: 'the open folds failed to lay out at $label');
+      for (final label in ['TIDY UP', 'BACKUP COPIES', 'EXACT LOCATIONS',
+          'STORAGE', 'Reclaim space', 'Open folder']) {
+        expect(find.text(label), findsWidgets, reason: '"$label" is missing');
+      }
+      expect(find.text('Sync log'), findsNothing,
+          reason: 'no part is called a log that looks safe to clear');
       // Adding a notebook is on the list beside it.
       expect(find.text('Add a notebook'), findsOneWidget);
     });

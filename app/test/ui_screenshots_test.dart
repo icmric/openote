@@ -633,6 +633,21 @@ void main() {
   final dialogs = <String, Future<void> Function(WidgetTester, AppState, BuildContext)>{
     'notebooks': (t, app, c) async => unawaited(showNotebookManager(c, app)),
     'sync': (t, app, c) async => unawaited(showNotebookManager(c, app, focusId: app.notebookId)),
+    // Both folds open: Files and space, and Advanced (owner, 25 Nov).
+    'sync-folds': (t, app, c) async {
+      unawaited(showNotebookManager(c, app, focusId: app.notebookId));
+      await t.pumpAndSettle();
+      for (final fold in ['Files and space', 'Advanced']) {
+        await t.ensureVisible(find.text(fold));
+        await t.pumpAndSettle();
+        await t.tap(find.text(fold));
+        await t.pumpAndSettle();
+      }
+      // sleep-ok: the sizes are measured on the real disk, outside fake time.
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Files and space'));
+    },
     'settings': (t, app, c) async => unawaited(showSettingsDialog(c, app)),
     'lock': (t, app, c) async =>
         unawaited(askNewPasscode(c, 'Week 3')),

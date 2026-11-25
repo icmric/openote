@@ -3938,4 +3938,58 @@ class LZh extends L {
 
   @override
   String get nbmDragToReorder => '拖动以更改顺序';
+
+  @override
+  String get nbdSpaceTitle => '文件和空间';
+
+  @override
+  String nbdSpaceTotal(String size) {
+    return '共 $size';
+  }
+
+  @override
+  String get nbdPartFiles => '图片、PDF 和文件';
+
+  @override
+  String get nbdPartVideos => '视频和录音';
+
+  @override
+  String get nbdPartChanges => '每次更改，用于历史记录和同步';
+
+  @override
+  String get nbdPartPages => '页面，可随时打开';
+
+  @override
+  String get nbdSpaceKeep => '这些都是笔记本的一部分。手动删除其中任何部分都会丢失笔记。';
+
+  @override
+  String nbdHalfSynced(String folder) {
+    return '此笔记本只有一部分在 $folder 中，因此没有同步。将它移到其他文件夹即可解决。';
+  }
+
+  @override
+  String get nbdTidyUp => '整理';
+
+  @override
+  String get nbdBackupsIntro =>
+      '镜像是放在别处的一份最新副本；备份会保留最近十份带日期的副本。Openote 只向其中写入，从不读取。';
+
+  @override
+  String get nbdServerHeading => '你自己的服务器';
+
+  @override
+  String get nbdOwnServer =>
+      '将 Syncthing、Nextcloud 或 rsync 指向笔记本的文件夹。任何能复制文件的工具都可以。';
+
+  @override
+  String get nbdLocations => '确切位置';
+
+  @override
+  String get nbdLocFile => '笔记本文件';
+
+  @override
+  String get nbdLocFolder => '更改、图片和文件';
+
+  @override
+  String get nbdStorageHeading => '存储';
 }

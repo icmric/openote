@@ -5507,5 +5507,79 @@
   "nbmDragToReorder": "Drag to change the order",
   "@nbmDragToReorder": {
     "description": "Read out for the drag handle on a notebook in the notebook list."
+  },
+  "nbdSpaceTitle": "Files and space",
+  "@nbdSpaceTitle": {
+    "description": "Fold in a notebook's details: how much room the notebook takes, by kind, and the tools to tidy it."
+  },
+  "nbdSpaceTotal": "{size} in all",
+  "@nbdSpaceTotal": {
+    "description": "The whole size of a notebook on this device, e.g. \"168 MB in all\".",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "nbdPartFiles": "Pictures, PDFs and files",
+  "@nbdPartFiles": {
+    "description": "One kind of thing a notebook takes room for, beside its size."
+  },
+  "nbdPartVideos": "Videos and recordings",
+  "@nbdPartVideos": {
+    "description": "One kind of thing a notebook takes room for, beside its size."
+  },
+  "nbdPartChanges": "Every change, for history and sync",
+  "@nbdPartChanges": {
+    "description": "One kind of thing a notebook takes room for: the record of every change, which page history and sync are read from. Must not sound like a log that can be cleared."
+  },
+  "nbdPartPages": "Pages, ready to open",
+  "@nbdPartPages": {
+    "description": "One kind of thing a notebook takes room for: the file that lets the pages open quickly."
+  },
+  "nbdSpaceKeep": "All of it is part of the notebook. Deleting any of it by hand would lose notes.",
+  "@nbdSpaceKeep": {
+    "description": "Under the sizes of a notebook: none of the parts is safe to delete outside the app."
+  },
+  "nbdHalfSynced": "Only part of this notebook is in {folder}, so it isn't syncing. Move it to another folder to fix this.",
+  "@nbdHalfSynced": {
+    "description": "Warning in a notebook's details when its file is in a cloud folder but the rest of it is not.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "nbdTidyUp": "Tidy up",
+  "@nbdTidyUp": {
+    "description": "Small heading over the tools that make a notebook smaller."
+  },
+  "nbdBackupsIntro": "A mirror is one up-to-date copy somewhere else; a backup keeps the last ten dated copies. Openote only writes to them and never reads them back.",
+  "@nbdBackupsIntro": {
+    "description": "Short explanation under the Backup copies heading in a notebook's details."
+  },
+  "nbdServerHeading": "Your own server",
+  "@nbdServerHeading": {
+    "description": "Small heading under Advanced in a notebook's details."
+  },
+  "nbdOwnServer": "Point Syncthing, Nextcloud or rsync at the notebook's folder. Anything that copies files works.",
+  "@nbdOwnServer": {
+    "description": "Under the Your own server heading. Syncthing, Nextcloud and rsync are product names and stay as they are."
+  },
+  "nbdLocations": "Exact locations",
+  "@nbdLocations": {
+    "description": "Small heading under Advanced over the two paths a notebook is stored at."
+  },
+  "nbdLocFile": "Notebook file",
+  "@nbdLocFile": {
+    "description": "Label over the path of the notebook's own file."
+  },
+  "nbdLocFolder": "Changes, pictures and files",
+  "@nbdLocFolder": {
+    "description": "Label over the path of the folder that holds the record of changes and the notebook's pictures, files and videos."
+  },
+  "nbdStorageHeading": "Storage",
+  "@nbdStorageHeading": {
+    "description": "Small heading under Advanced over the one-time update of how a notebook is stored."
   }
 }

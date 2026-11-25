@@ -1090,5 +1090,21 @@
   "navTuckHidden": "再次隐藏隐藏的笔记本",
   "navHidePages": "收起导航栏",
   "navShowPages": "显示页面",
-  "nbmDragToReorder": "拖动以更改顺序"
+  "nbmDragToReorder": "拖动以更改顺序",
+  "nbdSpaceTitle": "文件和空间",
+  "nbdSpaceTotal": "共 {size}",
+  "nbdPartFiles": "图片、PDF 和文件",
+  "nbdPartVideos": "视频和录音",
+  "nbdPartChanges": "每次更改，用于历史记录和同步",
+  "nbdPartPages": "页面，可随时打开",
+  "nbdSpaceKeep": "这些都是笔记本的一部分。手动删除其中任何部分都会丢失笔记。",
+  "nbdHalfSynced": "此笔记本只有一部分在 {folder} 中，因此没有同步。将它移到其他文件夹即可解决。",
+  "nbdTidyUp": "整理",
+  "nbdBackupsIntro": "镜像是放在别处的一份最新副本；备份会保留最近十份带日期的副本。Openote 只向其中写入，从不读取。",
+  "nbdServerHeading": "你自己的服务器",
+  "nbdOwnServer": "将 Syncthing、Nextcloud 或 rsync 指向笔记本的文件夹。任何能复制文件的工具都可以。",
+  "nbdLocations": "确切位置",
+  "nbdLocFile": "笔记本文件",
+  "nbdLocFolder": "更改、图片和文件",
+  "nbdStorageHeading": "存储"
 }

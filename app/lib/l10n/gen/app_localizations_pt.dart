@@ -4116,4 +4116,60 @@ class LPt extends L {
 
   @override
   String get nbmDragToReorder => 'Arraste para mudar a ordem';
+
+  @override
+  String get nbdSpaceTitle => 'Ficheiros e espaço';
+
+  @override
+  String nbdSpaceTotal(String size) {
+    return '$size no total';
+  }
+
+  @override
+  String get nbdPartFiles => 'Imagens, PDFs e ficheiros';
+
+  @override
+  String get nbdPartVideos => 'Vídeos e gravações';
+
+  @override
+  String get nbdPartChanges =>
+      'Cada alteração, para o histórico e a sincronização';
+
+  @override
+  String get nbdPartPages => 'Páginas, prontas a abrir';
+
+  @override
+  String get nbdSpaceKeep =>
+      'Tudo isto faz parte do caderno. Apagar qualquer parte à mão faria perder notas.';
+
+  @override
+  String nbdHalfSynced(String folder) {
+    return 'Só uma parte deste caderno está em $folder, por isso não está a sincronizar. Mova-o para outra pasta para resolver.';
+  }
+
+  @override
+  String get nbdTidyUp => 'Arrumar';
+
+  @override
+  String get nbdBackupsIntro =>
+      'Um espelho é uma cópia atualizada noutro sítio; uma cópia de segurança guarda as dez últimas cópias datadas. O Openote só escreve nelas e nunca as lê.';
+
+  @override
+  String get nbdServerHeading => 'O seu próprio servidor';
+
+  @override
+  String get nbdOwnServer =>
+      'Aponte o Syncthing, o Nextcloud ou o rsync para a pasta do caderno. Serve qualquer coisa que copie ficheiros.';
+
+  @override
+  String get nbdLocations => 'Localizações exatas';
+
+  @override
+  String get nbdLocFile => 'Ficheiro do caderno';
+
+  @override
+  String get nbdLocFolder => 'Alterações, imagens e ficheiros';
+
+  @override
+  String get nbdStorageHeading => 'Armazenamento';
 }

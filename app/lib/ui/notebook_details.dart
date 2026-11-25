@@ -592,36 +592,37 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             // **Folds that never close each other** (owner, 25 Nov): opening
             // one leaves the others as they were, so nothing moves that the
             // person did not ask to move.
+            // **Files and space**: what it takes, by kind, and the tidying
+            // tools; then the backup copies. Advanced keeps only git, your own
+            // server, the exact paths and the storage update, each under its
+            // own small heading (owner, 25 Nov: "a lot in a small space").
             _Disclosure(
               icon: Icons.folder_outlined,
-              title: l.syncFilesTitle,
+              title: l.nbdSpaceTitle,
               subtitle: '',
               open: _open.contains(_Pane.files),
               onTap: () => _toggle(_Pane.files),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _StorageSection(app: app, notebookId: nb, tools: false),
-                  const SizedBox(height: 6),
-                  if (!drive)
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      OutlinedButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () => setState(() => _changing = true),
-                        icon: const Icon(Icons.drive_file_move_outline,
-                            size: 16),
-                        label: Text(l.nbdMoveFolder),
-                      ),
-                    ]),
+                  _StorageSection(
+                    app: app,
+                    notebookId: nb,
+                    part: _StoragePart.space,
+                    actions: [
+                      if (!drive)
+                        detailsAction(
+                          icon: Icons.drive_file_move_outline,
+                          label: l.nbdMoveFolder,
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() => _changing = true),
+                        ),
+                    ],
+                  ),
                   if (!drive) ...[
-                    const SizedBox(height: 12),
-                    Text(l.nbdBackups.toUpperCase(),
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: .4,
-                            color: context.surfaces.textSecondary)),
+                    const SizedBox(height: 14),
+                    detailsHeading(context, l.nbdBackups),
                     _mirrorSection(),
                   ],
                 ],
@@ -636,31 +637,40 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Git runs only for the notebook you are working in (owner,
-                  // 25 Nov), so it is offered only there.
-                  if (!drive && nb == app.notebookId) ...[
-                    Text(l.syncGitTitle,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
-                    _GitSection(app: app),
-                    const SizedBox(height: 8),
-                  ] else if (!drive)
+                  if (!drive) ...[
+                    detailsHeading(context, l.syncGitTitle),
+                    // Git runs only for the notebook you are working in
+                    // (owner, 25 Nov), so it is offered only there.
+                    if (nb == app.notebookId)
+                      _GitSection(app: app)
+                    else
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(l.nbdGitOpenFirst,
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: context.surfaces.textSecondary)),
+                      ),
+                    const SizedBox(height: 14),
+                    detailsHeading(context, l.nbdServerHeading),
+                    // The old version of this ended "Openote never talks to a
+                    // server itself". That stopped being true when git and
+                    // the GitHub API shipped; a privacy claim that has
+                    // quietly become false is worse than none.
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(l.nbdGitOpenFirst,
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(l.nbdOwnServer,
                           style: TextStyle(
                               fontSize: 12,
+                              height: 1.4,
                               color: context.surfaces.textSecondary)),
                     ),
-                  // The old version of this ended "Openote never talks to a
-                  // server itself". That stopped being true when git and the
-                  // GitHub API shipped; a privacy claim that has quietly
-                  // become false is worse than none.
-                  if (!drive)
-                    Text(l.syncOwnServer,
-                        style: const TextStyle(fontSize: 12, height: 1.4)),
-                  const SizedBox(height: 8),
-                  _StorageSection(app: app, notebookId: nb, tools: true),
+                    const SizedBox(height: 14),
+                  ],
+                  detailsHeading(context, l.nbdLocations),
+                  const SizedBox(height: 4),
+                  _StorageSection(
+                      app: app, notebookId: nb, part: _StoragePart.locations),
                 ],
               ),
             ),
@@ -1010,9 +1020,9 @@ class _NotebookDetailsState extends State<NotebookDetails> {
         // No heading: the disclosure row that opened this is still on screen
         // directly above and already says "Extra copies", in the same size and
         // the same weight.
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
-          l.syncMirrorsIntro,
+          l.nbdBackupsIntro,
           style: TextStyle(
               fontSize: 12, height: 1.4, color: context.surfaces.textSecondary),
         ),
@@ -1059,19 +1069,22 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               },
             ),
           ),
-        Row(children: [
-          TextButton.icon(
+        const SizedBox(height: 4),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          detailsAction(
+            icon: Icons.copy_all_outlined,
+            label: l.syncAddMirror,
             onPressed: _busy ? null : () => _addMirror(backup: false),
-            icon: const Icon(Icons.copy_all_outlined, size: 16),
-            label: Text(l.syncAddMirror, style: const TextStyle(fontSize: 12)),
           ),
-          TextButton.icon(
+          detailsAction(
+            icon: Icons.history,
+            label: l.syncAddBackup,
             onPressed: _busy ? null : () => _addMirror(backup: true),
-            icon: const Icon(Icons.history, size: 16),
-            label: Text(l.syncAddBackup, style: const TextStyle(fontSize: 12)),
           ),
           if (targets.isNotEmpty)
-            TextButton(
+            detailsAction(
+              icon: Icons.sync,
+              label: l.syncRunNow,
               onPressed: _busy
                   ? null
                   : () async {
@@ -1092,7 +1105,6 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                                 bad.length, targets.length)),
                       ));
                     },
-              child: Text(l.syncRunNow, style: const TextStyle(fontSize: 12)),
             ),
         ]),
       ],
@@ -1155,16 +1167,23 @@ class _NotebookDetailsState extends State<NotebookDetails> {
 /// beside it while old copies of it sit in a cloud folder, and every surface
 /// in the app read that as "synced". It wasn't. Naming the two paths is the
 /// only answer that can't mislead.
+enum _StoragePart { space, locations }
+
 class _StorageSection extends StatefulWidget {
   const _StorageSection(
-      {required this.app, required this.notebookId, required this.tools});
+      {required this.app,
+      required this.notebookId,
+      required this.part,
+      this.actions = const []});
   final AppState app;
   final String notebookId;
 
-  /// False: where the notebook's files are, and how big. True: the tidying
-  /// tools (space, pictures, handwriting, videos, leftovers, storage update),
-  /// which live under Advanced.
-  final bool tools;
+  /// Which half: what it takes and the tidying tools (Files and space), or
+  /// the exact paths and the storage update (Advanced).
+  final _StoragePart part;
+
+  /// More buttons beside Open folder (Move to another folder…).
+  final List<Widget> actions;
 
   @override
   State<_StorageSection> createState() => _StorageSectionState();
@@ -1180,17 +1199,212 @@ class _StorageSectionState extends State<_StorageSection> {
   String _bytes(int n) => formatBytes(L.of(context), n);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      widget.part == _StoragePart.space ? _space(context) : _locations(context);
+
+  /// **Files and space** (owner, 25 Nov): what the notebook takes, by the
+  /// kinds of thing in it rather than by file — one figure called "sync log"
+  /// read as waste to clear, when most of it was the notebook's pictures —
+  /// then the ways to make it smaller.
+  Widget _space(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FutureBuilder<NotebookStorage>(
+          future: _storage,
+          builder: (_, snap) {
+            final st = snap.data;
+            if (st == null) {
+              return Text(l.syncMeasuring,
+                  style: TextStyle(fontSize: 12, color: s.textSecondary));
+            }
+            final parts = [
+              (l.nbdPartFiles, st.filesBytes, sectionColorIn(context, 'sky')),
+              (l.nbdPartVideos, st.mediaBytes,
+                  sectionColorIn(context, 'orchid')),
+              (l.nbdPartChanges, st.changesBytes,
+                  sectionColorIn(context, 'brass')),
+              (l.nbdPartPages, st.containerBytes,
+                  sectionColorIn(context, 'ink')),
+            ].where((x) => x.$2 > 0).toList();
+            final total = parts.fold<int>(0, (a, x) => a + x.$2);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Only the half-synced case is said here: whether it syncs at
+                // all is the card at the top, and saying it twice was most of
+                // the text this fold used to have.
+                if (st.containerCloud != null && !st.syncs)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.warning_amber_rounded,
+                              size: 16, color: OnoteColors.danger),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                                l.nbdHalfSynced(st.containerCloud!.name),
+                                style: const TextStyle(
+                                    fontSize: 12, height: 1.35)),
+                          ),
+                        ]),
+                  ),
+                Text(l.nbdSpaceTotal(_bytes(total)),
+                    key: const ValueKey('nbd-space-total'),
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                if (total > 0)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: SizedBox(
+                      height: 6,
+                      child: Row(children: [
+                        for (final x in parts)
+                          Expanded(
+                            // At least a sliver, so a small part is seen.
+                            flex: (x.$2 * 1000 ~/ total).clamp(12, 1000),
+                            child: ColoredBox(color: x.$3),
+                          ),
+                      ]),
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                for (final x in parts)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                            color: x.$3,
+                            borderRadius: BorderRadius.circular(2)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(x.$1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12)),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(_bytes(x.$2),
+                          style: TextStyle(
+                              fontSize: 12, color: s.textSecondary)),
+                    ]),
+                  ),
+                const SizedBox(height: 4),
+                Text(l.nbdSpaceKeep,
+                    style: TextStyle(
+                        fontSize: 11, height: 1.35, color: s.textSecondary)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  detailsAction(
+                    icon: Icons.folder_open_outlined,
+                    label: l.syncOpenFolder,
+                    onPressed: () => _openFolder(st.logPath),
+                  ),
+                  ...widget.actions,
+                ]),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+        detailsHeading(context, l.nbdTidyUp),
+        const SizedBox(height: 6),
+        // One kind of button for every tool, side by side; what each one found
+        // or did is said underneath, in the order of the buttons.
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          detailsAction(
+            icon: Icons.compress,
+            label: _reclaiming ? l.syncCompacting : l.syncReclaimSpace,
+            busy: _reclaiming,
+            onPressed: _reclaim,
+          ),
+          detailsAction(
+            icon: Icons.photo_library_outlined,
+            label: _tidying ? l.syncCheckingPictures : l.syncTidyPictures,
+            busy: _tidying,
+            onPressed: _confirmTidyPictures,
+          ),
+          // Offered only when there is handwriting to convert, and it says how
+          // much: an action whose effect nobody can see beforehand reads as a
+          // risk rather than a saving. New ink has been binary since v0.11.
+          if ((_inkPages ?? 0) > 0 || _converting)
+            detailsAction(
+              icon: Icons.gesture,
+              label: _converting
+                  ? l.syncConvertingInk
+                  : l.syncShrinkInk(_inkPages!),
+              busy: _converting,
+              onPressed: _convertInk,
+            ),
+          // Only on a notebook that HAS videos, for the same reason. A button,
+          // not housekeeping: deleting is never done on the app's own say-so.
+          FutureBuilder<NotebookStorage>(
+            future: _storage,
+            builder: (_, snap) => (snap.data?.mediaBytes ?? 0) == 0 ||
+                    _videos != null
+                ? const SizedBox.shrink()
+                : detailsAction(
+                    icon: Icons.videocam_off_outlined,
+                    label: l.syncCheckVideos,
+                    onPressed: () => setState(() =>
+                        _videos = app.findUnusedVideos(widget.notebookId)),
+                  ),
+          ),
+          if (_orphans == null)
+            detailsAction(
+              icon: Icons.cleaning_services_outlined,
+              label: l.syncFindLeftovers,
+              onPressed: () =>
+                  setState(() => _orphans = app.findOrphanFiles()),
+            ),
+        ]),
+        if (_reclaimed case final r?)
+          _result(
+              // "Could not run" is not spelled the same as "nothing to do": a
+              // compaction that died on a full disk used to say "Nothing to
+              // reclaim" and the person had no way to tell.
+              !r.ran
+                  ? l.syncCouldNotTidy
+                  : r.freed == 0
+                      ? l.syncNothingToReclaim
+                      : l.syncReclaimed(_bytes(r.freed)),
+              bad: !r.ran),
+        if (_tidied case final r?) ...[
+          _result(
+              r.done ? l.syncPicturesDone(_bytes(r.freed), r.checked) : r.refusal!,
+              bad: !r.done),
+          if (r.details != null) _details(r.details!),
+        ],
+        if (_inkResult case final r?)
+          // A run that changed nothing is not good news, and showing it in
+          // the same grey as a success is how it went unnoticed.
+          _result(r.describe(_bytes), bad: r.didNothing),
+        if (_videos != null) _videoList(),
+        if (_orphans != null) _orphanList(),
+      ],
+    );
+  }
+
+  /// **Exact locations** and the storage update, under Advanced: the two
+  /// paths, for the person who wants to see them, and the one-time update.
+  Widget _locations(BuildContext context) {
     final l = L.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!widget.tools) ...[
         FutureBuilder<NotebookStorage>(
           future: _storage,
           builder: (_, snap) {
-            final s = snap.data;
-            if (s == null) {
+            final st = snap.data;
+            if (st == null) {
               return Text(l.syncMeasuring,
                   style: TextStyle(
                       fontSize: 12, color: context.surfaces.textSecondary));
@@ -1198,189 +1412,83 @@ class _StorageSectionState extends State<_StorageSection> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _row(l.syncRowNotes, s.containerPath, s.containerBytes,
-                    s.containerCloud, isContainer: true),
+                _row(l.nbdLocFile, st.containerPath, st.containerBytes,
+                    st.containerCloud, isContainer: true),
                 const SizedBox(height: 6),
-                _row(l.syncRowLog, s.logPath, s.logBytes, s.logCloud,
-                    missing: !s.logExists),
-                // Said separately because it is the number that can be
-                // gigabytes: a video copied into the notebook lives in the
-                // sync log directory, so without this line three hours of
-                // lectures read as "sync log · 4.1 GB".
-                if (s.mediaBytes > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 92, top: 2),
-                    child: Text(l.syncMediaIncluded(_bytes(s.mediaBytes)),
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: context.surfaces.textSecondary)),
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  s.syncs
-                      ? l.syncStateSyncs(s.logCloud!.name)
-                      : s.containerCloud != null
-                          ? l.syncStateHalf(s.containerCloud!.name)
-                          : app.gitRemoteFor(widget.notebookId) != null
-                              // Git is a second way of being somewhere else,
-                              // and this used to flatly deny it — telling
-                              // someone whose notes had just been pushed to
-                              // GitHub that they were on this computer only.
-                              ? l.syncStateGit(
-                                  app.gitRemoteFor(widget.notebookId)!)
-                              : l.syncStateLocal,
-                  style: const TextStyle(fontSize: 12, height: 1.4),
-                ),
+                _row(l.nbdLocFolder, st.logPath, st.logBytes, st.logCloud,
+                    missing: !st.logExists),
               ],
             );
           },
         ),
-        ],
-        if (widget.tools) ...[
-        // Reclaiming space, which is not the same job as finding leftovers.
-        // Deleting a big import frees SQLite pages, but the FILE keeps its
-        // high-water mark and the write-ahead log keeps whatever it grew to —
-        // measured at 742 free pages and a 4 MB WAL on a real notebook. There
-        // was no way to ask for either back.
-        Row(children: [
-          TextButton.icon(
-            onPressed: _reclaiming
-                ? null
-                : () async {
-                    setState(() => _reclaiming = true);
-                    // Off the frame: VACUUM rewrites the whole database.
-                    final r = await Future(
-                        () => app.reclaimFreeSpace(widget.notebookId));
-                    if (!mounted) return;
-                    setState(() {
-                      _reclaiming = false;
-                      _reclaimed = r;
-                      _storage = app.storageFor(widget.notebookId);
-                    });
-                  },
-            icon: _reclaiming
-                ? const SizedBox(
-                    width: 13,
-                    height: 13,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.compress, size: 16),
-            label: Text(
-                _reclaiming
-                    ? l.syncCompacting
-                    : _reclaimed == null
-                        ? l.syncReclaimSpace
-                        // "Could not run" is no longer spelled the same as
-                        // "nothing to do": a compaction that died on a full
-                        // disk or a locked file used to say "Nothing to
-                        // reclaim" and the user had no way to tell.
-                        : !_reclaimed!.ran
-                            ? l.syncCouldNotTidy
-                            : _reclaimed!.freed == 0
-                                ? l.syncNothingToReclaim
-                                : l.syncReclaimed(_bytes(_reclaimed!.freed)),
-                style: TextStyle(
-                    fontSize: 12,
-                    color: _reclaimed?.ran == false ? OnoteColors.danger : null)),
-          ),
-          if (_orphans == null)
-            TextButton.icon(
-              onPressed: () => setState(
-                  () => _orphans = app.findOrphanFiles()),
-              icon: const Icon(Icons.cleaning_services_outlined, size: 16),
-              label: Text(l.syncFindLeftovers,
-                  style: const TextStyle(fontSize: 12)),
-            ),
-        ]),
-        // Converting handwriting is offered only when there is handwriting to
-        // convert, and it says how much: an action whose effect nobody can see
-        // beforehand reads as a risk rather than a saving. New ink has been
-        // binary since v0.11; this is for pages written before it.
-        if (_inkPages == null)
-          const SizedBox.shrink()
-        else if (_inkPages! > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Row(children: [
-              TextButton.icon(
-                onPressed: _converting
-                    ? null
-                    : () async {
-                        setState(() {
-                          _converting = true;
-                          _inkResult = null;
-                        });
-                        final r =
-                            await app.convertInkToBinary(widget.notebookId);
-                        if (!mounted) return;
-                        setState(() {
-                          _converting = false;
-                          _inkResult = r;
-                          _inkPages =
-                              app.inlineInkPageCount(widget.notebookId);
-                          _storage = app.storageFor(widget.notebookId);
-                        });
-                      },
-                icon: _converting
-                    ? const SizedBox(
-                        width: 13,
-                        height: 13,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.gesture, size: 16),
-                label: Text(
-                    _converting
-                        ? l.syncConvertingInk
-                        : l.syncShrinkInk(_inkPages!),
-                    style: const TextStyle(fontSize: 12)),
-              ),
-              if (_inkResult != null)
-                Expanded(
-                  child: Text(_inkResult!.describe(_bytes),
-                      style: TextStyle(
-                          fontSize: 11,
-                          height: 1.35,
-                          // A run that changed nothing is not good news, and
-                          // showing it in the same grey as a success is how it
-                          // went unnoticed for 45 seconds.
-                          color: _inkResult!.didNothing
-                              ? OnoteColors.danger
-                              : context.surfaces.textSecondary)),
-                ),
-            ]),
-          ),
-        // Offered only on a notebook that HAS videos, for the same reason the
-        // handwriting button is: an action whose effect nobody can see
-        // beforehand reads as a risk rather than a saving.
-        //
-        // A button, not automatic housekeeping, and that is the rule stated at
-        // the top of `AppState`'s housekeeping section — only work that is
-        // reversible in effect happens on its own, and deleting does not
-        // qualify, because "the cost of being wrong is somebody's notes and
-        // the cost of asking is one click".
-        FutureBuilder<NotebookStorage>(
-          future: _storage,
-          builder: (_, snap) {
-            if ((snap.data?.mediaBytes ?? 0) == 0 && _videos == null) {
-              return const SizedBox.shrink();
-            }
-            if (_videos != null) return _videoList();
-            return Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: TextButton.icon(
-                onPressed: () => setState(
-                    () => _videos = app.findUnusedVideos(widget.notebookId)),
-                icon: const Icon(Icons.videocam_off_outlined, size: 16),
-                label: Text(l.syncCheckVideos,
-                    style: const TextStyle(fontSize: 12)),
-              ),
-            );
-          },
-        ),
-        _tidyPictures(),
+        const SizedBox(height: 14),
+        detailsHeading(context, l.nbdStorageHeading),
         _storageUpgrade(),
-        if (_orphans != null) _orphanList(),
-        ],
       ],
     );
+  }
+
+  Future<void> _openFolder(String dir) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l = L.of(context);
+    if (await PlatformOpen.folder(dir)) return;
+    messenger.showToast(SnackBar(content: Text(l.syncCouldNotOpen(dir))));
+  }
+
+  /// What a tool found or did, under the row of tools.
+  Widget _result(String text, {bool bad = false}) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(text,
+            style: TextStyle(
+                fontSize: 11,
+                height: 1.35,
+                color: bad ? OnoteColors.danger : context.surfaces.textSecondary)),
+      );
+
+  Widget _details(String details) => ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        shape: const Border(),
+        title: Text(L.of(context).commonDetailsAdvanced,
+            style: const TextStyle(fontSize: 12.5)),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SelectableText(details,
+                style: const TextStyle(
+                    fontFamily: 'JetBrains Mono', fontSize: 11)),
+          ),
+        ],
+      );
+
+  // Reclaiming space, which is not the same job as finding leftovers.
+  // Deleting a big import frees SQLite pages, but the FILE keeps its
+  // high-water mark and the write-ahead log keeps whatever it grew to —
+  // measured at 742 free pages and a 4 MB WAL on a real notebook.
+  Future<void> _reclaim() async {
+    setState(() => _reclaiming = true);
+    // Off the frame: VACUUM rewrites the whole database.
+    final r = await Future(() => app.reclaimFreeSpace(widget.notebookId));
+    if (!mounted) return;
+    setState(() {
+      _reclaiming = false;
+      _reclaimed = r;
+      _storage = app.storageFor(widget.notebookId);
+    });
+  }
+
+  Future<void> _convertInk() async {
+    setState(() {
+      _converting = true;
+      _inkResult = null;
+    });
+    final r = await app.convertInkToBinary(widget.notebookId);
+    if (!mounted) return;
+    setState(() {
+      _converting = false;
+      _inkResult = r;
+      _inkPages = app.inlineInkPageCount(widget.notebookId);
+      _storage = app.storageFor(widget.notebookId);
+    });
   }
 
   bool _upgrading = false;
@@ -1402,57 +1510,27 @@ class _StorageSectionState extends State<_StorageSection> {
     final r = _upgraded;
     final l = L.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.only(top: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextButton.icon(
-            onPressed: _upgrading
-                ? null
-                : (done ? _confirmUndoUpgrade : _confirmUpgrade),
-            icon: _upgrading
-                ? const SizedBox(
-                    width: 13,
-                    height: 13,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : Icon(done ? Icons.undo : Icons.upgrade, size: 16),
-            label: Text(
-                _upgrading
-                    ? l.syncWorking
-                    : done
-                        ? l.syncStorageUndo
-                        : l.syncStorageUpdate,
-                style: const TextStyle(fontSize: 12)),
+          detailsAction(
+            icon: done ? Icons.undo : Icons.upgrade,
+            busy: _upgrading,
+            onPressed: done ? _confirmUndoUpgrade : _confirmUpgrade,
+            label: _upgrading
+                ? l.syncWorking
+                : done
+                    ? l.syncStorageUndo
+                    : l.syncStorageUpdate,
           ),
           if (r != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 12, right: 4),
-              child: Text(
-                  r.done
-                      ? (done ? l.syncStorageUpdated : l.syncStorageReverted)
-                      : r.refusal!,
-                  style: TextStyle(
-                      fontSize: 11,
-                      height: 1.35,
-                      color: r.done
-                          ? context.surfaces.textSecondary
-                          : OnoteColors.danger)),
-            ),
-          if (r?.details != null)
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              shape: const Border(),
-              title: Text(L.of(context).commonDetailsAdvanced,
-                  style: const TextStyle(fontSize: 12.5)),
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SelectableText(r!.details!,
-                      style: const TextStyle(
-                          fontFamily: 'JetBrains Mono', fontSize: 11)),
-                ),
-              ],
-            ),
+            _result(
+                r.done
+                    ? (done ? l.syncStorageUpdated : l.syncStorageReverted)
+                    : r.refusal!,
+                bad: !r.done),
+          if (r?.details != null) _details(r!.details!),
         ],
       ),
     );
@@ -1546,72 +1624,10 @@ class _StorageSectionState extends State<_StorageSection> {
   bool _tidying = false;
   BlobReclaim? _tidied;
 
-  /// The button that removes the notebook file's second copy of every picture
-  /// (v0.17 Step 7), and the sentence that goes with whatever happened.
-  ///
-  /// **This is the only control in Openote that deletes bytes on purpose**, so
-  /// the copy is written to the same rule as the rest of the app — plain words,
-  /// no jargon, technical detail folded away — with one addition: it says what
-  /// is removed *and* what is kept, before it is pressed, because "reclaim
-  /// space" tells a student nothing about what they are about to lose.
-  ///
-  /// Refusals are shown in exactly the same place as successes, in full. Every
-  /// gate exists because something without it destroyed real data, and a
-  /// refusal a user cannot read is a bug report that never gets filed.
-  Widget _tidyPictures() {
-    final r = _tidied;
-    final l = L.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextButton.icon(
-            onPressed: _tidying ? null : _confirmTidyPictures,
-            icon: _tidying
-                ? const SizedBox(
-                    width: 13,
-                    height: 13,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.photo_library_outlined, size: 16),
-            label: Text(
-                _tidying ? l.syncCheckingPictures : l.syncTidyPictures,
-                style: const TextStyle(fontSize: 12)),
-          ),
-          if (r != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 12, right: 4),
-              child: Text(
-                  r.done
-                      ? l.syncPicturesDone(_bytes(r.freed), r.checked)
-                      : r.refusal!,
-                  style: TextStyle(
-                      fontSize: 11,
-                      height: 1.35,
-                      color: r.done
-                          ? context.surfaces.textSecondary
-                          : OnoteColors.danger)),
-            ),
-          if (r?.details != null)
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              shape: const Border(),
-              title: Text(L.of(context).commonDetailsAdvanced,
-                  style: const TextStyle(fontSize: 12.5)),
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SelectableText(r!.details!,
-                      style: const TextStyle(
-                          fontFamily: 'JetBrains Mono', fontSize: 11)),
-                ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-
+  /// **The only control in Openote that deletes bytes on purpose** (the
+  /// notebook file's second copy of every picture, v0.17 Step 7), so it says
+  /// what is removed *and* what is kept before it is pressed, and a refusal is
+  /// shown in full where a success would be.
   Future<void> _confirmTidyPictures() async {
     final l = L.of(context);
     final ok = await showOnoteDialog<bool>(
@@ -1672,19 +1688,13 @@ class _StorageSectionState extends State<_StorageSection> {
       {bool isContainer = false, bool missing = false}) {
     final l = L.of(context);
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(
-        width: 62,
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .4,
-                color: context.surfaces.textSecondary)),
-      ),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w600)),
             SelectableText(path,
                 style: const TextStyle(fontSize: 11, height: 1.3)),
             Row(children: [
@@ -1718,12 +1728,7 @@ class _StorageSectionState extends State<_StorageSection> {
         // refuses a directory, and `path` here is a directory when this row is
         // the log folder, while `p.dirname` makes one when it is the
         // container. See the note on the "Open folder" button above.
-        onPressed: () async {
-          final dir = isContainer ? p.dirname(path) : path;
-          final messenger = ScaffoldMessenger.of(context);
-          if (await PlatformOpen.folder(dir)) return;
-          messenger.showToast(SnackBar(content: Text(l.syncCouldNotOpen(dir))));
-        },
+        onPressed: () => _openFolder(isContainer ? p.dirname(path) : path),
       ),
     ]);
   }
@@ -1794,10 +1799,12 @@ class _StorageSectionState extends State<_StorageSection> {
                     height: 1.35,
                     color: context.surfaces.textSecondary),
               ),
-              TextButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () async {
+              const SizedBox(height: 6),
+              detailsAction(
+                danger: true,
+                icon: Icons.delete_outline,
+                busy: _busy,
+                onPressed: () async {
                         setState(() => _busy = true);
                         final freed = await app.deleteUnusedVideos(s.unused);
                         if (!mounted) return;
@@ -1810,11 +1817,8 @@ class _StorageSectionState extends State<_StorageSection> {
                         ScaffoldMessenger.of(context).showToast(
                             SnackBar(content: Text(l.syncFreed(_bytes(freed)))));
                       },
-                icon: const Icon(Icons.delete_outline, size: 16),
-                label: Text(
-                    l.syncDeleteVideos(
-                        s.unused.length, _bytes(s.freeableBytes)),
-                    style: const TextStyle(fontSize: 12)),
+                label: l.syncDeleteVideos(
+                    s.unused.length, _bytes(s.freeableBytes)),
               ),
             ],
           );
@@ -1870,11 +1874,13 @@ class _StorageSectionState extends State<_StorageSection> {
                 style: TextStyle(
                     fontSize: 11, height: 1.35, color: context.surfaces.textSecondary),
               ),
-              if (safe.isNotEmpty)
-                TextButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () async {
+              if (safe.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                detailsAction(
+                  danger: true,
+                  icon: Icons.delete_outline,
+                  busy: _busy,
+                  onPressed: () async {
                           setState(() => _busy = true);
                           final freed = await app.deleteOrphans(safe);
                           if (!mounted) return;
@@ -1887,16 +1893,51 @@ class _StorageSectionState extends State<_StorageSection> {
                               content:
                                   Text(l.syncReclaimedToast(_bytes(freed)))));
                         },
-                  icon: const Icon(Icons.delete_outline, size: 16),
-                  label: Text(
-                      l.syncDeleteLeftovers(safe.length, _bytes(safeBytes)),
-                      style: const TextStyle(fontSize: 12)),
+                  label: l.syncDeleteLeftovers(safe.length, _bytes(safeBytes)),
                 ),
+              ],
             ],
           );
         },
       );
 }
+
+/// **The one kind of button in a notebook's details** (owner, 25 Nov: the
+/// styling there was mixed). Outlined, an icon and words; a spinner in place
+/// of the icon while [busy], and pressing does nothing then. [danger] for the
+/// ones that delete.
+Widget detailsAction({
+  Key? key,
+  required IconData icon,
+  required String label,
+  required VoidCallback? onPressed,
+  bool busy = false,
+  bool danger = false,
+}) =>
+    OutlinedButton.icon(
+      key: key,
+      style: danger
+          ? OutlinedButton.styleFrom(foregroundColor: OnoteColors.danger)
+          : null,
+      onPressed: busy ? null : onPressed,
+      icon: busy
+          ? const SizedBox(
+              width: 13,
+              height: 13,
+              child: CircularProgressIndicator(strokeWidth: 2))
+          : Icon(icon, size: 16),
+      label: Text(label),
+    );
+
+/// A small heading inside a fold: the same uppercase label everywhere in the
+/// notebook's details.
+Widget detailsHeading(BuildContext context, String text) => Text(
+    text.toUpperCase(),
+    style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: .4,
+        color: context.surfaces.textSecondary));
 
 IconData _iconFor(CloudKind k) => switch (k) {
       CloudKind.googleDrive => Icons.add_to_drive,
@@ -2166,11 +2207,12 @@ class _GitSectionState extends State<_GitSection> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              TextButton(
+              detailsAction(
+                icon: Icons.file_open_outlined,
                 onPressed: _pickSshKey,
-                child: Text(
-                    app.gitSshKey == null ? l.syncGitOtherKey : l.syncGitChange,
-                    style: const TextStyle(fontSize: 12)),
+                label: app.gitSshKey == null
+                    ? l.syncGitOtherKey
+                    : l.syncGitChange,
               ),
               if (app.gitSshKey != null)
                 IconButton(
@@ -2192,24 +2234,15 @@ class _GitSectionState extends State<_GitSection> {
             ),
           ],
           const SizedBox(height: 8),
-          Row(children: [
-            TextButton.icon(
-              onPressed: app.gitBusy
-                  ? null
-                  : () async {
-                      await app.setGitEnabled(true, remote: _remote.text);
-                      if (mounted) setState(() {});
-                    },
-              icon: app.gitBusy
-                  ? const SizedBox(
-                      width: 13,
-                      height: 13,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.sync, size: 16),
-              label: Text(app.gitBusy ? l.syncGitSyncing : l.syncGitSyncNow,
-                  style: const TextStyle(fontSize: 12)),
-            ),
-          ]),
+          detailsAction(
+            icon: Icons.sync,
+            busy: app.gitBusy,
+            label: app.gitBusy ? l.syncGitSyncing : l.syncGitSyncNow,
+            onPressed: () async {
+              await app.setGitEnabled(true, remote: _remote.text);
+              if (mounted) setState(() {});
+            },
+          ),
           const SizedBox(height: 4),
           Text(
             app.githubConnected

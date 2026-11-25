@@ -4122,4 +4122,60 @@ class LFr extends L {
 
   @override
   String get nbmDragToReorder => 'Faites glisser pour changer l’ordre';
+
+  @override
+  String get nbdSpaceTitle => 'Fichiers et espace';
+
+  @override
+  String nbdSpaceTotal(String size) {
+    return '$size au total';
+  }
+
+  @override
+  String get nbdPartFiles => 'Images, PDF et fichiers';
+
+  @override
+  String get nbdPartVideos => 'Vidéos et enregistrements';
+
+  @override
+  String get nbdPartChanges =>
+      'Chaque modification, pour l’historique et la synchronisation';
+
+  @override
+  String get nbdPartPages => 'Pages, prêtes à ouvrir';
+
+  @override
+  String get nbdSpaceKeep =>
+      'Tout cela fait partie du carnet. En supprimer une partie à la main ferait perdre des notes.';
+
+  @override
+  String nbdHalfSynced(String folder) {
+    return 'Seule une partie de ce carnet est dans $folder, il ne se synchronise donc pas. Déplacez-le dans un autre dossier pour corriger cela.';
+  }
+
+  @override
+  String get nbdTidyUp => 'Faire le ménage';
+
+  @override
+  String get nbdBackupsIntro =>
+      'Un miroir est une copie à jour ailleurs ; une sauvegarde garde les dix dernières copies datées. Openote ne fait qu’y écrire et ne les relit jamais.';
+
+  @override
+  String get nbdServerHeading => 'Votre propre serveur';
+
+  @override
+  String get nbdOwnServer =>
+      'Pointez Syncthing, Nextcloud ou rsync vers le dossier du carnet. Tout ce qui copie des fichiers convient.';
+
+  @override
+  String get nbdLocations => 'Emplacements exacts';
+
+  @override
+  String get nbdLocFile => 'Fichier du carnet';
+
+  @override
+  String get nbdLocFolder => 'Modifications, images et fichiers';
+
+  @override
+  String get nbdStorageHeading => 'Stockage';
 }
