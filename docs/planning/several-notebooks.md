@@ -90,3 +90,12 @@ The owner's rule, recorded so it holds in the build: **no counts on buttons** (s
 - **Gone:** *fold all other notebooks*; *Manage notebooks…* in the plus menu (the *Notebooks…* row is the way in); the notebook name repeated under the section heading; the computer mark on local notebooks (only synced ones show a cloud); the recycle-bin count (the icon shows full or empty instead).
 - **The spell-check pill and the word count swap places.** The pill (the app's `ReviewChip`, today at the far right of the status bar) moves to the top bar where the word count was; the **word count stays** and moves to the right of the status bar. The shortcut strip in the status bar goes. The pill was missing from the design board and is now on it: **the board must always match the app**, so any change to the shell updates the workspace board in the same piece of work.
 - **Not changed, flagged:** the real app's top bar shows small counts on the Study and Planner icons (cards due, items today). By the rule above they are clutter; not removed yet because the owner has not said so.
+
+## Fifth round, 25 November (owner)
+
+- **The eye on a hidden notebook unhides it.** While hidden notebooks are shown (the eye beside *Notebooks…*), each one's eye-off mark is a button that does what *Show notebook* in its menu does. Unhiding the last one tucks the reveal away again, so the next hide starts hidden.
+- **The step arrows are larger** (a 20 point arrow in a 34 by 32 target), since the header has room for them.
+- **The navigator's header rows line up with the top bar.** The search row is the top bar's height (36), and the *NOTEBOOKS* and section-name headers are the command row's height, with their line at the same place as the line under the command row. Today the search row is taller and the headers end a few points lower. A widget test compares the bottom edges.
+- **The spell-check pill is green when there is nothing to fix and orange with suggestions**, and its icon changes as well (a tick, or a wavy line), so colour is not the only cue. It keeps no number.
+- **Folds never close each other.** Anywhere the app has folds (the manager's *Where the files are* and *Advanced*, notebooks and groups in the sidebar), opening one leaves the others as they are: no movement the person did not ask for.
+- **Badges:** the Study and Planner badges stay, as notification dots with a purpose. Study's changes meaning (`v1.0.3.md`, S15): only cards you have studied whose review time has come, never new cards.

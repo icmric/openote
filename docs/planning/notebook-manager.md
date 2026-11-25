@@ -148,3 +148,8 @@ Nothing in the manager itself is open any more. Open items are now elsewhere:
 **Export:** *Export…* everywhere (not *Export a copy…*); the dialog keeps the counts (*14 sections, 18 pages*) because they tell you what you are about to save, loses the *Change* link (the scope tabs do that) and the *FORMAT* label, and its intro is "A copy as it is now."
 
 **Appearance:** the hint under *Match my computer* and the "your computer is dark right now" line are gone; the captions and the ringed card say it.
+
+## Fifth round, 25 November (owner)
+
+- **Remove from this computer** stays as worded. Known limit: if the person has told their cloud app to always keep the files on this device, the files stay on the disk; Openote only stops tracking the notebook and cannot change the cloud app's setting. The confirmation does not claim the files leave the disk.
+- **The folds are independent**: *Where the files are* and *Advanced* can be open together, and stay as they were left.
