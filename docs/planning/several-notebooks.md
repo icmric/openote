@@ -71,9 +71,12 @@ At about eight shown notebooks the tree works as drawn. Past that, fold, hide, y
 
 - **In v1.0.3** (owner, 25 Nov: "a pretty major update"). Build order and cut line are in `v1.0.3.md` (*Scope as of 25 November*): stage 1 follows the manager, one bin and export; the drag between notebooks is the first thing to move to v1.0.4 if the freeze arrives first.
 - **Each notebook has its own colour.** A new notebook takes the next colour on the eight-colour wheel (the same wheel sections use); it can be changed from the notebook's details. The notebook's icon and its row in the sidebar and the manager use it, and **its sections' colours flow on from it** (a notebook in Fern starts its sections at Fern and runs round the wheel). Colours are stored with the notebook, so they survive reordering, hiding and sync, and every theme has a light and a dark value for each.
-- **The full workspace is redrawn** on the first canvas board (*Workspace with the new sidebar*): the tree with its colours and icons, the notebook's ⋯ menu (Rename, New section, New section group, Sync and storage…, Export…, Hide notebook), a **Notebooks** place beside Recent and the recycle bin that opens the manager and shows *shown/total*, and the one recycle bin with each item's kind. The December hat is a Tweak, on the first shown notebook's icon.
+- **The full workspace is redrawn** on the first canvas board (*Workspace with the new sidebar*): the tree with its colours and icons, the notebook's ⋯ menu (Rename, New section, New section group, Sync and storage…, Export…, Hide notebook), **groups that fold** (a caret, and a count of sections when folded), a quiet line under the tree (*5 of 6 shown · Manage…*) that opens the manager (a third place in the footer row did not fit, so the footer stays Recent and the recycle bin), and the one recycle bin with each item's kind. The December hat is a Tweak, on the first shown notebook's icon.
 
 ## Still open
 
 1. Where the notebook colour is changed: in the details pane next to the name (drawn as the eye is), or from the sidebar menu. Plan: details pane only, to keep the menu short.
-2. Whether a new notebook asks for a colour when it is made, or just takes the next one. Plan: takes the next one, silently.
+
+**Settled 25 Nov (owner):** a new notebook **picks its own colour**, the next on the wheel, exactly as a new section does; it does not ask. The plus menu shows the colour it will take beside *New notebook*, as it does for *New section*.
+
+**A rule for the sidebar footer, from a mistake in the first drawing:** the footer row is only as wide as the navigator (316 points in the board, less when the navigator is narrowed), so it holds at most two places with labels. A new place goes in the tree's own header or footer line, not in that row; the test for it is a widget test that pumps the sidebar at its narrowest width and fails on any overflow.
