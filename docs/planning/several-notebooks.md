@@ -69,7 +69,11 @@ At about eight shown notebooks the tree works as drawn. Past that, fold, hide, y
 - **Primary design is the wide window**; narrow is accounted for and drawn, not led by.
 - **Dragging sections and groups between notebooks is wanted** (above).
 
+- **In v1.0.3** (owner, 25 Nov: "a pretty major update"). Build order and cut line are in `v1.0.3.md` (*Scope as of 25 November*): stage 1 follows the manager, one bin and export; the drag between notebooks is the first thing to move to v1.0.4 if the freeze arrives first.
+- **Each notebook has its own colour.** A new notebook takes the next colour on the eight-colour wheel (the same wheel sections use); it can be changed from the notebook's details. The notebook's icon and its row in the sidebar and the manager use it, and **its sections' colours flow on from it** (a notebook in Fern starts its sections at Fern and runs round the wheel). Colours are stored with the notebook, so they survive reordering, hiding and sync, and every theme has a light and a dark value for each.
+- **The full workspace is redrawn** on the first canvas board (*Workspace with the new sidebar*): the tree with its colours and icons, the notebook's ⋯ menu (Rename, New section, New section group, Sync and storage…, Export…, Hide notebook), a **Notebooks** place beside Recent and the recycle bin that opens the manager and shows *shown/total*, and the one recycle bin with each item's kind. The December hat is a Tweak, on the first shown notebook's icon.
+
 ## Still open
 
-1. Whether stage 1 goes in v1.0.3 or straight after it. The manager, the one-delete change, translating the Sync dialog and export are already a full release; this is the next step after them.
-2. A colour per notebook (the drawn icons use one, defaulting to the section palette order). Optional; not needed for A.
+1. Where the notebook colour is changed: in the details pane next to the name (drawn as the eye is), or from the sidebar menu. Plan: details pane only, to keep the menu short.
+2. Whether a new notebook asks for a colour when it is made, or just takes the next one. Plan: takes the next one, silently.
