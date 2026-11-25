@@ -2869,15 +2869,18 @@ Future<void> moveNotebookToBin(
         danger: true);
     if (!ok) return;
   }
+  final wasOpen = nb.id == app.notebookId;
   if (!await app.deleteNotebook(nb.id)) {
     messenger.showToast(SnackBar(content: Text(l.nbdOnlyNotebook)));
     return;
   }
+  // After the switch, which would otherwise clear it: Ctrl+Z brings it back.
+  app.pushNotebookUndo(nb.id, wasOpen: wasOpen);
   messenger.hideCurrentSnackBar();
   messenger.showToast(SnackBar(
     content: Text(l.navDeletedNotebook(nb.title)),
     action: SnackBarAction(
-        label: l.navUndo, onPressed: () => app.restoreNotebook(nb.id)),
+        label: l.navUndo, onPressed: () => app.undoNotebookDelete(nb.id)),
   ));
 }
 
@@ -3667,7 +3670,8 @@ class _NotebookRowState extends State<_NotebookRow> {
             : Icons.visibility_off_outlined,
             hidden ? l.navShowNotebook : l.navHideNotebook),
         const PopupMenuDivider(),
-        item('delete', Icons.delete_outline, l.navMenuDelete),
+        _nodeItem('delete', Icons.delete_outline, l.navMenuDelete,
+            danger: true),
       ],
     );
     if (!context.mounted) return;

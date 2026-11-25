@@ -14,6 +14,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/theme/section_palette.dart';
+import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/sidebar.dart';
 
 import 'support/sqlite.dart';
@@ -138,6 +139,45 @@ void main() {
     await drain(tester);
     await tester.pumpWidget(const SizedBox());
     app.dispose();
+  });
+
+  testWidgets('Ctrl+Z brings a deleted notebook back, and opens it again; '
+      'redo bins it again', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    await tester.tap(inNav(find.text('Beta')));
+    await settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await settle(tester);
+    expect(app.trashedNotebooks.map((n) => n.id), [beta]);
+    expect(app.notebookId, alpha);
+    app.undo();
+    await settle(tester);
+    expect(app.trashedNotebooks, isEmpty);
+    expect(app.notebookId, beta, reason: 'it was the open one, so it opens');
+    app.redo();
+    await settle(tester);
+    expect(app.trashedNotebooks.map((n) => n.id), [beta]);
+    expect(app.notebookId, alpha);
+    app.undo();
+    await settle(tester);
+    expect(app.trashedNotebooks, isEmpty);
+    await drain(tester);
+    await tester.pumpWidget(const SizedBox());
+    app.dispose();
+  });
+
+  testWidgets('the Delete in a notebook menu is red', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    await tester.tap(inNav(find.text('Beta')), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    final l = L.of(tester.element(find.byType(Sidebar)));
+    final text = tester.widget<Text>(find.text(l.navMenuDelete));
+    expect(text.style?.color, OnoteColors.danger);
+    await tester.tapAt(const Offset(700, 700));
+    await tester.pumpAndSettle();
+    await drain(tester);
   });
 
   testWidgets('right-clicking a notebook offers Delete, which bins it',

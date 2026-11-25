@@ -12154,6 +12154,36 @@ class AppState extends ChangeNotifier
 
   static const _kSwapNode = 'swapNode';
 
+  /// A whole notebook was moved to the recycle bin: Ctrl+Z brings it back (and
+  /// opens it again if it was the one open), redo bins it again. Pushed after
+  /// the switch to another notebook that deleting the open one causes, and
+  /// kept across notebook switches ([_keepTreeStepsOnly]).
+  static const _kTrashNotebook = 'trashNotebook';
+
+  void pushNotebookUndo(String id, {required bool wasOpen}) {
+    _undo.add(jsonEncode({
+      _kTrashNotebook: {'id': id, 'open': wasOpen}
+    }));
+    if (_undo.length > 100) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  static Map<String, dynamic>? _notebookStepOf(String entry) {
+    if (!entry.startsWith('{"$_kTrashNotebook"')) return null;
+    return ((jsonDecode(entry) as Map<String, dynamic>)[_kTrashNotebook] as Map)
+        .cast<String, dynamic>();
+  }
+
+  /// What the "Moved notebook" notice's **Undo** presses: the same step as
+  /// Ctrl+Z while it is still on top, a plain restore once the stack moved on.
+  void undoNotebookDelete(String id) {
+    if (_undo.isNotEmpty && _notebookStepOf(_undo.last)?['id'] == id) {
+      undo();
+      return;
+    }
+    unawaited(restoreNotebook(id));
+  }
+
   static Map<String, dynamic>? _swapOf(String entry) {
     if (!entry.startsWith('{"$_kSwapNode"')) return null;
     return ((jsonDecode(entry) as Map<String, dynamic>)[_kSwapNode] as Map)
@@ -12215,7 +12245,8 @@ class AppState extends ChangeNotifier
   static bool _isTreeStep(String entry) =>
       entry.startsWith('{"$_kCreatedNode"') ||
       entry.startsWith('{"$_kRestoreNode"') ||
-      entry.startsWith('{"$_kSwapNode"');
+      entry.startsWith('{"$_kSwapNode"') ||
+      entry.startsWith('{"$_kTrashNotebook"');
 
   /// The notebook the undo and redo stacks belong to.
   String? _undoNotebook;
@@ -12232,8 +12263,11 @@ class AppState extends ChangeNotifier
   /// its nodes are not this one's.
   void _keepTreeStepsOnly() {
     if (notebookId != _undoNotebook) {
-      _undo.clear();
-      _redo.clear();
+      // Its nodes are not this one's, but a notebook put in the bin still is
+      // what it was, wherever the person is standing.
+      bool notANotebookStep(String e) => _notebookStepOf(e) == null;
+      _undo.removeWhere(notANotebookStep);
+      _redo.removeWhere(notANotebookStep);
       _undoNotebook = notebookId;
       return;
     }
@@ -12294,6 +12328,20 @@ class AppState extends ChangeNotifier
           undo: [..._undo], redo: [..._redo, _swapEntry(swap)]);
       return;
     }
+    final nbStep = _notebookStepOf(entry);
+    if (nbStep != null) {
+      final id = nbStep['id'] as String;
+      // Gone from the bin (emptied, or already back): nothing to take back.
+      if (!trashedNotebooks.any((n) => n.id == id)) {
+        notifyListeners();
+        return;
+      }
+      _treeStep(() async {
+        await restoreNotebook(id);
+        if (nbStep['open'] == true) await selectNotebook(id);
+      }, undo: [..._undo], redo: [..._redo, entry]);
+      return;
+    }
     _redo.add(_snapshot());
     _restore(entry);
   }
@@ -12328,6 +12376,20 @@ class AppState extends ChangeNotifier
     if (swap != null) {
       _treeStep(() => _runSwap(swap),
           undo: [..._undo, _swapEntry(swap)], redo: [..._redo]);
+      return;
+    }
+    final nbStep = _notebookStepOf(entry);
+    if (nbStep != null) {
+      final id = nbStep['id'] as String;
+      // Only when it is there to bin and is not the last one left.
+      if (!_repo.notebooks.any((n) => n.id == id) ||
+          _repo.notebooks.length <= 1) {
+        notifyListeners();
+        return;
+      }
+      _treeStep(() async {
+        await deleteNotebook(id);
+      }, undo: [..._undo, entry], redo: [..._redo]);
       return;
     }
     final made = _createdOf(entry);
