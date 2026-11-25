@@ -370,6 +370,18 @@ class OpLogStore {
     }
   }
 
+  /// Write [m] as the manifest. False when it could not be written (a
+  /// read-only folder, a cloud client holding the file); the notebook is
+  /// unaffected either way, so callers report it rather than fail over it.
+  bool writeManifest(Map<String, dynamic> m) {
+    try {
+      _writeManifest(m);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   void _writeManifest(Map<String, dynamic> m) {
     // Atomic: temp + rename. Unlike the logs this file is rewritten in place,
     // so a torn write would otherwise be unrecoverable.

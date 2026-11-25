@@ -23,7 +23,6 @@
 /// of date.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'op_log.dart';
@@ -95,23 +94,7 @@ abstract final class DeviceLabels {
     return 'Another computer';
   }
 
-  /// Atomic, for the same reason `OpLogStore._writeManifest` is: unlike the
-  /// logs this file is rewritten in place, so a torn write would lose the whole
-  /// device map rather than one line of it.
-  ///
-  /// Spelled here rather than reached for inside `OpLogStore` only because that
-  /// writer is private; if it is ever made public this should call it, so that
-  /// there is exactly one function that replaces a manifest.
-  static bool _write(OpLogStore store, Map<String, dynamic> m) {
-    try {
-      final target = store.manifestFile;
-      final tmp = File('${target.path}.tmp');
-      tmp.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(m),
-          flush: true);
-      tmp.renameSync(target.path);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
+  /// Through the store's one manifest writer (atomic: temp, then rename).
+  static bool _write(OpLogStore store, Map<String, dynamic> m) =>
+      store.writeManifest(m);
 }

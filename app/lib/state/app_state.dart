@@ -329,6 +329,10 @@ enum SaveProblemKind {
   listNotSaved,
 }
 
+/// Why a notebook was not taken off this computer
+/// ([AppState.removeNotebookFromThisComputer]); the manager says each in words.
+enum RemoveRefusal { notFound, notInCloud, lastNotebook, unsaved, unsent }
+
 /// Why other devices' changes are not being watched for
 /// ([AppState.notWatchingReason]); the Sync dialog says each in words.
 enum NotWatchingReason {
@@ -3203,6 +3207,18 @@ class AppState extends ChangeNotifier
   /// badly. See `sync/cloud_folders.dart` for the full reasoning.
   Future<String> moveNotebookToFolder(String nb, String targetDir) async {
     await flushSave();
+    // **Let a recorder that is still warming finish first.** It was opened with
+    // the OLD paths; installed after the removal below, it would write every
+    // later edit into a log directory nobody reads, and the notebook would
+    // look synced while nothing reached the folder. Found by the v1.0.3
+    // "remove from this computer" test: a notebook moved straight after it
+    // was made lost its next edit to the old folder.
+    final warm = _recorderWarms[nb];
+    if (warm != null) {
+      try {
+        await warm;
+      } catch (_) {/* a failed warm installs nothing */}
+    }
     // Drop the recorder: it holds the OLD path, and a stale log location would
     // silently write this device's ops somewhere nobody is looking.
     _recorders.remove(nb);
@@ -3213,6 +3229,16 @@ class AppState extends ChangeNotifier
     // search — a silent, cumulative mess rather than an error.
     await _stopWatching();
     final path = await _repo.moveNotebookTo(nb, targetDir);
+    // And again now the move is done: a recorder that started warming DURING
+    // the move read the old paths too. Whatever is open now is dropped, so
+    // the next one is opened from the notebook's new place.
+    for (var w = _recorderWarms[nb]; w != null; w = _recorderWarms[nb]) {
+      try {
+        await w;
+      } catch (_) {/* a failed warm installs nothing */}
+      if (identical(w, _recorderWarms[nb])) break;
+    }
+    _recorders.remove(nb);
     // The user just told us this folder is where their notes sync. Remember
     // it, rather than re-guessing later from a list of well-known provider
     // paths that will not contain it.
@@ -9444,7 +9470,11 @@ class AppState extends ChangeNotifier
 
   Future<void> createNotebook(String title) async {
     await flushSave();
+    // Picked before the notebook exists, so it is the next colour after the
+    // ones already in use rather than after its own.
+    final colour = nextNotebookColour;
     final ref = await _repo.createNotebook(title);
+    setNotebookColour(ref.id, colour);
     await selectNotebook(ref.id);
   }
 
@@ -9812,7 +9842,10 @@ class AppState extends ChangeNotifier
   /// Duplicate a notebook (contents included) without switching to it.
   Future<NotebookRef> duplicateNotebook(String id) async {
     await flushSave(); // the copy is a byte copy — settle pending writes first
+    final colour = nextNotebookColour;
     final ref = await _repo.duplicateNotebook(id);
+    // The copy is told apart by its colour too: the next one on the wheel.
+    setNotebookColour(ref.id, colour);
     notifyListeners();
     return ref;
   }
@@ -9877,6 +9910,150 @@ class AppState extends ChangeNotifier
   Future<void> restoreNotebook(String id) async {
     await _repo.restoreNotebook(id);
     notifyListeners();
+  }
+
+  // ── A notebook's colour, whether it is shown, and its place (v1.0.3) ──
+  //
+  // Owner, 25 Nov: each notebook has its own colour on the eight-colour wheel
+  // the sections use, picked for it when it is made; it can be hidden from
+  // the sidebar (hiding changes nothing else: it stays open and syncing); and
+  // notebooks stay in the order the person puts them, with no pins.
+
+  static const _nbColourKey = 'nbColour:';
+  static const _nbHiddenKey = 'nbHidden';
+  static const _nbOrderKey = 'nbOrder';
+
+  /// [nb]'s colour token on the section wheel.
+  ///
+  /// The notebook's manifest first, so a colour chosen on one device reaches
+  /// the others; then this workspace's own record (a notebook with no shared
+  /// log yet); then a colour from its place in the list, so a notebook made
+  /// before colours existed still has one, steadily.
+  String notebookColour(String nb) {
+    final store = _bareLog(nb);
+    final shared = store?.readManifest()['colour'];
+    if (shared is String && _sectionColors.contains(shared)) return shared;
+    final local = _repo.getSetting('$_nbColourKey$nb');
+    if (local is String && _sectionColors.contains(local)) return local;
+    final i = _repo.notebooks.indexWhere((n) => n.id == nb);
+    return _sectionColors[(i < 0 ? 0 : i) % _sectionColors.length];
+  }
+
+  /// Give [nb] a colour. Kept in this workspace always, and in the notebook's
+  /// manifest when it has one, so other devices see it too. A manifest that
+  /// cannot be written (a read-only folder) leaves the local colour standing.
+  void setNotebookColour(String nb, String token) {
+    if (!_sectionColors.contains(token)) return;
+    _repo.setSetting('$_nbColourKey$nb', token);
+    final store = _bareLog(nb);
+    final m = store?.readManifest() ?? const <String, dynamic>{};
+    if (store != null && m.isNotEmpty) {
+      // A manifest that will not take it leaves the local colour standing.
+      store.writeManifest({...m, 'colour': token});
+    }
+    notifyListeners();
+  }
+
+  /// The colour a notebook made now would take: the next on the wheel after
+  /// the colours already in use, as a new section does.
+  String get nextNotebookColour {
+    final used = [for (final n in _repo.notebooks) notebookColour(n.id)];
+    if (used.isEmpty) return _sectionColors.first;
+    final last = _sectionColors.indexOf(used.last);
+    return _sectionColors[(last + 1) % _sectionColors.length];
+  }
+
+  /// Is [nb] hidden from the sidebar? (It is still open and syncing.)
+  bool isNotebookHidden(String nb) =>
+      ((_repo.getSetting(_nbHiddenKey) as List?) ?? const []).contains(nb);
+
+  void setNotebookHidden(String nb, bool hidden) {
+    final list = [
+      ...((_repo.getSetting(_nbHiddenKey) as List?) ?? const [])
+          .whereType<String>()
+          .where((id) => id != nb),
+      if (hidden) nb,
+    ];
+    _repo.setSetting(_nbHiddenKey, list.isEmpty ? null : list);
+    notifyListeners();
+  }
+
+  /// The notebooks, in the person's own order. One order, shared by the
+  /// sidebar and the notebook manager. A notebook not yet placed goes at the
+  /// end, in the order the workspace lists it.
+  List<NotebookRef> get orderedNotebooks {
+    final order = ((_repo.getSetting(_nbOrderKey) as List?) ?? const [])
+        .whereType<String>()
+        .toList();
+    final all = _repo.notebooks;
+    int rank(NotebookRef n) {
+      final i = order.indexOf(n.id);
+      return i < 0 ? order.length + all.indexOf(n) : i;
+    }
+
+    return [...all]..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
+  /// Move [nb] to [index] in [orderedNotebooks].
+  void moveNotebookTo(String nb, int index) {
+    final ids = [for (final n in orderedNotebooks) n.id]..remove(nb);
+    ids.insert(index.clamp(0, ids.length), nb);
+    _repo.setSetting(_nbOrderKey, ids);
+    notifyListeners();
+  }
+
+  /// Take a notebook that lives in a cloud folder off this computer.
+  ///
+  /// Owner, 25 Nov: *"it should always ensure all changes are saved before
+  /// removing itself, this shouldnt be told to the user, it should just be
+  /// done"*. So the work is saved and sent first, and if that cannot be done
+  /// the notebook stays and the reason comes back: failing safe means never
+  /// removing the one copy of an edit that has not reached the folder.
+  ///
+  /// Nothing in the cloud folder is touched, and it goes past the recycle bin:
+  /// it is still in the folder, and appears under *Found in your cloud* where
+  /// Open brings it back. Returns null when done.
+  Future<RemoveRefusal?> removeNotebookFromThisComputer(String id) async {
+    if (!_repo.notebooks.any((n) => n.id == id)) return RemoveRefusal.notFound;
+    if (!livesInSharedFolder(id)) return RemoveRefusal.notInCloud;
+    if (_repo.notebooks.length <= 1) return RemoveRefusal.lastNotebook;
+    // The change log is what reaches the folder, and its recorder may still
+    // be warming (or back-filling what was saved before it was ready). Have
+    // it ready and caught up before anything is judged saved.
+    await warmRecorder(id);
+    await settleBackgroundWork();
+    if (id == notebookId) {
+      await flushSave();
+      await settleBackgroundWork();
+      if (hasUnsavedChanges || saveError != null) return RemoveRefusal.unsaved;
+      if (_gitEnabled && _gitRemote != null) {
+        await syncGitNow();
+        if (gitStatus != null && gitStatus!.startsWith('Could not')) {
+          return RemoveRefusal.unsent;
+        }
+      }
+    }
+    if (isFolderNotebook(id)) {
+      await pushFolderNow(id);
+      if (folderSendFailed(id)) return RemoveRefusal.unsent;
+    }
+    if (id == notebookId) {
+      final next = orderedNotebooks.firstWhere((n) => n.id != id);
+      await selectNotebook(next.id);
+    }
+    final warm = _recorderWarms[id];
+    if (warm != null) {
+      try {
+        await warm;
+      } catch (_) {/* a failed warm is not this operation's problem */}
+    }
+    _recorders.remove(id);
+    await _repo.trashNotebook(id);
+    await _repo.purgeNotebook(id, scope: PurgeScope.thisComputerOnly);
+    setNotebookHidden(id, false);
+    _invalidateSyncStatus();
+    notifyListeners();
+    return null;
   }
 
   /// Delete a recycled notebook for good.
