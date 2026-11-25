@@ -87,31 +87,10 @@ class LDe extends L {
   String get barExportInk => 'Nur die Zeichnung (.inkml)';
 
   @override
-  String get barExportMarkdown => 'Markdown (.md)';
-
-  @override
-  String get barExportNotebook =>
-      'Das ganze Notizbuch als Ordner und Dateien speichern…';
-
-  @override
-  String get barExportNotebookBusy => 'Notizbuch wird gespeichert…';
-
-  @override
-  String barExportPageProgress(int done, int total) {
-    return 'Seite $done von $total…';
-  }
-
-  @override
-  String get barExportPdf => 'PDF (.pdf)';
-
-  @override
   String get barExportPdfPicture => 'PDF — Bild der Seite';
 
   @override
   String get barExportPrint => 'Drucken…';
-
-  @override
-  String get barExportTip => 'Seite exportieren…';
 
   @override
   String barExportedTo(String path) {
@@ -181,10 +160,6 @@ class LDe extends L {
 
   @override
   String get barPageOverview => 'Seitenübersicht';
-
-  @override
-  String get barPenProximity =>
-      'Den Stift an die Seite halten schaltet auf Tinte um.\nWählst du ein anderes Werkzeug, während der Stift in der Nähe\nist, bleibt es, bis der Stift weggeht und wiederkommt. Das\nhintere Ende des Stifts (oder seine Taste) radiert.';
 
   @override
   String barPenSize(String size) {
@@ -355,9 +330,6 @@ class LDe extends L {
   String get commonCopy => 'Kopieren';
 
   @override
-  String get commonDelete => 'Löschen';
-
-  @override
   String get commonDetailsAdvanced => 'Details (für Fortgeschrittene)';
 
   @override
@@ -374,9 +346,6 @@ class LDe extends L {
 
   @override
   String get commonOpen => 'Öffnen';
-
-  @override
-  String get commonOpenEllipsis => 'Öffnen…';
 
   @override
   String get commonSkip => 'Überspringen';
@@ -608,9 +577,6 @@ class LDe extends L {
   String get insertTableFromFileTip => 'CSV oder Excel';
 
   @override
-  String get insertTextBox => 'Textfeld';
-
-  @override
   String get insertVideo => 'Video';
 
   @override
@@ -633,38 +599,18 @@ class LDe extends L {
   String get navBinEmpty => 'Nichts gelöscht.';
 
   @override
-  String get navBinItems => 'Einträge';
-
-  @override
-  String get navBinNotebooks => 'Notizbücher';
-
-  @override
   String navBinRetention(int days) {
     return 'Was hier liegt, wird nach $days Tagen endgültig gelöscht.';
   }
 
   @override
-  String get navClose => 'Schließen';
-
-  @override
-  String get navCollapse => 'Navigator einklappen  (Strg+\\)';
-
-  @override
   String get navColour => 'Farbe';
-
-  @override
-  String get navColourDefault => 'Standard';
 
   @override
   String get navComingUp => 'DEMNÄCHST';
 
   @override
   String get navDeleteForever => 'Für immer löschen';
-
-  @override
-  String navDeleteForeverBody(String title, String caveat) {
-    return '„$title“ und alle Seiten darin werden für immer entfernt. Das lässt sich nicht rückgängig machen.$caveat';
-  }
 
   @override
   String get navDeleteForeverTitle => 'Endgültig löschen?';
@@ -686,28 +632,6 @@ class LDe extends L {
   String navDeletedSection(String title) {
     return 'Abschnitt „$title“ in den Papierkorb verschoben';
   }
-
-  @override
-  String navDeletesInDays(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: 'Wird in $days Tagen gelöscht',
-      one: 'Wird in 1 Tag gelöscht',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get navDeletesSoon => 'Wird bald gelöscht';
-
-  @override
-  String navExamCountdown(String when, String countdown) {
-    return 'Prüfung $when · $countdown…';
-  }
-
-  @override
-  String get navExpand => 'Navigator ausklappen  (Strg+\\)';
 
   @override
   String get navSectionsHeader => 'Abschnitte';
@@ -790,9 +714,6 @@ class LDe extends L {
 
   @override
   String get reviewChipClear => 'Keine Schreibprobleme';
-
-  @override
-  String get reviewTooltip => 'Text prüfen (F7)';
 
   @override
   String get reviewChecking => 'Text wird geprüft …';
@@ -913,9 +834,6 @@ class LDe extends L {
   String get navMenuDuplicate => 'Duplizieren';
 
   @override
-  String get navMenuExportSectionPdf => 'Abschnitt als PDF exportieren…';
-
-  @override
   String get navMenuLock => 'Mit einem Code sperren…';
 
   @override
@@ -943,9 +861,6 @@ class LDe extends L {
   String get navMenuPrintSection => 'Abschnitt drucken…';
 
   @override
-  String get navMenuRecentChanges => 'Letzte Änderungen…';
-
-  @override
   String get navMenuRemoveExam => 'Prüfungsdatum entfernen';
 
   @override
@@ -959,9 +874,6 @@ class LDe extends L {
 
   @override
   String get navMenuSetExam => 'Prüfungsdatum setzen…';
-
-  @override
-  String get navMenuSharePdf => 'Als PDF teilen…';
 
   @override
   String get navMenuSortAZ => 'Seiten von A bis Z sortieren';
@@ -999,10 +911,6 @@ class LDe extends L {
       'Noch keine Abschnitte.\nLege einen an, um loszulegen.';
 
   @override
-  String get navNotebooksTip =>
-      'Notizbücher — wechseln, umbenennen, duplizieren, importieren';
-
-  @override
   String get navOpen => 'Öffnen';
 
   @override
@@ -1017,18 +925,7 @@ class LDe extends L {
   String get navRestore => 'Wiederherstellen';
 
   @override
-  String get navSave => 'Speichern';
-
-  @override
-  String navSavedTo(String path) {
-    return 'Gespeichert unter $path';
-  }
-
-  @override
   String get navSearchHint => 'Suchen oder springen zu…';
-
-  @override
-  String get navSection => 'Abschnitt';
 
   @override
   String get navShowSections => 'Abschnittsliste einblenden';
@@ -1046,14 +943,6 @@ class LDe extends L {
 
   @override
   String get nbCheckingPages => 'Seiten werden geprüft…';
-
-  @override
-  String get nbConfirmBin =>
-      'In den Papierkorb legen? Von hier aus kannst du es wiederherstellen.';
-
-  @override
-  String get nbConfirmBinShared =>
-      'Dieses Notizbuch liegt in einem geteilten Ordner. Wenn du es von diesem Gerät entfernst, bleibt es im Ordner und auf deinen anderen Geräten — mit „Öffnen“ holst du es jederzeit zurück.';
 
   @override
   String get nbRemoveFromComputer => 'Von diesem Gerät entfernen';
@@ -1106,22 +995,10 @@ class LDe extends L {
       'Behalte das größte — das kleinere kommt meist von einem abgebrochenen Import. Gelöschte Kopien landen im Papierkorb.';
 
   @override
-  String get nbGetStarted => 'Loslegen';
-
-  @override
-  String get nbImport => 'Importieren';
-
-  @override
   String get nbImportBusy => 'Es läuft schon ein Import — immer nur einer.';
 
   @override
   String get nbImportGit => 'Von einer git-Adresse';
-
-  @override
-  String get nbImportDriveFolder => 'Aus einem Drive-Ordner öffnen';
-
-  @override
-  String get nbImportInto => 'In ein neues Notizbuch importieren';
 
   @override
   String get nbImportMarkdown => 'Markdown-Ordner';
@@ -1139,11 +1016,6 @@ class LDe extends L {
   @override
   String nbImportedFromOneNote(String what, String strokeNote) {
     return '$what aus OneNote importiert.$strokeNote';
-  }
-
-  @override
-  String nbImportedNamed(String name) {
-    return '$name importiert';
   }
 
   @override
@@ -1169,27 +1041,10 @@ class LDe extends L {
   }
 
   @override
-  String nbImportedProgress(String done) {
-    return '$done importiert';
-  }
-
-  @override
-  String nbInBin(int days) {
-    return 'Im Papierkorb · wird nach $days Tagen gelöscht';
-  }
-
-  @override
   String get nbMoveToBin => 'In den Papierkorb';
 
   @override
   String get nbNameHint => 'Name des Notizbuchs';
-
-  @override
-  String get nbNeedsNativeCore =>
-      'Der OneNote-Import braucht den Rust-Kern — baue onote_core.dll und lege sie neben die App.';
-
-  @override
-  String get nbNew => 'Neu';
 
   @override
   String get nbNewTitle => 'Neues Notizbuch';
@@ -1210,14 +1065,6 @@ class LDe extends L {
   String get nbOnePkgFileType => 'OneNote-Notizbuchpaket';
 
   @override
-  String nbOpenCount(int count) {
-    return '$count geöffnet';
-  }
-
-  @override
-  String get nbOpenThis => 'Dieses Notizbuch öffnen';
-
-  @override
   String nbReadFileFailed(String reason) {
     return 'Diese Datei konnte nicht gelesen werden: $reason';
   }
@@ -1232,9 +1079,6 @@ class LDe extends L {
 
   @override
   String get nbRename => 'Umbenennen';
-
-  @override
-  String get nbRepair => 'Reparieren';
 
   @override
   String nbRepairFailed(String reason) {
@@ -1375,17 +1219,6 @@ class LDe extends L {
   String get onboardingCloudTitle => 'Notizen aus OneNote übernehmen';
 
   @override
-  String get onboardingExportMacNote =>
-      'Auf einem Mac, oder mit nur der Store-Fassung: exportiere Abschnitt für Abschnitt als .one, oder lass einen Windows-PC die .onepkg machen. Openote meldet sich nie bei deinem Microsoft-Konto an — es liest nur die Datei, die du ihm gibst.';
-
-  @override
-  String get onboardingExportSteps =>
-      '1. Öffne OneNote für Windows (die Desktop-App — die Store- und die Web-Fassung können nicht exportieren).\n2. Lass das Notizbuch fertig synchronisieren, damit alles auf diesem Gerät liegt.\n3. Datei ▸ Exportieren ▸ Notizbuch ▸ OneNote-Paket (*.onepkg), dann Exportieren.\n4. Komm hierher zurück und wähle diese Datei.';
-
-  @override
-  String get onboardingExportTitle => 'Aus OneNote exportieren';
-
-  @override
   String get onboardingFreshAction => 'Neu beginnen';
 
   @override
@@ -1413,19 +1246,6 @@ class LDe extends L {
 
   @override
   String get onboardingOneNoteAction => 'Datei wählen…';
-
-  @override
-  String get onboardingOneNoteBody =>
-      'Seiten, Formatierung, Bilder, Handschrift und Markierungen aus einer .onepkg. Läuft im Hintergrund — mach ruhig weiter.';
-
-  @override
-  String get onboardingOneNoteHideSteps => 'Schritte ausblenden';
-
-  @override
-  String get onboardingOneNoteHowTo => 'Wie exportiere ich?';
-
-  @override
-  String get onboardingOneNoteTitle => 'Notizen aus OneNote holen';
 
   @override
   String get onboardingOnePkgFileType => 'OneNote-Notizbuchpaket';
@@ -1618,9 +1438,6 @@ class LDe extends L {
   String get settingsSpellCheck => 'Rechtschreibprüfung';
 
   @override
-  String get settingsTheme => 'Design';
-
-  @override
   String get appearanceNightInk => 'Nachttinte';
 
   @override
@@ -1665,9 +1482,6 @@ class LDe extends L {
   String get settingsThemeLight => 'Hell';
 
   @override
-  String get settingsThemeSystem => 'System';
-
-  @override
   String get settingsTitle => 'Einstellungen';
 
   @override
@@ -1702,10 +1516,6 @@ class LDe extends L {
 
   @override
   String get shellAlreadyUpToDate => 'Schon auf dem neuesten Stand.';
-
-  @override
-  String get shellCheatSheet =>
-      'V auswählen · T Text · P Stift · H markieren · E radieren · Strg+Z rückgängig · Strg+Rad zoomen';
 
   @override
   String get shellCloseEsc => 'Schließen (Esc)';
@@ -1805,10 +1615,6 @@ class LDe extends L {
   @override
   String get shellRustMissing =>
       'Läuft mit der reinen Dart-Engine. Baue die onote-core-Bibliothek, um den Rust-Kern einzubinden.';
-
-  @override
-  String get shellSavedLocally =>
-      'Diese Seite ist in deiner lokalen .onote-Datei gespeichert.';
 
   @override
   String get shellSavedOnDevice => 'Auf diesem Gerät gespeichert';
@@ -3378,16 +3184,6 @@ class LDe extends L {
   String get syncMirrorHere => 'Hierhin spiegeln';
 
   @override
-  String get syncTitleSyncing => 'Wird synchronisiert';
-
-  @override
-  String get syncTitleSetUp => 'Dieses Notizbuch synchronisieren';
-
-  @override
-  String get syncIntro =>
-      'Openote synchronisiert über einen Ordner, den deine Cloud ohnehin abgleicht – kein Konto, keine Anmeldung und kein Zugriff auf den Rest deines Speichers. Jedes Gerät schreibt nur seine eigene Datei, deshalb können deine Geräte nie eine widersprüchliche Kopie erzeugen.';
-
-  @override
   String get syncMoveElsewhereHeading => 'An einen anderen Ort verschieben';
 
   @override
@@ -3395,36 +3191,7 @@ class LDe extends L {
       'Keine Cloud-Ordner gefunden. Wenn du Drive, OneDrive, iCloud, Dropbox, Nextcloud oder Syncthing nutzt, installiere zuerst dessen Desktop-App – oder wähle unten einen beliebigen Ordner (ein Netzlaufwerk oder ein USB-Stick geht auch).';
 
   @override
-  String get syncChooseFolder => 'Ordner wählen…';
-
-  @override
   String get syncGitTitle => 'Mit Git synchronisieren';
-
-  @override
-  String get syncGitLocalOnly => 'An – nur dieses Gerät';
-
-  @override
-  String get syncCopiesTitle => 'Zusätzliche Kopien';
-
-  @override
-  String get syncCopiesNone => 'Keine';
-
-  @override
-  String syncCopiesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count eingerichtet',
-      one: '1 eingerichtet',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get syncFilesTitle => 'Wo die Dateien liegen';
-
-  @override
-  String get syncFilesSubtitle => 'Größen, Pfade und Reste';
 
   @override
   String get syncAutoPull => 'Änderungen automatisch abholen';
@@ -3484,13 +3251,6 @@ class LDe extends L {
       'der Ordner konnte nicht beobachtet werden';
 
   @override
-  String get syncOwnServer =>
-      'Du betreibst einen eigenen Server? Richte Syncthing, Nextcloud oder einen rsync-Auftrag auf denselben Ordner – alles, was Dateien kopiert, funktioniert.';
-
-  @override
-  String get syncAddNotebook => 'Notizbuch hinzufügen…';
-
-  @override
   String syncWorkingFileTitle(String folder) {
     return 'Dieses Notizbuch hat eine Arbeitsdatei in $folder';
   }
@@ -3524,10 +3284,6 @@ class LDe extends L {
 
   @override
   String get syncMoveElsewhere => 'Woandershin verschieben';
-
-  @override
-  String get syncMirrorsIntro =>
-      'Ein Spiegel hält eine aktuelle Kopie an einem anderen Ort; eine Sicherung behält die letzten zehn datierten Stände. Beide laufen nur in eine Richtung und werden nie zurückgelesen, daher kannst du sie gefahrlos auf eine zweite Cloud, ein NAS oder einen USB-Stick richten, ohne dass sich zwei Geräte um dieselbe Datei streiten.';
 
   @override
   String syncBackupKeeps(int count) {
@@ -3574,40 +3330,7 @@ class LDe extends L {
   String get syncUse => 'Verwenden';
 
   @override
-  String get syncWhereLives => 'Wo dieses Notizbuch liegt';
-
-  @override
   String get syncMeasuring => 'Wird gemessen…';
-
-  @override
-  String get syncRowNotes => 'Notizen';
-
-  @override
-  String get syncRowLog => 'Sync-Protokoll';
-
-  @override
-  String syncMediaIncluded(String size) {
-    return 'davon $size Videos und Aufnahmen, die du hineinkopiert hast';
-  }
-
-  @override
-  String syncStateSyncs(String folder) {
-    return 'Das Sync-Protokoll liegt in deinem $folder-Ordner, daher erreicht dieses Notizbuch deine anderen Geräte.';
-  }
-
-  @override
-  String syncStateHalf(String folder) {
-    return 'Die Notizdatei liegt in deinem $folder-Ordner, das Sync-Protokoll aber nicht – sie wird also bei jedem Speichern neu hochgeladen, ohne wirklich zu synchronisieren. Nutze oben „Woandershin verschieben“, um beides an seinen Platz zu bringen.';
-  }
-
-  @override
-  String syncStateGit(String remote) {
-    return 'Die Notizen werden nach $remote übertragen. Die Arbeitsdatei bleibt absichtlich auf diesem Gerät – genau dass zwei Geräte sich eine teilen, verhindert das Sync-Protokoll.';
-  }
-
-  @override
-  String get syncStateLocal =>
-      'Beides liegt nur auf diesem Gerät. Wähle oben einen Ordner, um dieses Notizbuch zu synchronisieren.';
 
   @override
   String get syncCompacting => 'Wird verdichtet…';

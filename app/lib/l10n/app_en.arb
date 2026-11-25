@@ -109,34 +109,6 @@
   "@barExportInk": {
     "description": "Menu item: only the handwriting, as an InkML file. The extension is not translated."
   },
-  "barExportMarkdown": "Markdown (.md)",
-  "@barExportMarkdown": {
-    "description": "Menu item. Markdown is a format name and .md a file extension; neither is translated."
-  },
-  "barExportNotebook": "Save the whole notebook as folders and files…",
-  "@barExportNotebook": {
-    "description": "Menu item: write the entire notebook out as ordinary folders and files on disk."
-  },
-  "barExportNotebookBusy": "Saving the notebook…",
-  "@barExportNotebookBusy": {
-    "description": "Progress message while that runs."
-  },
-  "barExportPageProgress": "Page {done} of {total}…",
-  "@barExportPageProgress": {
-    "description": "Progress message during a notebook export.",
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "barExportPdf": "PDF (.pdf)",
-  "@barExportPdf": {
-    "description": "Menu item. Not translated."
-  },
   "barExportPdfPicture": "PDF — picture of the page",
   "@barExportPdfPicture": {
     "description": "Menu item: a PDF that is an image of the page rather than selectable text."
@@ -144,10 +116,6 @@
   "barExportPrint": "Print…",
   "@barExportPrint": {
     "description": "Menu item: send the page to a printer."
-  },
-  "barExportTip": "Export page…",
-  "@barExportTip": {
-    "description": "Tooltip on the export menu."
   },
   "barExportedTo": "Exported to {path}",
   "@barExportedTo": {
@@ -244,10 +212,6 @@
   "barPageOverview": "Page overview",
   "@barPageOverview": {
     "description": "Tooltip on the one button that opens the outline, tags and links views of the current page."
-  },
-  "barPenProximity": "Bringing the pen near the page switches to inking.\nPick another tool while the pen hovers and it sticks until the\npen leaves and comes back. The pen's tail (or its barrel\nbutton, held while drawing) erases.",
-  "@barPenProximity": {
-    "description": "Tooltip on the pen-proximity setting. 'tail' is the blunt end of a stylus; 'barrel button' the button on its side. Keep the line breaks."
   },
   "barPenSize": "Pen size {size}",
   "@barPenSize": {
@@ -486,10 +450,6 @@
   "@commonCopy": {
     "description": "Button: copy something to the clipboard."
   },
-  "commonDelete": "Delete",
-  "@commonDelete": {
-    "description": "Button or menu item that removes something (to the recycle bin, not for good)."
-  },
   "commonDetailsAdvanced": "Details (advanced)",
   "@commonDetailsAdvanced": {
     "description": "Fold-out label hiding a raw technical error message from someone who does not want it."
@@ -513,10 +473,6 @@
   "commonOpen": "Open",
   "@commonOpen": {
     "description": "Button: open the notebook named beside it."
-  },
-  "commonOpenEllipsis": "Open…",
-  "@commonOpenEllipsis": {
-    "description": "Button on a settings row that opens a dialog of its own."
   },
   "commonSkip": "Skip",
   "@commonSkip": {
@@ -794,10 +750,6 @@
   "@insertTableFromFileTip": {
     "description": "Tooltip naming the file kinds accepted. Both are product/format names."
   },
-  "insertTextBox": "Text box",
-  "@insertTextBox": {
-    "description": "Insert item: a box to type in. One noun, the one a fifteen-year-old would use."
-  },
   "insertVideo": "Video",
   "@insertVideo": {
     "description": "Insert item: a video or audio recording."
@@ -833,14 +785,6 @@
   "@navBinEmpty": {
     "description": "Shown when the recycle bin holds nothing."
   },
-  "navBinItems": "Items",
-  "@navBinItems": {
-    "description": "Heading in the recycle bin over deleted pages and sections."
-  },
-  "navBinNotebooks": "Notebooks",
-  "@navBinNotebooks": {
-    "description": "Heading in the recycle bin over deleted notebooks."
-  },
   "navBinRetention": "Items here are permanently deleted after {days} days.",
   "@navBinRetention": {
     "description": "Explains the recycle bin's 30-day rule.",
@@ -850,21 +794,9 @@
       }
     }
   },
-  "navClose": "Close",
-  "@navClose": {
-    "description": "Button that closes the recycle bin."
-  },
-  "navCollapse": "Collapse the navigator  (Ctrl+\\)",
-  "@navCollapse": {
-    "description": "Tooltip. Keep the shortcut in brackets as typed."
-  },
   "navColour": "Colour",
   "@navColour": {
     "description": "Label beside the row of colours a section can be given."
-  },
-  "navColourDefault": "Default",
-  "@navColourDefault": {
-    "description": "Tooltip on the swatch meaning 'no colour of its own'."
   },
   "navComingUp": "COMING UP",
   "@navComingUp": {
@@ -873,19 +805,6 @@
   "navDeleteForever": "Delete forever",
   "@navDeleteForever": {
     "description": "The button that does it."
-  },
-  "navDeleteForeverBody": "“{title}” and all its pages will be removed for good. This can't be undone.{caveat}",
-  "@navDeleteForeverBody": {
-    "description": "Body of that dialog. {caveat} is either empty or an extra paragraph, already beginning with two line breaks.",
-    "placeholders": {
-      "title": {
-        "type": "String",
-        "example": "Biology"
-      },
-      "caveat": {
-        "type": "String"
-      }
-    }
   },
   "navDeleteForeverTitle": "Delete permanently?",
   "@navDeleteForeverTitle": {
@@ -921,37 +840,6 @@
         "type": "String"
       }
     }
-  },
-  "navDeletesInDays": "{days, plural, =1{Deletes in 1 day} other{Deletes in {days} days}}",
-  "@navDeletesInDays": {
-    "description": "How long a deleted thing has left in the recycle bin.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "navDeletesSoon": "Deletes soon",
-  "@navDeletesSoon": {
-    "description": "Shown on a recycle-bin row whose 30 days are up."
-  },
-  "navExamCountdown": "Exam {when} · {countdown}…",
-  "@navExamCountdown": {
-    "description": "Shown on a section that has an exam date.",
-    "placeholders": {
-      "when": {
-        "type": "String",
-        "example": "12 June, 9:00"
-      },
-      "countdown": {
-        "type": "String",
-        "example": "in 3 days"
-      }
-    }
-  },
-  "navExpand": "Expand the navigator  (Ctrl+\\)",
-  "@navExpand": {
-    "description": "Tooltip. Keep the shortcut in brackets as typed — the character is a backslash."
   },
   "navSectionsHeader": "Sections",
   "@navSectionsHeader": {
@@ -1071,10 +959,6 @@
   "reviewChipClear": "No writing issues",
   "@reviewChipClear": {
     "description": "The status bar entry when the page has nothing to review."
-  },
-  "reviewTooltip": "Review writing (F7)",
-  "@reviewTooltip": {
-    "description": "Tooltip on the status bar entry. Keep the key name F7 as is."
   },
   "reviewChecking": "Checking your writing…",
   "@reviewChecking": {
@@ -1226,10 +1110,6 @@
   "@navMenuDuplicate": {
     "description": "Context-menu item on a page. Makes a copy of the page, filed directly beneath it and named \"<title> copy\"."
   },
-  "navMenuExportSectionPdf": "Export section as PDF…",
-  "@navMenuExportSectionPdf": {
-    "description": "Context-menu item."
-  },
   "navMenuLock": "Lock with a passcode…",
   "@navMenuLock": {
     "description": "Context-menu item."
@@ -1266,10 +1146,6 @@
   "@navMenuPrintSection": {
     "description": "Context-menu item."
   },
-  "navMenuRecentChanges": "Recent changes…",
-  "@navMenuRecentChanges": {
-    "description": "Context-menu item: the page's own history."
-  },
   "navMenuRemoveExam": "Remove exam date",
   "@navMenuRemoveExam": {
     "description": "Context-menu item."
@@ -1288,10 +1164,6 @@
   },
   "navMenuSetExam": "Set exam date…",
   "@navMenuSetExam": {
-    "description": "Context-menu item."
-  },
-  "navMenuSharePdf": "Share as PDF…",
-  "@navMenuSharePdf": {
     "description": "Context-menu item."
   },
   "navMenuSortAZ": "Sort pages A→Z",
@@ -1346,10 +1218,6 @@
   "@navNoSections": {
     "description": "Shown when a notebook has no sections. A section is a divider in a notebook, holding pages. Keep the line break."
   },
-  "navNotebooksTip": "Notebooks — switch, rename, duplicate, import",
-  "@navNotebooksTip": {
-    "description": "Tooltip on the notebook button."
-  },
   "navOpen": "Open",
   "@navOpen": {
     "description": "Link opening the planner when everything dated already fits."
@@ -1371,27 +1239,9 @@
   "@navRestore": {
     "description": "Button that puts a deleted thing back."
   },
-  "navSave": "Save",
-  "@navSave": {
-    "description": "Confirm button in that dialog."
-  },
-  "navSavedTo": "Saved to {path}",
-  "@navSavedTo": {
-    "description": "Confirmation naming where an exported file landed.",
-    "placeholders": {
-      "path": {
-        "type": "String",
-        "example": "/home/you/Biology.pdf"
-      }
-    }
-  },
   "navSearchHint": "Search or jump to…",
   "@navSearchHint": {
     "description": "Placeholder in the navigator's search box."
-  },
-  "navSection": "Section",
-  "@navSection": {
-    "description": "Column heading over the list of sections."
   },
   "navShowSections": "Show the section list",
   "@navShowSections": {
@@ -1420,14 +1270,6 @@
   "nbCheckingPages": "Checking pages…",
   "@nbCheckingPages": {
     "description": "Progress message while Repair runs."
-  },
-  "nbConfirmBin": "Move to the recycle bin? You can restore it from here.",
-  "@nbConfirmBin": {
-    "description": "Confirmation question before deleting a notebook."
-  },
-  "nbConfirmBinShared": "This notebook is in a shared folder. Removing it from this device leaves it in the folder and on your other devices — add it back any time with Open.",
-  "@nbConfirmBinShared": {
-    "description": "Inline question when deleting a notebook that lives in a shared (cloud) folder."
   },
   "nbRemoveFromComputer": "Remove from this device",
   "@nbRemoveFromComputer": {
@@ -1508,29 +1350,13 @@
   "@nbDuplicatesHint": {
     "description": "Advice under that heading, said explicitly because \"delete the duplicates\" is a frightening sentence unless the safest choice is named."
   },
-  "nbGetStarted": "Get started",
-  "@nbGetStarted": {
-    "description": "Button that opens the welcome flow."
-  },
-  "nbImport": "Import",
-  "@nbImport": {
-    "description": "Button opening the import choices."
-  },
   "nbImportBusy": "An import is already running — one at a time.",
   "@nbImportBusy": {
     "description": "Message when a second import is started while one is running."
   },
   "nbImportGit": "From a git address",
-  "nbImportDriveFolder": "Open from a Drive folder",
-  "@nbImportDriveFolder": {
-    "description": "Button in the notebook list, on Android only: opens a notebook that lives in a Google Drive folder the person chooses with the system folder picker."
-  },
   "@nbImportGit": {
     "description": "Import choice: clone a notebook from a git repository."
-  },
-  "nbImportInto": "Import into a new notebook",
-  "@nbImportInto": {
-    "description": "Heading over the list of things that can be imported."
   },
   "nbImportMarkdown": "Markdown folder",
   "@nbImportMarkdown": {
@@ -1561,16 +1387,6 @@
       }
     }
   },
-  "nbImportedNamed": "Imported {name}",
-  "@nbImportedNamed": {
-    "description": "Confirmation after importing one file.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Biology.one"
-      }
-    }
-  },
   "nbImportedPages": "{count, plural, =1{Imported 1 page} other{Imported {count} pages}}",
   "@nbImportedPages": {
     "description": "Confirmation after importing a folder.",
@@ -1589,24 +1405,6 @@
       }
     }
   },
-  "nbImportedProgress": "Imported {done}",
-  "@nbImportedProgress": {
-    "description": "Progress message naming the file just read.",
-    "placeholders": {
-      "done": {
-        "type": "String"
-      }
-    }
-  },
-  "nbInBin": "In the recycle bin · deleted after {days} days",
-  "@nbInBin": {
-    "description": "Heading over deleted notebooks.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
   "nbMoveToBin": "Move to recycle bin",
   "@nbMoveToBin": {
     "description": "Menu item."
@@ -1614,14 +1412,6 @@
   "nbNameHint": "Notebook name",
   "@nbNameHint": {
     "description": "Placeholder in that dialog."
-  },
-  "nbNeedsNativeCore": "OneNote import needs the Rust core — build onote_core.dll and put it beside the app.",
-  "@nbNeedsNativeCore": {
-    "description": "Error for a build without the native library. 'the Rust core' and the file name are Openote's own components."
-  },
-  "nbNew": "New",
-  "@nbNew": {
-    "description": "Button that creates an empty notebook."
   },
   "nbNewTitle": "New notebook",
   "@nbNewTitle": {
@@ -1642,19 +1432,6 @@
   "nbOnePkgFileType": "OneNote notebook package",
   "@nbOnePkgFileType": {
     "description": "File-type name shown in the operating system's own file picker beside .onepkg."
-  },
-  "nbOpenCount": "{count} open",
-  "@nbOpenCount": {
-    "description": "Subtitle counting how many notebooks are in the workspace.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "nbOpenThis": "Open this notebook",
-  "@nbOpenThis": {
-    "description": "Menu item."
   },
   "nbReadFileFailed": "Couldn't read that file: {reason}",
   "@nbReadFileFailed": {
@@ -1681,10 +1458,6 @@
   "nbRename": "Rename",
   "@nbRename": {
     "description": "Menu item."
-  },
-  "nbRepair": "Repair",
-  "@nbRepair": {
-    "description": "Button that checks every page and fixes what it can."
   },
   "nbRepairFailed": "Repair failed: {reason}",
   "@nbRepairFailed": {
@@ -1877,18 +1650,6 @@
   "@onboardingCloudTitle": {
     "description": "Welcome flow: import straight from Microsoft OneNote over the internet. 'OneNote' is a product name."
   },
-  "onboardingExportMacNote": "On a Mac, or with only the Store version: export one section at a time as .one, or ask a Windows machine to make the .onepkg. Openote never signs into your Microsoft account — it only reads the file you hand it.",
-  "@onboardingExportMacNote": {
-    "description": "'.one' and '.onepkg' are file extensions and must not be translated."
-  },
-  "onboardingExportSteps": "1. Open OneNote for Windows (the desktop app — the Store and web versions cannot export).\n2. Let the notebook finish syncing, so everything is on this machine.\n3. File ▸ Export ▸ Notebook ▸ OneNote Package (*.onepkg), then Export.\n4. Come back here and choose that file.",
-  "@onboardingExportSteps": {
-    "description": "Four numbered steps. 'File ▸ Export ▸ Notebook ▸ OneNote Package' is a menu path INSIDE OneNote — translate it to match OneNote's own wording in this language, or leave it in English if unsure. Keep the newlines and the numbering."
-  },
-  "onboardingExportTitle": "Exporting from OneNote",
-  "@onboardingExportTitle": {
-    "description": "Heading over the numbered instructions for getting a .onepkg out of OneNote."
-  },
   "onboardingFreshAction": "Start fresh",
   "@onboardingFreshAction": {
     "description": "Button creating an empty notebook and closing the welcome flow."
@@ -1926,22 +1687,6 @@
   "onboardingOneNoteAction": "Choose file…",
   "@onboardingOneNoteAction": {
     "description": "Button opening the file picker for a .onepkg."
-  },
-  "onboardingOneNoteBody": "Pages, formatting, images, ink and tags from a .onepkg. Runs in the background — keep going while it works.",
-  "@onboardingOneNoteBody": {
-    "description": "'.onepkg' is a file extension and must not be translated. 'ink' means handwriting."
-  },
-  "onboardingOneNoteHideSteps": "Hide steps",
-  "@onboardingOneNoteHideSteps": {
-    "description": "Link folding the OneNote export instructions away again."
-  },
-  "onboardingOneNoteHowTo": "How do I export?",
-  "@onboardingOneNoteHowTo": {
-    "description": "Link folding out the OneNote export instructions."
-  },
-  "onboardingOneNoteTitle": "Bring notes over from OneNote",
-  "@onboardingOneNoteTitle": {
-    "description": "Welcome flow: importing an existing Microsoft OneNote notebook. 'OneNote' is a product name."
   },
   "onboardingOnePkgFileType": "OneNote notebook package",
   "@onboardingOnePkgFileType": {
@@ -2179,10 +1924,6 @@
   "@settingsSpellCheck": {
     "description": "Row label."
   },
-  "settingsTheme": "Theme",
-  "@settingsTheme": {
-    "description": "Row label: light, dark, or follow the computer."
-  },
   "appearanceNightInk": "Night ink",
   "@appearanceNightInk": {
     "description": "Name of the built-in dark appearance (the original dark theme)."
@@ -2245,10 +1986,6 @@
   "@settingsThemeLight": {
     "description": "Theme choice: dark text on a pale page."
   },
-  "settingsThemeSystem": "System",
-  "@settingsThemeSystem": {
-    "description": "Theme choice: follow whatever the computer is set to."
-  },
   "settingsTitle": "Settings",
   "@settingsTitle": {
     "description": "Title of the settings dialog."
@@ -2300,10 +2037,6 @@
   "shellAlreadyUpToDate": "Already up to date.",
   "@shellAlreadyUpToDate": {
     "description": "Result of a manual sync that found nothing new."
-  },
-  "shellCheatSheet": "V select · T text · P pen · H highlight · E erase · Ctrl+Z undo · Ctrl+scroll zoom",
-  "@shellCheatSheet": {
-    "description": "The one-line keyboard cheat sheet along the bottom. Each item is a key followed by what it does; the separator is a middle dot. It is dropped whole when the window is too narrow, never truncated, so a longer translation costs nothing but its own visibility on small windows."
   },
   "shellCloseEsc": "Close (Esc)",
   "@shellCloseEsc": {
@@ -2424,10 +2157,6 @@
   "shellRustMissing": "Running the pure-Dart engine. Build the onote-core library to link the Rust core.",
   "@shellRustMissing": {
     "description": "Tooltip when the native library is absent. 'onote-core' is a component name."
-  },
-  "shellSavedLocally": "This page is saved to your local .onote file.",
-  "@shellSavedLocally": {
-    "description": "Tooltip on the save indicator. '.onote' is the file extension."
   },
   "shellSavedOnDevice": "Saved on this device",
   "@shellSavedOnDevice": {
@@ -4534,18 +4263,6 @@
   "@syncMirrorHere": {
     "description": "Confirm button of the folder picker when choosing where a mirror copy goes."
   },
-  "syncTitleSyncing": "Syncing",
-  "@syncTitleSyncing": {
-    "description": "Title of the sync dialog when the notebook already syncs."
-  },
-  "syncTitleSetUp": "Sync this notebook",
-  "@syncTitleSetUp": {
-    "description": "Title of the sync dialog when the notebook does not sync yet."
-  },
-  "syncIntro": "Openote syncs through a folder your cloud already keeps in step — no account, no sign-in, and no access to the rest of your Drive. Each device only ever writes its own file, so your devices can never produce a conflicting copy.",
-  "@syncIntro": {
-    "description": "How syncing works, shown before a notebook syncs."
-  },
   "syncMoveElsewhereHeading": "Move it somewhere else",
   "@syncMoveElsewhereHeading": {
     "description": "Heading over the list of folders when moving an already-synced notebook."
@@ -4554,42 +4271,9 @@
   "@syncNoCloudFolders": {
     "description": "When no cloud folder was found on this computer."
   },
-  "syncChooseFolder": "Choose a folder…",
-  "@syncChooseFolder": {
-    "description": "Button opening the folder picker."
-  },
   "syncGitTitle": "Sync with git",
   "@syncGitTitle": {
     "description": "A folding section of the sync dialog about keeping the notebook in git."
-  },
-  "syncGitLocalOnly": "On — this device only",
-  "@syncGitLocalOnly": {
-    "description": "Beside \"Sync with git\" when git is on without a remote."
-  },
-  "syncCopiesTitle": "Extra copies",
-  "@syncCopiesTitle": {
-    "description": "A folding section about mirrors and backups."
-  },
-  "syncCopiesNone": "None",
-  "@syncCopiesNone": {
-    "description": "Beside \"Extra copies\" when there are none."
-  },
-  "syncCopiesCount": "{count, plural, =1{1 set up} other{{count} set up}}",
-  "@syncCopiesCount": {
-    "description": "Beside \"Extra copies\": how many there are.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "syncFilesTitle": "Where the files are",
-  "@syncFilesTitle": {
-    "description": "A folding section about where the notebook's files are on disk."
-  },
-  "syncFilesSubtitle": "Sizes, paths and leftovers",
-  "@syncFilesSubtitle": {
-    "description": "Beside \"Where the files are\"."
   },
   "syncAutoPull": "Pull changes automatically",
   "@syncAutoPull": {
@@ -4661,14 +4345,6 @@
   "@syncWhyNotUnwatchable": {
     "description": "Reason inside syncNotWatching."
   },
-  "syncOwnServer": "Running your own server? Point Syncthing, Nextcloud, or an rsync job at the same folder — anything that copies files works.",
-  "@syncOwnServer": {
-    "description": "Tip at the foot of the sync dialog."
-  },
-  "syncAddNotebook": "Add a notebook…",
-  "@syncAddNotebook": {
-    "description": "Button at the foot of the sync dialog opening the notebook list."
-  },
   "syncWorkingFileTitle": "This notebook keeps a working file in {folder}",
   "@syncWorkingFileTitle": {
     "description": "Warning heading: a file that must stay on this computer is inside a cloud folder. {folder} is the cloud name.",
@@ -4720,10 +4396,6 @@
   "syncMoveElsewhere": "Move elsewhere",
   "@syncMoveElsewhere": {
     "description": "Button: move an already-synced notebook to another folder."
-  },
-  "syncMirrorsIntro": "A mirror keeps one up-to-date copy somewhere else; a backup keeps the last ten dated snapshots. Both are one-way and never read back, so they are safe to point at a second cloud, a NAS or a USB stick without any risk of two devices fighting over the same file.",
-  "@syncMirrorsIntro": {
-    "description": "Explains mirrors and backups."
   },
   "syncBackupKeeps": "Backup · keeps {count}",
   "@syncBackupKeeps": {
@@ -4788,61 +4460,9 @@
   "@syncUse": {
     "description": "Button beside a cloud folder: sync the notebook there."
   },
-  "syncWhereLives": "Where this notebook lives",
-  "@syncWhereLives": {
-    "description": "Heading inside \"Where the files are\"."
-  },
   "syncMeasuring": "Measuring…",
   "@syncMeasuring": {
     "description": "While file sizes are being measured."
-  },
-  "syncRowNotes": "Notes",
-  "@syncRowNotes": {
-    "description": "Short label of a row naming where the notes file is. Very short."
-  },
-  "syncRowLog": "Sync log",
-  "@syncRowLog": {
-    "description": "Short label of a row naming where the sync log is. Very short."
-  },
-  "syncMediaIncluded": "including {size} of video and recordings you copied in",
-  "@syncMediaIncluded": {
-    "description": "Under the sync log row. {size} is a size such as 4.1 GB.",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "syncStateSyncs": "The sync log is in your {folder} folder, so this notebook reaches your other devices.",
-  "@syncStateSyncs": {
-    "description": "Summary when the notebook syncs through a cloud folder.",
-    "placeholders": {
-      "folder": {
-        "type": "String"
-      }
-    }
-  },
-  "syncStateHalf": "The notes file is in your {folder} folder but the sync log is not — so it is being re-uploaded on every save without actually syncing. Use \"Move elsewhere\" above to put both in place.",
-  "@syncStateHalf": {
-    "description": "Summary when only half of the notebook is in a cloud folder. \"Move elsewhere\" must match syncMoveElsewhere.",
-    "placeholders": {
-      "folder": {
-        "type": "String"
-      }
-    }
-  },
-  "syncStateGit": "The notes are pushed to {remote}. The working file stays on this device, which is deliberate — two devices sharing one is what the sync log prevents.",
-  "@syncStateGit": {
-    "description": "Summary when the notebook is kept in git. {remote} is a repository address.",
-    "placeholders": {
-      "remote": {
-        "type": "String"
-      }
-    }
-  },
-  "syncStateLocal": "Both are on this device only. Pick a folder above to sync this notebook.",
-  "@syncStateLocal": {
-    "description": "Summary when nothing syncs."
   },
   "syncCompacting": "Compacting…",
   "@syncCompacting": {

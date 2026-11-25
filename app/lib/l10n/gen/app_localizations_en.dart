@@ -86,31 +86,10 @@ class LEn extends L {
   String get barExportInk => 'Just the drawing (.inkml)';
 
   @override
-  String get barExportMarkdown => 'Markdown (.md)';
-
-  @override
-  String get barExportNotebook =>
-      'Save the whole notebook as folders and files…';
-
-  @override
-  String get barExportNotebookBusy => 'Saving the notebook…';
-
-  @override
-  String barExportPageProgress(int done, int total) {
-    return 'Page $done of $total…';
-  }
-
-  @override
-  String get barExportPdf => 'PDF (.pdf)';
-
-  @override
   String get barExportPdfPicture => 'PDF — picture of the page';
 
   @override
   String get barExportPrint => 'Print…';
-
-  @override
-  String get barExportTip => 'Export page…';
 
   @override
   String barExportedTo(String path) {
@@ -180,10 +159,6 @@ class LEn extends L {
 
   @override
   String get barPageOverview => 'Page overview';
-
-  @override
-  String get barPenProximity =>
-      'Bringing the pen near the page switches to inking.\nPick another tool while the pen hovers and it sticks until the\npen leaves and comes back. The pen\'s tail (or its barrel\nbutton, held while drawing) erases.';
 
   @override
   String barPenSize(String size) {
@@ -352,9 +327,6 @@ class LEn extends L {
   String get commonCopy => 'Copy';
 
   @override
-  String get commonDelete => 'Delete';
-
-  @override
   String get commonDetailsAdvanced => 'Details (advanced)';
 
   @override
@@ -371,9 +343,6 @@ class LEn extends L {
 
   @override
   String get commonOpen => 'Open';
-
-  @override
-  String get commonOpenEllipsis => 'Open…';
 
   @override
   String get commonSkip => 'Skip';
@@ -607,9 +576,6 @@ class LEn extends L {
   String get insertTableFromFileTip => 'CSV or Excel';
 
   @override
-  String get insertTextBox => 'Text box';
-
-  @override
   String get insertVideo => 'Video';
 
   @override
@@ -632,38 +598,18 @@ class LEn extends L {
   String get navBinEmpty => 'Nothing deleted.';
 
   @override
-  String get navBinItems => 'Items';
-
-  @override
-  String get navBinNotebooks => 'Notebooks';
-
-  @override
   String navBinRetention(int days) {
     return 'Items here are permanently deleted after $days days.';
   }
 
   @override
-  String get navClose => 'Close';
-
-  @override
-  String get navCollapse => 'Collapse the navigator  (Ctrl+\\)';
-
-  @override
   String get navColour => 'Colour';
-
-  @override
-  String get navColourDefault => 'Default';
 
   @override
   String get navComingUp => 'COMING UP';
 
   @override
   String get navDeleteForever => 'Delete forever';
-
-  @override
-  String navDeleteForeverBody(String title, String caveat) {
-    return '“$title” and all its pages will be removed for good. This can\'t be undone.$caveat';
-  }
 
   @override
   String get navDeleteForeverTitle => 'Delete permanently?';
@@ -685,28 +631,6 @@ class LEn extends L {
   String navDeletedSection(String title) {
     return 'Moved section “$title” to the bin';
   }
-
-  @override
-  String navDeletesInDays(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: 'Deletes in $days days',
-      one: 'Deletes in 1 day',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get navDeletesSoon => 'Deletes soon';
-
-  @override
-  String navExamCountdown(String when, String countdown) {
-    return 'Exam $when · $countdown…';
-  }
-
-  @override
-  String get navExpand => 'Expand the navigator  (Ctrl+\\)';
 
   @override
   String get navSectionsHeader => 'Sections';
@@ -789,9 +713,6 @@ class LEn extends L {
 
   @override
   String get reviewChipClear => 'No writing issues';
-
-  @override
-  String get reviewTooltip => 'Review writing (F7)';
 
   @override
   String get reviewChecking => 'Checking your writing…';
@@ -911,9 +832,6 @@ class LEn extends L {
   String get navMenuDuplicate => 'Duplicate';
 
   @override
-  String get navMenuExportSectionPdf => 'Export section as PDF…';
-
-  @override
   String get navMenuLock => 'Lock with a passcode…';
 
   @override
@@ -941,9 +859,6 @@ class LEn extends L {
   String get navMenuPrintSection => 'Print section…';
 
   @override
-  String get navMenuRecentChanges => 'Recent changes…';
-
-  @override
   String get navMenuRemoveExam => 'Remove exam date';
 
   @override
@@ -957,9 +872,6 @@ class LEn extends L {
 
   @override
   String get navMenuSetExam => 'Set exam date…';
-
-  @override
-  String get navMenuSharePdf => 'Share as PDF…';
 
   @override
   String get navMenuSortAZ => 'Sort pages A→Z';
@@ -996,9 +908,6 @@ class LEn extends L {
   String get navNoSections => 'No sections yet.\nCreate one to get started.';
 
   @override
-  String get navNotebooksTip => 'Notebooks — switch, rename, duplicate, import';
-
-  @override
   String get navOpen => 'Open';
 
   @override
@@ -1013,18 +922,7 @@ class LEn extends L {
   String get navRestore => 'Restore';
 
   @override
-  String get navSave => 'Save';
-
-  @override
-  String navSavedTo(String path) {
-    return 'Saved to $path';
-  }
-
-  @override
   String get navSearchHint => 'Search or jump to…';
-
-  @override
-  String get navSection => 'Section';
 
   @override
   String get navShowSections => 'Show the section list';
@@ -1042,14 +940,6 @@ class LEn extends L {
 
   @override
   String get nbCheckingPages => 'Checking pages…';
-
-  @override
-  String get nbConfirmBin =>
-      'Move to the recycle bin? You can restore it from here.';
-
-  @override
-  String get nbConfirmBinShared =>
-      'This notebook is in a shared folder. Removing it from this device leaves it in the folder and on your other devices — add it back any time with Open.';
 
   @override
   String get nbRemoveFromComputer => 'Remove from this device';
@@ -1102,22 +992,10 @@ class LEn extends L {
       'Keep the largest — an import interrupted part way through is the smaller one. Deleted copies go to the recycle bin.';
 
   @override
-  String get nbGetStarted => 'Get started';
-
-  @override
-  String get nbImport => 'Import';
-
-  @override
   String get nbImportBusy => 'An import is already running — one at a time.';
 
   @override
   String get nbImportGit => 'From a git address';
-
-  @override
-  String get nbImportDriveFolder => 'Open from a Drive folder';
-
-  @override
-  String get nbImportInto => 'Import into a new notebook';
 
   @override
   String get nbImportMarkdown => 'Markdown folder';
@@ -1135,11 +1013,6 @@ class LEn extends L {
   @override
   String nbImportedFromOneNote(String what, String strokeNote) {
     return 'Imported $what from OneNote.$strokeNote';
-  }
-
-  @override
-  String nbImportedNamed(String name) {
-    return 'Imported $name';
   }
 
   @override
@@ -1165,27 +1038,10 @@ class LEn extends L {
   }
 
   @override
-  String nbImportedProgress(String done) {
-    return 'Imported $done';
-  }
-
-  @override
-  String nbInBin(int days) {
-    return 'In the recycle bin · deleted after $days days';
-  }
-
-  @override
   String get nbMoveToBin => 'Move to recycle bin';
 
   @override
   String get nbNameHint => 'Notebook name';
-
-  @override
-  String get nbNeedsNativeCore =>
-      'OneNote import needs the Rust core — build onote_core.dll and put it beside the app.';
-
-  @override
-  String get nbNew => 'New';
 
   @override
   String get nbNewTitle => 'New notebook';
@@ -1205,14 +1061,6 @@ class LEn extends L {
   String get nbOnePkgFileType => 'OneNote notebook package';
 
   @override
-  String nbOpenCount(int count) {
-    return '$count open';
-  }
-
-  @override
-  String get nbOpenThis => 'Open this notebook';
-
-  @override
   String nbReadFileFailed(String reason) {
     return 'Couldn\'t read that file: $reason';
   }
@@ -1227,9 +1075,6 @@ class LEn extends L {
 
   @override
   String get nbRename => 'Rename';
-
-  @override
-  String get nbRepair => 'Repair';
 
   @override
   String nbRepairFailed(String reason) {
@@ -1368,17 +1213,6 @@ class LEn extends L {
   String get onboardingCloudTitle => 'Bring notes over from OneNote';
 
   @override
-  String get onboardingExportMacNote =>
-      'On a Mac, or with only the Store version: export one section at a time as .one, or ask a Windows machine to make the .onepkg. Openote never signs into your Microsoft account — it only reads the file you hand it.';
-
-  @override
-  String get onboardingExportSteps =>
-      '1. Open OneNote for Windows (the desktop app — the Store and web versions cannot export).\n2. Let the notebook finish syncing, so everything is on this machine.\n3. File ▸ Export ▸ Notebook ▸ OneNote Package (*.onepkg), then Export.\n4. Come back here and choose that file.';
-
-  @override
-  String get onboardingExportTitle => 'Exporting from OneNote';
-
-  @override
   String get onboardingFreshAction => 'Start fresh';
 
   @override
@@ -1406,19 +1240,6 @@ class LEn extends L {
 
   @override
   String get onboardingOneNoteAction => 'Choose file…';
-
-  @override
-  String get onboardingOneNoteBody =>
-      'Pages, formatting, images, ink and tags from a .onepkg. Runs in the background — keep going while it works.';
-
-  @override
-  String get onboardingOneNoteHideSteps => 'Hide steps';
-
-  @override
-  String get onboardingOneNoteHowTo => 'How do I export?';
-
-  @override
-  String get onboardingOneNoteTitle => 'Bring notes over from OneNote';
 
   @override
   String get onboardingOnePkgFileType => 'OneNote notebook package';
@@ -1603,9 +1424,6 @@ class LEn extends L {
   String get settingsSpellCheck => 'Spell check';
 
   @override
-  String get settingsTheme => 'Theme';
-
-  @override
   String get appearanceNightInk => 'Night ink';
 
   @override
@@ -1650,9 +1468,6 @@ class LEn extends L {
   String get settingsThemeLight => 'Light';
 
   @override
-  String get settingsThemeSystem => 'System';
-
-  @override
   String get settingsTitle => 'Settings';
 
   @override
@@ -1686,10 +1501,6 @@ class LEn extends L {
 
   @override
   String get shellAlreadyUpToDate => 'Already up to date.';
-
-  @override
-  String get shellCheatSheet =>
-      'V select · T text · P pen · H highlight · E erase · Ctrl+Z undo · Ctrl+scroll zoom';
 
   @override
   String get shellCloseEsc => 'Close (Esc)';
@@ -1788,10 +1599,6 @@ class LEn extends L {
   @override
   String get shellRustMissing =>
       'Running the pure-Dart engine. Build the onote-core library to link the Rust core.';
-
-  @override
-  String get shellSavedLocally =>
-      'This page is saved to your local .onote file.';
 
   @override
   String get shellSavedOnDevice => 'Saved on this device';
@@ -3353,16 +3160,6 @@ class LEn extends L {
   String get syncMirrorHere => 'Mirror here';
 
   @override
-  String get syncTitleSyncing => 'Syncing';
-
-  @override
-  String get syncTitleSetUp => 'Sync this notebook';
-
-  @override
-  String get syncIntro =>
-      'Openote syncs through a folder your cloud already keeps in step — no account, no sign-in, and no access to the rest of your Drive. Each device only ever writes its own file, so your devices can never produce a conflicting copy.';
-
-  @override
   String get syncMoveElsewhereHeading => 'Move it somewhere else';
 
   @override
@@ -3370,36 +3167,7 @@ class LEn extends L {
       'No cloud folders detected. If you use Drive, OneDrive, iCloud, Dropbox, Nextcloud or Syncthing, install its desktop app first — or pick any folder below (a network share or a USB drive works too).';
 
   @override
-  String get syncChooseFolder => 'Choose a folder…';
-
-  @override
   String get syncGitTitle => 'Sync with git';
-
-  @override
-  String get syncGitLocalOnly => 'On — this device only';
-
-  @override
-  String get syncCopiesTitle => 'Extra copies';
-
-  @override
-  String get syncCopiesNone => 'None';
-
-  @override
-  String syncCopiesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count set up',
-      one: '1 set up',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get syncFilesTitle => 'Where the files are';
-
-  @override
-  String get syncFilesSubtitle => 'Sizes, paths and leftovers';
 
   @override
   String get syncAutoPull => 'Pull changes automatically';
@@ -3456,13 +3224,6 @@ class LEn extends L {
   String get syncWhyNotUnwatchable => 'the folder could not be watched';
 
   @override
-  String get syncOwnServer =>
-      'Running your own server? Point Syncthing, Nextcloud, or an rsync job at the same folder — anything that copies files works.';
-
-  @override
-  String get syncAddNotebook => 'Add a notebook…';
-
-  @override
   String syncWorkingFileTitle(String folder) {
     return 'This notebook keeps a working file in $folder';
   }
@@ -3496,10 +3257,6 @@ class LEn extends L {
 
   @override
   String get syncMoveElsewhere => 'Move elsewhere';
-
-  @override
-  String get syncMirrorsIntro =>
-      'A mirror keeps one up-to-date copy somewhere else; a backup keeps the last ten dated snapshots. Both are one-way and never read back, so they are safe to point at a second cloud, a NAS or a USB stick without any risk of two devices fighting over the same file.';
 
   @override
   String syncBackupKeeps(int count) {
@@ -3546,40 +3303,7 @@ class LEn extends L {
   String get syncUse => 'Use';
 
   @override
-  String get syncWhereLives => 'Where this notebook lives';
-
-  @override
   String get syncMeasuring => 'Measuring…';
-
-  @override
-  String get syncRowNotes => 'Notes';
-
-  @override
-  String get syncRowLog => 'Sync log';
-
-  @override
-  String syncMediaIncluded(String size) {
-    return 'including $size of video and recordings you copied in';
-  }
-
-  @override
-  String syncStateSyncs(String folder) {
-    return 'The sync log is in your $folder folder, so this notebook reaches your other devices.';
-  }
-
-  @override
-  String syncStateHalf(String folder) {
-    return 'The notes file is in your $folder folder but the sync log is not — so it is being re-uploaded on every save without actually syncing. Use \"Move elsewhere\" above to put both in place.';
-  }
-
-  @override
-  String syncStateGit(String remote) {
-    return 'The notes are pushed to $remote. The working file stays on this device, which is deliberate — two devices sharing one is what the sync log prevents.';
-  }
-
-  @override
-  String get syncStateLocal =>
-      'Both are on this device only. Pick a folder above to sync this notebook.';
 
   @override
   String get syncCompacting => 'Compacting…';

@@ -87,31 +87,10 @@ class LPt extends L {
   String get barExportInk => 'Só o desenho (.inkml)';
 
   @override
-  String get barExportMarkdown => 'Markdown (.md)';
-
-  @override
-  String get barExportNotebook =>
-      'Salvar o caderno inteiro como pastas e arquivos…';
-
-  @override
-  String get barExportNotebookBusy => 'Salvando o caderno…';
-
-  @override
-  String barExportPageProgress(int done, int total) {
-    return 'Página $done de $total…';
-  }
-
-  @override
-  String get barExportPdf => 'PDF (.pdf)';
-
-  @override
   String get barExportPdfPicture => 'PDF — imagem da página';
 
   @override
   String get barExportPrint => 'Imprimir…';
-
-  @override
-  String get barExportTip => 'Exportar a página…';
 
   @override
   String barExportedTo(String path) {
@@ -181,10 +160,6 @@ class LPt extends L {
 
   @override
   String get barPageOverview => 'Vista geral da página';
-
-  @override
-  String get barPenProximity =>
-      'Aproximar a caneta da página muda para traço.\nSe escolher outra ferramenta com a caneta por perto, ela fica\naté a caneta se afastar e voltar. A ponta traseira da caneta (ou\no botão dela, mantido apertado) apaga.';
 
   @override
   String barPenSize(String size) {
@@ -354,9 +329,6 @@ class LPt extends L {
   String get commonCopy => 'Copiar';
 
   @override
-  String get commonDelete => 'Apagar';
-
-  @override
   String get commonDetailsAdvanced => 'Detalhes (avançado)';
 
   @override
@@ -373,9 +345,6 @@ class LPt extends L {
 
   @override
   String get commonOpen => 'Abrir';
-
-  @override
-  String get commonOpenEllipsis => 'Abrir…';
 
   @override
   String get commonSkip => 'Pular';
@@ -605,9 +574,6 @@ class LPt extends L {
   String get insertTableFromFileTip => 'CSV ou Excel';
 
   @override
-  String get insertTextBox => 'Caixa';
-
-  @override
   String get insertVideo => 'Vídeo';
 
   @override
@@ -630,38 +596,18 @@ class LPt extends L {
   String get navBinEmpty => 'Nada apagado.';
 
   @override
-  String get navBinItems => 'Itens';
-
-  @override
-  String get navBinNotebooks => 'Cadernos';
-
-  @override
   String navBinRetention(int days) {
     return 'O que está aqui é apagado de vez depois de $days dias.';
   }
 
   @override
-  String get navClose => 'Fechar';
-
-  @override
-  String get navCollapse => 'Fechar o navegador  (Ctrl+\\)';
-
-  @override
   String get navColour => 'Cor';
-
-  @override
-  String get navColourDefault => 'Padrão';
 
   @override
   String get navComingUp => 'EM BREVE';
 
   @override
   String get navDeleteForever => 'Apagar para sempre';
-
-  @override
-  String navDeleteForeverBody(String title, String caveat) {
-    return '“$title” e todas as suas páginas serão removidas para sempre. Não dá para desfazer.$caveat';
-  }
 
   @override
   String get navDeleteForeverTitle => 'Apagar de vez?';
@@ -683,28 +629,6 @@ class LPt extends L {
   String navDeletedSection(String title) {
     return 'Seção “$title” movida para a lixeira';
   }
-
-  @override
-  String navDeletesInDays(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: 'Apaga em $days dias',
-      one: 'Apaga em 1 dia',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get navDeletesSoon => 'Apaga em breve';
-
-  @override
-  String navExamCountdown(String when, String countdown) {
-    return 'Prova $when · $countdown…';
-  }
-
-  @override
-  String get navExpand => 'Abrir o navegador  (Ctrl+\\)';
 
   @override
   String get navSectionsHeader => 'Seções';
@@ -787,9 +711,6 @@ class LPt extends L {
 
   @override
   String get reviewChipClear => 'Nenhum problema de escrita';
-
-  @override
-  String get reviewTooltip => 'Revisar a escrita (F7)';
 
   @override
   String get reviewChecking => 'Verificando a escrita…';
@@ -909,9 +830,6 @@ class LPt extends L {
   String get navMenuDuplicate => 'Duplicar';
 
   @override
-  String get navMenuExportSectionPdf => 'Exportar a seção em PDF…';
-
-  @override
   String get navMenuLock => 'Bloquear com uma senha…';
 
   @override
@@ -939,9 +857,6 @@ class LPt extends L {
   String get navMenuPrintSection => 'Imprimir a seção…';
 
   @override
-  String get navMenuRecentChanges => 'Alterações recentes…';
-
-  @override
   String get navMenuRemoveExam => 'Tirar a data da prova';
 
   @override
@@ -955,9 +870,6 @@ class LPt extends L {
 
   @override
   String get navMenuSetExam => 'Definir a data da prova…';
-
-  @override
-  String get navMenuSharePdf => 'Compartilhar em PDF…';
 
   @override
   String get navMenuSortAZ => 'Ordenar as páginas de A a Z';
@@ -994,10 +906,6 @@ class LPt extends L {
   String get navNoSections => 'Ainda não há seções.\nCrie uma para começar.';
 
   @override
-  String get navNotebooksTip =>
-      'Cadernos — trocar, renomear, duplicar, importar';
-
-  @override
   String get navOpen => 'Abrir';
 
   @override
@@ -1012,18 +920,7 @@ class LPt extends L {
   String get navRestore => 'Restaurar';
 
   @override
-  String get navSave => 'Salvar';
-
-  @override
-  String navSavedTo(String path) {
-    return 'Salvo em $path';
-  }
-
-  @override
   String get navSearchHint => 'Procurar ou ir para…';
-
-  @override
-  String get navSection => 'Seção';
 
   @override
   String get navShowSections => 'Mostrar a lista de seções';
@@ -1041,14 +938,6 @@ class LPt extends L {
 
   @override
   String get nbCheckingPages => 'Conferindo as páginas…';
-
-  @override
-  String get nbConfirmBin =>
-      'Mover para a lixeira? Dá para restaurar por aqui.';
-
-  @override
-  String get nbConfirmBinShared =>
-      'Este caderno está numa pasta partilhada. Removê-lo deste dispositivo deixa-o na pasta e nos teus outros dispositivos — podes voltar a adicioná-lo quando quiseres com Abrir.';
 
   @override
   String get nbRemoveFromComputer => 'Remover deste dispositivo';
@@ -1101,23 +990,11 @@ class LPt extends L {
       'Fique com o maior — o menor costuma ser uma importação interrompida no meio. As cópias apagadas vão para a lixeira.';
 
   @override
-  String get nbGetStarted => 'Começar';
-
-  @override
-  String get nbImport => 'Importar';
-
-  @override
   String get nbImportBusy =>
       'Já há uma importação em andamento — uma de cada vez.';
 
   @override
   String get nbImportGit => 'De um endereço git';
-
-  @override
-  String get nbImportDriveFolder => 'Abrir de uma pasta do Drive';
-
-  @override
-  String get nbImportInto => 'Importar para um caderno novo';
 
   @override
   String get nbImportMarkdown => 'Pasta de Markdown';
@@ -1135,11 +1012,6 @@ class LPt extends L {
   @override
   String nbImportedFromOneNote(String what, String strokeNote) {
     return 'Importado $what do OneNote.$strokeNote';
-  }
-
-  @override
-  String nbImportedNamed(String name) {
-    return '$name importado';
   }
 
   @override
@@ -1165,27 +1037,10 @@ class LPt extends L {
   }
 
   @override
-  String nbImportedProgress(String done) {
-    return 'Importado $done';
-  }
-
-  @override
-  String nbInBin(int days) {
-    return 'Na lixeira · apagado depois de $days dias';
-  }
-
-  @override
   String get nbMoveToBin => 'Mover para a lixeira';
 
   @override
   String get nbNameHint => 'Nome do caderno';
-
-  @override
-  String get nbNeedsNativeCore =>
-      'A importação do OneNote precisa do núcleo Rust — compile onote_core.dll e coloque ao lado do aplicativo.';
-
-  @override
-  String get nbNew => 'Novo';
 
   @override
   String get nbNewTitle => 'Caderno novo';
@@ -1204,14 +1059,6 @@ class LPt extends L {
   String get nbOnePkgFileType => 'Pacote de caderno do OneNote';
 
   @override
-  String nbOpenCount(int count) {
-    return '$count abertos';
-  }
-
-  @override
-  String get nbOpenThis => 'Abrir este caderno';
-
-  @override
   String nbReadFileFailed(String reason) {
     return 'Não deu para ler esse arquivo: $reason';
   }
@@ -1226,9 +1073,6 @@ class LPt extends L {
 
   @override
   String get nbRename => 'Renomear';
-
-  @override
-  String get nbRepair => 'Reparar';
 
   @override
   String nbRepairFailed(String reason) {
@@ -1369,17 +1213,6 @@ class LPt extends L {
   String get onboardingCloudTitle => 'Trazer notas do OneNote';
 
   @override
-  String get onboardingExportMacNote =>
-      'No Mac, ou só com a versão da Store: exporte uma seção por vez como .one, ou peça a um PC com Windows para gerar o .onepkg. O Openote nunca entra na sua conta da Microsoft — ele só lê o arquivo que você entrega.';
-
-  @override
-  String get onboardingExportSteps =>
-      '1. Abra o OneNote para Windows (o aplicativo de dispositivo — as versões da Store e da web não exportam).\n2. Deixe o caderno terminar de sincronizar, para estar tudo neste dispositivo.\n3. Arquivo ▸ Exportar ▸ Bloco de Anotações ▸ Pacote do OneNote (*.onepkg), e então Exportar.\n4. Volte aqui e escolha esse arquivo.';
-
-  @override
-  String get onboardingExportTitle => 'Exportar do OneNote';
-
-  @override
   String get onboardingFreshAction => 'Começar do zero';
 
   @override
@@ -1407,19 +1240,6 @@ class LPt extends L {
 
   @override
   String get onboardingOneNoteAction => 'Escolher arquivo…';
-
-  @override
-  String get onboardingOneNoteBody =>
-      'Páginas, formatação, imagens, traços e marcadores de um .onepkg. Roda em segundo plano — pode continuar enquanto isso.';
-
-  @override
-  String get onboardingOneNoteHideSteps => 'Esconder os passos';
-
-  @override
-  String get onboardingOneNoteHowTo => 'Como eu exporto?';
-
-  @override
-  String get onboardingOneNoteTitle => 'Trazer anotações do OneNote';
 
   @override
   String get onboardingOnePkgFileType => 'Pacote de caderno do OneNote';
@@ -1612,9 +1432,6 @@ class LPt extends L {
   String get settingsSpellCheck => 'Corretor ortográfico';
 
   @override
-  String get settingsTheme => 'Tema';
-
-  @override
   String get appearanceNightInk => 'Tinta noturna';
 
   @override
@@ -1659,9 +1476,6 @@ class LPt extends L {
   String get settingsThemeLight => 'Claro';
 
   @override
-  String get settingsThemeSystem => 'Sistema';
-
-  @override
   String get settingsTitle => 'Configurações';
 
   @override
@@ -1695,10 +1509,6 @@ class LPt extends L {
 
   @override
   String get shellAlreadyUpToDate => 'Já está em dia.';
-
-  @override
-  String get shellCheatSheet =>
-      'V selecionar · T texto · P caneta · H marcar · E apagar · Ctrl+Z desfazer · Ctrl+roda zoom';
 
   @override
   String get shellCloseEsc => 'Fechar (Esc)';
@@ -1797,10 +1607,6 @@ class LPt extends L {
   @override
   String get shellRustMissing =>
       'Rodando com o motor em Dart puro. Compile a biblioteca onote-core para ligar o núcleo Rust.';
-
-  @override
-  String get shellSavedLocally =>
-      'Esta página está salva no seu arquivo .onote local.';
 
   @override
   String get shellSavedOnDevice => 'Salvo neste dispositivo';
@@ -3369,16 +3175,6 @@ class LPt extends L {
   String get syncMirrorHere => 'Espelhar aqui';
 
   @override
-  String get syncTitleSyncing => 'A sincronizar';
-
-  @override
-  String get syncTitleSetUp => 'Sincronizar este caderno';
-
-  @override
-  String get syncIntro =>
-      'O Openote sincroniza através de uma pasta que a sua nuvem já mantém em dia: sem conta, sem iniciar sessão e sem acesso ao resto do seu armazenamento. Cada dispositivo só escreve o seu próprio ficheiro, por isso os seus dispositivos nunca criam uma cópia em conflito.';
-
-  @override
   String get syncMoveElsewhereHeading => 'Movê-lo para outro sítio';
 
   @override
@@ -3386,36 +3182,7 @@ class LPt extends L {
       'Nenhuma pasta na nuvem encontrada. Se usa Drive, OneDrive, iCloud, Dropbox, Nextcloud ou Syncthing, instale primeiro a respetiva aplicação de dispositivo, ou escolha abaixo qualquer pasta (uma partilha de rede ou uma pen USB também serve).';
 
   @override
-  String get syncChooseFolder => 'Escolher uma pasta…';
-
-  @override
   String get syncGitTitle => 'Sincronizar com git';
-
-  @override
-  String get syncGitLocalOnly => 'Ativado – só este dispositivo';
-
-  @override
-  String get syncCopiesTitle => 'Cópias adicionais';
-
-  @override
-  String get syncCopiesNone => 'Nenhuma';
-
-  @override
-  String syncCopiesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count configuradas',
-      one: '1 configurada',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get syncFilesTitle => 'Onde estão os ficheiros';
-
-  @override
-  String get syncFilesSubtitle => 'Tamanhos, caminhos e restos';
 
   @override
   String get syncAutoPull => 'Obter alterações automaticamente';
@@ -3474,13 +3241,6 @@ class LPt extends L {
   String get syncWhyNotUnwatchable => 'não foi possível vigiar a pasta';
 
   @override
-  String get syncOwnServer =>
-      'Tem o seu próprio servidor? Aponte o Syncthing, o Nextcloud ou uma tarefa rsync para a mesma pasta: serve qualquer coisa que copie ficheiros.';
-
-  @override
-  String get syncAddNotebook => 'Adicionar um caderno…';
-
-  @override
   String syncWorkingFileTitle(String folder) {
     return 'Este caderno guarda um ficheiro de trabalho em $folder';
   }
@@ -3514,10 +3274,6 @@ class LPt extends L {
 
   @override
   String get syncMoveElsewhere => 'Mover para outro sítio';
-
-  @override
-  String get syncMirrorsIntro =>
-      'Um espelho mantém uma cópia atualizada noutro sítio; uma cópia de segurança guarda os últimos dez instantâneos datados. Ambos vão num só sentido e nunca são lidos de volta, por isso pode apontá-los para uma segunda nuvem, um NAS ou uma pen USB sem risco de dois dispositivos disputarem o mesmo ficheiro.';
 
   @override
   String syncBackupKeeps(int count) {
@@ -3564,40 +3320,7 @@ class LPt extends L {
   String get syncUse => 'Usar';
 
   @override
-  String get syncWhereLives => 'Onde vive este caderno';
-
-  @override
   String get syncMeasuring => 'A medir…';
-
-  @override
-  String get syncRowNotes => 'Notas';
-
-  @override
-  String get syncRowLog => 'Registo';
-
-  @override
-  String syncMediaIncluded(String size) {
-    return 'incluindo $size de vídeo e gravações que copiou';
-  }
-
-  @override
-  String syncStateSyncs(String folder) {
-    return 'O registo está na sua pasta do $folder, por isso este caderno chega aos seus outros dispositivos.';
-  }
-
-  @override
-  String syncStateHalf(String folder) {
-    return 'O ficheiro de notas está na sua pasta do $folder, mas o registo não, por isso é reenviado a cada gravação sem sincronizar de facto. Use «Mover para outro sítio» acima para colocar os dois no lugar.';
-  }
-
-  @override
-  String syncStateGit(String remote) {
-    return 'As notas são enviadas para $remote. O ficheiro de trabalho fica de propósito neste dispositivo: dois dispositivos a partilhar um é o que o registo evita.';
-  }
-
-  @override
-  String get syncStateLocal =>
-      'Ambos estão só neste dispositivo. Escolha uma pasta acima para sincronizar este caderno.';
 
   @override
   String get syncCompacting => 'A compactar…';

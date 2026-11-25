@@ -251,36 +251,6 @@ abstract class L {
   /// **'Just the drawing (.inkml)'**
   String get barExportInk;
 
-  /// Menu item. Markdown is a format name and .md a file extension; neither is translated.
-  ///
-  /// In en, this message translates to:
-  /// **'Markdown (.md)'**
-  String get barExportMarkdown;
-
-  /// Menu item: write the entire notebook out as ordinary folders and files on disk.
-  ///
-  /// In en, this message translates to:
-  /// **'Save the whole notebook as folders and files…'**
-  String get barExportNotebook;
-
-  /// Progress message while that runs.
-  ///
-  /// In en, this message translates to:
-  /// **'Saving the notebook…'**
-  String get barExportNotebookBusy;
-
-  /// Progress message during a notebook export.
-  ///
-  /// In en, this message translates to:
-  /// **'Page {done} of {total}…'**
-  String barExportPageProgress(int done, int total);
-
-  /// Menu item. Not translated.
-  ///
-  /// In en, this message translates to:
-  /// **'PDF (.pdf)'**
-  String get barExportPdf;
-
   /// Menu item: a PDF that is an image of the page rather than selectable text.
   ///
   /// In en, this message translates to:
@@ -292,12 +262,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Print…'**
   String get barExportPrint;
-
-  /// Tooltip on the export menu.
-  ///
-  /// In en, this message translates to:
-  /// **'Export page…'**
-  String get barExportTip;
 
   /// Confirmation after an export, naming where the file landed.
   ///
@@ -424,12 +388,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Page overview'**
   String get barPageOverview;
-
-  /// Tooltip on the pen-proximity setting. 'tail' is the blunt end of a stylus; 'barrel button' the button on its side. Keep the line breaks.
-  ///
-  /// In en, this message translates to:
-  /// **'Bringing the pen near the page switches to inking.\nPick another tool while the pen hovers and it sticks until the\npen leaves and comes back. The pen\'s tail (or its barrel\nbutton, held while drawing) erases.'**
-  String get barPenProximity;
 
   /// Tooltip on one of the preset pen-thickness buttons. {size} is the thickness in pixels.
   ///
@@ -701,12 +659,6 @@ abstract class L {
   /// **'Copy'**
   String get commonCopy;
 
-  /// Button or menu item that removes something (to the recycle bin, not for good).
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get commonDelete;
-
   /// Fold-out label hiding a raw technical error message from someone who does not want it.
   ///
   /// In en, this message translates to:
@@ -742,12 +694,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Open'**
   String get commonOpen;
-
-  /// Button on a settings row that opens a dialog of its own.
-  ///
-  /// In en, this message translates to:
-  /// **'Open…'**
-  String get commonOpenEllipsis;
 
   /// Button: leave a flow without completing it.
   ///
@@ -1037,12 +983,6 @@ abstract class L {
   /// **'CSV or Excel'**
   String get insertTableFromFileTip;
 
-  /// Insert item: a box to type in. One noun, the one a fifteen-year-old would use.
-  ///
-  /// In en, this message translates to:
-  /// **'Text box'**
-  String get insertTextBox;
-
   /// Insert item: a video or audio recording.
   ///
   /// In en, this message translates to:
@@ -1079,47 +1019,17 @@ abstract class L {
   /// **'Nothing deleted.'**
   String get navBinEmpty;
 
-  /// Heading in the recycle bin over deleted pages and sections.
-  ///
-  /// In en, this message translates to:
-  /// **'Items'**
-  String get navBinItems;
-
-  /// Heading in the recycle bin over deleted notebooks.
-  ///
-  /// In en, this message translates to:
-  /// **'Notebooks'**
-  String get navBinNotebooks;
-
   /// Explains the recycle bin's 30-day rule.
   ///
   /// In en, this message translates to:
   /// **'Items here are permanently deleted after {days} days.'**
   String navBinRetention(int days);
 
-  /// Button that closes the recycle bin.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get navClose;
-
-  /// Tooltip. Keep the shortcut in brackets as typed.
-  ///
-  /// In en, this message translates to:
-  /// **'Collapse the navigator  (Ctrl+\\)'**
-  String get navCollapse;
-
   /// Label beside the row of colours a section can be given.
   ///
   /// In en, this message translates to:
   /// **'Colour'**
   String get navColour;
-
-  /// Tooltip on the swatch meaning 'no colour of its own'.
-  ///
-  /// In en, this message translates to:
-  /// **'Default'**
-  String get navColourDefault;
 
   /// Heading over the next few dated things. Capitals are a style choice: match whatever reads as a small heading in this language.
   ///
@@ -1132,12 +1042,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Delete forever'**
   String get navDeleteForever;
-
-  /// Body of that dialog. {caveat} is either empty or an extra paragraph, already beginning with two line breaks.
-  ///
-  /// In en, this message translates to:
-  /// **'“{title}” and all its pages will be removed for good. This can\'t be undone.{caveat}'**
-  String navDeleteForeverBody(String title, String caveat);
 
   /// Title of the dialog confirming a permanent deletion.
   ///
@@ -1168,30 +1072,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Moved section “{title}” to the bin'**
   String navDeletedSection(String title);
-
-  /// How long a deleted thing has left in the recycle bin.
-  ///
-  /// In en, this message translates to:
-  /// **'{days, plural, =1{Deletes in 1 day} other{Deletes in {days} days}}'**
-  String navDeletesInDays(int days);
-
-  /// Shown on a recycle-bin row whose 30 days are up.
-  ///
-  /// In en, this message translates to:
-  /// **'Deletes soon'**
-  String get navDeletesSoon;
-
-  /// Shown on a section that has an exam date.
-  ///
-  /// In en, this message translates to:
-  /// **'Exam {when} · {countdown}…'**
-  String navExamCountdown(String when, String countdown);
-
-  /// Tooltip. Keep the shortcut in brackets as typed — the character is a backslash.
-  ///
-  /// In en, this message translates to:
-  /// **'Expand the navigator  (Ctrl+\\)'**
-  String get navExpand;
 
   /// Heading above the list of sections in the navigator. Shown in capitals.
   ///
@@ -1336,12 +1216,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No writing issues'**
   String get reviewChipClear;
-
-  /// Tooltip on the status bar entry. Keep the key name F7 as is.
-  ///
-  /// In en, this message translates to:
-  /// **'Review writing (F7)'**
-  String get reviewTooltip;
 
   /// Read out by a screen reader for the status bar entry while the page is still being checked. Not shown on screen.
   ///
@@ -1514,12 +1388,6 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Export section as PDF…'**
-  String get navMenuExportSectionPdf;
-
-  /// Context-menu item.
-  ///
-  /// In en, this message translates to:
   /// **'Lock with a passcode…'**
   String get navMenuLock;
 
@@ -1571,12 +1439,6 @@ abstract class L {
   /// **'Print section…'**
   String get navMenuPrintSection;
 
-  /// Context-menu item: the page's own history.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent changes…'**
-  String get navMenuRecentChanges;
-
   /// Context-menu item.
   ///
   /// In en, this message translates to:
@@ -1606,12 +1468,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Set exam date…'**
   String get navMenuSetExam;
-
-  /// Context-menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Share as PDF…'**
-  String get navMenuSharePdf;
 
   /// Context-menu item: order the pages by title. Use this language's own alphabet in the arrow, e.g. А→Я.
   ///
@@ -1673,12 +1529,6 @@ abstract class L {
   /// **'No sections yet.\nCreate one to get started.'**
   String get navNoSections;
 
-  /// Tooltip on the notebook button.
-  ///
-  /// In en, this message translates to:
-  /// **'Notebooks — switch, rename, duplicate, import'**
-  String get navNotebooksTip;
-
   /// Link opening the planner when everything dated already fits.
   ///
   /// In en, this message translates to:
@@ -1703,29 +1553,11 @@ abstract class L {
   /// **'Restore'**
   String get navRestore;
 
-  /// Confirm button in that dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get navSave;
-
-  /// Confirmation naming where an exported file landed.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to {path}'**
-  String navSavedTo(String path);
-
   /// Placeholder in the navigator's search box.
   ///
   /// In en, this message translates to:
   /// **'Search or jump to…'**
   String get navSearchHint;
-
-  /// Column heading over the list of sections.
-  ///
-  /// In en, this message translates to:
-  /// **'Section'**
-  String get navSection;
 
   /// Tooltip on the same button when the sections column is already folded away.
   ///
@@ -1756,18 +1588,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Checking pages…'**
   String get nbCheckingPages;
-
-  /// Confirmation question before deleting a notebook.
-  ///
-  /// In en, this message translates to:
-  /// **'Move to the recycle bin? You can restore it from here.'**
-  String get nbConfirmBin;
-
-  /// Inline question when deleting a notebook that lives in a shared (cloud) folder.
-  ///
-  /// In en, this message translates to:
-  /// **'This notebook is in a shared folder. Removing it from this device leaves it in the folder and on your other devices — add it back any time with Open.'**
-  String get nbConfirmBinShared;
 
   /// Button: take a shared notebook off this computer only.
   ///
@@ -1847,18 +1667,6 @@ abstract class L {
   /// **'Keep the largest — an import interrupted part way through is the smaller one. Deleted copies go to the recycle bin.'**
   String get nbDuplicatesHint;
 
-  /// Button that opens the welcome flow.
-  ///
-  /// In en, this message translates to:
-  /// **'Get started'**
-  String get nbGetStarted;
-
-  /// Button opening the import choices.
-  ///
-  /// In en, this message translates to:
-  /// **'Import'**
-  String get nbImport;
-
   /// Message when a second import is started while one is running.
   ///
   /// In en, this message translates to:
@@ -1870,18 +1678,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'From a git address'**
   String get nbImportGit;
-
-  /// Button in the notebook list, on Android only: opens a notebook that lives in a Google Drive folder the person chooses with the system folder picker.
-  ///
-  /// In en, this message translates to:
-  /// **'Open from a Drive folder'**
-  String get nbImportDriveFolder;
-
-  /// Heading over the list of things that can be imported.
-  ///
-  /// In en, this message translates to:
-  /// **'Import into a new notebook'**
-  String get nbImportInto;
 
   /// Import choice: a folder of .md files. Markdown is a format name.
   ///
@@ -1913,12 +1709,6 @@ abstract class L {
   /// **'Imported {what} from OneNote.{strokeNote}'**
   String nbImportedFromOneNote(String what, String strokeNote);
 
-  /// Confirmation after importing one file.
-  ///
-  /// In en, this message translates to:
-  /// **'Imported {name}'**
-  String nbImportedNamed(String name);
-
   /// Confirmation after importing a folder.
   ///
   /// In en, this message translates to:
@@ -1931,18 +1721,6 @@ abstract class L {
   /// **'{count, plural, =1{Imported 1 page…} other{Imported {count} pages…}}'**
   String nbImportedPagesProgress(int count);
 
-  /// Progress message naming the file just read.
-  ///
-  /// In en, this message translates to:
-  /// **'Imported {done}'**
-  String nbImportedProgress(String done);
-
-  /// Heading over deleted notebooks.
-  ///
-  /// In en, this message translates to:
-  /// **'In the recycle bin · deleted after {days} days'**
-  String nbInBin(int days);
-
   /// Menu item.
   ///
   /// In en, this message translates to:
@@ -1954,18 +1732,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Notebook name'**
   String get nbNameHint;
-
-  /// Error for a build without the native library. 'the Rust core' and the file name are Openote's own components.
-  ///
-  /// In en, this message translates to:
-  /// **'OneNote import needs the Rust core — build onote_core.dll and put it beside the app.'**
-  String get nbNeedsNativeCore;
-
-  /// Button that creates an empty notebook.
-  ///
-  /// In en, this message translates to:
-  /// **'New'**
-  String get nbNew;
 
   /// Title of the dialog that names it.
   ///
@@ -1997,18 +1763,6 @@ abstract class L {
   /// **'OneNote notebook package'**
   String get nbOnePkgFileType;
 
-  /// Subtitle counting how many notebooks are in the workspace.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} open'**
-  String nbOpenCount(int count);
-
-  /// Menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Open this notebook'**
-  String get nbOpenThis;
-
   /// Error when a chosen file could not be opened at all.
   ///
   /// In en, this message translates to:
@@ -2032,12 +1786,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Rename'**
   String get nbRename;
-
-  /// Button that checks every page and fixes what it can.
-  ///
-  /// In en, this message translates to:
-  /// **'Repair'**
-  String get nbRepair;
 
   /// Shown when Repair itself could not run.
   ///
@@ -2231,24 +1979,6 @@ abstract class L {
   /// **'Bring notes over from OneNote'**
   String get onboardingCloudTitle;
 
-  /// '.one' and '.onepkg' are file extensions and must not be translated.
-  ///
-  /// In en, this message translates to:
-  /// **'On a Mac, or with only the Store version: export one section at a time as .one, or ask a Windows machine to make the .onepkg. Openote never signs into your Microsoft account — it only reads the file you hand it.'**
-  String get onboardingExportMacNote;
-
-  /// Four numbered steps. 'File ▸ Export ▸ Notebook ▸ OneNote Package' is a menu path INSIDE OneNote — translate it to match OneNote's own wording in this language, or leave it in English if unsure. Keep the newlines and the numbering.
-  ///
-  /// In en, this message translates to:
-  /// **'1. Open OneNote for Windows (the desktop app — the Store and web versions cannot export).\n2. Let the notebook finish syncing, so everything is on this machine.\n3. File ▸ Export ▸ Notebook ▸ OneNote Package (*.onepkg), then Export.\n4. Come back here and choose that file.'**
-  String get onboardingExportSteps;
-
-  /// Heading over the numbered instructions for getting a .onepkg out of OneNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting from OneNote'**
-  String get onboardingExportTitle;
-
   /// Button creating an empty notebook and closing the welcome flow.
   ///
   /// In en, this message translates to:
@@ -2296,30 +2026,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Choose file…'**
   String get onboardingOneNoteAction;
-
-  /// '.onepkg' is a file extension and must not be translated. 'ink' means handwriting.
-  ///
-  /// In en, this message translates to:
-  /// **'Pages, formatting, images, ink and tags from a .onepkg. Runs in the background — keep going while it works.'**
-  String get onboardingOneNoteBody;
-
-  /// Link folding the OneNote export instructions away again.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide steps'**
-  String get onboardingOneNoteHideSteps;
-
-  /// Link folding out the OneNote export instructions.
-  ///
-  /// In en, this message translates to:
-  /// **'How do I export?'**
-  String get onboardingOneNoteHowTo;
-
-  /// Welcome flow: importing an existing Microsoft OneNote notebook. 'OneNote' is a product name.
-  ///
-  /// In en, this message translates to:
-  /// **'Bring notes over from OneNote'**
-  String get onboardingOneNoteTitle;
 
   /// The file-type name shown in the operating system's own file picker, next to the .onepkg extension it filters on.
   ///
@@ -2657,12 +2363,6 @@ abstract class L {
   /// **'Spell check'**
   String get settingsSpellCheck;
 
-  /// Row label: light, dark, or follow the computer.
-  ///
-  /// In en, this message translates to:
-  /// **'Theme'**
-  String get settingsTheme;
-
   /// Name of the built-in dark appearance (the original dark theme).
   ///
   /// In en, this message translates to:
@@ -2741,12 +2441,6 @@ abstract class L {
   /// **'Light'**
   String get settingsThemeLight;
 
-  /// Theme choice: follow whatever the computer is set to.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get settingsThemeSystem;
-
   /// Title of the settings dialog.
   ///
   /// In en, this message translates to:
@@ -2806,12 +2500,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Already up to date.'**
   String get shellAlreadyUpToDate;
-
-  /// The one-line keyboard cheat sheet along the bottom. Each item is a key followed by what it does; the separator is a middle dot. It is dropped whole when the window is too narrow, never truncated, so a longer translation costs nothing but its own visibility on small windows.
-  ///
-  /// In en, this message translates to:
-  /// **'V select · T text · P pen · H highlight · E erase · Ctrl+Z undo · Ctrl+scroll zoom'**
-  String get shellCheatSheet;
 
   /// Tooltip on the find bar's close button. Esc is the Escape key.
   ///
@@ -2962,12 +2650,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Running the pure-Dart engine. Build the onote-core library to link the Rust core.'**
   String get shellRustMissing;
-
-  /// Tooltip on the save indicator. '.onote' is the file extension.
-  ///
-  /// In en, this message translates to:
-  /// **'This page is saved to your local .onote file.'**
-  String get shellSavedLocally;
 
   /// Status-bar text when everything is written and the notebook is not synced anywhere.
   ///
@@ -5363,24 +5045,6 @@ abstract class L {
   /// **'Mirror here'**
   String get syncMirrorHere;
 
-  /// Title of the sync dialog when the notebook already syncs.
-  ///
-  /// In en, this message translates to:
-  /// **'Syncing'**
-  String get syncTitleSyncing;
-
-  /// Title of the sync dialog when the notebook does not sync yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync this notebook'**
-  String get syncTitleSetUp;
-
-  /// How syncing works, shown before a notebook syncs.
-  ///
-  /// In en, this message translates to:
-  /// **'Openote syncs through a folder your cloud already keeps in step — no account, no sign-in, and no access to the rest of your Drive. Each device only ever writes its own file, so your devices can never produce a conflicting copy.'**
-  String get syncIntro;
-
   /// Heading over the list of folders when moving an already-synced notebook.
   ///
   /// In en, this message translates to:
@@ -5393,53 +5057,11 @@ abstract class L {
   /// **'No cloud folders detected. If you use Drive, OneDrive, iCloud, Dropbox, Nextcloud or Syncthing, install its desktop app first — or pick any folder below (a network share or a USB drive works too).'**
   String get syncNoCloudFolders;
 
-  /// Button opening the folder picker.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a folder…'**
-  String get syncChooseFolder;
-
   /// A folding section of the sync dialog about keeping the notebook in git.
   ///
   /// In en, this message translates to:
   /// **'Sync with git'**
   String get syncGitTitle;
-
-  /// Beside "Sync with git" when git is on without a remote.
-  ///
-  /// In en, this message translates to:
-  /// **'On — this device only'**
-  String get syncGitLocalOnly;
-
-  /// A folding section about mirrors and backups.
-  ///
-  /// In en, this message translates to:
-  /// **'Extra copies'**
-  String get syncCopiesTitle;
-
-  /// Beside "Extra copies" when there are none.
-  ///
-  /// In en, this message translates to:
-  /// **'None'**
-  String get syncCopiesNone;
-
-  /// Beside "Extra copies": how many there are.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 set up} other{{count} set up}}'**
-  String syncCopiesCount(int count);
-
-  /// A folding section about where the notebook's files are on disk.
-  ///
-  /// In en, this message translates to:
-  /// **'Where the files are'**
-  String get syncFilesTitle;
-
-  /// Beside "Where the files are".
-  ///
-  /// In en, this message translates to:
-  /// **'Sizes, paths and leftovers'**
-  String get syncFilesSubtitle;
 
   /// Switch: fetch other devices' changes on its own.
   ///
@@ -5519,18 +5141,6 @@ abstract class L {
   /// **'the folder could not be watched'**
   String get syncWhyNotUnwatchable;
 
-  /// Tip at the foot of the sync dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'Running your own server? Point Syncthing, Nextcloud, or an rsync job at the same folder — anything that copies files works.'**
-  String get syncOwnServer;
-
-  /// Button at the foot of the sync dialog opening the notebook list.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a notebook…'**
-  String get syncAddNotebook;
-
   /// Warning heading: a file that must stay on this computer is inside a cloud folder. {folder} is the cloud name.
   ///
   /// In en, this message translates to:
@@ -5578,12 +5188,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Move elsewhere'**
   String get syncMoveElsewhere;
-
-  /// Explains mirrors and backups.
-  ///
-  /// In en, this message translates to:
-  /// **'A mirror keeps one up-to-date copy somewhere else; a backup keeps the last ten dated snapshots. Both are one-way and never read back, so they are safe to point at a second cloud, a NAS or a USB stick without any risk of two devices fighting over the same file.'**
-  String get syncMirrorsIntro;
 
   /// Kind of an extra copy: a backup that keeps {count} dated copies.
   ///
@@ -5645,59 +5249,11 @@ abstract class L {
   /// **'Use'**
   String get syncUse;
 
-  /// Heading inside "Where the files are".
-  ///
-  /// In en, this message translates to:
-  /// **'Where this notebook lives'**
-  String get syncWhereLives;
-
   /// While file sizes are being measured.
   ///
   /// In en, this message translates to:
   /// **'Measuring…'**
   String get syncMeasuring;
-
-  /// Short label of a row naming where the notes file is. Very short.
-  ///
-  /// In en, this message translates to:
-  /// **'Notes'**
-  String get syncRowNotes;
-
-  /// Short label of a row naming where the sync log is. Very short.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync log'**
-  String get syncRowLog;
-
-  /// Under the sync log row. {size} is a size such as 4.1 GB.
-  ///
-  /// In en, this message translates to:
-  /// **'including {size} of video and recordings you copied in'**
-  String syncMediaIncluded(String size);
-
-  /// Summary when the notebook syncs through a cloud folder.
-  ///
-  /// In en, this message translates to:
-  /// **'The sync log is in your {folder} folder, so this notebook reaches your other devices.'**
-  String syncStateSyncs(String folder);
-
-  /// Summary when only half of the notebook is in a cloud folder. "Move elsewhere" must match syncMoveElsewhere.
-  ///
-  /// In en, this message translates to:
-  /// **'The notes file is in your {folder} folder but the sync log is not — so it is being re-uploaded on every save without actually syncing. Use \"Move elsewhere\" above to put both in place.'**
-  String syncStateHalf(String folder);
-
-  /// Summary when the notebook is kept in git. {remote} is a repository address.
-  ///
-  /// In en, this message translates to:
-  /// **'The notes are pushed to {remote}. The working file stays on this device, which is deliberate — two devices sharing one is what the sync log prevents.'**
-  String syncStateGit(String remote);
-
-  /// Summary when nothing syncs.
-  ///
-  /// In en, this message translates to:
-  /// **'Both are on this device only. Pick a folder above to sync this notebook.'**
-  String get syncStateLocal;
 
   /// While the notebook file is being compacted.
   ///

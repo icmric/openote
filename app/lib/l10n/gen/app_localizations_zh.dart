@@ -85,30 +85,10 @@ class LZh extends L {
   String get barExportInk => '只导出手写 (.inkml)';
 
   @override
-  String get barExportMarkdown => 'Markdown (.md)';
-
-  @override
-  String get barExportNotebook => '把整个笔记本保存为文件夹和文件…';
-
-  @override
-  String get barExportNotebookBusy => '正在保存笔记本…';
-
-  @override
-  String barExportPageProgress(int done, int total) {
-    return '第 $done 页，共 $total 页…';
-  }
-
-  @override
-  String get barExportPdf => 'PDF (.pdf)';
-
-  @override
   String get barExportPdfPicture => 'PDF — 页面图像';
 
   @override
   String get barExportPrint => '打印…';
-
-  @override
-  String get barExportTip => '导出页面…';
 
   @override
   String barExportedTo(String path) {
@@ -176,10 +156,6 @@ class LZh extends L {
 
   @override
   String get barPageOverview => '页面总览';
-
-  @override
-  String get barPenProximity =>
-      '触控笔靠近页面时自动切换到手写。\n笔悬停时若改选其他工具，会一直保持，直到笔离开\n再回来。笔的尾端（或绘制时按住的笔杆按键）用来擦除。';
 
   @override
   String barPenSize(String size) {
@@ -345,9 +321,6 @@ class LZh extends L {
   String get commonCopy => '复制';
 
   @override
-  String get commonDelete => '删除';
-
-  @override
   String get commonDetailsAdvanced => '详细信息（进阶）';
 
   @override
@@ -364,9 +337,6 @@ class LZh extends L {
 
   @override
   String get commonOpen => '打开';
-
-  @override
-  String get commonOpenEllipsis => '打开…';
 
   @override
   String get commonSkip => '跳过';
@@ -585,9 +555,6 @@ class LZh extends L {
   String get insertTableFromFileTip => 'CSV 或 Excel';
 
   @override
-  String get insertTextBox => '文本框';
-
-  @override
   String get insertVideo => '视频';
 
   @override
@@ -610,38 +577,18 @@ class LZh extends L {
   String get navBinEmpty => '没有已删除的内容。';
 
   @override
-  String get navBinItems => '项目';
-
-  @override
-  String get navBinNotebooks => '笔记本';
-
-  @override
   String navBinRetention(int days) {
     return '这里的内容会在 $days 天后被彻底删除。';
   }
 
   @override
-  String get navClose => '关闭';
-
-  @override
-  String get navCollapse => '收起导航栏  (Ctrl+\\)';
-
-  @override
   String get navColour => '颜色';
-
-  @override
-  String get navColourDefault => '默认';
 
   @override
   String get navComingUp => '即将到来';
 
   @override
   String get navDeleteForever => '永久删除';
-
-  @override
-  String navDeleteForeverBody(String title, String caveat) {
-    return '“$title”及其所有页面都将被永久删除，无法撤销。$caveat';
-  }
 
   @override
   String get navDeleteForeverTitle => '彻底删除？';
@@ -663,27 +610,6 @@ class LZh extends L {
   String navDeletedSection(String title) {
     return '已将分区“$title”移至回收站';
   }
-
-  @override
-  String navDeletesInDays(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days 天后删除',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get navDeletesSoon => '即将删除';
-
-  @override
-  String navExamCountdown(String when, String countdown) {
-    return '考试 $when · $countdown…';
-  }
-
-  @override
-  String get navExpand => '展开导航栏  (Ctrl+\\)';
 
   @override
   String get navSectionsHeader => '分区';
@@ -764,9 +690,6 @@ class LZh extends L {
 
   @override
   String get reviewChipClear => '没有写作问题';
-
-  @override
-  String get reviewTooltip => '检查文字（F7）';
 
   @override
   String get reviewChecking => '正在检查文字…';
@@ -867,9 +790,6 @@ class LZh extends L {
   String get navMenuDuplicate => '复制';
 
   @override
-  String get navMenuExportSectionPdf => '把分区导出为 PDF…';
-
-  @override
   String get navMenuLock => '用密码锁定…';
 
   @override
@@ -897,9 +817,6 @@ class LZh extends L {
   String get navMenuPrintSection => '打印分区…';
 
   @override
-  String get navMenuRecentChanges => '最近的修改…';
-
-  @override
   String get navMenuRemoveExam => '移除考试日期';
 
   @override
@@ -913,9 +830,6 @@ class LZh extends L {
 
   @override
   String get navMenuSetExam => '设置考试日期…';
-
-  @override
-  String get navMenuSharePdf => '以 PDF 分享…';
 
   @override
   String get navMenuSortAZ => '按标题排序';
@@ -952,9 +866,6 @@ class LZh extends L {
   String get navNoSections => '还没有分区。\n新建一个即可开始。';
 
   @override
-  String get navNotebooksTip => '笔记本 — 切换、重命名、复制、导入';
-
-  @override
   String get navOpen => '打开';
 
   @override
@@ -969,18 +880,7 @@ class LZh extends L {
   String get navRestore => '还原';
 
   @override
-  String get navSave => '保存';
-
-  @override
-  String navSavedTo(String path) {
-    return '已保存到 $path';
-  }
-
-  @override
   String get navSearchHint => '搜索或跳转到…';
-
-  @override
-  String get navSection => '分区';
 
   @override
   String get navShowSections => '显示分区列表';
@@ -998,13 +898,6 @@ class LZh extends L {
 
   @override
   String get nbCheckingPages => '正在检查页面…';
-
-  @override
-  String get nbConfirmBin => '移到回收站？之后可以从这里还原。';
-
-  @override
-  String get nbConfirmBinShared =>
-      '这个笔记本在共享文件夹里。从这台设备上移除它，它仍会留在文件夹和你的其他设备上——随时可以用“打开”再添加回来。';
 
   @override
   String get nbRemoveFromComputer => '从这台设备移除';
@@ -1053,22 +946,10 @@ class LZh extends L {
   String get nbDuplicatesHint => '保留最大的那个 — 较小的通常是中途中断的导入。删除的副本会进入回收站。';
 
   @override
-  String get nbGetStarted => '开始使用';
-
-  @override
-  String get nbImport => '导入';
-
-  @override
   String get nbImportBusy => '已经有一个导入在进行 — 一次只能导入一个。';
 
   @override
   String get nbImportGit => '从 git 地址导入';
-
-  @override
-  String get nbImportDriveFolder => '从 Drive 文件夹打开';
-
-  @override
-  String get nbImportInto => '导入到新的笔记本';
 
   @override
   String get nbImportMarkdown => 'Markdown 文件夹';
@@ -1085,11 +966,6 @@ class LZh extends L {
   @override
   String nbImportedFromOneNote(String what, String strokeNote) {
     return '已从 OneNote 导入 $what。$strokeNote';
-  }
-
-  @override
-  String nbImportedNamed(String name) {
-    return '已导入 $name';
   }
 
   @override
@@ -1113,27 +989,10 @@ class LZh extends L {
   }
 
   @override
-  String nbImportedProgress(String done) {
-    return '已导入 $done';
-  }
-
-  @override
-  String nbInBin(int days) {
-    return '在回收站中 · $days 天后删除';
-  }
-
-  @override
   String get nbMoveToBin => '移到回收站';
 
   @override
   String get nbNameHint => '笔记本名称';
-
-  @override
-  String get nbNeedsNativeCore =>
-      'OneNote 导入需要 Rust 内核 — 请编译 onote_core.dll 并放在程序旁边。';
-
-  @override
-  String get nbNew => '新建';
 
   @override
   String get nbNewTitle => '新建笔记本';
@@ -1151,14 +1010,6 @@ class LZh extends L {
   String get nbOnePkgFileType => 'OneNote 笔记本包';
 
   @override
-  String nbOpenCount(int count) {
-    return '已打开 $count 个';
-  }
-
-  @override
-  String get nbOpenThis => '打开这个笔记本';
-
-  @override
   String nbReadFileFailed(String reason) {
     return '无法读取该文件：$reason';
   }
@@ -1173,9 +1024,6 @@ class LZh extends L {
 
   @override
   String get nbRename => '重命名';
-
-  @override
-  String get nbRepair => '修复';
 
   @override
   String nbRepairFailed(String reason) {
@@ -1308,17 +1156,6 @@ class LZh extends L {
   String get onboardingCloudTitle => '从 OneNote 导入笔记';
 
   @override
-  String get onboardingExportMacNote =>
-      '如果用的是 Mac，或者只有商店版：可以一个分区一个分区地导出为 .one，或者找一台 Windows 电脑生成 .onepkg。Openote 从不登录你的 Microsoft 账号 — 它只读取你交给它的文件。';
-
-  @override
-  String get onboardingExportSteps =>
-      '1. 打开 Windows 版 OneNote（桌面版 — 商店版和网页版无法导出）。\n2. 等笔记本同步完成，确保内容都在这台设备上。\n3. 文件 ▸ 导出 ▸ 笔记本 ▸ OneNote 程序包 (*.onepkg)，然后点导出。\n4. 回到这里选择那个文件。';
-
-  @override
-  String get onboardingExportTitle => '从 OneNote 导出';
-
-  @override
   String get onboardingFreshAction => '从空白开始';
 
   @override
@@ -1343,19 +1180,6 @@ class LZh extends L {
 
   @override
   String get onboardingOneNoteAction => '选择文件…';
-
-  @override
-  String get onboardingOneNoteBody =>
-      '从 .onepkg 导入页面、格式、图片、手写和标记。在后台进行 — 你可以继续做别的。';
-
-  @override
-  String get onboardingOneNoteHideSteps => '隐藏步骤';
-
-  @override
-  String get onboardingOneNoteHowTo => '怎么导出？';
-
-  @override
-  String get onboardingOneNoteTitle => '把笔记从 OneNote 搬过来';
 
   @override
   String get onboardingOnePkgFileType => 'OneNote 笔记本包';
@@ -1535,9 +1359,6 @@ class LZh extends L {
   String get settingsSpellCheck => '拼写检查';
 
   @override
-  String get settingsTheme => '主题';
-
-  @override
   String get appearanceNightInk => '夜墨';
 
   @override
@@ -1581,9 +1402,6 @@ class LZh extends L {
   String get settingsThemeLight => '浅色';
 
   @override
-  String get settingsThemeSystem => '跟随系统';
-
-  @override
   String get settingsTitle => '设置';
 
   @override
@@ -1616,10 +1434,6 @@ class LZh extends L {
 
   @override
   String get shellAlreadyUpToDate => '已经是最新的了。';
-
-  @override
-  String get shellCheatSheet =>
-      'V 选择 · T 文字 · P 钢笔 · H 荧光笔 · E 擦除 · Ctrl+Z 撤销 · Ctrl+滚轮 缩放';
 
   @override
   String get shellCloseEsc => '关闭 (Esc)';
@@ -1713,9 +1527,6 @@ class LZh extends L {
 
   @override
   String get shellRustMissing => '正在使用纯 Dart 引擎。编译 onote-core 库即可链接 Rust 内核。';
-
-  @override
-  String get shellSavedLocally => '这一页已保存到你本地的 .onote 文件中。';
 
   @override
   String get shellSavedOnDevice => '已保存在本机';
@@ -3230,16 +3041,6 @@ class LZh extends L {
   String get syncMirrorHere => '镜像到这里';
 
   @override
-  String get syncTitleSyncing => '正在同步';
-
-  @override
-  String get syncTitleSetUp => '同步这个笔记本';
-
-  @override
-  String get syncIntro =>
-      'Openote 通过你的云盘本来就会同步的文件夹进行同步——无需账户，无需登录，也不会访问你云盘的其他内容。每台设备只写入自己的文件，所以你的设备永远不会产生冲突副本。';
-
-  @override
   String get syncMoveElsewhereHeading => '移到别处';
 
   @override
@@ -3247,35 +3048,7 @@ class LZh extends L {
       '未检测到云盘文件夹。如果你使用 Drive、OneDrive、iCloud、Dropbox、Nextcloud 或 Syncthing，请先安装它的设备客户端——或者在下方选择任意文件夹（网络共享或 U 盘也可以）。';
 
   @override
-  String get syncChooseFolder => '选择文件夹…';
-
-  @override
   String get syncGitTitle => '用 git 同步';
-
-  @override
-  String get syncGitLocalOnly => '开启——仅限这台设备';
-
-  @override
-  String get syncCopiesTitle => '额外副本';
-
-  @override
-  String get syncCopiesNone => '无';
-
-  @override
-  String syncCopiesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '已设置 $count 个',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get syncFilesTitle => '文件在哪里';
-
-  @override
-  String get syncFilesSubtitle => '大小、路径和残留文件';
 
   @override
   String get syncAutoPull => '自动获取更改';
@@ -3328,13 +3101,6 @@ class LZh extends L {
   String get syncWhyNotUnwatchable => '无法关注该文件夹';
 
   @override
-  String get syncOwnServer =>
-      '在用自己的服务器？把 Syncthing、Nextcloud 或 rsync 任务指向同一个文件夹即可——任何能复制文件的工具都行。';
-
-  @override
-  String get syncAddNotebook => '添加笔记本…';
-
-  @override
   String syncWorkingFileTitle(String folder) {
     return '这个笔记本在 $folder 中保存了一个工作文件';
   }
@@ -3366,10 +3132,6 @@ class LZh extends L {
 
   @override
   String get syncMoveElsewhere => '移到别处';
-
-  @override
-  String get syncMirrorsIntro =>
-      '镜像在别处保留一份最新副本；备份保留最近十个带日期的快照。两者都是单向的，从不读回，所以可以放心地指向第二个云盘、NAS 或 U 盘，不会有两台设备争抢同一个文件的风险。';
 
   @override
   String syncBackupKeeps(int count) {
@@ -3415,39 +3177,7 @@ class LZh extends L {
   String get syncUse => '使用';
 
   @override
-  String get syncWhereLives => '这个笔记本存放在哪里';
-
-  @override
   String get syncMeasuring => '正在测量…';
-
-  @override
-  String get syncRowNotes => '笔记';
-
-  @override
-  String get syncRowLog => '同步记录';
-
-  @override
-  String syncMediaIncluded(String size) {
-    return '其中包括你复制进来的 $size 视频和录音';
-  }
-
-  @override
-  String syncStateSyncs(String folder) {
-    return '同步记录在你的 $folder 文件夹中，所以这个笔记本会同步到你的其他设备。';
-  }
-
-  @override
-  String syncStateHalf(String folder) {
-    return '笔记文件在你的 $folder 文件夹中，但同步记录不在——所以每次保存都会重新上传却并没有真正同步。用上方的“移到别处”把两者都放好。';
-  }
-
-  @override
-  String syncStateGit(String remote) {
-    return '笔记已推送到 $remote。工作文件有意留在这台设备上——同步记录正是为了避免两台机器共用一个工作文件。';
-  }
-
-  @override
-  String get syncStateLocal => '两者都只在这台设备上。在上方选择一个文件夹来同步这个笔记本。';
 
   @override
   String get syncCompacting => '正在压缩…';
