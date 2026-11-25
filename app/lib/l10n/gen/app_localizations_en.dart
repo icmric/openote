@@ -3306,41 +3306,7 @@ class LEn extends L {
   String get syncMeasuring => 'Measuring…';
 
   @override
-  String get syncCompacting => 'Compacting…';
-
-  @override
-  String get syncReclaimSpace => 'Reclaim space';
-
-  @override
   String get syncCouldNotTidy => 'Could not tidy up';
-
-  @override
-  String get syncNothingToReclaim => 'Nothing to reclaim';
-
-  @override
-  String syncReclaimed(String size) {
-    return '$size reclaimed';
-  }
-
-  @override
-  String get syncFindLeftovers => 'Find leftovers…';
-
-  @override
-  String get syncConvertingInk => 'Converting handwriting…';
-
-  @override
-  String syncShrinkInk(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Shrink handwriting on $count pages',
-      one: 'Shrink handwriting on 1 page',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get syncCheckVideos => 'Check for videos you no longer use…';
 
   @override
   String get syncStorageUndo =>
@@ -3379,27 +3345,6 @@ class LEn extends L {
 
   @override
   String get syncPutBack => 'Put it back';
-
-  @override
-  String get syncCheckingPictures => 'Checking your pictures…';
-
-  @override
-  String get syncTidyPictures => 'Stop keeping pictures twice…';
-
-  @override
-  String syncPicturesDone(String size, int count) {
-    return 'Done. $size freed, and all $count of your pictures and drawings are safe in this notebook\'s own folder.';
-  }
-
-  @override
-  String get syncTidyTitle => 'Stop keeping pictures twice?';
-
-  @override
-  String get syncTidyBody =>
-      'Every picture and drawing in this notebook is stored twice at the moment: once inside the notes file, and once in the notebook\'s own folder beside it.\n\nOpenote will remove the copy inside the notes file. The copy in the notebook\'s folder is kept — that is the one your notes point at, the one that reaches your other devices, and the one your backups copy.\n\nIt checks every picture first, and stops without changing anything if even one of them is not safely in that folder. If you ever need the second copy back, Openote can put it there again.';
-
-  @override
-  String get syncRemoveExtraCopy => 'Remove the extra copy';
 
   @override
   String get syncNotCreatedYet => 'not created yet';
@@ -3980,4 +3925,54 @@ class LEn extends L {
 
   @override
   String get copyEmpty => 'That file has no pages in it. Nothing was added.';
+
+  @override
+  String get nbdFreeUp => 'Free up space';
+
+  @override
+  String get nbdFreeingUp => 'Freeing up space…';
+
+  @override
+  String get nbdFreeUpTitle => 'Free up space?';
+
+  @override
+  String get nbdFreeUpBody =>
+      'Openote will pack this notebook\'s file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the notebook\'s file.\n\nEvery picture and drawing stays in the notebook\'s own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.';
+
+  @override
+  String nbdFreeUpDone(String size) {
+    return 'Done. $size freed.';
+  }
+
+  @override
+  String get nbdFreeUpNothing => 'Done. There was nothing to free up.';
+
+  @override
+  String dropMoveToNotebook(String notebook) {
+    return 'Move to $notebook';
+  }
+
+  @override
+  String navMoveDone(String name, String notebook) {
+    return 'Moved “$name” to $notebook. It is in the recycle bin of the notebook it came from, in case you change your mind.';
+  }
+
+  @override
+  String navMoveUnreadable(String name) {
+    return '“$name” was not moved: some of its pictures or files could not be read. Nothing has changed.';
+  }
+
+  @override
+  String get navMoveReadOnly =>
+      'Nothing was moved: one of the notebooks is only being shown, not changed, because a newer Openote wrote it.';
+
+  @override
+  String navMoveAlreadyThere(String name) {
+    return '“$name” was not moved: that notebook already holds a copy of it.';
+  }
+
+  @override
+  String navMoveFailed(String name) {
+    return '“$name” could not be moved, and has been left where it is.';
+  }
 }

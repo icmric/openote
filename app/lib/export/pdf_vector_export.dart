@@ -35,6 +35,8 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../canvas/ink_painter.dart' show colorFromHex;
+import '../editor/code_highlight.dart' show highlightCode;
+import '../editor/code_languages.dart' show languageFor;
 import '../core/picture_bytes.dart' show looksLikeSvg;
 import '../math/latex_compat.dart';
 import '../media/pdf_pages.dart';
@@ -82,7 +84,24 @@ pw.Widget? _pdfPicture(Uint8List bytes,
 /// The canvas works in a 120 dpi space (the OneNote importer's unit), and PDF
 /// points are 72 dpi, so 120/72 keeps an exported page the physical size it
 /// claims to be — an A4-width note comes out A4 width.
-const double _pxPerPoint = 120.0 / 72.0;
+const double _basePxPerPoint = 120.0 / 72.0;
+
+/// How much the page being built is scaled up, so its writing fills a sheet.
+///
+/// **Why a page can be bigger than 1.** A text box a person typed into is 640
+/// px wide by default, on a canvas that is wider; exported at its own size it
+/// was a column of small type with half of a sheet empty beside it (owner,
+/// 25 Nov). A page whose writing is narrower than an A4 sheet is therefore laid
+/// out so that the writing, with its margins, is exactly one sheet wide. A page
+/// wider than a sheet is not shrunk: its sheet grows instead, as it always did.
+///
+/// Set for the length of one page's build, which is synchronous, and put back
+/// to 1 afterwards; anything that paints later (a stroke painter) must take
+/// [_pxPerPoint] when it is made, not when it runs.
+double _fit = 1.0;
+
+/// Page px per PDF point at the current [_fit].
+double get _pxPerPoint => _basePxPerPoint / _fit;
 
 /// Sheet height, in page px, at the page's own width.
 ///
@@ -219,6 +238,17 @@ Future<void> _addPageSheets(
   // guessing the aspect from the width is right for a canvas note and wrong
   // for Letter, Legal or anything landscape.
   final paper = props.isPaged ? props.paper : null;
+
+  // A page of writing laid down one block under another is flowed onto
+  // sheets, so nothing is cut through and the writing fills the width. A page
+  // whose blocks overlap or sit side by side (writing over a diagram, ink on
+  // top of text) keeps its exact layout below.
+  final plan = _flowPlan(app, blocks, props);
+  if (plan != null &&
+      await _addFlowSheets(doc, app, pageId, theme, plan, maths)) {
+    return;
+  }
+
   final widthPx = paper?.width ?? props.pageWidth;
   var bottomPx = 0.0;
   for (final b in blocks) {
@@ -239,12 +269,18 @@ Future<void> _addPageSheets(
       (slide == null
           ? _sheetHeight(widthPx)
           : (bottomPx > slide ? bottomPx : slide));
-  final sheets = (bottomPx / sheetPx).ceil().clamp(1, 500);
   final format = PdfPageFormat(widthPx / _pxPerPoint, sheetPx / _pxPerPoint);
+  // Where each sheet starts. A free canvas is cut into sheets, and a cut used
+  // to fall wherever the arithmetic put it — through the middle of a line.
+  // Now a block that fits on a sheet is never cut: the sheet ends above it and
+  // it starts the next. A paged page keeps its own sheet edges, which are what
+  // the writer saw.
+  final tops = _sheetTops(app, blocks, sheetPx, bottomPx, snap: paper == null);
+  final sheets = tops.length;
 
   for (var sheet = 0; sheet < sheets; sheet++) {
-    final top = sheet * sheetPx;
-    final bottom = top + sheetPx;
+    final top = tops[sheet];
+    final bottom = sheet + 1 < sheets ? tops[sheet + 1] : top + sheetPx;
     // Only what this sheet shows. A block straddling the fold is drawn on both
     // sheets and clipped by the page edge, which is how a printout works.
     final visible = [
@@ -272,6 +308,249 @@ Future<void> _addPageSheets(
       ),
     ));
   }
+}
+
+
+/// Where each sheet of a free canvas starts, in page px from the top.
+///
+/// A sheet is [sheetPx] tall; when [snap] is on, a sheet is ended early rather
+/// than let it cut a block that would fit on a sheet of its own. A block taller
+/// than a sheet is cut at the sheet edge, as there is no better place.
+List<double> _sheetTops(
+    AppState app, List<Block> blocks, double sheetPx, double bottomPx,
+    {required bool snap}) {
+  final tops = <double>[0];
+  var top = 0.0;
+  double hOf(Block b) =>
+      b.h ?? app.renderSizes[b.id]?.height ?? app.estimatedHeight(b);
+  while (top + sheetPx < bottomPx - 0.5 && tops.length < 500) {
+    var cut = top + sheetPx;
+    if (snap) {
+      var moved = true;
+      while (moved) {
+        moved = false;
+        for (final b in blocks) {
+          final h = hOf(b);
+          if (b.y < cut && b.y + h > cut && b.y > top + 1 && h <= sheetPx) {
+            cut = b.y;
+            moved = true;
+          }
+        }
+      }
+    }
+    tops.add(cut);
+    top = cut;
+  }
+  return tops;
+}
+
+@visibleForTesting
+List<double> debugSheetTops(AppState app, List<Block> blocks, double sheetPx,
+        double bottomPx) =>
+    _sheetTops(app, blocks, sheetPx, bottomPx, snap: true);
+
+// ── Flowing pages ─────────────────────────────────────────────────────────
+
+/// A sheet of A4 is this wide, in points.
+const double _a4WidthPt = 595.28;
+
+/// How a page of blocks stacked one under another is laid onto sheets.
+class _FlowPlan {
+  _FlowPlan(this.ordered, this.minX, this.fit, this.format);
+
+  /// The blocks, top to bottom.
+  final List<Block> ordered;
+
+  /// The left edge of the writing, in page px.
+  final double minX;
+
+  /// The scale applied to the page so its writing fills the sheet's width.
+  final double fit;
+
+  /// The sheet, in points.
+  final PdfPageFormat format;
+}
+
+double _blockHeightPx(AppState app, Block b) =>
+    b.h ?? app.renderSizes[b.id]?.height ?? app.estimatedHeight(b);
+
+/// The flow plan for a page, or null when the page has to keep its exact
+/// layout: a paged page (its sheets are what the writer chose), a slide, a
+/// page with a background picture, or one whose blocks overlap or sit side by
+/// side.
+_FlowPlan? _flowPlan(AppState app, List<Block> blocks, PageProps props) {
+  if (blocks.isEmpty || props.isPaged) return null;
+  if (_slideHeight(blocks, props.pageWidth) != null) return null;
+  if (blocks.any((b) => b.content['background'] == true)) return null;
+  final ordered = [...blocks]..sort((a, b) {
+      final c = a.y.compareTo(b.y);
+      return c != 0 ? c : a.x.compareTo(b.x);
+    });
+  // A height somebody measured or set is trusted; a guess is discounted, so a
+  // generous guess cannot make two stacked blocks look as if they overlap.
+  double lowH(Block b) =>
+      b.h ?? app.renderSizes[b.id]?.height ?? app.estimatedHeight(b) * .75;
+  for (var i = 1; i < ordered.length; i++) {
+    final prev = ordered[i - 1];
+    if (ordered[i].y < prev.y + lowH(prev) - 6) return null;
+  }
+  var minX = double.infinity, maxRight = 0.0;
+  for (final b in ordered) {
+    minX = math.min(minX, b.x);
+    maxRight = math.max(maxRight, b.x + b.w);
+  }
+  if (!(maxRight > minX)) return null;
+  const margin = AppState.pageLeftMargin;
+  final basePt = ((maxRight - minX) + margin * 2) / _basePxPerPoint;
+  // Narrow writing is scaled up to a sheet's width; wide writing is not
+  // shrunk, its sheet grows. Capped, so a tiny note is not drawn enormous.
+  final fit = basePt >= _a4WidthPt ? 1.0 : math.min(_a4WidthPt / basePt, 1.5);
+  final wPt = basePt * fit;
+  return _FlowPlan(ordered, minX, fit, PdfPageFormat(wPt, wPt * 1.41421356));
+}
+
+/// One piece of a block, indented to where the block sits.
+///
+/// A piece that can break between its own parts — a run of text lines, the
+/// rows of a table — is passed through as it is, so a sheet ends between two
+/// lines or rows. Anything else is made [pw.Inseparable]: a code box, a
+/// picture, a card stays whole and moves to the next sheet when it does not
+/// fit. One taller than a sheet is scaled down to fit ([guardPt]) rather than
+/// being unprintable.
+pw.Widget _placed(pw.Widget piece, pw.EdgeInsets pad, double widthPt,
+    {double? guardPt}) {
+  final breaks = (piece is pw.RichText && piece.canSpan) || piece is pw.Table;
+  var child = piece;
+  if (!breaks) {
+    if (guardPt != null) {
+      child = pw.SizedBox(
+          height: guardPt,
+          child: pw.FittedBox(
+              fit: pw.BoxFit.scaleDown,
+              alignment: pw.Alignment.topLeft,
+              child: pw.SizedBox(width: widthPt, child: piece)));
+    }
+    child = pw.Inseparable(child: child);
+  }
+  return pw.Padding(padding: pad, child: child);
+}
+
+/// The pieces of one block for a flowing page.
+List<pw.Widget> _flowPieces(AppState app, Block b, double hPx,
+    Map<String, Uint8List> maths, _FlowPlan plan, double contentWPt,
+    double contentHPt) {
+  final ppp = _pxPerPoint;
+  final left = (b.x - plan.minX) / ppp;
+  final w = b.w / ppp;
+  final pad =
+      pw.EdgeInsets.only(left: left, right: math.max(0.0, contentWPt - left - w));
+  final tooTall = hPx / ppp > contentHPt * .98;
+  final guard = contentHPt * .96;
+
+  switch (b.type) {
+    case BlockType.text:
+      final parts = _flowParts(app, b, maths, maxPicturePt: guard);
+      final pieces = parts ??
+          [
+            if (_plainTextWidget(b, maths: maths, spanning: true) case final t?)
+              t
+          ];
+      return [for (final p in pieces) _placed(p, pad, w)];
+    case BlockType.code:
+      final code = _codeWidget(b, tooTall: tooTall);
+      return [if (code != null) _placed(code, pad, w)];
+    case BlockType.table:
+      final t = _tableWidget(b);
+      return [if (t != null) _placed(t, pad, w)];
+    default:
+      final c = _blockChild(app, b, hPx, maths);
+      return [if (c != null) _placed(c, pad, w, guardPt: tooTall ? guard : null)];
+  }
+}
+
+/// The page's name and date, as the first thing on the first sheet.
+pw.Widget? _flowTitle(AppState app, String pageId, double widthPt) {
+  final node = app.node(pageId);
+  final title = (node?.title ?? '').trim();
+  if (title.isEmpty) return null;
+  final ppp = _pxPerPoint;
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.Text(title,
+          style: pw.TextStyle(
+              fontSize: 26 / ppp, fontWeight: pw.FontWeight.bold)),
+      pw.SizedBox(height: 6 / ppp),
+      pw.Text(_dateLine(node?.createdAt ?? 0),
+          style: pw.TextStyle(fontSize: 12 / ppp, color: PdfColors.grey600)),
+    ],
+  );
+}
+
+/// Flow one page onto as many sheets as it needs. False when it cannot be done
+/// (the caller then uses the exact layout instead).
+Future<bool> _addFlowSheets(pw.Document doc, AppState app, String pageId,
+    pw.ThemeData? theme, _FlowPlan plan, Map<String, Uint8List> maths) async {
+  List<pw.Widget> build() {
+    final before = _fit;
+    _fit = plan.fit;
+    try {
+      final ppp = _pxPerPoint;
+      const margin = AppState.pageLeftMargin;
+      final contentW = plan.format.width - 2 * margin / ppp;
+      final contentH = plan.format.height - 2 * margin / ppp;
+      final items = <pw.Widget>[];
+      final title = _flowTitle(app, pageId, contentW);
+      if (title != null) items.add(title);
+      var prevBottom = AppState.contentTop;
+      for (final b in plan.ordered) {
+        final h = _blockHeightPx(app, b);
+        // The gap the writer left, kept up to a point: a very large one would
+        // sit at the top of a sheet it happened to land on.
+        final gap = (b.y - prevBottom).clamp(0.0, 96.0) / ppp;
+        prevBottom = math.max(prevBottom, b.y + h);
+        if (gap > .5) items.add(pw.SizedBox(height: gap));
+        items.addAll(_flowPieces(app, b, h, maths, plan, contentW, contentH));
+      }
+      return items;
+    } finally {
+      _fit = before;
+    }
+  }
+
+  pw.MultiPage sheets(List<pw.Widget> items) {
+    final ppp = _basePxPerPoint / plan.fit;
+    const margin = AppState.pageLeftMargin;
+    return pw.MultiPage(
+      pageFormat: plan.format,
+      theme: theme,
+      margin: pw.EdgeInsets.symmetric(
+          horizontal: margin / ppp, vertical: margin / ppp),
+      maxPages: 2000,
+      build: (_) => items,
+    );
+  }
+
+  // A page with something that cannot be broken and is nearly a sheet tall is
+  // laid out once on its own first: a layout that cannot be satisfied throws
+  // only when the document is saved, and one page must not take a notebook's
+  // export down with it.
+  final risky = plan.ordered.any((b) =>
+      b.type != BlockType.table &&
+      !(b.type == BlockType.text &&
+          !('${b.content['text']}'.contains('![')) &&
+          !('${b.content['text']}'.contains('```'))));
+  if (risky) {
+    try {
+      final scratch = pw.Document();
+      scratch.addPage(sheets(build()));
+      await scratch.save();
+    } catch (_) {
+      return false;
+    }
+  }
+  doc.addPage(sheets(build()));
+  return true;
 }
 
 /// The height of the slide this page IS, or null if it isn't one.
@@ -338,6 +617,8 @@ PdfPageFormat debugPageFormat(AppState app, String pageId) {
   final data = app.pageId == pageId ? null : app.readPage(pageId);
   final props = data?.props ?? app.pageProps;
   final blocks = data?.blocks ?? app.blocks;
+  final flow = _flowPlan(app, blocks, props);
+  if (flow != null) return flow.format;
   final paper = props.isPaged ? props.paper : null;
   final widthPx = paper?.width ?? props.pageWidth;
   var bottomPx = 0.0;
@@ -389,20 +670,7 @@ pw.Widget? _blockWidget(AppState app, Block b, double sheetTop,
   final top = (b.y - sheetTop) / _pxPerPoint;
   final w = b.w / _pxPerPoint;
 
-  final child = switch (b.type) {
-    BlockType.ink => _inkWidget(b, h),
-    BlockType.image => _imageWidget(app, b, h, prerendered: maths[b.id]),
-    BlockType.math => _mathWidget(b, maths[b.id]),
-    BlockType.text || BlockType.code => _textWidget(app, b, maths),
-    BlockType.table => _tableWidget(b),
-    BlockType.embed => _embedWidget(app, b, h),
-    BlockType.graph => _graphWidget(b, h),
-    BlockType.substitute => _substituteWidget(b),
-    // A card box, printed as both sides (dropped without a word before).
-    BlockType.flashcard => _cardWidget(b.content['front'] as String? ?? '',
-        b.content['back'] as String? ?? ''),
-    _ => null,
-  };
+  final child = _blockChild(app, b, h, maths);
   if (child == null) return null;
   return pw.Positioned(
     left: left,
@@ -410,6 +678,25 @@ pw.Widget? _blockWidget(AppState app, Block b, double sheetTop,
     child: pw.SizedBox(width: w, child: child),
   );
 }
+
+/// What one block draws, without saying where.
+pw.Widget? _blockChild(
+        AppState app, Block b, double h, Map<String, Uint8List> maths) =>
+    switch (b.type) {
+      BlockType.ink => _inkWidget(b, h),
+      BlockType.image => _imageWidget(app, b, h, prerendered: maths[b.id]),
+      BlockType.math => _mathWidget(b, maths[b.id]),
+      BlockType.code => _codeWidget(b) ?? _plainTextWidget(b),
+      BlockType.text => _textWidget(app, b, maths),
+      BlockType.table => _tableWidget(b),
+      BlockType.embed => _embedWidget(app, b, h),
+      BlockType.graph => _graphWidget(b, h),
+      BlockType.substitute => _substituteWidget(b),
+      // A card box, printed as both sides (dropped without a word before).
+      BlockType.flashcard => _cardWidget(b.content['front'] as String? ?? '',
+          b.content['back'] as String? ?? ''),
+      _ => null,
+    };
 
 /// A page window (live embed). Print cannot be live, and v1 keeps no
 /// snapshot to inline (EMBED-8's fallback), so the export draws the frame
@@ -509,23 +796,66 @@ pw.Widget? _textWidget(AppState app, Block b,
 /// and keeps the simple path simple.
 pw.Widget? _mixedFlow(AppState app, Block b,
     [Map<String, Uint8List> maths = const {}]) {
+  final parts = _flowParts(app, b, maths);
+  if (parts == null) return null;
+  return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start, children: parts);
+}
+
+/// The pieces of a block of prose that holds pictures, tables, cards or fenced
+/// code, in order. Null for ordinary prose.
+///
+/// [maxPicturePt] keeps a picture no taller than a sheet; with it set the runs
+/// of text are given as pieces that can break between lines, and a table as one
+/// that can break between rows, for a flowing page.
+List<pw.Widget>? _flowParts(AppState app, Block b,
+    Map<String, Uint8List> maths,
+    {double? maxPicturePt}) {
   final text = b.content['text'] as String? ?? '';
-  if (!text.contains('![')) return null;
+  if (!text.contains('![') && !text.contains('```')) return null;
+  final flowing = maxPicturePt != null;
   final lines = text.split('\n');
   final children = <pw.Widget>[];
   final run = <String>[];
 
   void flushRun() {
     if (run.isEmpty) return;
-    final w = _plainTextWidget(b, override: run.join('\n'), maths: maths);
+    final w = _plainTextWidget(b,
+        override: run.join('\n'), maths: maths, spanning: flowing);
     if (w != null) children.add(w);
     run.clear();
+  }
+
+  // A fenced block of code inside the prose is drawn as the code box it is on
+  // the screen, not as its backticks and lines.
+  var inFence = false;
+  var fenceLang = '';
+  final fence = <String>[];
+  void flushFence() {
+    final src = fence.join('\n');
+    if (src.trim().isNotEmpty) children.add(_codeBox(src, fenceLang));
+    fence.clear();
+    inFence = false;
   }
 
   // The tables this block carries, in the order their references appear.
   final atoms = InlineAtom.allIn(b.content);
 
   for (final line in lines) {
+    if (inFence) {
+      if (line.trimLeft().startsWith('```')) {
+        flushFence();
+      } else {
+        fence.add(line);
+      }
+      continue;
+    }
+    if (line.trimLeft().startsWith('```')) {
+      flushRun();
+      inFence = true;
+      fenceLang = line.trimLeft().substring(3).trim();
+      continue;
+    }
     // **A table in the flow, printed where it sits.** Without this branch the
     // reference prints as literal text — forty characters of URL where the
     // table should be — which is exactly the hole a new atom type leaves in
@@ -542,8 +872,11 @@ pw.Widget? _mixedFlow(AppState app, Block b,
         flushRun();
         final grid = _tableGrid(TableData.from(table!.content));
         if (grid != null) {
-          children.add(pw.Padding(
-              padding: const pw.EdgeInsets.only(bottom: 3), child: grid));
+          // Bare when flowing, so its rows can break across sheets.
+          children.add(flowing
+              ? grid
+              : pw.Padding(
+                  padding: const pw.EdgeInsets.only(bottom: 3), child: grid));
         }
       }
       final after = line.substring(at);
@@ -564,8 +897,14 @@ pw.Widget? _mixedFlow(AppState app, Block b,
           // points — a 600px screenshot drawn 8 inches wide. Falling back to
           // the block's own width is what the screen does too.
           final wPt = (wPx ?? b.w) / _pxPerPoint;
+          var hPt = hPx == null ? null : hPx / _pxPerPoint;
+          if (hPt != null && maxPicturePt != null && hPt > maxPicturePt) {
+            hPt = maxPicturePt;
+          }
           final picture = _pdfPicture(bytes,
-              width: wPt, height: hPx == null ? null : hPx / _pxPerPoint);
+              width: wPt,
+              height: hPt,
+              fit: pw.BoxFit.contain);
           if (picture != null) {
             children.add(pw.Padding(
               padding: const pw.EdgeInsets.symmetric(vertical: 2),
@@ -603,10 +942,10 @@ pw.Widget? _mixedFlow(AppState app, Block b,
     }
     run.add(line);
   }
+  if (inFence) flushFence();
   flushRun();
   if (children.isEmpty) return null;
-  return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start, children: children);
+  return children;
 }
 
 /// Kept textually in step with the renderers' own patterns
@@ -815,26 +1154,29 @@ pw.Widget? _mathWidget(Block b, Uint8List? png) {
 /// A flashcard, printed as both sides. On paper there is nothing to flip, and
 /// a question with its answer withheld is not something anyone can revise from.
 pw.Widget _cardWidget(String front, String back) => pw.Container(
-      margin: const pw.EdgeInsets.symmetric(vertical: 3),
-      padding: const pw.EdgeInsets.all(6),
+      margin: pw.EdgeInsets.symmetric(vertical: 3 * _fit),
+      padding: pw.EdgeInsets.all(6 * _fit),
       decoration: pw.BoxDecoration(
         border: pw.Border.all(color: PdfColors.grey400, width: 0.7),
-        borderRadius: pw.BorderRadius.circular(4),
+        borderRadius: pw.BorderRadius.circular(4 * _fit),
       ),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text(_stripInline(front),
-              style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
-          pw.SizedBox(height: 2),
+              style: pw.TextStyle(
+                  fontSize: 9 * _fit, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 2 * _fit),
           pw.Text(_stripInline(back),
-              style: const pw.TextStyle(fontSize: 9)),
+              style: pw.TextStyle(fontSize: 9 * _fit)),
         ],
       ),
     );
 
 pw.Widget? _plainTextWidget(Block b,
-    {String? override, Map<String, Uint8List> maths = const {}}) {
+    {String? override,
+    Map<String, Uint8List> maths = const {},
+    bool spanning = false}) {
   // `source`, not `code`. Nothing in the app has ever written `content['code']`
   // — the code editor reads and writes `source` (code_block_view.dart), as do
   // the Markdown and open-folder exporters — so this key missed, `raw` came
@@ -905,7 +1247,70 @@ pw.Widget? _plainTextWidget(Block b,
     // a blank line between paragraphs is content, and must still take a line.
     spans.add(pw.TextSpan(text: '\n', style: style));
   }
-  return pw.RichText(text: pw.TextSpan(children: spans));
+  // `span` lets a flowing page break the text between two lines at a sheet's
+  // end instead of through one.
+  return pw.RichText(
+      text: pw.TextSpan(children: spans),
+      overflow: spanning ? pw.TextOverflow.span : pw.TextOverflow.visible);
+}
+
+/// A code block as it looks on the screen: the pale rounded box, the
+/// language's name above, the code in the app's monospace and in its colours
+/// (always the light ones, which is what paper is).
+///
+/// Null for a block with no code in it. [tooTall] draws the code plain, which
+/// can break between lines — a box cannot, and one taller than a sheet would
+/// be unprintable.
+pw.Widget? _codeWidget(Block b, {bool tooTall = false}) {
+  final source = b.content['source'] as String? ?? '';
+  if (source.trim().isEmpty) return null;
+  if (tooTall) return _plainTextWidget(b, spanning: true);
+  return _codeBox(source, b.content['language'] as String?);
+}
+
+/// The code box's ground: the app's pale paper, in the one case it is always
+/// the light one (a printed page).
+const PdfColor _codeGround = PdfColor.fromInt(0xFFF2F1ED);
+
+pw.Widget _codeBox(String source, String? languageId) {
+  final ppp = _pxPerPoint;
+  final lang = languageFor(languageId);
+  final size = 13 / ppp;
+  final mono = _mono ?? pw.Font.courier();
+  PdfColor ink(int argb) => PdfColor.fromInt(argb);
+  final spans = <pw.InlineSpan>[];
+  for (final s in highlightCode(source, lang.id, false)) {
+    final c = s.style?.color;
+    spans.add(pw.TextSpan(
+      text: s.text,
+      style: pw.TextStyle(
+        font: mono,
+        fontSize: size,
+        lineSpacing: size * .12,
+        color: c == null ? PdfColors.grey900 : ink(c.toARGB32()),
+      ),
+    ));
+  }
+  return pw.Container(
+    margin: pw.EdgeInsets.symmetric(vertical: 2 / ppp),
+    decoration: pw.BoxDecoration(
+      color: _codeGround,
+      borderRadius: pw.BorderRadius.circular(11 / ppp),
+    ),
+    padding: pw.EdgeInsets.fromLTRB(10 / ppp, 5 / ppp, 10 / ppp, 8 / ppp),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(lang.name,
+            style: pw.TextStyle(
+                fontSize: 11 / ppp,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.grey600)),
+        pw.SizedBox(height: 3 / ppp),
+        pw.RichText(text: pw.TextSpan(children: spans)),
+      ],
+    ),
+  );
 }
 
 /// The plain text this exporter will draw for [b].
@@ -988,9 +1393,9 @@ pw.Widget? _tableGrid(TableData t) {
         pw.TableRow(children: [
           for (final c in r)
             pw.Padding(
-              padding: const pw.EdgeInsets.all(3),
-              child:
-                  pw.Text(_stripInline(c), style: const pw.TextStyle(fontSize: 8)),
+              padding: pw.EdgeInsets.all(3 * _fit),
+              child: pw.Text(_stripInline(c),
+                  style: pw.TextStyle(fontSize: 8 * _fit)),
             ),
         ]),
     ],
@@ -1215,11 +1620,14 @@ pw.Widget? _inkWidget(Block b, double h) {
   // Stroke coordinates are page-absolute; the widget is positioned at the
   // block's origin, so draw relative to it.
   final ox = b.x, oy = b.y;
+  // Taken now: the painter runs when the document is saved, after the page's
+  // scale has been put back.
+  final ppp = _pxPerPoint;
   return pw.SizedBox(
-    width: b.w / _pxPerPoint,
-    height: h / _pxPerPoint,
+    width: b.w / ppp,
+    height: h / ppp,
     child: pw.CustomPaint(
-      size: PdfPoint(b.w / _pxPerPoint, h / _pxPerPoint),
+      size: PdfPoint(b.w / ppp, h / ppp),
       painter: (canvas, size) {
         for (final s in strokes) {
           if (s.x.length < 2) continue;
@@ -1229,16 +1637,16 @@ pw.Widget? _inkWidget(Block b, double h) {
           canvas
             ..setStrokeColor(c)
             ..setLineWidth(
-                (s.size * (s.tool == 'highlighter' ? 3 : 1)) / _pxPerPoint)
+                (s.size * (s.tool == 'highlighter' ? 3 : 1)) / ppp)
             ..setLineCap(PdfLineCap.round)
             ..setLineJoin(PdfLineJoin.round)
             ..setGraphicState(PdfGraphicState(strokeOpacity: s.opacity));
           // PDF's y axis points UP from the bottom-left; the canvas's points
           // down from the top-left. Flip inside the block's own box.
-          double fy(double v) => size.y - (v - oy) / _pxPerPoint;
-          canvas.moveTo((s.x.first - ox) / _pxPerPoint, fy(s.y.first));
+          double fy(double v) => size.y - (v - oy) / ppp;
+          canvas.moveTo((s.x.first - ox) / ppp, fy(s.y.first));
           for (var i = 1; i < s.x.length && i < s.y.length; i++) {
-            canvas.lineTo((s.x[i] - ox) / _pxPerPoint, fy(s.y[i]));
+            canvas.lineTo((s.x[i] - ox) / ppp, fy(s.y[i]));
           }
           canvas.strokePath();
         }

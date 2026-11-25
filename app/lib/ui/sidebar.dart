@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
 import '../export/export_request.dart' show ExportScope;
+import '../export/notebook_move.dart';
 import '../export/print_page.dart';
 import '../model/models.dart';
 import '../planner/agenda.dart';
@@ -700,26 +701,34 @@ class _SidebarState extends State<Sidebar> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 8),
         children: [
-          for (final (i, nb) in notebooks.indexed) ...[
-            _NotebookRow(
-                key: ValueKey('nb-row-${nb.id}'),
-                app: app,
-                notebook: nb,
-                festive: i == 0 && app.festiveDecorations),
-            _Reveal(
-              key: ValueKey('nb-fold-${nb.id}'),
-              open: app.isNotebookUnfolded(nb.id),
-              builder: (_) => Padding(
-                padding: const EdgeInsets.only(left: 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: nb.id == app.notebookId
-                      ? mine
-                      : _otherTree(nb.id),
+          for (final (i, nb) in notebooks.indexed)
+            // The row and its fold are ONE drop target: a notebook dragged
+            // over either is placed above or below the whole block, and a
+            // section dragged over either moves into this notebook.
+            _NotebookBlock(
+              key: ValueKey('nb-block-${nb.id}'),
+              app: app,
+              notebook: nb,
+              row: _NotebookRow(
+                  key: ValueKey('nb-row-${nb.id}'),
+                  app: app,
+                  notebook: nb,
+                  festive: i == 0 && app.festiveDecorations),
+              fold: _Reveal(
+                key: ValueKey('nb-fold-${nb.id}'),
+                open: app.isNotebookUnfolded(nb.id),
+                builder: (_) => Padding(
+                  padding: const EdgeInsets.only(left: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children:
+                        nb.id == app.notebookId
+                            ? mine
+                            : _otherTree(nb.id, dark),
+                  ),
                 ),
               ),
             ),
-          ],
         ],
       ),
     );
@@ -727,39 +736,47 @@ class _SidebarState extends State<Sidebar> {
 
   /// Another notebook's groups and sections, from its own file. A click on a
   /// section opens that notebook there.
-  List<Widget> _otherTree(String nb) {
+  List<Widget> _otherTree(String nb, bool dark) {
     final tree = app.treeOf(nb);
     final out = <Widget>[];
-    void sectionsUnder(String? parent, {double indent = 0}) {
-      for (final s in tree.where(
-          (n) => n.kind == NodeKind.section && n.parentId == parent)) {
-        out.add(Padding(
-          padding: EdgeInsets.only(left: indent),
-          child: _OtherSectionRow(app: app, notebookId: nb, section: s),
-        ));
-      }
-    }
+    Iterable<Widget> sectionsUnder(String? parent) => [
+          for (final s in tree.where(
+              (n) => n.kind == NodeKind.section && n.parentId == parent))
+            _OtherSectionRow(app: app, notebookId: nb, section: s),
+        ];
+    // The groups fold here exactly as they do in the open notebook, from the
+    // same record: a group folded away stays folded when you switch notebooks,
+    // and can be folded and unfolded while you are in another one (owner,
+    // 25 Nov: switching used to throw every group open with no way to close it).
     for (final g in tree.where(
         (n) => n.kind == NodeKind.sectionGroup && n.parentId == null)) {
-      out.add(Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
-        child: Row(children: [
-          Icon(Icons.folder_outlined,
-              size: 14, color: context.surfaces.textSecondary),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(g.title,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: context.surfaces.textSecondary)),
+      final first = tree
+          .where((n) => n.kind == NodeKind.section && n.parentId == g.id)
+          .firstOrNull;
+      out.add(_OtherGroupRow(app: app, notebookId: nb, group: g, dark: dark));
+      out.add(_Reveal(
+        key: ValueKey('fold-${g.id}'),
+        open: !app.collapsedGroups.contains(g.id),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 13),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(
+                    width: 2,
+                    color: groupColorFor(first?.color, dark,
+                        hasSections: first != null)),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [...sectionsUnder(g.id)],
+            ),
           ),
-        ]),
+        ),
       ));
-      sectionsUnder(g.id, indent: 13);
     }
-    sectionsUnder(null);
+    out.addAll(sectionsUnder(null));
     return out;
   }
 
@@ -837,12 +854,18 @@ class _GroupHeaderState extends State<_GroupHeader> {
     // Drop a section ONTO a group → move it into the group (ORG-1).
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) =>
-          app.node(d.data)?.kind == NodeKind.section,
+          app.node(d.data)?.kind == NodeKind.section ||
+          _sectionOutside(app, d.data, app.notebookId!),
       onMove: (d) => _DropPill.show(
           context, d.offset, l.dropMoveIntoGroup, Icons.folder_outlined),
       onLeave: (_) => _DropPill.hide(),
       onAcceptWithDetails: (d) {
         _DropPill.hide();
+        if (app.node(d.data) == null) {
+          _moveAcross(context, app, d.data, app.notebookId!,
+              intoGroupId: group.id);
+          return;
+        }
         app.moveSectionToGroup(d.data, group.id);
       },
       builder: (ctx, cand, rej) {
@@ -958,18 +981,28 @@ class _DropAtEnd extends StatefulWidget {
 class _DropAtEndState extends State<_DropAtEnd> {
   bool _over = false;
 
+  bool _isNotebookId(String id) => widget.app.notebooks.any((n) => n.id == id);
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) =>
-          widget.app.node(d.data)?.kind == widget.kind,
+          widget.app.node(d.data)?.kind == widget.kind ||
+          (widget.kind == NodeKind.section && _isNotebookId(d.data)),
       onMove: (_) {
         if (!_over) setState(() => _over = true);
       },
       onLeave: (_) => setState(() => _over = false),
       onAcceptWithDetails: (d) {
         setState(() => _over = false);
+        // A notebook let go below the last one goes last: the same "drop it
+        // anywhere below" a page or a section already has.
+        if (_isNotebookId(d.data)) {
+          widget.app
+              .moveNotebookTo(d.data, widget.app.orderedNotebooks.length);
+          return;
+        }
         // A section dropped below every group belongs to the notebook now,
         // not to whichever group it was dragged out of. A page's section is
         // decided by the column it was dropped in, which has not changed.
@@ -3285,6 +3318,194 @@ Future<void> _onPage(AppState app, String pageId, Future<void> Function() body)
 
 // ── Several notebooks (v1.0.3, S11 stage 1) ──────────────────────────────
 
+/// Whether [id] names a section or a section group that does NOT belong to
+/// [notebookId]: the kind of thing that can be moved into it.
+bool _movableInto(AppState app, String id, String notebookId) {
+  final from = app.notebookOfNode(id);
+  if (from == null || from == notebookId) return false;
+  final k = app.treeOf(from).firstWhere((n) => n.id == id).kind;
+  return k == NodeKind.section || k == NodeKind.sectionGroup;
+}
+
+/// A section (only, not a group) that belongs to a notebook other than
+/// [notebookId]: what a group can take from another notebook.
+bool _sectionOutside(AppState app, String id, String notebookId) =>
+    _movableInto(app, id, notebookId) &&
+    app.treeOf(app.notebookOfNode(id)!).firstWhere((n) => n.id == id).kind ==
+        NodeKind.section;
+
+/// Move a dragged section or group into [toNb], then say what happened.
+///
+/// The words are said in a toast either way: a move that is refused must not
+/// look like a drop that did nothing. The section is copied across first and
+/// only then sent to its old notebook's recycle bin (see `notebook_move.dart`),
+/// so a refusal leaves everything where it was.
+Future<void> _moveAcross(BuildContext context, AppState app, String id,
+    String toNb,
+    {String? intoGroupId}) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final l = L.of(context);
+  final into = app.notebooks.where((n) => n.id == toNb).firstOrNull?.title ?? '';
+  final r = await moveNodeToNotebook(app, id, toNb, intoGroupId: intoGroupId);
+  final name = r.title ?? '';
+  final text = switch (r.refusal) {
+    null => l.navMoveDone(name, into),
+    NodeMoveRefusal.sameNotebook => null,
+    NodeMoveRefusal.unreadable => l.navMoveUnreadable(name),
+    NodeMoveRefusal.readOnly => l.navMoveReadOnly,
+    NodeMoveRefusal.alreadyThere => l.navMoveAlreadyThere(name),
+    NodeMoveRefusal.notFound || NodeMoveRefusal.failed => l.navMoveFailed(name),
+  };
+  if (text != null) messenger?.showToast(SnackBar(content: Text(text)));
+}
+
+/// One notebook as a single drop target: its row and everything folded under
+/// it.
+///
+/// **Dragged by the row, placed by the block** (owner, 25 Nov: "it should
+/// behave more like dragging a page or section … the bar appears below the
+/// notebook title even if it is expanded, which means it looks like we are
+/// suggesting to move it into the notebook"). A notebook dropped here goes
+/// above or below the WHOLE block, with the line drawn at that edge, and a
+/// section or group dropped here moves into this notebook.
+class _NotebookBlock extends StatelessWidget {
+  const _NotebookBlock({
+    super.key,
+    required this.app,
+    required this.notebook,
+    required this.row,
+    required this.fold,
+  });
+  final AppState app;
+  final NotebookRef notebook;
+  final Widget row;
+  final Widget fold;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    int indexOf(String id) =>
+        app.orderedNotebooks.indexWhere((n) => n.id == id);
+    bool isNotebook(String id) => app.notebooks.any((n) => n.id == id);
+    final scheme = Theme.of(context).colorScheme;
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          (d.data != notebook.id && isNotebook(d.data)) ||
+          _movableInto(app, d.data, notebook.id),
+      onMove: (d) {
+        if (isNotebook(d.data)) return;
+        _DropPill.show(context, d.offset, l.dropMoveToNotebook(notebook.title),
+            Icons.drive_file_move_outlined);
+      },
+      onLeave: (_) => _DropPill.hide(),
+      onAcceptWithDetails: (d) {
+        _DropPill.hide();
+        if (isNotebook(d.data)) {
+          app.moveNotebookTo(d.data, indexOf(notebook.id));
+        } else {
+          _moveAcross(context, app, d.data, notebook.id);
+        }
+      },
+      builder: (context, candidates, _) {
+        final over = candidates.isEmpty ? null : candidates.first;
+        final reordering = over != null && isNotebook(over);
+        final moving = over != null && !reordering;
+        final line = Container(
+            height: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: scheme.primary);
+        final below = reordering && indexOf(over) < indexOf(notebook.id);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (reordering && !below) line,
+          DecoratedBox(
+            decoration: moving
+                ? BoxDecoration(
+                    border: Border.all(color: scheme.primary, width: 1.5),
+                    borderRadius: BorderRadius.circular(6),
+                    color: scheme.primary.withValues(alpha: .06))
+                : const BoxDecoration(),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [row, fold]),
+          ),
+          if (reordering && below) line,
+        ]);
+      },
+    );
+  }
+}
+
+/// A group in a notebook that is not the open one: a fold, and a place to drop
+/// a section from another notebook.
+class _OtherGroupRow extends StatelessWidget {
+  const _OtherGroupRow(
+      {required this.app,
+      required this.notebookId,
+      required this.group,
+      required this.dark});
+  final AppState app;
+  final String notebookId;
+  final TreeNode group;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    final collapsed = app.collapsedGroups.contains(group.id);
+    final first = app
+        .treeOf(notebookId)
+        .where((n) => n.kind == NodeKind.section && n.parentId == group.id)
+        .firstOrNull;
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          _sectionOutside(app, d.data, notebookId),
+      onMove: (d) => _DropPill.show(
+          context, d.offset, l.dropMoveIntoGroup, Icons.folder_outlined),
+      onLeave: (_) => _DropPill.hide(),
+      onAcceptWithDetails: (d) {
+        _DropPill.hide();
+        _moveAcross(context, app, d.data, notebookId, intoGroupId: group.id);
+      },
+      builder: (context, cand, _) {
+        final target = cand.isNotEmpty;
+        return InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          hoverColor: Theme.of(context).hoverColor,
+          onTap: () => app.toggleGroupCollapsed(group.id),
+          child: Container(
+            decoration: target
+                ? BoxDecoration(
+                    border: Border.all(color: scheme.primary, width: 1.5),
+                    borderRadius: BorderRadius.circular(6),
+                    color: scheme.primary.withValues(alpha: .06))
+                : null,
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+            child: Row(children: [
+              _FoldCaret(open: !collapsed),
+              const SizedBox(width: 6),
+              Icon(Icons.folder_outlined,
+                  size: 14,
+                  color: groupColorFor(first?.color, dark,
+                      hasSections: first != null)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(group.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: target ? scheme.primary : s.textPrimary)),
+              ),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// One notebook in the navigator: fold it, open it, and its menu.
 ///
 /// Its icon and colour are the notebook's own; a synced notebook carries a
@@ -3359,43 +3580,13 @@ class _NotebookRow extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    // **Dragged into the order you want** (v1.0.3): the one order the
-    // manager also sets. Dropped on another notebook's row, it takes that
-    // row's place; a line shows which side it lands.
-    int indexOf(String id) =>
-        app.orderedNotebooks.indexWhere((n) => n.id == id);
-    bool isNotebook(String id) => app.notebooks.any((n) => n.id == id);
-    return DragTarget<String>(
-      onWillAcceptWithDetails: (d) =>
-          d.data != notebook.id && isNotebook(d.data),
-      onAcceptWithDetails: (d) =>
-          app.moveNotebookTo(d.data, indexOf(notebook.id)),
-      builder: (context, candidates, _) {
-        final from = candidates.isEmpty || candidates.first == null
-            ? -1
-            : indexOf(candidates.first!);
-        final row = Draggable<String>(
-          data: notebook.id,
-          dragAnchorStrategy: pointerDragAnchorStrategy,
-          feedback: dragChip(context, notebook.title, Icons.menu_book_outlined),
-          childWhenDragging: Opacity(opacity: .4, child: _row(context)),
-          child: _row(context),
-        );
-        if (from < 0) return row;
-        final line = Container(
-            height: 2,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-            color: Theme.of(context).colorScheme.primary);
-        final below = from < indexOf(notebook.id);
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          if (!below) line,
-          row,
-          if (below) line,
-        ]);
-      },
-    );
-  }
+  Widget build(BuildContext context) => Draggable<String>(
+        data: notebook.id,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        feedback: dragChip(context, notebook.title, Icons.menu_book_outlined),
+        childWhenDragging: Opacity(opacity: .4, child: _row(context)),
+        child: _row(context),
+      );
 
   Widget _row(BuildContext context) {
     final l = L.of(context);
@@ -3497,28 +3688,35 @@ class _OtherSectionRow extends StatelessWidget {
   final String notebookId;
   final TreeNode section;
 
+  Widget _row(BuildContext context) => InkWell(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        hoverColor: Theme.of(context).hoverColor,
+        onTap: () => app.openSectionIn(notebookId, section.id),
+        child: SizedBox(
+          height: 28,
+          child: Row(children: [
+            const SizedBox(width: 6),
+            _SectionRing(color: sectionColorIn(context, section.color)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(section.title,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 12, color: context.surfaces.textPrimary)),
+            ),
+          ]),
+        ),
+      );
+
+  /// Draggable onto another notebook, as the open notebook's sections are.
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      mouseCursor: WidgetStateMouseCursor.clickable,
-      hoverColor: Theme.of(context).hoverColor,
-      onTap: () => app.openSectionIn(notebookId, section.id),
-      child: SizedBox(
-        height: 28,
-        child: Row(children: [
-          const SizedBox(width: 6),
-          _SectionRing(color: sectionColorIn(context, section.color)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(section.title,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textPrimary)),
-          ),
-        ]),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Draggable<String>(
+        data: section.id,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        feedback: dragChip(context, section.title, Icons.folder_outlined),
+        childWhenDragging: Opacity(opacity: .4, child: _row(context)),
+        child: _row(context),
+      );
 }
 
 /// The row under the notebooks: **Notebooks…**, which opens the manager, and,

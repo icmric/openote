@@ -3323,41 +3323,7 @@ class LPt extends L {
   String get syncMeasuring => 'A medir…';
 
   @override
-  String get syncCompacting => 'A compactar…';
-
-  @override
-  String get syncReclaimSpace => 'Recuperar espaço';
-
-  @override
   String get syncCouldNotTidy => 'Não foi possível arrumar';
-
-  @override
-  String get syncNothingToReclaim => 'Nada a recuperar';
-
-  @override
-  String syncReclaimed(String size) {
-    return '$size recuperados';
-  }
-
-  @override
-  String get syncFindLeftovers => 'Procurar restos…';
-
-  @override
-  String get syncConvertingInk => 'A converter a escrita à mão…';
-
-  @override
-  String syncShrinkInk(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Reduzir a escrita à mão em $count páginas',
-      one: 'Reduzir a escrita à mão em 1 página',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get syncCheckVideos => 'Procurar vídeos que já não usa…';
 
   @override
   String get syncStorageUndo =>
@@ -3398,27 +3364,6 @@ class LPt extends L {
 
   @override
   String get syncPutBack => 'Repor';
-
-  @override
-  String get syncCheckingPictures => 'A verificar as suas imagens…';
-
-  @override
-  String get syncTidyPictures => 'Deixar de guardar as imagens em duplicado…';
-
-  @override
-  String syncPicturesDone(String size, int count) {
-    return 'Feito. $size libertados, e todas as $count imagens e desenhos estão seguros na pasta deste caderno.';
-  }
-
-  @override
-  String get syncTidyTitle => 'Deixar de guardar as imagens em duplicado?';
-
-  @override
-  String get syncTidyBody =>
-      'Cada imagem e desenho deste caderno está guardado duas vezes neste momento: uma dentro do ficheiro de notas e outra na pasta do próprio caderno, ao lado.\n\nO Openote vai remover a cópia dentro do ficheiro de notas. A da pasta do caderno fica: é para ela que as suas notas apontam, é a que chega aos seus outros dispositivos e a que as suas cópias de segurança copiam.\n\nVerifica primeiro cada imagem, e para sem alterar nada se uma só não estiver segura nessa pasta. Se algum dia precisar da segunda cópia, o Openote pode voltar a pô-la lá.';
-
-  @override
-  String get syncRemoveExtraCopy => 'Remover a cópia extra';
 
   @override
   String get syncNotCreatedYet => 'ainda não criado';
@@ -4002,4 +3947,54 @@ class LPt extends L {
   @override
   String get copyEmpty =>
       'Esse ficheiro não tem páginas. Não foi adicionado nada.';
+
+  @override
+  String get nbdFreeUp => 'Libertar espaço';
+
+  @override
+  String get nbdFreeingUp => 'A libertar espaço…';
+
+  @override
+  String get nbdFreeUpTitle => 'Libertar espaço?';
+
+  @override
+  String get nbdFreeUpBody =>
+      'O Openote vai reduzir o ficheiro deste caderno, reduzir a escrita à mão mais antiga e remover a cópia extra de cada imagem guardada dentro do ficheiro do caderno.\n\nCada imagem e desenho continua na pasta própria do caderno, que é a cópia que as suas páginas, os seus outros dispositivos e as suas cópias de segurança usam. Nada muda nas suas páginas. O Openote verifica primeiro cada imagem e pára sem alterar nada se alguma não estiver em segurança nessa pasta.\n\nDepois procura vídeos e ficheiros que nada usa e lista-os para que escolha.';
+
+  @override
+  String nbdFreeUpDone(String size) {
+    return 'Feito. $size libertados.';
+  }
+
+  @override
+  String get nbdFreeUpNothing => 'Feito. Não havia nada para libertar.';
+
+  @override
+  String dropMoveToNotebook(String notebook) {
+    return 'Mover para «$notebook»';
+  }
+
+  @override
+  String navMoveDone(String name, String notebook) {
+    return '«$name» foi movido para «$notebook». Continua na reciclagem do caderno de origem, caso mude de ideias.';
+  }
+
+  @override
+  String navMoveUnreadable(String name) {
+    return '«$name» não foi movido: algumas imagens ou ficheiros não puderam ser lidos. Nada foi alterado.';
+  }
+
+  @override
+  String get navMoveReadOnly =>
+      'Nada foi movido: um dos cadernos só é mostrado, não alterado, porque foi escrito por um Openote mais recente.';
+
+  @override
+  String navMoveAlreadyThere(String name) {
+    return '«$name» não foi movido: esse caderno já tem uma cópia.';
+  }
+
+  @override
+  String navMoveFailed(String name) {
+    return '«$name» não pôde ser movido e ficou onde estava.';
+  }
 }

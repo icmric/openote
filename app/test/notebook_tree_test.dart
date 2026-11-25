@@ -210,6 +210,87 @@ void main() {
     await drain(tester);
   });
 
+  testWidgets('a notebook dragged below the last one goes last, as a page or '
+      'a section does', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    List<String> order() => [for (final n in app.orderedNotebooks) n.id];
+    expect(order(), [alpha, beta]);
+    final from = tester.getCenter(find.byKey(ValueKey('nb-row-$alpha')));
+    // Well below the last row, in the empty part of the list.
+    final to = Offset(from.dx, 700);
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 1; i <= 8; i++) {
+      await g.moveTo(Offset.lerp(from, to, i / 8)!);
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(order(), [beta, alpha]);
+    await drain(tester);
+  });
+
+  testWidgets('a notebook dropped on the sections of another is placed beside '
+      'the whole notebook, and the list redraws at once', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    List<String> order() => [for (final n in app.orderedNotebooks) n.id];
+    app.setNotebookUnfolded(alpha, true);
+    await tester.pumpAndSettle();
+    // Beta dragged onto a section row inside Alpha's fold: it goes above Alpha
+    // (a notebook is never put "into" another), not wherever the row happens
+    // to be.
+    final section = app.nodes.firstWhere((n) => n.kind == NodeKind.section).id;
+    final from = tester.getCenter(find.byKey(ValueKey('nb-row-$beta')));
+    final to = tester.getCenter(find.byKey(ValueKey(section)));
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 1; i <= 8; i++) {
+      await g.moveTo(Offset.lerp(from, to, i / 8)!);
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await g.up();
+    // No tap on anything else: the rows are already where they were put.
+    await tester.pump();
+    expect(order(), [beta, alpha]);
+    final betaAt = tester.getTopLeft(find.byKey(ValueKey('nb-row-$beta'))).dy;
+    final alphaAt = tester.getTopLeft(find.byKey(ValueKey('nb-row-$alpha'))).dy;
+    expect(betaAt, lessThan(alphaAt), reason: 'drawn in the new order');
+    await drain(tester);
+  });
+
+  testWidgets('groups in a notebook that is not open fold, and stay as they '
+      'were when you switch', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build(tester);
+    final g = app
+        .importNode(beta, TreeNode(kind: NodeKind.sectionGroup, title: 'Year 10'))
+        .id;
+    app.importNode(beta,
+        TreeNode(kind: NodeKind.section, parentId: g, title: 'Physics'));
+    app.forgetTrees();
+    app.setNotebookUnfolded(beta, true);
+    await tester.pumpAndSettle();
+    expect(inNav(find.text('Physics')), findsOneWidget);
+
+    // Fold it from here, while Alpha is the notebook that is open.
+    await tester.tap(inNav(find.text('Year 10')));
+    await tester.pumpAndSettle();
+    expect(app.collapsedGroups.contains(g), isTrue);
+    expect(inNav(find.text('Physics')), findsNothing);
+
+    // Switching to Beta leaves it folded, and unfolding there works too.
+    await tester.runAsync(() => app.selectNotebook(beta));
+    await tester.pumpAndSettle();
+    expect(inNav(find.text('Physics')), findsNothing,
+        reason: 'switching notebook must not throw every group open');
+    await tester.tap(inNav(find.text('Year 10')));
+    await tester.pumpAndSettle();
+    expect(inNav(find.text('Physics')), findsOneWidget);
+    await drain(tester);
+  });
+
   testWidgets('the notebooks row and its eye fit the narrowest navigator',
       (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

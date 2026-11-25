@@ -41,6 +41,7 @@ import 'planner_format.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
+import 'click_cursor.dart';
 
 class PlannerPanel extends StatefulWidget {
   const PlannerPanel({super.key, required this.app});
@@ -462,13 +463,15 @@ class _PlannerPanelState extends State<PlannerPanel> {
             const PopupMenuDivider(),
             PopupMenuItem(value: 'ics', child: Text(l.planMenuSubscribe)),
           ],
-          child: Padding(
+          child: ClickCursor(
+           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.add, size: 16),
               const SizedBox(width: 5),
               Text(l.planAddDateMenu, style: const TextStyle(fontSize: 12)),
             ]),
+           ),
           ),
         ),
         const Spacer(),

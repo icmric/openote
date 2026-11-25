@@ -294,9 +294,9 @@ void main() {
       final app = AppState(repo)..notebookId = nb.id;
       addTearDown(app.cancelPendingSave);
 
-      expect((await app.storageFor(nb.id)).mediaBytes, 0);
+      expect((await app.storageFor(nb.id, fresh: true)).mediaBytes, 0);
       await MediaStore.add(app.currentNotebook, source('l.mp4', 5000));
-      final after = await app.storageFor(nb.id);
+      final after = await app.storageFor(nb.id, fresh: true);
       expect(after.mediaBytes, 5000);
       expect(after.logBytes, greaterThanOrEqualTo(after.mediaBytes),
           reason: 'the video lives inside the log directory it is broken out of');

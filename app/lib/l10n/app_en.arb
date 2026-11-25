@@ -4464,51 +4464,9 @@
   "@syncMeasuring": {
     "description": "While file sizes are being measured."
   },
-  "syncCompacting": "Compacting…",
-  "@syncCompacting": {
-    "description": "While the notebook file is being compacted."
-  },
-  "syncReclaimSpace": "Reclaim space",
-  "@syncReclaimSpace": {
-    "description": "Button: shrink the notebook file."
-  },
   "syncCouldNotTidy": "Could not tidy up",
   "@syncCouldNotTidy": {
     "description": "When shrinking the notebook file failed."
-  },
-  "syncNothingToReclaim": "Nothing to reclaim",
-  "@syncNothingToReclaim": {
-    "description": "When shrinking found nothing to free."
-  },
-  "syncReclaimed": "{size} reclaimed",
-  "@syncReclaimed": {
-    "description": "After shrinking. {size} is a size.",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "syncFindLeftovers": "Find leftovers…",
-  "@syncFindLeftovers": {
-    "description": "Button: look for leftover notebook files nothing uses."
-  },
-  "syncConvertingInk": "Converting handwriting…",
-  "@syncConvertingInk": {
-    "description": "While older handwriting is being stored in a smaller form."
-  },
-  "syncShrinkInk": "{count, plural, =1{Shrink handwriting on 1 page} other{Shrink handwriting on {count} pages}}",
-  "@syncShrinkInk": {
-    "description": "Button: store older handwriting in a smaller form.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "syncCheckVideos": "Check for videos you no longer use…",
-  "@syncCheckVideos": {
-    "description": "Button: look for videos no page uses any more."
   },
   "syncStorageUndo": "Go back to the old way of storing this notebook…",
   "@syncStorageUndo": {
@@ -4553,38 +4511,6 @@
   "syncPutBack": "Put it back",
   "@syncPutBack": {
     "description": "Button confirming undoing the storage update."
-  },
-  "syncCheckingPictures": "Checking your pictures…",
-  "@syncCheckingPictures": {
-    "description": "While pictures are being checked before removing the extra copy."
-  },
-  "syncTidyPictures": "Stop keeping pictures twice…",
-  "@syncTidyPictures": {
-    "description": "Button: remove the second copy of each picture."
-  },
-  "syncPicturesDone": "Done. {size} freed, and all {count} of your pictures and drawings are safe in this notebook's own folder.",
-  "@syncPicturesDone": {
-    "description": "After removing the extra picture copies.",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "syncTidyTitle": "Stop keeping pictures twice?",
-  "@syncTidyTitle": {
-    "description": "Title of the confirmation for removing the extra picture copies."
-  },
-  "syncTidyBody": "Every picture and drawing in this notebook is stored twice at the moment: once inside the notes file, and once in the notebook's own folder beside it.\n\nOpenote will remove the copy inside the notes file. The copy in the notebook's folder is kept — that is the one your notes point at, the one that reaches your other devices, and the one your backups copy.\n\nIt checks every picture first, and stops without changing anything if even one of them is not safely in that folder. If you ever need the second copy back, Openote can put it there again.",
-  "@syncTidyBody": {
-    "description": "Text of that confirmation."
-  },
-  "syncRemoveExtraCopy": "Remove the extra copy",
-  "@syncRemoveExtraCopy": {
-    "description": "Button confirming removing the extra picture copies."
   },
   "syncNotCreatedYet": "not created yet",
   "@syncNotCreatedYet": {
@@ -5333,5 +5259,86 @@
   "copyEmpty": "That file has no pages in it. Nothing was added.",
   "@copyEmpty": {
     "description": "When an Openote file holds no pages."
+  },
+  "nbdFreeUp": "Free up space",
+  "@nbdFreeUp": {
+    "description": "Button (and its confirmation button) in a notebook's Files and space: shrink the notebook's files in one go."
+  },
+  "nbdFreeingUp": "Freeing up space…",
+  "@nbdFreeingUp": {
+    "description": "On that button while it works."
+  },
+  "nbdFreeUpTitle": "Free up space?",
+  "@nbdFreeUpTitle": {
+    "description": "Title of the confirmation for that button."
+  },
+  "nbdFreeUpBody": "Openote will pack this notebook's file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the notebook's file.\n\nEvery picture and drawing stays in the notebook's own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.",
+  "@nbdFreeUpBody": {
+    "description": "Text of that confirmation. Must make clear that nothing is lost: it is the second copy of pictures that goes, not the pictures."
+  },
+  "nbdFreeUpDone": "Done. {size} freed.",
+  "@nbdFreeUpDone": {
+    "description": "After Free up space, when it made the notebook smaller. {size} is a size such as \"12 MB\".",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "nbdFreeUpNothing": "Done. There was nothing to free up.",
+  "@nbdFreeUpNothing": {
+    "description": "After Free up space, when the notebook was already as small as it gets."
+  },
+  "dropMoveToNotebook": "Move to {notebook}",
+  "@dropMoveToNotebook": {
+    "description": "Small label that follows the pointer while a section is dragged over another notebook.",
+    "placeholders": {
+      "notebook": {
+        "type": "String"
+      }
+    }
+  },
+  "navMoveDone": "Moved “{name}” to {notebook}. It is in the recycle bin of the notebook it came from, in case you change your mind.",
+  "@navMoveDone": {
+    "description": "Message after a section or group was dragged into another notebook.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "notebook": {
+        "type": "String"
+      }
+    }
+  },
+  "navMoveUnreadable": "“{name}” was not moved: some of its pictures or files could not be read. Nothing has changed.",
+  "@navMoveUnreadable": {
+    "description": "Message when a section could not be moved because some of its content could not be read.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navMoveReadOnly": "Nothing was moved: one of the notebooks is only being shown, not changed, because a newer Openote wrote it.",
+  "@navMoveReadOnly": {
+    "description": "Message when a section could not be moved because a notebook is read-only."
+  },
+  "navMoveAlreadyThere": "“{name}” was not moved: that notebook already holds a copy of it.",
+  "@navMoveAlreadyThere": {
+    "description": "Message when a section could not be moved because the other notebook already has it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navMoveFailed": "“{name}” could not be moved, and has been left where it is.",
+  "@navMoveFailed": {
+    "description": "Message when moving a section to another notebook failed; the original is untouched.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -51,6 +51,16 @@ All text is translated; the dialog is also checked at narrow widths (it becomes 
 - Tests: `export_request_test.dart` (each scope's pages; an Openote file round trip with fresh ids, a link inside followed and one outside left, the picture carried; the Markdown zip's layout and link depth; a page-group PDF; a cancel leaving nothing; a damaged and a newer file making nothing) and `export_dialog_test.dart` (the starting choices, the page group, every old menu item reachable, a phone width).
 - **Not yet:** a size shown before saving a large Openote file; PDF bookmarks per section; the folder option for Markdown; the file-manager association; exporting a notebook that is not open (it is opened first).
 
+## The PDF's layout (25 November, owner's notes)
+
+- **Writing fills the sheet.** A page of blocks stacked one under another (none overlapping or side by side, no background picture, not a paged page, not a slide) is *flowed* onto sheets with `pw.MultiPage` rather than sliced off a canvas. The sheet is as wide as the writing plus its margins; writing narrower than A4 is scaled up so it is exactly A4 wide (at most 1.5 times), wider writing keeps its size and the sheet grows. A typed 640 px box used to come out as small type beside an empty half sheet.
+- **Nothing is cut through.** A code box, picture, card or equation moves whole to the next sheet when it does not fit; text breaks between two lines and a table between two rows. A piece taller than a sheet is drawn plain (code) or scaled to fit (a picture). The gap the writer left between blocks is kept up to 96 px.
+- **Code looks like code.** A code block, or a fenced block inside writing, is the pale rounded box with the language's name above and the code in the app's monospace and syntax colours (the light ones, as paper is). `lib/export/pdf_vector_export.dart`: `_codeBox`.
+- **Pages that cannot be flowed** (writing over a diagram, ink over text, a paged page, a slide) keep their exact layout; their sheets now end above a block that would be cut and only cut one taller than a sheet.
+- A page that cannot be laid out cleanly is tried on a scratch document first and falls back to the exact layout rather than failing the export.
+- **Not reproduced:** "a blank space above the code, about the height of the code block itself". It is what a block that did not fit leaves at the foot of the sheet before it, so it may now be that; if it still shows on a real page, the page is needed.
+- Tests: `pdf_vector_export_test.dart` ("writing fills the sheet, and nothing is cut through").
+
 ## Risks and open points
 
 - **PDF of a whole notebook** can be large and slow; it needs progress, cancel, and to run off the paint path. **Not yet checked:** that the page-level PDF exporters scale to hundreds of pages in memory.

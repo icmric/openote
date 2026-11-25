@@ -5255,59 +5255,11 @@ abstract class L {
   /// **'Measuring…'**
   String get syncMeasuring;
 
-  /// While the notebook file is being compacted.
-  ///
-  /// In en, this message translates to:
-  /// **'Compacting…'**
-  String get syncCompacting;
-
-  /// Button: shrink the notebook file.
-  ///
-  /// In en, this message translates to:
-  /// **'Reclaim space'**
-  String get syncReclaimSpace;
-
   /// When shrinking the notebook file failed.
   ///
   /// In en, this message translates to:
   /// **'Could not tidy up'**
   String get syncCouldNotTidy;
-
-  /// When shrinking found nothing to free.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to reclaim'**
-  String get syncNothingToReclaim;
-
-  /// After shrinking. {size} is a size.
-  ///
-  /// In en, this message translates to:
-  /// **'{size} reclaimed'**
-  String syncReclaimed(String size);
-
-  /// Button: look for leftover notebook files nothing uses.
-  ///
-  /// In en, this message translates to:
-  /// **'Find leftovers…'**
-  String get syncFindLeftovers;
-
-  /// While older handwriting is being stored in a smaller form.
-  ///
-  /// In en, this message translates to:
-  /// **'Converting handwriting…'**
-  String get syncConvertingInk;
-
-  /// Button: store older handwriting in a smaller form.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Shrink handwriting on 1 page} other{Shrink handwriting on {count} pages}}'**
-  String syncShrinkInk(int count);
-
-  /// Button: look for videos no page uses any more.
-  ///
-  /// In en, this message translates to:
-  /// **'Check for videos you no longer use…'**
-  String get syncCheckVideos;
 
   /// Button: undo the storage update.
   ///
@@ -5374,42 +5326,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Put it back'**
   String get syncPutBack;
-
-  /// While pictures are being checked before removing the extra copy.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking your pictures…'**
-  String get syncCheckingPictures;
-
-  /// Button: remove the second copy of each picture.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop keeping pictures twice…'**
-  String get syncTidyPictures;
-
-  /// After removing the extra picture copies.
-  ///
-  /// In en, this message translates to:
-  /// **'Done. {size} freed, and all {count} of your pictures and drawings are safe in this notebook\'s own folder.'**
-  String syncPicturesDone(String size, int count);
-
-  /// Title of the confirmation for removing the extra picture copies.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop keeping pictures twice?'**
-  String get syncTidyTitle;
-
-  /// Text of that confirmation.
-  ///
-  /// In en, this message translates to:
-  /// **'Every picture and drawing in this notebook is stored twice at the moment: once inside the notes file, and once in the notebook\'s own folder beside it.\n\nOpenote will remove the copy inside the notes file. The copy in the notebook\'s folder is kept — that is the one your notes point at, the one that reaches your other devices, and the one your backups copy.\n\nIt checks every picture first, and stops without changing anything if even one of them is not safely in that folder. If you ever need the second copy back, Openote can put it there again.'**
-  String get syncTidyBody;
-
-  /// Button confirming removing the extra picture copies.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove the extra copy'**
-  String get syncRemoveExtraCopy;
 
   /// In a file row, when that file does not exist yet.
   ///
@@ -6334,6 +6250,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That file has no pages in it. Nothing was added.'**
   String get copyEmpty;
+
+  /// Button (and its confirmation button) in a notebook's Files and space: shrink the notebook's files in one go.
+  ///
+  /// In en, this message translates to:
+  /// **'Free up space'**
+  String get nbdFreeUp;
+
+  /// On that button while it works.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeing up space…'**
+  String get nbdFreeingUp;
+
+  /// Title of the confirmation for that button.
+  ///
+  /// In en, this message translates to:
+  /// **'Free up space?'**
+  String get nbdFreeUpTitle;
+
+  /// Text of that confirmation. Must make clear that nothing is lost: it is the second copy of pictures that goes, not the pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote will pack this notebook\'s file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the notebook\'s file.\n\nEvery picture and drawing stays in the notebook\'s own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.'**
+  String get nbdFreeUpBody;
+
+  /// After Free up space, when it made the notebook smaller. {size} is a size such as "12 MB".
+  ///
+  /// In en, this message translates to:
+  /// **'Done. {size} freed.'**
+  String nbdFreeUpDone(String size);
+
+  /// After Free up space, when the notebook was already as small as it gets.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. There was nothing to free up.'**
+  String get nbdFreeUpNothing;
+
+  /// Small label that follows the pointer while a section is dragged over another notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to {notebook}'**
+  String dropMoveToNotebook(String notebook);
+
+  /// Message after a section or group was dragged into another notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved “{name}” to {notebook}. It is in the recycle bin of the notebook it came from, in case you change your mind.'**
+  String navMoveDone(String name, String notebook);
+
+  /// Message when a section could not be moved because some of its content could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” was not moved: some of its pictures or files could not be read. Nothing has changed.'**
+  String navMoveUnreadable(String name);
+
+  /// Message when a section could not be moved because a notebook is read-only.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was moved: one of the notebooks is only being shown, not changed, because a newer Openote wrote it.'**
+  String get navMoveReadOnly;
+
+  /// Message when a section could not be moved because the other notebook already has it.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” was not moved: that notebook already holds a copy of it.'**
+  String navMoveAlreadyThere(String name);
+
+  /// Message when moving a section to another notebook failed; the original is untouched.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” could not be moved, and has been left where it is.'**
+  String navMoveFailed(String name);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

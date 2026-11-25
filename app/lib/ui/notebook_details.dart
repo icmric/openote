@@ -26,8 +26,7 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/git_sync.dart' show isSshRemote;
 import '../store/media_gc.dart' show VideoSweep;
-import '../store/repository.dart'
-    show BlobReclaim, ContainerDemotion, SpaceReclaim;
+import '../store/repository.dart' show ContainerDemotion;
 import '../sync/cloud_folders.dart';
 import '../sync/github_api.dart';
 import '../sync/mirrors.dart';
@@ -172,6 +171,39 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   String get nb => widget.notebookId;
 
   late List<CloudFolder> _folders = detectCloudFolders();
+
+  /// Measure this notebook's size in the background, a beat after the panel
+  /// has appeared, so "Files and space" is ready before it is opened and
+  /// nothing here waits for it (owner, 25 Nov). Again whenever another
+  /// notebook is shown.
+  void _preload() {
+    final id = nb;
+    _preloadTimer?.cancel();
+    _preloadTimer = Timer(const Duration(milliseconds: 300), () {
+      if (mounted && id == nb) app.preloadStorage(id);
+    });
+  }
+
+  Timer? _preloadTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _preload();
+  }
+
+  @override
+  void dispose() {
+    _preloadTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(NotebookDetails old) {
+    super.didUpdateWidget(old);
+    if (old.notebookId != widget.notebookId) _preload();
+  }
+
   bool _busy = false;
   String? _error;
 
@@ -1229,20 +1261,27 @@ class _StorageSectionState extends State<_StorageSection> {
       children: [
         FutureBuilder<NotebookStorage>(
           future: _storage,
+          initialData: app.storageIfReady(widget.notebookId),
           builder: (_, snap) {
             final st = snap.data;
             if (st == null) {
               return Text(l.syncMeasuring,
                   style: TextStyle(fontSize: 12, color: s.textSecondary));
             }
+            // The app's own two colours, not the section palette: ink for the
+            // things you added, its pale tint for the changes kept for sync,
+            // brass (the accent) for the one heavy kind, and slate for the
+            // notebook's own file.
+            final ink = sectionColorIn(context, 'ink');
             final parts = [
-              (l.nbdPartFiles, st.filesBytes, sectionColorIn(context, 'sky')),
-              (l.nbdPartVideos, st.mediaBytes,
-                  sectionColorIn(context, 'orchid')),
-              (l.nbdPartChanges, st.changesBytes,
-                  sectionColorIn(context, 'brass')),
-              (l.nbdPartPages, st.containerBytes,
-                  sectionColorIn(context, 'ink')),
+              (l.nbdPartFiles, st.filesBytes, ink),
+              (l.nbdPartVideos, st.mediaBytes, sectionColorIn(context, 'brass')),
+              (l.nbdPartChanges, st.changesBytes, ink.withValues(alpha: .45)),
+              (
+                l.nbdPartPages,
+                st.containerBytes,
+                s.textSecondary.withValues(alpha: .55)
+              ),
             ].where((x) => x.$2 > 0).toList();
             final total = parts.fold<int>(0, (a, x) => a + x.$2);
             return Column(
@@ -1277,8 +1316,14 @@ class _StorageSectionState extends State<_StorageSection> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(3),
                     child: SizedBox(
+                      key: const ValueKey('nbd-space-bar'),
                       height: 6,
-                      child: Row(children: [
+                      // Stretch: a ColoredBox with no child is as tall as the
+                      // least it is allowed, which in a centred Row is nothing
+                      // — the bar was there and 0 px high.
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                         for (final x in parts)
                           Expanded(
                             // At least a sliver, so a small part is seen.
@@ -1334,74 +1379,23 @@ class _StorageSectionState extends State<_StorageSection> {
         const SizedBox(height: 6),
         // One kind of button for every tool, side by side; what each one found
         // or did is said underneath, in the order of the buttons.
+        // **One button** (owner, 25 Nov: three of them "all sorta reclaim
+        // space"). It does the safe, automatic things in order; the two jobs
+        // that need a person's say-so — videos and leftover files — are looked
+        // for afterwards and listed below, each with its own delete.
         Wrap(spacing: 6, runSpacing: 6, children: [
           detailsAction(
+            key: const ValueKey('nbd-free-up'),
             icon: Icons.compress,
-            label: _reclaiming ? l.syncCompacting : l.syncReclaimSpace,
-            busy: _reclaiming,
-            onPressed: _reclaim,
+            label: _freeing ? l.nbdFreeingUp : l.nbdFreeUp,
+            busy: _freeing,
+            onPressed: _confirmFreeUp,
           ),
-          detailsAction(
-            icon: Icons.photo_library_outlined,
-            label: _tidying ? l.syncCheckingPictures : l.syncTidyPictures,
-            busy: _tidying,
-            onPressed: _confirmTidyPictures,
-          ),
-          // Offered only when there is handwriting to convert, and it says how
-          // much: an action whose effect nobody can see beforehand reads as a
-          // risk rather than a saving. New ink has been binary since v0.11.
-          if ((_inkPages ?? 0) > 0 || _converting)
-            detailsAction(
-              icon: Icons.gesture,
-              label: _converting
-                  ? l.syncConvertingInk
-                  : l.syncShrinkInk(_inkPages!),
-              busy: _converting,
-              onPressed: _convertInk,
-            ),
-          // Only on a notebook that HAS videos, for the same reason. A button,
-          // not housekeeping: deleting is never done on the app's own say-so.
-          FutureBuilder<NotebookStorage>(
-            future: _storage,
-            builder: (_, snap) => (snap.data?.mediaBytes ?? 0) == 0 ||
-                    _videos != null
-                ? const SizedBox.shrink()
-                : detailsAction(
-                    icon: Icons.videocam_off_outlined,
-                    label: l.syncCheckVideos,
-                    onPressed: () => setState(() =>
-                        _videos = app.findUnusedVideos(widget.notebookId)),
-                  ),
-          ),
-          if (_orphans == null)
-            detailsAction(
-              icon: Icons.cleaning_services_outlined,
-              label: l.syncFindLeftovers,
-              onPressed: () =>
-                  setState(() => _orphans = app.findOrphanFiles()),
-            ),
         ]),
-        if (_reclaimed case final r?)
-          _result(
-              // "Could not run" is not spelled the same as "nothing to do": a
-              // compaction that died on a full disk used to say "Nothing to
-              // reclaim" and the person had no way to tell.
-              !r.ran
-                  ? l.syncCouldNotTidy
-                  : r.freed == 0
-                      ? l.syncNothingToReclaim
-                      : l.syncReclaimed(_bytes(r.freed)),
-              bad: !r.ran),
-        if (_tidied case final r?) ...[
-          _result(
-              r.done ? l.syncPicturesDone(_bytes(r.freed), r.checked) : r.refusal!,
-              bad: !r.done),
+        for (final r in _freeResults) ...[
+          _result(r.text, bad: r.bad),
           if (r.details != null) _details(r.details!),
         ],
-        if (_inkResult case final r?)
-          // A run that changed nothing is not good news, and showing it in
-          // the same grey as a success is how it went unnoticed.
-          _result(r.describe(_bytes), bad: r.didNothing),
         if (_videos != null) _videoList(),
         if (_orphans != null) _orphanList(),
       ],
@@ -1417,6 +1411,7 @@ class _StorageSectionState extends State<_StorageSection> {
       children: [
         FutureBuilder<NotebookStorage>(
           future: _storage,
+          initialData: app.storageIfReady(widget.notebookId),
           builder: (_, snap) {
             final st = snap.data;
             if (st == null) {
@@ -1475,36 +1470,6 @@ class _StorageSectionState extends State<_StorageSection> {
         ],
       );
 
-  // Reclaiming space, which is not the same job as finding leftovers.
-  // Deleting a big import frees SQLite pages, but the FILE keeps its
-  // high-water mark and the write-ahead log keeps whatever it grew to —
-  // measured at 742 free pages and a 4 MB WAL on a real notebook.
-  Future<void> _reclaim() async {
-    setState(() => _reclaiming = true);
-    // Off the frame: VACUUM rewrites the whole database.
-    final r = await Future(() => app.reclaimFreeSpace(widget.notebookId));
-    if (!mounted) return;
-    setState(() {
-      _reclaiming = false;
-      _reclaimed = r;
-      _storage = app.storageFor(widget.notebookId);
-    });
-  }
-
-  Future<void> _convertInk() async {
-    setState(() {
-      _converting = true;
-      _inkResult = null;
-    });
-    final r = await app.convertInkToBinary(widget.notebookId);
-    if (!mounted) return;
-    setState(() {
-      _converting = false;
-      _inkResult = r;
-      _inkPages = app.inlineInkPageCount(widget.notebookId);
-      _storage = app.storageFor(widget.notebookId);
-    });
-  }
 
   bool _upgrading = false;
   ContainerDemotion? _upgraded;
@@ -1595,7 +1560,7 @@ class _StorageSectionState extends State<_StorageSection> {
     setState(() {
       _upgrading = false;
       _upgraded = out;
-      _storage = app.storageFor(widget.notebookId);
+      _storage = app.storageFor(widget.notebookId, fresh: true);
     });
   }
 
@@ -1629,51 +1594,79 @@ class _StorageSectionState extends State<_StorageSection> {
     setState(() {
       _upgrading = false;
       _upgraded = out;
-      _storage = app.storageFor(widget.notebookId);
+      _storage = app.storageFor(widget.notebookId, fresh: true);
     });
   }
 
-  bool _reclaiming = false;
-  SpaceReclaim? _reclaimed;
+  bool _freeing = false;
+  List<({String text, bool bad, String? details})> _freeResults = const [];
 
-  bool _tidying = false;
-  BlobReclaim? _tidied;
-
-  /// **The only control in Openote that deletes bytes on purpose** (the
-  /// notebook file's second copy of every picture, v0.17 Step 7), so it says
-  /// what is removed *and* what is kept before it is pressed, and a refusal is
-  /// shown in full where a success would be.
-  Future<void> _confirmTidyPictures() async {
+  /// **Free up space**, the one tidy-up button. It is also the only control in
+  /// Openote that deletes bytes on purpose (the notebook file's second copy of
+  /// every picture, v0.17 Step 7), so it says what happens, and what is kept,
+  /// before it runs; and a refusal from any step is shown in full where a
+  /// success would be, without stopping the steps that can still run.
+  ///
+  /// The order matters: the picture step ends with its own compaction, the
+  /// handwriting step shrinks pages, and the final compaction collects both.
+  Future<void> _confirmFreeUp() async {
     final l = L.of(context);
-    final ok = await showOnoteDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.syncTidyTitle),
-        content: Text(
-          l.syncTidyBody,
-          style: const TextStyle(fontSize: 13, height: 1.45),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l.commonCancel)),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l.syncRemoveExtraCopy)),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
+    final ok = await confirmAction(context,
+        title: l.nbdFreeUpTitle,
+        body: l.nbdFreeUpBody,
+        confirm: l.nbdFreeUp);
+    if (!ok || !mounted) return;
     setState(() {
-      _tidying = true;
-      _tidied = null;
+      _freeing = true;
+      _freeResults = const [];
+      _videos = null;
+      _orphans = null;
     });
-    final out = await app.reclaimContainerBlobs(widget.notebookId);
+    final nb = widget.notebookId;
+    var freed = 0;
+    final out = <({String text, bool bad, String? details})>[];
+
+    final pics = await app.reclaimContainerBlobs(nb);
+    if (pics.done) {
+      freed += pics.freed;
+    } else {
+      out.add((text: pics.refusal ?? l.syncCouldNotTidy, bad: true,
+          details: pics.details));
+    }
+    if (app.inlineInkPageCount(nb) > 0) {
+      final ink = await app.convertInkToBinary(nb);
+      freed += ink.freed;
+      // A run that changed nothing is not good news; say so.
+      if (ink.didNothing) {
+        out.add((text: ink.describe(_bytes), bad: true, details: null));
+      }
+    }
+    // Off the frame: VACUUM rewrites the whole database.
+    final space = await Future(() => app.reclaimFreeSpace(nb));
+    if (space.ran) {
+      freed += space.freed;
+    } else {
+      // "Could not run" is not spelled the same as "nothing to do".
+      out.add((text: l.syncCouldNotTidy, bad: true, details: space.details));
+    }
+    if (!mounted) return;
+    final storage = app.storageFor(nb, fresh: true);
+    final st = await storage;
     if (!mounted) return;
     setState(() {
-      _tidying = false;
-      _tidied = out;
-      _storage = app.storageFor(widget.notebookId);
+      _freeing = false;
+      _storage = storage;
+      _freeResults = [
+        (
+          text: freed > 0 ? l.nbdFreeUpDone(_bytes(freed)) : l.nbdFreeUpNothing,
+          bad: false,
+          details: null
+        ),
+        ...out,
+      ];
+      // Then look for the things only a person can decide about.
+      if (st.mediaBytes > 0) _videos = app.findUnusedVideos(nb);
+      _orphans = app.findOrphanFiles();
     });
   }
 
@@ -1681,23 +1674,6 @@ class _StorageSectionState extends State<_StorageSection> {
   /// scanning reads every page, every saved version and every device's log,
   /// which is not work to do on the chance the dialog gets opened.
   Future<VideoSweep>? _videos;
-
-  bool _converting = false;
-  InkConversionResult? _inkResult;
-
-  /// How many pages still hold handwriting as JSON.
-  ///
-  /// Counted once in [initState] and again after a conversion — not in
-  /// `build`. It is a LIKE scan over the page mirror, and the section now sits
-  /// inside a `ListenableBuilder`, so a per-build query would run it on every
-  /// notifyListeners the app makes.
-  int? _inkPages;
-
-  @override
-  void initState() {
-    super.initState();
-    _inkPages = app.inlineInkPageCount(widget.notebookId);
-  }
 
   Widget _row(String label, String path, int bytes, CloudFolder? cloud,
       {bool isContainer = false, bool missing = false}) {
@@ -1827,7 +1803,7 @@ class _StorageSectionState extends State<_StorageSection> {
                           _busy = false;
                           _videos =
                               app.findUnusedVideos(widget.notebookId);
-                          _storage = app.storageFor(widget.notebookId);
+                          _storage = app.storageFor(widget.notebookId, fresh: true);
                         });
                         ScaffoldMessenger.of(context).showToast(
                             SnackBar(content: Text(l.syncFreed(_bytes(freed)))));
@@ -1902,7 +1878,7 @@ class _StorageSectionState extends State<_StorageSection> {
                           setState(() {
                             _busy = false;
                             _orphans = app.findOrphanFiles();
-                            _storage = app.storageFor(widget.notebookId);
+                            _storage = app.storageFor(widget.notebookId, fresh: true);
                           });
                           ScaffoldMessenger.of(context).showToast(SnackBar(
                               content:

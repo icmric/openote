@@ -3333,41 +3333,7 @@ class LDe extends L {
   String get syncMeasuring => 'Wird gemessen…';
 
   @override
-  String get syncCompacting => 'Wird verdichtet…';
-
-  @override
-  String get syncReclaimSpace => 'Speicher freigeben';
-
-  @override
   String get syncCouldNotTidy => 'Aufräumen nicht möglich';
-
-  @override
-  String get syncNothingToReclaim => 'Nichts freizugeben';
-
-  @override
-  String syncReclaimed(String size) {
-    return '$size freigegeben';
-  }
-
-  @override
-  String get syncFindLeftovers => 'Reste suchen…';
-
-  @override
-  String get syncConvertingInk => 'Handschrift wird umgewandelt…';
-
-  @override
-  String syncShrinkInk(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Handschrift auf $count Seiten verkleinern',
-      one: 'Handschrift auf 1 Seite verkleinern',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get syncCheckVideos => 'Nach nicht mehr genutzten Videos suchen…';
 
   @override
   String get syncStorageUndo => 'Zur alten Speicherweise zurückkehren…';
@@ -3407,27 +3373,6 @@ class LDe extends L {
 
   @override
   String get syncPutBack => 'Zurücksetzen';
-
-  @override
-  String get syncCheckingPictures => 'Deine Bilder werden geprüft…';
-
-  @override
-  String get syncTidyPictures => 'Bilder nicht mehr doppelt aufbewahren…';
-
-  @override
-  String syncPicturesDone(String size, int count) {
-    return 'Fertig. $size freigegeben, und alle $count Bilder und Zeichnungen sind sicher im eigenen Ordner dieses Notizbuchs.';
-  }
-
-  @override
-  String get syncTidyTitle => 'Bilder nicht mehr doppelt aufbewahren?';
-
-  @override
-  String get syncTidyBody =>
-      'Jedes Bild und jede Zeichnung in diesem Notizbuch ist derzeit zweimal gespeichert: einmal in der Notizdatei und einmal im Ordner des Notizbuchs daneben.\n\nOpenote entfernt die Kopie in der Notizdatei. Die Kopie im Ordner des Notizbuchs bleibt – auf sie verweisen deine Notizen, sie erreicht deine anderen Geräte, und sie wird von deinen Sicherungen kopiert.\n\nZuerst wird jedes Bild geprüft; ist auch nur eines nicht sicher in diesem Ordner, wird ohne Änderung abgebrochen. Falls du die zweite Kopie je zurück brauchst, kann Openote sie wieder anlegen.';
-
-  @override
-  String get syncRemoveExtraCopy => 'Zusätzliche Kopie entfernen';
 
   @override
   String get syncNotCreatedYet => 'noch nicht angelegt';
@@ -4012,4 +3957,54 @@ class LDe extends L {
   @override
   String get copyEmpty =>
       'Diese Datei enthält keine Seiten. Es wurde nichts hinzugefügt.';
+
+  @override
+  String get nbdFreeUp => 'Speicher freigeben';
+
+  @override
+  String get nbdFreeingUp => 'Speicher wird freigegeben…';
+
+  @override
+  String get nbdFreeUpTitle => 'Speicher freigeben?';
+
+  @override
+  String get nbdFreeUpBody =>
+      'Openote verkleinert die Datei dieses Notizbuchs, verkleinert ältere Handschrift und entfernt die zusätzliche Kopie jedes Bildes, die in der Notizbuchdatei steckt.\n\nJedes Bild und jede Zeichnung bleibt im eigenen Ordner des Notizbuchs – das ist die Kopie, die deine Seiten, deine anderen Geräte und deine Sicherungen verwenden. An deinen Seiten ändert sich nichts. Openote prüft zuerst jedes Bild und bricht ab, ohne etwas zu ändern, wenn eines nicht sicher in diesem Ordner liegt.\n\nDanach sucht Openote nach Videos und Dateien, die nichts mehr verwendet, und listet sie auf, damit du entscheiden kannst.';
+
+  @override
+  String nbdFreeUpDone(String size) {
+    return 'Fertig. $size freigegeben.';
+  }
+
+  @override
+  String get nbdFreeUpNothing => 'Fertig. Es gab nichts freizugeben.';
+
+  @override
+  String dropMoveToNotebook(String notebook) {
+    return 'In „$notebook“ verschieben';
+  }
+
+  @override
+  String navMoveDone(String name, String notebook) {
+    return '„$name“ wurde nach „$notebook“ verschoben. Im Papierkorb des ursprünglichen Notizbuchs liegt sie noch, falls du es dir anders überlegst.';
+  }
+
+  @override
+  String navMoveUnreadable(String name) {
+    return '„$name“ wurde nicht verschoben: Einige Bilder oder Dateien konnten nicht gelesen werden. Es hat sich nichts geändert.';
+  }
+
+  @override
+  String get navMoveReadOnly =>
+      'Es wurde nichts verschoben: Eines der Notizbücher wird nur angezeigt und nicht verändert, weil ein neueres Openote es geschrieben hat.';
+
+  @override
+  String navMoveAlreadyThere(String name) {
+    return '„$name“ wurde nicht verschoben: Dieses Notizbuch enthält bereits eine Kopie davon.';
+  }
+
+  @override
+  String navMoveFailed(String name) {
+    return '„$name“ konnte nicht verschoben werden und bleibt, wo es ist.';
+  }
 }

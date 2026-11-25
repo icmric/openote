@@ -550,6 +550,19 @@ class AppState extends ChangeNotifier
 
   PageData readPageOf(String nb, String pageId) => _repo.readPage(nb, pageId);
 
+  /// Bytes of a blob in ANY notebook, or null (for moving content between
+  /// notebooks; [blob] is the open notebook's, with its fetch-on-demand).
+  Uint8List? blobOf(String nb, String hash) => _repo.getBlob(nb, hash);
+
+  /// The notebook whose tree holds [nodeId], or null. Ids are unique, so this
+  /// is what lets a dragged section say where it came from.
+  String? notebookOfNode(String nodeId) {
+    for (final n in _repo.notebooks) {
+      if (treeOf(n.id).any((t) => t.id == nodeId)) return n.id;
+    }
+    return null;
+  }
+
   List<({String pageId, String snippet})> searchPagesOf(
           String nb, String query) =>
       _repo.searchPageContent(nb, query);
@@ -3818,8 +3831,44 @@ class AppState extends ChangeNotifier
     return status;
   }
 
+  /// Measured sizes, kept a few minutes so "Files and space" can open already
+  /// filled in (owner, 25 Nov: "prep it so it comes up instantly").
+  final Map<String, ({Future<NotebookStorage> future, int at})> _storageCache =
+      {};
+  final Map<String, NotebookStorage> _storageDone = {};
+
   /// Where this notebook's container and logs actually are, with sizes.
-  Future<NotebookStorage> storageFor(String nb) async {
+  ///
+  /// Cached for five minutes; pass [fresh] after anything that changes what
+  /// the notebook takes (tidying, moving, deleting a video).
+  Future<NotebookStorage> storageFor(String nb, {bool fresh = false}) {
+    final hit = _storageCache[nb];
+    if (!fresh && hit != null && nowMs() - hit.at < 300000) return hit.future;
+    if (fresh) _storageDone.remove(nb);
+    final f = _measureStorage(nb);
+    _storageCache[nb] = (future: f, at: nowMs());
+    f.then((v) {
+      if (_storageCache[nb]?.future == f) _storageDone[nb] = v;
+    }, onError: (_) {});
+    return f;
+  }
+
+  /// The last finished measurement, if there is a recent one — so a screen can
+  /// paint its figures on the first frame rather than after a "measuring…".
+  NotebookStorage? storageIfReady(String nb) {
+    final hit = _storageCache[nb];
+    if (hit == null || nowMs() - hit.at >= 300000) return null;
+    return _storageDone[nb];
+  }
+
+  /// Start measuring [nb] in the background and forget the answer to nobody.
+  /// Called when a notebook's details open or change, a beat after the first
+  /// frame, so it never delays what the person asked to see.
+  void preloadStorage(String nb) {
+    storageFor(nb).ignore();
+  }
+
+  Future<NotebookStorage> _measureStorage(String nb) async {
     final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull ??
         _repo.trashedNotebooks.where((n) => n.id == nb).firstOrNull;
     if (ref == null) {
@@ -10095,6 +10144,9 @@ class AppState extends ChangeNotifier
     final ids = [for (final n in orderedNotebooks) n.id]..remove(nb);
     ids.insert(index.clamp(0, ids.length), nb);
     _repo.setSetting(_nbOrderKey, ids);
+    // The navigator is drawn from a memo that only a new revision unsettles;
+    // without this the order changed and nothing showed it until a click.
+    navRevision++;
     notifyListeners();
   }
 

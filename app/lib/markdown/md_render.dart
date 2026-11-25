@@ -516,7 +516,11 @@ class _MarkdownViewState extends State<MarkdownView> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GestureDetector(
+            MouseRegion(
+              cursor: onToggleCheckbox == null
+                  ? MouseCursor.defer
+                  : SystemMouseCursors.click,
+              child: GestureDetector(
               onTap: onToggleCheckbox == null
                   ? null
                   : () {
@@ -537,6 +541,7 @@ class _MarkdownViewState extends State<MarkdownView> {
                   ),
                 ),
               ),
+            ),
             ),
             Expanded(
               child: Text.rich(

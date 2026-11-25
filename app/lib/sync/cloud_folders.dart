@@ -28,6 +28,7 @@ import '../store/workspace_fs.dart';
 import 'volume_label.dart';
 
 import 'package:path/path.dart' as p;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// A sync location we can offer the user.
 class CloudFolder {
@@ -204,10 +205,20 @@ CloudFolder describeChosenFolder(String path) {
       name: base.isEmpty ? path : base, path: path, kind: CloudKind.other);
 }
 
+/// **Under `flutter test` this machine's own Drive and OneDrive are not
+/// looked at.** The look is read-only, but every screen that lists cloud
+/// folders (the notebook manager, the sync dialog) ran it, so a test, and the
+/// screenshot a test takes, showed the developer's real account names and
+/// scanned their real folders for notebooks. A test that is about detection
+/// itself sets this.
+@visibleForTesting
+bool detectCloudFoldersInTests = false;
+
 List<CloudFolder> detectCloudFolders() {
   final home = _home;
   final out = <CloudFolder>[];
   if (home == null) return out;
+  if (!detectCloudFoldersInTests && _env('FLUTTER_TEST') != null) return out;
 
   void add(String name, String path, CloudKind kind) {
     if (!Directory(path).existsSync()) return;

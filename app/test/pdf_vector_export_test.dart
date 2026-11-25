@@ -135,22 +135,157 @@ void main() {
   test('a tall page paginates instead of running off one sheet', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final t = await newApp();
-    // Four sheets' worth of content at the default page width.
-    final sheet = t.app.pageProps.pageWidth * 1.414;
+    // Four blocks of forty short lines, one under another.
+    final body = [for (var i = 0; i < 40; i++) 'Line $i'].join('\n');
     t.app.blocks = [
       for (var i = 0; i < 4; i++)
-        text('b$i', i * sheet + 50, 'Sheet $i marker'),
+        Block(
+            id: 'b$i',
+            type: BlockType.text,
+            x: 44,
+            y: 100 + i * 1100.0,
+            w: 640,
+            h: 1000,
+            content: {'text': body}),
     ];
 
     final raw = latin1.decode(
         await buildPagePdf(t.app, t.pageId, title: 'Long'),
         allowInvalid: true);
 
-    // One sheet per screenful, so nothing is silently cut off the bottom —
-    // which is what a single-sheet exporter does to a tall page.
+    // More than one sheet, so nothing is silently cut off the bottom — which
+    // is what a single-sheet exporter does to a tall page.
     final sheets = RegExp(r'/Type\s*/Page[^s]').allMatches(raw).length;
-    expect(sheets, 4,
-        reason: 'four sheets of content must produce four sheets');
+    expect(sheets, greaterThan(2),
+        reason: 'a long page must run onto as many sheets as it needs');
+  });
+
+  group('writing fills the sheet, and nothing is cut through', () {
+    test('a page of typed writing is one sheet wide, not a canvas wide',
+        () async {
+      // "The width of a text box by default should be the size of the page when
+      // exported as a pdf, with margins" — a 640 px box on a 1100 px canvas came
+      // out as small type beside an empty half sheet.
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final t = await newApp();
+      t.app.blocks = [
+        Block(
+            id: 'a',
+            type: BlockType.text,
+            x: 44,
+            y: 100,
+            w: 640,
+            h: 80,
+            content: {'text': 'Typed normally'}),
+      ];
+      final f = debugPageFormat(t.app, t.pageId);
+      expect(f.width, closeTo(595.28, 1.5));
+      expect(f.height, closeTo(841.9, 2));
+    });
+
+    test('wider writing is not shrunk: its sheet grows', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final t = await newApp();
+      t.app.blocks = [
+        Block(
+            id: 'a',
+            type: BlockType.text,
+            x: 44,
+            y: 100,
+            w: 1400,
+            h: 80,
+            content: {'text': 'A very wide box'}),
+      ];
+      expect(debugPageFormat(t.app, t.pageId).width, greaterThan(800));
+    });
+
+    test('blocks that overlap keep their exact layout', () async {
+      // Writing over a diagram cannot be flowed without moving one off the
+      // other, so such a page is laid out as it was.
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final t = await newApp();
+      t.app.blocks = [
+        Block(
+            id: 'a',
+            type: BlockType.text,
+            x: 44,
+            y: 100,
+            w: 400,
+            h: 300,
+            content: {'text': 'Under'}),
+        Block(
+            id: 'b',
+            type: BlockType.text,
+            x: 200,
+            y: 150,
+            w: 400,
+            h: 100,
+            content: {'text': 'Over'}),
+      ];
+      expect(debugPageFormat(t.app, t.pageId).width,
+          closeTo(t.app.pageProps.pageWidth * 72 / 120, 0.5));
+    });
+
+    test('a block that would be cut by a sheet edge starts the next sheet',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final t = await newApp();
+      Block at(String id, double y, double h) => Block(
+          id: id,
+          type: BlockType.text,
+          x: 0,
+          y: y,
+          w: 300,
+          h: h,
+          content: {'text': id});
+      // Sheets 1000 px tall. `b` runs 900-1100: over the edge, but it fits on a
+      // sheet, so the sheet ends above it. `c` is 2500 px tall, which no sheet
+      // can hold, so it is cut where the sheet ends.
+      final tops = debugSheetTops(
+          t.app, [at('a', 0, 800), at('b', 900, 200), at('c', 1200, 2500)], 1000, 3700);
+      expect(tops[1], 900, reason: 'the sheet ends above the block it would cut');
+      expect(tops[2], 1900, reason: 'a block taller than a sheet is cut at the edge');
+    });
+
+    test('a code block is drawn as the box it is, in the code colours',
+        () async {
+      // "Code blocks are exported as just raw text rather than maintaining
+      // their styling" — the box's pale ground, the keyword and comment colours.
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final t = await newApp();
+      t.app.blocks = [
+        Block(
+            id: 'c',
+            type: BlockType.code,
+            x: 44,
+            y: 100,
+            w: 640,
+            h: 100,
+            content: {'language': 'dart', 'source': 'void main() {}\n// note'}),
+      ];
+      final s = readable(await buildPagePdf(t.app, t.pageId, title: 'P'));
+      expect(s, contains('0.94902 0.9451 0.92941 rg'), reason: 'the box ground');
+      expect(s, contains('0.2902 0.27059 0.83922 rg'), reason: 'a keyword');
+      expect(s, contains('0.08235 0.41176 0.08235 rg'), reason: 'a comment');
+    });
+
+    test('a fenced block of code inside writing is drawn as a box too',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final t = await newApp();
+      t.app.blocks = [
+        Block(
+            id: 'a',
+            type: BlockType.text,
+            x: 44,
+            y: 100,
+            w: 640,
+            h: 200,
+            content: {'text': 'Before\n```dart\nvoid main() {}\n```\nAfter'}),
+      ];
+      final s = readable(await buildPagePdf(t.app, t.pageId, title: 'P'));
+      expect(s, contains('0.94902 0.9451 0.92941 rg'));
+    });
   });
 
   test('an empty page still exports one valid sheet', () async {

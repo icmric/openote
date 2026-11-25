@@ -605,7 +605,7 @@ void main() {
       expect(s.refusal, isNull);
       expect(s.unused.length, 1, reason: 'so it IS reclaimable');
       expect(await app.deleteUnusedVideos(s.unused), 4096);
-      expect((await app.storageFor(nb)).mediaBytes, 0);
+      expect((await app.storageFor(nb, fresh: true)).mediaBytes, 0);
     });
 
     test('a FRESH SESSION still honours the pins: the history is loaded, '
@@ -711,13 +711,13 @@ void main() {
       addTearDown(app.cancelPendingSave);
       await video('orphan', 0xAA, bytes: 16384);
 
-      final before = (await app.storageFor(nb)).mediaBytes;
+      final before = (await app.storageFor(nb, fresh: true)).mediaBytes;
       expect(before, 16384);
 
       final s = await app.findUnusedVideos(nb);
       expect(s.unused.length, 1);
       expect(await app.deleteUnusedVideos(s.unused), 16384);
-      expect((await app.storageFor(nb)).mediaBytes, 0);
+      expect((await app.storageFor(nb, fresh: true)).mediaBytes, 0);
     });
   });
 }

@@ -3180,40 +3180,7 @@ class LZh extends L {
   String get syncMeasuring => '正在测量…';
 
   @override
-  String get syncCompacting => '正在压缩…';
-
-  @override
-  String get syncReclaimSpace => '回收空间';
-
-  @override
   String get syncCouldNotTidy => '无法整理';
-
-  @override
-  String get syncNothingToReclaim => '没有可回收的空间';
-
-  @override
-  String syncReclaimed(String size) {
-    return '已回收 $size';
-  }
-
-  @override
-  String get syncFindLeftovers => '查找残留文件…';
-
-  @override
-  String get syncConvertingInk => '正在转换手写内容…';
-
-  @override
-  String syncShrinkInk(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '缩小 $count 页上的手写内容',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get syncCheckVideos => '查找不再使用的视频…';
 
   @override
   String get syncStorageUndo => '改回旧的存储方式…';
@@ -3249,27 +3216,6 @@ class LZh extends L {
 
   @override
   String get syncPutBack => '改回去';
-
-  @override
-  String get syncCheckingPictures => '正在检查你的图片…';
-
-  @override
-  String get syncTidyPictures => '不再重复保存图片…';
-
-  @override
-  String syncPicturesDone(String size, int count) {
-    return '完成。已释放 $size，你的 $count 张图片和绘图都安全地保存在这个笔记本自己的文件夹中。';
-  }
-
-  @override
-  String get syncTidyTitle => '要停止重复保存图片吗？';
-
-  @override
-  String get syncTidyBody =>
-      '这个笔记本里的每张图片和绘图目前都保存了两份：一份在笔记文件里，另一份在旁边笔记本自己的文件夹里。\n\nOpenote 会删除笔记文件里的那份。笔记本文件夹里的那份会保留——你的笔记指向的是它，同步到其他设备的是它，备份复制的也是它。\n\n它会先检查每张图片，只要有一张不在那个文件夹里，就什么也不改并停止。如果你以后需要第二份副本，Openote 可以再放回去。';
-
-  @override
-  String get syncRemoveExtraCopy => '删除多余副本';
 
   @override
   String get syncNotCreatedYet => '尚未创建';
@@ -3820,4 +3766,53 @@ class LZh extends L {
 
   @override
   String get copyEmpty => '该文件中没有页面。未添加任何内容。';
+
+  @override
+  String get nbdFreeUp => '释放空间';
+
+  @override
+  String get nbdFreeingUp => '正在释放空间…';
+
+  @override
+  String get nbdFreeUpTitle => '要释放空间吗？';
+
+  @override
+  String get nbdFreeUpBody =>
+      'Openote 会缩小此笔记本的文件、压缩较早的手写内容，并删除保存在笔记本文件里的每张图片的多余副本。\n\n每张图片和绘图都会保留在笔记本自己的文件夹中，你的页面、其他设备和备份用的就是这一份。你的页面不会有任何变化。Openote 会先检查每张图片，只要有一张没有安全地保存在该文件夹里，就会停止，不做任何更改。\n\n之后它会查找没有被使用的视频和文件，并列出来供你选择。';
+
+  @override
+  String nbdFreeUpDone(String size) {
+    return '完成。已释放 $size。';
+  }
+
+  @override
+  String get nbdFreeUpNothing => '完成。没有可释放的空间。';
+
+  @override
+  String dropMoveToNotebook(String notebook) {
+    return '移到“$notebook”';
+  }
+
+  @override
+  String navMoveDone(String name, String notebook) {
+    return '已将“$name”移到“$notebook”。原笔记本的回收站里仍保留一份，以防你改变主意。';
+  }
+
+  @override
+  String navMoveUnreadable(String name) {
+    return '未移动“$name”：其中的一些图片或文件无法读取。没有任何更改。';
+  }
+
+  @override
+  String get navMoveReadOnly => '没有移动任何内容：其中一个笔记本由较新的 Openote 写入，只能查看，不能更改。';
+
+  @override
+  String navMoveAlreadyThere(String name) {
+    return '未移动“$name”：该笔记本中已有一份副本。';
+  }
+
+  @override
+  String navMoveFailed(String name) {
+    return '无法移动“$name”，它仍保留在原处。';
+  }
 }

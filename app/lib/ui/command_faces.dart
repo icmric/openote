@@ -34,6 +34,7 @@ import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import 'click_cursor.dart';
 import 'icon_tap.dart';
 import 'math_bar.dart';
 
@@ -138,8 +139,7 @@ class PageFace extends StatelessWidget {
           tooltip: l.objectRowPaperSize,
           icon: const Icon(Icons.aspect_ratio, size: OnoteIcon.md),
           onSelected: (v) => v == '_rotate'
-              ? app.setPageLayout('paged',
-                  landscape: !app.pageProps.landscape)
+              ? app.setPageLayout('paged', landscape: !app.pageProps.landscape)
               : app.setPageLayout('paged', paper: v),
           itemBuilder: (_) => [
             for (final p in PaperSize.all)
@@ -187,7 +187,8 @@ class PageFace extends StatelessWidget {
           excludeSemantics: true,
           child: TextButton(
             onPressed: app.canvas.reset,
-            child: Text(l.objectRowZoomPercent((app.canvas.scale * 100).round()),
+            child: Text(
+                l.objectRowZoomPercent((app.canvas.scale * 100).round()),
                 style: OnoteType.small),
           ),
         ),
@@ -293,7 +294,8 @@ class _WordCountState extends State<WordCount> {
           PopupMenuItem<void>(
             enabled: false,
             height: 34,
-            child: _row(l.objectRowCharactersNoSpaces, _n(stats.charactersNoSpaces)),
+            child: _row(
+                l.objectRowCharactersNoSpaces, _n(stats.charactersNoSpaces)),
           ),
           const PopupMenuDivider(),
           PopupMenuItem<void>(
@@ -308,21 +310,23 @@ class _WordCountState extends State<WordCount> {
                     : l.objectRowMinutes(stats.readingMinutes)),
           ),
         ],
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-              horizontal: 8, vertical: widget.compact ? 2 : 6),
-          child: SizedBox(
-            width: widget.width == null ? null : widget.width! - 16,
-            child: Text(
-              // Through a plural message, not an `== 1` in Dart: "1 words" is
-              // the sort of thing that makes a student trust nothing else the
-              // app tells them, and every language draws that line somewhere
-              // different — several have a form for two, and for a few.
-              l.objectRowWordTally(stats.words, _n(stats.words)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: OnoteType.small.copyWith(color: s.textSecondary),
+        child: ClickCursor(
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+                horizontal: 8, vertical: widget.compact ? 2 : 6),
+            child: SizedBox(
+              width: widget.width == null ? null : widget.width! - 16,
+              child: Text(
+                // Through a plural message, not an `== 1` in Dart: "1 words" is
+                // the sort of thing that makes a student trust nothing else the
+                // app tells them, and every language draws that line somewhere
+                // different — several have a form for two, and for a few.
+                l.objectRowWordTally(stats.words, _n(stats.words)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: OnoteType.small.copyWith(color: s.textSecondary),
+              ),
             ),
           ),
         ),

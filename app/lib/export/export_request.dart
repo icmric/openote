@@ -366,6 +366,11 @@ Future<int> _writeMarkdownZip(AppState app, ExportPlan plan, String path,
   return missing;
 }
 
+/// [_blobsOf] and [_mediaOf] for the other code that carries a page's
+/// content from one notebook to another (`notebook_move.dart`).
+Set<String> blobsOfBlock(Block b) => _blobsOf(b);
+Set<String> mediaOfBlock(Block b) => _mediaOf(b);
+
 final _blobRe = RegExp(r'sha256:([0-9a-fA-F]{64})');
 
 /// Every blob [b] names: pictures, a PDF behind slides, handwriting, and any

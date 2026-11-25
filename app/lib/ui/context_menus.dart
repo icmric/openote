@@ -15,6 +15,7 @@ import 'insert_catalog.dart';
 import 'pdf_viewer_dialog.dart';
 import 'save_picture.dart';
 import 'toast.dart';
+import 'click_cursor.dart';
 
 /// Right-click menus (style guide: most actions within ≤2 clicks).
 
@@ -560,7 +561,8 @@ PopupMenuEntry<String> _bgSubmenu(BuildContext context, AppState app) {
             ]),
           ),
       ],
-      child: Padding(
+      child: ClickCursor(
+       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(children: [
           const Icon(Icons.wallpaper_outlined, size: 16),
@@ -571,6 +573,7 @@ PopupMenuEntry<String> _bgSubmenu(BuildContext context, AppState app) {
           Icon(Icons.chevron_right,
               size: 16, color: context.surfaces.textSecondary),
         ]),
+       ),
       ),
     ),
   );

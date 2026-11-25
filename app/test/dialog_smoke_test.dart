@@ -131,8 +131,19 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'the open folds failed to lay out at $label');
       for (final label in ['TIDY UP', 'BACKUP COPIES', 'EXACT LOCATIONS',
-          'STORAGE', 'Reclaim space', 'Open folder']) {
+          'STORAGE', 'Free up space', 'Open folder']) {
         expect(find.text(label), findsWidgets, reason: '"$label" is missing');
+      }
+      // The bar is really drawn: a childless ColoredBox in a centred Row was
+      // zero pixels high, and the figures under it hid that.
+      final bar = find.byKey(const ValueKey('nbd-space-bar'));
+      if (bar.evaluate().isNotEmpty) {
+        for (final seg in find
+            .descendant(of: bar, matching: find.byType(ColoredBox))
+            .evaluate()) {
+          expect((seg.renderObject! as RenderBox).size.height, 6,
+              reason: 'a segment of the space bar has no height');
+        }
       }
       expect(find.text('Sync log'), findsNothing,
           reason: 'no part is called a log that looks safe to clear');

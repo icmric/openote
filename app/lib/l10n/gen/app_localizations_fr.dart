@@ -3331,41 +3331,7 @@ class LFr extends L {
   String get syncMeasuring => 'Mesure…';
 
   @override
-  String get syncCompacting => 'Compactage…';
-
-  @override
-  String get syncReclaimSpace => 'Récupérer de l’espace';
-
-  @override
   String get syncCouldNotTidy => 'Rangement impossible';
-
-  @override
-  String get syncNothingToReclaim => 'Rien à récupérer';
-
-  @override
-  String syncReclaimed(String size) {
-    return '$size récupérés';
-  }
-
-  @override
-  String get syncFindLeftovers => 'Chercher des restes…';
-
-  @override
-  String get syncConvertingInk => 'Conversion de l’écriture manuscrite…';
-
-  @override
-  String syncShrinkInk(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Alléger l’écriture manuscrite sur $count pages',
-      one: 'Alléger l’écriture manuscrite sur 1 page',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get syncCheckVideos => 'Chercher les vidéos inutilisées…';
 
   @override
   String get syncStorageUndo =>
@@ -3404,27 +3370,6 @@ class LFr extends L {
 
   @override
   String get syncPutBack => 'Revenir en arrière';
-
-  @override
-  String get syncCheckingPictures => 'Vérification de vos images…';
-
-  @override
-  String get syncTidyPictures => 'Ne plus garder les images en double…';
-
-  @override
-  String syncPicturesDone(String size, int count) {
-    return 'C’est fait. $size libérés, et vos $count images et dessins sont en sécurité dans le dossier de ce carnet.';
-  }
-
-  @override
-  String get syncTidyTitle => 'Ne plus garder les images en double ?';
-
-  @override
-  String get syncTidyBody =>
-      'Chaque image et dessin de ce carnet est actuellement stocké deux fois : une fois dans le fichier de notes, et une fois dans le dossier du carnet, à côté.\n\nOpenote va supprimer la copie dans le fichier de notes. Celle du dossier du carnet est conservée : c’est elle que vos notes désignent, celle qui atteint vos autres appareils et celle que copient vos sauvegardes.\n\nChaque image est vérifiée d’abord, et l’opération s’arrête sans rien changer si une seule n’est pas en sécurité dans ce dossier. Si vous avez un jour besoin de la seconde copie, Openote peut la remettre.';
-
-  @override
-  String get syncRemoveExtraCopy => 'Supprimer la copie en trop';
 
   @override
   String get syncNotCreatedYet => 'pas encore créé';
@@ -4010,4 +3955,54 @@ class LFr extends L {
   @override
   String get copyEmpty =>
       'Ce fichier ne contient aucune page. Rien n’a été ajouté.';
+
+  @override
+  String get nbdFreeUp => 'Libérer de l’espace';
+
+  @override
+  String get nbdFreeingUp => 'Libération de l’espace…';
+
+  @override
+  String get nbdFreeUpTitle => 'Libérer de l’espace ?';
+
+  @override
+  String get nbdFreeUpBody =>
+      'Openote va réduire le fichier de ce carnet, alléger l’écriture manuscrite plus ancienne et supprimer la copie en trop de chaque image conservée dans le fichier du carnet.\n\nChaque image et chaque dessin reste dans le dossier propre du carnet, c’est la copie qu’utilisent vos pages, vos autres appareils et vos sauvegardes. Rien ne change sur vos pages. Openote vérifie d’abord chaque image et s’arrête sans rien modifier si l’une d’elles n’est pas en sécurité dans ce dossier.\n\nEnsuite, il cherche les vidéos et les fichiers que rien n’utilise et vous les présente pour que vous choisissiez.';
+
+  @override
+  String nbdFreeUpDone(String size) {
+    return 'Terminé. $size libérés.';
+  }
+
+  @override
+  String get nbdFreeUpNothing => 'Terminé. Il n’y avait rien à libérer.';
+
+  @override
+  String dropMoveToNotebook(String notebook) {
+    return 'Déplacer vers « $notebook »';
+  }
+
+  @override
+  String navMoveDone(String name, String notebook) {
+    return '« $name » a été déplacé vers « $notebook ». Il reste dans la corbeille du carnet d’origine, au cas où vous changeriez d’avis.';
+  }
+
+  @override
+  String navMoveUnreadable(String name) {
+    return '« $name » n’a pas été déplacé : certaines images ou certains fichiers n’ont pas pu être lus. Rien n’a changé.';
+  }
+
+  @override
+  String get navMoveReadOnly =>
+      'Rien n’a été déplacé : l’un des carnets est seulement affiché, sans être modifié, car un Openote plus récent l’a écrit.';
+
+  @override
+  String navMoveAlreadyThere(String name) {
+    return '« $name » n’a pas été déplacé : ce carnet en contient déjà une copie.';
+  }
+
+  @override
+  String navMoveFailed(String name) {
+    return '« $name » n’a pas pu être déplacé et reste où il était.';
+  }
 }

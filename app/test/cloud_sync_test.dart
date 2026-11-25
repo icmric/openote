@@ -33,6 +33,11 @@ void main() {
   setUpAll(() => haveSqlite = initSqliteForTests());
 
   group('cloud folder detection', () {
+    // These are about detection itself, so they look at this machine's real
+    // folders (existence only); every other test is kept away from them.
+    setUp(() => detectCloudFoldersInTests = true);
+    tearDown(() => detectCloudFoldersInTests = false);
+
     test('never returns a path that does not exist', () {
       // Detection is by well-known path, so every candidate must be checked
       // before it is offered — a "Use" button on a folder that isn't there is
