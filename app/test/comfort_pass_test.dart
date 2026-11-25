@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/theme/tokens.dart';
 import 'package:openote/ui/onote_dialog.dart';
-import 'package:openote/ui/sync_dialog.dart';
+import 'package:openote/ui/notebook_manager.dart' show notebookManagerHeight;
 
 void main() {
   Future<double> paintedHeight(WidgetTester tester, Widget button) async {
@@ -70,10 +70,10 @@ void main() {
         reason: "wider than the theme's bar and its margin");
   });
 
-  test('the Sync dialog grows with the window and never collapses', () {
-    expect(syncDialogBodyHeight(1025), greaterThan(600),
+  test('the notebook manager grows with the window and never collapses', () {
+    expect(notebookManagerHeight(1025), greaterThan(600),
         reason: "the reporter's window: it was capped at 460");
-    expect(syncDialogBodyHeight(768), lessThan(768 * 0.8));
-    expect(syncDialogBodyHeight(300), 260);
+    expect(notebookManagerHeight(768), lessThan(768 * 0.8));
+    expect(notebookManagerHeight(300), 320);
   });
 }

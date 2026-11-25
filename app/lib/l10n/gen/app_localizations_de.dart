@@ -745,7 +745,7 @@ class LDe extends L {
 
   @override
   String get navBinEmptySharedNote =>
-      'Notizbücher in einem geteilten Ordner werden nur von diesem Computer entfernt.';
+      'Notizbücher in einem geteilten Ordner werden nur von diesem Gerät entfernt.';
 
   @override
   String navBinDeleteOneBody(String title) {
@@ -1053,10 +1053,10 @@ class LDe extends L {
 
   @override
   String get nbConfirmBinShared =>
-      'Dieses Notizbuch liegt in einem geteilten Ordner. Wenn du es von diesem Computer entfernst, bleibt es im Ordner und auf deinen anderen Geräten — mit „Öffnen“ holst du es jederzeit zurück.';
+      'Dieses Notizbuch liegt in einem geteilten Ordner. Wenn du es von diesem Gerät entfernst, bleibt es im Ordner und auf deinen anderen Geräten — mit „Öffnen“ holst du es jederzeit zurück.';
 
   @override
-  String get nbRemoveFromComputer => 'Von diesem Computer entfernen';
+  String get nbRemoveFromComputer => 'Von diesem Gerät entfernen';
 
   @override
   String get nbDeleteEverywhere => 'Überall löschen…';
@@ -1075,7 +1075,7 @@ class LDe extends L {
 
   @override
   String nbRemoveSharedTitle(String title) {
-    return '„$title“ von diesem Computer entfernen?';
+    return '„$title“ von diesem Gerät entfernen?';
   }
 
   @override
@@ -1369,18 +1369,18 @@ class LDe extends L {
 
   @override
   String get onboardingCloudBody =>
-      'Bei Microsoft anmelden und ein Notizbuch auswählen. Nichts vorher exportieren, und es funktioniert auf jedem Computer.';
+      'Bei Microsoft anmelden und ein Notizbuch auswählen. Nichts vorher exportieren, und es funktioniert auf jedem Gerät.';
 
   @override
   String get onboardingCloudTitle => 'Notizen aus OneNote übernehmen';
 
   @override
   String get onboardingExportMacNote =>
-      'Auf einem Mac, oder mit nur der Store-Fassung: exportiere Abschnitt für Abschnitt als .one, oder lass einen Windows-Rechner die .onepkg machen. Openote meldet sich nie bei deinem Microsoft-Konto an — es liest nur die Datei, die du ihm gibst.';
+      'Auf einem Mac, oder mit nur der Store-Fassung: exportiere Abschnitt für Abschnitt als .one, oder lass einen Windows-PC die .onepkg machen. Openote meldet sich nie bei deinem Microsoft-Konto an — es liest nur die Datei, die du ihm gibst.';
 
   @override
   String get onboardingExportSteps =>
-      '1. Öffne OneNote für Windows (die Desktop-App — die Store- und die Web-Fassung können nicht exportieren).\n2. Lass das Notizbuch fertig synchronisieren, damit alles auf diesem Rechner liegt.\n3. Datei ▸ Exportieren ▸ Notizbuch ▸ OneNote-Paket (*.onepkg), dann Exportieren.\n4. Komm hierher zurück und wähle diese Datei.';
+      '1. Öffne OneNote für Windows (die Desktop-App — die Store- und die Web-Fassung können nicht exportieren).\n2. Lass das Notizbuch fertig synchronisieren, damit alles auf diesem Gerät liegt.\n3. Datei ▸ Exportieren ▸ Notizbuch ▸ OneNote-Paket (*.onepkg), dann Exportieren.\n4. Komm hierher zurück und wähle diese Datei.';
 
   @override
   String get onboardingExportTitle => 'Aus OneNote exportieren';
@@ -1520,7 +1520,7 @@ class LDe extends L {
 
   @override
   String get oneNoteSignInBody =>
-      'Ein Notizbuch auswählen, und es kommt direkt herüber — nichts vorher exportieren. Funktioniert auf jedem Computer.';
+      'Ein Notizbuch auswählen, und es kommt direkt herüber — nichts vorher exportieren. Funktioniert auf jedem Gerät.';
 
   @override
   String get penButtonEraser => 'Radierer';
@@ -1546,7 +1546,7 @@ class LDe extends L {
 
   @override
   String get settingsAiOn =>
-      'Ein — KI auf diesem Rechner darf deine Notizen lesen.';
+      'Ein — KI auf diesem Gerät darf deine Notizen lesen.';
 
   @override
   String get settingsAppearance => 'Darstellung';
@@ -1618,13 +1618,6 @@ class LDe extends L {
   String get settingsSpellCheck => 'Rechtschreibprüfung';
 
   @override
-  String get settingsSync => 'Synchronisierung';
-
-  @override
-  String get settingsSyncHint =>
-      'Dieses Notizbuch auf GitHub oder in einen Ordner sichern.';
-
-  @override
   String get settingsTheme => 'Design';
 
   @override
@@ -1637,37 +1630,33 @@ class LDe extends L {
   String get appearanceHighContrast => 'Hoher Kontrast';
 
   @override
-  String get settingsMatchComputer => 'Wie mein Computer';
+  String get settingsMatchComputer => 'Wie mein Gerät';
 
   @override
   String get settingsMatchComputerHint =>
-      'Wechselt zwischen hellem und dunklem Design, wenn der Computer es tut.';
+      'Wechselt zwischen hellem und dunklem Design, wenn das Gerät es tut.';
 
   @override
-  String get settingsWhenLight => 'Wenn mein Computer hell ist';
+  String get settingsWhenLight => 'Wenn mein Gerät hell ist';
 
   @override
-  String get settingsWhenDark => 'Wenn mein Computer dunkel ist';
+  String get settingsWhenDark => 'Wenn mein Gerät dunkel ist';
 
   @override
   String get settingsThemeGallery => 'Designs';
 
   @override
   String settingsThemeFollowingLight(String name) {
-    return 'Dein Computer ist gerade hell, deshalb zeigt Openote $name.';
+    return 'Dein Gerät ist gerade hell, deshalb zeigt Openote $name.';
   }
 
   @override
   String settingsThemeFollowingDark(String name) {
-    return 'Dein Computer ist gerade dunkel, deshalb zeigt Openote $name.';
+    return 'Dein Gerät ist gerade dunkel, deshalb zeigt Openote $name.';
   }
 
   @override
   String get settingsFestive => 'Saisonale Dekoration';
-
-  @override
-  String get settingsFestiveHint =>
-      'Eine kleine festliche Note rund um Weihnachten.';
 
   @override
   String get settingsThemeDark => 'Dunkel';
@@ -2213,21 +2202,21 @@ class LDe extends L {
 
   @override
   String get saveProblemNotRecorded =>
-      'Openote hat deine Notizen auf diesem Computer gespeichert, konnte die Änderung aber nicht in den Verlauf dieses Notizbuchs aufnehmen.\n\nAus dem Verlauf lesen deine anderen Geräte, deine Sicherungen und deine geteilten Ordner. Sie können daher zurückfallen, bis das wieder funktioniert. Nichts, was du geschrieben hast, ist verloren.\n\nPrüfe, ob der Datenträger voll ist, ob der Ordner des Notizbuchs schreibgeschützt ist und ob eine Cloud-App wie OneDrive oder Google Drive damit fertig ist. Openote versucht es bei jedem Speichern erneut.';
+      'Openote hat deine Notizen auf diesem Gerät gespeichert, konnte die Änderung aber nicht in den Verlauf dieses Notizbuchs aufnehmen.\n\nAus dem Verlauf lesen deine anderen Geräte, deine Sicherungen und deine geteilten Ordner. Sie können daher zurückfallen, bis das wieder funktioniert. Nichts, was du geschrieben hast, ist verloren.\n\nPrüfe, ob der Datenträger voll ist, ob der Ordner des Notizbuchs schreibgeschützt ist und ob eine Cloud-App wie OneDrive oder Google Drive damit fertig ist. Openote versucht es bei jedem Speichern erneut.';
 
   @override
   String get saveProblemPageShort => 'Nicht gespeichert — noch im Speicher';
 
   @override
   String get saveProblemPage =>
-      'Openote konnte diese Seite nicht auf deinem Computer speichern.\n\nDeine Änderungen sind noch auf dem Bildschirm, und Openote versucht es erneut, wenn du das nächste Mal tippst oder das Fenster schließt. Beim ersten Schließen bleibt das Fenster offen, damit du das Problem beheben kannst; schließt du es erneut, beendet sich Openote ohne diese Änderungen.\n\nPrüfe, ob der Datenträger voll ist und ob das Notizbuch in einem anderen Programm geöffnet ist.';
+      'Openote konnte diese Seite nicht auf deinem Gerät speichern.\n\nDeine Änderungen sind noch auf dem Bildschirm, und Openote versucht es erneut, wenn du das nächste Mal tippst oder das Fenster schließt. Beim ersten Schließen bleibt das Fenster offen, damit du das Problem beheben kannst; schließt du es erneut, beendet sich Openote ohne diese Änderungen.\n\nPrüfe, ob der Datenträger voll ist und ob das Notizbuch in einem anderen Programm geöffnet ist.';
 
   @override
   String get saveProblemPicturesShort => 'Einige Bilder fehlen möglicherweise';
 
   @override
   String saveProblemPictures(int count) {
-    return 'Openote bewahrt von jedem Bild und jeder Zeichnung eine zweite Kopie im eigenen Ordner dieses Notizbuchs auf, damit deine anderen Geräte und deine Sicherungen sie ebenfalls anzeigen können.\n\nFür $count davon konnte Openote nirgends auf diesem Computer intakte Daten finden — weder in dieser zweiten Kopie noch in der Arbeitsdatei des Notizbuchs. Bis sie wieder auftauchen (von einem anderen Gerät, aus einer Sicherung oder indem du das Bild erneut hinzufügst), bleiben sie überall leer, wo sie verwendet werden, auf diesem Computer wie auf jedem anderen.\n\nPrüfe, ob der Datenträger voll ist und ob der Ordner schreibgeschützt ist, und schließ das Notizbuch und öffne es dann erneut. Openote versucht es bei jedem Öffnen erneut.';
+    return 'Openote bewahrt von jedem Bild und jeder Zeichnung eine zweite Kopie im eigenen Ordner dieses Notizbuchs auf, damit deine anderen Geräte und deine Sicherungen sie ebenfalls anzeigen können.\n\nFür $count davon konnte Openote nirgends auf diesem Gerät intakte Daten finden — weder in dieser zweiten Kopie noch in der Arbeitsdatei des Notizbuchs. Bis sie wieder auftauchen (von einem anderen Gerät, aus einer Sicherung oder indem du das Bild erneut hinzufügst), bleiben sie überall leer, wo sie verwendet werden, auf diesem Gerät wie auf jedem anderen.\n\nPrüfe, ob der Datenträger voll ist und ob der Ordner schreibgeschützt ist, und schließ das Notizbuch und öffne es dann erneut. Openote versucht es bei jedem Öffnen erneut.';
   }
 
   @override
@@ -2252,11 +2241,11 @@ class LDe extends L {
 
   @override
   String get mcpIntro =>
-      'Lass einen KI-Assistenten – etwa Claude – deine Notizen lesen und durchsuchen, dich abfragen und Karteikarten daraus erstellen. Das funktioniert nur, solange Openote geöffnet ist, nur auf diesem Computer, und alles, was er hinzufügt, ist eine normale Änderung: Strg+Z macht sie rückgängig.';
+      'Lass einen KI-Assistenten – etwa Claude – deine Notizen lesen und durchsuchen, dich abfragen und Karteikarten daraus erstellen. Das funktioniert nur, solange Openote geöffnet ist, nur auf diesem Gerät, und alles, was er hinzufügt, ist eine normale Änderung: Strg+Z macht sie rückgängig.';
 
   @override
   String get mcpPasscodeNote =>
-      'Alles mit einem Code bleibt privat: Ein KI-Assistent kann es weder sehen noch ändern, auch nicht, während du es entsperrt hast. Ein Code sperrt Openote, nicht die Datei selbst. Ein KI-Werkzeug, das Dateien auf deinem Computer öffnen kann, könnte sie also trotzdem lesen.';
+      'Alles mit einem Code bleibt privat: Ein KI-Assistent kann es weder sehen noch ändern, auch nicht, während du es entsperrt hast. Ein Code sperrt Openote, nicht die Datei selbst. Ein KI-Werkzeug, das Dateien auf deinem Gerät öffnen kann, könnte sie also trotzdem lesen.';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -2324,7 +2313,7 @@ class LDe extends L {
 
   @override
   String get mcpWebsiteNote =>
-      'Die ChatGPT-Website lässt sich nicht verbinden: Ihre Connectors laufen auf den Servern von OpenAI, die deinen Computer nicht sehen können. Die Schaltfläche oben ist für die Desktop-App, die ihre Einstellungen von diesem Computer liest. Für die Gemini-App gilt dasselbe wie für die Website – für ihre CLI gibt es eine Schaltfläche.';
+      'Die ChatGPT-Website lässt sich nicht verbinden: Ihre Connectors laufen auf den Servern von OpenAI, die dein Gerät nicht sehen können. Die Schaltfläche oben ist für die Desktop-App, die ihre Einstellungen von diesem Gerät liest. Für die Gemini-App gilt dasselbe wie für die Website – für ihre CLI gibt es eine Schaltfläche.';
 
   @override
   String get mcpCopyAddress => 'Adresse kopieren';
@@ -2341,7 +2330,7 @@ class LDe extends L {
 
   @override
   String mcpListening(String port) {
-    return 'Wartet auf Port $port, nur auf diesem Computer.';
+    return 'Wartet auf Port $port, nur auf diesem Gerät.';
   }
 
   @override
@@ -2376,11 +2365,11 @@ class LDe extends L {
 
   @override
   String get mcpChatGptSetUp =>
-      'Eingerichtet. Starte die ChatGPT-Desktop-App neu, dann erscheint Openote unter ihren MCP-Servern. Die Website kann das nicht nutzen – nur eine App auf diesem Computer kann Openote sehen.';
+      'Eingerichtet. Starte die ChatGPT-Desktop-App neu, dann erscheint Openote unter ihren MCP-Servern. Die Website kann das nicht nutzen – nur eine App auf diesem Gerät kann Openote sehen.';
 
   @override
   String get mcpChatGptSavedOnly =>
-      'Gespeichert. Openote erscheint, sobald die ChatGPT-Desktop-App oder die Codex-CLI auf diesem Computer installiert ist.';
+      'Gespeichert. Openote erscheint, sobald die ChatGPT-Desktop-App oder die Codex-CLI auf diesem Gerät installiert ist.';
 
   @override
   String mcpClientUnreadable(String name) {
@@ -2394,7 +2383,7 @@ class LDe extends L {
 
   @override
   String mcpClientNotInstalled(String name) {
-    return 'Openote ist bereit, aber $name scheint auf diesem Computer noch nicht installiert zu sein. Sobald es das ist, funktioniert die Verbindung von selbst.';
+    return 'Openote ist bereit, aber $name scheint auf diesem Gerät noch nicht installiert zu sein. Sobald es das ist, funktioniert die Verbindung von selbst.';
   }
 
   @override
@@ -3083,7 +3072,7 @@ class LDe extends L {
 
   @override
   String get planAboutCalendarBody =>
-      'Openote liest die üblichen Teile einer Kalenderdatei. Was es nicht – oder nicht genau – lesen konnte, wird hier aufgeführt statt stillschweigend weggelassen. Zeiten werden in der Zeitzone deines Computers angezeigt.';
+      'Openote liest die üblichen Teile einer Kalenderdatei. Was es nicht – oder nicht genau – lesen konnte, wird hier aufgeführt statt stillschweigend weggelassen. Zeiten werden in der Zeitzone deines Geräts angezeigt.';
 
   @override
   String get planPickDate => 'Datum wählen';
@@ -3227,7 +3216,7 @@ class LDe extends L {
 
   @override
   String get runWarningBody =>
-      'Code läuft auf deinem Computer und ist nicht vollständig abgeschirmt. Führe nur Code aus, den du verstehst und dem du vertraust.';
+      'Code läuft auf deinem Gerät und ist nicht vollständig abgeschirmt. Führe nur Code aus, den du verstehst und dem du vertraust.';
 
   @override
   String get runWarningRun => 'Ausführen';
@@ -3337,7 +3326,7 @@ class LDe extends L {
 
   @override
   String get syncDriveKeepBody =>
-      'Wähle einen Ordner in deinem Google Drive und tippe auf „Diesen Ordner verwenden“. Openote legt darin einen Ordner für dieses Notizbuch an und hält ihn aktuell, damit du es auf deinem Computer oder einem anderen Telefon öffnen kannst. Ohne Anmeldung.';
+      'Wähle einen Ordner in deinem Google Drive und tippe auf „Diesen Ordner verwenden“. Openote legt darin einen Ordner für dieses Notizbuch an und hält ihn aktuell, damit du es auf deinen anderen Geräten öffnen kannst. Ohne Anmeldung.';
 
   @override
   String get syncWorking => 'Wird ausgeführt…';
@@ -3377,7 +3366,7 @@ class LDe extends L {
 
   @override
   String get syncDriveOpenOnComputer =>
-      'So öffnest du es auf deinem Computer: Öffne dort die Notizbuchliste und wähle Öffnen. Openote findet es in deinem Google-Drive-Ordner.';
+      'So öffnest du es auf einem anderen Gerät: Öffne dort die Notizbuchliste und wähle Öffnen. Openote findet es in deinem Google-Drive-Ordner.';
 
   @override
   String get syncCheckDriveNow => 'Drive jetzt prüfen';
@@ -3412,7 +3401,7 @@ class LDe extends L {
   String get syncGitTitle => 'Mit Git synchronisieren';
 
   @override
-  String get syncGitLocalOnly => 'An – nur dieser Computer';
+  String get syncGitLocalOnly => 'An – nur dieses Gerät';
 
   @override
   String get syncCopiesTitle => 'Zusätzliche Kopien';
@@ -3508,7 +3497,7 @@ class LDe extends L {
 
   @override
   String syncWorkingFileBody(String folder) {
-    return 'Openote nutzt diese Datei, um das Notizbuch schnell zu öffnen. Sie enthält nicht die Notizen selbst und sollte auf diesem Computer bleiben: Während $folder sie kopiert, schreibt Openote vielleicht gerade hinein, und das kann das Notizbuch beschädigen.\n\nDas Herausverschieben ändert nichts Sichtbares. Deine Notizen bleiben in $folder und werden weiter genau wie jetzt mit deinen anderen Geräten synchronisiert.';
+    return 'Openote nutzt diese Datei, um das Notizbuch schnell zu öffnen. Sie enthält nicht die Notizen selbst und sollte auf diesem Gerät bleiben: Während $folder sie kopiert, schreibt Openote vielleicht gerade hinein, und das kann das Notizbuch beschädigen.\n\nDas Herausverschieben ändert nichts Sichtbares. Deine Notizen bleiben in $folder und werden weiter genau wie jetzt mit deinen anderen Geräten synchronisiert.';
   }
 
   @override
@@ -3522,7 +3511,7 @@ class LDe extends L {
 
   @override
   String get syncWorkingFileMoved =>
-      'Fertig – die Arbeitsdatei ist wieder auf diesem Computer, und deine Notizen werden weiter synchronisiert.';
+      'Fertig – die Arbeitsdatei ist wieder auf diesem Gerät, und deine Notizen werden weiter synchronisiert.';
 
   @override
   String syncInYourFolder(String folder) {
@@ -3613,12 +3602,12 @@ class LDe extends L {
 
   @override
   String syncStateGit(String remote) {
-    return 'Die Notizen werden nach $remote übertragen. Die Arbeitsdatei bleibt absichtlich auf diesem Computer – genau dass zwei Rechner sich eine teilen, verhindert das Sync-Protokoll.';
+    return 'Die Notizen werden nach $remote übertragen. Die Arbeitsdatei bleibt absichtlich auf diesem Gerät – genau dass zwei Geräte sich eine teilen, verhindert das Sync-Protokoll.';
   }
 
   @override
   String get syncStateLocal =>
-      'Beides liegt nur auf diesem Computer. Wähle oben einen Ordner, um dieses Notizbuch zu synchronisieren.';
+      'Beides liegt nur auf diesem Gerät. Wähle oben einen Ordner, um dieses Notizbuch zu synchronisieren.';
 
   @override
   String get syncCompacting => 'Wird verdichtet…';
@@ -3666,7 +3655,7 @@ class LDe extends L {
 
   @override
   String get syncStorageUpdated =>
-      'Fertig. Dieses Notizbuch bewahrt seine Arbeitsdatei jetzt versteckt auf diesem Computer auf, und deine Notizen liegen wie bisher im Ordner daneben.';
+      'Fertig. Dieses Notizbuch bewahrt seine Arbeitsdatei jetzt versteckt auf diesem Gerät auf, und deine Notizen liegen wie bisher im Ordner daneben.';
 
   @override
   String get syncStorageReverted =>
@@ -3678,7 +3667,7 @@ class LDe extends L {
 
   @override
   String get syncUpdateBody =>
-      'Openote bewahrt für jedes Notizbuch zwei Dinge auf: deine Notizen im eigenen Ordner des Notizbuchs und eine Arbeitsdatei, mit der es sie schnell öffnet.\n\nDies verstaut die Arbeitsdatei dort, wo sie hingehört – unsichtbar, nur auf diesem Computer – und macht sie zu etwas, das Openote jederzeit aus deinen Notizen neu erstellen kann. Vorher wird geprüft, ob deine Notizen wirklich alles in diesem Notizbuch beschreiben; wenn nicht, wird ohne Änderung abgebrochen.\n\nGleich bleibt: jede Seite, jedes Bild, jede Zeichnung, Datei und Aufnahme, dein Papierkorb und das Teilen mit deinen anderen Computern.\n\nDu verlierst: die automatischen Kopien jeder Seite, die Openote bisher alle zehn Minuten angelegt hat. Rückgängig, der Papierkorb und deine Sicherungen sind nicht betroffen.\n\nDu kannst das später in diesem Bereich zurücksetzen, außer diesen automatischen Kopien – die sind endgültig weg.';
+      'Openote bewahrt für jedes Notizbuch zwei Dinge auf: deine Notizen im eigenen Ordner des Notizbuchs und eine Arbeitsdatei, mit der es sie schnell öffnet.\n\nDies verstaut die Arbeitsdatei dort, wo sie hingehört – unsichtbar, nur auf diesem Gerät – und macht sie zu etwas, das Openote jederzeit aus deinen Notizen neu erstellen kann. Vorher wird geprüft, ob deine Notizen wirklich alles in diesem Notizbuch beschreiben; wenn nicht, wird ohne Änderung abgebrochen.\n\nGleich bleibt: jede Seite, jedes Bild, jede Zeichnung, Datei und Aufnahme, dein Papierkorb und das Teilen mit deinen anderen Geräten.\n\nDu verlierst: die automatischen Kopien jeder Seite, die Openote bisher alle zehn Minuten angelegt hat. Rückgängig, der Papierkorb und deine Sicherungen sind nicht betroffen.\n\nDu kannst das später in diesem Bereich zurücksetzen, außer diesen automatischen Kopien – die sind endgültig weg.';
 
   @override
   String get syncNotNow => 'Nicht jetzt';
@@ -3721,7 +3710,7 @@ class LDe extends L {
   String get syncNotCreatedYet => 'noch nicht angelegt';
 
   @override
-  String get syncThisComputer => 'dieser Computer';
+  String get syncThisComputer => 'dieses Gerät';
 
   @override
   String get syncOpenContainingFolder => 'Übergeordneten Ordner öffnen';
@@ -3746,7 +3735,7 @@ class LDe extends L {
 
   @override
   String get syncVideosCaveat =>
-      'Ein Video, das noch auf einer Seite, unter deinen gelöschten Elementen, in einer früheren Version einer Seite, in einer Vorlage oder auf einem deiner anderen Computer verwendet wird, bleibt unangetastet. Ebenso Videos aus dem letzten Monat. Das Löschen kann nicht rückgängig gemacht werden.';
+      'Ein Video, das noch auf einer Seite, unter deinen gelöschten Elementen, in einer früheren Version einer Seite, in einer Vorlage oder auf einem deiner anderen Geräte verwendet wird, bleibt unangetastet. Ebenso Videos aus dem letzten Monat. Das Löschen kann nicht rückgängig gemacht werden.';
 
   @override
   String syncFreed(String size) {
@@ -3799,8 +3788,8 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count auf diesem Computer löschen ($size)',
-      one: '1 auf diesem Computer löschen ($size)',
+      other: '$count auf diesem Gerät löschen ($size)',
+      one: '1 auf diesem Gerät löschen ($size)',
     );
     return '$_temp0';
   }
@@ -3811,11 +3800,11 @@ class LDe extends L {
 
   @override
   String get syncGitMissing =>
-      'Git ist auf diesem Computer nicht installiert, deshalb ist dies hier nicht verfügbar. Es reicht, Git von git-scm.com zu installieren.';
+      'Git ist auf diesem Gerät nicht installiert, deshalb ist dies hier nicht verfügbar. Es reicht, Git von git-scm.com zu installieren.';
 
   @override
   String get syncGitIntro =>
-      'Hält dieses Notizbuch in einem Git-Repository und überträgt es, während du arbeitest. Deine Notizen kommen hinein; die Arbeitsdatei, die Openote auf diesem Computer hält, nicht.';
+      'Hält dieses Notizbuch in einem Git-Repository und überträgt es, während du arbeitest. Deine Notizen kommen hinein; die Arbeitsdatei, die Openote auf diesem Gerät hält, nicht.';
 
   @override
   String get syncGitSwitch => 'Dieses Notizbuch mit Git synchronisieren';
@@ -3828,11 +3817,11 @@ class LDe extends L {
 
   @override
   String get syncGitRemoteHelper =>
-      'Leer lassen, um nur auf diesem Computer einen Verlauf zu führen';
+      'Leer lassen, um nur auf diesem Gerät einen Verlauf zu führen';
 
   @override
   String get syncGitUsualKey =>
-      'Der übliche Schlüssel dieses Computers wird verwendet';
+      'Der übliche Schlüssel dieses Geräts wird verwendet';
 
   @override
   String get syncGitOtherKey => 'Anderen Schlüssel verwenden…';
@@ -3855,12 +3844,12 @@ class LDe extends L {
 
   @override
   String syncGitSignedIn(String login) {
-    return 'Bei GitHub angemeldet als $login. Openote bewahrt das Token im Passwortspeicher dieses Computers auf und sendet es nur an GitHub – es wird nie in eine einfache Datei, das Notizbuch oder sein Repository geschrieben.';
+    return 'Bei GitHub angemeldet als $login. Openote bewahrt das Token im Passwortspeicher dieses Geräts auf und sendet es nur an GitHub – es wird nie in eine einfache Datei, das Notizbuch oder sein Repository geschrieben.';
   }
 
   @override
   String get syncGitNoPassword =>
-      'Openote fragt nie nach deinem Passwort: Es nutzt das Git, das schon auf diesem Computer ist, mit der Anmeldung, die du dafür eingerichtet hast. Braucht eine Übertragung Zugangsdaten, die du nicht eingerichtet hast, steht das hier, statt dass es so aussieht, als würde es funktionieren.';
+      'Openote fragt nie nach deinem Passwort: Es nutzt das Git, das schon auf diesem Gerät ist, mit der Anmeldung, die du dafür eingerichtet hast. Braucht eine Übertragung Zugangsdaten, die du nicht eingerichtet hast, steht das hier, statt dass es so aussieht, als würde es funktionieren.';
 
   @override
   String get syncGhTitle => 'Dieses Notizbuch auf GitHub stellen';
@@ -3913,7 +3902,7 @@ class LDe extends L {
       'Openote konnte diesen Namen nicht speichern. Deine Notizen sind nicht betroffen.';
 
   @override
-  String get syncNameLabel => 'Wie sollen andere diesen Computer nennen?';
+  String get syncNameLabel => 'Wie sollen andere dieses Gerät nennen?';
 
   @override
   String get syncNameNote =>
@@ -3937,5 +3926,157 @@ class LDe extends L {
 
   @override
   String get cloudCaveatSelfHosted =>
-      'Gute Wahl fürs Selbsthosten – alles bleibt auf Rechnern, die du kontrollierst.';
+      'Gute Wahl fürs Selbsthosten – alles bleibt auf Geräten, die du kontrollierst.';
+
+  @override
+  String get nbdDifferentFolder => 'Ein anderer Ordner…';
+
+  @override
+  String get nbdMoveFolder => 'In einen anderen Ordner verschieben…';
+
+  @override
+  String get nbdBackups => 'Sicherungskopien';
+
+  @override
+  String get nbdAdvanced => 'Erweitert';
+
+  @override
+  String get nbdGitOpenFirst => 'Öffne dieses Notizbuch, um Git einzurichten.';
+
+  @override
+  String get nbdOnlyHere => 'Nur auf diesem Gerät';
+
+  @override
+  String get nbdOnlyHereHint =>
+      'Lege es in einen Cloud-Ordner, damit es auf deinen anderen Geräten gleich bleibt.';
+
+  @override
+  String nbdDuplicateFailed(String reason) {
+    return 'Das Notizbuch konnte nicht dupliziert werden: $reason';
+  }
+
+  @override
+  String get nbdYourCloud => 'deiner Cloud';
+
+  @override
+  String nbdRemoveBody(String service) {
+    return 'Es bleibt in $service und auf deinen anderen Geräten und erscheint unter „In deiner Cloud gefunden“, wo du es wieder öffnen kannst.';
+  }
+
+  @override
+  String get nbdOnlyNotebook =>
+      'Das ist dein einziges Notizbuch hier. Füge zuerst ein weiteres hinzu.';
+
+  @override
+  String get nbdRefuseUnsaved =>
+      'Openote konnte deine letzten Änderungen nicht speichern, deshalb ist das Notizbuch noch hier. Nichts wurde entfernt.';
+
+  @override
+  String nbdRefuseUnsent(String service) {
+    return 'Deine letzten Änderungen sind noch nicht in $service angekommen, deshalb ist das Notizbuch noch hier. Versuche es erneut, wenn du online bist.';
+  }
+
+  @override
+  String get nbdRefuseNotCloud =>
+      'Dieses Notizbuch liegt in keinem Cloud-Ordner, es gäbe also keinen Ort, von dem aus du es wieder öffnen könntest. Es ist noch hier.';
+
+  @override
+  String nbdBinTitle(String title) {
+    return '„$title“ in den Papierkorb verschieben?';
+  }
+
+  @override
+  String nbdBinBody(int days) {
+    return 'Es kommt in den Papierkorb. Du kannst es $days Tage lang wiederherstellen.';
+  }
+
+  @override
+  String nbdBinBodyShared(int days, String service) {
+    return 'Es kommt in den Papierkorb dieses Geräts, wo du es $days Tage lang wiederherstellen kannst. In $service und auf deinen anderen Geräten bleibt es, bis du es im Papierkorb endgültig und überall löschst.';
+  }
+
+  @override
+  String get nbdHide => 'In der Seitenleiste ausblenden';
+
+  @override
+  String get nbdShow => 'In der Seitenleiste anzeigen';
+
+  @override
+  String nbdColour(String name) {
+    return 'Farbe: $name';
+  }
+
+  @override
+  String get colourCoral => 'Koralle';
+
+  @override
+  String get colourBrass => 'Messing';
+
+  @override
+  String get colourLime => 'Limette';
+
+  @override
+  String get colourFern => 'Farn';
+
+  @override
+  String get colourSky => 'Himmel';
+
+  @override
+  String get colourInk => 'Tinte';
+
+  @override
+  String get colourOrchid => 'Orchidee';
+
+  @override
+  String get colourRose => 'Rose';
+
+  @override
+  String get nbmOnThisComputer => 'Auf diesem Gerät';
+
+  @override
+  String get nbmFound => 'In deiner Cloud gefunden';
+
+  @override
+  String get nbmWhereLooks => 'Wo Openote nach Notizbüchern sucht';
+
+  @override
+  String get nbmLooksIntro =>
+      'Openote sucht nur in angehakten Ordnern. Ein Häkchen zu entfernen beendet nur die Suche dort; im Ordner ändert sich nichts.';
+
+  @override
+  String get nbmAddFolder => 'Ordner hinzufügen…';
+
+  @override
+  String get nbmThisComputerOnly => 'Nur dieses Gerät';
+
+  @override
+  String get nbmHidden => 'In der Seitenleiste ausgeblendet';
+
+  @override
+  String get nbmCheck => 'Notizbücher prüfen';
+
+  @override
+  String get nbmAdd => 'Notizbuch hinzufügen';
+
+  @override
+  String get nbmNewEmpty => 'Neues leeres Notizbuch';
+
+  @override
+  String get nbmOpenFolder => 'Eines aus einem Ordner öffnen…';
+
+  @override
+  String get nbmImportFrom => 'Importieren aus';
+
+  @override
+  String get nbmKeepLargest => 'die größte, diese behalten';
+
+  @override
+  String get nbmOpenNow => 'gerade geöffnet';
+
+  @override
+  String get settingsNotebooks => 'Notizbücher und Synchronisierung';
+
+  @override
+  String get settingsNotebooksHint =>
+      'Wo jedes Notizbuch liegt und wie es synchronisiert wird.';
 }

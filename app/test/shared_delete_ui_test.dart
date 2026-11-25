@@ -55,14 +55,14 @@ void main() {
     });
   }
 
-  Future<void> openManager(WidgetTester tester) async {
+  Future<void> openManager(WidgetTester tester, {String? focus}) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(testApp(Scaffold(
       body: Builder(
         builder: (context) => TextButton(
-          onPressed: () => showNotebookManager(context, app),
+          onPressed: () => showNotebookManager(context, app, focusId: focus),
           child: const Text('open'),
         ),
       ),
@@ -98,81 +98,95 @@ void main() {
           p.relative(f.path, from: drive.path)
       };
 
-  testWidgets('a shared notebook is asked about in two choices, not one',
-      (tester) async {
+  // v1.0.3 (owner, 25 Nov): a notebook leaves in one of three ways, each its
+  // own button. Remove from this computer (cloud notebooks only) keeps the
+  // folder and skips the bin; Move to recycle bin is the one delete, always
+  // last; deleting for good, everywhere, happens only from the recycle bin.
+
+  testWidgets('a shared notebook offers Remove from this device, and the '
+      'recycle bin last; never Delete everywhere', (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await build(tester);
-    await openManager(tester);
+    await openManager(tester, focus: sharedId);
 
-    // The Shared notebook is the second row.
-    await tester.tap(find.byTooltip('Move to recycle bin').last);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('shared folder'), findsOneWidget,
-        reason: 'it says where the notebook lives');
-    expect(find.text('Remove from this computer'), findsOneWidget);
-    expect(find.text('Delete everywhere…'), findsOneWidget);
+    expect(find.text('Remove from this device'), findsOneWidget);
+    final bin = tester.getRect(find.text('Move to recycle bin'));
+    final remove = tester.getRect(find.text('Remove from this device'));
+    expect(bin.left, greaterThan(remove.left), reason: 'the bin is last');
+    expect(find.textContaining('Delete everywhere'), findsNothing,
+        reason: 'deleting everywhere lives only in the recycle bin');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the default only removes it from this computer', (tester) async {
+  testWidgets('Remove from this device asks, keeps the folder, and skips '
+      'the bin', (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await build(tester);
     final before = filesInDrive();
     expect(before, isNotEmpty);
-    await openManager(tester);
+    await openManager(tester, focus: sharedId);
 
-    await tester.tap(find.byTooltip('Move to recycle bin').last);
+    await tester.tap(find.text('Remove from this device'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove from this computer'));
-    await work(tester, () => repo.trashedNotebooks.isNotEmpty);
+    expect(find.text('Remove “Shared” from this device?'), findsOneWidget);
+    final dialog = find.byType(AlertDialog).last;
+    await tester.tap(find.descendant(
+        of: dialog, matching: find.text('Remove from this device')));
+    await work(tester,
+        () => repo.notebooks.length == 1 && repo.trashedNotebooks.isEmpty);
 
     expect(repo.notebooks.map((n) => n.title), ['Spare']);
-    expect(repo.trashedNotebooks.map((n) => n.id), [sharedId],
-        reason: 'still in the recycle bin, so it can come back');
+    expect(repo.trashedNotebooks, isEmpty,
+        reason: 'not the bin: it is still in the cloud folder');
     expect(filesInDrive().containsAll(before), isTrue,
         reason: 'the folder is untouched');
   });
 
-  testWidgets('"Delete everywhere" asks again, and Cancel keeps everything',
-      (tester) async {
+  testWidgets('Cancel keeps everything', (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await build(tester);
     final before = filesInDrive();
-    await openManager(tester);
+    await openManager(tester, focus: sharedId);
 
-    await tester.tap(find.byTooltip('Move to recycle bin').last);
+    await tester.tap(find.text('Move to recycle bin'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete everywhere…'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Delete “Shared” everywhere?'), findsOneWidget);
-    expect(find.textContaining("can't be undone"), findsOneWidget);
+    expect(find.text('Move “Shared” to the recycle bin?'), findsOneWidget);
     final dialog = find.byType(AlertDialog).last;
     await tester.tap(find.descendant(of: dialog, matching: find.text('Cancel')));
     await work(tester);
 
     expect(repo.notebooks.map((n) => n.title), contains('Shared'));
-    expect(filesInDrive().containsAll(before), isTrue,
-        reason: 'nothing left the folder');
+    expect(filesInDrive().containsAll(before), isTrue);
   });
 
-  testWidgets('confirming "Delete everywhere" empties the folder',
-      (tester) async {
+  testWidgets('Move to recycle bin keeps the folder; deleting everywhere is '
+      'asked twice, from the bin', (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await build(tester);
-    await openManager(tester);
+    final before = filesInDrive();
+    await openManager(tester, focus: sharedId);
 
-    await tester.tap(find.byTooltip('Move to recycle bin').last);
+    await tester.tap(find.text('Move to recycle bin'));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog).last;
+    await tester.tap(
+        find.descendant(of: dialog, matching: find.text('Move to recycle bin')));
+    await work(tester, () => repo.trashedNotebooks.isNotEmpty);
+    expect(repo.trashedNotebooks.map((n) => n.id), [sharedId]);
+    expect(filesInDrive().containsAll(before), isTrue,
+        reason: 'in the bin here; still in the folder for the other devices');
+
+    // From the recycle bin: delete for good, everywhere, asked twice.
+    await tester.tap(find.text('Recycle bin'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete permanently'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete everywhere…'));
     await tester.pumpAndSettle();
+    expect(find.text('Delete “Shared” everywhere?'), findsOneWidget);
     await tester.tap(find.text('Delete everywhere'));
-    await work(tester,
-        () => repo.trashedNotebooks.isEmpty && repo.notebooks.length == 1);
-
-    expect(repo.notebooks.map((n) => n.title), ['Spare']);
-    expect(repo.trashedNotebooks, isEmpty, reason: 'not left in the bin');
+    await work(tester, () => repo.trashedNotebooks.isEmpty);
+    expect(repo.trashedNotebooks, isEmpty);
     expect(drive.listSync(), isEmpty);
   });
 }

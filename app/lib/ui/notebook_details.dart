@@ -1,13 +1,15 @@
-/// Sync, mirrors and backups — where a notebook's files live.
+/// A notebook's details, in the notebook manager: its name, colour, where it
+/// lives, sync, the files, and the actions on it (v1.0.3, S10).
 ///
-/// The whole mechanism is one idea: put the notebook where a sync client can
-/// already see it. No sign-in, no permissions grant, no account, and nothing
-/// exposed to the network by Openote.
+/// This was the Sync dialog. Its cards, folds and tools are the same code;
+/// what changed is that they belong to whichever notebook is chosen in the
+/// manager rather than only to the open one, and sit in one layout for every
+/// notebook: the name, the colour, where it lives, two folds, one row of
+/// actions with the recycle bin always last.
 ///
-/// The dialog has two faces, because "not set up yet" and "set up" are
-/// different questions. Showing the folder chooser to someone who already
-/// picked a folder reads as though nothing happened — which is exactly what it
-/// did read as.
+/// The whole sync mechanism is still one idea: put the notebook where a sync
+/// client can already see it. No sign-in, no account, nothing exposed to the
+/// network by Openote.
 library;
 
 import 'dart:async';
@@ -29,21 +31,14 @@ import '../sync/cloud_folders.dart';
 import '../sync/github_api.dart';
 import '../sync/mirrors.dart';
 import '../sync/saf_folder.dart' show SafFolder, safAvailable;
+import '../model/models.dart' show NotebookRef;
 import '../theme/onote_theme.dart';
+import '../theme/section_palette.dart';
 import 'device_class.dart' show isTouchPlatform;
-import 'notebook_manager.dart';
+import 'icon_tap.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
-
-Future<void> showSyncDialog(BuildContext context, AppState app) async {
-  final nb = app.notebookId;
-  if (nb == null) return;
-  await showOnoteDialog<void>(
-    context: context,
-    builder: (_) => _SyncDialog(app: app, notebookId: nb),
-  );
-}
 
 /// What a cloud folder's own app needs setting, in the reader's language, or
 /// null when it needs nothing. The settings named are the cloud app's own,
@@ -67,8 +62,13 @@ String _whyNotWatching(L l, NotWatchingReason why) => switch (why) {
       NotWatchingReason.unwatchable => l.syncWhyNotUnwatchable,
     };
 
-/// The foldable halves of the dialog.
-enum _Pane { git, mirrors, storage }
+/// The button that opens a folder picker to put the notebook anywhere, for a
+/// test that must find it without going through its label.
+@visibleForTesting
+const chooseFolderKey = ValueKey('nbd.chooseFolder');
+
+/// The details' folds.
+enum _Pane { files, advanced }
 
 /// A section header that stands on its own, and its contents when opened.
 ///
@@ -145,23 +145,27 @@ class _Disclosure extends StatelessWidget {
   }
 }
 
-/// How tall the Sync dialog's body may grow in a window [windowHeight] tall:
-/// most of it, less the title and the buttons, and never less than enough to
-/// read a group without scrolling.
-@visibleForTesting
-double syncDialogBodyHeight(double windowHeight) =>
-    (windowHeight * 0.8 - 170).clamp(260.0, double.infinity).toDouble();
-
-class _SyncDialog extends StatefulWidget {
-  const _SyncDialog({required this.app, required this.notebookId});
+/// One notebook's details. [onGone] is called when the notebook has left the
+/// list (moved to the recycle bin, or taken off this computer), and
+/// [onSelect] when another notebook should be shown (a copy just made).
+class NotebookDetails extends StatefulWidget {
+  const NotebookDetails({
+    super.key,
+    required this.app,
+    required this.notebookId,
+    this.onGone,
+    this.onSelect,
+  });
   final AppState app;
   final String notebookId;
+  final VoidCallback? onGone;
+  final ValueChanged<String>? onSelect;
 
   @override
-  State<_SyncDialog> createState() => _SyncDialogState();
+  State<NotebookDetails> createState() => _NotebookDetailsState();
 }
 
-class _SyncDialogState extends State<_SyncDialog> {
+class _NotebookDetailsState extends State<NotebookDetails> {
   AppState get app => widget.app;
   String get nb => widget.notebookId;
 
@@ -187,9 +191,9 @@ class _SyncDialogState extends State<_SyncDialog> {
   /// else" is a real thing to want.
   bool _changing = false;
 
-  /// Which of the folded sections is open, if any. One at a time: the whole
-  /// point is that the dialog is short enough to read.
-  _Pane? _open;
+  /// Which folds are open. Any number at once: opening one never closes
+  /// another (owner, 25 Nov).
+  final Set<_Pane> _open = {};
 
   /// Move the notebook into [dir], with the spinner on [button] — the control
   /// that started it, defaulting to the folder tile that names this folder.
@@ -513,280 +517,306 @@ class _SyncDialogState extends State<_SyncDialog> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final status = app.syncStatus(nb);
-    final path = app.notebookPath(nb);
-    // A notebook synced through git is still not in a cloud folder, so the
-    // folder chooser is still the answer to a question it has not been asked.
-    final drive = _onPhone;
-    final showChooser = !drive && (!status.isFolderSynced || _changing);
-
-    return AlertDialog(
-      title: Row(children: [
-        Icon(status.icon, size: 18, color: status.isSynced ? OnoteColors.success : null),
-        const SizedBox(width: 8),
-        // Given only the room that is left, so a narrow screen shortens the
-        // words rather than running them off the side.
-        Flexible(
-          child: Text(status.isSynced ? l.syncTitleSyncing : l.syncTitleSetUp,
-              maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-      ]),
-      content: SizedBox(
-        // #42: "small and crowded". 480 by 460 was a small part of a
-        // 1920 by 1025 window, so the width grew and the height became a share
-        // of the window: a big screen shows the whole thing, a small one
-        // scrolls. A phone's narrower dialog clamps the width on its own.
-        width: 560,
-        // **Bounded.** This was a SingleChildScrollView with no height
-        // constraint, so on a synced notebook with git on, two backups and the
-        // storage figures open it measured well over a viewport — the dialog
-        // filled the window and every answer was somewhere in a long scroll.
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-              maxHeight: syncDialogBodyHeight(MediaQuery.sizeOf(context).height)),
-          // **Listening.** Nothing here subscribed to AppState: every value it
-          // reads — the status, gitStatus, gitBusy — was a snapshot refreshed
-          // only by an explicit setState after a click. A sync that finished
-          // on the 60-second timer, or a status written by a background push,
-          // updated the state and left this dialog showing the old one.
-          child: ListenableBuilder(
-            listenable: app,
-            builder: (context, _) => DialogScrollBody(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // `isFolderSynced`, not `isSynced`. This card is about a FOLDER
-              // — it names one, and it offers "move it elsewhere" — and since
-              // git started counting as synced, a git-only notebook reached it
-              // with no folder to name. Same null assertion that took the
-              // status chip down.
-              // On a phone the cloud is a folder in Google Drive reached through
-              // Android's own picker, so the card for that stands where the
-              // computer's folder chooser would.
-              if (drive) _driveCard(status),
-              if (!drive && status.isFolderSynced) _linkedCard(status, path),
-              if (!drive && status.isFolderSynced) const SizedBox(height: 4),
-              if (!drive) _containerInCloudCard(),
-              if (!drive && !status.isFolderSynced)
-                Text(
-                  l.syncIntro,
-                  style: const TextStyle(fontSize: 13, height: 1.45),
-                ),
-              if (showChooser) ...[
-                const Divider(height: 22),
-                if (_changing)
-                  Text(l.syncMoveElsewhereHeading,
+    // **Listening.** Every value here (the status, gitStatus, gitBusy) is
+    // written by background work too — a sync that finished on its timer, a
+    // push — so the pane listens rather than showing a snapshot from the click.
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final ref = app.orderedNotebooks.where((n) => n.id == nb).firstOrNull;
+        if (ref == null) return const SizedBox.shrink();
+        final status = app.syncStatus(nb);
+        // A notebook synced through git is still not in a cloud folder, so the
+        // folder chooser is still the answer to a question it has not been
+        // asked.
+        final drive = _onPhone;
+        final showChooser = !drive && (!status.isFolderSynced || _changing);
+        final shared = app.livesInSharedFolder(nb);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _NameHeading(app: app, notebook: ref),
+            const SizedBox(height: 10),
+            _ColourSwatches(app: app, notebookId: nb),
+            const SizedBox(height: 12),
+            // `isFolderSynced`, not `isSynced`: this card is about a FOLDER —
+            // it names one and offers to move it — and a git-only notebook has
+            // no folder to name.
+            if (drive) _driveCard(status),
+            if (!drive && status.isFolderSynced) _linkedCard(status, null),
+            if (!drive && !status.isFolderSynced) _onlyHereCard(),
+            if (!drive) _containerInCloudCard(),
+            if (showChooser) ...[
+              const SizedBox(height: 6),
+              if (_changing)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(l.syncMoveElsewhereHeading,
                       style: const TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w600)),
-                if (_folders.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      l.syncNoCloudFolders,
-                      style: const TextStyle(fontSize: 12, height: 1.4),
-                    ),
-                  )
-                else
-                  ..._folders.map(_folderTile),
-                const SizedBox(height: 6),
-                Row(children: [
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _chooseFolder,
-                    icon: const Icon(Icons.folder_open, size: 18),
-                    label: _spinning(_busyButton == _chooserButton,
-                        Text(l.syncChooseFolder)),
-                  ),
-                  if (_changing) ...[
-                    const SizedBox(width: 8),
-                    TextButton(
-                        onPressed: () => setState(() => _changing = false),
-                        child: Text(l.commonCancel)),
-                  ],
-                ]),
-              ],
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(_error!,
-                    style:
-                        const TextStyle(fontSize: 12, color: OnoteColors.danger)),
-              ],
-              const SizedBox(height: 12),
-              _ComputerNameField(app: app, notebookId: nb),
-              // ── The rest, folded away until asked for.
-              //
-              // These four are separate questions — "where are the files",
-              // "keep it in git", "make me copies", "check for changes on my
-              // own" — and only one of them is ever the reason someone opened
-              // this. Stacked open they were four screens of controls and
-              // prose above the fold, which is what "very cluttered and hard
-              // to read" describes. One opens at a time.
-              const Divider(height: 22),
-              // Git and extra copies go to places a phone has no way to reach
-              // (a program, a folder path), so on a phone they are not offered
-              // rather than offered and failing.
-              if (!drive)
-              _Disclosure(
-                icon: Icons.commit,
-                title: l.syncGitTitle,
-                // The subtitle answers the question without opening anything,
-                // which is most of what a collapsed section is for.
-                subtitle: app.gitEnabled
-                    ? (app.gitRemote == null
-                        ? l.syncGitLocalOnly
-                        : SyncStatus(
-                                folder: null,
-                                devices: 1,
-                                mirrors: 0,
-                                gitRemote: app.gitRemote)
-                            .gitLabel!)
-                    : l.commonOff,
-                open: _open == _Pane.git,
-                onTap: () => setState(
-                    () => _open = _open == _Pane.git ? null : _Pane.git),
-                child: _GitSection(app: app),
-              ),
-              if (!drive)
-              _Disclosure(
-                icon: Icons.folder_copy_outlined,
-                title: l.syncCopiesTitle,
-                subtitle: app.mirrorsFor(nb).isEmpty
-                    ? l.syncCopiesNone
-                    : l.syncCopiesCount(app.mirrorsFor(nb).length),
-                open: _open == _Pane.mirrors,
-                onTap: () => setState(() =>
-                    _open = _open == _Pane.mirrors ? null : _Pane.mirrors),
-                child: _mirrorSection(),
-              ),
-              _Disclosure(
-                icon: Icons.sd_storage_outlined,
-                title: l.syncFilesTitle,
-                subtitle: l.syncFilesSubtitle,
-                open: _open == _Pane.storage,
-                onTap: () => setState(() =>
-                    _open = _open == _Pane.storage ? null : _Pane.storage),
-                child: _StorageSection(app: app, notebookId: nb),
-              ),
-              const Divider(height: 12),
-              SwitchListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: app.autoSync,
-                onChanged: _busy
-                    ? null
-                    : (v) {
-                        // setAutoSync notifies listeners itself; wrapping it in
-                        // setState would notify during a build.
-                        //
-                        // Deliberately not awaited HERE: the toggle must move
-                        // under the finger, and it notifies before the watcher
-                        // has finished stopping. Anything that goes on to
-                        // touch the folder must await it instead — the future
-                        // exists for exactly that, and dropping it everywhere
-                        // is what broke on Windows.
-                        unawaited(app.setAutoSync(v));
-                        setState(() {});
-                      },
-                title: Text(l.syncAutoPull,
-                    style: const TextStyle(fontSize: 13)),
-                subtitle: Text(l.syncAutoPullHint,
-                    style: const TextStyle(fontSize: 11)),
-              ),
-              // **Say whether it is actually working.**
-              //
-              // Reported twice: "it seems like that change doesnt really ever
-              // get reflected on the other machine". Whether the watcher was
-              // armed, whether anything had arrived, and whether a pull had
-              // run were all invisible — so the only way to diagnose it was to
-              // press the button and guess. A switch that claims to watch
-              // should be able to say that it is.
-              Padding(
-                padding: const EdgeInsets.only(left: 2, bottom: 4),
-                child: Row(children: [
-                  Icon(
-                      app.watchingForChanges
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      size: 14,
-                      color: app.watchingForChanges
-                          ? OnoteColors.success
-                          : OnoteColors.danger),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      app.watchingForChanges
-                          ? [
-                              l.syncWatching,
-                              app.lastForeignSignalAt == null
-                                  ? l.syncNothingArrived
-                                  : l.syncLastChangeSeen(
-                                      timeAgo(l, app.lastForeignSignalAt!)),
-                              if (app.lastPullAt != null)
-                                l.syncLastPull(timeAgo(l, app.lastPullAt!),
-                                    app.lastSyncPull),
-                            ].join(' ')
-                          : l.syncNotWatching(_whyNotWatching(
-                              l, app.notWatchingReason!)),
-                      style: TextStyle(
-                          fontSize: 11,
-                          height: 1.35,
-                          color: context.surfaces.textSecondary),
-                    ),
-                  ),
-                ]),
-              ),
+                ),
+              if (_folders.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(l.syncNoCloudFolders,
+                      style: const TextStyle(fontSize: 12, height: 1.4)),
+                )
+              else
+                ..._folders.map(_folderTile),
               const SizedBox(height: 6),
-              // The old version of this ended "Openote never talks to a
-              // server itself … nothing is exposed to the network by
-              // Openote". That was true when folder sync was the only route
-              // and it stopped being true the moment git and the GitHub API
-              // shipped. A privacy claim that has quietly become false is
-              // worse than no claim at all.
-              if (!drive)
-              Text(
-                l.syncOwnServer,
-                style: const TextStyle(fontSize: 12, height: 1.4),
+              Row(children: [
+                OutlinedButton.icon(
+                  key: chooseFolderKey,
+                  onPressed: _busy ? null : _chooseFolder,
+                  icon: const Icon(Icons.dns_outlined, size: 16),
+                  label: _spinning(_busyButton == _chooserButton,
+                      Text(l.nbdDifferentFolder)),
+                ),
+                if (_changing) ...[
+                  const SizedBox(width: 8),
+                  TextButton(
+                      onPressed: () => setState(() => _changing = false),
+                      child: Text(l.commonCancel)),
+                ],
+              ]),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!,
+                  style:
+                      const TextStyle(fontSize: 12, color: OnoteColors.danger)),
+            ],
+            const SizedBox(height: 10),
+            Divider(height: 1, color: context.surfaces.border),
+            // **Folds that never close each other** (owner, 25 Nov): opening
+            // one leaves the others as they were, so nothing moves that the
+            // person did not ask to move.
+            _Disclosure(
+              icon: Icons.folder_outlined,
+              title: l.syncFilesTitle,
+              subtitle: '',
+              open: _open.contains(_Pane.files),
+              onTap: () => _toggle(_Pane.files),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _StorageSection(app: app, notebookId: nb, tools: false),
+                  const SizedBox(height: 6),
+                  if (!drive)
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      OutlinedButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() => _changing = true),
+                        icon: const Icon(Icons.drive_file_move_outline,
+                            size: 16),
+                        label: Text(l.nbdMoveFolder),
+                      ),
+                    ]),
+                  if (!drive) ...[
+                    const SizedBox(height: 12),
+                    Text(l.nbdBackups.toUpperCase(),
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: .4,
+                            color: context.surfaces.textSecondary)),
+                    _mirrorSection(),
+                  ],
+                ],
               ),
+            ),
+            _Disclosure(
+              icon: Icons.tune,
+              title: l.nbdAdvanced,
+              subtitle: '',
+              open: _open.contains(_Pane.advanced),
+              onTap: () => _toggle(_Pane.advanced),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Git runs only for the notebook you are working in (owner,
+                  // 25 Nov), so it is offered only there.
+                  if (!drive && nb == app.notebookId) ...[
+                    Text(l.syncGitTitle,
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
+                    _GitSection(app: app),
+                    const SizedBox(height: 8),
+                  ] else if (!drive)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(l.nbdGitOpenFirst,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: context.surfaces.textSecondary)),
+                    ),
+                  // The old version of this ended "Openote never talks to a
+                  // server itself". That stopped being true when git and the
+                  // GitHub API shipped; a privacy claim that has quietly
+                  // become false is worse than none.
+                  if (!drive)
+                    Text(l.syncOwnServer,
+                        style: const TextStyle(fontSize: 12, height: 1.4)),
+                  const SizedBox(height: 8),
+                  _StorageSection(app: app, notebookId: nb, tools: true),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            // One row of actions, always in the same order, the recycle bin
+            // always last on the right (owner, 25 Nov: it must not move
+            // between a cloud notebook and one only on this computer).
+            LayoutBuilder(builder: (context, c) {
+              final others = [
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _duplicate,
+                  icon: const Icon(Icons.copy_all_outlined, size: 16),
+                  label: Text(l.nbDuplicate),
+                ),
+                if (shared)
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _askRemove,
+                    icon: const Icon(Icons.cloud_off_outlined, size: 16),
+                    label: Text(l.nbRemoveFromComputer),
+                  ),
+              ];
+              final bin = OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                    foregroundColor: OnoteColors.danger),
+                onPressed: _busy ? null : _askBin,
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: Text(l.nbMoveToBin),
+              );
+              // Narrow: the bin takes a line of its own, still on the right,
+              // rather than squeezing the others.
+              if (c.maxWidth < 460) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(spacing: 8, runSpacing: 8, children: others),
+                    const SizedBox(height: 8),
+                    Align(alignment: Alignment.centerRight, child: bin),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                      child: Wrap(spacing: 8, runSpacing: 8, children: others)),
+                  const SizedBox(width: 8),
+                  bin,
+                ],
+              );
+            }),
+          ],
+        );
+      },
+    );
+  }
+
+  void _toggle(_Pane p) => setState(() {
+        if (!_open.remove(p)) _open.add(p);
+      });
+
+  /// The card for a notebook that is only here: where it is not, and that the
+  /// folders below are how to change that.
+  Widget _onlyHereCard() {
+    final l = L.of(context);
+    final s = context.surfaces;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: s.chrome2,
+        border: Border.all(color: s.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.computer_outlined, size: 18, color: s.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.nbdOnlyHere,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(l.nbdOnlyHereHint,
+                  style: TextStyle(
+                      fontSize: 12, height: 1.35, color: s.textSecondary)),
             ],
           ),
-            ),
-          ),
         ),
-      ),
-      actions: [
-        // Reported: adding a notebook is hard to find. This dialog is where
-        // people arrive when they are thinking about *where their notebooks
-        // live*, so "add another one" belongs in the same thought — even
-        // though the manager is the surface that owns it. One Row, because
-        // AlertDialog.actions is an OverflowBar and a Spacer there throws.
-        Row(children: [
-          // Given the room that is left, so that on a phone the two buttons share
-          // the width instead of running off the side of the dialog.
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                icon: const Icon(Icons.library_add_outlined, size: 18),
-                label: Text(l.syncAddNotebook,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
-                onPressed: _busy
-                    ? null
-                    : () async {
-                        final navigator = Navigator.of(context);
-                        final ctx = context;
-                        navigator.pop();
-                        if (ctx.mounted) await showNotebookManager(ctx, app);
-                      },
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: Text(l.commonClose),
-          ),
-        ]),
-      ],
+      ]),
     );
+  }
+
+  Future<void> _duplicate() async {
+    setState(() => _busy = true);
+    try {
+      final copy = await app.duplicateNotebook(nb);
+      if (mounted) widget.onSelect?.call(copy.id);
+    } catch (e) {
+      if (mounted) _toast(L.of(context).nbdDuplicateFailed('$e'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _toast(String msg) => ScaffoldMessenger.maybeOf(context)
+      ?.showToast(SnackBar(content: Text(msg)));
+
+  /// The service a synced notebook lives in, for the sentences that name it.
+  String _service() =>
+      app.syncStatus(nb).folder?.name ?? L.of(context).nbdYourCloud;
+
+  Future<void> _askRemove() async {
+    final l = L.of(context);
+    final title = app.orderedNotebooks.firstWhere((n) => n.id == nb).title;
+    final ok = await confirmAction(context,
+        title: l.nbRemoveSharedTitle(title),
+        body: l.nbdRemoveBody(_service()),
+        confirm: l.nbRemoveFromComputer);
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    final refusal = await app.removeNotebookFromThisComputer(nb);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (refusal == null) {
+      widget.onGone?.call();
+      return;
+    }
+    _toast(switch (refusal) {
+      RemoveRefusal.lastNotebook => l.nbdOnlyNotebook,
+      RemoveRefusal.unsaved => l.nbdRefuseUnsaved,
+      RemoveRefusal.unsent => l.nbdRefuseUnsent(_service()),
+      RemoveRefusal.notInCloud || RemoveRefusal.notFound => l.nbdRefuseNotCloud,
+    });
+  }
+
+  Future<void> _askBin() async {
+    final l = L.of(context);
+    final title = app.orderedNotebooks.firstWhere((n) => n.id == nb).title;
+    final ok = await confirmAction(context,
+        title: l.nbdBinTitle(title),
+        body: app.livesInSharedFolder(nb)
+            ? l.nbdBinBodyShared(app.recycleRetentionDays, _service())
+            : l.nbdBinBody(app.recycleRetentionDays),
+        confirm: l.nbMoveToBin,
+        danger: true);
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    final done = await app.deleteNotebook(nb);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (done) {
+      widget.onGone?.call();
+    } else {
+      _toast(l.nbdOnlyNotebook);
+    }
   }
 
   /// The "you are already set up" card. Answering "where is it, is anything
@@ -1126,9 +1156,15 @@ class _SyncDialogState extends State<_SyncDialog> {
 /// in the app read that as "synced". It wasn't. Naming the two paths is the
 /// only answer that can't mislead.
 class _StorageSection extends StatefulWidget {
-  const _StorageSection({required this.app, required this.notebookId});
+  const _StorageSection(
+      {required this.app, required this.notebookId, required this.tools});
   final AppState app;
   final String notebookId;
+
+  /// False: where the notebook's files are, and how big. True: the tidying
+  /// tools (space, pictures, handwriting, videos, leftovers, storage update),
+  /// which live under Advanced.
+  final bool tools;
 
   @override
   State<_StorageSection> createState() => _StorageSectionState();
@@ -1149,9 +1185,7 @@ class _StorageSectionState extends State<_StorageSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.syncWhereLives,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
+        if (!widget.tools) ...[
         FutureBuilder<NotebookStorage>(
           future: _storage,
           builder: (_, snap) {
@@ -1201,7 +1235,8 @@ class _StorageSectionState extends State<_StorageSection> {
             );
           },
         ),
-        const SizedBox(height: 8),
+        ],
+        if (widget.tools) ...[
         // Reclaiming space, which is not the same job as finding leftovers.
         // Deleting a big import frees SQLite pages, but the FILE keeps its
         // high-water mark and the write-ahead log keeps whatever it grew to —
@@ -1343,6 +1378,7 @@ class _StorageSectionState extends State<_StorageSection> {
         _tidyPictures(),
         _storageUpgrade(),
         if (_orphans != null) _orphanList(),
+        ],
       ],
     );
   }
@@ -2437,23 +2473,26 @@ class _GitHubPublishState extends State<_GitHubPublish> {
 /// `manifest.json` is a synced file, so this name really is visible to everyone
 /// in the notebook, and someone typing their own name into it deserves to know
 /// that before they do rather than after.
-class _ComputerNameField extends StatefulWidget {
-  const _ComputerNameField({required this.app, required this.notebookId});
+///
+/// **One name for this computer, in Settings ▸ Connections** (owner, 25 Nov):
+/// it names the computer, not a notebook, so it is set once and written into
+/// every notebook here.
+class ComputerNameField extends StatefulWidget {
+  const ComputerNameField({super.key, required this.app});
   final AppState app;
-  final String notebookId;
 
   @override
-  State<_ComputerNameField> createState() => _ComputerNameFieldState();
+  State<ComputerNameField> createState() => _ComputerNameFieldState();
 }
 
-class _ComputerNameFieldState extends State<_ComputerNameField> {
+class _ComputerNameFieldState extends State<ComputerNameField> {
   // Owned by this State and disposed with it. Building the controller in the
   // parent and disposing it beside an `await` is the defect
   // `dialog_controller_lifetime_test.dart` exists for: the route is popped but
   // its exit transition has not finished, so the field is still mounted and
   // still rebuilding against a dead controller.
   late final TextEditingController _c = TextEditingController(
-      text: widget.app.thisComputerLabel(widget.notebookId));
+      text: widget.app.thisComputerName);
   String? _problem;
 
   @override
@@ -2463,8 +2502,7 @@ class _ComputerNameFieldState extends State<_ComputerNameField> {
   }
 
   void _save() {
-    final ok =
-        widget.app.setThisComputerLabel(widget.notebookId, _c.text);
+    final ok = widget.app.setThisComputerName(_c.text);
     setState(() => _problem = ok
         ? null
         : L.of(context).syncNameSaveFailed);
@@ -2497,5 +2535,201 @@ class _ComputerNameFieldState extends State<_ComputerNameField> {
                     const TextStyle(fontSize: 11, color: OnoteColors.danger)),
           ],
         ],
+      );
+}
+
+/// The notebook's name as the heading of its details; click it to rename.
+///
+/// The pointer over it is the text cursor, because a click starts typing, and
+/// Enter or a click elsewhere keeps the new name. An empty name is refused by
+/// keeping the old one.
+class _NameHeading extends StatefulWidget {
+  const _NameHeading({required this.app, required this.notebook});
+  final AppState app;
+  final NotebookRef notebook;
+
+  @override
+  State<_NameHeading> createState() => _NameHeadingState();
+}
+
+class _NameHeadingState extends State<_NameHeading> {
+  final _ctl = TextEditingController();
+  bool _editing = false;
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    _ctl.text = widget.notebook.title;
+    _ctl.selection =
+        TextSelection(baseOffset: 0, extentOffset: _ctl.text.length);
+    setState(() => _editing = true);
+  }
+
+  Future<void> _commit() async {
+    if (!_editing) return;
+    final v = _ctl.text.trim();
+    setState(() => _editing = false);
+    if (v.isEmpty || v == widget.notebook.title) return;
+    await widget.app.renameNotebook(widget.notebook.id, v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final app = widget.app;
+    final id = widget.notebook.id;
+    final hidden = app.isNotebookHidden(id);
+    const style = TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
+    return Row(children: [
+      Expanded(
+        child: _editing
+            ? TextField(
+                controller: _ctl,
+                autofocus: true,
+                style: style,
+                decoration: const InputDecoration(isDense: true),
+                onSubmitted: (_) => _commit(),
+                onTapOutside: (_) => _commit(),
+              )
+            : Semantics(
+                button: true,
+                label: l.nbRename,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.text,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _start,
+                    child: Text(widget.notebook.title,
+                        style: style,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              ),
+      ),
+      const SizedBox(width: 6),
+      // The eye: shown in the sidebar or hidden from it. Hiding changes
+      // nothing else — the notebook stays open and syncing.
+      IconButton(
+        tooltip: hidden ? l.nbdShow : l.nbdHide,
+        isSelected: hidden,
+        icon: Icon(hidden ? Icons.visibility_off_outlined
+            : Icons.visibility_outlined, size: 18),
+        onPressed: () => app.setNotebookHidden(id, !hidden),
+      ),
+    ]);
+  }
+}
+
+/// The notebook's colour: the eight on the wheel the sections use. Its
+/// icon and its row take it, and its new sections start from it.
+class _ColourSwatches extends StatelessWidget {
+  const _ColourSwatches({required this.app, required this.notebookId});
+  final AppState app;
+  final String notebookId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final current = app.notebookColour(notebookId);
+    // The chosen one carries a tick, so colour is never the only sign of
+    // which it is (style guide §9).
+    return Wrap(spacing: 4, runSpacing: 4, children: [
+      for (final h in sectionPalette)
+        IconTap(
+          icon: h.token == current ? Icons.check_circle : Icons.circle,
+          label: l.nbdColour(colourName(l, h.token)),
+          size: 22,
+          width: 32,
+          height: 32,
+          color: sectionColorIn(context, h.token),
+          onPressed: () => app.setNotebookColour(notebookId, h.token),
+        ),
+    ]);
+  }
+}
+
+/// A colour on the wheel, by name, in the reader's language.
+String colourName(L l, String token) => switch (token) {
+      'coral' => l.colourCoral,
+      'brass' => l.colourBrass,
+      'lime' => l.colourLime,
+      'fern' => l.colourFern,
+      'sky' => l.colourSky,
+      'ink' => l.colourInk,
+      'orchid' => l.colourOrchid,
+      'rose' => l.colourRose,
+      _ => token,
+    };
+
+/// **Pull changes automatically**, and whether it is actually working. One
+/// switch for every notebook, so it lives in Settings ▸ Connections (owner,
+/// 25 Nov) rather than in one notebook's details.
+class PullChangesSetting extends StatelessWidget {
+  const PullChangesSetting({super.key, required this.app});
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: app,
+        builder: (context, _) {
+          final l = L.of(context);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: app.autoSync,
+                // Deliberately not awaited here: the switch must move under
+                // the finger. Anything that goes on to touch the folder
+                // awaits `setAutoSync` itself.
+                onChanged: (v) => unawaited(app.setAutoSync(v)),
+                title: Text(l.syncAutoPull, style: const TextStyle(fontSize: 13)),
+                subtitle: Text(l.syncAutoPullHint,
+                    style: const TextStyle(fontSize: 11)),
+              ),
+              // **Say whether it is actually working.** Reported twice: a
+              // change "doesnt really ever get reflected on the other
+              // machine", and nothing said whether the watcher was armed.
+              Row(children: [
+                Icon(
+                    app.watchingForChanges
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 14,
+                    color: app.watchingForChanges
+                        ? OnoteColors.success
+                        : OnoteColors.danger),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    app.watchingForChanges
+                        ? [
+                            l.syncWatching,
+                            app.lastForeignSignalAt == null
+                                ? l.syncNothingArrived
+                                : l.syncLastChangeSeen(
+                                    timeAgo(l, app.lastForeignSignalAt!)),
+                            if (app.lastPullAt != null)
+                              l.syncLastPull(timeAgo(l, app.lastPullAt!),
+                                  app.lastSyncPull),
+                          ].join(' ')
+                        : l.syncNotWatching(
+                            _whyNotWatching(l, app.notWatchingReason!)),
+                    style: TextStyle(
+                        fontSize: 11,
+                        height: 1.35,
+                        color: context.surfaces.textSecondary),
+                  ),
+                ),
+              ]),
+            ],
+          );
+        },
       );
 }

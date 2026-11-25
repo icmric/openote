@@ -128,7 +128,7 @@ void main() {
           expect(e.message.toLowerCase(), isNot(contains(jargon)),
               reason: '"$jargon" is for Details (advanced), not the card');
         }
-        expect(e.message, contains('Nothing on this computer was changed.'));
+        expect(e.message, contains('Nothing on this device was changed.'));
       }
     });
 
@@ -353,7 +353,7 @@ void main() {
       expect(find.byType(VideoBlockView), findsOneWidget,
           reason: 'the page rendered');
       expect(find.text('Lecture 3.mp4'), findsOneWidget);
-      expect(find.textContaining('saved on this computer'), findsOneWidget,
+      expect(find.textContaining('saved on this device'), findsOneWidget,
           reason: 'the one thing a student must not be left guessing about');
       expect(find.textContaining('not in this copy'), findsNothing,
           reason: 'that sentence is for a file that really is missing');

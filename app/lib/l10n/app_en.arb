@@ -997,7 +997,7 @@
   "@navBinEmptyBody": {
     "description": "Says what emptying the recycle bin does. Plain words; it cannot be undone."
   },
-  "navBinEmptySharedNote": "Notebooks in a shared folder are only removed from this computer.",
+  "navBinEmptySharedNote": "Notebooks in a shared folder are only removed from this device.",
   "@navBinEmptySharedNote": {
     "description": "Added under the question when a notebook in the bin lives in a shared (cloud) folder: it is taken off this computer only."
   },
@@ -1425,11 +1425,11 @@
   "@nbConfirmBin": {
     "description": "Confirmation question before deleting a notebook."
   },
-  "nbConfirmBinShared": "This notebook is in a shared folder. Removing it from this computer leaves it in the folder and on your other devices — add it back any time with Open.",
+  "nbConfirmBinShared": "This notebook is in a shared folder. Removing it from this device leaves it in the folder and on your other devices — add it back any time with Open.",
   "@nbConfirmBinShared": {
     "description": "Inline question when deleting a notebook that lives in a shared (cloud) folder."
   },
-  "nbRemoveFromComputer": "Remove from this computer",
+  "nbRemoveFromComputer": "Remove from this device",
   "@nbRemoveFromComputer": {
     "description": "Button: take a shared notebook off this computer only."
   },
@@ -1455,7 +1455,7 @@
   "@nbDeleteEverywhereConfirm": {
     "description": "The red button that does it."
   },
-  "nbRemoveSharedTitle": "Remove “{title}” from this computer?",
+  "nbRemoveSharedTitle": "Remove “{title}” from this device?",
   "@nbRemoveSharedTitle": {
     "description": "Title of the dialog when permanently removing a shared notebook from the recycle bin.",
     "placeholders": {
@@ -1869,7 +1869,7 @@
   "@onboardingCloudAction": {
     "description": "Button starting the Microsoft sign-in."
   },
-  "onboardingCloudBody": "Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any computer.",
+  "onboardingCloudBody": "Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any device.",
   "@onboardingCloudBody": {
     "description": "Body for the sign-in-to-Microsoft import option."
   },
@@ -2053,7 +2053,7 @@
   "@oneNotePickTitle": {
     "description": "Heading above the list of notebooks found in the signed-in account."
   },
-  "oneNoteSignInBody": "Pick a notebook and it comes straight over, with nothing to export first. Works on any computer.",
+  "oneNoteSignInBody": "Pick a notebook and it comes straight over, with nothing to export first. Works on any device.",
   "@oneNoteSignInBody": {
     "description": "Body for the Microsoft sign-in import route."
   },
@@ -2085,7 +2085,7 @@
   "@settingsAiOff": {
     "description": "Supporting line when it is not. Claude is a product name."
   },
-  "settingsAiOn": "On — AI on this computer can read your notes.",
+  "settingsAiOn": "On — AI on this device can read your notes.",
   "@settingsAiOn": {
     "description": "Supporting line when AI access is enabled."
   },
@@ -2179,14 +2179,6 @@
   "@settingsSpellCheck": {
     "description": "Row label."
   },
-  "settingsSync": "Sync",
-  "@settingsSync": {
-    "description": "Row label for the backup-and-share settings."
-  },
-  "settingsSyncHint": "Back up this notebook to GitHub or a folder.",
-  "@settingsSyncHint": {
-    "description": "Supporting line under settingsSync. GitHub is a product name."
-  },
   "settingsTheme": "Theme",
   "@settingsTheme": {
     "description": "Row label: light, dark, or follow the computer."
@@ -2203,7 +2195,7 @@
   "@appearanceHighContrast": {
     "description": "Name of the high-contrast appearances (one in the light slot, one in the dark slot)."
   },
-  "settingsMatchComputer": "Match my computer",
+  "settingsMatchComputer": "Match my device",
   "@settingsMatchComputer": {
     "description": "Row label: switch for following the computer's light/dark setting."
   },
@@ -2211,11 +2203,11 @@
   "@settingsMatchComputerHint": {
     "description": "Hint under the match-my-computer switch."
   },
-  "settingsWhenLight": "When my computer is light",
+  "settingsWhenLight": "When my device is light",
   "@settingsWhenLight": {
     "description": "Caption over the looks used when the computer is light."
   },
-  "settingsWhenDark": "When my computer is dark",
+  "settingsWhenDark": "When my device is dark",
   "@settingsWhenDark": {
     "description": "Caption over the looks used when the computer is dark."
   },
@@ -2223,7 +2215,7 @@
   "@settingsThemeGallery": {
     "description": "Screen-reader name for the group of look cards."
   },
-  "settingsThemeFollowingLight": "Your computer is light right now, so Openote shows {name}.",
+  "settingsThemeFollowingLight": "Your device is light right now, so Openote shows {name}.",
   "@settingsThemeFollowingLight": {
     "description": "Status line while following the computer, which is light.",
     "placeholders": {
@@ -2232,7 +2224,7 @@
       }
     }
   },
-  "settingsThemeFollowingDark": "Your computer is dark right now, so Openote shows {name}.",
+  "settingsThemeFollowingDark": "Your device is dark right now, so Openote shows {name}.",
   "@settingsThemeFollowingDark": {
     "description": "Status line while following the computer, which is dark.",
     "placeholders": {
@@ -2244,10 +2236,6 @@
   "settingsFestive": "Seasonal decorations",
   "@settingsFestive": {
     "description": "Row label: switch for small seasonal decorations (a hat at Christmas)."
-  },
-  "settingsFestiveHint": "A small festive touch around Christmas.",
-  "@settingsFestiveHint": {
-    "description": "Hint under the seasonal decorations switch."
   },
   "settingsThemeDark": "Dark",
   "@settingsThemeDark": {
@@ -2952,7 +2940,7 @@
   "@saveProblemNotRecordedShort": {
     "description": "Status bar: notes were saved but the notebook history was not updated. Keep it short."
   },
-  "saveProblemNotRecorded": "Openote saved your notes on this computer, but it could not add the change to this notebook's history.\n\nThe history is the copy your other devices, your backups and your shared folders read from, so those may fall behind until this works again. Nothing you have written has been lost.\n\nCheck that the disk is not full, that the notebook's folder is not set to read-only, and that a cloud app such as OneDrive or Google Drive has finished with it. Openote tries again every time you save.",
+  "saveProblemNotRecorded": "Openote saved your notes on this device, but it could not add the change to this notebook's history.\n\nThe history is the copy your other devices, your backups and your shared folders read from, so those may fall behind until this works again. Nothing you have written has been lost.\n\nCheck that the disk is not full, that the notebook's folder is not set to read-only, and that a cloud app such as OneDrive or Google Drive has finished with it. Openote tries again every time you save.",
   "@saveProblemNotRecorded": {
     "description": "Notes were saved, but the history other devices and backups read from was not updated."
   },
@@ -2960,7 +2948,7 @@
   "@saveProblemPageShort": {
     "description": "Status bar: a page could not be saved and the changes are only in memory. Keep it short."
   },
-  "saveProblemPage": "Openote could not save this page to your computer.\n\nYour changes are still on screen and Openote will try again the next time you type or close the window. The first time you close the window it stays open so you can fix this; if you close the window again, Openote leaves without these changes.\n\nCheck that the disk is not full and that the notebook is not open in another program.",
+  "saveProblemPage": "Openote could not save this page to your device.\n\nYour changes are still on screen and Openote will try again the next time you type or close the window. The first time you close the window it stays open so you can fix this; if you close the window again, Openote leaves without these changes.\n\nCheck that the disk is not full and that the notebook is not open in another program.",
   "@saveProblemPage": {
     "description": "A page could not be saved; what happens when the window is closed, and what to check."
   },
@@ -2968,7 +2956,7 @@
   "@saveProblemPicturesShort": {
     "description": "Status bar: some pictures could not be found anywhere. Keep it short."
   },
-  "saveProblemPictures": "Openote keeps a second copy of every picture and drawing inside this notebook's own folder, so your other devices and your backups can show them too.\n\nFor {count} of them, Openote could not find good bytes anywhere on this computer — not in that second copy, and not in the notebook's own working file either. Until they turn up (from another device, a backup, or by adding the picture again), it will show blank wherever it is used, on this computer as well as any other.\n\nCheck that the disk is not full and that the folder is not set to read-only, then close the notebook and open it again. Openote tries again every time you open it.",
+  "saveProblemPictures": "Openote keeps a second copy of every picture and drawing inside this notebook's own folder, so your other devices and your backups can show them too.\n\nFor {count} of them, Openote could not find good bytes anywhere on this device — not in that second copy, and not in the notebook's own working file either. Until they turn up (from another device, a backup, or by adding the picture again), it will show blank wherever it is used, on this device as well as any other.\n\nCheck that the disk is not full and that the folder is not set to read-only, then close the notebook and open it again. Openote tries again every time you open it.",
   "@saveProblemPictures": {
     "description": "Some pictures could not be found on this computer; count is how many.",
     "placeholders": {
@@ -3001,11 +2989,11 @@
   "@mcpTitle": {
     "description": "Title of the dialog that lets AI helpers reach the notes."
   },
-  "mcpIntro": "Let an AI helper — like Claude — read your notes, search them, quiz you, and make flashcards from them. It only works while Openote is open, only on this computer, and anything it adds is a normal edit: Ctrl+Z undoes it.",
+  "mcpIntro": "Let an AI helper — like Claude — read your notes, search them, quiz you, and make flashcards from them. It only works while Openote is open, only on this device, and anything it adds is a normal edit: Ctrl+Z undoes it.",
   "@mcpIntro": {
     "description": "What turning on AI access does and its limits."
   },
-  "mcpPasscodeNote": "Anything with a passcode stays private: an AI helper can't see it or change it, even while you have it unlocked. A passcode locks Openote, not the file itself, so an AI tool that can open files on your computer could still read it.",
+  "mcpPasscodeNote": "Anything with a passcode stays private: an AI helper can't see it or change it, even while you have it unlocked. A passcode locks Openote, not the file itself, so an AI tool that can open files on your device could still read it.",
   "@mcpPasscodeNote": {
     "description": "What a passcode does and does not keep from AI tools."
   },
@@ -3087,7 +3075,7 @@
   "@mcpChatGptApp": {
     "description": "The ChatGPT desktop app, as named on a button."
   },
-  "mcpWebsiteNote": "The ChatGPT website can't be connected: its connectors run on OpenAI's servers, which can't see your computer. The button above is for the desktop app, which reads its settings from this computer. The Gemini app is the website case too — its CLI has a button.",
+  "mcpWebsiteNote": "The ChatGPT website can't be connected: its connectors run on OpenAI's servers, which can't see your device. The button above is for the desktop app, which reads its settings from this device. The Gemini app is the website case too — its CLI has a button.",
   "@mcpWebsiteNote": {
     "description": "Why the ChatGPT and Gemini websites cannot be connected."
   },
@@ -3107,7 +3095,7 @@
   "@mcpOtherToolsBody": {
     "description": "Explains MCP and that the key is a password."
   },
-  "mcpListening": "Listening on port {port}, on this computer only.",
+  "mcpListening": "Listening on port {port}, on this device only.",
   "@mcpListening": {
     "description": "The port the server listens on. port is a number shown as is.",
     "placeholders": {
@@ -3153,11 +3141,11 @@
       }
     }
   },
-  "mcpChatGptSetUp": "Set up. Restart the ChatGPT desktop app and Openote will be there under its MCP servers. The website cannot use this — only an app on this computer can see Openote.",
+  "mcpChatGptSetUp": "Set up. Restart the ChatGPT desktop app and Openote will be there under its MCP servers. The website cannot use this — only an app on this device can see Openote.",
   "@mcpChatGptSetUp": {
     "description": "ChatGPT was set up; what to do next."
   },
-  "mcpChatGptSavedOnly": "Saved. Openote will appear once the ChatGPT desktop app or the Codex CLI is installed on this computer.",
+  "mcpChatGptSavedOnly": "Saved. Openote will appear once the ChatGPT desktop app or the Codex CLI is installed on this device.",
   "@mcpChatGptSavedOnly": {
     "description": "Settings saved, but ChatGPT is not installed yet."
   },
@@ -3179,7 +3167,7 @@
       }
     }
   },
-  "mcpClientNotInstalled": "Openote is ready, but {name} doesn't look installed on this computer yet. Once it is, the connection will just work.",
+  "mcpClientNotInstalled": "Openote is ready, but {name} doesn't look installed on this device yet. Once it is, the connection will just work.",
   "@mcpClientNotInstalled": {
     "description": "Settings saved, but the AI tool is not installed yet; name is the tool.",
     "placeholders": {
@@ -4111,7 +4099,7 @@
   "@planAboutCalendar": {
     "description": "Dialog title."
   },
-  "planAboutCalendarBody": "Openote reads the common parts of a calendar file. Anything it could not read — or could not read exactly — is listed here rather than dropped silently. Times are shown in your computer’s time zone.",
+  "planAboutCalendarBody": "Openote reads the common parts of a calendar file. Anything it could not read — or could not read exactly — is listed here rather than dropped silently. Times are shown in your device’s time zone.",
   "@planAboutCalendarBody": {
     "description": "Explains the notes about a calendar."
   },
@@ -4316,7 +4304,7 @@
   "@runWarningTitle": {
     "description": "Title of the question asked before any code block runs."
   },
-  "runWarningBody": "Code runs on your computer and is not fully sandboxed. Only run code you understand and trust.",
+  "runWarningBody": "Code runs on your device and is not fully sandboxed. Only run code you understand and trust.",
   "@runWarningBody": {
     "description": "The warning before running code: it is not fully sandboxed, so only run code you trust."
   },
@@ -4484,7 +4472,7 @@
   "@syncDriveKeepTitle": {
     "description": "Heading of the card on a phone that offers to put the notebook in Google Drive."
   },
-  "syncDriveKeepBody": "Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your computer or another phone. No sign-in.",
+  "syncDriveKeepBody": "Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your other devices. No sign-in.",
   "@syncDriveKeepBody": {
     "description": "Text of that card. \"Use this folder\" is the button on the phone's own folder picker: use the words the phone uses in this language."
   },
@@ -4530,7 +4518,7 @@
       }
     }
   },
-  "syncDriveOpenOnComputer": "To open it on your computer: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.",
+  "syncDriveOpenOnComputer": "To open it on another device: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.",
   "@syncDriveOpenOnComputer": {
     "description": "On a phone, how to open the same notebook on a computer."
   },
@@ -4574,7 +4562,7 @@
   "@syncGitTitle": {
     "description": "A folding section of the sync dialog about keeping the notebook in git."
   },
-  "syncGitLocalOnly": "On — this computer only",
+  "syncGitLocalOnly": "On — this device only",
   "@syncGitLocalOnly": {
     "description": "Beside \"Sync with git\" when git is on without a remote."
   },
@@ -4690,7 +4678,7 @@
       }
     }
   },
-  "syncWorkingFileBody": "Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this computer: while {folder} is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in {folder} and keep syncing to your other devices exactly as they do now.",
+  "syncWorkingFileBody": "Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this device: while {folder} is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in {folder} and keep syncing to your other devices exactly as they do now.",
   "@syncWorkingFileBody": {
     "description": "Text under that heading.",
     "placeholders": {
@@ -4712,7 +4700,7 @@
   "@syncWorkingFileDetails": {
     "description": "Technical detail behind \"Details (advanced)\". Keep the technical terms (WAL, SQLite, -wal, -shm, PRAGMA integrity_check, SHA-256, .onotebook) as they are."
   },
-  "syncWorkingFileMoved": "Done — the working file is back on this computer, and your notes are still syncing.",
+  "syncWorkingFileMoved": "Done — the working file is back on this device, and your notes are still syncing.",
   "@syncWorkingFileMoved": {
     "description": "Notice after the working file was moved out of the cloud folder."
   },
@@ -4843,7 +4831,7 @@
       }
     }
   },
-  "syncStateGit": "The notes are pushed to {remote}. The working file stays on this computer, which is deliberate — two machines sharing one is what the sync log prevents.",
+  "syncStateGit": "The notes are pushed to {remote}. The working file stays on this device, which is deliberate — two devices sharing one is what the sync log prevents.",
   "@syncStateGit": {
     "description": "Summary when the notebook is kept in git. {remote} is a repository address.",
     "placeholders": {
@@ -4852,7 +4840,7 @@
       }
     }
   },
-  "syncStateLocal": "Both are on this computer only. Pick a folder above to sync this notebook.",
+  "syncStateLocal": "Both are on this device only. Pick a folder above to sync this notebook.",
   "@syncStateLocal": {
     "description": "Summary when nothing syncs."
   },
@@ -4910,7 +4898,7 @@
   "@syncStorageUpdate": {
     "description": "Button: update how the notebook is stored."
   },
-  "syncStorageUpdated": "Done. This notebook now keeps its working file tucked away on this computer, and your notes are in the folder beside them as before.",
+  "syncStorageUpdated": "Done. This notebook now keeps its working file tucked away on this device, and your notes are in the folder beside them as before.",
   "@syncStorageUpdated": {
     "description": "After the storage update."
   },
@@ -4922,7 +4910,7 @@
   "@syncUpdateTitle": {
     "description": "Title of the confirmation for the storage update."
   },
-  "syncUpdateBody": "Openote keeps two things for every notebook: your notes, in the notebook's own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this computer only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other computers.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.",
+  "syncUpdateBody": "Openote keeps two things for every notebook: your notes, in the notebook's own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this device only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other devices.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.",
   "@syncUpdateBody": {
     "description": "Text of the confirmation for the storage update."
   },
@@ -4982,7 +4970,7 @@
   "@syncNotCreatedYet": {
     "description": "In a file row, when that file does not exist yet."
   },
-  "syncThisComputer": "this computer",
+  "syncThisComputer": "this device",
   "@syncThisComputer": {
     "description": "In a file row: the file is on this computer (not in a cloud)."
   },
@@ -5007,7 +4995,7 @@
       }
     }
   },
-  "syncVideosCaveat": "A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your computers is left alone. So are videos added in the last month. Deleting these cannot be undone.",
+  "syncVideosCaveat": "A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.",
   "@syncVideosCaveat": {
     "description": "Under the list of unused videos."
   },
@@ -5066,7 +5054,7 @@
       }
     }
   },
-  "syncDeleteLeftovers": "{count, plural, =1{Delete 1 on this computer ({size})} other{Delete {count} on this computer ({size})}}",
+  "syncDeleteLeftovers": "{count, plural, =1{Delete 1 on this device ({size})} other{Delete {count} on this device ({size})}}",
   "@syncDeleteLeftovers": {
     "description": "Button deleting leftover files on this computer.",
     "placeholders": {
@@ -5082,11 +5070,11 @@
   "@syncGitPublicKey": {
     "description": "When the person picked the public half of an SSH key."
   },
-  "syncGitMissing": "Git is not installed on this computer, so this is not available here. Installing it from git-scm.com is all that is needed.",
+  "syncGitMissing": "Git is not installed on this device, so this is not available here. Installing it from git-scm.com is all that is needed.",
   "@syncGitMissing": {
     "description": "Inside \"Sync with git\" when git is not installed."
   },
-  "syncGitIntro": "Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this computer does not.",
+  "syncGitIntro": "Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this device does not.",
   "@syncGitIntro": {
     "description": "Inside \"Sync with git\"."
   },
@@ -5102,11 +5090,11 @@
   "@syncGitRemoteLabel": {
     "description": "Label of the field for the git repository address."
   },
-  "syncGitRemoteHelper": "Leave empty to keep a history on this computer only",
+  "syncGitRemoteHelper": "Leave empty to keep a history on this device only",
   "@syncGitRemoteHelper": {
     "description": "Under that field."
   },
-  "syncGitUsualKey": "Using this computer's usual key",
+  "syncGitUsualKey": "Using this device's usual key",
   "@syncGitUsualKey": {
     "description": "Which SSH key is used, when none was chosen."
   },
@@ -5134,7 +5122,7 @@
   "@syncGitSyncNow": {
     "description": "Button syncing with git now."
   },
-  "syncGitSignedIn": "Signed in to GitHub as {login}. Openote keeps the token in this computer's own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.",
+  "syncGitSignedIn": "Signed in to GitHub as {login}. Openote keeps the token in this device's own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.",
   "@syncGitSignedIn": {
     "description": "Under the git controls when connected to GitHub. {login} is the GitHub user name.",
     "placeholders": {
@@ -5143,7 +5131,7 @@
       }
     }
   },
-  "syncGitNoPassword": "Openote never asks for your password: it runs the git already on this computer and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.",
+  "syncGitNoPassword": "Openote never asks for your password: it runs the git already on this device and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.",
   "@syncGitNoPassword": {
     "description": "Under the git controls when not connected to GitHub."
   },
@@ -5212,7 +5200,7 @@
   "@syncNameSaveFailed": {
     "description": "When the computer name could not be saved."
   },
-  "syncNameLabel": "What should other people call this computer?",
+  "syncNameLabel": "What should other people call this device?",
   "@syncNameLabel": {
     "description": "Label of the field naming this computer for people sharing the notebook."
   },
@@ -5236,8 +5224,222 @@
   "@cloudCaveatDropbox": {
     "description": "Advice for a notebook in Dropbox. \"Local\" is Dropbox's own word; use the one Dropbox uses in this language."
   },
-  "cloudCaveatSelfHosted": "Good choice for self-hosting — this stays entirely on machines you control.",
+  "cloudCaveatSelfHosted": "Good choice for self-hosting — this stays entirely on devices you control.",
   "@cloudCaveatSelfHosted": {
     "description": "Note for a notebook in Syncthing or Nextcloud."
+  },
+  "nbdDifferentFolder": "A different folder…",
+  "@nbdDifferentFolder": {
+    "description": "Button in a notebook's details: put it in any folder (a NAS, a USB drive), not one of the cloud folders listed."
+  },
+  "nbdMoveFolder": "Move to another folder…",
+  "@nbdMoveFolder": {
+    "description": "Button under \"Where the files are\": move the notebook somewhere else."
+  },
+  "nbdBackups": "Backup copies",
+  "@nbdBackups": {
+    "description": "Heading over the list of mirror and backup copies of a notebook."
+  },
+  "nbdAdvanced": "Advanced",
+  "@nbdAdvanced": {
+    "description": "A fold in a notebook's details holding git, your own server and tidying tools."
+  },
+  "nbdGitOpenFirst": "Open this notebook to set up git.",
+  "@nbdGitOpenFirst": {
+    "description": "Under Advanced, for a notebook you are not working in: git runs only for the open one."
+  },
+  "nbdOnlyHere": "Only on this device",
+  "@nbdOnlyHere": {
+    "description": "Heading of the card for a notebook that is not in any cloud folder."
+  },
+  "nbdOnlyHereHint": "Put it in a cloud folder to keep it in step on your other devices.",
+  "@nbdOnlyHereHint": {
+    "description": "Under \"Only on this computer\", above the list of cloud folders."
+  },
+  "nbdDuplicateFailed": "Couldn't duplicate that notebook: {reason}",
+  "@nbdDuplicateFailed": {
+    "description": "When making a copy of a notebook failed. {reason} is the system's own error text.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "nbdYourCloud": "your cloud",
+  "@nbdYourCloud": {
+    "description": "Stands in for a cloud's name in a sentence when it is not known, as in \"It stays in your cloud\"."
+  },
+  "nbdRemoveBody": "It stays in {service} and on your other devices, and shows under Found in your cloud, where you can open it again.",
+  "@nbdRemoveBody": {
+    "description": "In the confirmation for removing a cloud notebook from this computer. {service} is a cloud name such as Google Drive. \"Found in your cloud\" must match nbmFound.",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "nbdOnlyNotebook": "That's your only notebook here. Add another one first.",
+  "@nbdOnlyNotebook": {
+    "description": "When the last notebook on this computer cannot be removed or binned."
+  },
+  "nbdRefuseUnsaved": "Openote couldn't save your latest changes, so the notebook is still here. Nothing has been removed.",
+  "@nbdRefuseUnsaved": {
+    "description": "When removing a notebook from this computer was refused because the last changes would not save."
+  },
+  "nbdRefuseUnsent": "Your latest changes haven't reached {service} yet, so the notebook is still here. Try again once you're online.",
+  "@nbdRefuseUnsent": {
+    "description": "When removing a notebook from this computer was refused because the last changes could not be sent. {service} is a cloud name.",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "nbdRefuseNotCloud": "This notebook isn't in a cloud folder, so there would be nowhere to open it again from. It is still here.",
+  "@nbdRefuseNotCloud": {
+    "description": "When \"Remove from this computer\" is asked of a notebook that is only on this computer."
+  },
+  "nbdBinTitle": "Move “{title}” to the recycle bin?",
+  "@nbdBinTitle": {
+    "description": "Title of the confirmation for moving a notebook to the recycle bin.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nbdBinBody": "It moves to the recycle bin. You can restore it for {days} days.",
+  "@nbdBinBody": {
+    "description": "Confirmation text for a notebook only on this computer.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "nbdBinBodyShared": "It moves to the recycle bin on this device, where you can restore it for {days} days. It stays in {service} and on your other devices until you delete it for good, everywhere, from the recycle bin.",
+  "@nbdBinBodyShared": {
+    "description": "Confirmation text for a notebook in a cloud folder. {service} is a cloud name.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "nbdHide": "Hide from the sidebar",
+  "@nbdHide": {
+    "description": "Tooltip on the eye beside a notebook's name. Hiding keeps it open and syncing."
+  },
+  "nbdShow": "Show in the sidebar",
+  "@nbdShow": {
+    "description": "Tooltip on the eye beside a hidden notebook's name."
+  },
+  "nbdColour": "Colour: {name}",
+  "@nbdColour": {
+    "description": "Read out for a colour swatch. {name} is one of the colour names (colourCoral…).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "colourCoral": "Coral",
+  "@colourCoral": {
+    "description": "Name of a colour on the section and notebook colour wheel."
+  },
+  "colourBrass": "Brass",
+  "@colourBrass": {
+    "description": "Name of a colour on the wheel (a warm yellow)."
+  },
+  "colourLime": "Lime",
+  "@colourLime": {
+    "description": "Name of a colour on the wheel (yellow-green)."
+  },
+  "colourFern": "Fern",
+  "@colourFern": {
+    "description": "Name of a colour on the wheel (green)."
+  },
+  "colourSky": "Sky",
+  "@colourSky": {
+    "description": "Name of a colour on the wheel (light blue)."
+  },
+  "colourInk": "Ink",
+  "@colourInk": {
+    "description": "Name of a colour on the wheel (blue-violet, the app's own colour)."
+  },
+  "colourOrchid": "Orchid",
+  "@colourOrchid": {
+    "description": "Name of a colour on the wheel (purple)."
+  },
+  "colourRose": "Rose",
+  "@colourRose": {
+    "description": "Name of a colour on the wheel (pink)."
+  },
+  "nbmOnThisComputer": "On this device",
+  "@nbmOnThisComputer": {
+    "description": "Heading in the notebook list over the notebooks open on this computer."
+  },
+  "nbmFound": "Found in your cloud",
+  "@nbmFound": {
+    "description": "Heading in the notebook list over notebooks found in cloud folders that this computer has not opened."
+  },
+  "nbmWhereLooks": "Where Openote looks for notebooks",
+  "@nbmWhereLooks": {
+    "description": "Title of the list of folders Openote looks in, and the tooltip of the gear that opens it."
+  },
+  "nbmLooksIntro": "Openote only looks in folders that are ticked. Unticking a folder stops it looking there; nothing in the folder changes.",
+  "@nbmLooksIntro": {
+    "description": "Above the tick boxes in that list."
+  },
+  "nbmAddFolder": "Add a folder…",
+  "@nbmAddFolder": {
+    "description": "Button adding a folder for Openote to look in."
+  },
+  "nbmThisComputerOnly": "This device only",
+  "@nbmThisComputerOnly": {
+    "description": "Under a notebook's name in the list when it is not in any cloud folder."
+  },
+  "nbmHidden": "Hidden from the sidebar",
+  "@nbmHidden": {
+    "description": "Read out for the eye-off mark on a hidden notebook's row."
+  },
+  "nbmCheck": "Check notebooks",
+  "@nbmCheck": {
+    "description": "Button at the foot of the notebook list: mend pages and point out duplicate imports."
+  },
+  "nbmAdd": "Add a notebook",
+  "@nbmAdd": {
+    "description": "Button opening the menu of ways to add a notebook."
+  },
+  "nbmNewEmpty": "New empty notebook",
+  "@nbmNewEmpty": {
+    "description": "Menu item: make a new, empty notebook."
+  },
+  "nbmOpenFolder": "Open one from a folder…",
+  "@nbmOpenFolder": {
+    "description": "Menu item: open a notebook that already exists in a folder."
+  },
+  "nbmImportFrom": "Import from",
+  "@nbmImportFrom": {
+    "description": "Small label in that menu over the import choices."
+  },
+  "nbmKeepLargest": "largest, keep this one",
+  "@nbmKeepLargest": {
+    "description": "Beside the largest of several copies of the same notebook."
+  },
+  "nbmOpenNow": "open now",
+  "@nbmOpenNow": {
+    "description": "Beside a copy of a notebook that is open at the moment."
+  },
+  "settingsNotebooks": "Notebooks and sync",
+  "@settingsNotebooks": {
+    "description": "Row in Settings ▸ Connections that opens the notebook manager."
+  },
+  "settingsNotebooksHint": "Where each notebook lives and how it syncs.",
+  "@settingsNotebooksHint": {
+    "description": "Under that row."
   }
 }

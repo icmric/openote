@@ -1262,7 +1262,7 @@ abstract class L {
   /// Added under the question when a notebook in the bin lives in a shared (cloud) folder: it is taken off this computer only.
   ///
   /// In en, this message translates to:
-  /// **'Notebooks in a shared folder are only removed from this computer.'**
+  /// **'Notebooks in a shared folder are only removed from this device.'**
   String get navBinEmptySharedNote;
 
   /// Question body when one item in the recycle bin is about to be removed for good.
@@ -1766,13 +1766,13 @@ abstract class L {
   /// Inline question when deleting a notebook that lives in a shared (cloud) folder.
   ///
   /// In en, this message translates to:
-  /// **'This notebook is in a shared folder. Removing it from this computer leaves it in the folder and on your other devices — add it back any time with Open.'**
+  /// **'This notebook is in a shared folder. Removing it from this device leaves it in the folder and on your other devices — add it back any time with Open.'**
   String get nbConfirmBinShared;
 
   /// Button: take a shared notebook off this computer only.
   ///
   /// In en, this message translates to:
-  /// **'Remove from this computer'**
+  /// **'Remove from this device'**
   String get nbRemoveFromComputer;
 
   /// Button: start deleting a shared notebook from the folder and every device.
@@ -1802,7 +1802,7 @@ abstract class L {
   /// Title of the dialog when permanently removing a shared notebook from the recycle bin.
   ///
   /// In en, this message translates to:
-  /// **'Remove “{title}” from this computer?'**
+  /// **'Remove “{title}” from this device?'**
   String nbRemoveSharedTitle(String title);
 
   /// Body of that dialog.
@@ -2222,7 +2222,7 @@ abstract class L {
   /// Body for the sign-in-to-Microsoft import option.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any computer.'**
+  /// **'Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any device.'**
   String get onboardingCloudBody;
 
   /// Welcome flow: import straight from Microsoft OneNote over the internet. 'OneNote' is a product name.
@@ -2480,7 +2480,7 @@ abstract class L {
   /// Body for the Microsoft sign-in import route.
   ///
   /// In en, this message translates to:
-  /// **'Pick a notebook and it comes straight over, with nothing to export first. Works on any computer.'**
+  /// **'Pick a notebook and it comes straight over, with nothing to export first. Works on any device.'**
   String get oneNoteSignInBody;
 
   /// Option: the pen side button acts as the eraser.
@@ -2528,7 +2528,7 @@ abstract class L {
   /// Supporting line when AI access is enabled.
   ///
   /// In en, this message translates to:
-  /// **'On — AI on this computer can read your notes.'**
+  /// **'On — AI on this device can read your notes.'**
   String get settingsAiOn;
 
   /// Section heading.
@@ -2657,18 +2657,6 @@ abstract class L {
   /// **'Spell check'**
   String get settingsSpellCheck;
 
-  /// Row label for the backup-and-share settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync'**
-  String get settingsSync;
-
-  /// Supporting line under settingsSync. GitHub is a product name.
-  ///
-  /// In en, this message translates to:
-  /// **'Back up this notebook to GitHub or a folder.'**
-  String get settingsSyncHint;
-
   /// Row label: light, dark, or follow the computer.
   ///
   /// In en, this message translates to:
@@ -2696,7 +2684,7 @@ abstract class L {
   /// Row label: switch for following the computer's light/dark setting.
   ///
   /// In en, this message translates to:
-  /// **'Match my computer'**
+  /// **'Match my device'**
   String get settingsMatchComputer;
 
   /// Hint under the match-my-computer switch.
@@ -2708,13 +2696,13 @@ abstract class L {
   /// Caption over the looks used when the computer is light.
   ///
   /// In en, this message translates to:
-  /// **'When my computer is light'**
+  /// **'When my device is light'**
   String get settingsWhenLight;
 
   /// Caption over the looks used when the computer is dark.
   ///
   /// In en, this message translates to:
-  /// **'When my computer is dark'**
+  /// **'When my device is dark'**
   String get settingsWhenDark;
 
   /// Screen-reader name for the group of look cards.
@@ -2726,13 +2714,13 @@ abstract class L {
   /// Status line while following the computer, which is light.
   ///
   /// In en, this message translates to:
-  /// **'Your computer is light right now, so Openote shows {name}.'**
+  /// **'Your device is light right now, so Openote shows {name}.'**
   String settingsThemeFollowingLight(String name);
 
   /// Status line while following the computer, which is dark.
   ///
   /// In en, this message translates to:
-  /// **'Your computer is dark right now, so Openote shows {name}.'**
+  /// **'Your device is dark right now, so Openote shows {name}.'**
   String settingsThemeFollowingDark(String name);
 
   /// Row label: switch for small seasonal decorations (a hat at Christmas).
@@ -2740,12 +2728,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Seasonal decorations'**
   String get settingsFestive;
-
-  /// Hint under the seasonal decorations switch.
-  ///
-  /// In en, this message translates to:
-  /// **'A small festive touch around Christmas.'**
-  String get settingsFestiveHint;
 
   /// Theme choice: pale text on a dark page.
   ///
@@ -3698,7 +3680,7 @@ abstract class L {
   /// Notes were saved, but the history other devices and backups read from was not updated.
   ///
   /// In en, this message translates to:
-  /// **'Openote saved your notes on this computer, but it could not add the change to this notebook\'s history.\n\nThe history is the copy your other devices, your backups and your shared folders read from, so those may fall behind until this works again. Nothing you have written has been lost.\n\nCheck that the disk is not full, that the notebook\'s folder is not set to read-only, and that a cloud app such as OneDrive or Google Drive has finished with it. Openote tries again every time you save.'**
+  /// **'Openote saved your notes on this device, but it could not add the change to this notebook\'s history.\n\nThe history is the copy your other devices, your backups and your shared folders read from, so those may fall behind until this works again. Nothing you have written has been lost.\n\nCheck that the disk is not full, that the notebook\'s folder is not set to read-only, and that a cloud app such as OneDrive or Google Drive has finished with it. Openote tries again every time you save.'**
   String get saveProblemNotRecorded;
 
   /// Status bar: a page could not be saved and the changes are only in memory. Keep it short.
@@ -3710,7 +3692,7 @@ abstract class L {
   /// A page could not be saved; what happens when the window is closed, and what to check.
   ///
   /// In en, this message translates to:
-  /// **'Openote could not save this page to your computer.\n\nYour changes are still on screen and Openote will try again the next time you type or close the window. The first time you close the window it stays open so you can fix this; if you close the window again, Openote leaves without these changes.\n\nCheck that the disk is not full and that the notebook is not open in another program.'**
+  /// **'Openote could not save this page to your device.\n\nYour changes are still on screen and Openote will try again the next time you type or close the window. The first time you close the window it stays open so you can fix this; if you close the window again, Openote leaves without these changes.\n\nCheck that the disk is not full and that the notebook is not open in another program.'**
   String get saveProblemPage;
 
   /// Status bar: some pictures could not be found anywhere. Keep it short.
@@ -3722,7 +3704,7 @@ abstract class L {
   /// Some pictures could not be found on this computer; count is how many.
   ///
   /// In en, this message translates to:
-  /// **'Openote keeps a second copy of every picture and drawing inside this notebook\'s own folder, so your other devices and your backups can show them too.\n\nFor {count} of them, Openote could not find good bytes anywhere on this computer — not in that second copy, and not in the notebook\'s own working file either. Until they turn up (from another device, a backup, or by adding the picture again), it will show blank wherever it is used, on this computer as well as any other.\n\nCheck that the disk is not full and that the folder is not set to read-only, then close the notebook and open it again. Openote tries again every time you open it.'**
+  /// **'Openote keeps a second copy of every picture and drawing inside this notebook\'s own folder, so your other devices and your backups can show them too.\n\nFor {count} of them, Openote could not find good bytes anywhere on this device — not in that second copy, and not in the notebook\'s own working file either. Until they turn up (from another device, a backup, or by adding the picture again), it will show blank wherever it is used, on this device as well as any other.\n\nCheck that the disk is not full and that the folder is not set to read-only, then close the notebook and open it again. Openote tries again every time you open it.'**
   String saveProblemPictures(int count);
 
   /// Status bar: the list of notebooks is locked by something else. Keep it short.
@@ -3764,13 +3746,13 @@ abstract class L {
   /// What turning on AI access does and its limits.
   ///
   /// In en, this message translates to:
-  /// **'Let an AI helper — like Claude — read your notes, search them, quiz you, and make flashcards from them. It only works while Openote is open, only on this computer, and anything it adds is a normal edit: Ctrl+Z undoes it.'**
+  /// **'Let an AI helper — like Claude — read your notes, search them, quiz you, and make flashcards from them. It only works while Openote is open, only on this device, and anything it adds is a normal edit: Ctrl+Z undoes it.'**
   String get mcpIntro;
 
   /// What a passcode does and does not keep from AI tools.
   ///
   /// In en, this message translates to:
-  /// **'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not the file itself, so an AI tool that can open files on your computer could still read it.'**
+  /// **'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not the file itself, so an AI tool that can open files on your device could still read it.'**
   String get mcpPasscodeNote;
 
   /// The AI access server failed to start; error is a technical message.
@@ -3848,7 +3830,7 @@ abstract class L {
   /// Why the ChatGPT and Gemini websites cannot be connected.
   ///
   /// In en, this message translates to:
-  /// **'The ChatGPT website can\'t be connected: its connectors run on OpenAI\'s servers, which can\'t see your computer. The button above is for the desktop app, which reads its settings from this computer. The Gemini app is the website case too — its CLI has a button.'**
+  /// **'The ChatGPT website can\'t be connected: its connectors run on OpenAI\'s servers, which can\'t see your device. The button above is for the desktop app, which reads its settings from this device. The Gemini app is the website case too — its CLI has a button.'**
   String get mcpWebsiteNote;
 
   /// Button that copies the server address.
@@ -3878,7 +3860,7 @@ abstract class L {
   /// The port the server listens on. port is a number shown as is.
   ///
   /// In en, this message translates to:
-  /// **'Listening on port {port}, on this computer only.'**
+  /// **'Listening on port {port}, on this device only.'**
   String mcpListening(String port);
 
   /// The server is not listening.
@@ -3932,13 +3914,13 @@ abstract class L {
   /// ChatGPT was set up; what to do next.
   ///
   /// In en, this message translates to:
-  /// **'Set up. Restart the ChatGPT desktop app and Openote will be there under its MCP servers. The website cannot use this — only an app on this computer can see Openote.'**
+  /// **'Set up. Restart the ChatGPT desktop app and Openote will be there under its MCP servers. The website cannot use this — only an app on this device can see Openote.'**
   String get mcpChatGptSetUp;
 
   /// Settings saved, but ChatGPT is not installed yet.
   ///
   /// In en, this message translates to:
-  /// **'Saved. Openote will appear once the ChatGPT desktop app or the Codex CLI is installed on this computer.'**
+  /// **'Saved. Openote will appear once the ChatGPT desktop app or the Codex CLI is installed on this device.'**
   String get mcpChatGptSavedOnly;
 
   /// Setting up an AI tool failed because its settings file could not be read; name is the tool.
@@ -3956,7 +3938,7 @@ abstract class L {
   /// Settings saved, but the AI tool is not installed yet; name is the tool.
   ///
   /// In en, this message translates to:
-  /// **'Openote is ready, but {name} doesn\'t look installed on this computer yet. Once it is, the connection will just work.'**
+  /// **'Openote is ready, but {name} doesn\'t look installed on this device yet. Once it is, the connection will just work.'**
   String mcpClientNotInstalled(String name);
 
   /// A review interval that is due immediately, on a grade button.
@@ -4916,7 +4898,7 @@ abstract class L {
   /// Explains the notes about a calendar.
   ///
   /// In en, this message translates to:
-  /// **'Openote reads the common parts of a calendar file. Anything it could not read — or could not read exactly — is listed here rather than dropped silently. Times are shown in your computer’s time zone.'**
+  /// **'Openote reads the common parts of a calendar file. Anything it could not read — or could not read exactly — is listed here rather than dropped silently. Times are shown in your device’s time zone.'**
   String get planAboutCalendarBody;
 
   /// Date picker heading.
@@ -5144,7 +5126,7 @@ abstract class L {
   /// The warning before running code: it is not fully sandboxed, so only run code you trust.
   ///
   /// In en, this message translates to:
-  /// **'Code runs on your computer and is not fully sandboxed. Only run code you understand and trust.'**
+  /// **'Code runs on your device and is not fully sandboxed. Only run code you understand and trust.'**
   String get runWarningBody;
 
   /// Button that goes ahead and runs the code.
@@ -5306,7 +5288,7 @@ abstract class L {
   /// Text of that card. "Use this folder" is the button on the phone's own folder picker: use the words the phone uses in this language.
   ///
   /// In en, this message translates to:
-  /// **'Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your computer or another phone. No sign-in.'**
+  /// **'Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your other devices. No sign-in.'**
   String get syncDriveKeepBody;
 
   /// Progress label while something is being done.
@@ -5360,7 +5342,7 @@ abstract class L {
   /// On a phone, how to open the same notebook on a computer.
   ///
   /// In en, this message translates to:
-  /// **'To open it on your computer: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.'**
+  /// **'To open it on another device: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.'**
   String get syncDriveOpenOnComputer;
 
   /// Button on a phone: fetch and send changes with Google Drive now.
@@ -5426,7 +5408,7 @@ abstract class L {
   /// Beside "Sync with git" when git is on without a remote.
   ///
   /// In en, this message translates to:
-  /// **'On — this computer only'**
+  /// **'On — this device only'**
   String get syncGitLocalOnly;
 
   /// A folding section about mirrors and backups.
@@ -5558,7 +5540,7 @@ abstract class L {
   /// Text under that heading.
   ///
   /// In en, this message translates to:
-  /// **'Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this computer: while {folder} is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in {folder} and keep syncing to your other devices exactly as they do now.'**
+  /// **'Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this device: while {folder} is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in {folder} and keep syncing to your other devices exactly as they do now.'**
   String syncWorkingFileBody(String folder);
 
   /// Button under that text.
@@ -5576,7 +5558,7 @@ abstract class L {
   /// Notice after the working file was moved out of the cloud folder.
   ///
   /// In en, this message translates to:
-  /// **'Done — the working file is back on this computer, and your notes are still syncing.'**
+  /// **'Done — the working file is back on this device, and your notes are still syncing.'**
   String get syncWorkingFileMoved;
 
   /// Heading of the card for a notebook that syncs through a cloud folder. {folder} is the cloud name.
@@ -5708,13 +5690,13 @@ abstract class L {
   /// Summary when the notebook is kept in git. {remote} is a repository address.
   ///
   /// In en, this message translates to:
-  /// **'The notes are pushed to {remote}. The working file stays on this computer, which is deliberate — two machines sharing one is what the sync log prevents.'**
+  /// **'The notes are pushed to {remote}. The working file stays on this device, which is deliberate — two devices sharing one is what the sync log prevents.'**
   String syncStateGit(String remote);
 
   /// Summary when nothing syncs.
   ///
   /// In en, this message translates to:
-  /// **'Both are on this computer only. Pick a folder above to sync this notebook.'**
+  /// **'Both are on this device only. Pick a folder above to sync this notebook.'**
   String get syncStateLocal;
 
   /// While the notebook file is being compacted.
@@ -5786,7 +5768,7 @@ abstract class L {
   /// After the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Done. This notebook now keeps its working file tucked away on this computer, and your notes are in the folder beside them as before.'**
+  /// **'Done. This notebook now keeps its working file tucked away on this device, and your notes are in the folder beside them as before.'**
   String get syncStorageUpdated;
 
   /// After undoing the storage update.
@@ -5804,7 +5786,7 @@ abstract class L {
   /// Text of the confirmation for the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Openote keeps two things for every notebook: your notes, in the notebook\'s own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this computer only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other computers.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.'**
+  /// **'Openote keeps two things for every notebook: your notes, in the notebook\'s own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this device only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other devices.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.'**
   String get syncUpdateBody;
 
   /// Button declining a change.
@@ -5882,7 +5864,7 @@ abstract class L {
   /// In a file row: the file is on this computer (not in a cloud).
   ///
   /// In en, this message translates to:
-  /// **'this computer'**
+  /// **'this device'**
   String get syncThisComputer;
 
   /// Tooltip on the folder button of a file row.
@@ -5912,7 +5894,7 @@ abstract class L {
   /// Under the list of unused videos.
   ///
   /// In en, this message translates to:
-  /// **'A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your computers is left alone. So are videos added in the last month. Deleting these cannot be undone.'**
+  /// **'A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.'**
   String get syncVideosCaveat;
 
   /// Notice after deleting unused videos.
@@ -5966,7 +5948,7 @@ abstract class L {
   /// Button deleting leftover files on this computer.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Delete 1 on this computer ({size})} other{Delete {count} on this computer ({size})}}'**
+  /// **'{count, plural, =1{Delete 1 on this device ({size})} other{Delete {count} on this device ({size})}}'**
   String syncDeleteLeftovers(int count, String size);
 
   /// When the person picked the public half of an SSH key.
@@ -5978,13 +5960,13 @@ abstract class L {
   /// Inside "Sync with git" when git is not installed.
   ///
   /// In en, this message translates to:
-  /// **'Git is not installed on this computer, so this is not available here. Installing it from git-scm.com is all that is needed.'**
+  /// **'Git is not installed on this device, so this is not available here. Installing it from git-scm.com is all that is needed.'**
   String get syncGitMissing;
 
   /// Inside "Sync with git".
   ///
   /// In en, this message translates to:
-  /// **'Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this computer does not.'**
+  /// **'Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this device does not.'**
   String get syncGitIntro;
 
   /// Switch turning git on for this notebook.
@@ -6008,13 +5990,13 @@ abstract class L {
   /// Under that field.
   ///
   /// In en, this message translates to:
-  /// **'Leave empty to keep a history on this computer only'**
+  /// **'Leave empty to keep a history on this device only'**
   String get syncGitRemoteHelper;
 
   /// Which SSH key is used, when none was chosen.
   ///
   /// In en, this message translates to:
-  /// **'Using this computer\'s usual key'**
+  /// **'Using this device\'s usual key'**
   String get syncGitUsualKey;
 
   /// Button choosing a different SSH key file.
@@ -6056,13 +6038,13 @@ abstract class L {
   /// Under the git controls when connected to GitHub. {login} is the GitHub user name.
   ///
   /// In en, this message translates to:
-  /// **'Signed in to GitHub as {login}. Openote keeps the token in this computer\'s own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.'**
+  /// **'Signed in to GitHub as {login}. Openote keeps the token in this device\'s own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.'**
   String syncGitSignedIn(String login);
 
   /// Under the git controls when not connected to GitHub.
   ///
   /// In en, this message translates to:
-  /// **'Openote never asks for your password: it runs the git already on this computer and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.'**
+  /// **'Openote never asks for your password: it runs the git already on this device and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.'**
   String get syncGitNoPassword;
 
   /// Heading of the box that creates a GitHub repository.
@@ -6158,7 +6140,7 @@ abstract class L {
   /// Label of the field naming this computer for people sharing the notebook.
   ///
   /// In en, this message translates to:
-  /// **'What should other people call this computer?'**
+  /// **'What should other people call this device?'**
   String get syncNameLabel;
 
   /// Under that field.
@@ -6194,8 +6176,272 @@ abstract class L {
   /// Note for a notebook in Syncthing or Nextcloud.
   ///
   /// In en, this message translates to:
-  /// **'Good choice for self-hosting — this stays entirely on machines you control.'**
+  /// **'Good choice for self-hosting — this stays entirely on devices you control.'**
   String get cloudCaveatSelfHosted;
+
+  /// Button in a notebook's details: put it in any folder (a NAS, a USB drive), not one of the cloud folders listed.
+  ///
+  /// In en, this message translates to:
+  /// **'A different folder…'**
+  String get nbdDifferentFolder;
+
+  /// Button under "Where the files are": move the notebook somewhere else.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another folder…'**
+  String get nbdMoveFolder;
+
+  /// Heading over the list of mirror and backup copies of a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup copies'**
+  String get nbdBackups;
+
+  /// A fold in a notebook's details holding git, your own server and tidying tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get nbdAdvanced;
+
+  /// Under Advanced, for a notebook you are not working in: git runs only for the open one.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this notebook to set up git.'**
+  String get nbdGitOpenFirst;
+
+  /// Heading of the card for a notebook that is not in any cloud folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this device'**
+  String get nbdOnlyHere;
+
+  /// Under "Only on this computer", above the list of cloud folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Put it in a cloud folder to keep it in step on your other devices.'**
+  String get nbdOnlyHereHint;
+
+  /// When making a copy of a notebook failed. {reason} is the system's own error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t duplicate that notebook: {reason}'**
+  String nbdDuplicateFailed(String reason);
+
+  /// Stands in for a cloud's name in a sentence when it is not known, as in "It stays in your cloud".
+  ///
+  /// In en, this message translates to:
+  /// **'your cloud'**
+  String get nbdYourCloud;
+
+  /// In the confirmation for removing a cloud notebook from this computer. {service} is a cloud name such as Google Drive. "Found in your cloud" must match nbmFound.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays in {service} and on your other devices, and shows under Found in your cloud, where you can open it again.'**
+  String nbdRemoveBody(String service);
+
+  /// When the last notebook on this computer cannot be removed or binned.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s your only notebook here. Add another one first.'**
+  String get nbdOnlyNotebook;
+
+  /// When removing a notebook from this computer was refused because the last changes would not save.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn\'t save your latest changes, so the notebook is still here. Nothing has been removed.'**
+  String get nbdRefuseUnsaved;
+
+  /// When removing a notebook from this computer was refused because the last changes could not be sent. {service} is a cloud name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your latest changes haven\'t reached {service} yet, so the notebook is still here. Try again once you\'re online.'**
+  String nbdRefuseUnsent(String service);
+
+  /// When "Remove from this computer" is asked of a notebook that is only on this computer.
+  ///
+  /// In en, this message translates to:
+  /// **'This notebook isn\'t in a cloud folder, so there would be nowhere to open it again from. It is still here.'**
+  String get nbdRefuseNotCloud;
+
+  /// Title of the confirmation for moving a notebook to the recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'Move “{title}” to the recycle bin?'**
+  String nbdBinTitle(String title);
+
+  /// Confirmation text for a notebook only on this computer.
+  ///
+  /// In en, this message translates to:
+  /// **'It moves to the recycle bin. You can restore it for {days} days.'**
+  String nbdBinBody(int days);
+
+  /// Confirmation text for a notebook in a cloud folder. {service} is a cloud name.
+  ///
+  /// In en, this message translates to:
+  /// **'It moves to the recycle bin on this device, where you can restore it for {days} days. It stays in {service} and on your other devices until you delete it for good, everywhere, from the recycle bin.'**
+  String nbdBinBodyShared(int days, String service);
+
+  /// Tooltip on the eye beside a notebook's name. Hiding keeps it open and syncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from the sidebar'**
+  String get nbdHide;
+
+  /// Tooltip on the eye beside a hidden notebook's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in the sidebar'**
+  String get nbdShow;
+
+  /// Read out for a colour swatch. {name} is one of the colour names (colourCoral…).
+  ///
+  /// In en, this message translates to:
+  /// **'Colour: {name}'**
+  String nbdColour(String name);
+
+  /// Name of a colour on the section and notebook colour wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coral'**
+  String get colourCoral;
+
+  /// Name of a colour on the wheel (a warm yellow).
+  ///
+  /// In en, this message translates to:
+  /// **'Brass'**
+  String get colourBrass;
+
+  /// Name of a colour on the wheel (yellow-green).
+  ///
+  /// In en, this message translates to:
+  /// **'Lime'**
+  String get colourLime;
+
+  /// Name of a colour on the wheel (green).
+  ///
+  /// In en, this message translates to:
+  /// **'Fern'**
+  String get colourFern;
+
+  /// Name of a colour on the wheel (light blue).
+  ///
+  /// In en, this message translates to:
+  /// **'Sky'**
+  String get colourSky;
+
+  /// Name of a colour on the wheel (blue-violet, the app's own colour).
+  ///
+  /// In en, this message translates to:
+  /// **'Ink'**
+  String get colourInk;
+
+  /// Name of a colour on the wheel (purple).
+  ///
+  /// In en, this message translates to:
+  /// **'Orchid'**
+  String get colourOrchid;
+
+  /// Name of a colour on the wheel (pink).
+  ///
+  /// In en, this message translates to:
+  /// **'Rose'**
+  String get colourRose;
+
+  /// Heading in the notebook list over the notebooks open on this computer.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get nbmOnThisComputer;
+
+  /// Heading in the notebook list over notebooks found in cloud folders that this computer has not opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in your cloud'**
+  String get nbmFound;
+
+  /// Title of the list of folders Openote looks in, and the tooltip of the gear that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Where Openote looks for notebooks'**
+  String get nbmWhereLooks;
+
+  /// Above the tick boxes in that list.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote only looks in folders that are ticked. Unticking a folder stops it looking there; nothing in the folder changes.'**
+  String get nbmLooksIntro;
+
+  /// Button adding a folder for Openote to look in.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a folder…'**
+  String get nbmAddFolder;
+
+  /// Under a notebook's name in the list when it is not in any cloud folder.
+  ///
+  /// In en, this message translates to:
+  /// **'This device only'**
+  String get nbmThisComputerOnly;
+
+  /// Read out for the eye-off mark on a hidden notebook's row.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from the sidebar'**
+  String get nbmHidden;
+
+  /// Button at the foot of the notebook list: mend pages and point out duplicate imports.
+  ///
+  /// In en, this message translates to:
+  /// **'Check notebooks'**
+  String get nbmCheck;
+
+  /// Button opening the menu of ways to add a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a notebook'**
+  String get nbmAdd;
+
+  /// Menu item: make a new, empty notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'New empty notebook'**
+  String get nbmNewEmpty;
+
+  /// Menu item: open a notebook that already exists in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open one from a folder…'**
+  String get nbmOpenFolder;
+
+  /// Small label in that menu over the import choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from'**
+  String get nbmImportFrom;
+
+  /// Beside the largest of several copies of the same notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'largest, keep this one'**
+  String get nbmKeepLargest;
+
+  /// Beside a copy of a notebook that is open at the moment.
+  ///
+  /// In en, this message translates to:
+  /// **'open now'**
+  String get nbmOpenNow;
+
+  /// Row in Settings ▸ Connections that opens the notebook manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks and sync'**
+  String get settingsNotebooks;
+
+  /// Under that row.
+  ///
+  /// In en, this message translates to:
+  /// **'Where each notebook lives and how it syncs.'**
+  String get settingsNotebooksHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

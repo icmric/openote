@@ -40,7 +40,8 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onenote_cloud_dialog.dart';
 import 'onote_dialog.dart';
-import 'sync_dialog.dart';
+import 'notebook_details.dart' show findExistingNotebooks;
+import 'notebook_manager.dart';
 
 /// Show the welcome flow if this workspace has never been used.
 ///
@@ -361,7 +362,7 @@ class _OnboardingState extends State<_Onboarding>
           action: l.onboardingSyncAction,
           onTap: () async {
             Navigator.of(context).pop();
-            await showSyncDialog(context, app);
+            await showNotebookManager(context, app, focusId: app.notebookId);
           },
         ),
         // The import runs in the BACKGROUND, and that is the design: picking

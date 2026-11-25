@@ -71,7 +71,7 @@ void main() {
     return b;
   }
 
-  final warning = find.text('Code runs on your computer and is not fully '
+  final warning = find.text('Code runs on your device and is not fully '
       'sandboxed. Only run code you understand and trust.');
 
   Future<void> tapRun(WidgetTester tester) async {

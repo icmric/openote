@@ -22,7 +22,7 @@ import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/sync_recorder.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/l10n/gen/app_localizations.dart' show lookupL;
-import 'package:openote/ui/sync_dialog.dart'
+import 'package:openote/ui/notebook_details.dart'
     show cloudCaveat, findExistingNotebooks;
 
 import 'support/sqlite.dart';
@@ -124,7 +124,7 @@ void main() {
       // The container stayed put, still open, still readable — this is a
       // notebook that syncs, not one that moved house.
       expect(File(oldPath).existsSync(), isTrue,
-          reason: 'the working file belongs on this computer');
+          reason: 'the working file belongs on this device');
       expect(repo.notebooks.firstWhere((n) => n.id == nb.id).file, oldPath);
       final data = repo.readPage(nb.id, app.pageId!);
       expect(data.blocks.single.content['text'], 'before');

@@ -30,7 +30,7 @@ void main() {
     expect(find.text('Embed a video or link'), findsOneWidget);
     expect(find.text('Add link'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
-    expect(find.text('Use a file on this computer…'), findsOneWidget,
+    expect(find.text('Use a file on this device…'), findsOneWidget,
         reason: 'all three actions must survive the layout change');
   });
 

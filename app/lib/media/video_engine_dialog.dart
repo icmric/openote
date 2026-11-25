@@ -93,7 +93,7 @@ class _GetVideoPlayerDialogState extends State<_GetVideoPlayerDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(failed?.message ??
-                'Your video is already saved on this computer, inside this '
+                'Your video is already saved on this device, inside this '
                     'notebook. To show it here in the page rather than in '
                     'another window, Openote needs its video player — a '
                     'one-off download of about $_size that then works for '

@@ -27,7 +27,7 @@ import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/cloud_folders.dart';
 import 'package:openote/sync/mirrors.dart';
-import 'package:openote/ui/sync_dialog.dart' show findExistingNotebooks;
+import 'package:openote/ui/notebook_details.dart' show findExistingNotebooks;
 
 import 'support/sqlite.dart';
 

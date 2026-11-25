@@ -261,10 +261,10 @@ void main() {
   // ── Nobody ever sees a device id ─────────────────────────────────────
 
   group('names, never ids', () {
-    test('an unnamed device reads as "another computer"', () {
-      expect(deviceDisplayName(null), 'another computer');
-      expect(deviceDisplayName('   '), 'another computer');
-      expect(deviceDisplayName(null, isThisComputer: true), 'this computer');
+    test('an unnamed device reads as "another device"', () {
+      expect(deviceDisplayName(null), 'another device');
+      expect(deviceDisplayName('   '), 'another device');
+      expect(deviceDisplayName(null, isThisComputer: true), 'this device');
       expect(deviceDisplayName('Eric laptop'), 'Eric laptop');
     });
 

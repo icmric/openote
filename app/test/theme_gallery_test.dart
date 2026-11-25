@@ -113,13 +113,13 @@ void main() {
     await open(t, app);
 
     expect(app.matchesComputer, isTrue);
-    expect(find.text('Match my computer'), findsOneWidget);
-    expect(find.text('When my computer is light'), findsOneWidget);
-    expect(find.text('When my computer is dark'), findsOneWidget);
+    expect(find.text('Match my device'), findsOneWidget);
+    expect(find.text('When my device is light'), findsOneWidget);
+    expect(find.text('When my device is dark'), findsOneWidget);
     expect(find.byType(LookCard), findsNWidgets(5));
     // One tick in each group: the light slot's and the dark slot's choice.
     expect(find.byIcon(Icons.check), findsNWidgets(2));
-    expect(find.text('Your computer is light right now, so Openote shows Light.'),
+    expect(find.text('Your device is light right now, so Openote shows Light.'),
         findsOneWidget);
   });
 
@@ -133,7 +133,7 @@ void main() {
     expect(app.matchesComputer, isFalse);
     expect(app.themeMode, ThemeMode.light,
         reason: 'the computer is light, so the light look stays on screen');
-    expect(find.text('When my computer is light'), findsNothing);
+    expect(find.text('When my device is light'), findsNothing);
     expect(find.byType(LookCard), findsNWidgets(5));
     expect(find.byIcon(Icons.check), findsOneWidget);
     final chosen = t.widget<LookCard>(find.byWidgetPredicate(
@@ -149,7 +149,7 @@ void main() {
     final app = await newApp(t);
     await open(t, app);
     expect(
-        find.text('Your computer is dark right now, so Openote shows Night ink.'),
+        find.text('Your device is dark right now, so Openote shows Night ink.'),
         findsOneWidget);
     await tapSwitch(t);
 
@@ -212,7 +212,7 @@ void main() {
     expect(app.themeMode, ThemeMode.system);
     expect(app.darkAppearance.id, 'midnight',
         reason: 'what you chose is kept for the dark side');
-    expect(find.text('When my computer is dark'), findsOneWidget);
+    expect(find.text('When my device is dark'), findsOneWidget);
   });
 
   testWidgets('on the usual dialog width, all five cards sit in one row',

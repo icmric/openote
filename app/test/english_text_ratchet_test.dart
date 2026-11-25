@@ -60,9 +60,7 @@ const _baseline = <String, int>{
   'ui/join_git_dialog.dart': 7,
   'ui/math_bar.dart': 17,
   'ui/media_link_dialog.dart': 15,
-  'ui/notebook_manager.dart': 1,
   'ui/onenote_cloud_dialog.dart': 1,
-  'ui/onote_dialog.dart': 1,
   'ui/open_notice_dialog.dart': 4,
   'ui/pdf_viewer_dialog.dart': 4,
   'ui/pen_test_dialog.dart': 2,
@@ -145,7 +143,7 @@ void main() {
             '${shrank.join('\n')}');
   });
 
-  test('the Sync dialog is fully translated', () {
-    expect(_count()['ui/sync_dialog.dart'], isNull);
+  test('the notebook details (once the Sync dialog) are fully translated', () {
+    expect(_count()['ui/notebook_details.dart'], isNull);
   });
 }

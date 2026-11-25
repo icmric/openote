@@ -180,18 +180,22 @@ void main() {
       ));
       await t.tap(find.text('go'));
       await pumpUntil(
-          t, () => find.widgetWithText(TextButton, 'Open').evaluate().isNotEmpty,
+          t, () => find.text('Add a notebook').evaluate().isNotEmpty,
           what: 'the notebook list');
       await t.pumpAndSettle();
-      // One tap, on a button that is there on every page, not only the first run.
-      await t.tap(find.widgetWithText(TextButton, 'Open'));
+      // Two taps, on a button that is there on every page, not only the first
+      // run: Add a notebook, then Open one from a folder.
+      await t.tap(find.text('Add a notebook'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Open one from a folder…'));
       await pumpUntil(
           t,
           () => find.text('Open a notebook from a folder').evaluate().isNotEmpty,
           what: 'the open-from-folder dialog');
       await t.pumpAndSettle();
       expect(find.text('Open a notebook from a folder'), findsOneWidget);
-      expect(find.text('Choose a folder…'), findsOneWidget);
+      expect(find.text('Choose a folder…'), findsOneWidget,
+          reason: 'the open flow keeps its own folder picker');
       app.cancelPendingSave();
     });
   });

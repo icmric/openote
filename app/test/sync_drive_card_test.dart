@@ -19,7 +19,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
-import 'package:openote/ui/sync_dialog.dart';
+import 'package:openote/ui/notebook_manager.dart';
 
 import 'support/dir_folder.dart';
 import 'support/sqlite.dart';
@@ -105,7 +105,7 @@ void main() {
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showSyncDialog(context, app),
+            onPressed: () => showNotebookManager(context, app, focusId: app.notebookId),
             child: const Text('open'),
           ),
         ),
@@ -141,9 +141,9 @@ void main() {
     expect(find.text('Keep this notebook in Google Drive'), findsOneWidget);
     expect(find.text('Choose a Drive folder'), findsOneWidget);
     for (final gone in [
-      'Choose a folder…',
+      'A different folder…',
       'Sync with git',
-      'Extra copies',
+      'Backup copies',
       'No cloud folders detected.',
     ]) {
       expect(find.textContaining(gone), findsNothing,
@@ -207,6 +207,6 @@ void main() {
     final app = await newApp(tester);
     await openDialog(tester, app, size: const Size(1280, 800));
     expect(find.text('Keep this notebook in Google Drive'), findsNothing);
-    expect(find.text('Choose a folder…'), findsOneWidget);
+    expect(find.text('A different folder…'), findsOneWidget);
   });
 }

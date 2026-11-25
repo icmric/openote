@@ -1084,8 +1084,8 @@ class AppState extends ChangeNotifier
     final kept = await SecretStore.write(_githubSecret, t);
     if (!kept) {
       return 'GitHub accepted the token, but Openote could not keep it. '
-          'Openote stores the token in your computer\'s own password '
-          'storage — never in a plain file — and this computer\'s password '
+          'Openote stores the token in your device\'s own password '
+          'storage — never in a plain file — and this device\'s password '
           'storage did not take it.'
           '${Platform.isLinux ? ' On Linux, installing the "libsecret-tools" '
               'package usually fixes this.' : ''}';
@@ -1473,7 +1473,7 @@ class AppState extends ChangeNotifier
     final trimmed = url.trim();
     if (trimmed.isEmpty) return 'Paste the address of the repository.';
     if (await GitSync.gitExecutable() == null) {
-      return 'Git is not installed on this computer. Installing it from '
+      return 'Git is not installed on this device. Installing it from '
           'git-scm.com is all that is needed.';
     }
 
@@ -9919,6 +9919,16 @@ class AppState extends ChangeNotifier
   // the sidebar (hiding changes nothing else: it stays open and syncing); and
   // notebooks stay in the order the person puts them, with no pins.
 
+  /// A workspace setting by key, for a screen that keeps a small preference
+  /// of its own (the folders the notebook manager does not look in).
+  Object? settingValue(String key) => _repo.getSetting(key);
+
+  /// Store a workspace setting; null removes it.
+  void setSettingValue(String key, Object? value) {
+    _repo.setSetting(key, value);
+    notifyListeners();
+  }
+
   static const _nbColourKey = 'nbColour:';
   static const _nbHiddenKey = 'nbHidden';
   static const _nbOrderKey = 'nbOrder';
@@ -10121,7 +10131,7 @@ class AppState extends ChangeNotifier
   /// folders-with-a-dot — "your other devices" is the thing the user has.
   String? purgeCaveat(String id) => purgeKeepsSharedFolder(id)
       ? 'This notebook is in a folder you share, so your other devices keep '
-          'their copy. Deleting it here takes it off this computer.'
+          'their copy. Deleting it here takes it off this device.'
       : null;
 
   /// Throw away a notebook that was never the user's — the half-built target of
@@ -10511,6 +10521,23 @@ class AppState extends ChangeNotifier
     if (store == null) return DeviceLabels.defaultLabel();
     return DeviceLabels.labelOf(store, localDeviceId()) ??
         DeviceLabels.defaultLabel();
+  }
+
+  /// This computer's name, as the notebook you are in has it (they all have
+  /// the same one once it is set from Settings).
+  String get thisComputerName => notebookId == null
+      ? DeviceLabels.defaultLabel()
+      : thisComputerLabel(notebookId!);
+
+  /// Name this computer in every notebook here. False when any notebook's
+  /// manifest could not be written; the others keep the new name.
+  bool setThisComputerName(String label) {
+    var ok = true;
+    for (final n in _repo.notebooks) {
+      if (_bareLog(n.id) == null) continue;
+      ok = setThisComputerLabel(n.id, label) && ok;
+    }
+    return ok;
   }
 
   /// Rename this computer. False when the manifest could not be written.

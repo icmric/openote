@@ -719,7 +719,7 @@ class LZh extends L {
   String get navBinEmptyBody => '里面的所有内容都将被永久删除，且无法撤销。';
 
   @override
-  String get navBinEmptySharedNote => '共享文件夹中的笔记本只会从这台电脑上移除。';
+  String get navBinEmptySharedNote => '共享文件夹中的笔记本只会从这台设备上移除。';
 
   @override
   String navBinDeleteOneBody(String title) {
@@ -1004,10 +1004,10 @@ class LZh extends L {
 
   @override
   String get nbConfirmBinShared =>
-      '这个笔记本在共享文件夹里。从这台电脑上移除它，它仍会留在文件夹和你的其他设备上——随时可以用“打开”再添加回来。';
+      '这个笔记本在共享文件夹里。从这台设备上移除它，它仍会留在文件夹和你的其他设备上——随时可以用“打开”再添加回来。';
 
   @override
-  String get nbRemoveFromComputer => '从这台电脑移除';
+  String get nbRemoveFromComputer => '从这台设备移除';
 
   @override
   String get nbDeleteEverywhere => '到处删除…';
@@ -1025,7 +1025,7 @@ class LZh extends L {
 
   @override
   String nbRemoveSharedTitle(String title) {
-    return '从这台电脑移除“$title”？';
+    return '从这台设备移除“$title”？';
   }
 
   @override
@@ -1302,7 +1302,7 @@ class LZh extends L {
   String get onboardingCloudAction => '登录';
 
   @override
-  String get onboardingCloudBody => '登录 Microsoft 并选择一个笔记本。无需先导出，任何电脑都能用。';
+  String get onboardingCloudBody => '登录 Microsoft 并选择一个笔记本。无需先导出，任何设备都能用。';
 
   @override
   String get onboardingCloudTitle => '从 OneNote 导入笔记';
@@ -1313,7 +1313,7 @@ class LZh extends L {
 
   @override
   String get onboardingExportSteps =>
-      '1. 打开 Windows 版 OneNote（桌面版 — 商店版和网页版无法导出）。\n2. 等笔记本同步完成，确保内容都在这台电脑上。\n3. 文件 ▸ 导出 ▸ 笔记本 ▸ OneNote 程序包 (*.onepkg)，然后点导出。\n4. 回到这里选择那个文件。';
+      '1. 打开 Windows 版 OneNote（桌面版 — 商店版和网页版无法导出）。\n2. 等笔记本同步完成，确保内容都在这台设备上。\n3. 文件 ▸ 导出 ▸ 笔记本 ▸ OneNote 程序包 (*.onepkg)，然后点导出。\n4. 回到这里选择那个文件。';
 
   @override
   String get onboardingExportTitle => '从 OneNote 导出';
@@ -1443,7 +1443,7 @@ class LZh extends L {
   String get oneNotePickTitle => '选择哪个笔记本？';
 
   @override
-  String get oneNoteSignInBody => '选择一个笔记本即可直接导入，无需事先导出。任何电脑都能用。';
+  String get oneNoteSignInBody => '选择一个笔记本即可直接导入，无需事先导出。任何设备都能用。';
 
   @override
   String get penButtonEraser => '橡皮擦';
@@ -1535,12 +1535,6 @@ class LZh extends L {
   String get settingsSpellCheck => '拼写检查';
 
   @override
-  String get settingsSync => '同步';
-
-  @override
-  String get settingsSyncHint => '将此笔记本备份到 GitHub 或文件夹。';
-
-  @override
   String get settingsTheme => '主题';
 
   @override
@@ -1553,35 +1547,32 @@ class LZh extends L {
   String get appearanceHighContrast => '高对比度';
 
   @override
-  String get settingsMatchComputer => '跟随我的电脑';
+  String get settingsMatchComputer => '跟随我的设备';
 
   @override
-  String get settingsMatchComputerHint => '电脑切换浅色或深色时，自动切换外观。';
+  String get settingsMatchComputerHint => '设备切换浅色或深色时，自动切换外观。';
 
   @override
-  String get settingsWhenLight => '电脑为浅色时';
+  String get settingsWhenLight => '设备为浅色时';
 
   @override
-  String get settingsWhenDark => '电脑为深色时';
+  String get settingsWhenDark => '设备为深色时';
 
   @override
   String get settingsThemeGallery => '外观';
 
   @override
   String settingsThemeFollowingLight(String name) {
-    return '你的电脑现在是浅色，因此 Openote 显示“$name”。';
+    return '你的设备现在是浅色，因此 Openote 显示“$name”。';
   }
 
   @override
   String settingsThemeFollowingDark(String name) {
-    return '你的电脑现在是深色，因此 Openote 显示“$name”。';
+    return '你的设备现在是深色，因此 Openote 显示“$name”。';
   }
 
   @override
   String get settingsFestive => '节日装饰';
-
-  @override
-  String get settingsFestiveHint => '圣诞节前后的一点节日气氛。';
 
   @override
   String get settingsThemeDark => '深色';
@@ -2107,21 +2098,21 @@ class LZh extends L {
 
   @override
   String get saveProblemNotRecorded =>
-      'Openote 已把你的笔记保存在这台电脑上，但无法把这次更改写入此笔记本的历史记录。\n\n你的其他设备、备份和共享文件夹都从历史记录读取，因此在恢复正常之前它们可能会落后。你写的内容没有丢失。\n\n请检查磁盘是否已满、笔记本所在文件夹是否设为只读，以及 OneDrive 或 Google Drive 等云应用是否已处理完它。每次保存时 Openote 都会重试。';
+      'Openote 已把你的笔记保存在这台设备上，但无法把这次更改写入此笔记本的历史记录。\n\n你的其他设备、备份和共享文件夹都从历史记录读取，因此在恢复正常之前它们可能会落后。你写的内容没有丢失。\n\n请检查磁盘是否已满、笔记本所在文件夹是否设为只读，以及 OneDrive 或 Google Drive 等云应用是否已处理完它。每次保存时 Openote 都会重试。';
 
   @override
   String get saveProblemPageShort => '未能保存 — 更改仍在内存中';
 
   @override
   String get saveProblemPage =>
-      'Openote 无法把此页面保存到你的电脑上。\n\n你的更改仍在屏幕上，下次你输入或关闭窗口时 Openote 会再试一次。第一次关闭窗口时，窗口会保持打开，方便你解决问题；如果再次关闭，Openote 将不保存这些更改直接退出。\n\n请检查磁盘是否已满，以及笔记本是否在其他程序中打开。';
+      'Openote 无法把此页面保存到你的设备上。\n\n你的更改仍在屏幕上，下次你输入或关闭窗口时 Openote 会再试一次。第一次关闭窗口时，窗口会保持打开，方便你解决问题；如果再次关闭，Openote 将不保存这些更改直接退出。\n\n请检查磁盘是否已满，以及笔记本是否在其他程序中打开。';
 
   @override
   String get saveProblemPicturesShort => '部分图片可能丢失';
 
   @override
   String saveProblemPictures(int count) {
-    return 'Openote 会在此笔记本自己的文件夹里为每张图片和绘图保留第二份副本，好让你的其他设备和备份也能显示它们。\n\n其中有 $count 个，Openote 在这台电脑上的任何地方都找不到完好的数据——第二份副本里没有，笔记本自己的工作文件里也没有。在它们重新出现之前（来自其他设备、备份，或重新添加图片），凡是用到它们的地方都会显示为空白，这台电脑和其他电脑都一样。\n\n请检查磁盘是否已满、文件夹是否设为只读，然后关闭笔记本再重新打开。每次打开时 Openote 都会重试。';
+    return 'Openote 会在此笔记本自己的文件夹里为每张图片和绘图保留第二份副本，好让你的其他设备和备份也能显示它们。\n\n其中有 $count 个，Openote 在这台设备上的任何地方都找不到完好的数据——第二份副本里没有，笔记本自己的工作文件里也没有。在它们重新出现之前（来自其他设备、备份，或重新添加图片），凡是用到它们的地方都会显示为空白，这台设备和其他设备都一样。\n\n请检查磁盘是否已满、文件夹是否设为只读，然后关闭笔记本再重新打开。每次打开时 Openote 都会重试。';
   }
 
   @override
@@ -2146,11 +2137,11 @@ class LZh extends L {
 
   @override
   String get mcpIntro =>
-      '让 AI 助手（例如 Claude）阅读和搜索你的笔记、向你提问，并根据笔记制作抽认卡。它只在 Openote 打开时、只在这台电脑上工作，它添加的任何内容都是普通编辑：按 Ctrl+Z 即可撤销。';
+      '让 AI 助手（例如 Claude）阅读和搜索你的笔记、向你提问，并根据笔记制作抽认卡。它只在 Openote 打开时、只在这台设备上工作，它添加的任何内容都是普通编辑：按 Ctrl+Z 即可撤销。';
 
   @override
   String get mcpPasscodeNote =>
-      '设了密码的内容保持私密：即使你已解锁，AI 助手也看不到、改不了。密码锁住的是 Openote，而不是文件本身，所以能打开你电脑上文件的 AI 工具仍可能读取它。';
+      '设了密码的内容保持私密：即使你已解锁，AI 助手也看不到、改不了。密码锁住的是 Openote，而不是文件本身，所以能打开你设备上文件的 AI 工具仍可能读取它。';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -2212,7 +2203,7 @@ class LZh extends L {
 
   @override
   String get mcpWebsiteNote =>
-      'ChatGPT 网站无法连接：它的连接器运行在 OpenAI 的服务器上，看不到你的电脑。上面的按钮是给桌面应用用的，它从这台电脑读取设置。Gemini 应用和网站一样——它的 CLI 有按钮。';
+      'ChatGPT 网站无法连接：它的连接器运行在 OpenAI 的服务器上，看不到你的设备。上面的按钮是给桌面应用用的，它从这台设备读取设置。Gemini 应用和网站一样——它的 CLI 有按钮。';
 
   @override
   String get mcpCopyAddress => '复制地址';
@@ -2229,7 +2220,7 @@ class LZh extends L {
 
   @override
   String mcpListening(String port) {
-    return '正在监听端口 $port，仅限这台电脑。';
+    return '正在监听端口 $port，仅限这台设备。';
   }
 
   @override
@@ -2262,11 +2253,11 @@ class LZh extends L {
 
   @override
   String get mcpChatGptSetUp =>
-      '已设置。重启 ChatGPT 桌面应用后，Openote 会出现在它的 MCP 服务器中。网站无法使用——只有这台电脑上的应用才能看到 Openote。';
+      '已设置。重启 ChatGPT 桌面应用后，Openote 会出现在它的 MCP 服务器中。网站无法使用——只有这台设备上的应用才能看到 Openote。';
 
   @override
   String get mcpChatGptSavedOnly =>
-      '已保存。在这台电脑上安装 ChatGPT 桌面应用或 Codex CLI 后，Openote 就会出现。';
+      '已保存。在这台设备上安装 ChatGPT 桌面应用或 Codex CLI 后，Openote 就会出现。';
 
   @override
   String mcpClientUnreadable(String name) {
@@ -2280,7 +2271,7 @@ class LZh extends L {
 
   @override
   String mcpClientNotInstalled(String name) {
-    return 'Openote 已就绪，但 $name 似乎还没有安装在这台电脑上。安装后连接就会自动生效。';
+    return 'Openote 已就绪，但 $name 似乎还没有安装在这台设备上。安装后连接就会自动生效。';
   }
 
   @override
@@ -2944,7 +2935,7 @@ class LZh extends L {
 
   @override
   String get planAboutCalendarBody =>
-      'Openote 会读取日历文件的常见部分。无法读取或无法准确读取的内容会列在这里，而不是悄悄丢掉。时间按你电脑的时区显示。';
+      'Openote 会读取日历文件的常见部分。无法读取或无法准确读取的内容会列在这里，而不是悄悄丢掉。时间按你设备的时区显示。';
 
   @override
   String get planPickDate => '选择日期';
@@ -3084,7 +3075,7 @@ class LZh extends L {
   String get runWarningTitle => '运行这段代码？';
 
   @override
-  String get runWarningBody => '代码会在你的电脑上运行，并没有被完全隔离。只运行你看得懂并且信任的代码。';
+  String get runWarningBody => '代码会在你的设备上运行，并没有被完全隔离。只运行你看得懂并且信任的代码。';
 
   @override
   String get runWarningRun => '运行';
@@ -3190,7 +3181,7 @@ class LZh extends L {
 
   @override
   String get syncDriveKeepBody =>
-      '在你的 Google 云端硬盘中选择一个文件夹，然后点按“使用此文件夹”。Openote 会在其中为这个笔记本建一个文件夹并保持最新，这样你就能在电脑或另一部手机上打开它。无需登录。';
+      '在你的 Google 云端硬盘中选择一个文件夹，然后点按“使用此文件夹”。Openote 会在其中为这个笔记本建一个文件夹并保持最新，这样你就能在你的其他设备上打开它。无需登录。';
 
   @override
   String get syncWorking => '正在处理…';
@@ -3227,7 +3218,7 @@ class LZh extends L {
 
   @override
   String get syncDriveOpenOnComputer =>
-      '要在电脑上打开它：在电脑上打开笔记本列表并选择“打开”。Openote 会在你的 Google 云端硬盘文件夹中找到它。';
+      '要在另一台设备上打开它：在那台设备上打开笔记本列表并选择“打开”。Openote 会在你的 Google 云端硬盘文件夹中找到它。';
 
   @override
   String get syncCheckDriveNow => '立即检查云端硬盘';
@@ -3253,7 +3244,7 @@ class LZh extends L {
 
   @override
   String get syncNoCloudFolders =>
-      '未检测到云盘文件夹。如果你使用 Drive、OneDrive、iCloud、Dropbox、Nextcloud 或 Syncthing，请先安装它的电脑客户端——或者在下方选择任意文件夹（网络共享或 U 盘也可以）。';
+      '未检测到云盘文件夹。如果你使用 Drive、OneDrive、iCloud、Dropbox、Nextcloud 或 Syncthing，请先安装它的设备客户端——或者在下方选择任意文件夹（网络共享或 U 盘也可以）。';
 
   @override
   String get syncChooseFolder => '选择文件夹…';
@@ -3262,7 +3253,7 @@ class LZh extends L {
   String get syncGitTitle => '用 git 同步';
 
   @override
-  String get syncGitLocalOnly => '开启——仅限这台电脑';
+  String get syncGitLocalOnly => '开启——仅限这台设备';
 
   @override
   String get syncCopiesTitle => '额外副本';
@@ -3350,7 +3341,7 @@ class LZh extends L {
 
   @override
   String syncWorkingFileBody(String folder) {
-    return 'Openote 用这个文件来快速打开笔记本。它不是笔记本身，应该留在这台电脑上：$folder 复制它的时候，Openote 可能正在写入它，这可能会损坏笔记本。\n\n把它移出来不会改变你能看到的任何东西。你的笔记仍在 $folder 中，并像现在一样继续同步到你的其他设备。';
+    return 'Openote 用这个文件来快速打开笔记本。它不是笔记本身，应该留在这台设备上：$folder 复制它的时候，Openote 可能正在写入它，这可能会损坏笔记本。\n\n把它移出来不会改变你能看到的任何东西。你的笔记仍在 $folder 中，并像现在一样继续同步到你的其他设备。';
   }
 
   @override
@@ -3363,7 +3354,7 @@ class LZh extends L {
       '容器是一个 WAL 模式的 SQLite 数据库。它的 -wal 和 -shm 附属文件与主文件分开复制，因此不同步复制它们的客户端可能产生一个仍能通过 PRAGMA integrity_check 的撕裂数据库（ADR-0006 §2）。移动时会把文件复制到你的工作区，先对 WAL 做检查点，比较两份副本的 SHA-256，然后才删除原文件及其附属文件。.onotebook 文件夹不受影响。';
 
   @override
-  String get syncWorkingFileMoved => '完成——工作文件已回到这台电脑，你的笔记仍在同步。';
+  String get syncWorkingFileMoved => '完成——工作文件已回到这台设备，你的笔记仍在同步。';
 
   @override
   String syncInYourFolder(String folder) {
@@ -3452,11 +3443,11 @@ class LZh extends L {
 
   @override
   String syncStateGit(String remote) {
-    return '笔记已推送到 $remote。工作文件有意留在这台电脑上——同步记录正是为了避免两台机器共用一个工作文件。';
+    return '笔记已推送到 $remote。工作文件有意留在这台设备上——同步记录正是为了避免两台机器共用一个工作文件。';
   }
 
   @override
-  String get syncStateLocal => '两者都只在这台电脑上。在上方选择一个文件夹来同步这个笔记本。';
+  String get syncStateLocal => '两者都只在这台设备上。在上方选择一个文件夹来同步这个笔记本。';
 
   @override
   String get syncCompacting => '正在压缩…';
@@ -3501,7 +3492,7 @@ class LZh extends L {
   String get syncStorageUpdate => '更新这个笔记本的存储方式…';
 
   @override
-  String get syncStorageUpdated => '完成。这个笔记本现在把工作文件收在这台电脑上，你的笔记仍像以前一样在旁边的文件夹里。';
+  String get syncStorageUpdated => '完成。这个笔记本现在把工作文件收在这台设备上，你的笔记仍像以前一样在旁边的文件夹里。';
 
   @override
   String get syncStorageReverted => '完成。这个笔记本已改回旧的存储方式。';
@@ -3511,7 +3502,7 @@ class LZh extends L {
 
   @override
   String get syncUpdateBody =>
-      'Openote 为每个笔记本保存两样东西：放在笔记本自己文件夹里的笔记，以及一个用来快速打开它们的工作文件。\n\n这一步会把工作文件收到它该在的地方——隐藏起来，只留在这台电脑上——并让 Openote 随时可以从你的笔记重新生成它。它会先检查你的笔记是否确实描述了这个笔记本的全部内容，如果不是，就什么也不改并停止。\n\n不变的：每一页、每张图片、绘图、文件和录音，你的回收站，以及与其他电脑的共享。\n\n你会失去：Openote 以前每十分钟为每页自动保存的副本。撤销、回收站和你的备份不受影响。\n\n之后你可以在同一个面板里改回来，但那些自动副本除外——它们会永久消失。';
+      'Openote 为每个笔记本保存两样东西：放在笔记本自己文件夹里的笔记，以及一个用来快速打开它们的工作文件。\n\n这一步会把工作文件收到它该在的地方——隐藏起来，只留在这台设备上——并让 Openote 随时可以从你的笔记重新生成它。它会先检查你的笔记是否确实描述了这个笔记本的全部内容，如果不是，就什么也不改并停止。\n\n不变的：每一页、每张图片、绘图、文件和录音，你的回收站，以及与其他设备的共享。\n\n你会失去：Openote 以前每十分钟为每页自动保存的副本。撤销、回收站和你的备份不受影响。\n\n之后你可以在同一个面板里改回来，但那些自动副本除外——它们会永久消失。';
 
   @override
   String get syncNotNow => '暂不';
@@ -3554,7 +3545,7 @@ class LZh extends L {
   String get syncNotCreatedYet => '尚未创建';
 
   @override
-  String get syncThisComputer => '这台电脑';
+  String get syncThisComputer => '这台设备';
 
   @override
   String get syncOpenContainingFolder => '打开所在文件夹';
@@ -3577,7 +3568,7 @@ class LZh extends L {
 
   @override
   String get syncVideosCaveat =>
-      '仍在某页上、在你已删除的项目中、在某页的旧版本中、在模板中，或正在你其他电脑上使用的视频都不会动。上个月内添加的视频也一样。删除后无法撤销。';
+      '仍在某页上、在你已删除的项目中、在某页的旧版本中、在模板中，或正在你其他设备上使用的视频都不会动。上个月内添加的视频也一样。删除后无法撤销。';
 
   @override
   String syncFreed(String size) {
@@ -3626,7 +3617,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '在这台电脑上删除 $count 个（$size）',
+      other: '在这台设备上删除 $count 个（$size）',
     );
     return '$_temp0';
   }
@@ -3635,11 +3626,11 @@ class LZh extends L {
   String get syncGitPublicKey => '这是密钥的公钥部分。请选择同名但末尾没有“.pub”的文件。';
 
   @override
-  String get syncGitMissing => '这台电脑没有安装 Git，所以这里无法使用。只需从 git-scm.com 安装即可。';
+  String get syncGitMissing => '这台设备没有安装 Git，所以这里无法使用。只需从 git-scm.com 安装即可。';
 
   @override
   String get syncGitIntro =>
-      '把这个笔记本放在 git 仓库中，并在你工作时推送。你的笔记会放进去；Openote 留在这台电脑上的工作文件不会。';
+      '把这个笔记本放在 git 仓库中，并在你工作时推送。你的笔记会放进去；Openote 留在这台设备上的工作文件不会。';
 
   @override
   String get syncGitSwitch => '用 git 同步这个笔记本';
@@ -3651,10 +3642,10 @@ class LZh extends L {
   String get syncGitRemoteLabel => '远程地址';
 
   @override
-  String get syncGitRemoteHelper => '留空则只在这台电脑上保留历史记录';
+  String get syncGitRemoteHelper => '留空则只在这台设备上保留历史记录';
 
   @override
-  String get syncGitUsualKey => '使用这台电脑的常用密钥';
+  String get syncGitUsualKey => '使用这台设备的常用密钥';
 
   @override
   String get syncGitOtherKey => '使用其他密钥…';
@@ -3676,12 +3667,12 @@ class LZh extends L {
 
   @override
   String syncGitSignedIn(String login) {
-    return '已以 $login 身份登录 GitHub。Openote 把令牌保存在这台电脑自己的密码存储中，只发送给 GitHub——它从不写入普通文件、笔记本或其仓库。';
+    return '已以 $login 身份登录 GitHub。Openote 把令牌保存在这台设备自己的密码存储中，只发送给 GitHub——它从不写入普通文件、笔记本或其仓库。';
   }
 
   @override
   String get syncGitNoPassword =>
-      'Openote 从不询问你的密码：它使用这台电脑上已有的 git 以及你为它设置的登录方式。如果推送需要你没有配置的凭据，它会在这里说明，而不是看起来像成功了。';
+      'Openote 从不询问你的密码：它使用这台设备上已有的 git 以及你为它设置的登录方式。如果推送需要你没有配置的凭据，它会在这里说明，而不是看起来像成功了。';
 
   @override
   String get syncGhTitle => '把这个笔记本放到 GitHub 上';
@@ -3733,7 +3724,7 @@ class LZh extends L {
   String get syncNameSaveFailed => 'Openote 无法保存这个名称。你的笔记不受影响。';
 
   @override
-  String get syncNameLabel => '其他人应如何称呼这台电脑？';
+  String get syncNameLabel => '其他人应如何称呼这台设备？';
 
   @override
   String get syncNameNote => '你做的更改会显示在这个名称下，所以共享这个笔记本的每个人都能看到它。';
@@ -3755,4 +3746,150 @@ class LZh extends L {
 
   @override
   String get cloudCaveatSelfHosted => '自托管的好选择——所有内容都留在你自己控制的机器上。';
+
+  @override
+  String get nbdDifferentFolder => '其他文件夹…';
+
+  @override
+  String get nbdMoveFolder => '移到其他文件夹…';
+
+  @override
+  String get nbdBackups => '备份副本';
+
+  @override
+  String get nbdAdvanced => '高级';
+
+  @override
+  String get nbdGitOpenFirst => '打开这个笔记本以设置 git。';
+
+  @override
+  String get nbdOnlyHere => '仅在这台设备上';
+
+  @override
+  String get nbdOnlyHereHint => '把它放进云盘文件夹，就能在你的其他设备上保持同步。';
+
+  @override
+  String nbdDuplicateFailed(String reason) {
+    return '无法复制该笔记本：$reason';
+  }
+
+  @override
+  String get nbdYourCloud => '你的云盘';
+
+  @override
+  String nbdRemoveBody(String service) {
+    return '它仍保留在 $service 和你的其他设备上，并会显示在“在你的云盘中找到”下，你可以在那里重新打开它。';
+  }
+
+  @override
+  String get nbdOnlyNotebook => '这是你在这里唯一的笔记本。请先添加另一个。';
+
+  @override
+  String get nbdRefuseUnsaved => 'Openote 无法保存你最近的更改，所以笔记本仍在这里。没有删除任何内容。';
+
+  @override
+  String nbdRefuseUnsent(String service) {
+    return '你最近的更改还没有到达 $service，所以笔记本仍在这里。联网后再试一次。';
+  }
+
+  @override
+  String get nbdRefuseNotCloud => '这个笔记本不在云盘文件夹中，所以之后将无处可以重新打开它。它仍在这里。';
+
+  @override
+  String nbdBinTitle(String title) {
+    return '要把“$title”移到回收站吗？';
+  }
+
+  @override
+  String nbdBinBody(int days) {
+    return '它会移到回收站。你可以在 $days 天内恢复它。';
+  }
+
+  @override
+  String nbdBinBodyShared(int days, String service) {
+    return '它会移到这台设备的回收站，你可以在 $days 天内恢复它。在你从回收站中彻底删除（所有地方）之前，它仍保留在 $service 和你的其他设备上。';
+  }
+
+  @override
+  String get nbdHide => '从侧边栏隐藏';
+
+  @override
+  String get nbdShow => '在侧边栏显示';
+
+  @override
+  String nbdColour(String name) {
+    return '颜色：$name';
+  }
+
+  @override
+  String get colourCoral => '珊瑚';
+
+  @override
+  String get colourBrass => '黄铜';
+
+  @override
+  String get colourLime => '青柠';
+
+  @override
+  String get colourFern => '蕨绿';
+
+  @override
+  String get colourSky => '天蓝';
+
+  @override
+  String get colourInk => '墨蓝';
+
+  @override
+  String get colourOrchid => '兰紫';
+
+  @override
+  String get colourRose => '玫红';
+
+  @override
+  String get nbmOnThisComputer => '这台设备上';
+
+  @override
+  String get nbmFound => '在你的云盘中找到';
+
+  @override
+  String get nbmWhereLooks => 'Openote 在哪里查找笔记本';
+
+  @override
+  String get nbmLooksIntro => 'Openote 只在勾选的文件夹中查找。取消勾选只会停止在那里查找，文件夹里的内容不会改变。';
+
+  @override
+  String get nbmAddFolder => '添加文件夹…';
+
+  @override
+  String get nbmThisComputerOnly => '仅这台设备';
+
+  @override
+  String get nbmHidden => '已从侧边栏隐藏';
+
+  @override
+  String get nbmCheck => '检查笔记本';
+
+  @override
+  String get nbmAdd => '添加笔记本';
+
+  @override
+  String get nbmNewEmpty => '新建空白笔记本';
+
+  @override
+  String get nbmOpenFolder => '从文件夹打开…';
+
+  @override
+  String get nbmImportFrom => '导入自';
+
+  @override
+  String get nbmKeepLargest => '最大的，保留这个';
+
+  @override
+  String get nbmOpenNow => '当前已打开';
+
+  @override
+  String get settingsNotebooks => '笔记本与同步';
+
+  @override
+  String get settingsNotebooksHint => '每个笔记本存放在哪里，以及如何同步。';
 }

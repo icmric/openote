@@ -138,12 +138,13 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t, const Size(360, 780));
     unawaited(showNotebookManager(t.element(find.byType(PhoneTopBar)), app));
-    await pumpUntil(t, () => find.byType(AlertDialog).evaluate().isNotEmpty,
+    await pumpUntil(t, () => find.byType(Dialog).evaluate().isNotEmpty,
         what: 'the notebook list');
     await t.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(Dialog), findsOneWidget);
     expect(t.takeException(), isNull, reason: 'no overflow');
-    final dialog = t.getRect(find.byType(AlertDialog));
+    // On a phone it fills the screen and shows one pane at a time.
+    final dialog = t.getRect(find.byType(Dialog));
     expect(dialog.left, greaterThanOrEqualTo(0));
     expect(dialog.right, lessThanOrEqualTo(360));
     for (final b in find.byType(TextButton).evaluate()) {

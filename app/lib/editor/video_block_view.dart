@@ -263,7 +263,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
     // gone" — and on a train, with no signal, this sentence is the whole of
     // what they get to read.
     if (VideoPlayback.reason == VideoUnavailable.needsDownload) {
-      return '${formatBytes(_size)} · saved on this computer · '
+      return '${formatBytes(_size)} · saved on this device · '
           'needs the video player once';
     }
     if (!VideoPlayback.available) {
@@ -276,7 +276,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
     final ok = await PlatformOpen.file(file.path);
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showToast(const SnackBar(
-          content: Text('No app on this computer opens that kind of file.')));
+          content: Text('No app on this device opens that kind of file.')));
     }
   }
 

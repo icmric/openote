@@ -744,7 +744,7 @@ class LEn extends L {
 
   @override
   String get navBinEmptySharedNote =>
-      'Notebooks in a shared folder are only removed from this computer.';
+      'Notebooks in a shared folder are only removed from this device.';
 
   @override
   String navBinDeleteOneBody(String title) {
@@ -1049,10 +1049,10 @@ class LEn extends L {
 
   @override
   String get nbConfirmBinShared =>
-      'This notebook is in a shared folder. Removing it from this computer leaves it in the folder and on your other devices — add it back any time with Open.';
+      'This notebook is in a shared folder. Removing it from this device leaves it in the folder and on your other devices — add it back any time with Open.';
 
   @override
-  String get nbRemoveFromComputer => 'Remove from this computer';
+  String get nbRemoveFromComputer => 'Remove from this device';
 
   @override
   String get nbDeleteEverywhere => 'Delete everywhere…';
@@ -1071,7 +1071,7 @@ class LEn extends L {
 
   @override
   String nbRemoveSharedTitle(String title) {
-    return 'Remove “$title” from this computer?';
+    return 'Remove “$title” from this device?';
   }
 
   @override
@@ -1362,7 +1362,7 @@ class LEn extends L {
 
   @override
   String get onboardingCloudBody =>
-      'Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any computer.';
+      'Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any device.';
 
   @override
   String get onboardingCloudTitle => 'Bring notes over from OneNote';
@@ -1510,7 +1510,7 @@ class LEn extends L {
 
   @override
   String get oneNoteSignInBody =>
-      'Pick a notebook and it comes straight over, with nothing to export first. Works on any computer.';
+      'Pick a notebook and it comes straight over, with nothing to export first. Works on any device.';
 
   @override
   String get penButtonEraser => 'Eraser';
@@ -1534,7 +1534,7 @@ class LEn extends L {
   String get settingsAiOff => 'Off — connect Claude or other AI helpers.';
 
   @override
-  String get settingsAiOn => 'On — AI on this computer can read your notes.';
+  String get settingsAiOn => 'On — AI on this device can read your notes.';
 
   @override
   String get settingsAppearance => 'Appearance';
@@ -1603,12 +1603,6 @@ class LEn extends L {
   String get settingsSpellCheck => 'Spell check';
 
   @override
-  String get settingsSync => 'Sync';
-
-  @override
-  String get settingsSyncHint => 'Back up this notebook to GitHub or a folder.';
-
-  @override
   String get settingsTheme => 'Theme';
 
   @override
@@ -1621,36 +1615,33 @@ class LEn extends L {
   String get appearanceHighContrast => 'High contrast';
 
   @override
-  String get settingsMatchComputer => 'Match my computer';
+  String get settingsMatchComputer => 'Match my device';
 
   @override
   String get settingsMatchComputerHint =>
       'Switch between a light and a dark look when it does.';
 
   @override
-  String get settingsWhenLight => 'When my computer is light';
+  String get settingsWhenLight => 'When my device is light';
 
   @override
-  String get settingsWhenDark => 'When my computer is dark';
+  String get settingsWhenDark => 'When my device is dark';
 
   @override
   String get settingsThemeGallery => 'Looks';
 
   @override
   String settingsThemeFollowingLight(String name) {
-    return 'Your computer is light right now, so Openote shows $name.';
+    return 'Your device is light right now, so Openote shows $name.';
   }
 
   @override
   String settingsThemeFollowingDark(String name) {
-    return 'Your computer is dark right now, so Openote shows $name.';
+    return 'Your device is dark right now, so Openote shows $name.';
   }
 
   @override
   String get settingsFestive => 'Seasonal decorations';
-
-  @override
-  String get settingsFestiveHint => 'A small festive touch around Christmas.';
 
   @override
   String get settingsThemeDark => 'Dark';
@@ -2193,21 +2184,21 @@ class LEn extends L {
 
   @override
   String get saveProblemNotRecorded =>
-      'Openote saved your notes on this computer, but it could not add the change to this notebook\'s history.\n\nThe history is the copy your other devices, your backups and your shared folders read from, so those may fall behind until this works again. Nothing you have written has been lost.\n\nCheck that the disk is not full, that the notebook\'s folder is not set to read-only, and that a cloud app such as OneDrive or Google Drive has finished with it. Openote tries again every time you save.';
+      'Openote saved your notes on this device, but it could not add the change to this notebook\'s history.\n\nThe history is the copy your other devices, your backups and your shared folders read from, so those may fall behind until this works again. Nothing you have written has been lost.\n\nCheck that the disk is not full, that the notebook\'s folder is not set to read-only, and that a cloud app such as OneDrive or Google Drive has finished with it. Openote tries again every time you save.';
 
   @override
   String get saveProblemPageShort => 'Couldn\'t save — changes kept in memory';
 
   @override
   String get saveProblemPage =>
-      'Openote could not save this page to your computer.\n\nYour changes are still on screen and Openote will try again the next time you type or close the window. The first time you close the window it stays open so you can fix this; if you close the window again, Openote leaves without these changes.\n\nCheck that the disk is not full and that the notebook is not open in another program.';
+      'Openote could not save this page to your device.\n\nYour changes are still on screen and Openote will try again the next time you type or close the window. The first time you close the window it stays open so you can fix this; if you close the window again, Openote leaves without these changes.\n\nCheck that the disk is not full and that the notebook is not open in another program.';
 
   @override
   String get saveProblemPicturesShort => 'Some pictures may be missing';
 
   @override
   String saveProblemPictures(int count) {
-    return 'Openote keeps a second copy of every picture and drawing inside this notebook\'s own folder, so your other devices and your backups can show them too.\n\nFor $count of them, Openote could not find good bytes anywhere on this computer — not in that second copy, and not in the notebook\'s own working file either. Until they turn up (from another device, a backup, or by adding the picture again), it will show blank wherever it is used, on this computer as well as any other.\n\nCheck that the disk is not full and that the folder is not set to read-only, then close the notebook and open it again. Openote tries again every time you open it.';
+    return 'Openote keeps a second copy of every picture and drawing inside this notebook\'s own folder, so your other devices and your backups can show them too.\n\nFor $count of them, Openote could not find good bytes anywhere on this device — not in that second copy, and not in the notebook\'s own working file either. Until they turn up (from another device, a backup, or by adding the picture again), it will show blank wherever it is used, on this device as well as any other.\n\nCheck that the disk is not full and that the folder is not set to read-only, then close the notebook and open it again. Openote tries again every time you open it.';
   }
 
   @override
@@ -2232,11 +2223,11 @@ class LEn extends L {
 
   @override
   String get mcpIntro =>
-      'Let an AI helper — like Claude — read your notes, search them, quiz you, and make flashcards from them. It only works while Openote is open, only on this computer, and anything it adds is a normal edit: Ctrl+Z undoes it.';
+      'Let an AI helper — like Claude — read your notes, search them, quiz you, and make flashcards from them. It only works while Openote is open, only on this device, and anything it adds is a normal edit: Ctrl+Z undoes it.';
 
   @override
   String get mcpPasscodeNote =>
-      'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not the file itself, so an AI tool that can open files on your computer could still read it.';
+      'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not the file itself, so an AI tool that can open files on your device could still read it.';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -2302,7 +2293,7 @@ class LEn extends L {
 
   @override
   String get mcpWebsiteNote =>
-      'The ChatGPT website can\'t be connected: its connectors run on OpenAI\'s servers, which can\'t see your computer. The button above is for the desktop app, which reads its settings from this computer. The Gemini app is the website case too — its CLI has a button.';
+      'The ChatGPT website can\'t be connected: its connectors run on OpenAI\'s servers, which can\'t see your device. The button above is for the desktop app, which reads its settings from this device. The Gemini app is the website case too — its CLI has a button.';
 
   @override
   String get mcpCopyAddress => 'Copy address';
@@ -2319,7 +2310,7 @@ class LEn extends L {
 
   @override
   String mcpListening(String port) {
-    return 'Listening on port $port, on this computer only.';
+    return 'Listening on port $port, on this device only.';
   }
 
   @override
@@ -2353,11 +2344,11 @@ class LEn extends L {
 
   @override
   String get mcpChatGptSetUp =>
-      'Set up. Restart the ChatGPT desktop app and Openote will be there under its MCP servers. The website cannot use this — only an app on this computer can see Openote.';
+      'Set up. Restart the ChatGPT desktop app and Openote will be there under its MCP servers. The website cannot use this — only an app on this device can see Openote.';
 
   @override
   String get mcpChatGptSavedOnly =>
-      'Saved. Openote will appear once the ChatGPT desktop app or the Codex CLI is installed on this computer.';
+      'Saved. Openote will appear once the ChatGPT desktop app or the Codex CLI is installed on this device.';
 
   @override
   String mcpClientUnreadable(String name) {
@@ -2371,7 +2362,7 @@ class LEn extends L {
 
   @override
   String mcpClientNotInstalled(String name) {
-    return 'Openote is ready, but $name doesn\'t look installed on this computer yet. Once it is, the connection will just work.';
+    return 'Openote is ready, but $name doesn\'t look installed on this device yet. Once it is, the connection will just work.';
   }
 
   @override
@@ -3058,7 +3049,7 @@ class LEn extends L {
 
   @override
   String get planAboutCalendarBody =>
-      'Openote reads the common parts of a calendar file. Anything it could not read — or could not read exactly — is listed here rather than dropped silently. Times are shown in your computer’s time zone.';
+      'Openote reads the common parts of a calendar file. Anything it could not read — or could not read exactly — is listed here rather than dropped silently. Times are shown in your device’s time zone.';
 
   @override
   String get planPickDate => 'Pick a date';
@@ -3202,7 +3193,7 @@ class LEn extends L {
 
   @override
   String get runWarningBody =>
-      'Code runs on your computer and is not fully sandboxed. Only run code you understand and trust.';
+      'Code runs on your device and is not fully sandboxed. Only run code you understand and trust.';
 
   @override
   String get runWarningRun => 'Run';
@@ -3311,7 +3302,7 @@ class LEn extends L {
 
   @override
   String get syncDriveKeepBody =>
-      'Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your computer or another phone. No sign-in.';
+      'Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your other devices. No sign-in.';
 
   @override
   String get syncWorking => 'Working…';
@@ -3350,7 +3341,7 @@ class LEn extends L {
 
   @override
   String get syncDriveOpenOnComputer =>
-      'To open it on your computer: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.';
+      'To open it on another device: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.';
 
   @override
   String get syncCheckDriveNow => 'Check Drive now';
@@ -3385,7 +3376,7 @@ class LEn extends L {
   String get syncGitTitle => 'Sync with git';
 
   @override
-  String get syncGitLocalOnly => 'On — this computer only';
+  String get syncGitLocalOnly => 'On — this device only';
 
   @override
   String get syncCopiesTitle => 'Extra copies';
@@ -3478,7 +3469,7 @@ class LEn extends L {
 
   @override
   String syncWorkingFileBody(String folder) {
-    return 'Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this computer: while $folder is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in $folder and keep syncing to your other devices exactly as they do now.';
+    return 'Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this device: while $folder is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in $folder and keep syncing to your other devices exactly as they do now.';
   }
 
   @override
@@ -3492,7 +3483,7 @@ class LEn extends L {
 
   @override
   String get syncWorkingFileMoved =>
-      'Done — the working file is back on this computer, and your notes are still syncing.';
+      'Done — the working file is back on this device, and your notes are still syncing.';
 
   @override
   String syncInYourFolder(String folder) {
@@ -3583,12 +3574,12 @@ class LEn extends L {
 
   @override
   String syncStateGit(String remote) {
-    return 'The notes are pushed to $remote. The working file stays on this computer, which is deliberate — two machines sharing one is what the sync log prevents.';
+    return 'The notes are pushed to $remote. The working file stays on this device, which is deliberate — two devices sharing one is what the sync log prevents.';
   }
 
   @override
   String get syncStateLocal =>
-      'Both are on this computer only. Pick a folder above to sync this notebook.';
+      'Both are on this device only. Pick a folder above to sync this notebook.';
 
   @override
   String get syncCompacting => 'Compacting…';
@@ -3636,7 +3627,7 @@ class LEn extends L {
 
   @override
   String get syncStorageUpdated =>
-      'Done. This notebook now keeps its working file tucked away on this computer, and your notes are in the folder beside them as before.';
+      'Done. This notebook now keeps its working file tucked away on this device, and your notes are in the folder beside them as before.';
 
   @override
   String get syncStorageReverted =>
@@ -3647,7 +3638,7 @@ class LEn extends L {
 
   @override
   String get syncUpdateBody =>
-      'Openote keeps two things for every notebook: your notes, in the notebook\'s own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this computer only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other computers.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.';
+      'Openote keeps two things for every notebook: your notes, in the notebook\'s own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this device only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other devices.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.';
 
   @override
   String get syncNotNow => 'Not now';
@@ -3690,7 +3681,7 @@ class LEn extends L {
   String get syncNotCreatedYet => 'not created yet';
 
   @override
-  String get syncThisComputer => 'this computer';
+  String get syncThisComputer => 'this device';
 
   @override
   String get syncOpenContainingFolder => 'Open containing folder';
@@ -3715,7 +3706,7 @@ class LEn extends L {
 
   @override
   String get syncVideosCaveat =>
-      'A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your computers is left alone. So are videos added in the last month. Deleting these cannot be undone.';
+      'A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.';
 
   @override
   String syncFreed(String size) {
@@ -3767,8 +3758,8 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count on this computer ($size)',
-      one: 'Delete 1 on this computer ($size)',
+      other: 'Delete $count on this device ($size)',
+      one: 'Delete 1 on this device ($size)',
     );
     return '$_temp0';
   }
@@ -3779,11 +3770,11 @@ class LEn extends L {
 
   @override
   String get syncGitMissing =>
-      'Git is not installed on this computer, so this is not available here. Installing it from git-scm.com is all that is needed.';
+      'Git is not installed on this device, so this is not available here. Installing it from git-scm.com is all that is needed.';
 
   @override
   String get syncGitIntro =>
-      'Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this computer does not.';
+      'Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this device does not.';
 
   @override
   String get syncGitSwitch => 'Sync this notebook with git';
@@ -3796,10 +3787,10 @@ class LEn extends L {
 
   @override
   String get syncGitRemoteHelper =>
-      'Leave empty to keep a history on this computer only';
+      'Leave empty to keep a history on this device only';
 
   @override
-  String get syncGitUsualKey => 'Using this computer\'s usual key';
+  String get syncGitUsualKey => 'Using this device\'s usual key';
 
   @override
   String get syncGitOtherKey => 'Use another key…';
@@ -3822,12 +3813,12 @@ class LEn extends L {
 
   @override
   String syncGitSignedIn(String login) {
-    return 'Signed in to GitHub as $login. Openote keeps the token in this computer\'s own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.';
+    return 'Signed in to GitHub as $login. Openote keeps the token in this device\'s own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.';
   }
 
   @override
   String get syncGitNoPassword =>
-      'Openote never asks for your password: it runs the git already on this computer and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.';
+      'Openote never asks for your password: it runs the git already on this device and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.';
 
   @override
   String get syncGhTitle => 'Put this notebook on GitHub';
@@ -3881,7 +3872,7 @@ class LEn extends L {
       'Openote couldn\'t save that name. Your notes are unaffected.';
 
   @override
-  String get syncNameLabel => 'What should other people call this computer?';
+  String get syncNameLabel => 'What should other people call this device?';
 
   @override
   String get syncNameNote =>
@@ -3905,5 +3896,157 @@ class LEn extends L {
 
   @override
   String get cloudCaveatSelfHosted =>
-      'Good choice for self-hosting — this stays entirely on machines you control.';
+      'Good choice for self-hosting — this stays entirely on devices you control.';
+
+  @override
+  String get nbdDifferentFolder => 'A different folder…';
+
+  @override
+  String get nbdMoveFolder => 'Move to another folder…';
+
+  @override
+  String get nbdBackups => 'Backup copies';
+
+  @override
+  String get nbdAdvanced => 'Advanced';
+
+  @override
+  String get nbdGitOpenFirst => 'Open this notebook to set up git.';
+
+  @override
+  String get nbdOnlyHere => 'Only on this device';
+
+  @override
+  String get nbdOnlyHereHint =>
+      'Put it in a cloud folder to keep it in step on your other devices.';
+
+  @override
+  String nbdDuplicateFailed(String reason) {
+    return 'Couldn\'t duplicate that notebook: $reason';
+  }
+
+  @override
+  String get nbdYourCloud => 'your cloud';
+
+  @override
+  String nbdRemoveBody(String service) {
+    return 'It stays in $service and on your other devices, and shows under Found in your cloud, where you can open it again.';
+  }
+
+  @override
+  String get nbdOnlyNotebook =>
+      'That\'s your only notebook here. Add another one first.';
+
+  @override
+  String get nbdRefuseUnsaved =>
+      'Openote couldn\'t save your latest changes, so the notebook is still here. Nothing has been removed.';
+
+  @override
+  String nbdRefuseUnsent(String service) {
+    return 'Your latest changes haven\'t reached $service yet, so the notebook is still here. Try again once you\'re online.';
+  }
+
+  @override
+  String get nbdRefuseNotCloud =>
+      'This notebook isn\'t in a cloud folder, so there would be nowhere to open it again from. It is still here.';
+
+  @override
+  String nbdBinTitle(String title) {
+    return 'Move “$title” to the recycle bin?';
+  }
+
+  @override
+  String nbdBinBody(int days) {
+    return 'It moves to the recycle bin. You can restore it for $days days.';
+  }
+
+  @override
+  String nbdBinBodyShared(int days, String service) {
+    return 'It moves to the recycle bin on this device, where you can restore it for $days days. It stays in $service and on your other devices until you delete it for good, everywhere, from the recycle bin.';
+  }
+
+  @override
+  String get nbdHide => 'Hide from the sidebar';
+
+  @override
+  String get nbdShow => 'Show in the sidebar';
+
+  @override
+  String nbdColour(String name) {
+    return 'Colour: $name';
+  }
+
+  @override
+  String get colourCoral => 'Coral';
+
+  @override
+  String get colourBrass => 'Brass';
+
+  @override
+  String get colourLime => 'Lime';
+
+  @override
+  String get colourFern => 'Fern';
+
+  @override
+  String get colourSky => 'Sky';
+
+  @override
+  String get colourInk => 'Ink';
+
+  @override
+  String get colourOrchid => 'Orchid';
+
+  @override
+  String get colourRose => 'Rose';
+
+  @override
+  String get nbmOnThisComputer => 'On this device';
+
+  @override
+  String get nbmFound => 'Found in your cloud';
+
+  @override
+  String get nbmWhereLooks => 'Where Openote looks for notebooks';
+
+  @override
+  String get nbmLooksIntro =>
+      'Openote only looks in folders that are ticked. Unticking a folder stops it looking there; nothing in the folder changes.';
+
+  @override
+  String get nbmAddFolder => 'Add a folder…';
+
+  @override
+  String get nbmThisComputerOnly => 'This device only';
+
+  @override
+  String get nbmHidden => 'Hidden from the sidebar';
+
+  @override
+  String get nbmCheck => 'Check notebooks';
+
+  @override
+  String get nbmAdd => 'Add a notebook';
+
+  @override
+  String get nbmNewEmpty => 'New empty notebook';
+
+  @override
+  String get nbmOpenFolder => 'Open one from a folder…';
+
+  @override
+  String get nbmImportFrom => 'Import from';
+
+  @override
+  String get nbmKeepLargest => 'largest, keep this one';
+
+  @override
+  String get nbmOpenNow => 'open now';
+
+  @override
+  String get settingsNotebooks => 'Notebooks and sync';
+
+  @override
+  String get settingsNotebooksHint =>
+      'Where each notebook lives and how it syncs.';
 }

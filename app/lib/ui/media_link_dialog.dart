@@ -132,7 +132,7 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
       actions: [
         TextButton.icon(
           icon: const Icon(Icons.video_file_outlined, size: 17),
-          label: const Text('Use a file on this computer…'),
+          label: const Text('Use a file on this device…'),
           onPressed: () =>
               Navigator.of(context).pop(const MediaChoice.file()),
         ),

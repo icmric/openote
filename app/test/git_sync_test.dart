@@ -287,7 +287,7 @@ void main() {
           'terminal prompts disabled',
           connected: false);
       expect(msg, contains('Connect GitHub'));
-      expect(msg, contains('THIS computer'));
+      expect(msg, contains('THIS device'));
       expect(msg, isNot(contains('terminal prompts')),
           reason: "git's words never reach the user for auth failures");
     });

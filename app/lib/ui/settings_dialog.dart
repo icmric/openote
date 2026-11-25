@@ -16,7 +16,8 @@ import 'onboarding.dart';
 import 'onote_dialog.dart';
 import 'pen_test_dialog.dart';
 import 'shortcut_overlay.dart';
-import 'sync_dialog.dart';
+import 'notebook_details.dart' show ComputerNameField, PullChangesSetting;
+import 'notebook_manager.dart';
 import 'theme_gallery.dart';
 import 'update_dialog.dart';
 
@@ -128,7 +129,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     padding: const EdgeInsets.only(top: 2, right: 8),
                     child: Text(hint,
                         style: TextStyle(
-                            fontSize: 11, color: context.surfaces.textDisabled)),
+                            fontSize: 11,
+                            color: context.surfaces.textDisabled)),
                   ),
               ],
             ),
@@ -156,8 +158,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             visualDensity: VisualDensity.compact,
             textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11))),
         segments: [
-          ButtonSegment(
-              value: false, label: Text(L.of(context).commonOff)),
+          ButtonSegment(value: false, label: Text(L.of(context).commonOff)),
           ButtonSegment(value: true, label: Text(L.of(context).commonOn)),
         ],
         selected: {value},
@@ -212,7 +213,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     Text(label, style: const TextStyle(fontSize: 13)),
                     Text(hint,
                         style: TextStyle(
-                            fontSize: 11, color: context.surfaces.textDisabled)),
+                            fontSize: 11,
+                            color: context.surfaces.textDisabled)),
                   ]),
             ),
             Icon(Icons.chevron_right,
@@ -269,21 +271,26 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             borderRadius: OnoteRadius.smAll,
             color: on ? scheme.primary.withValues(alpha: .12) : null,
           ),
-          child: Row(mainAxisSize: strip ? MainAxisSize.min : MainAxisSize.max, children: [
-            Icon(_icon(g),
-                size: 16,
-                color: on ? scheme.primary : context.surfaces.textSecondary),
-            const SizedBox(width: 8),
-            _railLabel(strip, Text(
-                _label(g, l),
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-                  color: on ? scheme.primary : null,
-                ),
-              )),
-          ]),
+          child: Row(
+              mainAxisSize: strip ? MainAxisSize.min : MainAxisSize.max,
+              children: [
+                Icon(_icon(g),
+                    size: 16,
+                    color:
+                        on ? scheme.primary : context.surfaces.textSecondary),
+                const SizedBox(width: 8),
+                _railLabel(
+                    strip,
+                    Text(
+                      _label(g, l),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                        color: on ? scheme.primary : null,
+                      ),
+                    )),
+              ]),
         ),
       ),
     );
@@ -301,8 +308,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
     final out = <Widget>[];
     for (var i = 0; i < items.length; i++) {
       if (i > 0 && items[i] is! _Subhead && items[i - 1] is! _Subhead) {
-        out.add(Divider(
-            height: 1, thickness: 1, color: context.surfaces.border));
+        out.add(
+            Divider(height: 1, thickness: 1, color: context.surfaces.border));
       }
       out.add(items[i]);
     }
@@ -332,7 +339,6 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 value: app.festiveDecorations,
                 onChanged: app.setFestiveDecorations,
               ),
-              hint: l.settingsFestiveHint,
             ),
             // **Interface size: one dropdown, and a line when the window says no.**
             // Zooms the whole window. Never more than the window can hold, so
@@ -358,7 +364,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 ),
               ),
               hint: app.effectiveUiScale + 0.001 < app.uiScale
-                  ? l.settingsUiScaleLimited(uiScalePercent(app.effectiveUiScale))
+                  ? l.settingsUiScaleLimited(
+                      uiScalePercent(app.effectiveUiScale))
                   : l.settingsUiScaleHint,
             ),
             // **Language sits under Appearance, not behind a "Region" page
@@ -444,7 +451,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                           ),
                         ),
                     ],
-                    onChanged: (v) => v == null ? null : app.setSpellLanguage(v),
+                    onChanged: (v) =>
+                        v == null ? null : app.setSpellLanguage(v),
                   ),
                 ),
               ),
@@ -476,8 +484,24 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 hint: l.settingsTouchDrawingHint),
           ],
         _Group.connections => [
-            _door(Icons.sync, l.settingsSync, l.settingsSyncHint,
-                () => showSyncDialog(context, app)),
+            // Where each notebook lives and syncs is in the notebook
+            // manager now, on that notebook's details.
+            _door(
+                Icons.sync,
+                l.settingsNotebooks,
+                l.settingsNotebooksHint,
+                () =>
+                    showNotebookManager(context, app, focusId: app.notebookId)),
+            // Two things that cover every notebook rather than one, so they
+            // moved here from the old Sync dialog (owner, 25 Nov).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 10, 4, 4),
+              child: ComputerNameField(app: app),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: PullChangesSetting(app: app),
+            ),
             _door(
                 Icons.smart_toy_outlined,
                 l.settingsAi,
@@ -497,8 +521,11 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             // The project's issues page. No email address on purpose: a
             // public page gets a reply anyone can read and build on, and
             // does not make one person's inbox the support desk.
-            _door(Icons.forum_outlined, l.settingsReportProblem,
-                l.settingsReportProblemHint, () => PlatformOpen.url(
+            _door(
+                Icons.forum_outlined,
+                l.settingsReportProblem,
+                l.settingsReportProblemHint,
+                () => PlatformOpen.url(
                     'https://github.com/icmric/openote/issues')),
             // **The instrument for the pen-buttons report.** It has come back
             // three times from two people on hardware nobody here owns, and
@@ -557,6 +584,10 @@ class _SettingsDialogState extends State<_SettingsDialog> {
               ? const EdgeInsets.symmetric(horizontal: 12, vertical: 24)
               : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
           title: Text(l.settingsTitle),
+          // The page scrolls right down to a line, and the foot sits below it
+          // on its own: the same colour on both sides used to make it unclear
+          // where the scrolling stopped and the foot began.
+          contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
           content: SizedBox(
             // **Both fixed, and that is what keeps the dialog still.** A page
             // of three rows and a page of three doors are different heights,
@@ -568,48 +599,59 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             // the window, which on a short window is less than this asks for.
             width: narrow ? size.width - 24 - 48 : _kWidth,
             height: math.min(_kHeight, size.height * 0.6),
-            child: narrow
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        height: 40,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: narrow
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (final g in _Group.values)
-                              _railEntry(g, l, strip: true),
+                            SizedBox(
+                              height: 40,
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                children: [
+                                  for (final g in _Group.values)
+                                    _railEntry(g, l, strip: true),
+                                ],
+                              ),
+                            ),
+                            const Divider(height: 9, thickness: 1),
+                            Expanded(child: page),
+                          ],
+                        )
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: 152,
+                              child: ListView(
+                                padding: EdgeInsets.zero,
+                                children: [
+                                  for (final g in _Group.values)
+                                    _railEntry(g, l),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const VerticalDivider(width: 1, thickness: 1),
+                            const SizedBox(width: 8),
+                            Expanded(child: page),
                           ],
                         ),
-                      ),
-                      const Divider(height: 9, thickness: 1),
-                      Expanded(child: page),
-                    ],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: 152,
-                        child: ListView(
-                          padding: EdgeInsets.zero,
-                          children: [
-                            for (final g in _Group.values) _railEntry(g, l),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const VerticalDivider(width: 1, thickness: 1),
-                      const SizedBox(width: 8),
-                      Expanded(child: page),
-                    ],
-                  ),
+                ),
+                // Where the page ends and the foot begins.
+                const Divider(height: 1, thickness: 1),
+              ],
+            ),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: Text(l.commonClose)),
           ],
+          actionsPadding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
         );
       },
     );

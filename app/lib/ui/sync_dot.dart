@@ -68,7 +68,7 @@ String syncStateTooltip(AppState app, String notebookId) {
         '${s.mirrors == 1 ? 'place' : 'places'}, but not syncing — copies are '
         'made on a schedule, not as you type';
   }
-  return 'On this computer only — not synced or backed up anywhere';
+  return 'On this device only — not synced or backed up anywhere';
 }
 
 /// The status bar chip's longer, two-line tooltip.
@@ -90,7 +90,7 @@ String syncChipTooltip(SyncStatus s) {
             'arrive automatically.'
         : 'Open this notebook on another device to sync it.');
   } else {
-    b.write('Only on this computer.\n'
+    b.write('Only on this device.\n'
         'Put it in a folder your cloud already syncs.');
   }
   if (s.mirrors > 0) {
@@ -154,7 +154,7 @@ class SyncDotWithLabel extends StatelessWidget {
               SyncState.synced =>
                 app.syncStatus(notebookId).where ?? 'Syncing',
               SyncState.mirrored => 'Backed up',
-              SyncState.local => 'This computer only',
+              SyncState.local => 'This device only',
             },
             style: OnoteType.caption.copyWith(color: s.textSecondary),
             overflow: TextOverflow.ellipsis,

@@ -1,4 +1,5 @@
-import 'package:flutter/rendering.dart';
+import 'package:flutter/material.dart' show Theme;
+import 'package:flutter/widgets.dart';
 
 import 'onote_theme.dart' show OnoteColors;
 
@@ -67,6 +68,11 @@ Color sectionColorFor(String? token, bool dark) {
 
 /// The token to show as chosen in the picker. A section with no token looks
 /// like `ink`, so that is the one ringed.
+/// [token]'s colour in the theme on screen, so a screen never decides light
+/// or dark for itself.
+Color sectionColorIn(BuildContext context, String? token) =>
+    sectionColorFor(token, Theme.of(context).brightness == Brightness.dark);
+
 String? pickerTokenFor(String? token) => token ?? 'ink';
 
 /// A group's colour: its first section's colour, softened towards slate, so the
@@ -107,4 +113,53 @@ class SectionRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SectionRingPainter old) => old.color != color;
+}
+
+/// A notebook's own mark: a book with binding tabs and the sections' open ring
+/// on its cover, in the notebook's colour (owner, 25 Nov). Drawn on a 24 x 24
+/// grid, matching the design board.
+class NotebookIconPainter extends CustomPainter {
+  const NotebookIconPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final body = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(5, 3, 15, 18), const Radius.circular(2.5));
+    canvas.drawRRect(body, Paint()..color = color.withValues(alpha: .18));
+    canvas.drawRRect(body, stroke);
+    for (final y in const [7.0, 12.0, 17.0]) {
+      canvas.drawLine(Offset(3, y), Offset(6, y), stroke);
+    }
+    canvas.drawLine(const Offset(9, 3), const Offset(9, 21), stroke);
+    const r = 3.2;
+    const circumference = 2 * 3.141592653589793 * r;
+    const start = -55 * 3.141592653589793 / 180;
+    const sweep = 15 / circumference * 2 * 3.141592653589793;
+    canvas.drawArc(Rect.fromCircle(center: const Offset(14.6, 12), radius: r),
+        start, sweep, false, stroke);
+    canvas.drawCircle(const Offset(17.2, 9.4), 1.1, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(NotebookIconPainter old) => old.color != color;
+}
+
+/// [NotebookIconPainter] as a widget, [size] square.
+class NotebookIcon extends StatelessWidget {
+  const NotebookIcon({super.key, required this.color, this.size = 18});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: NotebookIconPainter(color)));
 }

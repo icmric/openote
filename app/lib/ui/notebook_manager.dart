@@ -1,36 +1,43 @@
+import 'dart:async';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/capabilities.dart';
 import '../export/import_job.dart';
 import '../export/md_import.dart';
 import '../export/onenote_import.dart';
-import '../model/models.dart';
 import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
-import '../core/capabilities.dart';
+import '../model/models.dart';
 import '../state/app_state.dart';
+import '../sync/cloud_folders.dart';
 import '../theme/onote_theme.dart';
-import 'open_notebook.dart';
-import 'join_git_dialog.dart';
-import 'onboarding.dart';
-import 'phone_shell.dart' show isPhoneWidth;
-import 'sync_dot.dart';
+import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
+import 'join_git_dialog.dart';
+import 'notebook_details.dart';
 import 'onenote_cloud_dialog.dart';
 import 'onote_dialog.dart';
+import 'open_notebook.dart';
+import 'sidebar.dart' show showRecycleBin;
 import 'toast.dart';
 
-/// The notebook manager (style guide §7b) — the one place notebooks are managed.
+/// The notebook manager (v1.0.3, S10): every notebook on the left, the chosen
+/// one's details on the right.
 ///
-/// **Why a panel and not a pointer menu.** Management used to live in the
-/// notebook dropdown: right-clicking a row popped a context menu, which closed
-/// the dropdown underneath it. The action worked but the surface you were
-/// working in vanished, which read as broken, and deleting three notebooks meant
-/// reopening the dropdown three times. Here the list is *stable*: rename in
-/// place, delete with an inline confirm, restore from the trash — the list never
-/// disappears, and you can do several things in a row. The dropdown keeps only
-/// what it is genuinely good at: switching fast.
+/// **Why list and details.** Starting to sync a notebook, and changing
+/// anything about one, used to be spread over the row's icons, a separate Sync
+/// dialog that only knew the open notebook, and the notebook bar's menu; the
+/// foot was six buttons. Now one list, one details pane for whichever notebook
+/// is chosen, and a quiet foot.
+///
+/// **Narrow windows** (below [notebookManagerSideBySide]) show one pane at a
+/// time: the list, and a tap opens the details with a back arrow. Back, the
+/// system back button and Esc return to the list; Esc on the list closes it.
+/// Same panes, same words, one set of code.
 Future<void> showNotebookManager(BuildContext context, AppState app,
     {String? focusId}) async {
   await app.purgeExpiredTrash();
@@ -41,6 +48,18 @@ Future<void> showNotebookManager(BuildContext context, AppState app,
   );
 }
 
+/// The dialog width at which list and details sit side by side.
+const notebookManagerSideBySide = 620.0;
+
+/// How tall the manager may grow in a window [windowHeight] tall: most of it,
+/// and never so little that a group cannot be read without scrolling.
+@visibleForTesting
+double notebookManagerHeight(double windowHeight) =>
+    (windowHeight * 0.85 - 60).clamp(320.0, 760.0).toDouble();
+
+/// Folders a person has unticked in *Where Openote looks for notebooks*.
+const _lookSkipKey = 'nbLookSkip';
+
 class _NotebookManager extends StatefulWidget {
   const _NotebookManager({required this.app, this.focusId});
   final AppState app;
@@ -50,678 +69,686 @@ class _NotebookManager extends StatefulWidget {
   State<_NotebookManager> createState() => _NotebookManagerState();
 }
 
+/// A notebook in a cloud folder that this computer has not opened.
+typedef _Found = ({String name, String path, CloudFolder folder});
+
 class _NotebookManagerState extends State<_NotebookManager> {
   AppState get app => widget.app;
 
-  /// The notebook whose row is expanded for editing, and which action it shows.
-  String? _renamingId;
-  String? _confirmDeleteId;
-  String? _busyId;
-  late String? _highlightId = widget.focusId;
+  /// The notebook whose details are shown.
+  late String? _sel = widget.focusId ?? app.notebookId;
 
-  final _renameCtl = TextEditingController();
+  /// On a narrow window: whether the details are showing instead of the list.
+  late bool _drilled = widget.focusId != null;
+
+  /// Notebooks found in cloud folders, or null while still looking.
+  List<_Found>? _found;
+  String? _opening;
 
   @override
-  void dispose() {
-    _renameCtl.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    // After the first frame, so opening the manager never waits on a folder
+    // listing; a folder that cannot be read is skipped, and if looking fails
+    // the section is simply absent (fail safe: v1.0.2 bug 5).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _look());
   }
 
-  void _startRename(NotebookRef nb) {
-    _renameCtl.text = nb.title;
-    _renameCtl.selection =
-        TextSelection(baseOffset: 0, extentOffset: _renameCtl.text.length);
-    setState(() {
-      _renamingId = nb.id;
-      _confirmDeleteId = null;
-    });
-  }
-
-  Future<void> _commitRename(NotebookRef nb) async {
-    final v = _renameCtl.text.trim();
-    setState(() => _renamingId = null);
-    if (v.isEmpty || v == nb.title) return;
-    await app.renameNotebook(nb.id, v);
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _delete(NotebookRef nb) async {
-    setState(() {
-      _confirmDeleteId = null;
-      _busyId = nb.id;
-    });
-    final ok = await app.deleteNotebook(nb.id);
-    if (!mounted) return;
-    setState(() => _busyId = null);
-    if (!ok) {
-      _toast("That's your only notebook — create another one first.");
+  List<CloudFolder> _allRoots() {
+    final out = <CloudFolder>[];
+    for (final f in [...detectCloudFolders(), ...app.syncRoots]) {
+      if (out.any((o) => p.equals(o.path, f.path))) continue;
+      out.add(f);
     }
+    return out;
   }
 
-  /// "Delete everywhere": asks a second time, then removes the notebook from
-  /// its shared folder as well as from this computer.
-  Future<void> _deleteEverywhere(NotebookRef nb) async {
-    final sure = await confirmDeleteEverywhere(context, nb.title);
-    if (!sure || !mounted) return;
-    setState(() {
-      _confirmDeleteId = null;
-      _busyId = nb.id;
-    });
-    final ok = await app.deleteNotebookEverywhere(nb.id);
+  Set<String> get _skipped =>
+      {...((app.settingValue(_lookSkipKey) as List?) ?? const []).whereType<String>()};
+
+  void _look() {
     if (!mounted) return;
-    setState(() => _busyId = null);
-    if (!ok) {
-      _toast("That's your only notebook — create another one first.");
-    }
-  }
-
-  Future<void> _duplicate(NotebookRef nb) async {
-    setState(() => _busyId = nb.id);
+    List<_Found> found;
     try {
-      final copy = await app.duplicateNotebook(nb.id);
-      if (mounted) {
-        setState(() {
-          _busyId = null;
-          _highlightId = copy.id;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _busyId = null);
-        _toast("Couldn't duplicate that notebook: $e");
-      }
+      final skip = _skipped;
+      final roots =
+          _allRoots().where((f) => !skip.contains(f.path)).toList();
+      final mine = {
+        for (final n in app.notebooks) ...[
+          p.normalize(n.file),
+          p.normalize(n.logDirPath),
+        ]
+      };
+      found = findExistingNotebooks(searchIn: roots)
+          .where((f) => !mine.contains(p.normalize(f.path)) &&
+              !mine.contains(p.normalize('${p.withoutExtension(f.path)}.onotebook')))
+          .toList();
+    } catch (_) {
+      found = const [];
     }
+    setState(() => _found = found);
   }
 
-  void _toast(String msg) => ScaffoldMessenger.of(context)
-      .showToast(SnackBar(content: Text(msg)));
+  void _select(String id) => setState(() {
+        _sel = id;
+        _drilled = true;
+      });
+
+  Future<void> _openFound(_Found f) async {
+    setState(() => _opening = f.path);
+    final messenger = ScaffoldMessenger.of(context);
+    final l = L.of(context);
+    try {
+      await app.openExistingNotebook(f.path);
+      if (!mounted) return;
+      setState(() {
+        _opening = null;
+        _sel = app.notebookId;
+      });
+      _look();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _opening = null);
+      messenger.showToast(SnackBar(content: Text(l.onboardingOpenFailed)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final notebooks = app.notebooks;
-    final trashed = app.trashedNotebooks;
-    return AlertDialog(
-      title: Row(children: [
-        Icon(Icons.menu_book_outlined, size: 18, color: scheme.primary),
-        const SizedBox(width: 9),
-        Text(l.nbTitle),
-        const Spacer(),
-        Text(l.nbOpenCount(notebooks.length),
-            style: TextStyle(
-                fontSize: 12, color: context.surfaces.textSecondary)),
-      ]),
-      insetPadding: EdgeInsets.symmetric(
-          horizontal: isPhoneWidth(context) ? 12 : 40, vertical: 24),
-      contentPadding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      content: SizedBox(
-        width: isPhoneWidth(context) ? double.maxFinite : 620,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 460),
-          child: ListView(
+    final size = MediaQuery.sizeOf(context);
+    final phone = size.width < notebookManagerSideBySide + 48;
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final notebooks = app.orderedNotebooks;
+        if (_sel == null || !notebooks.any((n) => n.id == _sel)) {
+          _sel = app.notebookId ?? notebooks.firstOrNull?.id;
+        }
+        return Dialog(
+          insetPadding: phone
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+          shape: phone ? const RoundedRectangleBorder() : null,
+          child: SizedBox(
+            width: phone ? size.width : 940,
+            height: phone ? size.height : notebookManagerHeight(size.height),
+            child: LayoutBuilder(builder: (context, c) {
+              final wide = c.maxWidth >= notebookManagerSideBySide;
+              final list = _ListPane(
+                app: app,
+                selected: wide ? _sel : null,
+                found: _found,
+                opening: _opening,
+                onSelect: _select,
+                onOpenFound: _openFound,
+                onLooks: _showLooks,
+                onClose: () => Navigator.pop(context),
+              );
+              final details = _sel == null
+                  ? const SizedBox.shrink()
+                  : NotebookDetails(
+                      key: ValueKey(_sel),
+                      app: app,
+                      notebookId: _sel!,
+                      onGone: () => setState(() {
+                        _sel = app.notebookId;
+                        _drilled = false;
+                        _look();
+                      }),
+                      onSelect: _select,
+                    );
+              if (wide) {
+                return Row(crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: 300, child: list),
+                      VerticalDivider(width: 1, color: context.surfaces.border),
+                      Expanded(child: _DetailsFrame(child: details)),
+                    ]);
+              }
+              // One at a time. Back (the arrow, the system's, Esc) returns to
+              // the list; on the list Esc closes the dialog as usual.
+              if (!_drilled) return list;
+              return PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (!didPop) setState(() => _drilled = false);
+                },
+                child: CallbackShortcuts(
+                  bindings: {
+                    const SingleActivator(LogicalKeyboardKey.escape): () =>
+                        setState(() => _drilled = false),
+                  },
+                  child: Focus(
+                    autofocus: true,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 6, 8, 0),
+                        child: Row(children: [
+                          IconButton(
+                            tooltip: l.commonBack,
+                            icon: const Icon(Icons.arrow_back),
+                            onPressed: () => setState(() => _drilled = false),
+                          ),
+                        ]),
+                      ),
+                      Expanded(child: _DetailsFrame(child: details)),
+                    ]),
+                  ),
+                ),
+              );
+            }),
+          ),
+        );
+      },
+    );
+  }
+
+  /// *Where Openote looks for notebooks*: a tick per folder. Unticking only
+  /// stops the looking; nothing in the folder changes.
+  Future<void> _showLooks() async {
+    await showOnoteDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setInner) {
+        final l = L.of(ctx);
+        final skip = _skipped;
+        final roots = _allRoots();
+        return AlertDialog(
+          title: Text(l.nbmWhereLooks),
+          content: SizedBox(
+            width: 460,
+            child: DialogScrollBody(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.nbmLooksIntro,
+                      style: TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: ctx.surfaces.textSecondary)),
+                  const SizedBox(height: 8),
+                  for (final f in roots)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: !skip.contains(f.path),
+                      onChanged: (v) {
+                        final next = {...skip};
+                        v == true ? next.remove(f.path) : next.add(f.path);
+                        app.setSettingValue(
+                            _lookSkipKey, next.isEmpty ? null : next.toList());
+                        setInner(() {});
+                      },
+                      title: Text(f.label, style: const TextStyle(fontSize: 13)),
+                      subtitle: Text(f.path,
+                          style: const TextStyle(fontSize: 11),
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                  const SizedBox(height: 6),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final dir = await getDirectoryPath();
+                      if (dir == null) return;
+                      app.rememberSyncRoot(dir);
+                      setInner(() {});
+                    },
+                    icon: const Icon(Icons.add, size: 16),
+                    label: Text(l.nbmAddFolder),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx), child: Text(l.commonDone)),
+          ],
+        );
+      }),
+    );
+    if (mounted) _look();
+  }
+}
+
+/// The details pane's scrolling frame and padding.
+class _DetailsFrame extends StatelessWidget {
+  const _DetailsFrame({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DialogScrollBody(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+          child: child,
+        ),
+      );
+}
+
+/// The list: your notebooks, then what was found in your clouds, then a quiet
+/// foot (Recycle bin, Check notebooks) and *Add a notebook*.
+class _ListPane extends StatelessWidget {
+  const _ListPane({
+    required this.app,
+    required this.selected,
+    required this.found,
+    required this.opening,
+    required this.onSelect,
+    required this.onOpenFound,
+    required this.onLooks,
+    required this.onClose,
+  });
+
+  final AppState app;
+  final String? selected;
+  final List<_Found>? found;
+  final String? opening;
+  final ValueChanged<String> onSelect;
+  final ValueChanged<_Found> onOpenFound;
+  final VoidCallback onLooks;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final groups = <String, List<_Found>>{};
+    for (final f in found ?? const <_Found>[]) {
+      (groups[f.folder.label] ??= []).add(f);
+    }
+    Widget heading(String text, {Widget? trailing}) => Padding(
+          padding: const EdgeInsets.fromLTRB(10, 12, 6, 4),
+          child: Row(children: [
+            Expanded(
+              child: Text(text.toUpperCase(),
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .6,
+                      color: s.textSecondary)),
+            ),
+            if (trailing != null) trailing,
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+        child: Row(children: [
+          Text(l.nbTitle, style: OnoteType.uiStrong.copyWith(fontSize: 16)),
+          const Spacer(),
+          IconButton(
+            tooltip: l.commonClose,
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: onClose,
+          ),
+        ]),
+      ),
+      Expanded(
+        child: ListView(padding: const EdgeInsets.symmetric(horizontal: 6),
             children: [
-              for (final nb in notebooks) _row(nb, scheme),
-              if (trashed.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                _sectionLabel(l.nbInBin(app.recycleRetentionDays)),
-                for (final nb in trashed) _trashRow(nb),
-              ],
-              if (_importOpen) ...[
-                const SizedBox(height: 6),
-                _sectionLabel(l.nbImportInto),
-                _importRow(),
-              ],
-              // Repeated imports of the same notebook. Shown here rather than
-              // behind a button because the whole problem is that nothing ever
-              // pointed them out: a real workspace was holding 586 MB, of which
-              // ~380 MB was four copies of one OneNote import made while
-              // getting the importer working. Each import correctly mints
-              // fresh ids, so nothing can merge them automatically — only a
-              // person can say they are the same thing, and only if shown.
-              ..._duplicateSection(),
-            ],
+          heading(l.nbmOnThisComputer),
+          for (final nb in app.orderedNotebooks)
+            _NotebookRow(
+              app: app,
+              notebook: nb,
+              selected: nb.id == selected,
+              colour: sectionColorIn(context, app.notebookColour(nb.id)),
+              onTap: () => onSelect(nb.id),
+            ),
+          if (groups.isNotEmpty || found != null)
+            heading(l.nbmFound,
+                trailing: IconButton(
+                  tooltip: l.nbmWhereLooks,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.settings_outlined,
+                      size: 16, color: s.textSecondary),
+                  onPressed: onLooks,
+                )),
+          for (final g in groups.entries) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+              child: Row(children: [
+                Icon(Icons.cloud_outlined, size: 13, color: s.textSecondary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(g.key,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                ),
+              ]),
+            ),
+            for (final f in g.value)
+              _FoundRow(
+                found: f,
+                opening: opening == f.path,
+                onOpen: opening == null ? () => onOpenFound(f) : null,
+              ),
+          ],
+        ]),
+      ),
+      Divider(height: 1, color: s.border),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+        child: Wrap(children: [
+          TextButton.icon(
+            icon: const Icon(Icons.delete_outline, size: 16),
+            label: Text(l.navRecycleBin),
+            onPressed: () => showRecycleBin(context, app),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.healing_outlined, size: 16),
+            label: Text(l.nbmCheck),
+            onPressed: () => _checkNotebooks(context, app),
+          ),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+        child: _AddNotebookButton(app: app, onAdded: onSelect),
+      ),
+    ]);
+  }
+}
+
+class _NotebookRow extends StatelessWidget {
+  const _NotebookRow({
+    required this.app,
+    required this.notebook,
+    required this.selected,
+    required this.colour,
+    required this.onTap,
+  });
+  final AppState app;
+  final NotebookRef notebook;
+  final bool selected;
+  final Color colour;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    final status = app.syncStatus(notebook.id);
+    final hidden = app.isNotebookHidden(notebook.id);
+    final where = status.folder?.name ??
+        (status.gitLabel != null ? l.syncGitTitle : null);
+    // A hidden notebook is a subtly greyed row with the eye-off mark: still
+    // fully here, only kept out of the sidebar.
+    return Opacity(
+      opacity: hidden ? .6 : 1,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+            decoration: BoxDecoration(
+              color: selected ? scheme.primary.withValues(alpha: .12) : null,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(children: [
+              NotebookIcon(color: colour),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(notebook.title,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight:
+                                selected ? FontWeight.w600 : FontWeight.w500)),
+                    Row(children: [
+                      Icon(
+                          where == null
+                              ? Icons.computer_outlined
+                              : Icons.cloud_outlined,
+                          size: 12,
+                          color: where == null
+                              ? s.textSecondary
+                              : OnoteColors.success),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(where ?? l.nbmThisComputerOnly,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 11, color: s.textSecondary)),
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
+              if (hidden)
+                Icon(Icons.visibility_off_outlined,
+                    size: 14, color: s.textSecondary,
+                    semanticLabel: l.nbmHidden),
+            ]),
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-      // ONE Row as the single action, because `AlertDialog.actions` is an
-      // OverflowBar — a `Spacer` there throws ("applying parent data"), since
-      // Spacer needs a Flex parent.
-      actions: [
-        _ActionsLayout(wrap: isPhoneWidth(context), children: [
-          TextButton.icon(
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(l.nbNew),
-            onPressed: () async {
-              // Through the shared prompt, which owns the field's controller in
-              // the dialog's own State. This used to build the field and
-              // dispose its controller in a `finally` right after the await —
-              // 150 ms before the route's exit transition had finished
-              // unmounting the field. That is what crashed the app on Enter;
-              // see [promptForText].
-              final title = await promptForText(context,
-                  title: l.nbNewTitle,
-                  okLabel: l.nbCreate,
-                  hintText: l.nbNameHint);
-              if (title == null || !mounted) return;
-              await app.createNotebook(title);
-              if (mounted) setState(() {});
-            },
-          ),
-          // **Open: a notebook that already exists in a folder** (in Google Drive,
-          // say). It used to be reachable only from the first-run screen, which
-          // nobody sees twice, so on a second device the way to open a notebook
-          // that was already in the cloud was a place that was gone. It is a
-          // button here, beside New, on every device.
-          TextButton.icon(
-            icon: const Icon(Icons.folder_open_outlined, size: 18),
-            label: Text(l.commonOpen),
-            onPressed: () async {
-              // Everything the flow needs is taken BEFORE this panel closes, for
-              // the reason spelled out on the import row below.
-              final messenger = ScaffoldMessenger.of(context);
-              final root = Navigator.of(context, rootNavigator: true).context;
-              Navigator.pop(context);
-              await openNotebookFromFolder(root, app, messenger: messenger);
-            },
-          ),
-          // Import expands INLINE rather than opening a popup menu: a popup here
-          // would be the second kind of menu this panel exists to remove.
-          TextButton.icon(
-            icon: Icon(_importOpen ? Icons.expand_less : Icons.download_outlined,
-                size: 18),
-            label: Text(l.nbImport),
-            onPressed: () => setState(() => _importOpen = !_importOpen),
-          ),
-          TextButton.icon(
-            icon: const Icon(Icons.healing_outlined, size: 18),
-            label: Text(l.nbRepair),
-            onPressed: () => _repairWithProgress(context, app),
-          ),
-          // The welcome flow is where "open the notebook that's already in my
-          // Drive" lives, and it should not be a one-shot you can never get
-          // back to — that path matters most on a machine you set up months
-          // after the first one.
-          TextButton.icon(
-            icon: const Icon(Icons.explore_outlined, size: 18),
-            label: Text(l.nbGetStarted),
-            onPressed: () async {
-              // Root navigator's context, captured before the pop — the same
-              // trap as the import row below: `showDialog` on a route that has
-              // just been popped has no live Navigator to attach to.
-              final root = Navigator.of(context, rootNavigator: true).context;
-              Navigator.pop(context);
-              await showOnboarding(root, app);
-            },
-          ),
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.commonDone)),
-        ]),
+    );
+  }
+}
+
+class _FoundRow extends StatelessWidget {
+  const _FoundRow(
+      {required this.found, required this.opening, required this.onOpen});
+  final _Found found;
+  final bool opening;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    // The row opens it too: there is no separate page for a notebook not yet
+    // opened here (owner, 25 Nov).
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        borderRadius: BorderRadius.circular(8),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+          child: Row(children: [
+            Expanded(
+              child: Text(found.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13)),
+            ),
+            if (opening)
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2)),
+              )
+            else
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    shape: const StadiumBorder()),
+                onPressed: onOpen,
+                child: Text(l.commonOpen),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// *Add a notebook*: one button, one menu of the things you do once (new,
+/// open from a folder, and the imports).
+class _AddNotebookButton extends StatelessWidget {
+  const _AddNotebookButton({required this.app, required this.onAdded});
+  final AppState app;
+  final ValueChanged<String> onAdded;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    MenuItemButton item(IconData icon, String label, VoidCallback? run,
+            {Capability needs = Capability.localFiles}) =>
+        MenuItemButton(
+          leadingIcon: Icon(icon, size: 16),
+          onPressed: Capabilities.has(needs) ? run : null,
+          child: Text(label),
+        );
+    // Everything an import needs is taken BEFORE the manager closes: an
+    // import handed the context of a popped route finds every `mounted` guard
+    // false and silently does nothing (how the .onepkg import once broke).
+    void closeThen(
+        Future<void> Function(ScaffoldMessengerState, BuildContext) run) {
+      final messenger = ScaffoldMessenger.of(context);
+      final root = Navigator.of(context, rootNavigator: true).context;
+      Navigator.pop(context);
+      unawaited(run(messenger, root));
+    }
+
+    return MenuAnchor(
+      builder: (context, controller, _) => FilledButton.tonalIcon(
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+        icon: const Icon(Icons.add, size: 18),
+        label: Text(l.nbmAdd),
+      ),
+      menuChildren: [
+        item(Icons.note_add_outlined, l.nbmNewEmpty, () async {
+          final title = await promptForText(context,
+              title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
+          if (title == null) return;
+          await app.createNotebook(title);
+          if (app.notebookId != null) onAdded(app.notebookId!);
+        }),
+        item(Icons.folder_open_outlined, l.nbmOpenFolder,
+            () => closeThen((m, c) => openNotebookFromFolder(c, app, messenger: m))),
+        const Divider(height: 8),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+          child: Text(l.nbmImportFrom,
+              style: TextStyle(
+                  fontSize: 11, color: context.surfaces.textSecondary)),
+        ),
+        item(Icons.cloud_sync_outlined, l.oneNoteCloudTitle,
+            () => closeThen((m, c) => showOneNoteCloudDialog(c, app)),
+            needs: Capability.onenoteImport),
+        item(Icons.library_books_outlined, l.nbImportOnepkg,
+            () => closeThen((m, _) => importOneNotePackageWithFeedback(m, app)),
+            needs: Capability.onenoteImport),
+        item(Icons.upload_file_outlined, l.nbImportOne,
+            () => closeThen(
+                (m, c) => importOneNoteSectionWithFeedback(c, app, messenger: m)),
+            needs: Capability.onenoteImport),
+        item(Icons.drive_folder_upload_outlined, l.nbImportMarkdown,
+            () => closeThen((m, _) => importMarkdownWithFeedback(m, app))),
+        item(Icons.cloud_download_outlined, l.nbImportGit,
+            () => closeThen((m, c) => showJoinFromGitDialog(c, app, messenger: m))),
       ],
     );
   }
+}
 
-  /// The inline import choices, shown under the list when Import is expanded.
-  ///
-  /// **Everything an import needs is captured BEFORE this dialog is popped.**
-  /// The obvious spelling — pop, then call `importX(context, app)` — hands the
-  /// import the context of a route that no longer exists, so every
-  /// `context.mounted` guard inside it is false and the import silently does
-  /// nothing at all. That is precisely how the `.onepkg` import stopped
-  /// working: the file picker opened, the user chose their notebook, and the
-  /// very next line returned.
-  ///
-  /// A `ScaffoldMessengerState` and the ROOT navigator's context both outlive
-  /// this route, so neither can go stale under an import that takes a minute.
-  Widget _importRow() {
+/// *Check notebooks*: mend the open notebook's pages, then point out repeated
+/// imports of the same notebook, which only a person can say are the same.
+Future<void> _checkNotebooks(BuildContext context, AppState app) async {
+  await _repairWithProgress(context, app);
+  if (!context.mounted) return;
+  final dupes = app.findDuplicateNotebooks();
+  if (dupes.isEmpty) return;
+  await showOnoteDialog<void>(
+    context: context,
+    builder: (ctx) => _DuplicatesDialog(app: app, groups: dupes),
+  );
+}
+
+class _DuplicatesDialog extends StatefulWidget {
+  const _DuplicatesDialog({required this.app, required this.groups});
+  final AppState app;
+  final List<DuplicateGroup> groups;
+
+  @override
+  State<_DuplicatesDialog> createState() => _DuplicatesDialogState();
+}
+
+class _DuplicatesDialogState extends State<_DuplicatesDialog> {
+  String? _busy;
+
+  @override
+  Widget build(BuildContext context) {
     final l = L.of(context);
-    // Every route on this row reaches the disk, and three of them also need
-    // the Rust core that parses OneNote. In the browser demo none of that
-    // exists — so they are greyed with their reason on hover rather than
-    // removed, because "it can take your OneNote notebooks" is one of the
-    // things a visitor most needs to learn that the app does.
-    Widget choice(IconData icon, String label,
-            Future<void> Function(ScaffoldMessengerState, BuildContext) run,
-            {Capability needs = Capability.localFiles}) {
-      final off = !Capabilities.has(needs);
-      final button = OutlinedButton.icon(
-        icon: Icon(icon, size: 16),
-        label: Text(label, style: const TextStyle(fontSize: 13)),
-        onPressed: off
-            ? null
-            : () async {
-              final messenger = ScaffoldMessenger.of(context);
-              final rootContext = Navigator.of(context, rootNavigator: true).context;
-              setState(() => _importOpen = false);
-              // Close the panel first: the imports that still show a modal put
-              // it over the shell, not over a list the user has finished with.
-                Navigator.pop(context);
-                await run(messenger, rootContext);
-              },
-      );
-      return Padding(
-        padding: const EdgeInsets.only(right: 6, top: 6),
-        child: off
-            ? Tooltip(
-                message: '$label — ${l.commandNotInDemo}', child: button)
-            : button,
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-      child: Wrap(children: [
-        // FIRST among the OneNote routes, because it is the one that works
-        // everywhere. Exporting a .onepkg needs OneNote for Windows; there is
-        // no export at all on macOS and no OneNote on Linux, so for two
-        // platforms out of three the file routes below are not a slower
-        // option, they are no option.
-        choice(Icons.cloud_sync_outlined, l.oneNoteCloudTitle,
-            (m, c) => showOneNoteCloudDialog(c, app),
-            needs: Capability.onenoteImport),
-        choice(Icons.library_books_outlined, l.nbImportOnepkg,
-            (m, _) => importOneNotePackageWithFeedback(m, app),
-            needs: Capability.onenoteImport),
-        choice(Icons.upload_file_outlined, l.nbImportOne,
-            (m, c) => importOneNoteSectionWithFeedback(c, app, messenger: m),
-            needs: Capability.onenoteImport),
-        choice(Icons.drive_folder_upload_outlined, l.nbImportMarkdown,
-            (m, _) => importMarkdownWithFeedback(m, app)),
-        // The other end of "put this notebook on GitHub". It sits with the
-        // imports because that is where someone looks for "I have a notebook
-        // somewhere else and I want it here" — the fact that this one arrives
-        // over git rather than as a file is not the user's distinction to
-        // make.
-        choice(Icons.cloud_download_outlined, l.nbImportGit,
-            (m, c) => showJoinFromGitDialog(c, app, messenger: m)),
-      ]),
-    );
-  }
-
-  bool _importOpen = false;
-
-  /// Groups of notebooks that look like the same import repeated.
-  ///
-  /// Computed once per open (a container query and a directory walk each), and
-  /// silent when there is nothing to say — a panel that shows an empty
-  /// "Duplicates" heading to everyone teaches people to ignore the heading.
-  ///
-  /// Nothing is auto-selected and nothing is deleted here: the row deletes to
-  /// the recycle bin through the same `deleteNotebook` path as any other, so
-  /// a mistake is recoverable for the retention period.
-  late final List<DuplicateGroup> _dupes = app.findDuplicateNotebooks();
-
-  List<Widget> _duplicateSection() {
-    final l = L.of(context);
-    if (_dupes.isEmpty) return const [];
-    return [
-      const SizedBox(height: 6),
-      _sectionLabel(l.nbDuplicates),
-      for (final g in _dupes)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+    final s = context.surfaces;
+    String size(int n) => formatBytes(l, n);
+    return AlertDialog(
+      title: Text(l.nbDuplicates),
+      content: SizedBox(
+        width: 480,
+        child: DialogScrollBody(
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l.nbDuplicateGroup(g.members.length, g.title, g.pages,
-                    _bytes(g.reclaimable)),
-                style: const TextStyle(fontSize: 12, height: 1.35),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                // Said explicitly, because "delete the duplicates" is a
-                // frightening sentence unless the safest one is named.
-                l.nbDuplicatesHint,
-                style: TextStyle(
-                    fontSize: 11,
-                    height: 1.35,
-                    color: context.surfaces.textSecondary),
-              ),
-              const SizedBox(height: 4),
-              for (final m in g.members)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8, bottom: 2),
-                  child: Row(children: [
+              // Said explicitly, because "delete the duplicates" is a
+              // frightening sentence unless the safest one is named.
+              Text(l.nbDuplicatesHint,
+                  style: TextStyle(
+                      fontSize: 12, height: 1.35, color: s.textSecondary)),
+              for (final g in widget.groups) ...[
+                const SizedBox(height: 10),
+                Text(
+                    l.nbDuplicateGroup(g.members.length, g.title, g.pages,
+                        size(g.reclaimable)),
+                    style: const TextStyle(fontSize: 12, height: 1.35)),
+                for (final m in g.members.where(
+                    (m) => widget.app.notebooks.any((n) => n.id == m.id)))
+                  Row(children: [
                     Icon(
                         m == g.members.first
                             ? Icons.star_outline
                             : Icons.content_copy_outlined,
                         size: 14,
-                        color: context.surfaces.textSecondary),
+                        color: s.textSecondary),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                          '${m.title} · ${_bytes(m.bytes)}'
-                          '${m == g.members.first ? '  (largest — keep)' : ''}'
-                          '${m.isOpen ? '  (open)' : ''}',
+                          [
+                            '${m.title} · ${size(m.bytes)}',
+                            if (m == g.members.first) l.nbmKeepLargest,
+                            if (m.isOpen) l.nbmOpenNow,
+                          ].join(' · '),
                           style: const TextStyle(fontSize: 11),
                           overflow: TextOverflow.ellipsis),
                     ),
                     if (m != g.members.first && !m.isOpen)
                       TextButton(
-                        style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 8)),
-                        onPressed: _busyId == m.id
+                        onPressed: _busy != null
                             ? null
                             : () async {
-                                setState(() => _busyId = m.id);
-                                await app.deleteNotebook(m.id);
-                                if (!mounted) return;
-                                setState(() {
-                                  _busyId = null;
-                                  _dupes.remove(g);
-                                });
+                                setState(() => _busy = m.id);
+                                await widget.app.deleteNotebook(m.id);
+                                if (mounted) setState(() => _busy = null);
                               },
-                        child: Text(l.commonDelete,
-                            style: const TextStyle(fontSize: 11)),
+                        child: Text(l.nbMoveToBin),
                       ),
                   ]),
-                ),
+              ],
             ],
           ),
         ),
-    ];
-  }
-
-  /// A size in the reader's language (one formatter for the whole app).
-  String _bytes(int n) => formatBytes(L.of(context), n);
-
-  Widget _sectionLabel(String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(6, 8, 6, 4),
-        child: Text(text.toUpperCase(),
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .6,
-                color: context.surfaces.textSecondary)),
-      );
-
-  Widget _row(NotebookRef nb, ColorScheme scheme) {
-    final l = L.of(context);
-    final current = nb.id == app.notebookId;
-    final renaming = _renamingId == nb.id;
-    final confirming = _confirmDeleteId == nb.id;
-    final busy = _busyId == nb.id;
-    final counts = app.notebookCounts(nb.id);
-    final highlight = _highlightId == nb.id;
-    final narrow = isPhoneWidth(context);
-    List<Widget> acts() => [
-          if (!current)
-            _act(Icons.open_in_new, l.nbOpenThis, () async {
-              Navigator.pop(context);
-              await app.selectNotebook(nb.id);
-            }),
-          _act(Icons.edit_outlined, l.nbRename, () => _startRename(nb)),
-          _act(Icons.copy_all_outlined, l.nbDuplicate, () => _duplicate(nb)),
-          _act(Icons.delete_outline, l.nbMoveToBin,
-              () => setState(() {
-                    _confirmDeleteId = nb.id;
-                    _renamingId = null;
-                  }),
-              danger: true),
-        ];
-
-    return InkWell(
-      mouseCursor: WidgetStateMouseCursor.clickable,
-      // Clicking the row opens that notebook — the switching the dropdown did.
-      borderRadius: BorderRadius.circular(8),
-      onTap: current || renaming || confirming
-          ? null
-          : () async {
-              Navigator.pop(context);
-              await app.selectNotebook(nb.id);
-            },
-      child: Container(
-      margin: const EdgeInsets.symmetric(vertical: 2),
-      decoration: BoxDecoration(
-        color: current
-            ? scheme.primary.withValues(alpha: .07)
-            : highlight
-                ? scheme.secondary.withValues(alpha: .10)
-                : null,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-            color: current ? scheme.primary.withValues(alpha: .35) : scheme.outline,
-            width: current ? 1.2 : .6),
       ),
-      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(current ? Icons.menu_book : Icons.menu_book_outlined,
-                  size: 18,
-                  color: current ? scheme.primary : context.surfaces.textSecondary),
-              const SizedBox(width: 6),
-              // Which of these is safe if this laptop dies — answerable by
-              // scanning the list, rather than by opening each one in turn.
-              SyncDot(app: app, notebookId: nb.id),
-              const SizedBox(width: 6),
-              Expanded(
-                child: renaming
-                    ? TextField(
-                        controller: _renameCtl,
-                        autofocus: true,
-                        style: const TextStyle(fontSize: 13),
-                        decoration: const InputDecoration(
-                            isDense: true, border: OutlineInputBorder()),
-                        onSubmitted: (_) => _commitRename(nb),
-                        onTapOutside: (_) => _commitRename(nb),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(nb.title,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: current
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                  color: current ? scheme.primary : null)),
-                          Text(
-                              '${counts.sections} section${counts.sections == 1 ? '' : 's'} · '
-                              '${counts.pages} page${counts.pages == 1 ? '' : 's'}'
-                              '${current ? ' · open' : ''}',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: context.surfaces.textSecondary)),
-                        ],
-                      ),
-              ),
-              if (busy)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: SizedBox(
-                      width: 15,
-                      height: 15,
-                      child: CircularProgressIndicator(strokeWidth: 2)),
-                )
-              else if (!renaming && !confirming && !narrow) ...acts(),
-            ],
-          ),
-          // On a phone the row has no room for four buttons beside the name, so
-          // they sit on their own line underneath instead of running off the side.
-          if (narrow && !busy && !renaming && !confirming)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Row(mainAxisSize: MainAxisSize.min, children: acts()),
-            ),
-          // Inline confirm — no second dialog, and the list stays put so you can
-          // change your mind or delete another one straight after.
-          if (confirming && app.livesInSharedFolder(nb.id))
-            // A notebook in a shared folder: "delete" is two different things,
-            // so say which one the default is and offer the other by name.
-            Padding(
-              padding: const EdgeInsets.only(top: 8, left: 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.nbConfirmBinShared,
-                      style: const TextStyle(fontSize: 13)),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        TextButton(
-                            onPressed: () =>
-                                setState(() => _confirmDeleteId = null),
-                            child: Text(l.commonCancel)),
-                        TextButton(
-                            style: TextButton.styleFrom(
-                                foregroundColor: OnoteColors.danger),
-                            onPressed: () => _deleteEverywhere(nb),
-                            child: Text(l.nbDeleteEverywhere)),
-                        FilledButton(
-                            style: FilledButton.styleFrom(
-                                visualDensity: VisualDensity.compact),
-                            onPressed: () => _delete(nb),
-                            child: Text(l.nbRemoveFromComputer)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else if (confirming)
-            Padding(
-              padding: const EdgeInsets.only(top: 8, left: 28),
-              child: Row(children: [
-                Expanded(
-                  child: Text(l.nbConfirmBin,
-                      style: const TextStyle(fontSize: 13)),
-                ),
-                TextButton(
-                    onPressed: () => setState(() => _confirmDeleteId = null),
-                    child: Text(l.commonCancel)),
-                const SizedBox(width: 4),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: OnoteColors.danger,
-                      visualDensity: VisualDensity.compact),
-                  onPressed: () => _delete(nb),
-                  child: Text(l.commonDelete),
-                ),
-              ]),
-            ),
-        ],
-      ),
-      ),
+      actions: [
+        FilledButton(
+            onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
+      ],
     );
   }
-
-  Widget _trashRow(NotebookRef nb) {
-    final l = L.of(context);
-    final days = _daysLeft(nb.deletedAt ?? 0, app.recycleRetentionDays);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
-      child: Row(children: [
-        const SizedBox(width: 10),
-        Icon(Icons.delete_outline,
-            size: 16, color: context.surfaces.textSecondary),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(nb.title,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 13, color: OnoteColors.graphite500)),
-              Text(days,
-                  style: TextStyle(
-                      fontSize: 11, color: context.surfaces.textSecondary)),
-            ],
-          ),
-        ),
-        TextButton(
-          onPressed: () async {
-            await app.restoreNotebook(nb.id);
-            if (mounted) setState(() => _highlightId = nb.id);
-          },
-          child: Text(l.navRestore),
-        ),
-        _act(Icons.delete_forever, l.navDeletePermanently, () async {
-          if (app.livesInSharedFolder(nb.id)) {
-            final choice = await askSharedRemoval(context, nb);
-            if (choice == SharedRemoval.cancel || !mounted) return;
-            if (choice == SharedRemoval.everywhere) {
-              await app.purgeNotebookEverywhere(nb.id);
-            } else {
-              await app.purgeNotebook(nb.id);
-            }
-            if (mounted) setState(() {});
-            return;
-          }
-          final ok =
-              await _confirmPurge(context, nb, caveat: app.purgeCaveat(nb.id));
-          if (!ok || !mounted) return;
-          await app.purgeNotebook(nb.id);
-          if (mounted) setState(() {});
-        }, danger: true),
-      ]),
-    );
-  }
-
-  Widget _act(IconData icon, String tip, VoidCallback onTap,
-          {bool danger = false}) =>
-      IconButton(
-        icon: Icon(icon, size: 16),
-        color: danger ? OnoteColors.danger : null,
-        visualDensity: VisualDensity.compact,
-        tooltip: tip,
-        onPressed: onTap,
-      );
-}
-
-/// The manager's buttons: one row on a wide window with "Done" pushed to the
-/// right, and a wrapping block on a phone so none of them runs off the side.
-class _ActionsLayout extends StatelessWidget {
-  const _ActionsLayout({required this.wrap, required this.children});
-  final bool wrap;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    if (wrap) {
-      return SizedBox(
-        width: double.infinity,
-        child: Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 2,
-            runSpacing: 2,
-            children: children),
-      );
-    }
-    // The buttons take the room there is and wrap onto a second line when a
-    // narrow window or a larger font leaves too little; "Done" stays at the end.
-    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Expanded(
-        child: Wrap(
-            spacing: 2,
-            runSpacing: 2,
-            children: children.take(children.length - 1).toList()),
-      ),
-      children.last,
-    ]);
-  }
-}
-
-String _daysLeft(int deletedAt, int retentionDays) {
-  final remaining = deletedAt +
-      Duration(days: retentionDays).inMilliseconds -
-      DateTime.now().millisecondsSinceEpoch;
-  final days = (remaining / const Duration(days: 1).inMilliseconds).ceil();
-  return days <= 0 ? 'Deletes soon' : 'Deletes in $days day${days == 1 ? '' : 's'}';
 }
 
 /// What someone chose when asked to remove, for good, a notebook that lives in
@@ -791,28 +818,6 @@ Future<bool> confirmDeleteEverywhere(BuildContext context, String title) async {
   return ok == true;
 }
 
-Future<bool> _confirmPurge(BuildContext context, NotebookRef nb,
-    {String? caveat}) async {
-  final ok = await showOnoteDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(L.of(ctx).navDeleteForeverTitle),
-      content: Text(L.of(ctx).navDeleteForeverBody(
-          nb.title, caveat == null ? '' : '\n\n$caveat')),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(L.of(ctx).commonCancel)),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: OnoteColors.danger),
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(L.of(ctx).navDeleteForever),
-        ),
-      ],
-    ),
-  );
-  return ok == true;
-}
 
 // ── Import entry points ────────────────────────────────────────────────────
 // These live here because the notebook manager is the single surface that owns

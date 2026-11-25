@@ -141,7 +141,7 @@ void main() {
         reason: 'changes are kept, and sent');
     expect(app.saveError, isNull);
     final s = app.syncStatus(id);
-    expect(s.isSynced, isTrue, reason: 'not "this computer only"');
+    expect(s.isSynced, isTrue, reason: 'not "this device only"');
     expect(s.where, 'Google Drive');
   });
 

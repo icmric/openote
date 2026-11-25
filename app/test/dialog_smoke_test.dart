@@ -22,7 +22,6 @@ import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/notebook_manager.dart';
 import 'package:openote/ui/onboarding.dart';
-import 'package:openote/ui/sync_dialog.dart';
 import 'package:openote/ui/sync_dot.dart';
 
 import 'support/app.dart';
@@ -102,23 +101,27 @@ void main() {
       expect(find.text('Notebooks'), findsOneWidget);
       expect(find.text('Smoke'), findsWidgets, reason: 'the notebook is listed');
       // Every action it offers must be reachable, not clipped off the edge.
-      for (final label in ['New', 'Import', 'Get started', 'Done']) {
+      for (final label in ['Add a notebook', 'Recycle bin', 'Check notebooks']) {
         expect(find.text(label), findsOneWidget, reason: '"$label" is missing');
       }
     });
 
-    testWidgets('the sync dialog opens ($label)', (tester) async {
+    testWidgets('the details of a notebook open ($label)', (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final app = await newApp(tester);
-      await openDialog(tester, app, (c, a) => showSyncDialog(c, a),
+      await openDialog(tester, app, (c, a) => showNotebookManager(c, a, focusId: a.notebookId),
           window: size);
 
       expect(tester.takeException(), isNull,
-          reason: 'the sync dialog failed to lay out at $label');
-      expect(find.byType(AlertDialog), findsOneWidget);
-      // Reported as hard to find: this dialog is where people are thinking
-      // about where notebooks live, so adding one belongs here too.
-      expect(find.text('Add a notebook…'), findsOneWidget);
+          reason: 'the details failed to lay out at $label');
+      // One layout for every notebook: the colour, where it lives, the two
+      // folds, and the row of actions with the recycle bin last.
+      for (final label in ['Only on this device', 'Where the files are',
+          'Advanced', 'Duplicate', 'Move to recycle bin']) {
+        expect(find.text(label), findsWidgets, reason: '"$label" is missing');
+      }
+      // Adding a notebook is on the list beside it.
+      expect(find.text('Add a notebook'), findsOneWidget);
     });
 
     // EVERY SURFACE, WITH A GIT REMOTE AND NO CLOUD FOLDER.
@@ -132,7 +135,7 @@ void main() {
     // Reading harder was not the answer; rendering the git-only state was. So
     // this drives it through the widgets rather than asserting on SyncStatus,
     // which is what makes it catch the next one.
-    testWidgets('the sync dialog opens for a git-only notebook ($label)',
+    testWidgets('the details open for a git-only notebook ($label)',
         (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final app = await newApp(tester);
@@ -141,12 +144,12 @@ void main() {
       app.debugSetGitSetting(
           app.notebookId!, 'https://github.com/you/notes.git');
 
-      await openDialog(tester, app, (c, a) => showSyncDialog(c, a),
+      await openDialog(tester, app, (c, a) => showNotebookManager(c, a, focusId: a.notebookId),
           window: size);
 
       expect(tester.takeException(), isNull,
           reason: 'a notebook synced through git, not a folder, at $label');
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Advanced'), findsOneWidget);
     });
 
     testWidgets('a git-only notebook reads as synced everywhere ($label)',
@@ -176,7 +179,7 @@ void main() {
       // private widget, and nothing in the suite mounts the status bar — so
       // this is the assertion that only became possible by moving it out.
       expect(syncChipTooltip(s), contains('github.com/you/notes'));
-      expect(syncChipTooltip(s), isNot(contains('Only on this computer')));
+      expect(syncChipTooltip(s), isNot(contains('Only on this device')));
     });
 
     testWidgets('the welcome flow opens ($label)', (tester) async {

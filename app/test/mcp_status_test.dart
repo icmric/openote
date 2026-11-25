@@ -225,7 +225,7 @@ void main() {
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await openDialog(t);
-      final line = 'Listening on port $port, on this computer only.';
+      final line = 'Listening on port $port, on this device only.';
       expect(find.text(line), findsNothing, reason: 'folded away at first');
       // Reached the way a person reaches it: the list scrolls, and with
       // buttons drawn at their full height (#41) it no longer fits unscrolled.

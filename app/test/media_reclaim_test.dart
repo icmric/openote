@@ -687,7 +687,7 @@ void main() {
           because: 'unknown pins are a refusal, not a verdict');
     });
 
-    test("another computer's log still pins a video ours would release",
+    test("another device's log still pins a video ours would release",
         () async {
       // The other half of the same rule. Our own log is history; a log we did
       // not write may hold something our container has not caught up with, and
@@ -702,7 +702,7 @@ void main() {
       final s = await app.findUnusedVideos(nb);
       expect(s.unused, isEmpty);
       await app.deleteUnusedVideos(s.unused);
-      expectSurvived('theirs', because: "another computer's log names it");
+      expectSurvived('theirs', because: "another device's log names it");
     });
 
     test('an unreferenced video is found and its bytes come back', () async {

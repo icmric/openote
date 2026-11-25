@@ -744,7 +744,7 @@ class LEs extends L {
 
   @override
   String get navBinEmptySharedNote =>
-      'Los cuadernos de una carpeta compartida solo se quitan de este ordenador.';
+      'Los cuadernos de una carpeta compartida solo se quitan de este dispositivo.';
 
   @override
   String navBinDeleteOneBody(String title) {
@@ -1050,10 +1050,10 @@ class LEs extends L {
 
   @override
   String get nbConfirmBinShared =>
-      'Este cuaderno está en una carpeta compartida. Quitarlo de este ordenador lo deja en la carpeta y en tus otros dispositivos; puedes volver a añadirlo cuando quieras con Abrir.';
+      'Este cuaderno está en una carpeta compartida. Quitarlo de este dispositivo lo deja en la carpeta y en tus otros dispositivos; puedes volver a añadirlo cuando quieras con Abrir.';
 
   @override
-  String get nbRemoveFromComputer => 'Quitar de este ordenador';
+  String get nbRemoveFromComputer => 'Quitar de este dispositivo';
 
   @override
   String get nbDeleteEverywhere => 'Borrar en todas partes…';
@@ -1072,7 +1072,7 @@ class LEs extends L {
 
   @override
   String nbRemoveSharedTitle(String title) {
-    return '¿Quitar «$title» de este ordenador?';
+    return '¿Quitar «$title» de este dispositivo?';
   }
 
   @override
@@ -1367,18 +1367,18 @@ class LEs extends L {
 
   @override
   String get onboardingCloudBody =>
-      'Inicia sesión en Microsoft y elige un cuaderno. No hay que exportar nada antes, y funciona en cualquier ordenador.';
+      'Inicia sesión en Microsoft y elige un cuaderno. No hay que exportar nada antes, y funciona en cualquier dispositivo.';
 
   @override
   String get onboardingCloudTitle => 'Traer notas desde OneNote';
 
   @override
   String get onboardingExportMacNote =>
-      'En un Mac, o si solo tienes la versión de la Store: exporta sección a sección como .one, o pídele a un ordenador con Windows que haga el .onepkg. Openote nunca entra en tu cuenta de Microsoft — solo lee el archivo que le das.';
+      'En un Mac, o si solo tienes la versión de la Store: exporta sección a sección como .one, o pídele a un PC con Windows que haga el .onepkg. Openote nunca entra en tu cuenta de Microsoft — solo lee el archivo que le das.';
 
   @override
   String get onboardingExportSteps =>
-      '1. Abre OneNote para Windows (la aplicación de escritorio — las versiones de la Store y de la web no pueden exportar).\n2. Espera a que el cuaderno termine de sincronizarse, para tenerlo entero en este ordenador.\n3. Archivo ▸ Exportar ▸ Bloc de notas ▸ Paquete de OneNote (*.onepkg), y luego Exportar.\n4. Vuelve aquí y elige ese archivo.';
+      '1. Abre OneNote para Windows (la aplicación de escritorio — las versiones de la Store y de la web no pueden exportar).\n2. Espera a que el cuaderno termine de sincronizarse, para tenerlo entero en este dispositivo.\n3. Archivo ▸ Exportar ▸ Bloc de notas ▸ Paquete de OneNote (*.onepkg), y luego Exportar.\n4. Vuelve aquí y elige ese archivo.';
 
   @override
   String get onboardingExportTitle => 'Exportar desde OneNote';
@@ -1514,7 +1514,7 @@ class LEs extends L {
 
   @override
   String get oneNoteSignInBody =>
-      'Elige un cuaderno y pasa directamente, sin exportar nada antes. Funciona en cualquier ordenador.';
+      'Elige un cuaderno y pasa directamente, sin exportar nada antes. Funciona en cualquier dispositivo.';
 
   @override
   String get penButtonEraser => 'Borrador';
@@ -1539,7 +1539,7 @@ class LEs extends L {
 
   @override
   String get settingsAiOn =>
-      'Sí — la IA de este ordenador puede leer tus notas.';
+      'Sí — la IA de este dispositivo puede leer tus notas.';
 
   @override
   String get settingsAppearance => 'Apariencia';
@@ -1611,13 +1611,6 @@ class LEs extends L {
   String get settingsSpellCheck => 'Corrector ortográfico';
 
   @override
-  String get settingsSync => 'Sincronización';
-
-  @override
-  String get settingsSyncHint =>
-      'Copia este cuaderno en GitHub o en una carpeta.';
-
-  @override
   String get settingsTheme => 'Tema';
 
   @override
@@ -1630,36 +1623,33 @@ class LEs extends L {
   String get appearanceHighContrast => 'Alto contraste';
 
   @override
-  String get settingsMatchComputer => 'Igual que mi ordenador';
+  String get settingsMatchComputer => 'Igual que mi dispositivo';
 
   @override
   String get settingsMatchComputerHint =>
-      'Cambia entre un aspecto claro y uno oscuro cuando lo hace el ordenador.';
+      'Cambia entre un aspecto claro y uno oscuro cuando lo hace el dispositivo.';
 
   @override
-  String get settingsWhenLight => 'Cuando mi ordenador es claro';
+  String get settingsWhenLight => 'Cuando mi dispositivo es claro';
 
   @override
-  String get settingsWhenDark => 'Cuando mi ordenador es oscuro';
+  String get settingsWhenDark => 'Cuando mi dispositivo es oscuro';
 
   @override
   String get settingsThemeGallery => 'Aspectos';
 
   @override
   String settingsThemeFollowingLight(String name) {
-    return 'Tu ordenador es claro ahora mismo, así que Openote muestra $name.';
+    return 'Tu dispositivo es claro ahora mismo, así que Openote muestra $name.';
   }
 
   @override
   String settingsThemeFollowingDark(String name) {
-    return 'Tu ordenador es oscuro ahora mismo, así que Openote muestra $name.';
+    return 'Tu dispositivo es oscuro ahora mismo, así que Openote muestra $name.';
   }
 
   @override
   String get settingsFestive => 'Decoraciones de temporada';
-
-  @override
-  String get settingsFestiveHint => 'Un pequeño detalle festivo en Navidad.';
 
   @override
   String get settingsThemeDark => 'Oscuro';
@@ -2203,21 +2193,21 @@ class LEs extends L {
 
   @override
   String get saveProblemNotRecorded =>
-      'Openote guardó tus notas en este ordenador, pero no pudo añadir el cambio al historial de este cuaderno.\n\nEl historial es la copia que leen tus otros dispositivos, tus copias de seguridad y tus carpetas compartidas, así que pueden quedarse atrás hasta que esto vuelva a funcionar. No se ha perdido nada de lo que has escrito.\n\nComprueba que el disco no esté lleno, que la carpeta del cuaderno no sea de solo lectura y que una app en la nube como OneDrive o Google Drive haya terminado con ella. Openote lo vuelve a intentar cada vez que guardas.';
+      'Openote guardó tus notas en este dispositivo, pero no pudo añadir el cambio al historial de este cuaderno.\n\nEl historial es la copia que leen tus otros dispositivos, tus copias de seguridad y tus carpetas compartidas, así que pueden quedarse atrás hasta que esto vuelva a funcionar. No se ha perdido nada de lo que has escrito.\n\nComprueba que el disco no esté lleno, que la carpeta del cuaderno no sea de solo lectura y que una app en la nube como OneDrive o Google Drive haya terminado con ella. Openote lo vuelve a intentar cada vez que guardas.';
 
   @override
   String get saveProblemPageShort => 'No guardado: cambios en memoria';
 
   @override
   String get saveProblemPage =>
-      'Openote no pudo guardar esta página en tu ordenador.\n\nTus cambios siguen en pantalla y Openote lo volverá a intentar la próxima vez que escribas o cierres la ventana. La primera vez que cierres la ventana, se quedará abierta para que puedas solucionarlo; si la vuelves a cerrar, Openote se cierra sin estos cambios.\n\nComprueba que el disco no esté lleno y que el cuaderno no esté abierto en otro programa.';
+      'Openote no pudo guardar esta página en tu dispositivo.\n\nTus cambios siguen en pantalla y Openote lo volverá a intentar la próxima vez que escribas o cierres la ventana. La primera vez que cierres la ventana, se quedará abierta para que puedas solucionarlo; si la vuelves a cerrar, Openote se cierra sin estos cambios.\n\nComprueba que el disco no esté lleno y que el cuaderno no esté abierto en otro programa.';
 
   @override
   String get saveProblemPicturesShort => 'Puede que falten imágenes';
 
   @override
   String saveProblemPictures(int count) {
-    return 'Openote guarda una segunda copia de cada imagen y dibujo dentro de la propia carpeta de este cuaderno, para que tus otros dispositivos y tus copias de seguridad también puedan mostrarlos.\n\nPara $count de ellos, Openote no encontró datos válidos en ningún sitio de este ordenador: ni en esa segunda copia ni en el archivo de trabajo del cuaderno. Hasta que aparezcan (desde otro dispositivo, una copia de seguridad o añadiendo la imagen de nuevo), se verán en blanco allí donde se usen, en este ordenador y en cualquier otro.\n\nComprueba que el disco no esté lleno y que la carpeta no sea de solo lectura, y luego cierra el cuaderno y vuelve a abrirlo. Openote lo vuelve a intentar cada vez que lo abres.';
+    return 'Openote guarda una segunda copia de cada imagen y dibujo dentro de la propia carpeta de este cuaderno, para que tus otros dispositivos y tus copias de seguridad también puedan mostrarlos.\n\nPara $count de ellos, Openote no encontró datos válidos en ningún sitio de este dispositivo: ni en esa segunda copia ni en el archivo de trabajo del cuaderno. Hasta que aparezcan (desde otro dispositivo, una copia de seguridad o añadiendo la imagen de nuevo), se verán en blanco allí donde se usen, en este dispositivo y en cualquier otro.\n\nComprueba que el disco no esté lleno y que la carpeta no sea de solo lectura, y luego cierra el cuaderno y vuelve a abrirlo. Openote lo vuelve a intentar cada vez que lo abres.';
   }
 
   @override
@@ -2243,11 +2233,11 @@ class LEs extends L {
 
   @override
   String get mcpIntro =>
-      'Deja que un asistente de IA —como Claude— lea tus notas, busque en ellas, te haga preguntas y cree tarjetas de estudio a partir de ellas. Solo funciona mientras Openote está abierto, solo en este ordenador, y todo lo que añade es una edición normal: Ctrl+Z la deshace.';
+      'Deja que un asistente de IA —como Claude— lea tus notas, busque en ellas, te haga preguntas y cree tarjetas de estudio a partir de ellas. Solo funciona mientras Openote está abierto, solo en este dispositivo, y todo lo que añade es una edición normal: Ctrl+Z la deshace.';
 
   @override
   String get mcpPasscodeNote =>
-      'Todo lo que tiene código sigue siendo privado: un asistente de IA no puede verlo ni cambiarlo, ni siquiera mientras lo tienes desbloqueado. Un código bloquea Openote, no el archivo en sí, así que una herramienta de IA que pueda abrir archivos en tu ordenador aún podría leerlo.';
+      'Todo lo que tiene código sigue siendo privado: un asistente de IA no puede verlo ni cambiarlo, ni siquiera mientras lo tienes desbloqueado. Un código bloquea Openote, no el archivo en sí, así que una herramienta de IA que pueda abrir archivos en tu dispositivo aún podría leerlo.';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -2314,7 +2304,7 @@ class LEs extends L {
 
   @override
   String get mcpWebsiteNote =>
-      'El sitio web de ChatGPT no se puede conectar: sus conectores se ejecutan en los servidores de OpenAI, que no pueden ver tu ordenador. El botón de arriba es para la app de escritorio, que lee su configuración de este ordenador. La app de Gemini está en el mismo caso que el sitio web; su CLI sí tiene botón.';
+      'El sitio web de ChatGPT no se puede conectar: sus conectores se ejecutan en los servidores de OpenAI, que no pueden ver tu dispositivo. El botón de arriba es para la app de escritorio, que lee su configuración de este dispositivo. La app de Gemini está en el mismo caso que el sitio web; su CLI sí tiene botón.';
 
   @override
   String get mcpCopyAddress => 'Copiar dirección';
@@ -2331,7 +2321,7 @@ class LEs extends L {
 
   @override
   String mcpListening(String port) {
-    return 'Escuchando en el puerto $port, solo en este ordenador.';
+    return 'Escuchando en el puerto $port, solo en este dispositivo.';
   }
 
   @override
@@ -2366,11 +2356,11 @@ class LEs extends L {
 
   @override
   String get mcpChatGptSetUp =>
-      'Configurado. Reinicia la app de escritorio de ChatGPT y Openote aparecerá entre sus servidores MCP. El sitio web no puede usarlo: solo una app en este ordenador puede ver Openote.';
+      'Configurado. Reinicia la app de escritorio de ChatGPT y Openote aparecerá entre sus servidores MCP. El sitio web no puede usarlo: solo una app en este dispositivo puede ver Openote.';
 
   @override
   String get mcpChatGptSavedOnly =>
-      'Guardado. Openote aparecerá en cuanto la app de escritorio de ChatGPT o la CLI de Codex estén instaladas en este ordenador.';
+      'Guardado. Openote aparecerá en cuanto la app de escritorio de ChatGPT o la CLI de Codex estén instaladas en este dispositivo.';
 
   @override
   String mcpClientUnreadable(String name) {
@@ -2384,7 +2374,7 @@ class LEs extends L {
 
   @override
   String mcpClientNotInstalled(String name) {
-    return 'Openote está listo, pero $name no parece estar instalado en este ordenador todavía. En cuanto lo esté, la conexión funcionará sin más.';
+    return 'Openote está listo, pero $name no parece estar instalado en este dispositivo todavía. En cuanto lo esté, la conexión funcionará sin más.';
   }
 
   @override
@@ -3074,7 +3064,7 @@ class LEs extends L {
 
   @override
   String get planAboutCalendarBody =>
-      'Openote lee las partes habituales de un archivo de calendario. Lo que no pudo leer, o no exactamente, aparece aquí en lugar de descartarse sin avisar. Las horas se muestran en la zona horaria de tu ordenador.';
+      'Openote lee las partes habituales de un archivo de calendario. Lo que no pudo leer, o no exactamente, aparece aquí en lugar de descartarse sin avisar. Las horas se muestran en la zona horaria de tu dispositivo.';
 
   @override
   String get planPickDate => 'Elegir una fecha';
@@ -3218,7 +3208,7 @@ class LEs extends L {
 
   @override
   String get runWarningBody =>
-      'El código se ejecuta en tu ordenador y no está totalmente aislado. Ejecuta solo código que entiendas y en el que confíes.';
+      'El código se ejecuta en tu dispositivo y no está totalmente aislado. Ejecuta solo código que entiendas y en el que confíes.';
 
   @override
   String get runWarningRun => 'Ejecutar';
@@ -3327,7 +3317,7 @@ class LEs extends L {
 
   @override
   String get syncDriveKeepBody =>
-      'Elige una carpeta de tu Google Drive y toca «Usar esta carpeta». Openote crea dentro una carpeta para este cuaderno y la mantiene al día, para que puedas abrirlo en tu ordenador u otro teléfono. Sin iniciar sesión.';
+      'Elige una carpeta de tu Google Drive y toca «Usar esta carpeta». Openote crea dentro una carpeta para este cuaderno y la mantiene al día, para que puedas abrirlo en tus otros dispositivos. Sin iniciar sesión.';
 
   @override
   String get syncWorking => 'Trabajando…';
@@ -3366,7 +3356,7 @@ class LEs extends L {
 
   @override
   String get syncDriveOpenOnComputer =>
-      'Para abrirlo en tu ordenador: abre allí la lista de cuadernos y elige Abrir. Openote lo encuentra en tu carpeta de Google Drive.';
+      'Para abrirlo en otro dispositivo: abre allí la lista de cuadernos y elige Abrir. Openote lo encuentra en tu carpeta de Google Drive.';
 
   @override
   String get syncCheckDriveNow => 'Comprobar Drive ahora';
@@ -3401,7 +3391,7 @@ class LEs extends L {
   String get syncGitTitle => 'Sincronizar con git';
 
   @override
-  String get syncGitLocalOnly => 'Activado: solo este ordenador';
+  String get syncGitLocalOnly => 'Activado: solo este dispositivo';
 
   @override
   String get syncCopiesTitle => 'Copias adicionales';
@@ -3496,7 +3486,7 @@ class LEs extends L {
 
   @override
   String syncWorkingFileBody(String folder) {
-    return 'Openote usa ese archivo para abrir este cuaderno rápidamente. No son las notas en sí, y debería quedarse en este ordenador: mientras $folder lo copia, Openote puede estar escribiendo en él, y eso puede dañar el cuaderno.\n\nSacarlo no cambia nada que puedas ver. Tus notas se quedan en $folder y se siguen sincronizando con tus otros dispositivos igual que ahora.';
+    return 'Openote usa ese archivo para abrir este cuaderno rápidamente. No son las notas en sí, y debería quedarse en este dispositivo: mientras $folder lo copia, Openote puede estar escribiendo en él, y eso puede dañar el cuaderno.\n\nSacarlo no cambia nada que puedas ver. Tus notas se quedan en $folder y se siguen sincronizando con tus otros dispositivos igual que ahora.';
   }
 
   @override
@@ -3510,7 +3500,7 @@ class LEs extends L {
 
   @override
   String get syncWorkingFileMoved =>
-      'Listo: el archivo de trabajo vuelve a estar en este ordenador y tus notas se siguen sincronizando.';
+      'Listo: el archivo de trabajo vuelve a estar en este dispositivo y tus notas se siguen sincronizando.';
 
   @override
   String syncInYourFolder(String folder) {
@@ -3601,12 +3591,12 @@ class LEs extends L {
 
   @override
   String syncStateGit(String remote) {
-    return 'Las notas se envían a $remote. El archivo de trabajo se queda en este ordenador a propósito: que dos máquinas compartan uno es lo que evita el registro.';
+    return 'Las notas se envían a $remote. El archivo de trabajo se queda en este dispositivo a propósito: que dos dispositivos compartan uno es lo que evita el registro.';
   }
 
   @override
   String get syncStateLocal =>
-      'Los dos están solo en este ordenador. Elige una carpeta arriba para sincronizar este cuaderno.';
+      'Los dos están solo en este dispositivo. Elige una carpeta arriba para sincronizar este cuaderno.';
 
   @override
   String get syncCompacting => 'Compactando…';
@@ -3654,7 +3644,7 @@ class LEs extends L {
 
   @override
   String get syncStorageUpdated =>
-      'Listo. Este cuaderno guarda ahora su archivo de trabajo apartado en este ordenador, y tus notas siguen en la carpeta de al lado como antes.';
+      'Listo. Este cuaderno guarda ahora su archivo de trabajo apartado en este dispositivo, y tus notas siguen en la carpeta de al lado como antes.';
 
   @override
   String get syncStorageReverted =>
@@ -3665,7 +3655,7 @@ class LEs extends L {
 
   @override
   String get syncUpdateBody =>
-      'Openote guarda dos cosas por cada cuaderno: tus notas, en la carpeta propia del cuaderno, y un archivo de trabajo que usa para abrirlas rápido.\n\nEsto aparta el archivo de trabajo a su sitio, oculto y solo en este ordenador, y lo convierte en algo que Openote siempre puede volver a crear a partir de tus notas. Antes comprueba que tus notas describen de verdad todo lo que hay en este cuaderno, y se detiene sin cambiar nada si no es así.\n\nLo que no cambia: cada página, imagen, dibujo, archivo y grabación, tu papelera y el uso compartido con tus otros ordenadores.\n\nLo que pierdes: las copias automáticas de cada página que Openote hacía cada diez minutos. Deshacer, la papelera y tus copias de seguridad no se ven afectados.\n\nDespués puedes volver atrás desde este mismo panel, salvo esas copias automáticas, que desaparecen para siempre.';
+      'Openote guarda dos cosas por cada cuaderno: tus notas, en la carpeta propia del cuaderno, y un archivo de trabajo que usa para abrirlas rápido.\n\nEsto aparta el archivo de trabajo a su sitio, oculto y solo en este dispositivo, y lo convierte en algo que Openote siempre puede volver a crear a partir de tus notas. Antes comprueba que tus notas describen de verdad todo lo que hay en este cuaderno, y se detiene sin cambiar nada si no es así.\n\nLo que no cambia: cada página, imagen, dibujo, archivo y grabación, tu papelera y el uso compartido con tus otros dispositivos.\n\nLo que pierdes: las copias automáticas de cada página que Openote hacía cada diez minutos. Deshacer, la papelera y tus copias de seguridad no se ven afectados.\n\nDespués puedes volver atrás desde este mismo panel, salvo esas copias automáticas, que desaparecen para siempre.';
 
   @override
   String get syncNotNow => 'Ahora no';
@@ -3708,7 +3698,7 @@ class LEs extends L {
   String get syncNotCreatedYet => 'aún no creado';
 
   @override
-  String get syncThisComputer => 'este ordenador';
+  String get syncThisComputer => 'este dispositivo';
 
   @override
   String get syncOpenContainingFolder => 'Abrir la carpeta que lo contiene';
@@ -3733,7 +3723,7 @@ class LEs extends L {
 
   @override
   String get syncVideosCaveat =>
-      'No se tocan los vídeos que siguen en una página, en tus elementos eliminados, en una versión anterior de una página, en una plantilla o en uso en otro de tus ordenadores. Tampoco los añadidos el último mes. Borrar estos no se puede deshacer.';
+      'No se tocan los vídeos que siguen en una página, en tus elementos eliminados, en una versión anterior de una página, en una plantilla o en uso en otro de tus dispositivos. Tampoco los añadidos el último mes. Borrar estos no se puede deshacer.';
 
   @override
   String syncFreed(String size) {
@@ -3786,8 +3776,8 @@ class LEs extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Borrar $count en este ordenador ($size)',
-      one: 'Borrar 1 en este ordenador ($size)',
+      other: 'Borrar $count en este dispositivo ($size)',
+      one: 'Borrar 1 en este dispositivo ($size)',
     );
     return '$_temp0';
   }
@@ -3798,11 +3788,11 @@ class LEs extends L {
 
   @override
   String get syncGitMissing =>
-      'Git no está instalado en este ordenador, así que esto no está disponible aquí. Basta con instalarlo desde git-scm.com.';
+      'Git no está instalado en este dispositivo, así que esto no está disponible aquí. Basta con instalarlo desde git-scm.com.';
 
   @override
   String get syncGitIntro =>
-      'Guarda este cuaderno en un repositorio git y lo envía mientras trabajas. Tus notas entran; el archivo de trabajo que Openote tiene en este ordenador, no.';
+      'Guarda este cuaderno en un repositorio git y lo envía mientras trabajas. Tus notas entran; el archivo de trabajo que Openote tiene en este dispositivo, no.';
 
   @override
   String get syncGitSwitch => 'Sincronizar este cuaderno con git';
@@ -3815,10 +3805,10 @@ class LEs extends L {
 
   @override
   String get syncGitRemoteHelper =>
-      'Déjalo vacío para guardar un historial solo en este ordenador';
+      'Déjalo vacío para guardar un historial solo en este dispositivo';
 
   @override
-  String get syncGitUsualKey => 'Usando la clave habitual de este ordenador';
+  String get syncGitUsualKey => 'Usando la clave habitual de este dispositivo';
 
   @override
   String get syncGitOtherKey => 'Usar otra clave…';
@@ -3841,12 +3831,12 @@ class LEs extends L {
 
   @override
   String syncGitSignedIn(String login) {
-    return 'Sesión iniciada en GitHub como $login. Openote guarda el token en el almacén de contraseñas de este ordenador y solo lo envía a GitHub: nunca se escribe en un archivo normal, en el cuaderno ni en su repositorio.';
+    return 'Sesión iniciada en GitHub como $login. Openote guarda el token en el almacén de contraseñas de este dispositivo y solo lo envía a GitHub: nunca se escribe en un archivo normal, en el cuaderno ni en su repositorio.';
   }
 
   @override
   String get syncGitNoPassword =>
-      'Openote nunca te pide la contraseña: usa el git que ya hay en este ordenador con el inicio de sesión que hayas configurado. Si un envío necesita credenciales que no has configurado, lo dirá aquí en lugar de aparentar que funciona.';
+      'Openote nunca te pide la contraseña: usa el git que ya hay en este dispositivo con el inicio de sesión que hayas configurado. Si un envío necesita credenciales que no has configurado, lo dirá aquí en lugar de aparentar que funciona.';
 
   @override
   String get syncGhTitle => 'Poner este cuaderno en GitHub';
@@ -3900,7 +3890,8 @@ class LEs extends L {
       'Openote no pudo guardar ese nombre. Tus notas no se ven afectadas.';
 
   @override
-  String get syncNameLabel => '¿Cómo deben llamar los demás a este ordenador?';
+  String get syncNameLabel =>
+      '¿Cómo deben llamar los demás a este dispositivo?';
 
   @override
   String get syncNameNote =>
@@ -3924,5 +3915,157 @@ class LEs extends L {
 
   @override
   String get cloudCaveatSelfHosted =>
-      'Buena opción para alojarlo tú: todo se queda en máquinas que controlas.';
+      'Buena opción para alojarlo tú: todo se queda en dispositivos que controlas.';
+
+  @override
+  String get nbdDifferentFolder => 'Otra carpeta…';
+
+  @override
+  String get nbdMoveFolder => 'Mover a otra carpeta…';
+
+  @override
+  String get nbdBackups => 'Copias de seguridad';
+
+  @override
+  String get nbdAdvanced => 'Avanzado';
+
+  @override
+  String get nbdGitOpenFirst => 'Abre este cuaderno para configurar git.';
+
+  @override
+  String get nbdOnlyHere => 'Solo en este dispositivo';
+
+  @override
+  String get nbdOnlyHereHint =>
+      'Ponlo en una carpeta en la nube para mantenerlo al día en tus otros dispositivos.';
+
+  @override
+  String nbdDuplicateFailed(String reason) {
+    return 'No se pudo duplicar ese cuaderno: $reason';
+  }
+
+  @override
+  String get nbdYourCloud => 'tu nube';
+
+  @override
+  String nbdRemoveBody(String service) {
+    return 'Se queda en $service y en tus otros dispositivos, y aparece en «Encontrado en tu nube», donde puedes volver a abrirlo.';
+  }
+
+  @override
+  String get nbdOnlyNotebook =>
+      'Es tu único cuaderno aquí. Añade otro primero.';
+
+  @override
+  String get nbdRefuseUnsaved =>
+      'Openote no pudo guardar tus últimos cambios, así que el cuaderno sigue aquí. No se ha quitado nada.';
+
+  @override
+  String nbdRefuseUnsent(String service) {
+    return 'Tus últimos cambios aún no han llegado a $service, así que el cuaderno sigue aquí. Vuelve a intentarlo cuando tengas conexión.';
+  }
+
+  @override
+  String get nbdRefuseNotCloud =>
+      'Este cuaderno no está en una carpeta en la nube, así que no habría desde dónde volver a abrirlo. Sigue aquí.';
+
+  @override
+  String nbdBinTitle(String title) {
+    return '¿Mover «$title» a la papelera?';
+  }
+
+  @override
+  String nbdBinBody(int days) {
+    return 'Pasa a la papelera. Puedes restaurarlo durante $days días.';
+  }
+
+  @override
+  String nbdBinBodyShared(int days, String service) {
+    return 'Pasa a la papelera de este dispositivo, donde puedes restaurarlo durante $days días. Se queda en $service y en tus otros dispositivos hasta que lo borres para siempre, en todas partes, desde la papelera.';
+  }
+
+  @override
+  String get nbdHide => 'Ocultar de la barra lateral';
+
+  @override
+  String get nbdShow => 'Mostrar en la barra lateral';
+
+  @override
+  String nbdColour(String name) {
+    return 'Color: $name';
+  }
+
+  @override
+  String get colourCoral => 'Coral';
+
+  @override
+  String get colourBrass => 'Latón';
+
+  @override
+  String get colourLime => 'Lima';
+
+  @override
+  String get colourFern => 'Helecho';
+
+  @override
+  String get colourSky => 'Cielo';
+
+  @override
+  String get colourInk => 'Tinta';
+
+  @override
+  String get colourOrchid => 'Orquídea';
+
+  @override
+  String get colourRose => 'Rosa';
+
+  @override
+  String get nbmOnThisComputer => 'En este dispositivo';
+
+  @override
+  String get nbmFound => 'Encontrado en tu nube';
+
+  @override
+  String get nbmWhereLooks => 'Dónde busca Openote cuadernos';
+
+  @override
+  String get nbmLooksIntro =>
+      'Openote solo busca en las carpetas marcadas. Desmarcar una carpeta solo deja de buscar allí; en la carpeta no cambia nada.';
+
+  @override
+  String get nbmAddFolder => 'Añadir una carpeta…';
+
+  @override
+  String get nbmThisComputerOnly => 'Solo este dispositivo';
+
+  @override
+  String get nbmHidden => 'Oculto en la barra lateral';
+
+  @override
+  String get nbmCheck => 'Revisar cuadernos';
+
+  @override
+  String get nbmAdd => 'Añadir un cuaderno';
+
+  @override
+  String get nbmNewEmpty => 'Cuaderno nuevo vacío';
+
+  @override
+  String get nbmOpenFolder => 'Abrir uno desde una carpeta…';
+
+  @override
+  String get nbmImportFrom => 'Importar desde';
+
+  @override
+  String get nbmKeepLargest => 'la más grande, conserva esta';
+
+  @override
+  String get nbmOpenNow => 'abierto ahora';
+
+  @override
+  String get settingsNotebooks => 'Cuadernos y sincronización';
+
+  @override
+  String get settingsNotebooksHint =>
+      'Dónde vive cada cuaderno y cómo se sincroniza.';
 }

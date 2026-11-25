@@ -27,7 +27,7 @@ Future<void> showPdfViewerDialog(
   final bytes = app.blob(hash);
   if (bytes == null) {
     ScaffoldMessenger.of(context).showToast(const SnackBar(
-        content: Text("The PDF isn't on this computer yet — still syncing?")));
+        content: Text("The PDF isn't on this device yet — still syncing?")));
     return Future.value();
   }
   final controller = PdfViewerController();

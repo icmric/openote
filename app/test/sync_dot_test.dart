@@ -51,7 +51,7 @@ void main() {
     final (app, _) = await fixture('local');
     final nb = app.notebookId!;
     expect(syncStateOf(app, nb), SyncState.local);
-    expect(syncStateTooltip(app, nb), contains('this computer only'));
+    expect(syncStateTooltip(app, nb), contains('this device only'));
   });
 
   test('a notebook in a sync folder is synced, and names the folder', () async {
@@ -111,7 +111,7 @@ void main() {
     expect(find.byType(SyncDot), findsOneWidget);
     expect(find.byType(SyncDotWithLabel), findsOneWidget);
     expect(find.byType(Tooltip), findsNWidgets(2));
-    expect(find.text('This computer only'), findsOneWidget);
+    expect(find.text('This device only'), findsOneWidget);
 
     // Reading the sync status opens the notebook's op-log recorder, which
     // stamps a setting, which arms the registry's 400 ms debounced write.

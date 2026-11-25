@@ -602,5 +602,5 @@ class NotebookHistory {
 String deviceDisplayName(String? label, {bool isThisComputer = false}) {
   final l = label?.trim();
   if (l != null && l.isNotEmpty) return l;
-  return isThisComputer ? 'this computer' : 'another computer';
+  return isThisComputer ? 'this device' : 'another device';
 }

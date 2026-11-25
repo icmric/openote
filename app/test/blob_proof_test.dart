@@ -596,10 +596,10 @@ void main() {
       }
       expect(problem!.message, contains('picture'));
       expect(problem.message, contains('could not find good bytes'),
-          reason: 'it must say plainly that THIS computer does not have '
+          reason: 'it must say plainly that THIS device does not have '
               'good bytes either — a hash reaches here only once the '
               'container has already been tried and failed, so telling the '
-              'reader the picture is "still fine on this computer" would be '
+              'reader the picture is "still fine on this device" would be '
               'false reassurance over an actually lost picture');
       expect(problem.message, contains('disk is not full'),
           reason: 'and what the reader can actually do');

@@ -399,6 +399,10 @@ ThemeData onoteTheme(Brightness brightness,
       ),
       titleTextStyle: OnoteType.title.copyWith(color: surfaces.textPrimary),
       contentTextStyle: OnoteType.ui.copyWith(color: surfaces.textPrimary),
+      // A slimmer foot than Material's 24 all round (owner, 25 Nov: the
+      // Settings foot "chops off a lot of the useable space"). One value for
+      // every dialog, so they all end the same way.
+      actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
     ),
 
     // Date and time pickers are the planner's flagship interactions and were

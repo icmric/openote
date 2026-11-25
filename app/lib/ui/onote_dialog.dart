@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+import '../theme/onote_theme.dart';
+
 /// Every Openote dialog opens through here (PLANNING "Consistency/UX":
 /// "simple unobtrusive animations consistently … a little bounce when a
 /// popup appears"). ONE transition — a quick fade with a slight scale
@@ -179,10 +182,43 @@ class _TextPromptState extends State<_TextPrompt> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+              child: Text(L.of(context).commonCancel)),
           FilledButton(
               onPressed: () => Navigator.pop(context, _ctl.text),
               child: Text(widget.okLabel)),
         ],
       );
+}
+
+/// Ask before doing something, in the one shape every confirmation takes: a
+/// title that is the question, a sentence saying what will happen to *this*
+/// thing, Cancel on the left and the action, named, on the right — red when
+/// it deletes. True only when the action was chosen.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String confirm,
+  bool danger = false,
+}) async {
+  final ok = await showOnoteDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(L.of(ctx).commonCancel)),
+        FilledButton(
+          style: danger
+              ? FilledButton.styleFrom(backgroundColor: OnoteColors.danger)
+              : null,
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(confirm),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
 }

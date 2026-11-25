@@ -34,7 +34,7 @@ import 'shortcut_overlay.dart';
 import 'sidebar.dart';
 import '../export/print_page.dart';
 import 'study_panel.dart';
-import 'sync_dialog.dart';
+import 'notebook_manager.dart';
 import 'sync_dot.dart';
 import '../theme/tokens.dart';
 import 'toast.dart';
@@ -2362,7 +2362,7 @@ class _SyncChip extends StatelessWidget {
       button: true,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        onTap: () => showSyncDialog(context, app),
+        onTap: () => showNotebookManager(context, app, focusId: app.notebookId),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(mainAxisSize: MainAxisSize.min, children: [

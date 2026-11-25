@@ -81,8 +81,8 @@ void main() {
         reason: 'a new notebook goes at the end');
   });
 
-  group('removing a notebook from this computer', () {
-    test('refuses a notebook that is only on this computer', () async {
+  group('removing a notebook from this device', () {
+    test('refuses a notebook that is only on this device', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final (repo, app) = await workspace();
       await app.createNotebook('Local');

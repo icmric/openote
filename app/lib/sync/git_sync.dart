@@ -238,7 +238,7 @@ class GitSync {
   Future<GitResult> _run(List<String> args, {Duration? timeout}) async {
     final git = await gitExecutable();
     if (git == null) {
-      return const GitResult(-1, '', 'git is not installed on this computer');
+      return const GitResult(-1, '', 'git is not installed on this device');
     }
     try {
       final r = await Process.run(git, [..._authArgs, ..._sshArgs, ...args],
@@ -443,7 +443,7 @@ media/
       {String? token, String? sshKey}) async {
     final git = await gitExecutable();
     if (git == null) {
-      return const GitResult(-1, '', 'git is not installed on this computer');
+      return const GitResult(-1, '', 'git is not installed on this device');
     }
     if (Directory(intoDir).existsSync() &&
         Directory(intoDir).listSync().isNotEmpty) {
@@ -523,11 +523,11 @@ String friendlyGitFailure(String raw, {required bool connected}) {
       t.contains('403');
   if (authShaped) {
     return connected
-        ? "GitHub rejected this computer's access key — it may have "
+        ? "GitHub rejected this device's access key — it may have "
             'expired, or not have permission for this notebook. Open Sync '
             'and connect GitHub again with a fresh token.'
         : 'Anyone can read this notebook, but sending changes needs your '
-            'GitHub access key on THIS computer too. Open Sync, press '
+            'GitHub access key on THIS device too. Open Sync, press '
             'Connect GitHub, and sync again.';
   }
   return raw.split('\n').first;

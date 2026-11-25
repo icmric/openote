@@ -86,12 +86,12 @@ abstract final class DeviceLabels {
   /// notebook will both start out as *"Windows computer"* — which is honest,
   /// and the field in the sync dialog is one click away for whoever minds.
   static String defaultLabel() {
-    if (Platform.isWindows) return 'Windows computer';
-    if (Platform.isMacOS) return 'Mac computer';
-    if (Platform.isLinux) return 'Linux computer';
+    if (Platform.isWindows) return 'Windows PC';
+    if (Platform.isMacOS) return 'Mac';
+    if (Platform.isLinux) return 'Linux PC';
     if (Platform.isAndroid) return 'Android phone';
     if (Platform.isIOS) return 'iPhone or iPad';
-    return 'Another computer';
+    return 'Another device';
   }
 
   /// Through the store's one manifest writer (atomic: temp, then rename).

@@ -45,7 +45,6 @@ import 'package:openote/ui/onboarding.dart';
 import 'package:openote/ui/phone_shell.dart';
 import 'package:openote/ui/protect_dialog.dart';
 import 'package:openote/ui/settings_dialog.dart';
-import 'package:openote/ui/sync_dialog.dart';
 import 'package:openote/ui/ui_scale_host.dart';
 
 import 'support/sqlite.dart';
@@ -633,7 +632,7 @@ void main() {
   // laptop's, so the comfort pass can be looked at rather than assumed.
   final dialogs = <String, Future<void> Function(WidgetTester, AppState, BuildContext)>{
     'notebooks': (t, app, c) async => unawaited(showNotebookManager(c, app)),
-    'sync': (t, app, c) async => unawaited(showSyncDialog(c, app)),
+    'sync': (t, app, c) async => unawaited(showNotebookManager(c, app, focusId: app.notebookId)),
     'settings': (t, app, c) async => unawaited(showSettingsDialog(c, app)),
     'lock': (t, app, c) async =>
         unawaited(askNewPasscode(c, 'Week 3')),
