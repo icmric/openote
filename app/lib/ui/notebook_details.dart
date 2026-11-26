@@ -218,6 +218,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   /// [_chooserButton] instead of the path it came back with, so that choosing
   /// a folder that happens to also be a detected one cannot light up two.
   String? _busyButton;
+  // stays-english: an id, never shown
   static const String _chooserButton = 'the folder picker';
 
   /// Show the folder chooser even when already synced — "move this somewhere
@@ -358,8 +359,9 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   /// reached through Android's own picker (no sign-in).
   bool get _onPhone => safAvailable && isTouchPlatform;
 
+  // stays-english: ids, never shown
   static const String _driveButton = 'put in drive';
-  static const String _nowButton = 'send now';
+  static const String _nowButton = 'send now'; // stays-english: an id
 
   /// What the work in progress is on, in words.
   String? _stage;

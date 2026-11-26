@@ -13,32 +13,37 @@ section, then translated. The names and writing rules are in the style guide,
    baseline in `english_text_ratchet_test.dart`.
 3. Remove translation keys the section no longer uses.
 
-## Before section 1
+## The check
 
-- Widen `english_text_ratchet_test.dart`: it misses much of the English still in
-  the code (roughly 550 lines found on 26 November, against the 202 it counts).
+`app/test/english_text_ratchet_test.dart` counts every message still written in
+the code, per file (widened 26 November: **1121 messages in 105 files**, where
+the first version saw 202). Text that stays in English is left out by file, by
+name, or with `// stays-english: why` on the line.
+`ONOTE_RATCHET_PRINT=ui/sidebar.dart` lists what a file is counted for.
 
 ## Sections, in order
 
-Counts are approximate, from 26 November.
+"In code" is that count, grouped by section. Some are technical lines that a
+section will mark as staying in English, and files shared by several sections
+are split by hand, so treat the figures as close, not exact.
 
 | # | Section | What's in it | Translated | In code | Status |
 |---|---|---|---|---|---|
-| 1 | Sidebar | Notebooks, sections, pages, menus, passcodes | 146 | 10 | |
-| 2 | Notebooks | Manager, details, opening problems | 61 | 20 | |
-| 3 | Sync | Cloud folders, mirrors, backups, git, status dot | 128 | 70 | |
-| 4 | Storage | Save failures, tidying and updating storage | 15 | 90 | |
-| 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 7 | |
-| 6 | Page | Right-click menus, links, tables, tags, spelling, drag and drop, windows | 74 | 60 | |
-| 7 | Study | Flashcards, exams | 81 | 0 | |
-| 8 | Planner | Calendar, events, alerts, dates | 129 | 25 | |
-| 9 | Import and export | OneNote, files, progress, export dialog | 58 | 90 | |
-| 10 | Settings | Settings, themes, updates, app frame, phone layout | 118 | 10 | |
-| 11 | Shortcuts | Keyboard shortcuts list | 0 | 70 | |
-| 12 | AI helpers | Connection dialog | 34 | 3 | |
-| 13 | First run | Welcome screens, startup failures | 32 | 11 | |
-| 14 | Insert | Insert menu, code, files, video, boards | 67 | 90 | waits for the bar rework |
-| 15 | Maths | Maths bar and equation messages | 1 | 25 | waits for the bar rework |
+| 1 | Sidebar | Notebooks, sections, pages, menus, passcodes | 146 | 21 | |
+| 2 | Notebooks | Manager, details, opening problems | 61 | 28 | |
+| 3 | Sync | Cloud folders, mirrors, backups, git, status dot | 128 | 101 | |
+| 4 | Storage | Save failures, tidying and updating storage | 15 | 118 | |
+| 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 25 | |
+| 6 | Page | Right-click menus, links, tables, tags, spelling, drag and drop, windows | 74 | 167 | |
+| 7 | Study | Flashcards, exams | 81 | 17 | |
+| 8 | Planner | Calendar, events, alerts, dates | 129 | 60 | |
+| 9 | Import and export | OneNote, files, progress, export dialog | 58 | 135 | |
+| 10 | Settings | Settings, themes, updates, app frame, phone layout | 118 | 29 | |
+| 11 | Shortcuts | Keyboard shortcuts list | 0 | 105 | |
+| 12 | AI helpers | Connection dialog | 34 | 2 | |
+| 13 | First run | Welcome screens, startup failures | 32 | 12 | |
+| 14 | Insert | Insert menu, code, files, video, boards | 67 | 117 | waits for the bar rework |
+| 15 | Maths | Maths bar and equation messages | 1 | 184 | waits for the bar rework |
 
 ## Staying in English for now
 
@@ -58,3 +63,7 @@ server features go on the website when those features are built.
 - Buttons with counts: *Review {count}*, *Practice all {count}*, *Delete {count} videos* (3, 7).
 - *Page window* becomes *Window*; the PDF heading becomes *PDF* (6, 14).
 - The welcome tour's OneNote card describes signing in, but its button chooses a file (13).
+- Month and day names are written in English for page dates, the planner,
+  study figures, due dates and PDF export. They need the language's own
+  names from one shared place (6, 7, 8).
+- Maths symbol search only understands English names (15).
