@@ -774,7 +774,7 @@ class LZh extends L {
 
   @override
   String navLockedNotEncrypted(String title) {
-    return '“$title”已锁定。它只是在 Openote 里被隐藏，文件本身并未加密。';
+    return '“$title”已锁定。它在 Openote 中被隐藏，但没有加密。';
   }
 
   @override
@@ -1211,10 +1211,10 @@ class LZh extends L {
 
   @override
   String get onboardingStep3Body =>
-      '每个笔记本就是一个开放、可读的文件 — 不用账号，也不会被绑定。把它放进云盘已经在同步的文件夹里，所有设备就能保持一致。';
+      '每个笔记本都是一个开放格式的文件夹，无需账户。把它放进云盘文件夹，就能在其他设备上使用。';
 
   @override
-  String get onboardingStep3Title => '笔记是属于你自己的文件';
+  String get onboardingStep3Title => '笔记归你所有';
 
   @override
   String get onboardingSyncAction => '去设置…';
@@ -1750,8 +1750,7 @@ class LZh extends L {
   String get protectBetaHeadline => '测试版：这只会在 Openote 里隐藏该页面，还不会加密它。';
 
   @override
-  String get protectBetaBody =>
-      '目前，任何拿到你笔记本文件的人仍然可以读取该页面，而且忘记的密码无法找回。真正的加密功能正在计划中。';
+  String get protectBetaBody => '目前，能打开笔记本文件的人仍然可以读到该页面，忘记的密码也无法找回。真正的加密已在计划中。';
 
   @override
   String get protectPasscode => '密码';
@@ -1952,7 +1951,7 @@ class LZh extends L {
 
   @override
   String get mcpPasscodeNote =>
-      '设了密码的内容保持私密：即使你已解锁，AI 助手也看不到、改不了。密码锁住的是 Openote，而不是文件本身，所以能打开你设备上文件的 AI 工具仍可能读取它。';
+      '设了密码的内容始终保密：即使你已解锁，AI 助手也无法查看或修改。密码锁住的是 Openote，而不是笔记本的文件，因此能打开你设备上文件的 AI 工具仍可能读到它。';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -3244,7 +3243,7 @@ class LZh extends L {
 
   @override
   String get syncVideosCaveat =>
-      '仍在某页上、在你已删除的项目中、在某页的旧版本中、在模板中，或正在你其他设备上使用的视频都不会动。上个月内添加的视频也一样。删除后无法撤销。';
+      '仍在页面上、在已删除项目中、在页面的早期版本中，或正在你其他设备上使用的视频不会被动。最近一个月添加的视频也一样。删除后无法撤销。';
 
   @override
   String syncFreed(String size) {
@@ -3656,7 +3655,7 @@ class LZh extends L {
   String get nbdLocations => '位置';
 
   @override
-  String get nbdLocFile => '笔记本文件';
+  String get nbdLocFile => '工作文件';
 
   @override
   String get nbdLocFolder => '笔记本文件夹';
@@ -3773,7 +3772,7 @@ class LZh extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote 会缩小此笔记本的文件、压缩较早的手写内容，并删除保存在笔记本文件里的每张图片的多余副本。\n\n每张图片和绘图都会保留在笔记本自己的文件夹中，你的页面、其他设备和备份用的就是这一份。你的页面不会有任何变化。Openote 会先检查每张图片，只要有一张没有安全地保存在该文件夹里，就会停止，不做任何更改。\n\n之后它会查找没有被使用的视频和文件，并列出来供你选择。';
+      'Openote 会缩小此工作文件、压缩较早的手写内容，并删除保存在工作文件里的每张图片的多余副本。\n\n每张图片和绘图都会保留在笔记本自己的文件夹中，你的页面、其他设备和备份用的就是这一份。你的页面不会有任何变化。Openote 会先检查每张图片，只要有一张没有安全地保存在该文件夹里，就会停止，不做任何更改。\n\n之后它会查找没有被使用的视频和文件，并列出来供你选择。';
 
   @override
   String nbdFreeUpDone(String size) {

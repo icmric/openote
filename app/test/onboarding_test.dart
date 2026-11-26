@@ -96,7 +96,7 @@ void main() {
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Your notes are a file you own'), findsOneWidget);
+    expect(find.text('Your notes belong to you'), findsOneWidget);
     // The last step keeps every starting point the original dialog had.
     expect(find.text('Sync with another device'), findsOneWidget);
     expect(find.text('Bring notes over from OneNote'), findsOneWidget);

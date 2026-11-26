@@ -112,9 +112,8 @@ Depends: libgtk-3-0, libglib2.0-0, libstdc++6, libmpv2
 Homepage: https://openote.org
 Description: Open-source alternative to Microsoft OneNote
  A freeform notebook with handwriting, maths and an open file format.
- Notes are stored locally in a documented SQLite container; syncing is
- done through a folder your cloud already keeps in step, with no account
- and no sign-in.
+ Each notebook is a folder in a documented format, kept on your device.
+ To sync it, put it in a cloud folder. No account is needed.
 EOF
 
 cat > "$ROOT/DEBIAN/postinst" <<'EOF'
@@ -174,9 +173,8 @@ Requires:       mpv-libs
 
 %description
 A freeform notebook with handwriting, maths and an open file format.
-Notes are stored locally in a documented SQLite container; syncing is
-done through a folder your cloud already keeps in step, with no account
-and no sign-in.
+Each notebook is a folder in a documented format, kept on your device.
+To sync it, put it in a cloud folder. No account is needed.
 
 %install
 cp -r ${ROOT}/. %{buildroot}/

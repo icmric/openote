@@ -818,7 +818,7 @@ class LDe extends L {
 
   @override
   String navLockedNotEncrypted(String title) {
-    return '„$title“ ist gesperrt. Sie ist in Openote versteckt, nicht in der Datei verschlüsselt.';
+    return '„$title“ ist gesperrt. Sie ist in Openote versteckt, aber nicht verschlüsselt.';
   }
 
   @override
@@ -1278,11 +1278,10 @@ class LDe extends L {
 
   @override
   String get onboardingStep3Body =>
-      'Eine offene, lesbare Datei je Notizbuch — kein Konto, keine Abhängigkeit. Leg sie in einen Ordner, den deine Cloud ohnehin abgleicht, und alle Geräte bleiben beisammen.';
+      'Jedes Notizbuch ist ein Ordner in einem offenen Format. Ein Konto brauchst du nicht. Lege es in einen Cloud-Ordner, um es auf deinen anderen Geräten zu nutzen.';
 
   @override
-  String get onboardingStep3Title =>
-      'Deine Notizen sind eine Datei, die dir gehört';
+  String get onboardingStep3Title => 'Deine Notizen gehören dir';
 
   @override
   String get onboardingSyncAction => 'Einrichten…';
@@ -1843,7 +1842,7 @@ class LDe extends L {
 
   @override
   String get protectBetaBody =>
-      'Vorerst kann jeder, der deine Notizbuchdatei hat, die Seite trotzdem lesen, und ein vergessener Code lässt sich nicht wiederherstellen. Echte Verschlüsselung ist geplant.';
+      'Vorerst kann jeder, der die Dateien deines Notizbuchs öffnen kann, die Seite trotzdem lesen, und ein vergessener Code lässt sich nicht wiederherstellen. Echte Verschlüsselung ist geplant.';
 
   @override
   String get protectPasscode => 'Code';
@@ -2051,7 +2050,7 @@ class LDe extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'Alles mit einem Code bleibt privat: Ein KI-Assistent kann es weder sehen noch ändern, auch nicht, während du es entsperrt hast. Ein Code sperrt Openote, nicht die Datei selbst. Ein KI-Werkzeug, das Dateien auf deinem Gerät öffnen kann, könnte sie also trotzdem lesen.';
+      'Alles mit einem Code bleibt privat: Ein KI-Assistent kann es weder sehen noch ändern, auch nicht, während du es entsperrt hast. Ein Code sperrt Openote, nicht die Dateien deines Notizbuchs. Ein KI-Werkzeug, das Dateien auf deinem Gerät öffnen kann, könnte es also trotzdem lesen.';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -3402,7 +3401,7 @@ class LDe extends L {
 
   @override
   String get syncVideosCaveat =>
-      'Ein Video, das noch auf einer Seite, unter deinen gelöschten Elementen, in einer früheren Version einer Seite, in einer Vorlage oder auf einem deiner anderen Geräte verwendet wird, bleibt unangetastet. Ebenso Videos aus dem letzten Monat. Das Löschen kann nicht rückgängig gemacht werden.';
+      'Ein Video, das noch auf einer Seite, unter deinen gelöschten Elementen, in einer früheren Version einer Seite oder auf einem deiner anderen Geräte verwendet wird, bleibt unangetastet. Ebenso Videos aus dem letzten Monat. Das Löschen kann nicht rückgängig gemacht werden.';
 
   @override
   String syncFreed(String size) {
@@ -3837,7 +3836,7 @@ class LDe extends L {
   String get nbdLocations => 'Speicherorte';
 
   @override
-  String get nbdLocFile => 'Notizbuchdatei';
+  String get nbdLocFile => 'Arbeitsdatei';
 
   @override
   String get nbdLocFolder => 'Notizbuch-Ordner';
@@ -3964,7 +3963,7 @@ class LDe extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote verkleinert die Datei dieses Notizbuchs, verkleinert ältere Handschrift und entfernt die zusätzliche Kopie jedes Bildes, die in der Notizbuchdatei steckt.\n\nJedes Bild und jede Zeichnung bleibt im eigenen Ordner des Notizbuchs – das ist die Kopie, die deine Seiten, deine anderen Geräte und deine Sicherungen verwenden. An deinen Seiten ändert sich nichts. Openote prüft zuerst jedes Bild und bricht ab, ohne etwas zu ändern, wenn eines nicht sicher in diesem Ordner liegt.\n\nDanach sucht Openote nach Videos und Dateien, die nichts mehr verwendet, und listet sie auf, damit du entscheiden kannst.';
+      'Openote verkleinert die Arbeitsdatei dieses Notizbuchs, verkleinert ältere Handschrift und entfernt die zusätzliche Kopie jedes Bildes, die in der Arbeitsdatei steckt.\n\nJedes Bild und jede Zeichnung bleibt im eigenen Ordner des Notizbuchs – das ist die Kopie, die deine Seiten, deine anderen Geräte und deine Sicherungen verwenden. An deinen Seiten ändert sich nichts. Openote prüft zuerst jedes Bild und bricht ab, ohne etwas zu ändern, wenn eines nicht sicher in diesem Ordner liegt.\n\nDanach sucht Openote nach Videos und Dateien, die nichts mehr verwendet, und listet sie auf, damit du entscheiden kannst.';
 
   @override
   String nbdFreeUpDone(String size) {

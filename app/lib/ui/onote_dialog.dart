@@ -102,7 +102,7 @@ class _DialogScrollBodyState extends State<DialogScrollBody> {
       );
 }
 
-/// A one-field prompt — "New notebook", "Save as template". Returns the
+/// A one-field prompt — "New notebook", "Rename". Returns the
 /// trimmed text, or null when it was cancelled or left empty.
 ///
 /// **The controller belongs to the dialog's own [State], and that is the whole

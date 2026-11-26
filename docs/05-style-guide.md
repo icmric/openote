@@ -458,7 +458,7 @@ These standardise what every menu, button, and click does, so the UI stays consi
 - **Anatomy:** rows are 36px tall; a 16px leading icon; 13px label; right-aligned shortcut hint in `caption` size/`graphite-400` where a shortcut exists; `PopupMenuDivider`/thin divider between logical groups; max ~9 items per group before a submenu or dialog is preferred.
 - **Context menus** open at the pointer, never centered. Every context-menu action must also be reachable from the command bar or a dialog (menus are accelerators, not sole homes).
 - **Dismissal:** Esc, click-away, or action. Menus never nest more than one level.
-- **Destructive items** (Delete, Remove permanently) sit last, coloured `danger`, separated by a divider.
+- **Destructive items** (Move to recycle bin, Delete permanently) sit last, coloured `danger`, separated by a divider.
 
 ### 7a.2 Buttons & clicks
 - **Single click** = primary action (select an object; *editable blocks: enter editing*; navigator: open page). **Drag** = move. **Right-click** = context menu. **Double-click** is never the *only* path to anything.
@@ -472,7 +472,7 @@ These standardise what every menu, button, and click does, so the UI stays consi
   - A `GestureDetector` with `onTap` sits under a `MouseRegion(cursor: SystemMouseCursors.click)`. No test can find these, so reviewers check by hand.
   - A `PopupMenuButton` built with a `child:` (not an `icon:`) is an `InkWell` the app cannot reach, and the theme's pointer is for the menu's rows, not for it: wrap the child in `ClickCursor` (`lib/ui/click_cursor.dart`). The word count, *Add date* and *Page background* all showed the arrow for this reason (25 Nov, "why has that been such an ongoing issue?"); `click_cursor_source_test.dart` now fails the build for one without it.
   - A whole-app test with a real mouse (`card_cursor_shell_test.dart` is the pattern) is the proof for a control that lives inside the canvas or an editor, where something above it could set a pointer of its own.
-- **Icon-only buttons** always carry a tooltip; tooltips always include the shortcut in the form "Label  (Ctrl+X)". *(Exception, §12 / the "quiet icons" rule: controls whose glyph says it all, such as close, undo, the card's pencil and tick, use `IconTap` with no tooltip.)*
+- **Icon-only buttons** always carry a tooltip; tooltips always include the shortcut in the form "Label (Ctrl+X)". *(Exception, §12 / the "quiet icons" rule: controls whose glyph says it all, such as close, undo, the card's pencil and tick, use `IconTap` with no tooltip.)*
 - **A label does not change a command's colour** *(added 2026-08-05)*. Icon-only and icon-plus-label commands are the same control at two widths, and both take their foreground from `textPrimary`. This has to be said because Material 3 gives `TextButton` a `primary` foreground by default: the Insert tab, built from `TextButton.icon` because `Icons.functions` does not read as "equation" the way `B` reads as bold, therefore rendered its whole row in the accent while every other tab rendered in ink — so switching tabs changed the toolbar's palette. The accent is reserved for **state** (§3.5); spending it on "this is a button" leaves nothing to say "this one is on". Use the shared `CommandButton` / `CommandTextButton` rather than a bare `TextButton` anywhere in the command bar.
 - **Disabled ≠ hidden, and a command row never changes shape** *(strengthened 2026-08-05)*. Commands that could apply but currently don't (formatting with no editor focused) render **disabled in place**, with a one-line hint appended *after* the last control so it displaces nothing.
 
@@ -512,8 +512,7 @@ sure", as its confirm. Red is for loss and failure; it is never decoration.
 4. **One shape.** A rounded rectangle at `radius-md` (§5.2), never a pill. A pill
    is a *chip* (a suggested fix, a filter), which is a choice and not a button.
 5. **One size.** At least 28 px high at the standard density, 16 px leading icon,
-   `ui` text, sentence case, no counts (§7e). A label that opens a dialog or a
-   picker ends in an ellipsis (*Export…*); a label that acts does not.
+   `ui` text, sentence case, no counts (§7e), no "…" (§11.3).
 6. **Icon-only controls** are `IconTap` (§7a.2) or a themed `IconButton`, and are
    not part of this hierarchy. A **toggle that is on** is an ink tint fill with
    an ink glyph, not a Secondary button.
@@ -525,7 +524,7 @@ sure", as its confirm. Red is for loss and failure; it is never decoration.
    red; not for a new colour or shape.
 
 ### 7a.3 Dialogs & pickers
-- Dialogs are for **choices too rich for a menu** (colour wheel, font list, templates, recycle bin, version history). `radius-xl`, max-height 60% of window, content scrolls — never the chrome.
+- Dialogs are for **choices too rich for a menu** (colour wheel, font list, recycle bin, version history). `radius-xl`, max-height 60% of window, content scrolls — never the chrome.
 - **Pickers over ~10 options are searchable** (font picker). Lists render each option in its own value where meaningful (fonts in their face, colours as swatches).
 - Enter = confirm/primary, Esc = cancel, focus starts in the search field where present.
 - **Colour picker standard:** preset palette grid (theme colours + standard hues) → recent/custom row → expandable custom area with hue slider + saturation/value field + RGBA sliders + hex entry. "Custom" colours persist per workspace.
@@ -896,13 +895,145 @@ How Openote speaks in UI copy, docs, and messages.
 
 ### 11.1 Names and labels *(operative, added 26 November)*
 
-- **A thing has a one-word name** wherever it can (*Notebook*, *Section*, *Page*, *Mirror*, *Backup*, *Files*, *Pages*). A chart's legend names are one word; the longer explanation is a tooltip, not part of the name. (The Insert items are renamed when that bar is reworked.)
-- **A button label is as short as it can be and still clear:** *Add notebook*, not *Add notebook*; *Open from folder…*, not *Open one from a folder…*. Drop articles and filler (*a*, *the*, *this notebook*, *one*) first. Keep a word only if dropping it makes it ambiguous: **"Remove" alone reads as delete, and "Remove from device" is vaguer than "Remove from this device"**, so that label keeps all four words. Four words that are clear beat one that is not.
-- **A verb that deletes says so** (*Delete*, *Move to recycle bin*, *Delete everywhere*); *Remove* and *Stop* are for things that leave a list or stop happening and leave the thing itself alone, and the tooltip says which (*Stop copying here*).
-- **Say how to use a control in a short tooltip, not grey text under it,** when the control is clear without the words and the hint is a one-liner (*Add mirror…* → "One up-to-date copy somewhere else"). **Keep permanent text** when it is a warning, the state the person is in (*Only on this device* and its hint), or something they must read before acting (a deletion's consequences). A tooltip is never the only place a warning lives, and an icon whose meaning everyone knows gets no tooltip (§7a.2).
+- **A thing has a one-word name** wherever it can, and the shortest clear one where it can't. The names are fixed in §11.2. A chart's legend names are one word; the longer explanation is a tooltip, not part of the name.
+- **A button label is as short as it can be and still clear:** *Add notebook*, not *Add a notebook*; *Open from folder*, not *Open one from a folder*. Drop articles and filler (*a*, *the*, *this notebook*, *one*) first. Keep a word only if dropping it makes it ambiguous: **"Remove" alone reads as delete, and "Remove from device" is vaguer than "Remove from this device"**, so that label keeps all four words. Four words that are clear beat one that is not.
+- **A verb that deletes says so** (*Move to recycle bin*, *Delete*, *Delete everywhere*); *Remove* and *Stop* are for things that leave a list or stop happening and leave the thing itself alone, and the tooltip says which (*Stop copying here*).
+- **Say how to use a control in a short tooltip, not grey text under it,** when the control is clear without the words and the hint is a one-liner (*Add mirror* → "One up-to-date copy somewhere else"). **Keep permanent text** when it is a warning, the state the person is in (*Only on this device* and its hint), or something they must read before acting (a deletion's consequences). A tooltip is never the only place a warning lives, and an icon whose meaning everyone knows gets no tooltip (§7a.2).
 - Every string is in all seven languages in the same change (`english_text_ratchet_test.dart`).
 
-Microcopy examples: empty page → "Click anywhere to start writing, or grab the pen to draw." · first launch → "Everything you make here lives on your device, in an open format you own." · sync off → "Working offline. Turn on sync to use these notes on your other devices."
+### 11.2 Word list *(operative, agreed 26 November)*
+
+One name for each thing, in every string. "Not" lists the words the name replaces. Older strings are being moved over section by section (`planning/wording-sweep.md`); new and changed strings follow this now.
+
+**Your notes**
+
+| Name | Means | Not |
+|---|---|---|
+| **Device** | Whatever Openote is running on | computer, phone, PC |
+| **Notebook** | The top level. A folder that syncs on its own | library |
+| **Group** | Holds sections and other groups | section group |
+| **Section** | Holds pages. Has a colour | |
+| **Page** | One sheet or canvas of notes | |
+| **Subpage** | A page tucked under another (up to two deep) | sub-page |
+| **Page and subpages** | A page together with the ones under it, as in Export | page group |
+| **Favourite** | A page you chose to keep in the favourites list | |
+| **Recent** | Pages opened lately | |
+| **Passcode** | The code that hides a page or section inside Openote. Verbs: **Lock**, **Unlock** | password |
+
+**On a page**
+
+| Name | Means | Not |
+|---|---|---|
+| **Box** | Anything placed on a page that can be selected and moved | block, object |
+| **Text box** | A box of writing | |
+| **Table** | Rows and columns, inside writing | |
+| **Picture** | A still image | image |
+| **Video** | A video or a lecture recording | |
+| **File** | Any other attached file | attachment |
+| **Code** | A box of code that can be run. In a sentence: *code box* | code cell, code block |
+| **Equation** | One piece of maths. **Maths** is the subject and the bar | maths equation |
+| **Graph** | A curve drawn from an equation | |
+| **Result** | An equation with values put in, and its answer. The button is **Evaluate** | |
+| **Board** | Columns of cards you move along | task board |
+| **Card** | One item on a board. Nothing else is called a card | |
+| **Flashcard** | A question and an answer to study | card |
+| **Window** | A live view of part of another page | page window, portal |
+| **Link** | Clickable words that open a page or web address | |
+| **Drawing** | Pen and highlighter strokes. **Handwriting** only when it is words. **Ink** only as a colour | ink |
+| **PDF** | The heading and item that brings a PDF in | PDF slides |
+| **PDF printout** | A PDF's pages shown on the page | slides |
+| **Tag** | A mark on a line: **To-do**, Important, Question, Definition, Remember, Idea, Contact, Critical | To Do |
+
+*Window* is also what the operating system calls the app's own frame. Don't use it for that in messages: say *Openote* ("Openote stays open").
+
+**Parts of the app**
+
+| Name | Means | Not |
+|---|---|---|
+| **Toolbar** | The bar across the top, with tabs **Home, Insert, Draw, Page** | ribbon |
+| **Sidebar** | The left side: notebooks, sections and pages | navigator, section list |
+| **Panel** | The right side: **Study, Planner, Tags, Outline, Links** | side panel |
+| **Notebooks** | The screen that lists and manages notebooks | notebook manager |
+| **Settings** | App-wide choices | |
+| **Theme** | A set of app colours | look, appearance |
+| **Hide** / **Show** | For a pane, or a notebook in the sidebar | fold away |
+| **Collapse** / **Expand** | For a list that opens and closes in place | fold, unfold |
+
+**Where notes are kept**
+
+| Name | Means | Not |
+|---|---|---|
+| **Notebook folder** | The notebook itself: a folder of files. The part that syncs | notebook file |
+| **Working file** | Openote's own file for opening a notebook quickly. Stays on this device | notebook file, container |
+| **Openote file** | A copy made by Export, to give to someone | |
+| **Cloud folder** | A folder a service keeps the same across devices (Drive, OneDrive, iCloud, Dropbox, Syncthing) | shared folder |
+| **Sync** | Keeping a notebook the same on every device, both ways | keep in step |
+| **Mirror** | One up-to-date copy somewhere else. Never read back | |
+| **Backup** | Dated copies, the last ten kept. Never read back | |
+| **History** | The record of changes that sync relies on | change log |
+| **Recycle bin** | Where deleted things wait before they are gone | bin, deleted items |
+| **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
+
+**Study and planner**
+
+| Name | Means | Not |
+|---|---|---|
+| **Study** | Going through flashcards that are due | review |
+| **Practice** | Going through flashcards without changing the schedule | |
+| **Deck** | The flashcards being studied: this page, this section or the whole notebook | |
+| **Review** | Checking spelling, grammar and punctuation | |
+| **Due date** | The date a tagged line is due | deadline |
+| **Reminder** | A message at a time you chose | nudge |
+| **Alert** | The pop-up before a calendar event | |
+| **Calendar** | A calendar you subscribe to, shown read-only | timetable |
+| **Event** | One item in a calendar | |
+| **Exam date** | The date a section is being studied for | |
+
+**Actions**
+
+| Word | Use it when |
+|---|---|
+| **New** | Making an empty thing: *New page*. Not *Create* |
+| **Add** | Putting a thing into a list or onto another: *Add notebook*, *Add backup* |
+| **Insert** | Putting something on a page |
+| **Open** | Showing a thing that already exists |
+| **Move to recycle bin** | A page, section, group or notebook goes to the recycle bin. The same words in menus and on buttons |
+| **Delete** | Something inside a page (a box, row, card, reminder). Undo brings it back |
+| **Delete permanently** | It cannot come back. Not *forever* or *for good* |
+| **Delete everywhere** | It goes from every device |
+| **Remove** | Taking something off a list or a thing; the thing itself survives |
+| **Clear** | Emptying a value or a field: *Clear due date* |
+| **Empty** | The recycle bin only |
+| **Reset** | Back to the starting state. Not *Forget* |
+| **Duplicate** | A second one beside the first |
+| **Copy** | To the clipboard, or to another place |
+| **Import** | Bringing notes in from elsewhere. Not *bring in*, *bring over* |
+| **Export** | Saving a copy out |
+| **Pin** / **Unpin** | Fixing a box in place |
+
+### 11.3 Writing rules *(operative, agreed 26 November)*
+
+1. **Plain words.** A year-10 student understands it. Technical words only under *Advanced*.
+2. **Australian English:** colour, organise, maths.
+3. **Sentence case everywhere.** Names are lower case inside a sentence (*notebook*, *recycle bin*). Capitals only for the first word, brands (*Openote*, *OneNote*, *Google Drive*) and a quoted menu path.
+4. **Headings in capitals are styled that way**, never typed in capitals.
+5. **Buttons and menu items:** verb first, as short as stays clear, no counts, no full stop.
+6. **No "…" on anything you press or type into.** A button or menu item says what it does; that it asks something next needs no mark. "…" is only for work in progress (*Saving…*).
+7. **Titles:** no full stop. A question names the thing: *Delete “Chemistry” permanently?*
+8. **Sentences** (body text, messages, errors) end with a full stop.
+9. **Messages after an action** are past tense: *Moved “Week 3” to the recycle bin.*
+10. **Errors:** what failed, what is safe, what to do. *Couldn't save this page. Your changes are still on screen. Check that the disk isn't full.* Don't start with *Openote*.
+11. **No dashes joining two thoughts.** Use two sentences, and first ask whether the second is needed: drop it, or make it useful (*Saved. You can close this now.*).
+12. **Tooltips:** one line, no full stop. A shortcut goes in brackets: *Bold (Ctrl+B)*.
+13. **Contractions:** *can't*, *couldn't*, *isn't*.
+14. **Quotes and apostrophes** are curly: “ ” ’.
+15. **Speak to "you".** No *please*, *successfully* or *simply*.
+16. **Names of the person's things** go in quotes: “Chemistry”.
+17. **Menu paths:** *Insert ▸ Window*.
+18. **Numbers** are digits, and plurals are handled in every language.
+19. **Be accurate about openness.** A notebook is a folder in an open, documented format. It is not one file.
+
+Microcopy examples: empty page → "Click anywhere to start writing, or grab the pen to draw." · first launch → "Everything you make here lives on your device, in an open format you own." · sync off → "Only on this device. Put it in a cloud folder to use it on your other devices."
 
 ---
 

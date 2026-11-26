@@ -816,7 +816,7 @@ class LEn extends L {
 
   @override
   String navLockedNotEncrypted(String title) {
-    return '“$title” is locked. It is hidden inside Openote, not encrypted in the file.';
+    return '“$title” is locked. It is hidden inside Openote but not encrypted.';
   }
 
   @override
@@ -1271,10 +1271,10 @@ class LEn extends L {
 
   @override
   String get onboardingStep3Body =>
-      'One open, readable file per notebook — no account, no lock-in. Put it in a folder your cloud already keeps in step and every device stays together.';
+      'Each notebook is a folder in an open format, with no account needed. Put it in a cloud folder to use it on your other devices.';
 
   @override
-  String get onboardingStep3Title => 'Your notes are a file you own';
+  String get onboardingStep3Title => 'Your notes belong to you';
 
   @override
   String get onboardingSyncAction => 'Set up…';
@@ -1827,7 +1827,7 @@ class LEn extends L {
 
   @override
   String get protectBetaBody =>
-      'For now, anyone with your notebook file can still read the page, and a forgotten passcode cannot be recovered. Real encryption is planned.';
+      'For now, anyone who can open your notebook’s files can still read the page, and a forgotten passcode cannot be recovered. Real encryption is planned.';
 
   @override
   String get protectPasscode => 'Passcode';
@@ -2034,7 +2034,7 @@ class LEn extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not the file itself, so an AI tool that can open files on your device could still read it.';
+      'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not your notebook’s files, so an AI tool that can open files on your device could still read it.';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -3374,7 +3374,7 @@ class LEn extends L {
 
   @override
   String get syncVideosCaveat =>
-      'A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.';
+      'A video still on a page, in your deleted items, in an earlier version of a page, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.';
 
   @override
   String syncFreed(String size) {
@@ -3808,7 +3808,7 @@ class LEn extends L {
   String get nbdLocations => 'Locations';
 
   @override
-  String get nbdLocFile => 'Notebook file';
+  String get nbdLocFile => 'Working file';
 
   @override
   String get nbdLocFolder => 'Notebook folder';
@@ -3933,7 +3933,7 @@ class LEn extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote will pack this notebook\'s file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the notebook\'s file.\n\nEvery picture and drawing stays in the notebook\'s own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.';
+      'Openote will pack this notebook\'s working file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the working file.\n\nEvery picture and drawing stays in the notebook\'s own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.';
 
   @override
   String nbdFreeUpDone(String size) {

@@ -863,7 +863,7 @@ abstract class L {
   /// **'Bring in'**
   String get insertGroupBringIn;
 
-  /// Heading over the Insert items that point at something that already exists — a page link, a template.
+  /// Heading over the Insert items that point at something that already exists — a page link, a window onto a page.
   ///
   /// In en, this message translates to:
   /// **'Link up'**
@@ -1358,7 +1358,7 @@ abstract class L {
   /// Said plainly after locking a page, so nobody mistakes a passcode for encryption.
   ///
   /// In en, this message translates to:
-  /// **'“{title}” is locked. It is hidden inside Openote, not encrypted in the file.'**
+  /// **'“{title}” is locked. It is hidden inside Openote but not encrypted.'**
   String navLockedNotEncrypted(String title);
 
   /// Context-menu item.
@@ -2078,13 +2078,13 @@ abstract class L {
   /// Welcome flow, step 3 of 3. 'no lock-in' means the notes are not trapped in a proprietary service.
   ///
   /// In en, this message translates to:
-  /// **'One open, readable file per notebook — no account, no lock-in. Put it in a folder your cloud already keeps in step and every device stays together.'**
+  /// **'Each notebook is a folder in an open format, with no account needed. Put it in a cloud folder to use it on your other devices.'**
   String get onboardingStep3Body;
 
-  /// Welcome flow, step 3 of 3. Heading over a diagram of one file, a synced folder, and two computers.
+  /// Welcome flow, step 3 of 3. Heading over a diagram of a notebook folder inside a cloud folder, and two devices.
   ///
   /// In en, this message translates to:
-  /// **'Your notes are a file you own'**
+  /// **'Your notes belong to you'**
   String get onboardingStep3Title;
 
   /// Button opening the sync setup dialog.
@@ -3062,7 +3062,7 @@ abstract class L {
   /// The rest of the warning: who can still read a locked page, and that a forgotten passcode is gone for good. The most important sentence to translate exactly.
   ///
   /// In en, this message translates to:
-  /// **'For now, anyone with your notebook file can still read the page, and a forgotten passcode cannot be recovered. Real encryption is planned.'**
+  /// **'For now, anyone who can open your notebook’s files can still read the page, and a forgotten passcode cannot be recovered. Real encryption is planned.'**
   String get protectBetaBody;
 
   /// Label of the passcode field.
@@ -3434,7 +3434,7 @@ abstract class L {
   /// What a passcode does and does not keep from AI tools.
   ///
   /// In en, this message translates to:
-  /// **'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not the file itself, so an AI tool that can open files on your device could still read it.'**
+  /// **'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not your notebook’s files, so an AI tool that can open files on your device could still read it.'**
   String get mcpPasscodeNote;
 
   /// The AI access server failed to start; error is a technical message.
@@ -5366,7 +5366,7 @@ abstract class L {
   /// Under the list of unused videos.
   ///
   /// In en, this message translates to:
-  /// **'A video still on a page, in your deleted items, in an earlier version of a page, in a template, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.'**
+  /// **'A video still on a page, in your deleted items, in an earlier version of a page, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.'**
   String get syncVideosCaveat;
 
   /// Notice after deleting unused videos.
@@ -6074,7 +6074,7 @@ abstract class L {
   /// Label over the path of the notebook's own file.
   ///
   /// In en, this message translates to:
-  /// **'Notebook file'**
+  /// **'Working file'**
   String get nbdLocFile;
 
   /// Label over the path of the folder that holds the record of changes and the notebook's pictures, files and videos.
@@ -6266,7 +6266,7 @@ abstract class L {
   /// Text of that confirmation. Must make clear that nothing is lost: it is the second copy of pictures that goes, not the pictures.
   ///
   /// In en, this message translates to:
-  /// **'Openote will pack this notebook\'s file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the notebook\'s file.\n\nEvery picture and drawing stays in the notebook\'s own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.'**
+  /// **'Openote will pack this notebook\'s working file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the working file.\n\nEvery picture and drawing stays in the notebook\'s own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.'**
   String get nbdFreeUpBody;
 
   /// After Free up space, when it made the notebook smaller. {size} is a size such as "12 MB".

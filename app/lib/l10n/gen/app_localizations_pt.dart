@@ -814,7 +814,7 @@ class LPt extends L {
 
   @override
   String navLockedNotEncrypted(String title) {
-    return '“$title” está bloqueada. Ela fica escondida dentro do Openote, não criptografada no arquivo.';
+    return '“$title” está bloqueada. Está escondida no Openote, mas não cifrada.';
   }
 
   @override
@@ -1273,10 +1273,10 @@ class LPt extends L {
 
   @override
   String get onboardingStep3Body =>
-      'Um arquivo aberto e legível por caderno — sem conta, sem amarras. Coloque numa pasta que sua nuvem já sincroniza e todos os aparelhos ficam juntos.';
+      'Cada caderno é uma pasta num formato aberto, sem precisar de conta. Ponha-o numa pasta na nuvem para o usar nos seus outros dispositivos.';
 
   @override
-  String get onboardingStep3Title => 'Suas anotações são um arquivo seu';
+  String get onboardingStep3Title => 'As suas notas são suas';
 
   @override
   String get onboardingSyncAction => 'Configurar…';
@@ -1836,7 +1836,7 @@ class LPt extends L {
 
   @override
   String get protectBetaBody =>
-      'Por enquanto, qualquer pessoa com o arquivo do seu bloco de notas ainda consegue ler a página, e uma senha esquecida não pode ser recuperada. Uma criptografia de verdade está planejada.';
+      'Por agora, qualquer pessoa que consiga abrir os ficheiros do seu caderno pode ler a página, e um código esquecido não pode ser recuperado. Está prevista uma cifragem real.';
 
   @override
   String get protectPasscode => 'Senha';
@@ -2044,7 +2044,7 @@ class LPt extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'Tudo o que tem senha continua privado: um assistente de IA não pode ver nem alterar, mesmo enquanto você está com ele desbloqueado. A senha bloqueia o Openote, não o arquivo em si, então uma ferramenta de IA que consegue abrir arquivos no seu dispositivo ainda poderia lê-lo.';
+      'Tudo o que tem código continua privado: um assistente de IA não pode vê-lo nem alterá-lo, mesmo enquanto o tem desbloqueado. Um código bloqueia o Openote, não os ficheiros do seu caderno, por isso uma ferramenta de IA que consiga abrir ficheiros no seu dispositivo ainda o poderia ler.';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -3392,7 +3392,7 @@ class LPt extends L {
 
   @override
   String get syncVideosCaveat =>
-      'Um vídeo que ainda está numa página, nos seus itens apagados, numa versão anterior de uma página, num modelo ou em uso noutro dos seus dispositivos não é tocado. Nem os vídeos adicionados no último mês. Apagar estes não pode ser anulado.';
+      'Um vídeo que ainda está numa página, nos seus itens apagados, numa versão anterior de uma página ou em uso noutro dos seus dispositivos não é tocado. Nem os vídeos adicionados no último mês. Apagar estes não pode ser anulado.';
 
   @override
   String syncFreed(String size) {
@@ -3826,7 +3826,7 @@ class LPt extends L {
   String get nbdLocations => 'Localizações';
 
   @override
-  String get nbdLocFile => 'Ficheiro do caderno';
+  String get nbdLocFile => 'Ficheiro de trabalho';
 
   @override
   String get nbdLocFolder => 'Pasta do caderno';
@@ -3952,7 +3952,7 @@ class LPt extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'O Openote vai reduzir o ficheiro deste caderno, reduzir a escrita à mão mais antiga e remover a cópia extra de cada imagem guardada dentro do ficheiro do caderno.\n\nCada imagem e desenho continua na pasta própria do caderno, que é a cópia que as suas páginas, os seus outros dispositivos e as suas cópias de segurança usam. Nada muda nas suas páginas. O Openote verifica primeiro cada imagem e pára sem alterar nada se alguma não estiver em segurança nessa pasta.\n\nDepois procura vídeos e ficheiros que nada usa e lista-os para que escolha.';
+      'O Openote vai reduzir o ficheiro de trabalho deste caderno, reduzir a escrita à mão mais antiga e remover a cópia extra de cada imagem guardada dentro do ficheiro de trabalho.\n\nCada imagem e desenho continua na pasta própria do caderno, que é a cópia que as suas páginas, os seus outros dispositivos e as suas cópias de segurança usam. Nada muda nas suas páginas. O Openote verifica primeiro cada imagem e pára sem alterar nada se alguma não estiver em segurança nessa pasta.\n\nDepois procura vídeos e ficheiros que nada usa e lista-os para que escolha.';
 
   @override
   String nbdFreeUpDone(String size) {

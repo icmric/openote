@@ -818,7 +818,7 @@ class LIt extends L {
 
   @override
   String navLockedNotEncrypted(String title) {
-    return '«$title» è bloccata. È nascosta dentro Openote, non cifrata nel file.';
+    return '“$title” è bloccata. È nascosta dentro Openote, ma non cifrata.';
   }
 
   @override
@@ -1280,10 +1280,10 @@ class LIt extends L {
 
   @override
   String get onboardingStep3Body =>
-      'Un file aperto e leggibile per ogni quaderno — nessun account, nessun vincolo. Mettilo in una cartella che il tuo cloud già sincronizza e tutti i dispositivi restano allineati.';
+      'Ogni quaderno è una cartella in un formato aperto, senza bisogno di un account. Mettilo in una cartella cloud per usarlo sugli altri dispositivi.';
 
   @override
-  String get onboardingStep3Title => 'I tuoi appunti sono un file tuo';
+  String get onboardingStep3Title => 'I tuoi appunti sono tuoi';
 
   @override
   String get onboardingSyncAction => 'Configura…';
@@ -1842,7 +1842,7 @@ class LIt extends L {
 
   @override
   String get protectBetaBody =>
-      'Per ora, chiunque abbia il file del tuo blocco appunti può comunque leggere la pagina, e un codice dimenticato non si può recuperare. È prevista una vera cifratura.';
+      'Per ora, chiunque possa aprire i file del tuo quaderno può comunque leggere la pagina, e un codice dimenticato non si può recuperare. È prevista una vera cifratura.';
 
   @override
   String get protectPasscode => 'Codice';
@@ -2049,7 +2049,7 @@ class LIt extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'Tutto ciò che ha un codice resta privato: un assistente IA non può vederlo né modificarlo, nemmeno mentre l’hai sbloccato. Un codice blocca Openote, non il file in sé, quindi uno strumento IA che può aprire file sul tuo dispositivo potrebbe comunque leggerlo.';
+      'Tutto ciò che ha un codice resta privato: un assistente IA non può vederlo né modificarlo, nemmeno mentre l’hai sbloccato. Un codice blocca Openote, non i file del tuo quaderno, quindi uno strumento IA che può aprire file sul tuo dispositivo potrebbe comunque leggerlo.';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -3401,7 +3401,7 @@ class LIt extends L {
 
   @override
   String get syncVideosCaveat =>
-      'Un video ancora su una pagina, negli elementi eliminati, in una versione precedente di una pagina, in un modello o in uso su un altro dei tuoi dispositivi non viene toccato. Lo stesso vale per i video aggiunti nell’ultimo mese. L’eliminazione non si può annullare.';
+      'Un video ancora su una pagina, negli elementi eliminati, in una versione precedente di una pagina o in uso su un altro dei tuoi dispositivi non viene toccato. Lo stesso vale per i video aggiunti nell’ultimo mese. L’eliminazione non si può annullare.';
 
   @override
   String syncFreed(String size) {
@@ -3836,7 +3836,7 @@ class LIt extends L {
   String get nbdLocations => 'Percorsi';
 
   @override
-  String get nbdLocFile => 'File del quaderno';
+  String get nbdLocFile => 'File di lavoro';
 
   @override
   String get nbdLocFolder => 'Cartella del quaderno';
@@ -3962,7 +3962,7 @@ class LIt extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote rimpicciolirà il file di questo quaderno, ridurrà la scrittura a mano più vecchia e toglierà la copia in più di ogni immagine tenuta dentro il file del quaderno.\n\nOgni immagine e disegno resta nella cartella del quaderno, che è la copia usata dalle tue pagine, dagli altri dispositivi e dai backup. Nelle tue pagine non cambia nulla. Openote controlla prima ogni immagine e si ferma senza cambiare nulla se una non è al sicuro in quella cartella.\n\nPoi cerca video e file che nessuno usa e li elenca, così scegli tu.';
+      'Openote rimpicciolirà il file di lavoro di questo quaderno, ridurrà la scrittura a mano più vecchia e toglierà la copia in più di ogni immagine tenuta dentro il file di lavoro.\n\nOgni immagine e disegno resta nella cartella del quaderno, che è la copia usata dalle tue pagine, dagli altri dispositivi e dai backup. Nelle tue pagine non cambia nulla. Openote controlla prima ogni immagine e si ferma senza cambiare nulla se una non è al sicuro in quella cartella.\n\nPoi cerca video e file che nessuno usa e li elenca, così scegli tu.';
 
   @override
   String nbdFreeUpDone(String size) {

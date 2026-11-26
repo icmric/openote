@@ -817,7 +817,7 @@ class LFr extends L {
 
   @override
   String navLockedNotEncrypted(String title) {
-    return '« $title » est verrouillée. Elle est cachée dans Openote, pas chiffrée dans le fichier.';
+    return '« $title » est verrouillée. Elle est cachée dans Openote, mais pas chiffrée.';
   }
 
   @override
@@ -1278,11 +1278,10 @@ class LFr extends L {
 
   @override
   String get onboardingStep3Body =>
-      'Un fichier ouvert et lisible par carnet — sans compte, sans enfermement. Mettez-le dans un dossier que votre cloud synchronise déjà et tous vos appareils resteront d\'accord.';
+      'Chaque carnet est un dossier au format ouvert, sans compte à créer. Placez-le dans un dossier cloud pour l’utiliser sur vos autres appareils.';
 
   @override
-  String get onboardingStep3Title =>
-      'Vos notes sont un fichier qui vous appartient';
+  String get onboardingStep3Title => 'Vos notes sont à vous';
 
   @override
   String get onboardingSyncAction => 'Configurer…';
@@ -1842,7 +1841,7 @@ class LFr extends L {
 
   @override
   String get protectBetaBody =>
-      'Pour l’instant, toute personne qui a le fichier de votre carnet peut quand même lire la page, et un code oublié ne peut pas être récupéré. Un vrai chiffrement est prévu.';
+      'Pour l’instant, toute personne pouvant ouvrir les fichiers de votre carnet peut quand même lire la page, et un code oublié ne peut pas être récupéré. Un vrai chiffrement est prévu.';
 
   @override
   String get protectPasscode => 'Code';
@@ -2049,7 +2048,7 @@ class LFr extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'Tout ce qui est protégé par un code reste privé : un assistant IA ne peut ni le voir ni le modifier, même lorsque vous l’avez déverrouillé. Un code verrouille Openote, pas le fichier lui-même : un outil d’IA capable d’ouvrir des fichiers sur votre appareil pourrait donc quand même le lire.';
+      'Tout ce qui est protégé par un code reste privé : un assistant IA ne peut ni le voir ni le modifier, même lorsque vous l’avez déverrouillé. Un code verrouille Openote, pas les fichiers de votre carnet : un outil d’IA capable d’ouvrir des fichiers sur votre appareil pourrait donc quand même le lire.';
 
   @override
   String mcpCouldNotStart(String error) {
@@ -3399,7 +3398,7 @@ class LFr extends L {
 
   @override
   String get syncVideosCaveat =>
-      'Une vidéo encore sur une page, dans vos éléments supprimés, dans une version antérieure d’une page, dans un modèle ou utilisée sur un autre de vos appareils est laissée de côté. Tout comme les vidéos ajoutées le mois dernier. Cette suppression est définitive.';
+      'Une vidéo encore sur une page, dans vos éléments supprimés, dans une version antérieure d’une page ou utilisée sur un autre de vos appareils est laissée de côté. Tout comme les vidéos ajoutées le mois dernier. Cette suppression est définitive.';
 
   @override
   String syncFreed(String size) {
@@ -3834,7 +3833,7 @@ class LFr extends L {
   String get nbdLocations => 'Emplacements';
 
   @override
-  String get nbdLocFile => 'Fichier du carnet';
+  String get nbdLocFile => 'Fichier de travail';
 
   @override
   String get nbdLocFolder => 'Dossier du carnet';
@@ -3962,7 +3961,7 @@ class LFr extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote va réduire le fichier de ce carnet, alléger l’écriture manuscrite plus ancienne et supprimer la copie en trop de chaque image conservée dans le fichier du carnet.\n\nChaque image et chaque dessin reste dans le dossier propre du carnet, c’est la copie qu’utilisent vos pages, vos autres appareils et vos sauvegardes. Rien ne change sur vos pages. Openote vérifie d’abord chaque image et s’arrête sans rien modifier si l’une d’elles n’est pas en sécurité dans ce dossier.\n\nEnsuite, il cherche les vidéos et les fichiers que rien n’utilise et vous les présente pour que vous choisissiez.';
+      'Openote va réduire le fichier de travail de ce carnet, alléger l’écriture manuscrite plus ancienne et supprimer la copie en trop de chaque image conservée dans le fichier de travail.\n\nChaque image et chaque dessin reste dans le dossier propre du carnet, c’est la copie qu’utilisent vos pages, vos autres appareils et vos sauvegardes. Rien ne change sur vos pages. Openote vérifie d’abord chaque image et s’arrête sans rien modifier si l’une d’elles n’est pas en sécurité dans ce dossier.\n\nEnsuite, il cherche les vidéos et les fichiers que rien n’utilise et vous les présente pour que vous choisissiez.';
 
   @override
   String nbdFreeUpDone(String size) {

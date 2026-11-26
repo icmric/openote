@@ -4,13 +4,14 @@ Read this first. The details live in the files named; this is the part that must
 
 ## Design (the owner has had to correct drift here more than once)
 
-Before touching any UI, read `docs/05-style-guide.md` §3.9 (where each colour is used), §7a.2b (button weights) and §11.1 (names and labels). In short:
+Before touching any UI, read `docs/05-style-guide.md` §3.9 (where each colour is used), §7a.2b (button weights) and §11 (names, the word list and the writing rules). In short:
 
 - **Four button weights, one hue.** Primary (filled ink, one per view), Secondary (`FilledButton.tonal`, an ink tint), Standard (`OutlinedButton`), Quiet (`TextButton`). Red only for loss. **Brass is never a button.** Rounded rectangles, never pills (pills are chips).
 - **No grey for a real part of a whole** in a bar or chart. Grey is the track, or disabled.
 - **Colour comes from tokens** (`OnoteColors`, `context.surfaces`, `sectionColorIn`), never `Brightness.dark` branches or `Color(0x…)` in `lib/ui`.
 - **Anything clickable shows the click cursor** (`IconTap`, `ClickCursor`, `mouseCursor:`).
-- **Names are one word where possible; button labels are as short as clear** ("Remove from this device" stays long because "Remove" alone reads as delete). Short tooltips for how-to; permanent text only for warnings and state.
+- **Every name comes from the word list (§11.2).** One word where possible; button labels as short as clear ("Remove from this device" stays long because "Remove" alone reads as delete). Short tooltips for how-to; permanent text only for warnings and state.
+- **Writing (§11.3):** Australian English; no "…" on buttons, menus or fields (only for work in progress); two sentences rather than a dash; a notebook is a folder, not one file.
 - **Every user-visible string is in all seven languages** (en de es fr it pt zh) in the same change. Nothing is tied to English. "device", not "computer". No numbers or counts on buttons. No phone-version mention in user-facing text.
 - **If a screen needs a look the guide does not have, add it to the guide first.** Do not override a button's colour or shape in place.
 

@@ -240,8 +240,8 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
     }
   }
   if (inkCount > 0) {
-    buf.writeln('> _This page also contains $inkCount ink strokes '
-        '(not representable in Markdown — see the .onote file or InkML export)._');
+    buf.writeln('> _Markdown can\'t show the drawing on this page '
+        '($inkCount strokes). Export it as a PDF to see it._');
   }
   return buf.toString();
 }
