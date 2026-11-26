@@ -628,8 +628,7 @@ class _FoundRow extends StatelessWidget {
             else
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    shape: const StadiumBorder()),
+                    visualDensity: VisualDensity.compact),
                 onPressed: onOpen,
                 child: Text(l.commonOpen),
               ),

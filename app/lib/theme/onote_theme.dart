@@ -177,8 +177,15 @@ ThemeData onoteTheme(Brightness brightness,
     brightness: brightness,
     primary: primary,
     onPrimary: dark ? OnoteColors.graphite900 : Colors.white,
+    // Brass is the accent: a tool that is on, a highlight, a celebration. It
+    // is never a button. A button that wants less weight than the filled
+    // primary is the tonal one, which is a tint of the primary (below), so
+    // every button in the app is in one hue (style guide §3.9).
     secondary: OnoteColors.brass400,
     onSecondary: OnoteColors.graphite900,
+    secondaryContainer: Color.alphaBlend(
+        primary.withValues(alpha: dark ? .26 : .13), surfaces.raised),
+    onSecondaryContainer: dark ? OnoteColors.ink200 : OnoteColors.ink800,
     error: OnoteColors.danger,
     onError: Colors.white,
     surface: surfaces.chrome,

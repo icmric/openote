@@ -1265,20 +1265,18 @@ class _StorageSectionState extends State<_StorageSection> {
               return Text(l.syncMeasuring,
                   style: TextStyle(fontSize: 12, color: s.textSecondary));
             }
-            // The app's own two colours, not the section palette: ink for the
-            // things you added, its pale tint for the changes kept for sync,
-            // brass (the accent) for the one heavy kind, and slate for the
-            // notebook's own file.
+            // Every part is a colour, and none is grey: a grey stretch reads as
+            // free space, and the pages are usually the biggest part (owner,
+            // 26 Nov). Ink for what you wrote, fern for the pictures and
+            // files you added, brass for the one heavy kind, and ink's pale
+            // tint for the changes kept for sync, which belong to the pages.
+            // Style guide §3.8.
             final ink = sectionColorIn(context, 'ink');
             final parts = [
-              (l.nbdPartFiles, st.filesBytes, ink),
+              (l.nbdPartFiles, st.filesBytes, sectionColorIn(context, 'fern')),
               (l.nbdPartVideos, st.mediaBytes, sectionColorIn(context, 'brass')),
               (l.nbdPartChanges, st.changesBytes, ink.withValues(alpha: .45)),
-              (
-                l.nbdPartPages,
-                st.containerBytes,
-                s.textSecondary.withValues(alpha: .55)
-              ),
+              (l.nbdPartPages, st.containerBytes, ink),
             ].where((x) => x.$2 > 0).toList();
             final total = parts.fold<int>(0, (a, x) => a + x.$2);
             return Column(

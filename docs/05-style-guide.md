@@ -4,11 +4,14 @@
 > spacing, icons, component patterns, canvas interaction, motion and
 > accessibility. Values marked *operative* are what new code must use.
 >
-> **Not yet verified against the shipped app.** The colour tokens, the type
-> ramp and the surface roles are implemented in `theme/tokens.dart` and
-> `theme/onote_theme.dart`, but no one has read this document against them
-> line by line, so treat a disagreement as an open question rather than as a
-> bug in the code. Noted in the [backlog](planning/backlog.md).
+> **Status (26 November 2026).** Reviewed against the code this day: the
+> colour tokens (§3.1–3.4 match `OnoteColors`), the type ramp (§4.2a matches
+> `OnoteType`), the surface roles (§3.7), and now the **colour-use rules (§3.9)**
+> and **button hierarchy (§7a.2b)**, which `onoteTheme()` implements and
+> `test/button_style_rules_test.dart` guards. Anything in a section dated
+> before November that disagrees with the code is out of date, not a bug: say
+> so and fix the text. Known gaps are listed in §13. Sections 7b and 7i
+> describe the navigator and the notebook manager as they are now.
 >
 > **Related:** [Vision](00-product-vision.md) · [Requirements](02-product-requirements.md)
 
@@ -89,6 +92,14 @@ Used sparingly — highlights, the pen/ink tool active state, small celebratory 
 | `brass-400` | `#EBB24A` | **accent — default** |
 | `brass-500` | `#D9971F` | accent pressed / text-on-light |
 | `brass-700` | `#9A6A12` | accent text meeting AA on light |
+
+> **Brass is the accent, and an accent is never a button.** It marks a tool
+> that is switched on, a highlight, a moment of celebration, and one series in
+> a chart. A button is ink (§7a.2b). Until 26 November the one tonal button in
+> the app (*Add a notebook*) took Material's default secondary colour, which is
+> brass, and read as a different product; the theme now makes tonal a tint of
+> the primary. `brass-300` is specified here and not yet defined in code: add it
+> when first needed.
 
 > Accessibility note: amber on white rarely meets 4.5:1 — use `brass-700` for accent *text*, and reserve `brass-400` for fills, indicators, and iconography with sufficient area/contrast.
 
@@ -188,6 +199,55 @@ this section exists to stop — that is what a role is for.
 role's foreground colour — `hover .05` · `selected .10` · `selected-strong .14`
 · `drag .18` · `border-on-tint .35` — replacing the twelve ad-hoc opacity
 values counted in the 2026-08 review. Clicks never ripple (§7 Buttons).
+
+### 3.8 Colours for data: bars, charts and legends *(added 26 November)*
+
+A bar or a chart must never use a neutral grey for a real part of the whole.
+A grey stretch reads as "empty" or "unused", and the largest part is often the
+one that got grey (the notebook's own pages, in *Files and space*, did exactly
+this). Rules:
+
+1. **Every part of a whole is a colour, and the parts add up to the whole.**
+   Grey (`textSecondary`, `border`) is for the *track* behind a bar, for
+   "nothing here", and for disabled things, and nowhere else.
+2. **Use the app's own colours, in this order:** ink (the main part, usually
+   what the person wrote), then fern, then brass, then the section palette
+   (§3.7's neighbour, `theme/section_palette.dart`) for more. A part that
+   belongs to another (the changes kept for sync belong to the pages) is that
+   part's colour at 45% opacity, not a new hue.
+3. **Colour never carries it alone** (§9): every segment has a legend row with
+   its name and its figure, in the same order as the bar.
+4. **Each colour has a light-theme and a dark-theme value** (the section palette
+   already does); a chart asks `sectionColorIn(context, token)` and never picks
+   by brightness.
+5. At least 3:1 against the surface it sits on, and a segment is never narrower
+   than a sliver, so a small part is still seen.
+
+*Files and space*: pages ink · pictures and files fern · videos brass · changes
+kept for sync ink at 45%.
+
+### 3.9 Where each colour is used *(operative, added 26 November)*
+
+One table, so no screen has to decide. If a use is not here, it does not get a
+colour: ask first and add it here.
+
+| Colour | Used for | Never used for |
+|---|---|---|
+| **Ink** (`primary`) | the one primary action in a view, every button's text and icon, links, focus rings, the selected row's tint, the "on" state of a toggle, the active tab | decoration, large panels, data other than "the main part" |
+| **Ink tint** (`primary` at 13% light / 26% dark) | secondary (tonal) buttons, selected rows, an "on" toggle's fill | text on its own; anything that must be noticed first |
+| **Brass** (`secondary`) | the accent: a tool switched on (pen, highlighter), a highlight, one data series, a small celebration | **buttons**, backgrounds, text, status |
+| **Danger red** | destructive actions and the confirmation of one, errors, the *Delete* row at the end of a menu | decoration, "important", anything that is not about loss or failure |
+| **Success green** | saved, synced, a tick that something worked | buttons, decoration |
+| **Warning** / **Info** | reversible caution / neutral information (not yet defined in code: add to `tokens.dart` at first use) | buttons |
+| **Section colours** (the eight) | a section's or notebook's own mark, chosen by the person | button or chrome colour; they label content, they do not style the app |
+| **Paper / night surfaces** (§3.7) | regions, by role | text, or a status |
+| **Graphite / moon text** | body, secondary and disabled text by role | a data colour |
+
+Two rules sit above the table. **Chrome is quiet:** nothing in the frame is
+louder than the page, so colour in the frame is ink, a tint of ink, or neutral.
+**One accent at a time:** a surface shows ink as its action colour and, at
+most, one of brass or the section colours as content; red and green appear only
+when something is lost or worked.
 
 ---
 
@@ -420,6 +480,50 @@ These standardise what every menu, button, and click does, so the UI stays consi
 
   The permitted way to make a disabled row calm is *contrast* (see §3.7 `textDisabled`), never *absence*.
 
+### 7a.2b Button hierarchy *(operative, added 26 November — one family)*
+
+Buttons used to differ without a rule: some filled, some boxed, some bare text,
+and one (*Add a notebook*) bronze. They do different jobs, so they may differ,
+but **the difference is the job, never the screen**. There are four weights,
+all in one hue (ink), and one meaning for red.
+
+| Weight | Flutter | Look | Use it for | How many |
+|---|---|---|---|---|
+| **Primary** | `FilledButton` | solid ink, white text (graphite on dark) | the one thing this dialog or panel is for: *Save*, *Export*, *Done*, *Accept*, and the confirm in a question | **one per view** |
+| **Secondary** | `FilledButton.tonal` | ink tint, ink text, no outline | a prominent action that is not the main one, or an invitation to add: *Add a notebook*, *Join* | a few; never two beside each other |
+| **Standard** | `OutlinedButton` | hairline border, ink text, no fill | tools in a row and actions on a thing: *Duplicate*, *Export…*, *Open folder*, *Open* on a found notebook | any number |
+| **Quiet** | `TextButton` | no box, ink text (`textSecondary` in dense chrome where it must not compete) | *Cancel*, dismiss, *Ignore*, inline and footer tools such as *Recycle bin* | any number |
+
+**Destructive** uses the same four shapes in danger red, and the weight says how
+final it is: the entry point (*Move to recycle bin*) is **Standard** in red; the
+**filled** red button appears only inside the question that asks "are you
+sure", as its confirm. Red is for loss and failure; it is never decoration.
+
+**Rules.**
+1. **Pick the weight by the job.** The same job has the same weight everywhere:
+   every "do this to the selected thing" in a details pane is Standard; every
+   *Cancel* is Quiet; every confirm is Primary (or red-filled if it destroys).
+2. **A footer reads left to right: Quiet, then Primary** (`Cancel` · `Save`),
+   right-aligned. A question puts the safe answer in the Quiet slot.
+3. **One hue.** Text and icon on every weight are ink, or red for destructive.
+   Brass, section colours and green are never a button's colour (§3.9);
+   `test/button_style_rules_test.dart` fails the build for a button style that
+   uses them.
+4. **One shape.** A rounded rectangle at `radius-md` (§5.2), never a pill. A pill
+   is a *chip* (a suggested fix, a filter), which is a choice and not a button.
+5. **One size.** At least 28 px high at the standard density, 16 px leading icon,
+   `ui` text, sentence case, no counts (§7e). A label that opens a dialog or a
+   picker ends in an ellipsis (*Export…*); a label that acts does not.
+6. **Icon-only controls** are `IconTap` (§7a.2) or a themed `IconButton`, and are
+   not part of this hierarchy. A **toggle that is on** is an ink tint fill with
+   an ink glyph, not a Secondary button.
+7. **States.** Hover: a faint box in the label colour (`hover .05`); pressed has
+   no ripple (§7); disabled is `textDisabled`, not hidden (§7a.2); focus is a
+   visible ring. The hand pointer is on all of them (`click_cursor_test.dart`).
+8. **Don't override in place.** A screen that needs another look for a button
+   asks for a new weight here first. `styleFrom` is for size and padding, or
+   red; not for a new colour or shape.
+
 ### 7a.3 Dialogs & pickers
 - Dialogs are for **choices too rich for a menu** (colour wheel, font list, templates, recycle bin, version history). `radius-xl`, max-height 60% of window, content scrolls — never the chrome.
 - **Pickers over ~10 options are searchable** (font picker). Lists render each option in its own value where meaningful (fonts in their face, colours as swatches).
@@ -467,11 +571,23 @@ browsing never loses your place, and the rail.
 - **One active section** at a time (`AppState.activeSectionId`); it stays in sync with the open page, so navigating by any route (search, page link, backlink) keeps the navigator honest.
 - **Activating a section restores your place there** — the page you were last on, not its first page.
 - **Direct manipulation first:** double-click renames inline (never a dialog); drag reparents (page→section, page→page = subpage, section→group); right-click opens the node menu. Every node kind — group, section, page, **and notebook** — must expose the same interaction vocabulary.
-- **Destructive actions are recoverable:** delete soft-deletes to the recycle bin with an Undo affordance; a notebook delete additionally confirms, keeps its `.onote` file on disk, and can be restored losslessly. The bin auto-purges after **30 days** and shows each item's remaining lifetime.
+- **Destructive actions are recoverable:** delete soft-deletes to the recycle bin with an Undo notice, and Ctrl+Z / redo undo and redo it. That holds for a **notebook** too (clicked row and Delete, or right-click ▸ Delete; no question, as for a section). A notebook in a shared folder asks first, because the other devices keep theirs. A notebook keeps its file on disk and is restored losslessly. The bin auto-purges after **30 days** and shows each item's remaining lifetime.
 - The last notebook cannot be deleted (there is always somewhere to be).
 - **Default widths must not truncate a typical title** ("Week 1 — Propositional
   logic"); ellipsis is for the outliers, not the norm (v0.6 stage 5 tunes the
   defaults and minimums).
+
+### 7b-2. Several notebooks in the navigator *(added 26 November)*
+
+With more than one notebook the left column is a tree: each notebook is a
+folding row (its own mark and colour, a small cloud when synced, a `⋮` menu),
+and its sections and groups fold inside it. Notebooks and sections drag: a
+notebook to reorder (a line shows where; below the last puts it last), a
+section or group to another notebook, onto a specific row there, above or
+below, with Ctrl+Z to undo the move. Folded groups stay as you left them when
+you switch notebook. The notebook menu: *Rename · New section · New section
+group · Sync and storage… · Export… · Hide notebook · Delete* (red, last,
+after a divider).
 
 ## 7c. Side panels *(added 2026-08-05 — normative)*
 
@@ -692,6 +808,26 @@ copy than any other surface, which is exactly why they need rules.
   blank page at every step; nothing it asks for is required to start writing.
 - **Paths are selectable text**, never a `Text` a user cannot copy.
 
+## 7i. The notebook manager *(added 26 November — normative)*
+
+One window, two panes. **Left, the list (300 px):** *Notebooks* and a close
+button; *On this device*, one row per notebook (drag handle, mark in the
+notebook's colour, name in `ui-strong`, where it lives in `caption` with a cloud
+or a computer, an eye-off when hidden; the open one wears the ink tint);
+*Found in your cloud* with a settings cog and, for each, an **Open** (Standard);
+a quiet foot of **Recycle bin** and **Check notebooks** (Quiet, each with its
+icon); and **Add a notebook** (Secondary, full width) that opens one menu of
+everything you do once: new, open from a folder, open an Openote file, and the
+imports. **Right, the details:** name, hide, colour, where it lives, *Files and
+space* and *Advanced* folds, then one row of Standard actions (*Duplicate*,
+*Export…*, *Remove from this device* when synced) with **Move to recycle bin**
+(Standard, red) on the right. *Files and space* leads with one bar and a legend
+(§3.8), then **Free up space**, one button that does the safe things in order.
+
+The **export dialog** is one dialog for a page, section, group or notebook: scope
+across the top, three formats (PDF first and chosen), a size line for Markdown
+and Openote files, and **Export** as the Primary with *Cancel* Quiet.
+
 ## 8. Canvas interaction guidelines
 
 The canvas is the product; its interaction model deserves explicit rules so it stays predictable across platforms and input methods.
@@ -764,9 +900,9 @@ Microcopy examples: empty page → "Click anywhere to start writing, or grab the
 
 ## 12. Do & don't (quick reference)
 
-**Do:** let the canvas breathe · use Ink for one primary action per view · pair color with icon/text · animate with purpose · write plainly · meet AA · honor platform conventions · keep tools contextual.
+**Do:** let the canvas breathe · use Ink for one primary action per view · pick a button's weight by its job (§7a.2b) · give every part of a bar a colour (§3.8) · pair color with icon/text · animate with purpose · write plainly · meet AA · honor platform conventions · keep tools contextual.
 
-**Don't:** rebuild the cluttered ribbon · use brass as a dominant color · rely on color alone · add gratuitous shadows/gradients · use modal dialogs where inline undo works · overstate claims · trap the user in a zoom/pan dead-end · ship an inaccessible canvas.
+**Don't:** rebuild the cluttered ribbon · use brass as a dominant color, or at all for a button · draw a part of a whole in grey · make a button a pill · rely on color alone · add gratuitous shadows/gradients · use modal dialogs where inline undo works · overstate claims · trap the user in a zoom/pan dead-end · ship an inaccessible canvas.
 
 ---
 
@@ -784,6 +920,11 @@ stages produce the two artifacts this section has asked for since v0.1:
 2. **Component themes** filling `onoteTheme()` so no stock-Material metric or
    shape is visible anywhere (buttons, menus, dialogs, pickers, toasts,
    checkboxes, focus, hover, splash).
+
+Known gaps, 26 November: `warning` and `info` colours are not in code (§3.5);
+`brass-300` is not in code (§3.2); several older dialogs still set their own
+button sizes with `styleFrom` (allowed for size, not colour or shape); the
+translation of about 200 older English strings is the next piece of work.
 
 Still ahead of the app, unchanged: logo & icon assets (wordmark, app icon,
 custom glyphs) in SVG; a canvas interaction spec expanding §8 into a per-input
