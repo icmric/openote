@@ -96,7 +96,7 @@ Used sparingly — highlights, the pen/ink tool active state, small celebratory 
 > **Brass is the accent, and an accent is never a button.** It marks a tool
 > that is switched on, a highlight, a moment of celebration, and one series in
 > a chart. A button is ink (§7a.2b). Until 26 November the one tonal button in
-> the app (*Add a notebook*) took Material's default secondary colour, which is
+> the app (*Add notebook*) took Material's default secondary colour, which is
 > brass, and read as a different product; the theme now makes tonal a tint of
 > the primary. `brass-300` is specified here and not yet defined in code: add it
 > when first needed.
@@ -483,14 +483,14 @@ These standardise what every menu, button, and click does, so the UI stays consi
 ### 7a.2b Button hierarchy *(operative, added 26 November — one family)*
 
 Buttons used to differ without a rule: some filled, some boxed, some bare text,
-and one (*Add a notebook*) bronze. They do different jobs, so they may differ,
+and one (*Add notebook*) bronze. They do different jobs, so they may differ,
 but **the difference is the job, never the screen**. There are four weights,
 all in one hue (ink), and one meaning for red.
 
 | Weight | Flutter | Look | Use it for | How many |
 |---|---|---|---|---|
 | **Primary** | `FilledButton` | solid ink, white text (graphite on dark) | the one thing this dialog or panel is for: *Save*, *Export*, *Done*, *Accept*, and the confirm in a question | **one per view** |
-| **Secondary** | `FilledButton.tonal` | ink tint, ink text, no outline | a prominent action that is not the main one, or an invitation to add: *Add a notebook*, *Join* | a few; never two beside each other |
+| **Secondary** | `FilledButton.tonal` | ink tint, ink text, no outline | a prominent action that is not the main one, or an invitation to add: *Add notebook*, *Join* | a few; never two beside each other |
 | **Standard** | `OutlinedButton` | hairline border, ink text, no fill | tools in a row and actions on a thing: *Duplicate*, *Export…*, *Open folder*, *Open* on a found notebook | any number |
 | **Quiet** | `TextButton` | no box, ink text (`textSecondary` in dense chrome where it must not compete) | *Cancel*, dismiss, *Ignore*, inline and footer tools such as *Recycle bin* | any number |
 
@@ -816,7 +816,7 @@ notebook's colour, name in `ui-strong`, where it lives in `caption` with a cloud
 or a computer, an eye-off when hidden; the open one wears the ink tint);
 *Found in your cloud* with a settings cog and, for each, an **Open** (Standard);
 a quiet foot of **Recycle bin** and **Check notebooks** (Quiet, each with its
-icon); and **Add a notebook** (Secondary, full width) that opens one menu of
+icon); and **Add notebook** (Secondary, full width) that opens one menu of
 everything you do once: new, open from a folder, open an Openote file, and the
 imports. **Right, the details:** name, hide, colour, where it lives, *Files and
 space* and *Advanced* folds, then one row of Standard actions (*Duplicate*,
@@ -897,7 +897,7 @@ How Openote speaks in UI copy, docs, and messages.
 ### 11.1 Names and labels *(operative, added 26 November)*
 
 - **A thing has a one-word name** wherever it can (*Notebook*, *Section*, *Page*, *Mirror*, *Backup*, *Files*, *Pages*). A chart's legend names are one word; the longer explanation is a tooltip, not part of the name. (The Insert items are renamed when that bar is reworked.)
-- **A button label is as short as it can be and still clear:** *Add notebook*, not *Add a notebook*; *Open from folder…*, not *Open one from a folder…*. Drop articles and filler (*a*, *the*, *this notebook*, *one*) first. Keep a word only if dropping it makes it ambiguous: **"Remove" alone reads as delete, and "Remove from device" is vaguer than "Remove from this device"**, so that label keeps all four words. Four words that are clear beat one that is not.
+- **A button label is as short as it can be and still clear:** *Add notebook*, not *Add notebook*; *Open from folder…*, not *Open one from a folder…*. Drop articles and filler (*a*, *the*, *this notebook*, *one*) first. Keep a word only if dropping it makes it ambiguous: **"Remove" alone reads as delete, and "Remove from device" is vaguer than "Remove from this device"**, so that label keeps all four words. Four words that are clear beat one that is not.
 - **A verb that deletes says so** (*Delete*, *Move to recycle bin*, *Delete everywhere*); *Remove* and *Stop* are for things that leave a list or stop happening and leave the thing itself alone, and the tooltip says which (*Stop copying here*).
 - **Say how to use a control in a short tooltip, not grey text under it,** when the control is clear without the words and the hint is a one-liner (*Add mirror…* → "One up-to-date copy somewhere else"). **Keep permanent text** when it is a warning, the state the person is in (*Only on this device* and its hint), or something they must read before acting (a deletion's consequences). A tooltip is never the only place a warning lives, and an icon whose meaning everyone knows gets no tooltip (§7a.2).
 - Every string is in all seven languages in the same change (`english_text_ratchet_test.dart`).
