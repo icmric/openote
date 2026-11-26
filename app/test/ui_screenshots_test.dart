@@ -24,6 +24,7 @@ import 'dart:async' show unawaited;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -410,17 +411,25 @@ void main() {
       await t.pumpAndSettle();
 
       // The bin's panel.
-      await t.tap(find.byTooltip('Recycle bin'));
+      await t.tap(find.text('Recycle bin'));
       await t.pumpAndSettle();
       await snap(t, key, 'nav_${b.name}_bin');
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
 
-      // A section carried over the middle of another: "Group together".
+      // A section's right-click menu.
       final loose = app.nodes
           .where((n) => n.kind == NodeKind.section && n.parentId == null)
           .toList();
       expect(loose.length, greaterThanOrEqualTo(2));
+      await t.tap(find.text(loose.first.title).first,
+          buttons: kSecondaryButton);
+      await t.pumpAndSettle();
+      await snap(t, key, 'nav_${b.name}_row_menu');
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+
+      // A section carried over the middle of another: "Group together".
       final from = find.text(loose.first.title).first;
       final to = find.text(loose.last.title).first;
       final g = await t.startGesture(t.getCenter(from));

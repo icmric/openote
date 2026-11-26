@@ -131,7 +131,7 @@ void main() {
     expect(app.notebookId, alpha, reason: 'falls back to the other notebook');
     expect(app.nodes.where((n) => n.kind == NodeKind.page).length, pageBefore,
         reason: 'no page was deleted');
-    expect(find.text('Moved notebook “Beta” to the bin'), findsOneWidget);
+    expect(find.text('Moved “Beta” to the recycle bin.'), findsOneWidget);
     await tester.tap(find.text(L.of(tester.element(find.byType(Sidebar))).navUndo));
     await settle(tester);
     expect(app.trashedNotebooks, isEmpty);
@@ -173,7 +173,7 @@ void main() {
     await tester.tap(inNav(find.text('Beta')), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
     final l = L.of(tester.element(find.byType(Sidebar)));
-    final text = tester.widget<Text>(find.text(l.navMenuDelete));
+    final text = tester.widget<Text>(find.text(l.nbMoveToBin));
     expect(text.style?.color, OnoteColors.danger);
     await tester.tapAt(const Offset(700, 700));
     await tester.pumpAndSettle();
@@ -187,7 +187,7 @@ void main() {
     await tester.tap(inNav(find.text('Beta')), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
     final l = L.of(tester.element(find.byType(Sidebar)));
-    await tester.tap(find.text(l.navMenuDelete));
+    await tester.tap(find.text(l.nbMoveToBin));
     await settle(tester);
     expect(app.trashedNotebooks.map((n) => n.id), [beta]);
     await drain(tester);
@@ -410,7 +410,7 @@ void main() {
     app.setNotebookHidden(beta, true);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'no overflow');
-    expect(inNav(find.text('Notebooks…')), findsOneWidget);
+    expect(inNav(find.text('Manage')), findsOneWidget);
     await drain(tester);
   });
 }

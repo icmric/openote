@@ -591,47 +591,26 @@ class LDe extends L {
   }
 
   @override
-  String navAllCount(int total) {
-    return 'Alle $total';
-  }
-
-  @override
   String get navBinEmpty => 'Nichts gelöscht.';
 
   @override
   String navBinRetention(int days) {
-    return 'Was hier liegt, wird nach $days Tagen endgültig gelöscht.';
+    return 'Einträge werden nach $days Tagen endgültig gelöscht.';
   }
 
   @override
   String get navColour => 'Farbe';
 
   @override
-  String get navComingUp => 'DEMNÄCHST';
+  String get navComingUp => 'Demnächst';
 
   @override
-  String get navDeleteForever => 'Für immer löschen';
-
-  @override
-  String get navDeleteForeverTitle => 'Endgültig löschen?';
+  String navDeleteForeverTitle(String title) {
+    return '„$title“ endgültig löschen?';
+  }
 
   @override
   String get navDeletePermanently => 'Endgültig löschen';
-
-  @override
-  String navDeletedGroup(String title) {
-    return 'Gruppe „$title“ in den Papierkorb verschoben';
-  }
-
-  @override
-  String navDeletedPage(String title) {
-    return 'Seite „$title“ in den Papierkorb verschoben';
-  }
-
-  @override
-  String navDeletedSection(String title) {
-    return 'Abschnitt „$title“ in den Papierkorb verschoben';
-  }
 
   @override
   String get navSectionsHeader => 'Abschnitte';
@@ -646,16 +625,13 @@ class LDe extends L {
   String get dropMoveBelow => 'Darunter einfügen';
 
   @override
-  String get dropMakeSubpage => 'Als Unterseite einfügen';
-
-  @override
   String get dropGroupTogether => 'Zusammen gruppieren';
 
   @override
   String get dropMoveIntoGroup => 'In die Gruppe verschieben';
 
   @override
-  String get dropMoveToSection => 'In diesen Abschnitt verschieben';
+  String get dropMoveToSection => 'In Abschnitt verschieben';
 
   @override
   String get navBinEmptyAction => 'Leeren';
@@ -665,16 +641,22 @@ class LDe extends L {
 
   @override
   String get navBinEmptyBody =>
-      'Alles darin wird endgültig entfernt. Das lässt sich nicht rückgängig machen.';
+      'Alles darin wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.';
 
   @override
   String get navBinEmptySharedNote =>
-      'Notizbücher in einem geteilten Ordner werden nur von diesem Gerät entfernt.';
+      'Notizbücher in einem Cloud-Ordner werden nur von diesem Gerät entfernt.';
 
   @override
-  String navBinDeleteOneBody(String title) {
-    return '„$title“ wird endgültig entfernt. Das lässt sich nicht rückgängig machen.';
-  }
+  String get navBinDeleteOneBody => 'Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get navBinKeepsCloudCopy =>
+      'Es liegt in einem Cloud-Ordner, daher behalten deine anderen Geräte ihre Kopie.';
+
+  @override
+  String get navBinDeleteNotebookBody =>
+      'Alle Seiten darin werden mitgelöscht. Das lässt sich nicht rückgängig machen.';
 
   @override
   String get navBinKindPage => 'Seite';
@@ -691,17 +673,6 @@ class LDe extends L {
   @override
   String navBinItemLine(String kind, String when) {
     return '$kind · $when';
-  }
-
-  @override
-  String get navBinWhenToday => 'heute';
-
-  @override
-  String get navBinWhenYesterday => 'gestern';
-
-  @override
-  String navBinWhenDaysAgo(int days) {
-    return 'vor $days Tagen';
   }
 
   @override
@@ -792,61 +763,52 @@ class LDe extends L {
   }
 
   @override
-  String get navHideSections => 'Abschnittsliste ausblenden';
+  String get navHideSections => 'Abschnitte ausblenden';
 
   @override
   String get navRecent => 'Zuletzt';
 
   @override
+  String get navFavourites => 'Favoriten';
+
+  @override
   String get navHomeEmpty =>
-      'Hier ist noch nichts.\n\nKlicke mit der rechten Maustaste auf eine Seite und wähle Favorit, um sie anzuheften; Seiten, die du öffnest, erscheinen unter Zuletzt.';
+      'Hier erscheinen Seiten, die du öffnest. Über das Menü einer Seite kommt sie zu den Favoriten.';
 
   @override
   String get navRecentTip => 'Zuletzt geöffnete Seiten und Favoriten';
 
   @override
-  String get navInPageContent => 'Im Seiteninhalt';
+  String get navInPageContent => 'In Seiten';
 
   @override
-  String get navLinkCopied =>
-      'Link kopiert — füge ihn in eine beliebige Seite ein';
+  String get navLinkCopied => 'Link kopiert.';
 
   @override
   String navLockedCannotDelete(String title) {
-    return '„$title“ ist gesperrt. Entferne den Code, bevor du sie löschst.';
-  }
-
-  @override
-  String navLockedNotEncrypted(String title) {
-    return '„$title“ ist gesperrt. Sie ist in Openote versteckt, aber nicht verschlüsselt.';
+    return '„$title“ ist gesperrt. Entferne zuerst den Code.';
   }
 
   @override
   String get navMenuAddFavourite => 'Zu den Favoriten';
 
   @override
-  String get navMenuCopyLink => 'Link zur Seite kopieren';
-
-  @override
-  String get navMenuDelete => 'Löschen';
+  String get navMenuCopyLink => 'Link kopieren';
 
   @override
   String get navMenuDuplicate => 'Duplizieren';
 
   @override
-  String get navMenuLock => 'Mit einem Code sperren…';
-
-  @override
   String get navMenuMakeSubpage => 'Zur Unterseite machen';
 
   @override
-  String get navMenuMoveBackOut => 'Wieder herausholen';
+  String get navMenuMoveBackOut => 'Eine Ebene höher';
 
   @override
   String get navMenuMoveDown => 'Nach unten';
 
   @override
-  String get navMenuMoveToGroup => 'In eine Gruppe verschieben…';
+  String get navMenuMoveToGroup => 'In Gruppe verschieben';
 
   @override
   String get navMenuMoveUp => 'Nach oben';
@@ -855,10 +817,10 @@ class LDe extends L {
   String get navMenuNewPage => 'Neue Seite';
 
   @override
-  String get navMenuPrint => 'Drucken…';
+  String get navMenuPrint => 'Drucken';
 
   @override
-  String get navMenuPrintSection => 'Abschnitt drucken…';
+  String get navMenuPrintSection => 'Abschnitt drucken';
 
   @override
   String get navMenuRemoveExam => 'Prüfungsdatum entfernen';
@@ -867,22 +829,19 @@ class LDe extends L {
   String get navMenuRemoveFavourite => 'Aus den Favoriten entfernen';
 
   @override
-  String get navMenuRemovePasscode => 'Code entfernen…';
+  String get navMenuRemovePasscode => 'Code entfernen';
 
   @override
   String get navMenuRename => 'Umbenennen';
 
   @override
-  String get navMenuSetExam => 'Prüfungsdatum setzen…';
+  String get navMenuSetExam => 'Prüfungsdatum setzen';
 
   @override
-  String get navMenuSortAZ => 'Seiten von A bis Z sortieren';
+  String get navMenuSortAZ => 'Nach Name sortieren';
 
   @override
   String get navMenuSortEdited => 'Nach letzter Änderung sortieren';
-
-  @override
-  String get navMoveSectionTo => 'Abschnitt verschieben nach…';
 
   @override
   String navNewPageIn(String section) {
@@ -896,7 +855,7 @@ class LDe extends L {
   String get navNewSectionGroup => 'Neue Gruppe';
 
   @override
-  String get navNoGroupTopLevel => '(Keine Gruppe — oberste Ebene)';
+  String get navNoGroupTopLevel => 'Keine Gruppe';
 
   @override
   String navNoMatches(String query) {
@@ -907,11 +866,13 @@ class LDe extends L {
   String get navNoPages => 'Noch keine Seiten';
 
   @override
-  String get navNoSections =>
-      'Noch keine Abschnitte.\nLege einen an, um loszulegen.';
+  String get navNoSections => 'Noch keine Abschnitte';
 
   @override
   String get navOpen => 'Öffnen';
+
+  @override
+  String get navSeeAll => 'Alle ansehen';
 
   @override
   String navPasscodeRemoved(String title) {
@@ -925,16 +886,42 @@ class LDe extends L {
   String get navRestore => 'Wiederherstellen';
 
   @override
-  String get navSearchHint => 'Suchen oder springen zu…';
+  String get navSearchHint => 'Suchen';
 
   @override
-  String get navShowSections => 'Abschnittsliste einblenden';
+  String get navShowSections => 'Abschnitte einblenden';
 
   @override
   String get navUndo => 'Rückgängig';
 
   @override
+  String navMovedToBin(String title) {
+    return '„$title“ wurde in den Papierkorb verschoben.';
+  }
+
+  @override
   String get navUntitled => 'Ohne Titel';
+
+  @override
+  String get defaultNotebookName => 'Mein Notizbuch';
+
+  @override
+  String defaultSectionName(int number) {
+    return 'Abschnitt $number';
+  }
+
+  @override
+  String defaultGroupName(int number) {
+    return 'Gruppe $number';
+  }
+
+  @override
+  String get defaultPageName => 'Unbenannte Seite';
+
+  @override
+  String defaultCopyName(String name) {
+    return '$name (Kopie)';
+  }
 
   @override
   String nbCheckingPageProgress(int done, int total) {
@@ -1568,11 +1555,6 @@ class LDe extends L {
   String get shellNothingReplaced => 'Nichts ersetzt';
 
   @override
-  String shellPageLocked(String title) {
-    return '„$title“ ist gesperrt';
-  }
-
-  @override
   String get shellPreviousMatch => 'Vorheriger Treffer (Umschalt+Enter)';
 
   @override
@@ -1800,10 +1782,10 @@ class LDe extends L {
   String get pageSheetFit => 'Einpassen';
 
   @override
-  String get navOpening => 'Dieses Notizbuch wird geöffnet…';
+  String get navOpening => 'Notizbuch wird geöffnet…';
 
   @override
-  String get openFolderTitle => 'Notizbuch aus einem Ordner öffnen';
+  String get openFolderTitle => 'Aus Ordner öffnen';
 
   @override
   String get openFolderBody =>
@@ -1837,12 +1819,15 @@ class LDe extends L {
   }
 
   @override
+  String get protectReadHint => 'Gib den Code ein, um sie zu lesen.';
+
+  @override
   String get protectBetaHeadline =>
-      'Beta: Damit wird die Seite in Openote versteckt, aber noch nicht verschlüsselt.';
+      'Beta: Sperren versteckt die Seite. Verschlüsselt wird sie noch nicht.';
 
   @override
   String get protectBetaBody =>
-      'Vorerst kann jeder, der die Dateien deines Notizbuchs öffnen kann, die Seite trotzdem lesen, und ein vergessener Code lässt sich nicht wiederherstellen. Echte Verschlüsselung ist geplant.';
+      'Wer die Dateien deines Notizbuchs öffnen kann, kann sie trotzdem lesen. Ein vergessener Code lässt sich nicht wiederherstellen.';
 
   @override
   String get protectPasscode => 'Code';
@@ -1851,7 +1836,7 @@ class LDe extends L {
   String get protectPasscodeAgain => 'Code wiederholen';
 
   @override
-  String get protectAskAgain => 'Erneut abfragen …';
+  String get protectAskAgain => 'Erneut abfragen';
 
   @override
   String get protectLock => 'Sperren';
@@ -1860,22 +1845,22 @@ class LDe extends L {
   String get protectEnterPasscode => 'Gib einen Code ein.';
 
   @override
-  String get protectMismatch => 'Die beiden Eingaben stimmen nicht überein.';
+  String get protectMismatch => 'Die Codes stimmen nicht überein.';
 
   @override
-  String get protectWrong => 'Das ist nicht der Code.';
+  String get protectWrong => 'Falscher Code.';
 
   @override
-  String get protectPolicyAlways => 'Bei jedem Öffnen';
+  String get protectPolicyAlways => 'Jedes Mal';
 
   @override
-  String get protectPolicyTenMinutes => 'Für 10 Minuten';
+  String get protectPolicyTenMinutes => 'Nach 10 Minuten';
 
   @override
-  String get protectPolicyOneHour => 'Für 1 Stunde';
+  String get protectPolicyOneHour => 'Nach 1 Stunde';
 
   @override
-  String get protectPolicySession => 'Bis Openote geschlossen wird';
+  String get protectPolicySession => 'Nach einem Neustart von Openote';
 
   @override
   String get linkTitleNew => 'Link';
@@ -2605,7 +2590,7 @@ class LDe extends L {
 
   @override
   String studyExamMenu(String when, String countdown) {
-    return 'Prüfung $when · $countdown…';
+    return 'Prüfung $when · $countdown';
   }
 
   @override
@@ -3631,7 +3616,7 @@ class LDe extends L {
 
   @override
   String get nbdOnlyNotebook =>
-      'Das ist dein einziges Notizbuch hier. Füge zuerst ein weiteres hinzu.';
+      'Das ist dein einziges Notizbuch. Füge zuerst ein weiteres hinzu.';
 
   @override
   String get nbdRefuseUnsaved =>
@@ -3658,7 +3643,7 @@ class LDe extends L {
 
   @override
   String nbdBinBodyShared(int days, String service) {
-    return 'Es kommt für $days Tage in den Papierkorb dieses Geräts. In $service und auf deinen anderen Geräten bleibt es, bis du es im Papierkorb endgültig löschst.';
+    return 'Es kommt für $days Tage in den Papierkorb dieses Geräts. In $service und auf deinen anderen Geräten bleibt es, außer du löschst es überall.';
   }
 
   @override
@@ -3725,9 +3710,6 @@ class LDe extends L {
   String get nbmNewEmpty => 'Neues Notizbuch';
 
   @override
-  String get nbmOpenFolder => 'Aus Ordner öffnen…';
-
-  @override
   String get nbmImportFrom => 'Importieren aus';
 
   @override
@@ -3747,13 +3729,7 @@ class LDe extends L {
   String get navNotebooksHeader => 'Notizbücher';
 
   @override
-  String get navNotebookDetails => 'Synchronisierung und Speicher…';
-
-  @override
-  String get navHideNotebook => 'Notizbuch ausblenden';
-
-  @override
-  String get navShowNotebook => 'Notizbuch anzeigen';
+  String get navNotebookDetails => 'Synchronisierung und Speicher';
 
   @override
   String navFoldNotebook(String name) {
@@ -3772,19 +3748,19 @@ class LDe extends L {
   String get navNotebookMenu => 'Notizbuch-Menü';
 
   @override
-  String get navNotebooksPlace => 'Notizbücher…';
+  String get navNotebooksPlace => 'Verwalten';
 
   @override
   String get navRevealHidden => 'Ausgeblendete Notizbücher anzeigen';
 
   @override
-  String get navTuckHidden => 'Ausgeblendete Notizbücher wieder ausblenden';
+  String get navTuckHidden => 'Wieder ausblenden';
 
   @override
-  String get navHidePages => 'Navigator einklappen';
+  String get navHidePages => 'Seitenleiste ausblenden';
 
   @override
-  String get navShowPages => 'Seiten anzeigen';
+  String get navShowPages => 'Seiten einblenden';
 
   @override
   String get nbmDragToReorder => 'Ziehen zum Sortieren';
@@ -3930,7 +3906,7 @@ class LDe extends L {
   }
 
   @override
-  String get navMenuExport => 'Exportieren…';
+  String get navMenuExport => 'Exportieren';
 
   @override
   String get nbmOpenCopy => 'Openote-Datei öffnen…';
@@ -3980,26 +3956,26 @@ class LDe extends L {
 
   @override
   String navMoveDone(String name, String notebook) {
-    return '„$name“ wurde nach „$notebook“ verschoben. Im Papierkorb des ursprünglichen Notizbuchs liegt sie noch, falls du es dir anders überlegst.';
+    return '„$name“ wurde nach „$notebook“ verschoben. Eine Kopie liegt im Papierkorb des alten Notizbuchs.';
   }
 
   @override
   String navMoveUnreadable(String name) {
-    return '„$name“ wurde nicht verschoben: Einige Bilder oder Dateien konnten nicht gelesen werden. Es hat sich nichts geändert.';
+    return '„$name“ ließ sich nicht verschieben, weil einige Dateien nicht lesbar sind. Nichts wurde geändert.';
   }
 
   @override
   String get navMoveReadOnly =>
-      'Es wurde nichts verschoben: Eines der Notizbücher wird nur angezeigt und nicht verändert, weil ein neueres Openote es geschrieben hat.';
+      'Verschieben nicht möglich. Eines dieser Notizbücher stammt aus einem neueren Openote. Aktualisiere Openote und versuche es erneut.';
 
   @override
   String navMoveAlreadyThere(String name) {
-    return '„$name“ wurde nicht verschoben: Dieses Notizbuch enthält bereits eine Kopie davon.';
+    return '„$name“ ließ sich nicht verschieben. Dieses Notizbuch hat schon eine Kopie.';
   }
 
   @override
   String navMoveFailed(String name) {
-    return '„$name“ konnte nicht verschoben werden und bleibt, wo es ist.';
+    return '„$name“ ließ sich nicht verschieben. Es ist noch am alten Platz.';
   }
 
   @override
@@ -4014,11 +3990,6 @@ class LDe extends L {
 
   @override
   String get expMdFolder => 'Als Ordner mit Dateien statt als Zip speichern';
-
-  @override
-  String navDeletedNotebook(String title) {
-    return 'Notizbuch „$title“ in den Papierkorb verschoben';
-  }
 
   @override
   String get nbdPartFilesTip =>

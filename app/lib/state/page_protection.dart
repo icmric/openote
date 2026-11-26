@@ -47,20 +47,19 @@ import '../store/notebook_writer.dart' show sha256Hex;
 /// How long an unlock lasts.
 enum UnlockPolicy {
   /// Every time the page is opened.
-  always('always', 'Every time it is opened', null),
+  always('always', null),
 
-  tenMinutes('10m', 'For 10 minutes', Duration(minutes: 10)),
+  tenMinutes('10m', Duration(minutes: 10)),
 
-  oneHour('1h', 'For 1 hour', Duration(hours: 1)),
+  oneHour('1h', Duration(hours: 1)),
 
   /// Until Openote exits. Nothing is persisted, so this is simply the absence
   /// of an expiry within a session.
-  session('session', 'Until Openote is closed', null);
+  session('session', null);
 
-  const UnlockPolicy(this.id, this.label, this.duration);
+  const UnlockPolicy(this.id, this.duration);
 
   final String id;
-  final String label;
 
   /// Null for [always] (never cached) and [session] (cached with no expiry).
   final Duration? duration;

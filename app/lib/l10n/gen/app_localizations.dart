@@ -1007,12 +1007,6 @@ abstract class L {
   /// **'Equation: {latex}'**
   String mathSemanticLabel(String latex);
 
-  /// Link opening the full planner when more is dated than fits.
-  ///
-  /// In en, this message translates to:
-  /// **'All {total}'**
-  String navAllCount(int total);
-
   /// Shown when the recycle bin holds nothing.
   ///
   /// In en, this message translates to:
@@ -1022,7 +1016,7 @@ abstract class L {
   /// Explains the recycle bin's 30-day rule.
   ///
   /// In en, this message translates to:
-  /// **'Items here are permanently deleted after {days} days.'**
+  /// **'Items are deleted permanently after {days} days.'**
   String navBinRetention(int days);
 
   /// Label beside the row of colours a section can be given.
@@ -1031,47 +1025,23 @@ abstract class L {
   /// **'Colour'**
   String get navColour;
 
-  /// Heading over the next few dated things. Capitals are a style choice: match whatever reads as a small heading in this language.
+  /// Heading over the next few dated things. Shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'COMING UP'**
+  /// **'Coming up'**
   String get navComingUp;
-
-  /// The button that does it.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete forever'**
-  String get navDeleteForever;
 
   /// Title of the dialog confirming a permanent deletion.
   ///
   /// In en, this message translates to:
-  /// **'Delete permanently?'**
-  String get navDeleteForeverTitle;
+  /// **'Delete “{title}” permanently?'**
+  String navDeleteForeverTitle(String title);
 
-  /// Tooltip on the button that removes something for good.
+  /// Button and tooltip: remove something for good.
   ///
   /// In en, this message translates to:
   /// **'Delete permanently'**
   String get navDeletePermanently;
-
-  /// Snackbar after deleting a section group, with an Undo button beside it.
-  ///
-  /// In en, this message translates to:
-  /// **'Moved group “{title}” to the bin'**
-  String navDeletedGroup(String title);
-
-  /// Snackbar after moving a page to the recycle bin. Kept short because it carries an Undo button beside it.
-  ///
-  /// In en, this message translates to:
-  /// **'Moved page “{title}” to the bin'**
-  String navDeletedPage(String title);
-
-  /// Snackbar after deleting a section, with an Undo button beside it.
-  ///
-  /// In en, this message translates to:
-  /// **'Moved section “{title}” to the bin'**
-  String navDeletedSection(String title);
 
   /// Heading above the list of sections in the navigator. Shown in capitals.
   ///
@@ -1097,12 +1067,6 @@ abstract class L {
   /// **'Move below'**
   String get dropMoveBelow;
 
-  /// Same, over the middle of a page row: the dragged page becomes a subpage of it.
-  ///
-  /// In en, this message translates to:
-  /// **'Make a subpage'**
-  String get dropMakeSubpage;
-
   /// Same, over the middle of a section row: the two sections become a group.
   ///
   /// In en, this message translates to:
@@ -1118,7 +1082,7 @@ abstract class L {
   /// Same, a page dragged over a section: it will be moved into that section.
   ///
   /// In en, this message translates to:
-  /// **'Move to this section'**
+  /// **'Move to section'**
   String get dropMoveToSection;
 
   /// Button in the recycle bin that removes everything in it for good. Also the confirm button of the question that follows.
@@ -1136,20 +1100,32 @@ abstract class L {
   /// Says what emptying the recycle bin does. Plain words; it cannot be undone.
   ///
   /// In en, this message translates to:
-  /// **'Everything in it will be removed for good. This can\'t be undone.'**
+  /// **'Everything in it is deleted permanently. You can’t undo this.'**
   String get navBinEmptyBody;
 
-  /// Added under the question when a notebook in the bin lives in a shared (cloud) folder: it is taken off this computer only.
+  /// Added under the question when a notebook in the bin lives in a cloud folder: it is taken off this device only.
   ///
   /// In en, this message translates to:
-  /// **'Notebooks in a shared folder are only removed from this device.'**
+  /// **'Notebooks in a cloud folder are only removed from this device.'**
   String get navBinEmptySharedNote;
 
-  /// Question body when one item in the recycle bin is about to be removed for good.
+  /// Question body when one item in the recycle bin is about to be deleted permanently.
   ///
   /// In en, this message translates to:
-  /// **'“{title}” will be removed for good. This can\'t be undone.'**
-  String navBinDeleteOneBody(String title);
+  /// **'You can’t undo this.'**
+  String get navBinDeleteOneBody;
+
+  /// Added before a notebook is deleted permanently, when other devices keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s in a cloud folder, so your other devices keep their copy.'**
+  String get navBinKeepsCloudCopy;
+
+  /// Question body before a notebook in the recycle bin is deleted permanently.
+  ///
+  /// In en, this message translates to:
+  /// **'All its pages are deleted too. You can’t undo this.'**
+  String get navBinDeleteNotebookBody;
 
   /// What kind of thing a recycle bin row is: a page.
   ///
@@ -1180,24 +1156,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{kind} · {when}'**
   String navBinItemLine(String kind, String when);
-
-  /// When a recycle bin item was deleted: today.
-  ///
-  /// In en, this message translates to:
-  /// **'today'**
-  String get navBinWhenToday;
-
-  /// Yesterday.
-  ///
-  /// In en, this message translates to:
-  /// **'yesterday'**
-  String get navBinWhenYesterday;
-
-  /// Two or more days ago.
-  ///
-  /// In en, this message translates to:
-  /// **'{days} days ago'**
-  String navBinWhenDaysAgo(int days);
 
   /// Title of the panel that lists every spelling, grammar and punctuation suggestion on the page.
   ///
@@ -1316,7 +1274,7 @@ abstract class L {
   /// Tooltip on the button that folds the sections column away to give the page more room.
   ///
   /// In en, this message translates to:
-  /// **'Hide the section list'**
+  /// **'Hide sections'**
   String get navHideSections;
 
   /// Label of the place at the bottom of the navigator that opens recent pages, favourites and what is coming up.
@@ -1325,10 +1283,16 @@ abstract class L {
   /// **'Recent'**
   String get navRecent;
 
+  /// Heading over the pages added to favourites. Shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get navFavourites;
+
   /// Shown on the Home pane before anything has been favourited or visited. 'Favourite' and 'Recent' name things elsewhere in this file — keep them consistent. Keep the blank line.
   ///
   /// In en, this message translates to:
-  /// **'Nothing here yet.\n\nRight-click a page and choose Favourite to pin it; pages you visit show up under Recent.'**
+  /// **'Pages you open show here. Add a page to favourites from its menu.'**
   String get navHomeEmpty;
 
   /// Tooltip on the Recent button in the collapsed navigator.
@@ -1340,26 +1304,20 @@ abstract class L {
   /// Heading over search results found in the words ON pages, as opposed to in page titles.
   ///
   /// In en, this message translates to:
-  /// **'In page content'**
+  /// **'Inside pages'**
   String get navInPageContent;
 
   /// Confirmation after copying a link to a page.
   ///
   /// In en, this message translates to:
-  /// **'Link copied — paste it into any page'**
+  /// **'Link copied.'**
   String get navLinkCopied;
 
   /// Message when someone tries to delete a page they have locked.
   ///
   /// In en, this message translates to:
-  /// **'“{title}” is locked. Remove its passcode before deleting it.'**
+  /// **'“{title}” is locked. Remove its passcode first.'**
   String navLockedCannotDelete(String title);
-
-  /// Said plainly after locking a page, so nobody mistakes a passcode for encryption.
-  ///
-  /// In en, this message translates to:
-  /// **'“{title}” is locked. It is hidden inside Openote but not encrypted.'**
-  String navLockedNotEncrypted(String title);
 
   /// Context-menu item.
   ///
@@ -1370,14 +1328,8 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Copy link to page'**
+  /// **'Copy link'**
   String get navMenuCopyLink;
-
-  /// Context-menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get navMenuDelete;
 
   /// Context-menu item on a page. Makes a copy of the page, filed directly beneath it and named "<title> copy".
   ///
@@ -1385,22 +1337,16 @@ abstract class L {
   /// **'Duplicate'**
   String get navMenuDuplicate;
 
-  /// Context-menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock with a passcode…'**
-  String get navMenuLock;
-
   /// Context-menu item: nest this page under the one above it.
   ///
   /// In en, this message translates to:
   /// **'Make subpage'**
   String get navMenuMakeSubpage;
 
-  /// Context-menu item: undo that nesting.
+  /// Menu item: move a subpage up one level.
   ///
   /// In en, this message translates to:
-  /// **'Move back out'**
+  /// **'Move out'**
   String get navMenuMoveBackOut;
 
   /// Context-menu item: move it one place later.
@@ -1409,10 +1355,10 @@ abstract class L {
   /// **'Move down'**
   String get navMenuMoveDown;
 
-  /// Context-menu item: put this section inside a group.
+  /// Menu item and dialog title: put this section inside a group.
   ///
   /// In en, this message translates to:
-  /// **'Move to group…'**
+  /// **'Move to group'**
   String get navMenuMoveToGroup;
 
   /// Context-menu item: move this page or section one place earlier.
@@ -1430,13 +1376,13 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Print…'**
+  /// **'Print'**
   String get navMenuPrint;
 
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Print section…'**
+  /// **'Print section'**
   String get navMenuPrintSection;
 
   /// Context-menu item.
@@ -1454,7 +1400,7 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Remove passcode…'**
+  /// **'Remove passcode'**
   String get navMenuRemovePasscode;
 
   /// Context-menu item. Renames a page, section or section group; the row turns into a field in place.
@@ -1466,26 +1412,20 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Set exam date…'**
+  /// **'Set exam date'**
   String get navMenuSetExam;
 
   /// Context-menu item: order the pages by title. Use this language's own alphabet in the arrow, e.g. А→Я.
   ///
   /// In en, this message translates to:
-  /// **'Sort pages A→Z'**
+  /// **'Sort by name'**
   String get navMenuSortAZ;
 
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Sort pages by last edited'**
+  /// **'Sort by last edit'**
   String get navMenuSortEdited;
-
-  /// Title of the dialog picking which group a section goes into.
-  ///
-  /// In en, this message translates to:
-  /// **'Move section to…'**
-  String get navMoveSectionTo;
 
   /// Tooltip on the + beside a section.
   ///
@@ -1508,7 +1448,7 @@ abstract class L {
   /// The choice in that dialog meaning 'not inside any group'.
   ///
   /// In en, this message translates to:
-  /// **'(No group — top level)'**
+  /// **'No group'**
   String get navNoGroupTopLevel;
 
   /// Shown when a search found nothing. The quotation marks are curly ones — use whatever this language uses.
@@ -1523,10 +1463,10 @@ abstract class L {
   /// **'No pages yet'**
   String get navNoPages;
 
-  /// Shown when a notebook has no sections. A section is a divider in a notebook, holding pages. Keep the line break.
+  /// Shown when a notebook has no sections. A section is a divider in a notebook, holding pages.
   ///
   /// In en, this message translates to:
-  /// **'No sections yet.\nCreate one to get started.'**
+  /// **'No sections yet'**
   String get navNoSections;
 
   /// Link opening the planner when everything dated already fits.
@@ -1534,6 +1474,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Open'**
   String get navOpen;
+
+  /// Link opening the full planner when more is dated than fits.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get navSeeAll;
 
   /// Confirmation after unlocking a page.
   ///
@@ -1556,13 +1502,13 @@ abstract class L {
   /// Placeholder in the navigator's search box.
   ///
   /// In en, this message translates to:
-  /// **'Search or jump to…'**
+  /// **'Search'**
   String get navSearchHint;
 
   /// Tooltip on the same button when the sections column is already folded away.
   ///
   /// In en, this message translates to:
-  /// **'Show the section list'**
+  /// **'Show sections'**
   String get navShowSections;
 
   /// Button on the deleted-something snackbar that puts it straight back.
@@ -1571,11 +1517,47 @@ abstract class L {
   /// **'Undo'**
   String get navUndo;
 
+  /// Message after a page, section, group or notebook goes to the recycle bin. Has an Undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved “{title}” to the recycle bin.'**
+  String navMovedToBin(String title);
+
   /// Stands in for the name of a page that has none yet.
   ///
   /// In en, this message translates to:
   /// **'Untitled'**
   String get navUntitled;
+
+  /// Name given to the first notebook. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'My notebook'**
+  String get defaultNotebookName;
+
+  /// Name given to a new section. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Section {number}'**
+  String defaultSectionName(int number);
+
+  /// Name given to a new section group. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Group {number}'**
+  String defaultGroupName(int number);
+
+  /// Name given to a new page, shown greyed until it is renamed. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled page'**
+  String get defaultPageName;
+
+  /// Name given to a duplicate. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} copy'**
+  String defaultCopyName(String name);
 
   /// Progress message during Repair.
   ///
@@ -2597,12 +2579,6 @@ abstract class L {
   /// **'Nothing replaced'**
   String get shellNothingReplaced;
 
-  /// Shown in place of a page that has a passcode on it.
-  ///
-  /// In en, this message translates to:
-  /// **'“{title}” is locked'**
-  String shellPageLocked(String title);
-
   /// Tooltip. Keep the keys as typed.
   ///
   /// In en, this message translates to:
@@ -2996,13 +2972,13 @@ abstract class L {
   /// Shown with a progress mark in place of the section list while a notebook is still being read in, so an empty outline is not mistaken for an empty or broken notebook.
   ///
   /// In en, this message translates to:
-  /// **'Opening this notebook…'**
+  /// **'Opening notebook…'**
   String get navOpening;
 
-  /// Title of the dialog for opening a notebook that already exists in a folder (for example one kept in Google Drive).
+  /// Menu item and dialog title: open a notebook that already exists in a folder.
   ///
   /// In en, this message translates to:
-  /// **'Open a notebook from a folder'**
+  /// **'Open from folder'**
   String get openFolderTitle;
 
   /// Explains what to choose. Openote then looks inside the chosen folder for notebooks.
@@ -3047,22 +3023,28 @@ abstract class L {
   /// **'Lock “{title}”'**
   String protectLockTitle(String title);
 
-  /// Title of the dialog that asks for the passcode of a locked page or section.
+  /// Title of the dialog and of the locked page, and the message after locking.
   ///
   /// In en, this message translates to:
   /// **'“{title}” is locked'**
   String protectLockedTitle(String title);
 
+  /// Shown on a locked page, above the Unlock button. "it" is the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the passcode to read it.'**
+  String get protectReadHint;
+
   /// First line of the warning in the lock dialog. Must say plainly that locking hides the page but does not encrypt it.
   ///
   /// In en, this message translates to:
-  /// **'Beta: this hides the page in Openote, it does not encrypt it yet.'**
+  /// **'Beta: locking hides the page. It doesn’t encrypt it yet.'**
   String get protectBetaHeadline;
 
   /// The rest of the warning: who can still read a locked page, and that a forgotten passcode is gone for good. The most important sentence to translate exactly.
   ///
   /// In en, this message translates to:
-  /// **'For now, anyone who can open your notebook’s files can still read the page, and a forgotten passcode cannot be recovered. Real encryption is planned.'**
+  /// **'Anyone who can open your notebook’s files can still read it. A forgotten passcode can’t be recovered.'**
   String get protectBetaBody;
 
   /// Label of the passcode field.
@@ -3074,16 +3056,16 @@ abstract class L {
   /// Label of the field where the passcode is typed a second time to confirm it.
   ///
   /// In en, this message translates to:
-  /// **'Passcode again'**
+  /// **'Repeat passcode'**
   String get protectPasscodeAgain;
 
   /// Heading over the choices of how long an unlock lasts.
   ///
   /// In en, this message translates to:
-  /// **'Ask for it again…'**
+  /// **'Ask again'**
   String get protectAskAgain;
 
-  /// Button that puts the passcode on.
+  /// Menu item and button that puts a passcode on.
   ///
   /// In en, this message translates to:
   /// **'Lock'**
@@ -3098,37 +3080,37 @@ abstract class L {
   /// Error when the passcode and its confirmation differ.
   ///
   /// In en, this message translates to:
-  /// **'The two entries do not match.'**
+  /// **'The passcodes don’t match.'**
   String get protectMismatch;
 
   /// Error when the passcode typed to unlock is wrong.
   ///
   /// In en, this message translates to:
-  /// **'That is not the passcode.'**
+  /// **'Wrong passcode.'**
   String get protectWrong;
 
   /// How long an unlock lasts: ask every time the page is opened.
   ///
   /// In en, this message translates to:
-  /// **'Every time it is opened'**
+  /// **'Every time'**
   String get protectPolicyAlways;
 
   /// How long an unlock lasts: ten minutes.
   ///
   /// In en, this message translates to:
-  /// **'For 10 minutes'**
+  /// **'After 10 minutes'**
   String get protectPolicyTenMinutes;
 
   /// How long an unlock lasts: one hour.
   ///
   /// In en, this message translates to:
-  /// **'For 1 hour'**
+  /// **'After 1 hour'**
   String get protectPolicyOneHour;
 
   /// How long an unlock lasts: until the app is quit.
   ///
   /// In en, this message translates to:
-  /// **'Until Openote is closed'**
+  /// **'After Openote restarts'**
   String get protectPolicySession;
 
   /// Title of the dialog that makes a link.
@@ -4154,7 +4136,7 @@ abstract class L {
   /// Section menu row: the exam date and countdown.
   ///
   /// In en, this message translates to:
-  /// **'Exam {when} · {countdown}…'**
+  /// **'Exam {when} · {countdown}'**
   String studyExamMenu(String when, String countdown);
 
   /// Title of the exam date dialog and the date picker.
@@ -5714,7 +5696,7 @@ abstract class L {
   /// When the last notebook on this computer cannot be removed or binned.
   ///
   /// In en, this message translates to:
-  /// **'That\'s your only notebook here. Add another one first.'**
+  /// **'This is your only notebook. Add another one first.'**
   String get nbdOnlyNotebook;
 
   /// When removing a notebook from this computer was refused because the last changes would not save.
@@ -5750,10 +5732,10 @@ abstract class L {
   /// Confirmation text for a notebook in a cloud folder. {service} is a cloud name.
   ///
   /// In en, this message translates to:
-  /// **'It goes to the recycle bin on this device for {days} days. It stays in {service} and on your other devices until you delete it for good from the recycle bin.'**
+  /// **'It goes to this device’s recycle bin for {days} days. It stays in {service} and on your other devices unless you delete it everywhere.'**
   String nbdBinBodyShared(int days, String service);
 
-  /// Tooltip on the eye beside a notebook's name. Hiding keeps it open and syncing.
+  /// Eye beside a notebook's name, and its menu item. Hiding keeps it open and syncing.
   ///
   /// In en, this message translates to:
   /// **'Hide from sidebar'**
@@ -5873,12 +5855,6 @@ abstract class L {
   /// **'New notebook'**
   String get nbmNewEmpty;
 
-  /// Menu item: open a notebook that already exists in a folder.
-  ///
-  /// In en, this message translates to:
-  /// **'Open from folder…'**
-  String get nbmOpenFolder;
-
   /// Small label in that menu over the import choices.
   ///
   /// In en, this message translates to:
@@ -5918,31 +5894,19 @@ abstract class L {
   /// Item in a notebook's menu in the navigator: opens that notebook in the notebook manager.
   ///
   /// In en, this message translates to:
-  /// **'Sync and storage…'**
+  /// **'Sync and storage'**
   String get navNotebookDetails;
-
-  /// Item in a notebook's menu: keep it out of the navigator. It stays open and syncing.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide notebook'**
-  String get navHideNotebook;
-
-  /// Item in a hidden notebook's menu, and the label of its eye-off mark: show it in the navigator again.
-  ///
-  /// In en, this message translates to:
-  /// **'Show notebook'**
-  String get navShowNotebook;
 
   /// Read out for the arrow that folds a notebook's sections away in the navigator.
   ///
   /// In en, this message translates to:
-  /// **'Fold {name}'**
+  /// **'Collapse {name}'**
   String navFoldNotebook(String name);
 
   /// Read out for the arrow that shows a notebook's sections in the navigator.
   ///
   /// In en, this message translates to:
-  /// **'Unfold {name}'**
+  /// **'Expand {name}'**
   String navUnfoldNotebook(String name);
 
   /// Read out for the small cloud beside a synced notebook in the navigator.
@@ -5960,7 +5924,7 @@ abstract class L {
   /// Row under the notebook tree that opens the notebook manager.
   ///
   /// In en, this message translates to:
-  /// **'Notebooks…'**
+  /// **'Manage'**
   String get navNotebooksPlace;
 
   /// Read out for the eye beside "Notebooks…": show the hidden notebooks for a look.
@@ -5972,19 +5936,19 @@ abstract class L {
   /// Read out for that eye while the hidden notebooks are showing.
   ///
   /// In en, this message translates to:
-  /// **'Hide the hidden notebooks again'**
+  /// **'Hide them again'**
   String get navTuckHidden;
 
   /// Read out for the arrow that folds the navigator to a strip, once the section list is already folded.
   ///
   /// In en, this message translates to:
-  /// **'Fold the navigator away'**
+  /// **'Hide sidebar'**
   String get navHidePages;
 
   /// Read out for the arrow on the folded navigator strip that opens it one step.
   ///
   /// In en, this message translates to:
-  /// **'Show the pages'**
+  /// **'Show pages'**
   String get navShowPages;
 
   /// Read out for the drag handle on a notebook in the notebook list.
@@ -6212,7 +6176,7 @@ abstract class L {
   /// Right-click menu item on a page, section, group or notebook: opens the export dialog on it.
   ///
   /// In en, this message translates to:
-  /// **'Export…'**
+  /// **'Export'**
   String get navMenuExport;
 
   /// Item in Add a notebook: open a file someone exported from Openote, as a new notebook.
@@ -6290,37 +6254,37 @@ abstract class L {
   /// Message after a section or group was dragged into another notebook.
   ///
   /// In en, this message translates to:
-  /// **'Moved “{name}” to {notebook}. It is in the recycle bin of the notebook it came from, in case you change your mind.'**
+  /// **'Moved “{name}” to {notebook}. A copy is in the old notebook’s recycle bin.'**
   String navMoveDone(String name, String notebook);
 
   /// Message when a section could not be moved because some of its content could not be read.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” was not moved: some of its pictures or files could not be read. Nothing has changed.'**
+  /// **'Couldn’t move “{name}” because some of its files can’t be read. Nothing changed.'**
   String navMoveUnreadable(String name);
 
   /// Message when a section could not be moved because a notebook is read-only.
   ///
   /// In en, this message translates to:
-  /// **'Nothing was moved: one of the notebooks is only being shown, not changed, because a newer Openote wrote it.'**
+  /// **'Couldn’t move it. A newer Openote made one of these notebooks. Update Openote, then try again.'**
   String get navMoveReadOnly;
 
   /// Message when a section could not be moved because the other notebook already has it.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” was not moved: that notebook already holds a copy of it.'**
+  /// **'Couldn’t move “{name}”. That notebook already has a copy.'**
   String navMoveAlreadyThere(String name);
 
   /// Message when moving a section to another notebook failed; the original is untouched.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” could not be moved, and has been left where it is.'**
+  /// **'Couldn’t move “{name}”. It’s still where it was.'**
   String navMoveFailed(String name);
 
   /// Small label that follows the pointer while a section is dragged onto the notebook it is already in: it leaves its group and goes last.
   ///
   /// In en, this message translates to:
-  /// **'Move to the end of {notebook}'**
+  /// **'Move to end of {notebook}'**
   String dropMoveToEndOfNotebook(String notebook);
 
   /// In the export dialog, under the formats, for Markdown and an Openote file: roughly how big the file will be. {size} is a size such as "120 MB".
@@ -6334,12 +6298,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Save as a folder of files instead of a zip'**
   String get expMdFolder;
-
-  /// Message after a notebook is moved to the recycle bin from the navigator; has an Undo button.
-  ///
-  /// In en, this message translates to:
-  /// **'Moved notebook “{title}” to the bin'**
-  String navDeletedNotebook(String title);
 
   /// Tooltip on the Files part of the notebook space bar legend.
   ///

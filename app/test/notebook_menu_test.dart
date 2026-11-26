@@ -60,7 +60,7 @@ void main() {
     // Both notebooks are in the tree now (v1.0.3), and the Notebooks… row
     // under it opens the manager.
     expect(find.text('Beta'), findsOneWidget);
-    await tester.tap(find.text('Notebooks…'));
+    await tester.tap(find.text('Manage'));
     await tester.pumpAndSettle();
 
     // The manager is open: it lists BOTH notebooks (so it can switch) and offers

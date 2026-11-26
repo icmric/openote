@@ -694,7 +694,7 @@ class _AddNotebookButton extends StatelessWidget {
           await app.createNotebook(title);
           if (app.notebookId != null) onAdded(app.notebookId!);
         }),
-        item(Icons.folder_open_outlined, l.nbmOpenFolder,
+        item(Icons.folder_open_outlined, l.openFolderTitle,
             () => closeThen((m, c) => openNotebookFromFolder(c, app, messenger: m))),
         // A file someone exported from Openote (v1.0.3 S12): a new notebook.
         item(Icons.file_open_outlined, l.nbmOpenCopy,

@@ -29,15 +29,23 @@ class SectionHue {
 /// a little so neighbours still tell apart without hue. (Worked out on the
 /// design canvas; see `docs/planning/design-mockups.md`.)
 const List<SectionHue> sectionPalette = [
+  // stays-english: not shown, see colourName.
   SectionHue('coral', 'Coral', Color(0xFFEE7B6B), Color(0xFFCC4435)),
+  // stays-english: not shown, see colourName.
   SectionHue('brass', 'Brass', Color(0xFFEBB24A), Color(0xFFB27608)),
+  // stays-english: not shown, see colourName.
   SectionHue('lime', 'Lime', Color(0xFFA9C95A), Color(0xFF647F17)),
+  // stays-english: not shown, see colourName.
   SectionHue('fern', 'Fern', Color(0xFF58B98A), Color(0xFF2A7F52)),
+  // stays-english: not shown, see colourName.
   SectionHue('sky', 'Sky', Color(0xFF5AB4E5), Color(0xFF1B7DB8)),
   // Exactly the app's own accent (OnoteColors.ink400 / ink500), so an uncoloured
   // section and one given Ink are the same colour.
+  // stays-english: not shown, see colourName.
   SectionHue('ink', 'Ink', Color(0xFF7B7FEE), Color(0xFF5B5BE6)),
+  // stays-english: not shown, see colourName.
   SectionHue('orchid', 'Orchid', Color(0xFFC689E4), Color(0xFF9347BE)),
+  // stays-english: not shown, see colourName.
   SectionHue('rose', 'Rose', Color(0xFFF08DB5), Color(0xFFC93E7A)),
 ];
 

@@ -80,8 +80,8 @@ void main() {
     await rightClick(tester, emptyUnder(tester, 'nav-add-section'));
     expect(find.text('New section'), findsOneWidget);
     expect(find.text('New group'), findsOneWidget);
-    expect(find.text('New notebook…'), findsOneWidget);
-    expect(find.text('Open a notebook from a folder…'), findsOneWidget);
+    expect(find.text('New notebook'), findsOneWidget);
+    expect(find.text('Open from folder'), findsOneWidget);
     expect(find.text('New page'), findsNothing,
         reason: 'the section list makes sections');
   });
@@ -126,7 +126,7 @@ void main() {
     final plus = tester.getRect(find.byKey(const ValueKey('nav-add-page')));
     await rightClick(tester, Offset(plus.left - 60, plus.bottom + 18));
     expect(find.text('Rename'), findsOneWidget);
-    expect(find.text('New notebook…'), findsNothing,
+    expect(find.text('New notebook'), findsNothing,
         reason: 'the create menu is for empty space only');
   });
 
@@ -168,7 +168,7 @@ void main() {
     final groups = count(NodeKind.sectionGroup);
     // The section's own row in the notebook tree.
     await rightClick(tester, tester.getCenter(find.text(section.title).first));
-    await tester.tap(find.text('Move to group…'));
+    await tester.tap(find.text('Move to group'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New group'));
     await tester.pumpAndSettle();

@@ -16,8 +16,8 @@ section, then translated. The names and writing rules are in the style guide,
 ## The check
 
 `app/test/english_text_ratchet_test.dart` counts every message still written in
-the code, per file (widened 26 November: **1121 messages in 105 files**, where
-the first version saw 202). Text that stays in English is left out by file, by
+the code, per file (widened 26 November, when it counted 1121 messages in 105
+files where the first version saw 202; **1090 in 101 files** after section 1). Text that stays in English is left out by file, by
 name, or with `// stays-english: why` on the line.
 `ONOTE_RATCHET_PRINT=ui/sidebar.dart` lists what a file is counted for.
 
@@ -29,7 +29,7 @@ are split by hand, so treat the figures as close, not exact.
 
 | # | Section | What's in it | Translated | In code | Status |
 |---|---|---|---|---|---|
-| 1 | Sidebar | Notebooks, sections, pages, menus, passcodes | 146 | 21 | |
+| 1 | Sidebar | Notebooks, sections, pages, menus, passcodes | 138 | 0 | Done, 26 November |
 | 2 | Notebooks | Manager, details, opening problems | 61 | 28 | |
 | 3 | Sync | Cloud folders, mirrors, backups, git, status dot | 128 | 101 | |
 | 4 | Storage | Save failures, tidying and updating storage | 15 | 118 | |
@@ -55,10 +55,8 @@ server features go on the website when those features are built.
 ## Known breaks of the rules, to fix in their sections
 
 - "…" on buttons, menu items and fields (all sections).
-- *Delete* in the page, section, group and notebook menus becomes *Move to recycle bin* (1).
 - *phone* in the Google Drive messages (3).
-- *Delete forever*, *Delete permanently* and *removed for good* all mean one thing (1).
-- Headings typed in capitals: *COMING UP*, *SEEN*, *QUESTION*, *ANSWER* (1, 7).
+- Headings typed in capitals: *SEEN*, *QUESTION*, *ANSWER* (7).
 - Save messages call the app's frame "the window" (4).
 - Buttons with counts: *Review {count}*, *Practice all {count}*, *Delete {count} videos* (3, 7).
 - *Page window* becomes *Window*; the PDF heading becomes *PDF* (6, 14).
@@ -67,3 +65,6 @@ server features go on the website when those features are built.
   study figures, due dates and PDF export. They need the language's own
   names from one shared place (6, 7, 8).
 - Maths symbol search only understands English names (15).
+- *Delete everywhere…* still has its “…” in the notebook manager (2).
+- The connect dialog for AI helpers also says a passcode doesn't protect the
+  files. Decide whether it needs to (12).

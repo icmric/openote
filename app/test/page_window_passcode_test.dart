@@ -153,7 +153,7 @@ void main() {
 
       await dragOntoCanvas(tester, 'Diary');
       await answer(tester, 'wrong');
-      expect(inPrompt(find.text('That is not the passcode.')), findsOneWidget);
+      expect(inPrompt(find.text('Wrong passcode.')), findsOneWidget);
       await answer(tester, '2468');
       expect(app.blocks.single.type, BlockType.embed);
       expect(secretInAWindow(), findsOneWidget,

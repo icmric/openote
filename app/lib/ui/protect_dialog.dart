@@ -254,13 +254,12 @@ Future<bool> promptUnlock(
     BuildContext context, AppState app, String nodeId) async {
   final root = app.governingNode(nodeId);
   if (root == null || !app.isLocked(nodeId)) return true;
-  final title =
-      app.nodes.where((n) => n.id == root).firstOrNull?.title ?? 'This';
+  final title = app.nodes.where((n) => n.id == root).firstOrNull?.title ??
+      L.of(context).navUntitled;
   return askToUnlock(context, title, (pw) => app.unlockNode(nodeId, pw));
 }
 
-/// How long an unlock lasts, in the person's language. [UnlockPolicy.label]
-/// stays the English name the policy is known by in code.
+/// How long an unlock lasts, in the person's language.
 String _policyLabel(L l, UnlockPolicy p) => switch (p) {
       UnlockPolicy.always => l.protectPolicyAlways,
       UnlockPolicy.tenMinutes => l.protectPolicyTenMinutes,

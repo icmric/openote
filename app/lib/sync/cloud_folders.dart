@@ -152,6 +152,7 @@ String? _env(String key) {
 }
 
 String? get _home =>
+    // stays-english: names of system variables.
     _env('USERPROFILE') ?? _env('HOME');
 
 /// Cloud folders present on this machine.
@@ -240,6 +241,7 @@ List<CloudFolder> detectCloudFolders() {
     // The current client mounts a virtual drive; "My Drive" is the synced root.
     // One letter PER SIGNED-IN ACCOUNT, which is why the row needs the volume
     // label to be distinguishable — see [CloudFolder.account].
+    // stays-english: drive letters.
     for (final letter in 'GHIJKLMNOPQ'.split('')) {
       add('Google Drive', '$letter:\\My Drive', CloudKind.googleDrive);
     }

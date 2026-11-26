@@ -585,8 +585,9 @@ notebook to reorder (a line shows where; below the last puts it last), a
 section or group to another notebook, onto a specific row there, above or
 below, with Ctrl+Z to undo the move. Folded groups stay as you left them when
 you switch notebook. The notebook menu: *Rename · New section · New section
-group · Sync and storage… · Export… · Hide notebook · Delete* (red, last,
-after a divider).
+group · Sync and storage · Export · Hide from sidebar · Move to recycle bin*
+(red, last, after a divider). Under the tree, one row opens the notebook
+manager: **Manage** (longer is cut off at the usual width).
 
 ## 7c. Side panels *(added 2026-08-05 — normative)*
 
@@ -993,7 +994,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 
 | Word | Use it when |
 |---|---|
-| **New** | Making an empty thing: *New page*. Not *Create* |
+| **New** | Making an empty thing: *New page*. Not *Create*, except on the button that confirms a new notebook |
 | **Add** | Putting a thing into a list or onto another: *Add notebook*, *Add backup* |
 | **Insert** | Putting something on a page |
 | **Open** | Showing a thing that already exists |

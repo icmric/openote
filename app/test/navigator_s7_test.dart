@@ -233,7 +233,7 @@ void main() {
       await tester.pump();
       await g.moveTo(tester.getCenter(inNav(find.text(s[1].title))));
       await tester.pump();
-      expect(find.text('Move to this section'), findsOneWidget);
+      expect(find.text('Move to section'), findsOneWidget);
       await g.up();
       await settle(tester);
       expect(app.node(page.id)!.parentId, s[1].id);
@@ -427,14 +427,15 @@ void main() {
 
       await tester.tap(find.byTooltip('Delete permanently').first);
       await tester.pumpAndSettle();
-      expect(find.text('Delete permanently?'), findsOneWidget);
+      expect(find.textContaining('permanently?'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(app.binCount, 2, reason: 'nothing was removed');
 
       await tester.tap(find.byTooltip('Delete permanently').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete forever'));
+      await tester
+          .tap(find.widgetWithText(FilledButton, 'Delete permanently'));
       await tester.pumpAndSettle();
       expect(app.binCount, 1);
     });
@@ -466,11 +467,11 @@ void main() {
       await shell(tester);
       await tester.tap(inNav(find.text('Recycle bin')));
       await tester.pumpAndSettle();
-      expect(find.text('Items here are permanently deleted after 30 days.'),
+      expect(find.text('Items are deleted permanently after 30 days.'),
           findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
-      expect(find.text('Items here are permanently deleted after 30 days.'),
+      expect(find.text('Items are deleted permanently after 30 days.'),
           findsNothing);
     });
   });

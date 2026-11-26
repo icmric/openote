@@ -569,16 +569,11 @@ class LZh extends L {
   }
 
   @override
-  String navAllCount(int total) {
-    return '全部 $total 项';
-  }
-
-  @override
   String get navBinEmpty => '没有已删除的内容。';
 
   @override
   String navBinRetention(int days) {
-    return '这里的内容会在 $days 天后被彻底删除。';
+    return '项目会在 $days 天后被彻底删除。';
   }
 
   @override
@@ -588,28 +583,12 @@ class LZh extends L {
   String get navComingUp => '即将到来';
 
   @override
-  String get navDeleteForever => '永久删除';
-
-  @override
-  String get navDeleteForeverTitle => '彻底删除？';
+  String navDeleteForeverTitle(String title) {
+    return '彻底删除“$title”？';
+  }
 
   @override
   String get navDeletePermanently => '彻底删除';
-
-  @override
-  String navDeletedGroup(String title) {
-    return '已将分区组“$title”移至回收站';
-  }
-
-  @override
-  String navDeletedPage(String title) {
-    return '已将页面“$title”移至回收站';
-  }
-
-  @override
-  String navDeletedSection(String title) {
-    return '已将分区“$title”移至回收站';
-  }
 
   @override
   String get navSectionsHeader => '分区';
@@ -624,16 +603,13 @@ class LZh extends L {
   String get dropMoveBelow => '移到下方';
 
   @override
-  String get dropMakeSubpage => '设为子页面';
-
-  @override
   String get dropGroupTogether => '归为一组';
 
   @override
   String get dropMoveIntoGroup => '移入该组';
 
   @override
-  String get dropMoveToSection => '移到此分区';
+  String get dropMoveToSection => '移到分区';
 
   @override
   String get navBinEmptyAction => '清空';
@@ -642,15 +618,19 @@ class LZh extends L {
   String get navBinEmptyTitle => '清空回收站？';
 
   @override
-  String get navBinEmptyBody => '里面的所有内容都将被永久删除，且无法撤销。';
+  String get navBinEmptyBody => '其中的所有内容都会被彻底删除。此操作无法撤销。';
 
   @override
-  String get navBinEmptySharedNote => '共享文件夹中的笔记本只会从这台设备上移除。';
+  String get navBinEmptySharedNote => '云端文件夹中的笔记本只会从这台设备上移除。';
 
   @override
-  String navBinDeleteOneBody(String title) {
-    return '“$title”将被永久删除，且无法撤销。';
-  }
+  String get navBinDeleteOneBody => '此操作无法撤销。';
+
+  @override
+  String get navBinKeepsCloudCopy => '它位于云端文件夹中，因此你的其他设备会保留各自的副本。';
+
+  @override
+  String get navBinDeleteNotebookBody => '其中的所有页面也会被删除。此操作无法撤销。';
 
   @override
   String get navBinKindPage => '页面';
@@ -667,17 +647,6 @@ class LZh extends L {
   @override
   String navBinItemLine(String kind, String when) {
     return '$kind · $when';
-  }
-
-  @override
-  String get navBinWhenToday => '今天';
-
-  @override
-  String get navBinWhenYesterday => '昨天';
-
-  @override
-  String navBinWhenDaysAgo(int days) {
-    return '$days 天前';
   }
 
   @override
@@ -750,59 +719,51 @@ class LZh extends L {
   }
 
   @override
-  String get navHideSections => '隐藏分区列表';
+  String get navHideSections => '隐藏分区';
 
   @override
   String get navRecent => '最近';
 
   @override
-  String get navHomeEmpty => '这里还什么都没有。\n\n右键点击页面并选择「收藏」即可固定；你打开过的页面会出现在「最近」里。';
+  String get navFavourites => '收藏';
+
+  @override
+  String get navHomeEmpty => '打开过的页面会显示在这里。可在页面菜单中将页面加入收藏。';
 
   @override
   String get navRecentTip => '最近的页面和收藏';
 
   @override
-  String get navInPageContent => '在页面内容中';
+  String get navInPageContent => '页面内容';
 
   @override
-  String get navLinkCopied => '链接已复制 — 可以粘贴到任何页面';
+  String get navLinkCopied => '链接已复制。';
 
   @override
   String navLockedCannotDelete(String title) {
-    return '“$title”已锁定。请先移除密码再删除。';
-  }
-
-  @override
-  String navLockedNotEncrypted(String title) {
-    return '“$title”已锁定。它在 Openote 中被隐藏，但没有加密。';
+    return '“$title”已锁定。请先移除密码。';
   }
 
   @override
   String get navMenuAddFavourite => '加入收藏';
 
   @override
-  String get navMenuCopyLink => '复制页面链接';
-
-  @override
-  String get navMenuDelete => '删除';
+  String get navMenuCopyLink => '复制链接';
 
   @override
   String get navMenuDuplicate => '复制';
 
   @override
-  String get navMenuLock => '用密码锁定…';
-
-  @override
   String get navMenuMakeSubpage => '设为子页面';
 
   @override
-  String get navMenuMoveBackOut => '取消子页面';
+  String get navMenuMoveBackOut => '提升一级';
 
   @override
   String get navMenuMoveDown => '下移';
 
   @override
-  String get navMenuMoveToGroup => '移动到分区组…';
+  String get navMenuMoveToGroup => '移动到分区组';
 
   @override
   String get navMenuMoveUp => '上移';
@@ -811,10 +772,10 @@ class LZh extends L {
   String get navMenuNewPage => '新建页面';
 
   @override
-  String get navMenuPrint => '打印…';
+  String get navMenuPrint => '打印';
 
   @override
-  String get navMenuPrintSection => '打印分区…';
+  String get navMenuPrintSection => '打印分区';
 
   @override
   String get navMenuRemoveExam => '移除考试日期';
@@ -823,22 +784,19 @@ class LZh extends L {
   String get navMenuRemoveFavourite => '取消收藏';
 
   @override
-  String get navMenuRemovePasscode => '移除密码…';
+  String get navMenuRemovePasscode => '移除密码';
 
   @override
   String get navMenuRename => '重命名';
 
   @override
-  String get navMenuSetExam => '设置考试日期…';
+  String get navMenuSetExam => '设置考试日期';
 
   @override
-  String get navMenuSortAZ => '按标题排序';
+  String get navMenuSortAZ => '按名称排序';
 
   @override
   String get navMenuSortEdited => '按最后修改时间排序';
-
-  @override
-  String get navMoveSectionTo => '把分区移动到…';
 
   @override
   String navNewPageIn(String section) {
@@ -852,7 +810,7 @@ class LZh extends L {
   String get navNewSectionGroup => '新建分组';
 
   @override
-  String get navNoGroupTopLevel => '（不属于任何组 — 顶层）';
+  String get navNoGroupTopLevel => '不分组';
 
   @override
   String navNoMatches(String query) {
@@ -863,10 +821,13 @@ class LZh extends L {
   String get navNoPages => '还没有页面';
 
   @override
-  String get navNoSections => '还没有分区。\n新建一个即可开始。';
+  String get navNoSections => '还没有分区';
 
   @override
   String get navOpen => '打开';
+
+  @override
+  String get navSeeAll => '查看全部';
 
   @override
   String navPasscodeRemoved(String title) {
@@ -880,16 +841,42 @@ class LZh extends L {
   String get navRestore => '还原';
 
   @override
-  String get navSearchHint => '搜索或跳转到…';
+  String get navSearchHint => '搜索';
 
   @override
-  String get navShowSections => '显示分区列表';
+  String get navShowSections => '显示分区';
 
   @override
   String get navUndo => '撤销';
 
   @override
+  String navMovedToBin(String title) {
+    return '已将“$title”移至回收站。';
+  }
+
+  @override
   String get navUntitled => '无标题';
+
+  @override
+  String get defaultNotebookName => '我的笔记本';
+
+  @override
+  String defaultSectionName(int number) {
+    return '分区 $number';
+  }
+
+  @override
+  String defaultGroupName(int number) {
+    return '分组 $number';
+  }
+
+  @override
+  String get defaultPageName => '无标题页面';
+
+  @override
+  String defaultCopyName(String name) {
+    return '$name 副本';
+  }
 
   @override
   String nbCheckingPageProgress(int done, int total) {
@@ -1484,11 +1471,6 @@ class LZh extends L {
   String get shellNothingReplaced => '没有替换任何内容';
 
   @override
-  String shellPageLocked(String title) {
-    return '“$title”已锁定';
-  }
-
-  @override
   String get shellPreviousMatch => '上一个匹配 (Shift+Enter)';
 
   @override
@@ -1710,10 +1692,10 @@ class LZh extends L {
   String get pageSheetFit => '适应';
 
   @override
-  String get navOpening => '正在打开此笔记本…';
+  String get navOpening => '正在打开笔记本…';
 
   @override
-  String get openFolderTitle => '从文件夹打开笔记本';
+  String get openFolderTitle => '从文件夹打开';
 
   @override
   String get openFolderBody =>
@@ -1747,10 +1729,13 @@ class LZh extends L {
   }
 
   @override
-  String get protectBetaHeadline => '测试版：这只会在 Openote 里隐藏该页面，还不会加密它。';
+  String get protectReadHint => '输入密码即可阅读。';
 
   @override
-  String get protectBetaBody => '目前，能打开笔记本文件的人仍然可以读到该页面，忘记的密码也无法找回。真正的加密已在计划中。';
+  String get protectBetaHeadline => '测试版：锁定只会隐藏页面，还不会加密。';
+
+  @override
+  String get protectBetaBody => '能打开笔记本文件的人仍然可以读到它。忘记的密码无法找回。';
 
   @override
   String get protectPasscode => '密码';
@@ -1759,7 +1744,7 @@ class LZh extends L {
   String get protectPasscodeAgain => '再次输入密码';
 
   @override
-  String get protectAskAgain => '再次询问…';
+  String get protectAskAgain => '再次询问';
 
   @override
   String get protectLock => '锁定';
@@ -1768,22 +1753,22 @@ class LZh extends L {
   String get protectEnterPasscode => '请输入密码。';
 
   @override
-  String get protectMismatch => '两次输入不一致。';
+  String get protectMismatch => '两次输入的密码不一致。';
 
   @override
-  String get protectWrong => '密码不正确。';
+  String get protectWrong => '密码错误。';
 
   @override
-  String get protectPolicyAlways => '每次打开时';
+  String get protectPolicyAlways => '每次';
 
   @override
-  String get protectPolicyTenMinutes => '10 分钟内';
+  String get protectPolicyTenMinutes => '10 分钟后';
 
   @override
-  String get protectPolicyOneHour => '1 小时内';
+  String get protectPolicyOneHour => '1 小时后';
 
   @override
-  String get protectPolicySession => '直到关闭 Openote';
+  String get protectPolicySession => 'Openote 重启后';
 
   @override
   String get linkTitleNew => '链接';
@@ -2481,7 +2466,7 @@ class LZh extends L {
 
   @override
   String studyExamMenu(String when, String countdown) {
-    return '考试 $when · $countdown…';
+    return '考试 $when · $countdown';
   }
 
   @override
@@ -3456,7 +3441,7 @@ class LZh extends L {
   }
 
   @override
-  String get nbdOnlyNotebook => '这是你在这里唯一的笔记本。请先添加另一个。';
+  String get nbdOnlyNotebook => '这是你唯一的笔记本。请先添加另一个。';
 
   @override
   String get nbdRefuseUnsaved => 'Openote 无法保存你最近的更改，所以笔记本仍在这里。没有删除任何内容。';
@@ -3481,7 +3466,7 @@ class LZh extends L {
 
   @override
   String nbdBinBodyShared(int days, String service) {
-    return '它会在这台设备的回收站保留 $days 天。在你从回收站彻底删除之前，它仍保留在 $service 和你的其他设备上。';
+    return '它会在这台设备的回收站保留 $days 天。除非你在所有位置删除它，否则它仍保留在 $service 和你的其他设备上。';
   }
 
   @override
@@ -3547,9 +3532,6 @@ class LZh extends L {
   String get nbmNewEmpty => '新建笔记本';
 
   @override
-  String get nbmOpenFolder => '从文件夹打开…';
-
-  @override
   String get nbmImportFrom => '导入自';
 
   @override
@@ -3568,13 +3550,7 @@ class LZh extends L {
   String get navNotebooksHeader => '笔记本';
 
   @override
-  String get navNotebookDetails => '同步与存储…';
-
-  @override
-  String get navHideNotebook => '隐藏笔记本';
-
-  @override
-  String get navShowNotebook => '显示笔记本';
+  String get navNotebookDetails => '同步与存储';
 
   @override
   String navFoldNotebook(String name) {
@@ -3593,16 +3569,16 @@ class LZh extends L {
   String get navNotebookMenu => '笔记本菜单';
 
   @override
-  String get navNotebooksPlace => '笔记本…';
+  String get navNotebooksPlace => '管理';
 
   @override
   String get navRevealHidden => '显示隐藏的笔记本';
 
   @override
-  String get navTuckHidden => '再次隐藏隐藏的笔记本';
+  String get navTuckHidden => '重新隐藏';
 
   @override
-  String get navHidePages => '收起导航栏';
+  String get navHidePages => '隐藏侧边栏';
 
   @override
   String get navShowPages => '显示页面';
@@ -3742,7 +3718,7 @@ class LZh extends L {
   }
 
   @override
-  String get navMenuExport => '导出…';
+  String get navMenuExport => '导出';
 
   @override
   String get nbmOpenCopy => '打开 Openote 文件…';
@@ -3789,25 +3765,25 @@ class LZh extends L {
 
   @override
   String navMoveDone(String name, String notebook) {
-    return '已将“$name”移到“$notebook”。原笔记本的回收站里仍保留一份，以防你改变主意。';
+    return '已将“$name”移到“$notebook”。原笔记本的回收站里有一份副本。';
   }
 
   @override
   String navMoveUnreadable(String name) {
-    return '未移动“$name”：其中的一些图片或文件无法读取。没有任何更改。';
+    return '无法移动“$name”，因为其中的一些文件无法读取。没有任何更改。';
   }
 
   @override
-  String get navMoveReadOnly => '没有移动任何内容：其中一个笔记本由较新的 Openote 写入，只能查看，不能更改。';
+  String get navMoveReadOnly => '无法移动。其中一个笔记本由较新的 Openote 创建。请更新 Openote 后再试。';
 
   @override
   String navMoveAlreadyThere(String name) {
-    return '未移动“$name”：该笔记本中已有一份副本。';
+    return '无法移动“$name”。该笔记本中已有一份副本。';
   }
 
   @override
   String navMoveFailed(String name) {
-    return '无法移动“$name”，它仍保留在原处。';
+    return '无法移动“$name”。它仍在原处。';
   }
 
   @override
@@ -3822,11 +3798,6 @@ class LZh extends L {
 
   @override
   String get expMdFolder => '保存为文件夹而不是 zip';
-
-  @override
-  String navDeletedNotebook(String title) {
-    return '已将笔记本“$title”移至回收站';
-  }
 
   @override
   String get nbdPartFilesTip => '你添加的图片、PDF 和其他文件';

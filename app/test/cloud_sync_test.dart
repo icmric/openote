@@ -778,7 +778,7 @@ void _deletingASharedNotebook(bool Function() haveSqlite) {
       expect(before, isNotEmpty);
       // What the confirmation dialog says, asked when it asks — before the
       // click. Afterwards there is no registry entry left to ask about.
-      final caveat = appB.purgeCaveat(joined.id);
+      final caveat = appB.purgeCaveat(joined.id, lookupL(const Locale('en')));
 
       // …and deletes it for good.
       await appB.deleteNotebook(joined.id);
@@ -900,7 +900,7 @@ void _deletingASharedNotebook(bool Function() haveSqlite) {
       final app = AppState(repo)..notebookId = nb.id;
       addTearDown(app.dispose);
       expect(app.livesInSharedFolder(nb.id), isFalse);
-      expect(app.purgeCaveat(nb.id), isNull);
+      expect(app.purgeCaveat(nb.id, lookupL(const Locale('en'))), isNull);
     });
 
     test('SETUP DOES NOT OFFER A LEFTOVER AS A NOTEBOOK TO JOIN', () {

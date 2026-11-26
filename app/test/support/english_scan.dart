@@ -173,7 +173,9 @@ final _directive =
     RegExp(r'(?:^|[;}])\s*(?:import|export|part|library)\b[^;]*$');
 
 /// A literal being looked for in other text, not shown.
-final _matching = RegExp(r'\b(?:contains|startsWith|endsWith|RegExp)\(\s*$');
+final _matching =
+    RegExp(r'(?:\b(?:contains|startsWith|endsWith|replaceFirst|RegExp)\('
+        r'|\benvironment\[)\s*$');
 
 /// A technical detail kept beside a message: under *Details*, in English.
 final _detail = RegExp(r'\bdetails?\s*:\s*$');
@@ -190,8 +192,9 @@ final _sentence =
 /// Three plain words in a row, wherever they are: the middle of a sentence.
 final _run = RegExp(r'[a-z]{2,},?\s+[a-z’' "'" r']+,?\s+[a-z]{2,}');
 
-/// One word on its own, written as a name or a label would be.
-final _lone = RegExp(r'^[A-Z][a-z]{2,}[….?!]?$');
+/// One word on its own, written as a name or a label would be, or a heading
+/// typed in capitals. Five capitals at least: shorter ones are codes.
+final _lone = RegExp(r'^(?:[A-Z][a-z]{2,}|[A-Z]{5,})[….?!]?$');
 
 /// Whether [item] is English somebody using the app could read.
 bool isEnglishForTheReader(ScannedText item, {Set<String> names = const {}}) {

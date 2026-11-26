@@ -28,7 +28,7 @@ import '../editor/onote_text_editor.dart';
 import '../export/block_clipboard.dart' show writeBlocksToSystemClipboard;
 import '../export/md_common.dart' show plainLine;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
-import '../l10n/gen/app_localizations.dart' show L, lookupL;
+import '../l10n/l10n.dart';
 import '../model/block_metrics.dart';
 import '../model/history.dart';
 import '../model/inline_atom.dart';
@@ -7098,23 +7098,11 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
-  /// `en`, `pt-BR`, `zh-Hant` → a [Locale]. Anything unparseable is null,
-  /// which means "follow the computer" and is the safe answer.
-  static Locale? parseLocale(String? tag) {
-    if (tag == null || tag.isEmpty) return null;
-    final parts = tag.split(RegExp('[-_]'));
-    if (parts.isEmpty || parts.first.isEmpty) return null;
-    return switch (parts.length) {
-      1 => Locale(parts[0]),
-      2 => parts[1].length == 4
-          ? Locale.fromSubtags(languageCode: parts[0], scriptCode: parts[1])
-          : Locale(parts[0], parts[1]),
-      _ => Locale.fromSubtags(
-          languageCode: parts[0],
-          scriptCode: parts[1].length == 4 ? parts[1] : null,
-          countryCode: parts[1].length == 4 ? parts[2] : parts[1]),
-    };
-  }
+  /// See [onoteParseLocale].
+  static Locale? parseLocale(String? tag) => onoteParseLocale(tag);
+
+  /// The words in the app's language, for what is made without a screen.
+  L get strings => onoteStrings(uiLocale);
 
   /// The text/code editor currently mounted & editing, registered by its view
   /// so command-bar formatting can act on the live selection.
@@ -9282,7 +9270,7 @@ class AppState extends ChangeNotifier
     // seeds one — but `first` on an empty list throws, which would turn an
     // odd registry into a startup that shows only an error screen. Making one
     // is always better than refusing to start.
-    if (_repo.notebooks.isEmpty) await _repo.createNotebook('My notebook');
+    if (_repo.notebooks.isEmpty) await _repo.createNotebook(strings.defaultNotebookName);
     // A notebook named on the command line beats the last session's. Placed
     // after `loadSyncRoots` above, because adopting a notebook out of a synced
     // folder records that folder — and before the choice below, because being
@@ -10287,10 +10275,8 @@ class AppState extends ChangeNotifier
   /// computer, and this only ever removed this machine's copy. Said before the
   /// click, not discovered afterwards. No mention of logs, devices ids or
   /// folders-with-a-dot — "your other devices" is the thing the user has.
-  String? purgeCaveat(String id) => purgeKeepsSharedFolder(id)
-      ? 'This notebook is in a folder you share, so your other devices keep '
-          'their copy. Deleting it here takes it off this device.'
-      : null;
+  String? purgeCaveat(String id, L l) =>
+      purgeKeepsSharedFolder(id) ? l.navBinKeepsCloudCopy : null;
 
   /// Throw away a notebook that was never the user's — the half-built target of
   /// a cancelled or crashed import. Not the recycle bin: see
@@ -11171,7 +11157,7 @@ class AppState extends ChangeNotifier
         TreeNode(
             kind: NodeKind.section,
             parentId: into,
-            title: 'Section ${count + 1}',
+            title: strings.defaultSectionName(count + 1),
             color: _sectionColors[count % _sectionColors.length],
             position: _nextPosition()));
     reloadNodes();
@@ -11189,7 +11175,7 @@ class AppState extends ChangeNotifier
         notebookId!,
         TreeNode(
             kind: NodeKind.sectionGroup,
-            title: 'Group ${count + 1}',
+            title: strings.defaultGroupName(count + 1),
             position: _nextPosition()));
     reloadNodes();
     // A name nobody chose is a name to change: open it for typing.
@@ -11289,7 +11275,7 @@ class AppState extends ChangeNotifier
     final n = TreeNode(
       kind: NodeKind.page,
       parentId: sectionId,
-      title: 'Untitled page',
+      title: strings.defaultPageName,
       // A sibling of what you are on: from a sub-page you get another
       // sub-page, at the same indent, under the same parent.
       level: current?.level ?? 0,
@@ -11352,7 +11338,7 @@ class AppState extends ChangeNotifier
     final n = TreeNode(
       kind: NodeKind.page,
       parentId: sectionId,
-      title: 'Untitled page',
+      title: strings.defaultPageName,
       // Clamped to the same 0..2 the indent action allows; a page already at
       // the deepest level gets a sibling rather than an illegal fourth level.
       level: (current.level + 1).clamp(0, 2),
@@ -11413,7 +11399,7 @@ class AppState extends ChangeNotifier
       kind: NodeKind.page,
       // The same words [Repository.duplicateNotebook] uses, so the two things
       // in this app that duplicate are named the same way.
-      title: '${src.title} copy',
+      title: strings.defaultCopyName(src.title),
       parentId: sectionId,
       level: src.level,
       position: _nextPosition(),
@@ -11675,7 +11661,7 @@ class AppState extends ChangeNotifier
         notebookId!,
         TreeNode(
             kind: NodeKind.sectionGroup,
-            title: 'Group ${count + 1}',
+            title: strings.defaultGroupName(count + 1),
             position: b.position));
     a.parentId = g.id;
     b.parentId = g.id;
@@ -11710,7 +11696,7 @@ class AppState extends ChangeNotifier
         notebookId!,
         TreeNode(
             kind: NodeKind.sectionGroup,
-            title: 'Group ${count + 1}',
+            title: strings.defaultGroupName(count + 1),
             position: at));
     s.parentId = g.id;
     _putNode(notebookId!, s);

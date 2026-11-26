@@ -17,6 +17,7 @@ import '../theme/onote_theme.dart';
 import 'exam_date.dart';
 import 'export_dialog.dart';
 import 'icon_tap.dart';
+import 'notebook_details.dart' show colourName;
 import 'notebook_manager.dart';
 import 'protect_dialog.dart';
 import '../theme/section_palette.dart';
@@ -1452,12 +1453,11 @@ class _HomePane extends StatelessWidget {
         );
 
     if (favourites.isEmpty && recents.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(14),
+      return Padding(
+        padding: const EdgeInsets.all(14),
         child: Text(
-          'Nothing here yet.\n\nRight-click a page and choose Favourite to '
-          'pin it; pages you visit show up under Recent.',
-          style: TextStyle(fontSize: 12, height: 1.45),
+          L.of(context).navHomeEmpty,
+          style: const TextStyle(fontSize: 12, height: 1.45),
         ),
       );
     }
@@ -1467,12 +1467,12 @@ class _HomePane extends StatelessWidget {
       children: [
         _ComingUp(app: app),
         if (favourites.isNotEmpty) ...[
-          label('FAVOURITES'),
+          label(L.of(context).navFavourites.toUpperCase()),
           for (final p in favourites)
             row(p, Icons.star, iconColor: OnoteColors.brass400),
         ],
         if (recents.isNotEmpty) ...[
-          label('RECENT'),
+          label(L.of(context).navRecent.toUpperCase()),
           for (final p in recents) row(p, Icons.history),
         ],
       ],
@@ -1526,7 +1526,7 @@ class _ComingUp extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 6, 4),
           child: Row(children: [
-            Text(l.navComingUp,
+            Text(l.navComingUp.toUpperCase(),
                 style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -1538,7 +1538,7 @@ class _ComingUp extends StatelessWidget {
               onTap: app.openPlanner,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: Text(total > _max ? l.navAllCount(total) : l.navOpen,
+                child: Text(total > _max ? l.navSeeAll : l.navOpen,
                     style: TextStyle(fontSize: 11, color: scheme.primary)),
               ),
             ),
@@ -1556,7 +1556,7 @@ class _ComingUp extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                      '$alerts reminder${alerts == 1 ? '' : 's'} waiting',
+                      l.barRemindersWaiting(alerts),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: 12,
@@ -1971,10 +1971,10 @@ String _binLine(L l, String kind, int deletedAtMs) {
       .difference(DateTime.fromMillisecondsSinceEpoch(deletedAtMs))
       .inDays;
   final when = days <= 0
-      ? l.navBinWhenToday
+      ? l.countdownToday
       : days == 1
-          ? l.navBinWhenYesterday
-          : l.navBinWhenDaysAgo(days);
+          ? l.countdownYesterday
+          : l.countdownDaysAgo(days);
   final what = switch (kind) {
     'page' => l.navBinKindPage,
     'section' => l.navBinKindSection,
@@ -2028,14 +2028,13 @@ class _RecycleBinPanel extends StatefulWidget {
 class _RecycleBinPanelState extends State<_RecycleBinPanel> {
   AppState get app => widget.app;
 
-  Future<bool> _sure(String body, {String? extra, String? confirm}) async {
+  Future<bool> _sure(String body,
+      {required String title, String? extra, String? confirm}) async {
     final l = L.of(context);
     final ok = await showOnoteDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(confirm == null
-            ? l.navDeleteForeverTitle
-            : l.navBinEmptyTitle),
+        title: Text(title),
         content: Text(extra == null ? body : '$body\n\n$extra'),
         actions: [
           TextButton(
@@ -2044,7 +2043,7 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: OnoteColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(confirm ?? l.navDeleteForever),
+            child: Text(confirm ?? l.navDeletePermanently),
           ),
         ],
       ),
@@ -2063,7 +2062,7 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
       }
     } else {
       final ok = await _confirmPurgeNotebook(context, nb,
-          caveat: app.purgeCaveat(nb.id));
+          caveat: app.purgeCaveat(nb.id, L.of(context)));
       if (!ok) return;
       await app.purgeNotebook(nb.id);
     }
@@ -2075,6 +2074,7 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
     final l = L.of(context);
     final shared = notebooks.any((n) => app.livesInSharedFolder(n.id));
     final ok = await _sure(l.navBinEmptyBody,
+        title: l.navBinEmptyTitle,
         extra: shared ? l.navBinEmptySharedNote : null,
         confirm: l.navBinEmptyAction);
     if (!ok) return;
@@ -2172,7 +2172,10 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
                           if (mounted) setState(() {});
                         },
                         onForever: () async {
-                          if (await _sure(l.navBinDeleteOneBody(it.title))) {
+                          final name =
+                              it.title.isEmpty ? l.navUntitled : it.title;
+                          if (await _sure(l.navBinDeleteOneBody,
+                              title: l.navDeleteForeverTitle(name))) {
                             app.purgeDeleted(it.id);
                             if (mounted) setState(() {});
                           }
@@ -2279,10 +2282,11 @@ Future<bool> _confirmPurgeNotebook(BuildContext context, NotebookRef nb,
   final ok = await showOnoteDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(L.of(ctx).navDeleteForeverTitle),
-      content: Text(
-          '“${nb.title}” and all its pages will be removed for good. This can\'t '
-          'be undone.${caveat == null ? '' : '\n\n$caveat'}'),
+      title: Text(L.of(ctx).navDeleteForeverTitle(nb.title)),
+      content: Text([
+        L.of(ctx).navBinDeleteNotebookBody,
+        if (caveat != null) caveat,
+      ].join('\n\n')),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -2290,7 +2294,7 @@ Future<bool> _confirmPurgeNotebook(BuildContext context, NotebookRef nb,
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: OnoteColors.danger),
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(L.of(ctx).navDeleteForever),
+          child: Text(L.of(ctx).navDeletePermanently),
         ),
       ],
     ),
@@ -2483,7 +2487,7 @@ class _PageTileState extends State<_PageTile> {
             switch (zone) {
               _DropZone.before => l.dropMoveAbove,
               _DropZone.after => l.dropMoveBelow,
-              _ => l.dropMakeSubpage,
+              _ => l.navMenuMakeSubpage,
             },
             switch (zone) {
               _DropZone.before || _DropZone.after => Icons.drag_indicator,
@@ -2878,14 +2882,14 @@ Future<void> moveNotebookToBin(
   app.pushNotebookUndo(nb.id, wasOpen: wasOpen);
   messenger.hideCurrentSnackBar();
   messenger.showToast(SnackBar(
-    content: Text(l.navDeletedNotebook(nb.title)),
+    content: Text(l.navMovedToBin(nb.title)),
     action: SnackBarAction(
         label: l.navUndo, onPressed: () => app.undoNotebookDelete(nb.id)),
   ));
 }
 
-/// "Deleted section X" with an **Undo** beside it, for every route that
-/// deletes a node.
+/// "Moved X to the recycle bin" with an **Undo** beside it, for every route
+/// that deletes a node.
 ///
 /// Short on purpose. It used to read "Deleted “X” — restore it from the
 /// recycle bin", which is a sentence asking you to go and find something at
@@ -2894,15 +2898,10 @@ Future<void> moveNotebookToBin(
 /// ([AppState.pushNodeUndo]), so the sentence has nothing left to explain.
 void showDeletedSnackBar(
     ScaffoldMessengerState messenger, L l, AppState app, TreeNode node) {
-  final title = node.title;
-  final text = switch (node.kind) {
-    NodeKind.page => l.navDeletedPage(title),
-    NodeKind.section => l.navDeletedSection(title),
-    NodeKind.sectionGroup => l.navDeletedGroup(title),
-  };
+  final title = node.title.isEmpty ? l.navUntitled : node.title;
   messenger.hideCurrentSnackBar();
   final toast = messenger.showToast(SnackBar(
-    content: Text(text),
+    content: Text(l.navMovedToBin(title)),
     action: SnackBarAction(
         label: l.navUndo, onPressed: () => app.undoNodeDelete(node.id)),
   ));
@@ -3029,8 +3028,8 @@ Future<void> showNavCreateMenu(BuildContext context, AppState app,
       _nodeItem('section', Icons.add_box_outlined, l.navNewSection),
       _nodeItem('group', Icons.create_new_folder_outlined, l.navNewSectionGroup),
       const PopupMenuDivider(),
-      _nodeItem('notebook', Icons.menu_book_outlined, '${l.nbNewTitle}…'),
-      _nodeItem('open', Icons.folder_open_outlined, '${l.openFolderTitle}…'),
+      _nodeItem('notebook', Icons.menu_book_outlined, l.nbNewTitle),
+      _nodeItem('open', Icons.folder_open_outlined, l.openFolderTitle),
     ],
   );
   if (!context.mounted) return;
@@ -3163,9 +3162,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       if (app.protectionFor(node.id) != null)
         _nodeItem('unprotect', Icons.lock_open_outlined, l.navMenuRemovePasscode)
       else
-        _nodeItem('protect', Icons.lock_outline, l.navMenuLock),
+        _nodeItem('protect', Icons.lock_outline, l.protectLock),
       const PopupMenuDivider(),
-      _nodeItem('delete', Icons.delete_outline, l.navMenuDelete, danger: true),
+      _nodeItem('delete', Icons.delete_outline, l.nbMoveToBin, danger: true),
     ],
   );
   if (!context.mounted) return;
@@ -3182,7 +3181,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       app.protectNode(node.id, set.passcode, set.policy);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showToast(SnackBar(
-            content: Text(L.of(context).navLockedNotEncrypted(node.title))));
+            content: Text(L.of(context).protectLockedTitle(node.title))));
       }
     case 'unprotect':
       final ok = await askToUnlock(
@@ -3235,7 +3234,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       final choice = await showOnoteDialog<String>(
         context: context,
         builder: (ctx) => SimpleDialog(
-          title: Text(L.of(ctx).navMoveSectionTo),
+          title: Text(L.of(ctx).navMenuMoveToGroup),
           children: [
             SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, ''),
@@ -3324,10 +3323,7 @@ class _SectionColorRowState extends State<_SectionColorRow> {
         Padding(
           padding: const EdgeInsets.only(right: 3),
           child: Tooltip(
-            message: sectionPalette
-                .firstWhere((h) => h.token == token,
-                    orElse: () => sectionPalette.first)
-                .name,
+            message: colourName(l, token ?? sectionPalette.first.token),
             child: InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
               borderRadius: BorderRadius.circular(12),
@@ -3668,9 +3664,9 @@ class _NotebookRowState extends State<_NotebookRow> {
         const PopupMenuDivider(),
         item('hide', hidden ? Icons.visibility_outlined
             : Icons.visibility_off_outlined,
-            hidden ? l.navShowNotebook : l.navHideNotebook),
+            hidden ? l.nbdShow : l.nbdHide),
         const PopupMenuDivider(),
-        _nodeItem('delete', Icons.delete_outline, l.navMenuDelete,
+        _nodeItem('delete', Icons.delete_outline, l.nbMoveToBin,
             danger: true),
       ],
     );
@@ -3774,7 +3770,7 @@ class _NotebookRowState extends State<_NotebookRow> {
             if (hidden)
               IconTap(
                 icon: Icons.visibility_off_outlined,
-                label: l.navShowNotebook,
+                label: l.nbdShow,
                 size: 14,
                 width: 24,
                 height: 26,

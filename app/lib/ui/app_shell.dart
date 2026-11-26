@@ -2436,11 +2436,8 @@ class _SyncChip extends StatelessWidget {
 
 /// What stands in for a locked page's content.
 ///
-/// Deliberately says what the lock is and is not, in one line, where someone
-/// who set it a month ago will read it — the setting dialog's warning is long
-/// gone by then. A lock screen that implies more protection than exists is
-/// the same lie told later; one that implies the limitation is permanent is
-/// the opposite mistake, which is why it says "yet" (ADR-0008).
+/// What the lock is not is said once, in the dialog that sets it (owner,
+/// 26 Nov: not repeated here or after locking; ADR-0008).
 class _LockedPage extends StatelessWidget {
   const _LockedPage({required this.app, required this.page});
 
@@ -2461,15 +2458,14 @@ class _LockedPage extends StatelessWidget {
           children: [
             Icon(Icons.lock_outline, size: 40, color: scheme.primary),
             SizedBox(height: 14),
-            Text(L.of(context).shellPageLocked(rootTitle),
+            Text(L.of(context).protectLockedTitle(rootTitle),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            const Text(
-              'Enter the passcode to read it. Beta: the page is hidden in '
-              'Openote, not encrypted in the file yet.',
+            Text(
+              L.of(context).protectReadHint,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, height: 1.45),
+              style: const TextStyle(fontSize: 13, height: 1.45),
             ),
             const SizedBox(height: 18),
             FilledButton.icon(

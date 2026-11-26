@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/focus_claim.dart';
 import '../editor/wrap_selection.dart';
+import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -34,7 +35,8 @@ class _PageTitleViewState extends State<PageTitleView> {
     // page gone — nothing to rename
     if (widget.app.node(pageId) == null) return;
     final t = _controller.text.trim();
-    widget.app.renameNode(pageId, t.isEmpty ? 'Untitled page' : t);
+    widget.app.renameNode(
+        pageId, t.isEmpty ? widget.app.strings.defaultPageName : t);
   }
 
   @override
@@ -56,7 +58,7 @@ class _PageTitleViewState extends State<PageTitleView> {
     final page = _page;
     if (page == null) return;
     _editingPageId = page.id;
-    _controller.text = page.title == 'Untitled page' ? '' : page.title;
+    _controller.text = isDefaultPageName(page.title) ? '' : page.title;
     // **Clicking the title is clicking out of whatever was being typed into.**
     // Leaving the paragraph as the editing block left its editor built, and
     // the standing keyboard claim an editor registers from `build` fires on
@@ -105,7 +107,7 @@ class _PageTitleViewState extends State<PageTitleView> {
       height: 1.1,
       color: titleColor,
     );
-    final isPlaceholder = page.title == 'Untitled page';
+    final isPlaceholder = isDefaultPageName(page.title);
 
     return SizedBox(
       width: widget.width,
@@ -172,7 +174,7 @@ class _PageTitleViewState extends State<PageTitleView> {
                         behavior: HitTestBehavior.opaque,
                         onTap: _startEdit,
                         child: Text(
-                          isPlaceholder ? 'Untitled page' : page.title,
+                          page.title,
                           style: titleStyle.copyWith(
                             color: isPlaceholder
                                 ? context.surfaces.textDisabled

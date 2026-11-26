@@ -20,6 +20,7 @@ import '../core/ids.dart';
 import '../core/open_target.dart' show workingCopyFileName;
 import '../ink/ink_codec.dart' show inkMimeType;
 import '../ink/ink_storage.dart';
+import '../l10n/l10n.dart';
 import '../model/history.dart';
 import '../model/models.dart';
 import '../sync/device_identity.dart';
@@ -274,7 +275,7 @@ class Repository {
       // visitor who sees an empty rectangle learns nothing about what this is.
       // See store/demo_notebook.dart, which is content and no machinery.
       if (workspaceIsOnDisk) {
-        await repo.createNotebook('My Notebook');
+        await repo.createNotebook(repo._strings.defaultNotebookName);
       } else {
         await seedDemoNotebook(repo);
       }
@@ -1318,6 +1319,11 @@ class Repository {
     return dest;
   }
 
+  /// The words in the app's language, for the names new things are saved
+  /// with.
+  L get _strings =>
+      onoteStrings(onoteParseLocale(getSetting('uiLocale') as String?));
+
   Future<NotebookRef> createNotebook(String title) async {
     final id = newId();
     final file = _freeNotebookPath(title);
@@ -1325,9 +1331,17 @@ class Repository {
     notebooks.add(ref);
     _open[id] = openOnote(file, notebookId: id, title: title);
     // Seed a first section + page so the notebook is immediately usable.
-    final section = upsertNode(id, TreeNode(kind: NodeKind.section, title: 'Section 1'));
-    upsertNode(id,
-        TreeNode(kind: NodeKind.page, parentId: section.id, title: 'Untitled page'));
+    final words = _strings;
+    final section = upsertNode(
+        id,
+        TreeNode(
+            kind: NodeKind.section, title: words.defaultSectionName(1)));
+    upsertNode(
+        id,
+        TreeNode(
+            kind: NodeKind.page,
+            parentId: section.id,
+            title: words.defaultPageName));
     await _saveNow();
     return ref;
   }
@@ -3136,7 +3150,7 @@ class Repository {
   /// once sync lands.
   Future<NotebookRef> duplicateNotebook(String id, {String? title}) async {
     final src = notebooks.firstWhere((n) => n.id == id);
-    final newTitle = title ?? '${src.title} copy';
+    final newTitle = title ?? _strings.defaultCopyName(src.title);
     // Settle any pending writes to the source before copying its bytes.
     final open = _open[id];
     if (open != null) open.execute('PRAGMA wal_checkpoint(TRUNCATE)');

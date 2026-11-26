@@ -11,12 +11,14 @@
 /// means lowering its number there.
 library;
 
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'gen/app_localizations.dart';
 
-export 'gen/app_localizations.dart' show L;
+export 'gen/app_localizations.dart' show L, lookupL;
 
 /// Pass to `MaterialApp.localizationsDelegates`. The Material, widget and
 /// Cupertino delegates are what translate the parts of the UI Flutter itself
@@ -57,6 +59,37 @@ Locale onoteResolveLocale(List<Locale>? preferred, Iterable<Locale> supported) {
   // against what was actually asked for rather than trusting it.
   final asked = preferred.map((l) => l.languageCode).toSet();
   return asked.contains(chosen.languageCode) ? chosen : const Locale('en');
+}
+
+/// The words for code with no screen to ask, such as the name a new page is
+/// saved with. [chosen] is the language picked in Settings; null follows the
+/// device.
+L onoteStrings(Locale? chosen) => lookupL(onoteResolveLocale(
+    chosen != null ? [chosen] : PlatformDispatcher.instance.locales,
+    kOnoteLocales));
+
+/// Whether [title] is the name a new page is given, in any language, which
+/// means nobody has named it. A saved name never changes, so a notebook can
+/// hold more than one language's.
+bool isDefaultPageName(String title) =>
+    kOnoteLocales.any((l) => lookupL(l).defaultPageName == title);
+
+/// `en`, `pt-BR`, `zh-Hant` → a [Locale]. Anything unparseable is null,
+/// which means "follow the device" and is the safe answer.
+Locale? onoteParseLocale(String? tag) {
+  if (tag == null || tag.isEmpty) return null;
+  final parts = tag.split(RegExp('[-_]'));
+  if (parts.isEmpty || parts.first.isEmpty) return null;
+  return switch (parts.length) {
+    1 => Locale(parts[0]),
+    2 => parts[1].length == 4
+        ? Locale.fromSubtags(languageCode: parts[0], scriptCode: parts[1])
+        : Locale(parts[0], parts[1]),
+    _ => Locale.fromSubtags(
+        languageCode: parts[0],
+        scriptCode: parts[1].length == 4 ? parts[1] : null,
+        countryCode: parts[1].length == 4 ? parts[2] : parts[1]),
+  };
 }
 
 /// What each supported language is called **in that language**.

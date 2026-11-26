@@ -187,13 +187,13 @@ void main() {
       // run: Add notebook, then Open from folder.
       await t.tap(find.text('Add notebook'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Open from folder…'));
+      await t.tap(find.text('Open from folder'));
       await pumpUntil(
           t,
-          () => find.text('Open a notebook from a folder').evaluate().isNotEmpty,
+          () => find.text('Open from folder').evaluate().isNotEmpty,
           what: 'the open-from-folder dialog');
       await t.pumpAndSettle();
-      expect(find.text('Open a notebook from a folder'), findsOneWidget);
+      expect(find.text('Open from folder'), findsOneWidget);
       expect(find.text('Choose a folder…'), findsOneWidget,
           reason: 'the open flow keeps its own folder picker');
       app.cancelPendingSave();

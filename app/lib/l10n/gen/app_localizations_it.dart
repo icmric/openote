@@ -591,47 +591,26 @@ class LIt extends L {
   }
 
   @override
-  String navAllCount(int total) {
-    return 'Tutte e $total';
-  }
-
-  @override
   String get navBinEmpty => 'Niente di eliminato.';
 
   @override
   String navBinRetention(int days) {
-    return 'Quello che sta qui viene eliminato per sempre dopo $days giorni.';
+    return 'Gli elementi vengono eliminati definitivamente dopo $days giorni.';
   }
 
   @override
   String get navColour => 'Colore';
 
   @override
-  String get navComingUp => 'IN ARRIVO';
+  String get navComingUp => 'In arrivo';
 
   @override
-  String get navDeleteForever => 'Elimina per sempre';
-
-  @override
-  String get navDeleteForeverTitle => 'Eliminare per sempre?';
-
-  @override
-  String get navDeletePermanently => 'Elimina per sempre';
-
-  @override
-  String navDeletedGroup(String title) {
-    return 'Gruppo “$title” spostato nel cestino';
+  String navDeleteForeverTitle(String title) {
+    return 'Eliminare definitivamente «$title»?';
   }
 
   @override
-  String navDeletedPage(String title) {
-    return 'Pagina “$title” spostata nel cestino';
-  }
-
-  @override
-  String navDeletedSection(String title) {
-    return 'Sezione “$title” spostata nel cestino';
-  }
+  String get navDeletePermanently => 'Elimina definitivamente';
 
   @override
   String get navSectionsHeader => 'Sezioni';
@@ -646,16 +625,13 @@ class LIt extends L {
   String get dropMoveBelow => 'Sposta sotto';
 
   @override
-  String get dropMakeSubpage => 'Rendi sottopagina';
-
-  @override
   String get dropGroupTogether => 'Raggruppa';
 
   @override
   String get dropMoveIntoGroup => 'Sposta nel gruppo';
 
   @override
-  String get dropMoveToSection => 'Sposta in questa sezione';
+  String get dropMoveToSection => 'Sposta nella sezione';
 
   @override
   String get navBinEmptyAction => 'Svuota';
@@ -665,16 +641,22 @@ class LIt extends L {
 
   @override
   String get navBinEmptyBody =>
-      'Tutto il contenuto verrà rimosso per sempre. L’operazione non si può annullare.';
+      'Tutto il contenuto viene eliminato definitivamente. L’operazione non si può annullare.';
 
   @override
   String get navBinEmptySharedNote =>
-      'I quaderni in una cartella condivisa vengono rimossi solo da questo dispositivo.';
+      'I quaderni in una cartella cloud vengono rimossi solo da questo dispositivo.';
 
   @override
-  String navBinDeleteOneBody(String title) {
-    return '“$title” verrà rimosso per sempre. L’operazione non si può annullare.';
-  }
+  String get navBinDeleteOneBody => 'L’operazione non si può annullare.';
+
+  @override
+  String get navBinKeepsCloudCopy =>
+      'È in una cartella cloud, quindi gli altri dispositivi conservano la loro copia.';
+
+  @override
+  String get navBinDeleteNotebookBody =>
+      'Vengono eliminate anche tutte le sue pagine. L’operazione non si può annullare.';
 
   @override
   String get navBinKindPage => 'Pagina';
@@ -691,17 +673,6 @@ class LIt extends L {
   @override
   String navBinItemLine(String kind, String when) {
     return '$kind · $when';
-  }
-
-  @override
-  String get navBinWhenToday => 'oggi';
-
-  @override
-  String get navBinWhenYesterday => 'ieri';
-
-  @override
-  String navBinWhenDaysAgo(int days) {
-    return '$days giorni fa';
   }
 
   @override
@@ -792,61 +763,52 @@ class LIt extends L {
   }
 
   @override
-  String get navHideSections => 'Nascondi l\'elenco delle sezioni';
+  String get navHideSections => 'Nascondi sezioni';
 
   @override
   String get navRecent => 'Recenti';
 
   @override
+  String get navFavourites => 'Preferiti';
+
+  @override
   String get navHomeEmpty =>
-      'Qui non c\'è ancora niente.\n\nClicca con il tasto destro su una pagina e scegli Preferita per fissarla; le pagine che apri finiscono in Recenti.';
+      'Qui compaiono le pagine che apri. Aggiungi una pagina ai preferiti dal suo menu.';
 
   @override
   String get navRecentTip => 'Pagine recenti e preferiti';
 
   @override
-  String get navInPageContent => 'Nel contenuto delle pagine';
+  String get navInPageContent => 'Nelle pagine';
 
   @override
-  String get navLinkCopied =>
-      'Collegamento copiato — incollalo in qualsiasi pagina';
+  String get navLinkCopied => 'Collegamento copiato.';
 
   @override
   String navLockedCannotDelete(String title) {
-    return '«$title» è bloccata. Togli il codice prima di eliminarla.';
-  }
-
-  @override
-  String navLockedNotEncrypted(String title) {
-    return '“$title” è bloccata. È nascosta dentro Openote, ma non cifrata.';
+    return '«$title» è bloccata. Togli prima il codice.';
   }
 
   @override
   String get navMenuAddFavourite => 'Aggiungi ai preferiti';
 
   @override
-  String get navMenuCopyLink => 'Copia il collegamento alla pagina';
-
-  @override
-  String get navMenuDelete => 'Elimina';
+  String get navMenuCopyLink => 'Copia collegamento';
 
   @override
   String get navMenuDuplicate => 'Duplica';
 
   @override
-  String get navMenuLock => 'Blocca con un codice…';
-
-  @override
   String get navMenuMakeSubpage => 'Rendi sottopagina';
 
   @override
-  String get navMenuMoveBackOut => 'Riportala fuori';
+  String get navMenuMoveBackOut => 'Sali di un livello';
 
   @override
   String get navMenuMoveDown => 'Sposta giù';
 
   @override
-  String get navMenuMoveToGroup => 'Sposta in un gruppo…';
+  String get navMenuMoveToGroup => 'Sposta in un gruppo';
 
   @override
   String get navMenuMoveUp => 'Sposta su';
@@ -855,10 +817,10 @@ class LIt extends L {
   String get navMenuNewPage => 'Nuova pagina';
 
   @override
-  String get navMenuPrint => 'Stampa…';
+  String get navMenuPrint => 'Stampa';
 
   @override
-  String get navMenuPrintSection => 'Stampa la sezione…';
+  String get navMenuPrintSection => 'Stampa la sezione';
 
   @override
   String get navMenuRemoveExam => 'Togli la data dell\'esame';
@@ -867,22 +829,19 @@ class LIt extends L {
   String get navMenuRemoveFavourite => 'Togli dai preferiti';
 
   @override
-  String get navMenuRemovePasscode => 'Togli il codice…';
+  String get navMenuRemovePasscode => 'Togli il codice';
 
   @override
   String get navMenuRename => 'Rinomina';
 
   @override
-  String get navMenuSetExam => 'Imposta la data dell\'esame…';
+  String get navMenuSetExam => 'Imposta la data dell’esame';
 
   @override
-  String get navMenuSortAZ => 'Ordina le pagine dalla A alla Z';
+  String get navMenuSortAZ => 'Ordina per nome';
 
   @override
   String get navMenuSortEdited => 'Ordina per ultima modifica';
-
-  @override
-  String get navMoveSectionTo => 'Sposta la sezione in…';
 
   @override
   String navNewPageIn(String section) {
@@ -896,7 +855,7 @@ class LIt extends L {
   String get navNewSectionGroup => 'Nuovo gruppo';
 
   @override
-  String get navNoGroupTopLevel => '(Nessun gruppo — primo livello)';
+  String get navNoGroupTopLevel => 'Nessun gruppo';
 
   @override
   String navNoMatches(String query) {
@@ -907,11 +866,13 @@ class LIt extends L {
   String get navNoPages => 'Ancora nessuna pagina';
 
   @override
-  String get navNoSections =>
-      'Ancora nessuna sezione.\nCreane una per iniziare.';
+  String get navNoSections => 'Ancora nessuna sezione';
 
   @override
   String get navOpen => 'Apri';
+
+  @override
+  String get navSeeAll => 'Vedi tutto';
 
   @override
   String navPasscodeRemoved(String title) {
@@ -925,16 +886,42 @@ class LIt extends L {
   String get navRestore => 'Ripristina';
 
   @override
-  String get navSearchHint => 'Cerca o vai a…';
+  String get navSearchHint => 'Cerca';
 
   @override
-  String get navShowSections => 'Mostra l\'elenco delle sezioni';
+  String get navShowSections => 'Mostra sezioni';
 
   @override
   String get navUndo => 'Annulla';
 
   @override
+  String navMovedToBin(String title) {
+    return '«$title» è stato spostato nel cestino.';
+  }
+
+  @override
   String get navUntitled => 'Senza titolo';
+
+  @override
+  String get defaultNotebookName => 'Il mio quaderno';
+
+  @override
+  String defaultSectionName(int number) {
+    return 'Sezione $number';
+  }
+
+  @override
+  String defaultGroupName(int number) {
+    return 'Gruppo $number';
+  }
+
+  @override
+  String get defaultPageName => 'Pagina senza titolo';
+
+  @override
+  String defaultCopyName(String name) {
+    return '$name (copia)';
+  }
 
   @override
   String nbCheckingPageProgress(int done, int total) {
@@ -1568,11 +1555,6 @@ class LIt extends L {
   String get shellNothingReplaced => 'Non è stato sostituito niente';
 
   @override
-  String shellPageLocked(String title) {
-    return '«$title» è bloccata';
-  }
-
-  @override
   String get shellPreviousMatch => 'Risultato precedente (Maiusc+Invio)';
 
   @override
@@ -1803,7 +1785,7 @@ class LIt extends L {
   String get navOpening => 'Apertura del quaderno…';
 
   @override
-  String get openFolderTitle => 'Apri un quaderno da una cartella';
+  String get openFolderTitle => 'Apri da cartella';
 
   @override
   String get openFolderBody =>
@@ -1837,12 +1819,15 @@ class LIt extends L {
   }
 
   @override
+  String get protectReadHint => 'Inserisci il codice per leggerla.';
+
+  @override
   String get protectBetaHeadline =>
-      'Beta: questo nasconde la pagina in Openote, ma non la cifra ancora.';
+      'Beta: il blocco nasconde la pagina. Non la cifra ancora.';
 
   @override
   String get protectBetaBody =>
-      'Per ora, chiunque possa aprire i file del tuo quaderno può comunque leggere la pagina, e un codice dimenticato non si può recuperare. È prevista una vera cifratura.';
+      'Chiunque possa aprire i file del tuo quaderno può comunque leggerla. Un codice dimenticato non si può recuperare.';
 
   @override
   String get protectPasscode => 'Codice';
@@ -1851,7 +1836,7 @@ class LIt extends L {
   String get protectPasscodeAgain => 'Ripeti il codice';
 
   @override
-  String get protectAskAgain => 'Richiedilo di nuovo…';
+  String get protectAskAgain => 'Richiedilo di nuovo';
 
   @override
   String get protectLock => 'Blocca';
@@ -1860,22 +1845,22 @@ class LIt extends L {
   String get protectEnterPasscode => 'Inserisci un codice.';
 
   @override
-  String get protectMismatch => 'I due codici non coincidono.';
+  String get protectMismatch => 'I codici non coincidono.';
 
   @override
-  String get protectWrong => 'Non è il codice giusto.';
+  String get protectWrong => 'Codice errato.';
 
   @override
-  String get protectPolicyAlways => 'Ogni volta che si apre';
+  String get protectPolicyAlways => 'Ogni volta';
 
   @override
-  String get protectPolicyTenMinutes => 'Per 10 minuti';
+  String get protectPolicyTenMinutes => 'Dopo 10 minuti';
 
   @override
-  String get protectPolicyOneHour => 'Per 1 ora';
+  String get protectPolicyOneHour => 'Dopo 1 ora';
 
   @override
-  String get protectPolicySession => 'Finché Openote resta aperto';
+  String get protectPolicySession => 'Al riavvio di Openote';
 
   @override
   String get linkTitleNew => 'Link';
@@ -2606,7 +2591,7 @@ class LIt extends L {
 
   @override
   String studyExamMenu(String when, String countdown) {
-    return 'Esame $when · $countdown…';
+    return 'Esame $when · $countdown';
   }
 
   @override
@@ -3631,7 +3616,7 @@ class LIt extends L {
 
   @override
   String get nbdOnlyNotebook =>
-      'È il tuo unico quaderno qui. Aggiungine prima un altro.';
+      'Questo è il tuo unico quaderno. Aggiungine prima un altro.';
 
   @override
   String get nbdRefuseUnsaved =>
@@ -3658,7 +3643,7 @@ class LIt extends L {
 
   @override
   String nbdBinBodyShared(int days, String service) {
-    return 'Va nel cestino di questo dispositivo per $days giorni. Resta in $service e sugli altri dispositivi finché non lo elimini definitivamente dal cestino.';
+    return 'Va nel cestino di questo dispositivo per $days giorni. Resta in $service e sugli altri dispositivi, a meno che tu non lo elimini ovunque.';
   }
 
   @override
@@ -3725,9 +3710,6 @@ class LIt extends L {
   String get nbmNewEmpty => 'Nuovo quaderno';
 
   @override
-  String get nbmOpenFolder => 'Apri da cartella…';
-
-  @override
   String get nbmImportFrom => 'Importa da';
 
   @override
@@ -3747,13 +3729,7 @@ class LIt extends L {
   String get navNotebooksHeader => 'Quaderni';
 
   @override
-  String get navNotebookDetails => 'Sincronizzazione e archiviazione…';
-
-  @override
-  String get navHideNotebook => 'Nascondi quaderno';
-
-  @override
-  String get navShowNotebook => 'Mostra quaderno';
+  String get navNotebookDetails => 'Sincronizzazione e archiviazione';
 
   @override
   String navFoldNotebook(String name) {
@@ -3772,19 +3748,19 @@ class LIt extends L {
   String get navNotebookMenu => 'Menu del quaderno';
 
   @override
-  String get navNotebooksPlace => 'Quaderni…';
+  String get navNotebooksPlace => 'Gestisci';
 
   @override
   String get navRevealHidden => 'Mostra i quaderni nascosti';
 
   @override
-  String get navTuckHidden => 'Nascondi di nuovo i quaderni nascosti';
+  String get navTuckHidden => 'Nascondili di nuovo';
 
   @override
-  String get navHidePages => 'Comprimi il navigatore';
+  String get navHidePages => 'Nascondi barra laterale';
 
   @override
-  String get navShowPages => 'Mostra le pagine';
+  String get navShowPages => 'Mostra pagine';
 
   @override
   String get nbmDragToReorder => 'Trascina per riordinare';
@@ -3929,7 +3905,7 @@ class LIt extends L {
   }
 
   @override
-  String get navMenuExport => 'Esporta…';
+  String get navMenuExport => 'Esporta';
 
   @override
   String get nbmOpenCopy => 'Apri file Openote…';
@@ -3979,26 +3955,26 @@ class LIt extends L {
 
   @override
   String navMoveDone(String name, String notebook) {
-    return '«$name» è stato spostato in «$notebook». Resta nel cestino del quaderno di origine, se cambi idea.';
+    return '«$name» è stato spostato in «$notebook». Una copia è nel cestino del vecchio quaderno.';
   }
 
   @override
   String navMoveUnreadable(String name) {
-    return '«$name» non è stato spostato: alcune immagini o alcuni file non si sono potuti leggere. Non è cambiato nulla.';
+    return 'Impossibile spostare «$name» perché alcuni suoi file non si possono leggere. Non è cambiato nulla.';
   }
 
   @override
   String get navMoveReadOnly =>
-      'Non è stato spostato nulla: uno dei quaderni viene solo mostrato, non modificato, perché lo ha scritto un Openote più recente.';
+      'Impossibile spostare. Uno di questi quaderni è stato creato con un Openote più recente. Aggiorna Openote e riprova.';
 
   @override
   String navMoveAlreadyThere(String name) {
-    return '«$name» non è stato spostato: quel quaderno ne ha già una copia.';
+    return 'Impossibile spostare «$name». Quel quaderno ne ha già una copia.';
   }
 
   @override
   String navMoveFailed(String name) {
-    return '«$name» non si è potuto spostare ed è rimasto dov’era.';
+    return 'Impossibile spostare «$name». È ancora dov’era.';
   }
 
   @override
@@ -4013,11 +3989,6 @@ class LIt extends L {
 
   @override
   String get expMdFolder => 'Salva come cartella di file invece di uno zip';
-
-  @override
-  String navDeletedNotebook(String title) {
-    return 'Quaderno «$title» spostato nel cestino';
-  }
 
   @override
   String get nbdPartFilesTip => 'Immagini, PDF e altri file che hai aggiunto';

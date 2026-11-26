@@ -64,7 +64,7 @@ const _baseline = <String, int>{
   'canvas/block_view.dart': 11,
   'canvas/ink_shapes.dart': 10,
   'canvas/page_canvas.dart': 4,
-  'canvas/page_title_view.dart': 25,
+  'canvas/page_title_view.dart': 21,
   'canvas/portal_view.dart': 12,
   'code/code_runner.dart': 10,
   'core/open_target.dart': 2,
@@ -117,14 +117,13 @@ const _baseline = <String, int>{
   'planner/agenda.dart': 6,
   'planner/calendar_fetch.dart': 16,
   'planner/event_kinds.dart': 7,
-  'state/app_state.dart': 114,
-  'state/page_protection.dart': 2,
+  'state/app_state.dart': 105,
   'state/planner_state.dart': 12,
   'store/database.dart': 1,
   'store/demo_notebook.dart': 1,
   'store/media_gc.dart': 2,
   'store/media_store.dart': 1,
-  'store/repository.dart': 83,
+  'store/repository.dart': 80,
   'study/flashcards.dart': 4,
   'study/study_stats.dart': 12,
   'sync/cloud_folders.dart': 2,
@@ -134,8 +133,7 @@ const _baseline = <String, int>{
   'sync/git_sync.dart': 7,
   'sync/github_api.dart': 7,
   'sync/sync_recorder.dart': 3,
-  'theme/section_palette.dart': 8,
-  'ui/app_shell.dart': 5,
+  'ui/app_shell.dart': 4,
   'ui/color_picker.dart': 8,
   'ui/command_bar.dart': 1,
   'ui/compacting_toolbar.dart': 1,
@@ -156,11 +154,9 @@ const _baseline = <String, int>{
   'ui/pdf_viewer_dialog.dart': 3,
   'ui/pen_test_dialog.dart': 13,
   'ui/planner_format.dart': 19,
-  'ui/protect_dialog.dart': 1,
   'ui/save_picture.dart': 3,
   'ui/shortcut_overlay.dart': 2,
   'ui/side_panel.dart': 1,
-  'ui/sidebar.dart': 3,
   'ui/sync_dot.dart': 13,
   'ui/unfinished_import_bar.dart': 6,
   'ui/update_dialog.dart': 4,
@@ -260,6 +256,7 @@ void main() {
     test('counts a lone capitalised word, but not a name', () {
       expect(seen("const months = ['January'];"), ['January']);
       expect(seen("const apps = ['Dropbox', 'Openote'];"), isEmpty);
+      expect(seen("label('FAVOURITES'); get('POST');"), ['FAVOURITES']);
     });
 
     test('reads raw, double-quoted and multi-line literals', () {
