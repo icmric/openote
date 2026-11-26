@@ -949,7 +949,7 @@ class LZh extends L {
   String get nbImportBusy => '已经有一个导入在进行 — 一次只能导入一个。';
 
   @override
-  String get nbImportGit => '从 git 地址导入';
+  String get nbImportGit => 'git 地址';
 
   @override
   String get nbImportMarkdown => 'Markdown 文件夹';
@@ -3045,7 +3045,7 @@ class LZh extends L {
 
   @override
   String get syncNoCloudFolders =>
-      '未检测到云盘文件夹。如果你使用 Drive、OneDrive、iCloud、Dropbox、Nextcloud 或 Syncthing，请先安装它的设备客户端——或者在下方选择任意文件夹（网络共享或 U 盘也可以）。';
+      '未找到云盘文件夹。请安装你的云盘应用（Drive、OneDrive、iCloud、Dropbox……），或在下方选择任意文件夹。';
 
   @override
   String get syncGitTitle => '用 git 同步';
@@ -3147,7 +3147,7 @@ class LZh extends L {
   }
 
   @override
-  String get syncRemoveCopy => '移除';
+  String get syncRemoveCopy => '不再复制到这里';
 
   @override
   String get syncAddMirror => '添加镜像…';
@@ -3171,7 +3171,7 @@ class LZh extends L {
   }
 
   @override
-  String get syncRunNow => '立即运行';
+  String get syncRunNow => '立即复制';
 
   @override
   String get syncUse => '使用';
@@ -3183,10 +3183,10 @@ class LZh extends L {
   String get syncCouldNotTidy => '无法整理';
 
   @override
-  String get syncStorageUndo => '改回旧的存储方式…';
+  String get syncStorageUndo => '撤销存储更新…';
 
   @override
-  String get syncStorageUpdate => '更新这个笔记本的存储方式…';
+  String get syncStorageUpdate => '更新存储方式…';
 
   @override
   String get syncStorageUpdated => '完成。这个笔记本现在把工作文件收在这台设备上，你的笔记仍像以前一样在旁边的文件夹里。';
@@ -3305,11 +3305,10 @@ class LZh extends L {
   String get syncGitMissing => '这台设备没有安装 Git，所以这里无法使用。只需从 git-scm.com 安装即可。';
 
   @override
-  String get syncGitIntro =>
-      '把这个笔记本放在 git 仓库中，并在你工作时推送。你的笔记会放进去；Openote 留在这台设备上的工作文件不会。';
+  String get syncGitIntro => '在你工作时，把笔记推送到 git 仓库。';
 
   @override
-  String get syncGitSwitch => '用 git 同步这个笔记本';
+  String get syncGitSwitch => '用 git 同步';
 
   @override
   String get syncGitOrExisting => '或使用你已有的仓库';
@@ -3427,10 +3426,10 @@ class LZh extends L {
   String get nbdDifferentFolder => '其他文件夹…';
 
   @override
-  String get nbdMoveFolder => '移到其他文件夹…';
+  String get nbdMoveFolder => '移到文件夹…';
 
   @override
-  String get nbdBackups => '备份副本';
+  String get nbdBackups => '备份';
 
   @override
   String get nbdAdvanced => '高级';
@@ -3442,7 +3441,7 @@ class LZh extends L {
   String get nbdOnlyHere => '仅在这台设备上';
 
   @override
-  String get nbdOnlyHereHint => '把它放进云盘文件夹，就能在你的其他设备上保持同步。';
+  String get nbdOnlyHereHint => '把它放进云盘文件夹，就能在其他设备上使用。';
 
   @override
   String nbdDuplicateFailed(String reason) {
@@ -3483,7 +3482,7 @@ class LZh extends L {
 
   @override
   String nbdBinBodyShared(int days, String service) {
-    return '它会移到这台设备的回收站，你可以在 $days 天内恢复它。在你从回收站中彻底删除（所有地方）之前，它仍保留在 $service 和你的其他设备上。';
+    return '它会在这台设备的回收站保留 $days 天。在你从回收站彻底删除之前，它仍保留在 $service 和你的其他设备上。';
   }
 
   @override
@@ -3528,7 +3527,7 @@ class LZh extends L {
   String get nbmFound => '在你的云盘中找到';
 
   @override
-  String get nbmWhereLooks => 'Openote 在哪里查找笔记本';
+  String get nbmWhereLooks => 'Openote 的查找位置';
 
   @override
   String get nbmLooksIntro => 'Openote 只在勾选的文件夹中查找。取消勾选只会停止在那里查找，文件夹里的内容不会改变。';
@@ -3540,16 +3539,13 @@ class LZh extends L {
   String get nbmThisComputerOnly => '仅这台设备';
 
   @override
-  String get nbmHidden => '已从侧边栏隐藏';
-
-  @override
   String get nbmCheck => '检查笔记本';
 
   @override
   String get nbmAdd => '添加笔记本';
 
   @override
-  String get nbmNewEmpty => '新建空白笔记本';
+  String get nbmNewEmpty => '新建笔记本';
 
   @override
   String get nbmOpenFolder => '从文件夹打开…';
@@ -3558,10 +3554,10 @@ class LZh extends L {
   String get nbmImportFrom => '导入自';
 
   @override
-  String get nbmKeepLargest => '最大的，保留这个';
+  String get nbmKeepLargest => '最大，保留';
 
   @override
-  String get nbmOpenNow => '当前已打开';
+  String get nbmOpenNow => '已打开';
 
   @override
   String get settingsNotebooks => '笔记本与同步';
@@ -3613,7 +3609,7 @@ class LZh extends L {
   String get navShowPages => '显示页面';
 
   @override
-  String get nbmDragToReorder => '拖动以更改顺序';
+  String get nbmDragToReorder => '拖动排序';
 
   @override
   String get nbdSpaceTitle => '文件和空间';
@@ -3624,16 +3620,16 @@ class LZh extends L {
   }
 
   @override
-  String get nbdPartFiles => '图片、PDF 和文件';
+  String get nbdPartFiles => '文件';
 
   @override
-  String get nbdPartVideos => '视频和录音';
+  String get nbdPartVideos => '视频';
 
   @override
-  String get nbdPartChanges => '每次更改，用于历史记录和同步';
+  String get nbdPartChanges => '更改';
 
   @override
-  String get nbdPartPages => '页面，可随时打开';
+  String get nbdPartPages => '页面';
 
   @override
   String get nbdSpaceKeep => '这些都是笔记本的一部分。手动删除其中任何部分都会丢失笔记。';
@@ -3647,8 +3643,7 @@ class LZh extends L {
   String get nbdTidyUp => '整理';
 
   @override
-  String get nbdBackupsIntro =>
-      '镜像是放在别处的一份最新副本；备份会保留最近十份带日期的副本。Openote 只向其中写入，从不读取。';
+  String get nbdBackupsIntro => 'Openote 只向其中写入，从不读取。';
 
   @override
   String get nbdServerHeading => '你自己的服务器';
@@ -3658,13 +3653,13 @@ class LZh extends L {
       '将 Syncthing、Nextcloud 或 rsync 指向笔记本的文件夹。任何能复制文件的工具都可以。';
 
   @override
-  String get nbdLocations => '确切位置';
+  String get nbdLocations => '位置';
 
   @override
   String get nbdLocFile => '笔记本文件';
 
   @override
-  String get nbdLocFolder => '更改、图片和文件';
+  String get nbdLocFolder => '笔记本文件夹';
 
   @override
   String get nbdStorageHeading => '存储';
@@ -3833,4 +3828,22 @@ class LZh extends L {
   String navDeletedNotebook(String title) {
     return '已将笔记本“$title”移至回收站';
   }
+
+  @override
+  String get nbdPartFilesTip => '你添加的图片、PDF 和其他文件';
+
+  @override
+  String get nbdPartVideosTip => '视频和录音';
+
+  @override
+  String get nbdPartChangesTip => '每次更改，保留用于历史记录和同步';
+
+  @override
+  String get nbdPartPagesTip => '你的页面，可随时打开';
+
+  @override
+  String get syncAddMirrorTip => '放在别处的一份最新副本';
+
+  @override
+  String get syncAddBackupTip => '保留最近十份带日期的副本';
 }

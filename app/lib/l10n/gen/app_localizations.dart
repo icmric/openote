@@ -1676,7 +1676,7 @@ abstract class L {
   /// Import choice: clone a notebook from a git repository.
   ///
   /// In en, this message translates to:
-  /// **'From a git address'**
+  /// **'Git address'**
   String get nbImportGit;
 
   /// Import choice: a folder of .md files. Markdown is a format name.
@@ -5054,7 +5054,7 @@ abstract class L {
   /// When no cloud folder was found on this computer.
   ///
   /// In en, this message translates to:
-  /// **'No cloud folders detected. If you use Drive, OneDrive, iCloud, Dropbox, Nextcloud or Syncthing, install its desktop app first — or pick any folder below (a network share or a USB drive works too).'**
+  /// **'No cloud folders found. Install your cloud app (Drive, OneDrive, iCloud, Dropbox…) or pick any folder below.'**
   String get syncNoCloudFolders;
 
   /// A folding section of the sync dialog about keeping the notebook in git.
@@ -5210,19 +5210,19 @@ abstract class L {
   /// Tooltip on the cross that removes an extra copy from the list (the copy itself is not deleted).
   ///
   /// In en, this message translates to:
-  /// **'Remove'**
+  /// **'Stop copying here'**
   String get syncRemoveCopy;
 
   /// Button: add a mirror copy.
   ///
   /// In en, this message translates to:
-  /// **'Add a mirror…'**
+  /// **'Add mirror…'**
   String get syncAddMirror;
 
   /// Button: add a backup copy.
   ///
   /// In en, this message translates to:
-  /// **'Add a backup…'**
+  /// **'Add backup…'**
   String get syncAddBackup;
 
   /// Notice after the extra copies were made.
@@ -5240,7 +5240,7 @@ abstract class L {
   /// Button: make the extra copies now.
   ///
   /// In en, this message translates to:
-  /// **'Run now'**
+  /// **'Copy now'**
   String get syncRunNow;
 
   /// Button beside a cloud folder: sync the notebook there.
@@ -5264,13 +5264,13 @@ abstract class L {
   /// Button: undo the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Go back to the old way of storing this notebook…'**
+  /// **'Undo storage update…'**
   String get syncStorageUndo;
 
   /// Button: update how the notebook is stored.
   ///
   /// In en, this message translates to:
-  /// **'Update how this notebook is stored…'**
+  /// **'Update storage…'**
   String get syncStorageUpdate;
 
   /// After the storage update.
@@ -5438,13 +5438,13 @@ abstract class L {
   /// Inside "Sync with git".
   ///
   /// In en, this message translates to:
-  /// **'Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this device does not.'**
+  /// **'Pushes your notes to a git repository as you work.'**
   String get syncGitIntro;
 
   /// Switch turning git on for this notebook.
   ///
   /// In en, this message translates to:
-  /// **'Sync this notebook with git'**
+  /// **'Sync with git'**
   String get syncGitSwitch;
 
   /// Divider between creating a GitHub repository and typing an existing address.
@@ -5654,19 +5654,19 @@ abstract class L {
   /// Button in a notebook's details: put it in any folder (a NAS, a USB drive), not one of the cloud folders listed.
   ///
   /// In en, this message translates to:
-  /// **'A different folder…'**
+  /// **'Other folder…'**
   String get nbdDifferentFolder;
 
   /// Button under "Where the files are": move the notebook somewhere else.
   ///
   /// In en, this message translates to:
-  /// **'Move to another folder…'**
+  /// **'Move to folder…'**
   String get nbdMoveFolder;
 
   /// Heading over the list of mirror and backup copies of a notebook.
   ///
   /// In en, this message translates to:
-  /// **'Backup copies'**
+  /// **'Backups'**
   String get nbdBackups;
 
   /// A fold in a notebook's details holding git, your own server and tidying tools.
@@ -5690,7 +5690,7 @@ abstract class L {
   /// Under "Only on this computer", above the list of cloud folders.
   ///
   /// In en, this message translates to:
-  /// **'Put it in a cloud folder to keep it in step on your other devices.'**
+  /// **'Put it in a cloud folder to use it on your other devices.'**
   String get nbdOnlyHereHint;
 
   /// When making a copy of a notebook failed. {reason} is the system's own error text.
@@ -5750,19 +5750,19 @@ abstract class L {
   /// Confirmation text for a notebook in a cloud folder. {service} is a cloud name.
   ///
   /// In en, this message translates to:
-  /// **'It moves to the recycle bin on this device, where you can restore it for {days} days. It stays in {service} and on your other devices until you delete it for good, everywhere, from the recycle bin.'**
+  /// **'It goes to the recycle bin on this device for {days} days. It stays in {service} and on your other devices until you delete it for good from the recycle bin.'**
   String nbdBinBodyShared(int days, String service);
 
   /// Tooltip on the eye beside a notebook's name. Hiding keeps it open and syncing.
   ///
   /// In en, this message translates to:
-  /// **'Hide from the sidebar'**
+  /// **'Hide from sidebar'**
   String get nbdHide;
 
   /// Tooltip on the eye beside a hidden notebook's name.
   ///
   /// In en, this message translates to:
-  /// **'Show in the sidebar'**
+  /// **'Show in sidebar'**
   String get nbdShow;
 
   /// Read out for a colour swatch. {name} is one of the colour names (colourCoral…).
@@ -5834,7 +5834,7 @@ abstract class L {
   /// Title of the list of folders Openote looks in, and the tooltip of the gear that opens it.
   ///
   /// In en, this message translates to:
-  /// **'Where Openote looks for notebooks'**
+  /// **'Where Openote looks'**
   String get nbmWhereLooks;
 
   /// Above the tick boxes in that list.
@@ -5846,7 +5846,7 @@ abstract class L {
   /// Button adding a folder for Openote to look in.
   ///
   /// In en, this message translates to:
-  /// **'Add a folder…'**
+  /// **'Add folder…'**
   String get nbmAddFolder;
 
   /// Under a notebook's name in the list when it is not in any cloud folder.
@@ -5854,12 +5854,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This device only'**
   String get nbmThisComputerOnly;
-
-  /// Read out for the eye-off mark on a hidden notebook's row.
-  ///
-  /// In en, this message translates to:
-  /// **'Hidden from the sidebar'**
-  String get nbmHidden;
 
   /// Button at the foot of the notebook list: mend pages and point out duplicate imports.
   ///
@@ -5870,19 +5864,19 @@ abstract class L {
   /// Button opening the menu of ways to add a notebook.
   ///
   /// In en, this message translates to:
-  /// **'Add a notebook'**
+  /// **'Add notebook'**
   String get nbmAdd;
 
   /// Menu item: make a new, empty notebook.
   ///
   /// In en, this message translates to:
-  /// **'New empty notebook'**
+  /// **'New notebook'**
   String get nbmNewEmpty;
 
   /// Menu item: open a notebook that already exists in a folder.
   ///
   /// In en, this message translates to:
-  /// **'Open one from a folder…'**
+  /// **'Open from folder…'**
   String get nbmOpenFolder;
 
   /// Small label in that menu over the import choices.
@@ -5894,13 +5888,13 @@ abstract class L {
   /// Beside the largest of several copies of the same notebook.
   ///
   /// In en, this message translates to:
-  /// **'largest, keep this one'**
+  /// **'largest, keep'**
   String get nbmKeepLargest;
 
   /// Beside a copy of a notebook that is open at the moment.
   ///
   /// In en, this message translates to:
-  /// **'open now'**
+  /// **'open'**
   String get nbmOpenNow;
 
   /// Row in Settings ▸ Connections that opens the notebook manager.
@@ -5996,7 +5990,7 @@ abstract class L {
   /// Read out for the drag handle on a notebook in the notebook list.
   ///
   /// In en, this message translates to:
-  /// **'Drag to change the order'**
+  /// **'Drag to reorder'**
   String get nbmDragToReorder;
 
   /// Fold in a notebook's details: how much room the notebook takes, by kind, and the tools to tidy it.
@@ -6014,25 +6008,25 @@ abstract class L {
   /// One kind of thing a notebook takes room for, beside its size.
   ///
   /// In en, this message translates to:
-  /// **'Pictures, PDFs and files'**
+  /// **'Files'**
   String get nbdPartFiles;
 
   /// One kind of thing a notebook takes room for, beside its size.
   ///
   /// In en, this message translates to:
-  /// **'Videos and recordings'**
+  /// **'Videos'**
   String get nbdPartVideos;
 
   /// One kind of thing a notebook takes room for: the record of every change, which page history and sync are read from. Must not sound like a log that can be cleared.
   ///
   /// In en, this message translates to:
-  /// **'Every change, for history and sync'**
+  /// **'Changes'**
   String get nbdPartChanges;
 
   /// One kind of thing a notebook takes room for: the file that lets the pages open quickly.
   ///
   /// In en, this message translates to:
-  /// **'Pages, ready to open'**
+  /// **'Pages'**
   String get nbdPartPages;
 
   /// Under the sizes of a notebook: none of the parts is safe to delete outside the app.
@@ -6056,7 +6050,7 @@ abstract class L {
   /// Short explanation under the Backup copies heading in a notebook's details.
   ///
   /// In en, this message translates to:
-  /// **'A mirror is one up-to-date copy somewhere else; a backup keeps the last ten dated copies. Openote only writes to them and never reads them back.'**
+  /// **'Openote only writes to these; it never reads them back.'**
   String get nbdBackupsIntro;
 
   /// Small heading under Advanced in a notebook's details.
@@ -6074,7 +6068,7 @@ abstract class L {
   /// Small heading under Advanced over the two paths a notebook is stored at.
   ///
   /// In en, this message translates to:
-  /// **'Exact locations'**
+  /// **'Locations'**
   String get nbdLocations;
 
   /// Label over the path of the notebook's own file.
@@ -6086,7 +6080,7 @@ abstract class L {
   /// Label over the path of the folder that holds the record of changes and the notebook's pictures, files and videos.
   ///
   /// In en, this message translates to:
-  /// **'Changes, pictures and files'**
+  /// **'Notebook folder'**
   String get nbdLocFolder;
 
   /// Small heading under Advanced over the one-time update of how a notebook is stored.
@@ -6224,7 +6218,7 @@ abstract class L {
   /// Item in Add a notebook: open a file someone exported from Openote, as a new notebook.
   ///
   /// In en, this message translates to:
-  /// **'Open an Openote file…'**
+  /// **'Open Openote file…'**
   String get nbmOpenCopy;
 
   /// After opening an Openote file.
@@ -6346,6 +6340,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Moved notebook “{title}” to the bin'**
   String navDeletedNotebook(String title);
+
+  /// Tooltip on the Files part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures, PDFs and other files you added'**
+  String get nbdPartFilesTip;
+
+  /// Tooltip on the Videos part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos and recordings'**
+  String get nbdPartVideosTip;
+
+  /// Tooltip on the Changes part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Every change, kept for history and sync'**
+  String get nbdPartChangesTip;
+
+  /// Tooltip on the Pages part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pages, ready to open'**
+  String get nbdPartPagesTip;
+
+  /// Tooltip on the Add mirror button.
+  ///
+  /// In en, this message translates to:
+  /// **'One up-to-date copy somewhere else'**
+  String get syncAddMirrorTip;
+
+  /// Tooltip on the Add backup button.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the last ten dated copies'**
+  String get syncAddBackupTip;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

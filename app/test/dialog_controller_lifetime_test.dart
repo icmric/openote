@@ -153,9 +153,9 @@ void main() {
 
       await t.tap(find.text('Notebooks…'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Add a notebook'));
+      await t.tap(find.text('Add notebook'));
       await t.pumpAndSettle();
-      await t.tap(find.text('New empty notebook'));
+      await t.tap(find.text('New notebook'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField).last, 'Second');
       await t.testTextInput.receiveAction(TextInputAction.done);

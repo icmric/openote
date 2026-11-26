@@ -1118,11 +1118,13 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           detailsAction(
             icon: Icons.copy_all_outlined,
             label: l.syncAddMirror,
+            tooltip: l.syncAddMirrorTip,
             onPressed: _busy ? null : () => _addMirror(backup: false),
           ),
           detailsAction(
             icon: Icons.history,
             label: l.syncAddBackup,
+            tooltip: l.syncAddBackupTip,
             onPressed: _busy ? null : () => _addMirror(backup: true),
           ),
           if (targets.isNotEmpty)
@@ -1273,10 +1275,13 @@ class _StorageSectionState extends State<_StorageSection> {
             // Style guide §3.8.
             final ink = sectionColorIn(context, 'ink');
             final parts = [
-              (l.nbdPartFiles, st.filesBytes, sectionColorIn(context, 'fern')),
-              (l.nbdPartVideos, st.mediaBytes, sectionColorIn(context, 'brass')),
-              (l.nbdPartChanges, st.changesBytes, ink.withValues(alpha: .45)),
-              (l.nbdPartPages, st.containerBytes, ink),
+              (l.nbdPartFiles, st.filesBytes, sectionColorIn(context, 'fern'),
+                  l.nbdPartFilesTip),
+              (l.nbdPartVideos, st.mediaBytes, sectionColorIn(context, 'brass'),
+                  l.nbdPartVideosTip),
+              (l.nbdPartChanges, st.changesBytes, ink.withValues(alpha: .45),
+                  l.nbdPartChangesTip),
+              (l.nbdPartPages, st.containerBytes, ink, l.nbdPartPagesTip),
             ].where((x) => x.$2 > 0).toList();
             final total = parts.fold<int>(0, (a, x) => a + x.$2);
             return Column(
@@ -1330,7 +1335,9 @@ class _StorageSectionState extends State<_StorageSection> {
                   ),
                 const SizedBox(height: 6),
                 for (final x in parts)
-                  Padding(
+                  Tooltip(
+                    message: x.$4,
+                    child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Row(children: [
                       Container(
@@ -1351,7 +1358,7 @@ class _StorageSectionState extends State<_StorageSection> {
                           style: TextStyle(
                               fontSize: 12, color: s.textSecondary)),
                     ]),
-                  ),
+                  )),
                 const SizedBox(height: 4),
                 Text(l.nbdSpaceKeep,
                     style: TextStyle(
@@ -1899,8 +1906,9 @@ Widget detailsAction({
   required VoidCallback? onPressed,
   bool busy = false,
   bool danger = false,
-}) =>
-    OutlinedButton.icon(
+  String? tooltip,
+}) {
+  final button = OutlinedButton.icon(
       key: key,
       style: danger
           ? OutlinedButton.styleFrom(foregroundColor: OnoteColors.danger)
@@ -1914,6 +1922,8 @@ Widget detailsAction({
           : Icon(icon, size: 16),
       label: Text(label),
     );
+  return tooltip == null ? button : Tooltip(message: tooltip, child: button);
+}
 
 /// A small heading inside a fold: the same uppercase label everywhere in the
 /// notebook's details.

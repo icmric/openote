@@ -999,7 +999,7 @@ class LIt extends L {
       'C\'è già un\'importazione in corso — una alla volta.';
 
   @override
-  String get nbImportGit => 'Da un indirizzo git';
+  String get nbImportGit => 'Indirizzo git';
 
   @override
   String get nbImportMarkdown => 'Cartella Markdown';
@@ -3187,7 +3187,7 @@ class LIt extends L {
 
   @override
   String get syncNoCloudFolders =>
-      'Nessuna cartella cloud trovata. Se usi Drive, OneDrive, iCloud, Dropbox, Nextcloud o Syncthing, installa prima la sua app desktop, oppure scegli qui sotto una cartella qualsiasi (va bene anche una cartella di rete o una chiavetta USB).';
+      'Nessuna cartella cloud trovata. Installa la tua app cloud (Drive, OneDrive, iCloud, Dropbox…) o scegli qui sotto una cartella qualsiasi.';
 
   @override
   String get syncGitTitle => 'Sincronizza con git';
@@ -3298,13 +3298,13 @@ class LIt extends L {
   }
 
   @override
-  String get syncRemoveCopy => 'Rimuovi';
+  String get syncRemoveCopy => 'Smetti di copiare qui';
 
   @override
-  String get syncAddMirror => 'Aggiungi una copia speculare…';
+  String get syncAddMirror => 'Aggiungi mirror…';
 
   @override
-  String get syncAddBackup => 'Aggiungi un backup…';
+  String get syncAddBackup => 'Aggiungi backup…';
 
   @override
   String syncCopiedTo(int count) {
@@ -3323,7 +3323,7 @@ class LIt extends L {
   }
 
   @override
-  String get syncRunNow => 'Esegui ora';
+  String get syncRunNow => 'Copia ora';
 
   @override
   String get syncUse => 'Usa';
@@ -3335,12 +3335,10 @@ class LIt extends L {
   String get syncCouldNotTidy => 'Impossibile riordinare';
 
   @override
-  String get syncStorageUndo =>
-      'Torna al vecchio modo di archiviare questo quaderno…';
+  String get syncStorageUndo => 'Annulla l’aggiornamento…';
 
   @override
-  String get syncStorageUpdate =>
-      'Aggiorna il modo in cui è archiviato questo quaderno…';
+  String get syncStorageUpdate => 'Aggiorna l’archiviazione…';
 
   @override
   String get syncStorageUpdated =>
@@ -3471,10 +3469,10 @@ class LIt extends L {
 
   @override
   String get syncGitIntro =>
-      'Tiene questo quaderno in un repository git e lo invia mentre lavori. Le note ci vanno; il file di lavoro che Openote tiene su questo dispositivo no.';
+      'Invia le tue note a un repository git mentre lavori.';
 
   @override
-  String get syncGitSwitch => 'Sincronizza questo quaderno con git';
+  String get syncGitSwitch => 'Sincronizza con git';
 
   @override
   String get syncGitOrExisting => 'oppure usa un repository che hai già';
@@ -3597,13 +3595,13 @@ class LIt extends L {
       'Ottima scelta per l’hosting in proprio: tutto resta su dispositivi che controlli tu.';
 
   @override
-  String get nbdDifferentFolder => 'Un’altra cartella…';
+  String get nbdDifferentFolder => 'Altra cartella…';
 
   @override
-  String get nbdMoveFolder => 'Sposta in un’altra cartella…';
+  String get nbdMoveFolder => 'Sposta in cartella…';
 
   @override
-  String get nbdBackups => 'Copie di backup';
+  String get nbdBackups => 'Backup';
 
   @override
   String get nbdAdvanced => 'Avanzate';
@@ -3616,7 +3614,7 @@ class LIt extends L {
 
   @override
   String get nbdOnlyHereHint =>
-      'Mettilo in una cartella cloud per tenerlo allineato sugli altri dispositivi.';
+      'Mettilo in una cartella cloud per usarlo sugli altri dispositivi.';
 
   @override
   String nbdDuplicateFailed(String reason) {
@@ -3660,7 +3658,7 @@ class LIt extends L {
 
   @override
   String nbdBinBodyShared(int days, String service) {
-    return 'Finisce nel cestino di questo dispositivo, dove puoi ripristinarlo per $days giorni. Resta in $service e sugli altri dispositivi finché non lo elimini definitivamente, ovunque, dal cestino.';
+    return 'Va nel cestino di questo dispositivo per $days giorni. Resta in $service e sugli altri dispositivi finché non lo elimini definitivamente dal cestino.';
   }
 
   @override
@@ -3705,41 +3703,38 @@ class LIt extends L {
   String get nbmFound => 'Trovati nel tuo cloud';
 
   @override
-  String get nbmWhereLooks => 'Dove Openote cerca i quaderni';
+  String get nbmWhereLooks => 'Dove cerca Openote';
 
   @override
   String get nbmLooksIntro =>
       'Openote cerca solo nelle cartelle spuntate. Togliere la spunta smette solo di cercare lì; nella cartella non cambia nulla.';
 
   @override
-  String get nbmAddFolder => 'Aggiungi una cartella…';
+  String get nbmAddFolder => 'Aggiungi cartella…';
 
   @override
   String get nbmThisComputerOnly => 'Solo questo dispositivo';
 
   @override
-  String get nbmHidden => 'Nascosto dalla barra laterale';
-
-  @override
   String get nbmCheck => 'Controlla i quaderni';
 
   @override
-  String get nbmAdd => 'Aggiungi un quaderno';
+  String get nbmAdd => 'Aggiungi quaderno';
 
   @override
-  String get nbmNewEmpty => 'Nuovo quaderno vuoto';
+  String get nbmNewEmpty => 'Nuovo quaderno';
 
   @override
-  String get nbmOpenFolder => 'Aprine uno da una cartella…';
+  String get nbmOpenFolder => 'Apri da cartella…';
 
   @override
   String get nbmImportFrom => 'Importa da';
 
   @override
-  String get nbmKeepLargest => 'il più grande, tieni questo';
+  String get nbmKeepLargest => 'il più grande, da tenere';
 
   @override
-  String get nbmOpenNow => 'aperto ora';
+  String get nbmOpenNow => 'aperto';
 
   @override
   String get settingsNotebooks => 'Quaderni e sincronizzazione';
@@ -3792,7 +3787,7 @@ class LIt extends L {
   String get navShowPages => 'Mostra le pagine';
 
   @override
-  String get nbmDragToReorder => 'Trascina per cambiare l’ordine';
+  String get nbmDragToReorder => 'Trascina per riordinare';
 
   @override
   String get nbdSpaceTitle => 'File e spazio';
@@ -3803,17 +3798,16 @@ class LIt extends L {
   }
 
   @override
-  String get nbdPartFiles => 'Immagini, PDF e file';
+  String get nbdPartFiles => 'File';
 
   @override
-  String get nbdPartVideos => 'Video e registrazioni';
+  String get nbdPartVideos => 'Video';
 
   @override
-  String get nbdPartChanges =>
-      'Ogni modifica, per la cronologia e la sincronizzazione';
+  String get nbdPartChanges => 'Modifiche';
 
   @override
-  String get nbdPartPages => 'Pagine, pronte da aprire';
+  String get nbdPartPages => 'Pagine';
 
   @override
   String get nbdSpaceKeep =>
@@ -3829,7 +3823,7 @@ class LIt extends L {
 
   @override
   String get nbdBackupsIntro =>
-      'Un mirror è una copia aggiornata in un altro posto; un backup conserva le ultime dieci copie datate. Openote ci scrive soltanto e non le rilegge mai.';
+      'Openote ci scrive soltanto e non le rilegge mai.';
 
   @override
   String get nbdServerHeading => 'Il tuo server';
@@ -3839,13 +3833,13 @@ class LIt extends L {
       'Punta Syncthing, Nextcloud o rsync sulla cartella del quaderno. Va bene qualsiasi cosa copi file.';
 
   @override
-  String get nbdLocations => 'Percorsi esatti';
+  String get nbdLocations => 'Percorsi';
 
   @override
   String get nbdLocFile => 'File del quaderno';
 
   @override
-  String get nbdLocFolder => 'Modifiche, immagini e file';
+  String get nbdLocFolder => 'Cartella del quaderno';
 
   @override
   String get nbdStorageHeading => 'Archiviazione';
@@ -3938,7 +3932,7 @@ class LIt extends L {
   String get navMenuExport => 'Esporta…';
 
   @override
-  String get nbmOpenCopy => 'Apri un file Openote…';
+  String get nbmOpenCopy => 'Apri file Openote…';
 
   @override
   String copyArrived(String title) {
@@ -4024,4 +4018,23 @@ class LIt extends L {
   String navDeletedNotebook(String title) {
     return 'Quaderno «$title» spostato nel cestino';
   }
+
+  @override
+  String get nbdPartFilesTip => 'Immagini, PDF e altri file che hai aggiunto';
+
+  @override
+  String get nbdPartVideosTip => 'Video e registrazioni';
+
+  @override
+  String get nbdPartChangesTip =>
+      'Ogni modifica, conservata per cronologia e sincronizzazione';
+
+  @override
+  String get nbdPartPagesTip => 'Le tue pagine, pronte da aprire';
+
+  @override
+  String get syncAddMirrorTip => 'Una copia aggiornata in un altro posto';
+
+  @override
+  String get syncAddBackupTip => 'Conserva le ultime dieci copie datate';
 }

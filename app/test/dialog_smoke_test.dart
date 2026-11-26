@@ -87,6 +87,21 @@ void main() {
   // and the second is where the command bar's overflow bug lived.
   const sizes = [Size(1280, 800), Size(900, 620)];
 
+  testWidgets('the eye of a hidden notebook in the manager list shows it again',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final app = await newApp(tester);
+    app.setNotebookHidden(app.notebookId!, true);
+    await openDialog(tester, app, (c, a) => showNotebookManager(c, a),
+        window: const Size(1280, 800));
+    final eye = find.byIcon(Icons.visibility_off_outlined);
+    expect(eye, findsWidgets, reason: 'a hidden notebook is marked in the list');
+    await tester.tap(eye.first);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(app.isNotebookHidden(app.notebookId!), isFalse);
+  });
+
   for (final size in sizes) {
     final label = '${size.width.toInt()}x${size.height.toInt()}';
 
@@ -101,7 +116,7 @@ void main() {
       expect(find.text('Notebooks'), findsOneWidget);
       expect(find.text('Smoke'), findsWidgets, reason: 'the notebook is listed');
       // Every action it offers must be reachable, not clipped off the edge.
-      for (final label in ['Add a notebook', 'Recycle bin', 'Check notebooks']) {
+      for (final label in ['Add notebook', 'Recycle bin', 'Check notebooks']) {
         expect(find.text(label), findsOneWidget, reason: '"$label" is missing');
       }
     });
@@ -130,7 +145,7 @@ void main() {
       }
       expect(tester.takeException(), isNull,
           reason: 'the open folds failed to lay out at $label');
-      for (final label in ['TIDY UP', 'BACKUP COPIES', 'EXACT LOCATIONS',
+      for (final label in ['TIDY UP', 'BACKUPS', 'LOCATIONS',
           'STORAGE', 'Free up space', 'Open folder']) {
         expect(find.text(label), findsWidgets, reason: '"$label" is missing');
       }
@@ -148,7 +163,7 @@ void main() {
       expect(find.text('Sync log'), findsNothing,
           reason: 'no part is called a log that looks safe to clear');
       // Adding a notebook is on the list beside it.
-      expect(find.text('Add a notebook'), findsOneWidget);
+      expect(find.text('Add notebook'), findsOneWidget);
     });
 
     // EVERY SURFACE, WITH A GIT REMOTE AND NO CLOUD FOLDER.

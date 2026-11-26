@@ -180,14 +180,14 @@ void main() {
       ));
       await t.tap(find.text('go'));
       await pumpUntil(
-          t, () => find.text('Add a notebook').evaluate().isNotEmpty,
+          t, () => find.text('Add notebook').evaluate().isNotEmpty,
           what: 'the notebook list');
       await t.pumpAndSettle();
       // Two taps, on a button that is there on every page, not only the first
-      // run: Add a notebook, then Open one from a folder.
-      await t.tap(find.text('Add a notebook'));
+      // run: Add notebook, then Open from folder.
+      await t.tap(find.text('Add notebook'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Open one from a folder…'));
+      await t.tap(find.text('Open from folder…'));
       await pumpUntil(
           t,
           () => find.text('Open a notebook from a folder').evaluate().isNotEmpty,

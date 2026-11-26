@@ -995,7 +995,7 @@ class LEn extends L {
   String get nbImportBusy => 'An import is already running — one at a time.';
 
   @override
-  String get nbImportGit => 'From a git address';
+  String get nbImportGit => 'Git address';
 
   @override
   String get nbImportMarkdown => 'Markdown folder';
@@ -3164,7 +3164,7 @@ class LEn extends L {
 
   @override
   String get syncNoCloudFolders =>
-      'No cloud folders detected. If you use Drive, OneDrive, iCloud, Dropbox, Nextcloud or Syncthing, install its desktop app first — or pick any folder below (a network share or a USB drive works too).';
+      'No cloud folders found. Install your cloud app (Drive, OneDrive, iCloud, Dropbox…) or pick any folder below.';
 
   @override
   String get syncGitTitle => 'Sync with git';
@@ -3272,13 +3272,13 @@ class LEn extends L {
   }
 
   @override
-  String get syncRemoveCopy => 'Remove';
+  String get syncRemoveCopy => 'Stop copying here';
 
   @override
-  String get syncAddMirror => 'Add a mirror…';
+  String get syncAddMirror => 'Add mirror…';
 
   @override
-  String get syncAddBackup => 'Add a backup…';
+  String get syncAddBackup => 'Add backup…';
 
   @override
   String syncCopiedTo(int count) {
@@ -3297,7 +3297,7 @@ class LEn extends L {
   }
 
   @override
-  String get syncRunNow => 'Run now';
+  String get syncRunNow => 'Copy now';
 
   @override
   String get syncUse => 'Use';
@@ -3309,11 +3309,10 @@ class LEn extends L {
   String get syncCouldNotTidy => 'Could not tidy up';
 
   @override
-  String get syncStorageUndo =>
-      'Go back to the old way of storing this notebook…';
+  String get syncStorageUndo => 'Undo storage update…';
 
   @override
-  String get syncStorageUpdate => 'Update how this notebook is stored…';
+  String get syncStorageUpdate => 'Update storage…';
 
   @override
   String get syncStorageUpdated =>
@@ -3443,10 +3442,10 @@ class LEn extends L {
 
   @override
   String get syncGitIntro =>
-      'Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this device does not.';
+      'Pushes your notes to a git repository as you work.';
 
   @override
-  String get syncGitSwitch => 'Sync this notebook with git';
+  String get syncGitSwitch => 'Sync with git';
 
   @override
   String get syncGitOrExisting => 'or use a repository you already have';
@@ -3568,13 +3567,13 @@ class LEn extends L {
       'Good choice for self-hosting — this stays entirely on devices you control.';
 
   @override
-  String get nbdDifferentFolder => 'A different folder…';
+  String get nbdDifferentFolder => 'Other folder…';
 
   @override
-  String get nbdMoveFolder => 'Move to another folder…';
+  String get nbdMoveFolder => 'Move to folder…';
 
   @override
-  String get nbdBackups => 'Backup copies';
+  String get nbdBackups => 'Backups';
 
   @override
   String get nbdAdvanced => 'Advanced';
@@ -3587,7 +3586,7 @@ class LEn extends L {
 
   @override
   String get nbdOnlyHereHint =>
-      'Put it in a cloud folder to keep it in step on your other devices.';
+      'Put it in a cloud folder to use it on your other devices.';
 
   @override
   String nbdDuplicateFailed(String reason) {
@@ -3631,14 +3630,14 @@ class LEn extends L {
 
   @override
   String nbdBinBodyShared(int days, String service) {
-    return 'It moves to the recycle bin on this device, where you can restore it for $days days. It stays in $service and on your other devices until you delete it for good, everywhere, from the recycle bin.';
+    return 'It goes to the recycle bin on this device for $days days. It stays in $service and on your other devices until you delete it for good from the recycle bin.';
   }
 
   @override
-  String get nbdHide => 'Hide from the sidebar';
+  String get nbdHide => 'Hide from sidebar';
 
   @override
-  String get nbdShow => 'Show in the sidebar';
+  String get nbdShow => 'Show in sidebar';
 
   @override
   String nbdColour(String name) {
@@ -3676,41 +3675,38 @@ class LEn extends L {
   String get nbmFound => 'Found in your cloud';
 
   @override
-  String get nbmWhereLooks => 'Where Openote looks for notebooks';
+  String get nbmWhereLooks => 'Where Openote looks';
 
   @override
   String get nbmLooksIntro =>
       'Openote only looks in folders that are ticked. Unticking a folder stops it looking there; nothing in the folder changes.';
 
   @override
-  String get nbmAddFolder => 'Add a folder…';
+  String get nbmAddFolder => 'Add folder…';
 
   @override
   String get nbmThisComputerOnly => 'This device only';
 
   @override
-  String get nbmHidden => 'Hidden from the sidebar';
-
-  @override
   String get nbmCheck => 'Check notebooks';
 
   @override
-  String get nbmAdd => 'Add a notebook';
+  String get nbmAdd => 'Add notebook';
 
   @override
-  String get nbmNewEmpty => 'New empty notebook';
+  String get nbmNewEmpty => 'New notebook';
 
   @override
-  String get nbmOpenFolder => 'Open one from a folder…';
+  String get nbmOpenFolder => 'Open from folder…';
 
   @override
   String get nbmImportFrom => 'Import from';
 
   @override
-  String get nbmKeepLargest => 'largest, keep this one';
+  String get nbmKeepLargest => 'largest, keep';
 
   @override
-  String get nbmOpenNow => 'open now';
+  String get nbmOpenNow => 'open';
 
   @override
   String get settingsNotebooks => 'Notebooks and sync';
@@ -3763,7 +3759,7 @@ class LEn extends L {
   String get navShowPages => 'Show the pages';
 
   @override
-  String get nbmDragToReorder => 'Drag to change the order';
+  String get nbmDragToReorder => 'Drag to reorder';
 
   @override
   String get nbdSpaceTitle => 'Files and space';
@@ -3774,16 +3770,16 @@ class LEn extends L {
   }
 
   @override
-  String get nbdPartFiles => 'Pictures, PDFs and files';
+  String get nbdPartFiles => 'Files';
 
   @override
-  String get nbdPartVideos => 'Videos and recordings';
+  String get nbdPartVideos => 'Videos';
 
   @override
-  String get nbdPartChanges => 'Every change, for history and sync';
+  String get nbdPartChanges => 'Changes';
 
   @override
-  String get nbdPartPages => 'Pages, ready to open';
+  String get nbdPartPages => 'Pages';
 
   @override
   String get nbdSpaceKeep =>
@@ -3799,7 +3795,7 @@ class LEn extends L {
 
   @override
   String get nbdBackupsIntro =>
-      'A mirror is one up-to-date copy somewhere else; a backup keeps the last ten dated copies. Openote only writes to them and never reads them back.';
+      'Openote only writes to these; it never reads them back.';
 
   @override
   String get nbdServerHeading => 'Your own server';
@@ -3809,13 +3805,13 @@ class LEn extends L {
       'Point Syncthing, Nextcloud or rsync at the notebook\'s folder. Anything that copies files works.';
 
   @override
-  String get nbdLocations => 'Exact locations';
+  String get nbdLocations => 'Locations';
 
   @override
   String get nbdLocFile => 'Notebook file';
 
   @override
-  String get nbdLocFolder => 'Changes, pictures and files';
+  String get nbdLocFolder => 'Notebook folder';
 
   @override
   String get nbdStorageHeading => 'Storage';
@@ -3908,7 +3904,7 @@ class LEn extends L {
   String get navMenuExport => 'Export…';
 
   @override
-  String get nbmOpenCopy => 'Open an Openote file…';
+  String get nbmOpenCopy => 'Open Openote file…';
 
   @override
   String copyArrived(String title) {
@@ -3993,4 +3989,22 @@ class LEn extends L {
   String navDeletedNotebook(String title) {
     return 'Moved notebook “$title” to the bin';
   }
+
+  @override
+  String get nbdPartFilesTip => 'Pictures, PDFs and other files you added';
+
+  @override
+  String get nbdPartVideosTip => 'Videos and recordings';
+
+  @override
+  String get nbdPartChangesTip => 'Every change, kept for history and sync';
+
+  @override
+  String get nbdPartPagesTip => 'Your pages, ready to open';
+
+  @override
+  String get syncAddMirrorTip => 'One up-to-date copy somewhere else';
+
+  @override
+  String get syncAddBackupTip => 'Keeps the last ten dated copies';
 }

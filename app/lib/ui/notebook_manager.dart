@@ -21,6 +21,7 @@ import 'export_dialog.dart' show openOpenoteCopyWithFeedback;
 import 'join_git_dialog.dart';
 import 'notebook_details.dart';
 import 'onenote_cloud_dialog.dart';
+import 'icon_tap.dart';
 import 'onote_dialog.dart';
 import 'open_notebook.dart';
 import 'sidebar.dart' show showRecycleBin;
@@ -573,10 +574,21 @@ class _NotebookRow extends StatelessWidget {
                   ],
                 ),
               ),
+              // The eye is the way back, as in the sidebar: a click shows the
+              // notebook there again (owner, 26 Nov).
               if (hidden)
-                Icon(Icons.visibility_off_outlined,
-                    size: 14, color: s.textSecondary,
-                    semanticLabel: l.nbmHidden),
+                Tooltip(
+                  message: l.nbdShow,
+                  child: IconTap(
+                    icon: Icons.visibility_off_outlined,
+                    label: l.nbdShow,
+                    size: 14,
+                    width: 26,
+                    height: 26,
+                    color: s.textSecondary,
+                    onPressed: () => app.setNotebookHidden(notebook.id, false),
+                  ),
+                ),
                   ]),
                 ),
               ),

@@ -67,7 +67,7 @@ void main() {
     // the management actions (so it is the single surface).
     expect(find.text('Notebooks'), findsOneWidget);
     expect(find.text('Beta'), findsWidgets);
-    expect(find.text('Add a notebook'), findsOneWidget);
+    expect(find.text('Add notebook'), findsOneWidget);
     expect(find.text('Recycle bin'), findsWidgets);
     expect(find.text('Check notebooks'), findsOneWidget);
   });

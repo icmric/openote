@@ -1354,7 +1354,7 @@
   "@nbImportBusy": {
     "description": "Message when a second import is started while one is running."
   },
-  "nbImportGit": "From a git address",
+  "nbImportGit": "Git address",
   "@nbImportGit": {
     "description": "Import choice: clone a notebook from a git repository."
   },
@@ -4267,7 +4267,7 @@
   "@syncMoveElsewhereHeading": {
     "description": "Heading over the list of folders when moving an already-synced notebook."
   },
-  "syncNoCloudFolders": "No cloud folders detected. If you use Drive, OneDrive, iCloud, Dropbox, Nextcloud or Syncthing, install its desktop app first — or pick any folder below (a network share or a USB drive works too).",
+  "syncNoCloudFolders": "No cloud folders found. Install your cloud app (Drive, OneDrive, iCloud, Dropbox…) or pick any folder below.",
   "@syncNoCloudFolders": {
     "description": "When no cloud folder was found on this computer."
   },
@@ -4419,15 +4419,15 @@
       }
     }
   },
-  "syncRemoveCopy": "Remove",
+  "syncRemoveCopy": "Stop copying here",
   "@syncRemoveCopy": {
     "description": "Tooltip on the cross that removes an extra copy from the list (the copy itself is not deleted)."
   },
-  "syncAddMirror": "Add a mirror…",
+  "syncAddMirror": "Add mirror…",
   "@syncAddMirror": {
     "description": "Button: add a mirror copy."
   },
-  "syncAddBackup": "Add a backup…",
+  "syncAddBackup": "Add backup…",
   "@syncAddBackup": {
     "description": "Button: add a backup copy."
   },
@@ -4452,7 +4452,7 @@
       }
     }
   },
-  "syncRunNow": "Run now",
+  "syncRunNow": "Copy now",
   "@syncRunNow": {
     "description": "Button: make the extra copies now."
   },
@@ -4468,11 +4468,11 @@
   "@syncCouldNotTidy": {
     "description": "When shrinking the notebook file failed."
   },
-  "syncStorageUndo": "Go back to the old way of storing this notebook…",
+  "syncStorageUndo": "Undo storage update…",
   "@syncStorageUndo": {
     "description": "Button: undo the storage update."
   },
-  "syncStorageUpdate": "Update how this notebook is stored…",
+  "syncStorageUpdate": "Update storage…",
   "@syncStorageUpdate": {
     "description": "Button: update how the notebook is stored."
   },
@@ -4620,11 +4620,11 @@
   "@syncGitMissing": {
     "description": "Inside \"Sync with git\" when git is not installed."
   },
-  "syncGitIntro": "Keeps this notebook in a git repository and pushes it as you work. Your notes go in; the working file Openote keeps on this device does not.",
+  "syncGitIntro": "Pushes your notes to a git repository as you work.",
   "@syncGitIntro": {
     "description": "Inside \"Sync with git\"."
   },
-  "syncGitSwitch": "Sync this notebook with git",
+  "syncGitSwitch": "Sync with git",
   "@syncGitSwitch": {
     "description": "Switch turning git on for this notebook."
   },
@@ -4774,15 +4774,15 @@
   "@cloudCaveatSelfHosted": {
     "description": "Note for a notebook in Syncthing or Nextcloud."
   },
-  "nbdDifferentFolder": "A different folder…",
+  "nbdDifferentFolder": "Other folder…",
   "@nbdDifferentFolder": {
     "description": "Button in a notebook's details: put it in any folder (a NAS, a USB drive), not one of the cloud folders listed."
   },
-  "nbdMoveFolder": "Move to another folder…",
+  "nbdMoveFolder": "Move to folder…",
   "@nbdMoveFolder": {
     "description": "Button under \"Where the files are\": move the notebook somewhere else."
   },
-  "nbdBackups": "Backup copies",
+  "nbdBackups": "Backups",
   "@nbdBackups": {
     "description": "Heading over the list of mirror and backup copies of a notebook."
   },
@@ -4798,7 +4798,7 @@
   "@nbdOnlyHere": {
     "description": "Heading of the card for a notebook that is not in any cloud folder."
   },
-  "nbdOnlyHereHint": "Put it in a cloud folder to keep it in step on your other devices.",
+  "nbdOnlyHereHint": "Put it in a cloud folder to use it on your other devices.",
   "@nbdOnlyHereHint": {
     "description": "Under \"Only on this computer\", above the list of cloud folders."
   },
@@ -4863,7 +4863,7 @@
       }
     }
   },
-  "nbdBinBodyShared": "It moves to the recycle bin on this device, where you can restore it for {days} days. It stays in {service} and on your other devices until you delete it for good, everywhere, from the recycle bin.",
+  "nbdBinBodyShared": "It goes to the recycle bin on this device for {days} days. It stays in {service} and on your other devices until you delete it for good from the recycle bin.",
   "@nbdBinBodyShared": {
     "description": "Confirmation text for a notebook in a cloud folder. {service} is a cloud name.",
     "placeholders": {
@@ -4875,11 +4875,11 @@
       }
     }
   },
-  "nbdHide": "Hide from the sidebar",
+  "nbdHide": "Hide from sidebar",
   "@nbdHide": {
     "description": "Tooltip on the eye beside a notebook's name. Hiding keeps it open and syncing."
   },
-  "nbdShow": "Show in the sidebar",
+  "nbdShow": "Show in sidebar",
   "@nbdShow": {
     "description": "Tooltip on the eye beside a hidden notebook's name."
   },
@@ -4932,7 +4932,7 @@
   "@nbmFound": {
     "description": "Heading in the notebook list over notebooks found in cloud folders that this computer has not opened."
   },
-  "nbmWhereLooks": "Where Openote looks for notebooks",
+  "nbmWhereLooks": "Where Openote looks",
   "@nbmWhereLooks": {
     "description": "Title of the list of folders Openote looks in, and the tooltip of the gear that opens it."
   },
@@ -4940,7 +4940,7 @@
   "@nbmLooksIntro": {
     "description": "Above the tick boxes in that list."
   },
-  "nbmAddFolder": "Add a folder…",
+  "nbmAddFolder": "Add folder…",
   "@nbmAddFolder": {
     "description": "Button adding a folder for Openote to look in."
   },
@@ -4948,23 +4948,19 @@
   "@nbmThisComputerOnly": {
     "description": "Under a notebook's name in the list when it is not in any cloud folder."
   },
-  "nbmHidden": "Hidden from the sidebar",
-  "@nbmHidden": {
-    "description": "Read out for the eye-off mark on a hidden notebook's row."
-  },
   "nbmCheck": "Check notebooks",
   "@nbmCheck": {
     "description": "Button at the foot of the notebook list: mend pages and point out duplicate imports."
   },
-  "nbmAdd": "Add a notebook",
+  "nbmAdd": "Add notebook",
   "@nbmAdd": {
     "description": "Button opening the menu of ways to add a notebook."
   },
-  "nbmNewEmpty": "New empty notebook",
+  "nbmNewEmpty": "New notebook",
   "@nbmNewEmpty": {
     "description": "Menu item: make a new, empty notebook."
   },
-  "nbmOpenFolder": "Open one from a folder…",
+  "nbmOpenFolder": "Open from folder…",
   "@nbmOpenFolder": {
     "description": "Menu item: open a notebook that already exists in a folder."
   },
@@ -4972,11 +4968,11 @@
   "@nbmImportFrom": {
     "description": "Small label in that menu over the import choices."
   },
-  "nbmKeepLargest": "largest, keep this one",
+  "nbmKeepLargest": "largest, keep",
   "@nbmKeepLargest": {
     "description": "Beside the largest of several copies of the same notebook."
   },
-  "nbmOpenNow": "open now",
+  "nbmOpenNow": "open",
   "@nbmOpenNow": {
     "description": "Beside a copy of a notebook that is open at the moment."
   },
@@ -5050,7 +5046,7 @@
   "@navShowPages": {
     "description": "Read out for the arrow on the folded navigator strip that opens it one step."
   },
-  "nbmDragToReorder": "Drag to change the order",
+  "nbmDragToReorder": "Drag to reorder",
   "@nbmDragToReorder": {
     "description": "Read out for the drag handle on a notebook in the notebook list."
   },
@@ -5067,19 +5063,19 @@
       }
     }
   },
-  "nbdPartFiles": "Pictures, PDFs and files",
+  "nbdPartFiles": "Files",
   "@nbdPartFiles": {
     "description": "One kind of thing a notebook takes room for, beside its size."
   },
-  "nbdPartVideos": "Videos and recordings",
+  "nbdPartVideos": "Videos",
   "@nbdPartVideos": {
     "description": "One kind of thing a notebook takes room for, beside its size."
   },
-  "nbdPartChanges": "Every change, for history and sync",
+  "nbdPartChanges": "Changes",
   "@nbdPartChanges": {
     "description": "One kind of thing a notebook takes room for: the record of every change, which page history and sync are read from. Must not sound like a log that can be cleared."
   },
-  "nbdPartPages": "Pages, ready to open",
+  "nbdPartPages": "Pages",
   "@nbdPartPages": {
     "description": "One kind of thing a notebook takes room for: the file that lets the pages open quickly."
   },
@@ -5100,7 +5096,7 @@
   "@nbdTidyUp": {
     "description": "Small heading over the tools that make a notebook smaller."
   },
-  "nbdBackupsIntro": "A mirror is one up-to-date copy somewhere else; a backup keeps the last ten dated copies. Openote only writes to them and never reads them back.",
+  "nbdBackupsIntro": "Openote only writes to these; it never reads them back.",
   "@nbdBackupsIntro": {
     "description": "Short explanation under the Backup copies heading in a notebook's details."
   },
@@ -5112,7 +5108,7 @@
   "@nbdOwnServer": {
     "description": "Under the Your own server heading. Syncthing, Nextcloud and rsync are product names and stay as they are."
   },
-  "nbdLocations": "Exact locations",
+  "nbdLocations": "Locations",
   "@nbdLocations": {
     "description": "Small heading under Advanced over the two paths a notebook is stored at."
   },
@@ -5120,7 +5116,7 @@
   "@nbdLocFile": {
     "description": "Label over the path of the notebook's own file."
   },
-  "nbdLocFolder": "Changes, pictures and files",
+  "nbdLocFolder": "Notebook folder",
   "@nbdLocFolder": {
     "description": "Label over the path of the folder that holds the record of changes and the notebook's pictures, files and videos."
   },
@@ -5235,7 +5231,7 @@
   "@navMenuExport": {
     "description": "Right-click menu item on a page, section, group or notebook: opens the export dialog on it."
   },
-  "nbmOpenCopy": "Open an Openote file…",
+  "nbmOpenCopy": "Open Openote file…",
   "@nbmOpenCopy": {
     "description": "Item in Add a notebook: open a file someone exported from Openote, as a new notebook."
   },
@@ -5371,5 +5367,29 @@
         "type": "String"
       }
     }
+  },
+  "nbdPartFilesTip": "Pictures, PDFs and other files you added",
+  "@nbdPartFilesTip": {
+    "description": "Tooltip on the Files part of the notebook space bar legend."
+  },
+  "nbdPartVideosTip": "Videos and recordings",
+  "@nbdPartVideosTip": {
+    "description": "Tooltip on the Videos part of the notebook space bar legend."
+  },
+  "nbdPartChangesTip": "Every change, kept for history and sync",
+  "@nbdPartChangesTip": {
+    "description": "Tooltip on the Changes part of the notebook space bar legend."
+  },
+  "nbdPartPagesTip": "Your pages, ready to open",
+  "@nbdPartPagesTip": {
+    "description": "Tooltip on the Pages part of the notebook space bar legend."
+  },
+  "syncAddMirrorTip": "One up-to-date copy somewhere else",
+  "@syncAddMirrorTip": {
+    "description": "Tooltip on the Add mirror button."
+  },
+  "syncAddBackupTip": "Keeps the last ten dated copies",
+  "@syncAddBackupTip": {
+    "description": "Tooltip on the Add backup button."
   }
 }

@@ -998,7 +998,7 @@ class LFr extends L {
       'Une importation est déjà en cours — une à la fois.';
 
   @override
-  String get nbImportGit => 'Depuis une adresse git';
+  String get nbImportGit => 'Adresse git';
 
   @override
   String get nbImportMarkdown => 'Dossier Markdown';
@@ -3187,7 +3187,7 @@ class LFr extends L {
 
   @override
   String get syncNoCloudFolders =>
-      'Aucun dossier cloud détecté. Si vous utilisez Drive, OneDrive, iCloud, Dropbox, Nextcloud ou Syncthing, installez d’abord son application de bureau, ou choisissez n’importe quel dossier ci-dessous (un partage réseau ou une clé USB conviennent aussi).';
+      'Aucun dossier cloud trouvé. Installez votre application cloud (Drive, OneDrive, iCloud, Dropbox…) ou choisissez n’importe quel dossier ci-dessous.';
 
   @override
   String get syncGitTitle => 'Synchroniser avec git';
@@ -3297,7 +3297,7 @@ class LFr extends L {
   }
 
   @override
-  String get syncRemoveCopy => 'Retirer';
+  String get syncRemoveCopy => 'Ne plus copier ici';
 
   @override
   String get syncAddMirror => 'Ajouter un miroir…';
@@ -3322,7 +3322,7 @@ class LFr extends L {
   }
 
   @override
-  String get syncRunNow => 'Lancer maintenant';
+  String get syncRunNow => 'Copier maintenant';
 
   @override
   String get syncUse => 'Utiliser';
@@ -3334,11 +3334,10 @@ class LFr extends L {
   String get syncCouldNotTidy => 'Rangement impossible';
 
   @override
-  String get syncStorageUndo =>
-      'Revenir à l’ancienne façon de stocker ce carnet…';
+  String get syncStorageUndo => 'Annuler la mise à jour du stockage…';
 
   @override
-  String get syncStorageUpdate => 'Mettre à jour le stockage de ce carnet…';
+  String get syncStorageUpdate => 'Mettre à jour le stockage…';
 
   @override
   String get syncStorageUpdated =>
@@ -3468,10 +3467,10 @@ class LFr extends L {
 
   @override
   String get syncGitIntro =>
-      'Garde ce carnet dans un dépôt git et l’envoie au fil de votre travail. Vos notes y vont ; le fichier de travail qu’Openote garde sur cet appareil, non.';
+      'Envoie vos notes vers un dépôt git au fil de votre travail.';
 
   @override
-  String get syncGitSwitch => 'Synchroniser ce carnet avec git';
+  String get syncGitSwitch => 'Synchroniser avec git';
 
   @override
   String get syncGitOrExisting => 'ou utilisez un dépôt existant';
@@ -3594,13 +3593,13 @@ class LFr extends L {
       'Bon choix pour l’auto-hébergement : tout reste sur des appareils que vous contrôlez.';
 
   @override
-  String get nbdDifferentFolder => 'Un autre dossier…';
+  String get nbdDifferentFolder => 'Autre dossier…';
 
   @override
-  String get nbdMoveFolder => 'Déplacer vers un autre dossier…';
+  String get nbdMoveFolder => 'Déplacer vers un dossier…';
 
   @override
-  String get nbdBackups => 'Copies de sauvegarde';
+  String get nbdBackups => 'Sauvegardes';
 
   @override
   String get nbdAdvanced => 'Avancé';
@@ -3613,7 +3612,7 @@ class LFr extends L {
 
   @override
   String get nbdOnlyHereHint =>
-      'Placez-le dans un dossier cloud pour le garder à jour sur vos autres appareils.';
+      'Placez-le dans un dossier cloud pour l’utiliser sur vos autres appareils.';
 
   @override
   String nbdDuplicateFailed(String reason) {
@@ -3657,7 +3656,7 @@ class LFr extends L {
 
   @override
   String nbdBinBodyShared(int days, String service) {
-    return 'Il va dans la corbeille de cet appareil, où vous pouvez le restaurer pendant $days jours. Il reste dans $service et sur vos autres appareils jusqu’à ce que vous le supprimiez définitivement, partout, depuis la corbeille.';
+    return 'Il va dans la corbeille de cet appareil pour $days jours. Il reste dans $service et sur vos autres appareils jusqu’à ce que vous le supprimiez définitivement depuis la corbeille.';
   }
 
   @override
@@ -3702,7 +3701,7 @@ class LFr extends L {
   String get nbmFound => 'Trouvé dans votre cloud';
 
   @override
-  String get nbmWhereLooks => 'Où Openote cherche des carnets';
+  String get nbmWhereLooks => 'Où Openote cherche';
 
   @override
   String get nbmLooksIntro =>
@@ -3715,28 +3714,25 @@ class LFr extends L {
   String get nbmThisComputerOnly => 'Cet appareil seulement';
 
   @override
-  String get nbmHidden => 'Masqué de la barre latérale';
-
-  @override
   String get nbmCheck => 'Vérifier les carnets';
 
   @override
   String get nbmAdd => 'Ajouter un carnet';
 
   @override
-  String get nbmNewEmpty => 'Nouveau carnet vide';
+  String get nbmNewEmpty => 'Nouveau carnet';
 
   @override
-  String get nbmOpenFolder => 'En ouvrir un depuis un dossier…';
+  String get nbmOpenFolder => 'Ouvrir depuis un dossier…';
 
   @override
   String get nbmImportFrom => 'Importer depuis';
 
   @override
-  String get nbmKeepLargest => 'le plus grand, gardez celui-ci';
+  String get nbmKeepLargest => 'le plus grand, à garder';
 
   @override
-  String get nbmOpenNow => 'ouvert en ce moment';
+  String get nbmOpenNow => 'ouvert';
 
   @override
   String get settingsNotebooks => 'Carnets et synchronisation';
@@ -3789,7 +3785,7 @@ class LFr extends L {
   String get navShowPages => 'Afficher les pages';
 
   @override
-  String get nbmDragToReorder => 'Faites glisser pour changer l’ordre';
+  String get nbmDragToReorder => 'Faites glisser pour réordonner';
 
   @override
   String get nbdSpaceTitle => 'Fichiers et espace';
@@ -3800,17 +3796,16 @@ class LFr extends L {
   }
 
   @override
-  String get nbdPartFiles => 'Images, PDF et fichiers';
+  String get nbdPartFiles => 'Fichiers';
 
   @override
-  String get nbdPartVideos => 'Vidéos et enregistrements';
+  String get nbdPartVideos => 'Vidéos';
 
   @override
-  String get nbdPartChanges =>
-      'Chaque modification, pour l’historique et la synchronisation';
+  String get nbdPartChanges => 'Modifications';
 
   @override
-  String get nbdPartPages => 'Pages, prêtes à ouvrir';
+  String get nbdPartPages => 'Pages';
 
   @override
   String get nbdSpaceKeep =>
@@ -3826,7 +3821,7 @@ class LFr extends L {
 
   @override
   String get nbdBackupsIntro =>
-      'Un miroir est une copie à jour ailleurs ; une sauvegarde garde les dix dernières copies datées. Openote ne fait qu’y écrire et ne les relit jamais.';
+      'Openote ne fait qu’y écrire et ne les relit jamais.';
 
   @override
   String get nbdServerHeading => 'Votre propre serveur';
@@ -3836,13 +3831,13 @@ class LFr extends L {
       'Pointez Syncthing, Nextcloud ou rsync vers le dossier du carnet. Tout ce qui copie des fichiers convient.';
 
   @override
-  String get nbdLocations => 'Emplacements exacts';
+  String get nbdLocations => 'Emplacements';
 
   @override
   String get nbdLocFile => 'Fichier du carnet';
 
   @override
-  String get nbdLocFolder => 'Modifications, images et fichiers';
+  String get nbdLocFolder => 'Dossier du carnet';
 
   @override
   String get nbdStorageHeading => 'Stockage';
@@ -4024,4 +4019,24 @@ class LFr extends L {
   String navDeletedNotebook(String title) {
     return 'Carnet « $title » déplacé dans la corbeille';
   }
+
+  @override
+  String get nbdPartFilesTip =>
+      'Images, PDF et autres fichiers que vous avez ajoutés';
+
+  @override
+  String get nbdPartVideosTip => 'Vidéos et enregistrements';
+
+  @override
+  String get nbdPartChangesTip =>
+      'Chaque modification, conservée pour l’historique et la synchronisation';
+
+  @override
+  String get nbdPartPagesTip => 'Vos pages, prêtes à ouvrir';
+
+  @override
+  String get syncAddMirrorTip => 'Une copie à jour ailleurs';
+
+  @override
+  String get syncAddBackupTip => 'Garde les dix dernières copies datées';
 }

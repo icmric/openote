@@ -141,10 +141,10 @@ void main() {
     expect(find.text('Keep this notebook in Google Drive'), findsOneWidget);
     expect(find.text('Choose a Drive folder'), findsOneWidget);
     for (final gone in [
-      'A different folder…',
+      'Other folder…',
       'Sync with git',
-      'Backup copies',
-      'No cloud folders detected.',
+      'Backups',
+      'No cloud folders found.',
     ]) {
       expect(find.textContaining(gone), findsNothing,
           reason: '"$gone" is for a computer and is not shown here');
@@ -207,6 +207,6 @@ void main() {
     final app = await newApp(tester);
     await openDialog(tester, app, size: const Size(1280, 800));
     expect(find.text('Keep this notebook in Google Drive'), findsNothing);
-    expect(find.text('A different folder…'), findsOneWidget);
+    expect(find.text('Other folder…'), findsOneWidget);
   });
 }

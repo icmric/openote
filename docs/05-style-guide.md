@@ -894,6 +894,14 @@ How Openote speaks in UI copy, docs, and messages.
 - **Never scold, never dumb down.** No dark patterns, no guilt, no fake urgency.
 - **Honesty about openness.** When we talk about the open format or lock-in, we're *precise* (e.g. we don't call OneNote's format "completely closed" — it's "documented but impractical to use elsewhere"). Accuracy is part of the brand.
 
+### 11.1 Names and labels *(operative, added 26 November)*
+
+- **A thing has a one-word name** wherever it can (*Notebook*, *Section*, *Page*, *Mirror*, *Backup*, *Files*, *Pages*). A chart's legend names are one word; the longer explanation is a tooltip, not part of the name. (The Insert items are renamed when that bar is reworked.)
+- **A button label is as short as it can be and still clear:** *Add notebook*, not *Add a notebook*; *Open from folder…*, not *Open one from a folder…*. Drop articles and filler (*a*, *the*, *this notebook*, *one*) first. Keep a word only if dropping it makes it ambiguous: **"Remove" alone reads as delete, and "Remove from device" is vaguer than "Remove from this device"**, so that label keeps all four words. Four words that are clear beat one that is not.
+- **A verb that deletes says so** (*Delete*, *Move to recycle bin*, *Delete everywhere*); *Remove* and *Stop* are for things that leave a list or stop happening and leave the thing itself alone, and the tooltip says which (*Stop copying here*).
+- **Say how to use a control in a short tooltip, not grey text under it,** when the control is clear without the words and the hint is a one-liner (*Add mirror…* → "One up-to-date copy somewhere else"). **Keep permanent text** when it is a warning, the state the person is in (*Only on this device* and its hint), or something they must read before acting (a deletion's consequences). A tooltip is never the only place a warning lives, and an icon whose meaning everyone knows gets no tooltip (§7a.2).
+- Every string is in all seven languages in the same change (`english_text_ratchet_test.dart`).
+
 Microcopy examples: empty page → "Click anywhere to start writing, or grab the pen to draw." · first launch → "Everything you make here lives on your device, in an open format you own." · sync off → "Working offline. Turn on sync to use these notes on your other devices."
 
 ---

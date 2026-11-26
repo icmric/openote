@@ -998,7 +998,7 @@ class LDe extends L {
   String get nbImportBusy => 'Es läuft schon ein Import — immer nur einer.';
 
   @override
-  String get nbImportGit => 'Von einer git-Adresse';
+  String get nbImportGit => 'Git-Adresse';
 
   @override
   String get nbImportMarkdown => 'Markdown-Ordner';
@@ -3188,7 +3188,7 @@ class LDe extends L {
 
   @override
   String get syncNoCloudFolders =>
-      'Keine Cloud-Ordner gefunden. Wenn du Drive, OneDrive, iCloud, Dropbox, Nextcloud oder Syncthing nutzt, installiere zuerst dessen Desktop-App – oder wähle unten einen beliebigen Ordner (ein Netzlaufwerk oder ein USB-Stick geht auch).';
+      'Keine Cloud-Ordner gefunden. Installiere deine Cloud-App (Drive, OneDrive, iCloud, Dropbox …) oder wähle unten einen beliebigen Ordner.';
 
   @override
   String get syncGitTitle => 'Mit Git synchronisieren';
@@ -3299,7 +3299,7 @@ class LDe extends L {
   }
 
   @override
-  String get syncRemoveCopy => 'Entfernen';
+  String get syncRemoveCopy => 'Hier nicht mehr kopieren';
 
   @override
   String get syncAddMirror => 'Spiegel hinzufügen…';
@@ -3324,7 +3324,7 @@ class LDe extends L {
   }
 
   @override
-  String get syncRunNow => 'Jetzt ausführen';
+  String get syncRunNow => 'Jetzt kopieren';
 
   @override
   String get syncUse => 'Verwenden';
@@ -3336,11 +3336,10 @@ class LDe extends L {
   String get syncCouldNotTidy => 'Aufräumen nicht möglich';
 
   @override
-  String get syncStorageUndo => 'Zur alten Speicherweise zurückkehren…';
+  String get syncStorageUndo => 'Speicher-Update rückgängig…';
 
   @override
-  String get syncStorageUpdate =>
-      'Speicherweise dieses Notizbuchs aktualisieren…';
+  String get syncStorageUpdate => 'Speicherung aktualisieren…';
 
   @override
   String get syncStorageUpdated =>
@@ -3472,10 +3471,10 @@ class LDe extends L {
 
   @override
   String get syncGitIntro =>
-      'Hält dieses Notizbuch in einem Git-Repository und überträgt es, während du arbeitest. Deine Notizen kommen hinein; die Arbeitsdatei, die Openote auf diesem Gerät hält, nicht.';
+      'Überträgt deine Notizen beim Arbeiten in ein Git-Repository.';
 
   @override
-  String get syncGitSwitch => 'Dieses Notizbuch mit Git synchronisieren';
+  String get syncGitSwitch => 'Mit Git synchronisieren';
 
   @override
   String get syncGitOrExisting => 'oder ein vorhandenes Repository verwenden';
@@ -3597,13 +3596,13 @@ class LDe extends L {
       'Gute Wahl fürs Selbsthosten – alles bleibt auf Geräten, die du kontrollierst.';
 
   @override
-  String get nbdDifferentFolder => 'Ein anderer Ordner…';
+  String get nbdDifferentFolder => 'Anderer Ordner…';
 
   @override
-  String get nbdMoveFolder => 'In einen anderen Ordner verschieben…';
+  String get nbdMoveFolder => 'In Ordner verschieben…';
 
   @override
-  String get nbdBackups => 'Sicherungskopien';
+  String get nbdBackups => 'Sicherungen';
 
   @override
   String get nbdAdvanced => 'Erweitert';
@@ -3616,7 +3615,7 @@ class LDe extends L {
 
   @override
   String get nbdOnlyHereHint =>
-      'Lege es in einen Cloud-Ordner, damit es auf deinen anderen Geräten gleich bleibt.';
+      'Lege es in einen Cloud-Ordner, um es auf deinen anderen Geräten zu nutzen.';
 
   @override
   String nbdDuplicateFailed(String reason) {
@@ -3660,7 +3659,7 @@ class LDe extends L {
 
   @override
   String nbdBinBodyShared(int days, String service) {
-    return 'Es kommt in den Papierkorb dieses Geräts, wo du es $days Tage lang wiederherstellen kannst. In $service und auf deinen anderen Geräten bleibt es, bis du es im Papierkorb endgültig und überall löschst.';
+    return 'Es kommt für $days Tage in den Papierkorb dieses Geräts. In $service und auf deinen anderen Geräten bleibt es, bis du es im Papierkorb endgültig löschst.';
   }
 
   @override
@@ -3705,7 +3704,7 @@ class LDe extends L {
   String get nbmFound => 'In deiner Cloud gefunden';
 
   @override
-  String get nbmWhereLooks => 'Wo Openote nach Notizbüchern sucht';
+  String get nbmWhereLooks => 'Wo Openote sucht';
 
   @override
   String get nbmLooksIntro =>
@@ -3718,28 +3717,25 @@ class LDe extends L {
   String get nbmThisComputerOnly => 'Nur dieses Gerät';
 
   @override
-  String get nbmHidden => 'In der Seitenleiste ausgeblendet';
-
-  @override
   String get nbmCheck => 'Notizbücher prüfen';
 
   @override
   String get nbmAdd => 'Notizbuch hinzufügen';
 
   @override
-  String get nbmNewEmpty => 'Neues leeres Notizbuch';
+  String get nbmNewEmpty => 'Neues Notizbuch';
 
   @override
-  String get nbmOpenFolder => 'Eines aus einem Ordner öffnen…';
+  String get nbmOpenFolder => 'Aus Ordner öffnen…';
 
   @override
   String get nbmImportFrom => 'Importieren aus';
 
   @override
-  String get nbmKeepLargest => 'die größte, diese behalten';
+  String get nbmKeepLargest => 'größte, behalten';
 
   @override
-  String get nbmOpenNow => 'gerade geöffnet';
+  String get nbmOpenNow => 'geöffnet';
 
   @override
   String get settingsNotebooks => 'Notizbücher und Synchronisierung';
@@ -3792,7 +3788,7 @@ class LDe extends L {
   String get navShowPages => 'Seiten anzeigen';
 
   @override
-  String get nbmDragToReorder => 'Ziehen, um die Reihenfolge zu ändern';
+  String get nbmDragToReorder => 'Ziehen zum Sortieren';
 
   @override
   String get nbdSpaceTitle => 'Dateien und Speicherplatz';
@@ -3803,17 +3799,16 @@ class LDe extends L {
   }
 
   @override
-  String get nbdPartFiles => 'Bilder, PDFs und Dateien';
+  String get nbdPartFiles => 'Dateien';
 
   @override
-  String get nbdPartVideos => 'Videos und Aufnahmen';
+  String get nbdPartVideos => 'Videos';
 
   @override
-  String get nbdPartChanges =>
-      'Jede Änderung, für Verlauf und Synchronisierung';
+  String get nbdPartChanges => 'Änderungen';
 
   @override
-  String get nbdPartPages => 'Seiten, bereit zum Öffnen';
+  String get nbdPartPages => 'Seiten';
 
   @override
   String get nbdSpaceKeep =>
@@ -3829,7 +3824,7 @@ class LDe extends L {
 
   @override
   String get nbdBackupsIntro =>
-      'Eine Spiegelung ist eine aktuelle Kopie an einem anderen Ort; eine Sicherung behält die letzten zehn datierten Kopien. Openote schreibt nur hinein und liest nie daraus.';
+      'Openote schreibt nur hinein und liest nie daraus.';
 
   @override
   String get nbdServerHeading => 'Eigener Server';
@@ -3839,13 +3834,13 @@ class LDe extends L {
       'Richte Syncthing, Nextcloud oder rsync auf den Ordner des Notizbuchs. Alles, was Dateien kopiert, funktioniert.';
 
   @override
-  String get nbdLocations => 'Genaue Speicherorte';
+  String get nbdLocations => 'Speicherorte';
 
   @override
   String get nbdLocFile => 'Notizbuchdatei';
 
   @override
-  String get nbdLocFolder => 'Änderungen, Bilder und Dateien';
+  String get nbdLocFolder => 'Notizbuch-Ordner';
 
   @override
   String get nbdStorageHeading => 'Speicherung';
@@ -4025,4 +4020,24 @@ class LDe extends L {
   String navDeletedNotebook(String title) {
     return 'Notizbuch „$title“ in den Papierkorb verschoben';
   }
+
+  @override
+  String get nbdPartFilesTip =>
+      'Bilder, PDFs und andere Dateien, die du hinzugefügt hast';
+
+  @override
+  String get nbdPartVideosTip => 'Videos und Aufnahmen';
+
+  @override
+  String get nbdPartChangesTip =>
+      'Jede Änderung, für Verlauf und Synchronisierung aufbewahrt';
+
+  @override
+  String get nbdPartPagesTip => 'Deine Seiten, bereit zum Öffnen';
+
+  @override
+  String get syncAddMirrorTip => 'Eine aktuelle Kopie an einem anderen Ort';
+
+  @override
+  String get syncAddBackupTip => 'Behält die letzten zehn datierten Kopien';
 }
