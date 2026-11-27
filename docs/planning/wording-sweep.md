@@ -28,21 +28,26 @@ name, or with `// stays-english: why` on the line.
 section will mark as staying in English, and files shared by several sections
 are split by hand, so treat the figures as close, not exact.
 
+Review sheets for sections 4 to 13 were drafted together on 27 November, in
+`wording/`. Each needs the owner's mark-up before it is applied, one section at a
+time. Where two sheets change the same words, the earlier section's agreed words
+win.
+
 | # | Section | What's in it | Translated | In code | Status |
 |---|---|---|---|---|---|
 | 1 | Sidebar | Notebooks, sections, pages, menus, passcodes | 138 | 0 | Done, 26 November |
 | 2 | Notebooks | Manager, details, opening problems | 80 | 0 | Done, 27 November |
 | 3 | Sync | Cloud folders, mirrors, backups, git, status dot | 175 | 0 | Done, 27 November |
-| 4 | Storage | Save failures, tidying and updating storage | 15 | 118 | |
-| 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 25 | |
-| 6 | Page | Right-click menus, links, tables, tags, spelling, drag and drop, windows | 74 | 167 | |
-| 7 | Study | Flashcards, exams | 81 | 17 | |
-| 8 | Planner | Calendar, events, alerts, dates | 129 | 60 | |
-| 9 | Import and export | OneNote, files, progress, export dialog | 58 | 135 | |
-| 10 | Settings | Settings, themes, updates, app frame, phone layout | 118 | 29 | |
-| 11 | Shortcuts | Keyboard shortcuts list | 0 | 105 | |
-| 12 | AI helpers | Connection dialog | 34 | 2 | |
-| 13 | First run | Welcome screens, startup failures | 32 | 12 | |
+| 4 | Storage | Save failures, tidying and updating storage | 15 | 118 | [Sheet drafted](wording/04-storage.md) |
+| 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 25 | [Sheet drafted](wording/05-toolbar.md) |
+| 6 | Page | Right-click menus, links, tables, tags, spelling, drag and drop, windows | 74 | 167 | [Sheet drafted](wording/06-page.md) |
+| 7 | Study | Flashcards, exams | 81 | 17 | [Sheet drafted](wording/07-study.md) |
+| 8 | Planner | Calendar, events, alerts, dates | 129 | 60 | [Sheet drafted](wording/08-planner.md) |
+| 9 | Import and export | OneNote, files, progress, export dialog | 58 | 135 | [Sheet drafted](wording/09-import-export.md) |
+| 10 | Settings | Settings, themes, updates, app frame, phone layout | 118 | 29 | [Sheet drafted](wording/10-settings.md) |
+| 11 | Shortcuts | Keyboard shortcuts list | 0 | 105 | [Sheet drafted](wording/11-shortcuts.md) |
+| 12 | AI helpers | Connection dialog | 34 | 2 | [Sheet drafted](wording/12-ai-helpers.md) |
+| 13 | First run | Welcome screens, startup failures | 32 | 12 | [Sheet drafted](wording/13-first-run.md) |
 | 14 | Insert | Insert menu, code, files, video, boards | 67 | 117 | waits for the bar rework |
 | 15 | Maths | Maths bar and equation messages | 1 | 184 | waits for the bar rework |
 
