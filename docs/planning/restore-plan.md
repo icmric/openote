@@ -89,10 +89,14 @@ Step C keeps the same rule. Step A stops the harm until then.
 - **A page, a section or a group**, back to an earlier time. Not a whole
   notebook in place: a notebook goes to the recycle bin, and that is how it
   comes back.
-- **Parts of one.** In a section or group, each page or section that differs
-  has a tick, all ticked to start with. Only ticked ones are restored. On a
-  page, each box that differs has a tick the same way, and one box can also be
-  restored on its own from its right-click menu.
+- **All of it, or just one thing** (owner, 27 November: "by default it should
+  do everything, but i want to be able to click on stuff to specifically
+  restore just it"). **Restore all** is the main button. Every page or section
+  that differs in a section or group, and every box that differs on a page,
+  also has its own small **Restore**, as rows in the recycle bin do. One click
+  restores that thing only, without asking; it then reads *Restored* with
+  *Undo*, and the window stays open for the next. No ticks to untick. A box can
+  also be restored from its right-click menu.
   - Possible because every box has its own identity in the history, so one
     box's past can be replayed without the rest of the page.
   - The smallest part is a box. Writing comes back as the whole text box, not a
@@ -128,8 +132,7 @@ The safe half first. It never changes what is there now.
   with a list of times on the left and the thing as it was on the right.
 - From the history: replay each device's changes up to that moment, keeping each
   device's own order. Backups are used only when the history can't do it.
-- **Restore as a copy** puts the ticked parts beside the original, named with
-  the date.
+- **Restore as a copy** puts it beside the original, named with the date.
 - **Refuse rather than guess.** If the history can't reproduce the thing as it
   is now, or holds changes from a newer Openote, say so and offer the backups
   that hold it.
@@ -155,15 +158,15 @@ The owner's requirements:
 
 ### D. Restore in place (medium)
 
-- The ticked parts go back to the chosen time, from the same window
-  (**Restore**, beside *Restore as a copy*).
+- **Restore all**, or one thing at a time with its own **Restore**, from the
+  same window.
 - Written as ordinary edits, so it reaches other devices, the history is kept,
   and the way things are now stays in the list. Undo reverses it.
-- Pages and sections added since go to the recycle bin if ticked. Boxes added
-  since are deleted, and Undo brings them back. A page moved to another section
-  since stays where it is and has no tick.
-- A page or box restores without asking (the notice has Undo). A section or
-  group asks first, because it can change several pages at once.
+- Pages and sections added since go to the recycle bin. Boxes added since are
+  deleted, and Undo brings them back. A page moved to another section since
+  stays where it is and has no Restore.
+- Only **Restore all** on a section or group asks first, as it changes several
+  pages at once. Everything else restores straight away, with Undo.
 
 ### E. Backups leave with their notebook (small)
 
@@ -184,9 +187,9 @@ are not app text.
 | # | Screen | What is on it |
 |---|---|---|
 | 1 | **Menus** | *Earlier versions* on the sidebar menu of a page, a section and a group, above *Move to recycle bin*. In an earlier version, a box's right-click menu has *Copy* and *Restore box* |
-| 2 | **Earlier versions of a page** | Left: times, newest first, under day headings (*Today*, *Yesterday*, then dates), each with the device it was made on. *Now* at the top. *Backups* at the foot, only when the history can't reach back. Right: the page as it was, read-only, with *Show changes*. Each box that differs has a tick and a label: *Changed since* or *Removed since*. Foot: *Close*, *Restore as a copy*, *Restore* |
-| 3 | **Earlier versions of a section** | Same window. Right: a line such as *6 pages are different now*, then one row for each, with a tick and a label: *Changed since*, *Removed since*, *Added since*, *Moved since* (no tick). Clicking a row shows that page as it was |
-| 4 | **A group, and the question** | Rows are sections. The question for a section or group: *Restore “Semester 1” to 10 March, 5:25 pm?* with one line for each kind of change, and *You can undo this.* |
+| 2 | **Earlier versions of a page** | Left: times, newest first, under day headings (*Today*, *Yesterday*, then dates), each with the device it was made on. *Now* at the top. *Backups* at the foot, only when the history can't reach back. Right: the page as it was, read-only, with *Show changes*. Each box that differs has a label (*Changed since* or *Removed since*) with its own *Restore*. Foot: *Close*, *Restore as a copy*, *Restore all* |
+| 3 | **Earlier versions of a section** | Same window. Right: a line such as *6 pages are different now*, then one row for each, with a label (*Changed since*, *Removed since*, *Added since*, *Moved since*) and its own *Restore* (none for *Moved since*). The arrow on a row shows that page as it was |
+| 4 | **A group, and the question** | Rows are sections, each with *Restore*. The question, from *Restore all* only: *Restore “Semester 1” to 10 March, 5:25 pm?* with one line for each kind of change, and *You can undo this.* |
 | 5 | **Done** | *Restored “Week 3” to yesterday, 3:00 pm.* with *Undo* |
 | 6 | **States** | *Reading the history…*; *No earlier versions yet*; locked, with *Unlock*; *Couldn't rebuild this from its history*, with the backups that hold it |
 | 7 | **Deleting** | The recycle bin with a notebook in it. *Delete “Biology” permanently?* and *Delete “Biology” everywhere?*, each naming its backups. *Remove “Biology” from this device?* saying its backups stay |
@@ -211,7 +214,7 @@ deleted permanently. Read the
 Copies of notebooks only. Each step needs tests for: a restore that matches the
 notebook as it was, two devices editing around the chosen moment, a damaged or
 half-written log or backup, a full disk, and removing old backups never taking a
-file a kept one needs. Restoring one box must leave every other box untouched.
+file a kept one needs. Restoring one box must leave every other box untouched, and restoring one page every other page.
 Step A also needs the simulated year above as a test, checking which copies
 remain after each new one, that the newest is never removed, and that a copy
 with an unreadable or future date is left alone.
