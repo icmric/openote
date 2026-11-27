@@ -5327,11 +5327,11 @@ abstract class L {
   /// **'Move elsewhere'**
   String get syncMoveElsewhere;
 
-  /// Kind of an extra copy: a backup that keeps {count} dated copies.
+  /// Kind of an extra copy: dated copies, spread out.
   ///
   /// In en, this message translates to:
-  /// **'Backup · keeps {count}'**
-  String syncBackupKeeps(int count);
+  /// **'Backup'**
+  String get syncBackup;
 
   /// Kind of an extra copy: one up-to-date copy.
   ///
@@ -6728,8 +6728,38 @@ abstract class L {
   /// Tooltip on the Add backup button.
   ///
   /// In en, this message translates to:
-  /// **'Keeps the last ten dated copies'**
+  /// **'Dated copies, closer together for recent ones'**
   String get syncAddBackupTip;
+
+  /// Backup row dropdown: how often a copy is taken. Only shown for a value saved elsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every minute} other{Every {count} minutes}}'**
+  String backupEveryMinutes(int count);
+
+  /// Backup row dropdown: how often a copy is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
+  String backupEveryHours(int count);
+
+  /// Backup row dropdown: how often a copy is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
+  String backupEveryDays(int count);
+
+  /// Backup row dropdown: how often a copy is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every week} other{Every {count} weeks}}'**
+  String backupEveryWeeks(int count);
+
+  /// Backup row dropdown: how many dated copies are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Keep 1 copy} other{Keep {count} copies}}'**
+  String backupKeepCopies(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

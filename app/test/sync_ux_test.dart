@@ -259,8 +259,9 @@ void main() {
       expect(File('$out/blobs/aa11').readAsStringSync(), 'bytes');
     });
 
-    test('a backup keeps dated snapshots and prunes the oldest', () async {
-      final target = MirrorTarget(path: dest.path, keepVersions: 2);
+    test('a backup keeps dated copies, the newest always', () async {
+      final target = MirrorTarget(
+          path: dest.path, keepVersions: 2, every: const Duration(minutes: 1));
       // Distinct timestamps, passed in rather than slept for.
       for (var i = 0; i < 4; i++) {
         await mirrorNotebook(src.path, target,
@@ -271,8 +272,6 @@ void main() {
           .whereType<Directory>()
           .toList();
       expect(snaps.length, 2, reason: 'keepVersions: 2');
-      // Newest kept: the names sort lexicographically, which is what makes
-      // pruning a sort-and-drop rather than a date parse.
       final names = snaps.map((d) => d.path.split(Platform.pathSeparator).last).toList()
         ..sort();
       expect(names.last, contains('1203'));

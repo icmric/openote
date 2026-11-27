@@ -37,6 +37,7 @@ import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/export/import_job.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/sync/mirrors.dart';
 import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/app_shell.dart';
@@ -677,6 +678,30 @@ void main() {
       await t.tap(find.text('Advanced'));
       await t.pumpAndSettle();
       await t.ensureVisible(find.text(app.strings.syncGhConnect));
+    },
+    // A backup row with its two dropdowns, how often and how many.
+    'sync-backup': (t, app, c) async {
+      final nb = app.notebookId!;
+      final dir = await t.runAsync(
+          () => Directory.systemTemp.createTemp('onote_shot_backup_'));
+      addTearDown(() => dir!.delete(recursive: true).catchError((_) => dir));
+      app.addMirror(
+          nb,
+          MirrorTarget(
+              path: dir!.path,
+              keepVersions: MirrorTarget.defaultBackupKeep,
+              every: const Duration(hours: 6)));
+      // The copy itself is not waited for: this shows the row, and the copy
+      // runs file work that the test's fake clock never lets finish.
+      unawaited(showNotebookManager(c, app, focusId: nb));
+      await t.pumpAndSettle();
+      // The copies are at the foot of Files and space.
+      await t.ensureVisible(find.text(app.strings.nbdSpaceTitle));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.nbdSpaceTitle));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(app.strings.syncAddBackup));
+      await t.pumpAndSettle();
     },
     'settings': (t, app, c) async => unawaited(showSettingsDialog(c, app)),
     'settings-connections': (t, app, c) async {

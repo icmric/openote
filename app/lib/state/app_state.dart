@@ -3338,6 +3338,20 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// Change how often a backup copies and how many copies it keeps. Takes
+  /// effect at its next run; copies already over the new number are thinned
+  /// then, not now.
+  void updateMirror(String nb, String path,
+      {int? keepVersions, Duration? every}) {
+    final list = _mirrors[nb];
+    if (list == null) return;
+    final i = list.indexWhere((t) => t.path == path);
+    if (i < 0) return;
+    list[i] = list[i].copyWith(keepVersions: keepVersions, every: every);
+    _saveMirrors();
+    notifyListeners();
+  }
+
   void removeMirror(String nb, String path) {
     _mirrors[nb]?.removeWhere((t) => t.path == path);
     _saveMirrors();
@@ -3431,9 +3445,12 @@ class AppState extends ChangeNotifier
     final trouble = _mirrorTrouble.putIfAbsent(nb, () => <String, String>{});
     for (final t in targets) {
       try {
+        // A backup decides for itself whether a copy is due (from the dates
+        // in its folder); [force] is "Copy now".
         await mirrorNotebook(src, t,
             containerPath: notebookPath(nb),
-            snapshot: (dest) => _repo.snapshotContainer(nb, dest));
+            snapshot: (dest) => _repo.snapshotContainer(nb, dest),
+            force: force);
         trouble.remove(t.path);
         _mirrorOkAt[t.path] = nowMs();
       } catch (e) {

@@ -11,6 +11,7 @@ import '../state/app_state.dart';
 import '../state/ui_scale.dart';
 import '../theme/tokens.dart';
 import '../update/app_update.dart';
+import 'compact_choice.dart';
 import 'mcp_dialog.dart';
 import 'onboarding.dart';
 import 'onote_dialog.dart';
@@ -165,23 +166,10 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         onSelectionChanged: (s) => onChanged(s.first),
       );
 
-  /// A settings row's dropdown. One shape for all of them, so a page of
-  /// preferences does not have three ways of offering a choice.
+  /// A settings row's dropdown: [compactChoice].
   Widget _choice<T>(List<T> values, T current, void Function(T) set,
           String Function(T) label) =>
-      DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: current,
-          isDense: true,
-          style: TextStyle(
-              fontSize: 12, color: Theme.of(context).colorScheme.onSurface),
-          items: [
-            for (final v in values)
-              DropdownMenuItem(value: v, child: Text(label(v))),
-          ],
-          onChanged: (v) => v == null ? null : set(v),
-        ),
-      );
+      compactChoice(context, values, current, set, label);
 
   /// A settings row that opens something else.
   ///

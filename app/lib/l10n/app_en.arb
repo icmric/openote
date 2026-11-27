@@ -4509,14 +4509,9 @@
   "@syncMoveElsewhere": {
     "description": "Button: move an already-synced notebook to another folder."
   },
-  "syncBackupKeeps": "Backup · keeps {count}",
-  "@syncBackupKeeps": {
-    "description": "Kind of an extra copy: a backup that keeps {count} dated copies.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+  "syncBackup": "Backup",
+  "@syncBackup": {
+    "description": "Kind of an extra copy: dated copies, spread out."
   },
   "syncMirror": "Mirror",
   "@syncMirror": {
@@ -5705,8 +5700,53 @@
   "@syncAddMirrorTip": {
     "description": "Tooltip on the Add mirror button."
   },
-  "syncAddBackupTip": "Keeps the last ten dated copies",
+  "syncAddBackupTip": "Dated copies, closer together for recent ones",
   "@syncAddBackupTip": {
     "description": "Tooltip on the Add backup button."
+  },
+  "backupEveryMinutes": "{count, plural, =1{Every minute} other{Every {count} minutes}}",
+  "@backupEveryMinutes": {
+    "description": "Backup row dropdown: how often a copy is taken. Only shown for a value saved elsewhere.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupEveryHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@backupEveryHours": {
+    "description": "Backup row dropdown: how often a copy is taken.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupEveryDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@backupEveryDays": {
+    "description": "Backup row dropdown: how often a copy is taken.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupEveryWeeks": "{count, plural, =1{Every week} other{Every {count} weeks}}",
+  "@backupEveryWeeks": {
+    "description": "Backup row dropdown: how often a copy is taken.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupKeepCopies": "{count, plural, =1{Keep 1 copy} other{Keep {count} copies}}",
+  "@backupKeepCopies": {
+    "description": "Backup row dropdown: how many dated copies are kept.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

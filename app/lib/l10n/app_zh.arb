@@ -870,7 +870,7 @@
   "syncInYourFolder": "位于 {folder}",
   "syncNoOtherDevice": "要在另一台设备上使用，请在那里从同一文件夹打开。",
   "syncMoveElsewhere": "移到别处",
-  "syncBackupKeeps": "备份 · 保留 {count} 份",
+  "syncBackup": "备份",
   "syncMirror": "镜像",
   "syncMirrorUnreachable": "上次复制失败。{reason}",
   "syncRemoveCopy": "不再复制到这里",
@@ -1103,5 +1103,10 @@
   "nbdPartChangesTip": "每次更改，保留用于历史记录和同步",
   "nbdPartPagesTip": "你的页面，可随时打开",
   "syncAddMirrorTip": "放在别处的一份最新副本",
-  "syncAddBackupTip": "保留最近十份带日期的副本"
+  "syncAddBackupTip": "带日期的副本，越近越密",
+  "backupEveryMinutes": "{count, plural, =1{每分钟} other{每 {count} 分钟}}",
+  "backupEveryHours": "{count, plural, =1{每小时} other{每 {count} 小时}}",
+  "backupEveryDays": "{count, plural, =1{每天} other{每 {count} 天}}",
+  "backupEveryWeeks": "{count, plural, =1{每周} other{每 {count} 周}}",
+  "backupKeepCopies": "{count, plural, other{保留 {count} 份}}"
 }

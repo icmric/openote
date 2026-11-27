@@ -971,7 +971,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Cloud folder** | A folder a service keeps the same across devices (Drive, OneDrive, iCloud, Dropbox, Syncthing) | shared folder |
 | **Sync** | Keeping a notebook the same on every device, both ways | keep in step |
 | **Mirror** | One up-to-date copy somewhere else. Never read back | |
-| **Backup** | Dated copies, the last ten kept. Never read back | |
+| **Backup** | Dated copies, taken as often as chosen (every 2 days unless changed), as many kept as chosen (10 unless changed), closer together for recent ones. Never read back | |
 | **History** | The record of changes that sync relies on | change log |
 | **Recycle bin** | Where deleted things wait before they are gone | bin, deleted items |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |

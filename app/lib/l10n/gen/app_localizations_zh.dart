@@ -3213,9 +3213,7 @@ class LZh extends L {
   String get syncMoveElsewhere => '移到别处';
 
   @override
-  String syncBackupKeeps(int count) {
-    return '备份 · 保留 $count 份';
-  }
+  String get syncBackup => '备份';
 
   @override
   String get syncMirror => '镜像';
@@ -4053,5 +4051,59 @@ class LZh extends L {
   String get syncAddMirrorTip => '放在别处的一份最新副本';
 
   @override
-  String get syncAddBackupTip => '保留最近十份带日期的副本';
+  String get syncAddBackupTip => '带日期的副本，越近越密';
+
+  @override
+  String backupEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 分钟',
+      one: '每分钟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 小时',
+      one: '每小时',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 天',
+      one: '每天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 周',
+      one: '每周',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupKeepCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '保留 $count 份',
+    );
+    return '$_temp0';
+  }
 }

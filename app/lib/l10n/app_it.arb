@@ -870,7 +870,7 @@
   "syncInYourFolder": "In {folder}",
   "syncNoOtherDevice": "Per usarlo su un altro dispositivo, aprilo lì dalla stessa cartella.",
   "syncMoveElsewhere": "Sposta altrove",
-  "syncBackupKeeps": "Backup · ne tiene {count}",
+  "syncBackup": "Backup",
   "syncMirror": "Copia speculare",
   "syncMirrorUnreachable": "L’ultima copia non è riuscita. {reason}",
   "syncRemoveCopy": "Smetti di copiare qui",
@@ -1103,5 +1103,10 @@
   "nbdPartChangesTip": "Ogni modifica, conservata per cronologia e sincronizzazione",
   "nbdPartPagesTip": "Le tue pagine, pronte da aprire",
   "syncAddMirrorTip": "Una copia aggiornata in un altro posto",
-  "syncAddBackupTip": "Conserva le ultime dieci copie datate"
+  "syncAddBackupTip": "Copie datate, più ravvicinate quelle recenti",
+  "backupEveryMinutes": "{count, plural, =1{Ogni minuto} other{Ogni {count} minuti}}",
+  "backupEveryHours": "{count, plural, =1{Ogni ora} other{Ogni {count} ore}}",
+  "backupEveryDays": "{count, plural, =1{Ogni giorno} other{Ogni {count} giorni}}",
+  "backupEveryWeeks": "{count, plural, =1{Ogni settimana} other{Ogni {count} settimane}}",
+  "backupKeepCopies": "{count, plural, =1{Conserva 1 copia} other{Conserva {count} copie}}"
 }

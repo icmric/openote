@@ -35,12 +35,25 @@ import '../sync/saf_folder.dart' show SafFolder, safAvailable;
 import '../model/models.dart' show NotebookRef;
 import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
+import 'compact_choice.dart';
 import 'device_class.dart' show isTouchPlatform;
 import 'export_dialog.dart';
 import 'icon_tap.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
+
+/// "Every 6 hours", "Every 2 days", "Every week": the largest whole unit.
+String backupEveryLabel(L l, Duration d) {
+  if (d.inDays >= 7 && d.inDays % 7 == 0 && d.inHours % 24 == 0) {
+    return l.backupEveryWeeks(d.inDays ~/ 7);
+  }
+  if (d.inHours >= 24 && d.inHours % 24 == 0) return l.backupEveryDays(d.inDays);
+  if (d.inMinutes % 60 == 0 && d.inHours >= 1) {
+    return l.backupEveryHours(d.inHours);
+  }
+  return l.backupEveryMinutes(d.inMinutes < 1 ? 1 : d.inMinutes);
+}
 
 /// What a cloud folder's own app needs setting, in the reader's language, or
 /// null when it needs nothing. The settings named are the cloud app's own on
@@ -563,7 +576,10 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             : L.of(context).syncMirrorHere);
     if (dir == null || !mounted) return;
     app.addMirror(
-        nb, MirrorTarget(path: dir, keepVersions: backup ? 10 : 0));
+        nb,
+        MirrorTarget(
+            path: dir,
+            keepVersions: backup ? MirrorTarget.defaultBackupKeep : 0));
     setState(() {});
   }
 
@@ -1075,6 +1091,11 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   }
 
   /// Mirrors and backups: a second copy, one way, never read back.
+  ///
+  /// A backup row has two dropdowns, how often and how many (owner,
+  /// 27 November 2026: "be able to adjust how often it keeps backups … how many
+  /// backups are kept too in case they want like 2-3 backups only due to the
+  /// size").
   Widget _mirrorSection() {
     final targets = app.mirrorsFor(nb);
     final l = L.of(context);
@@ -1104,11 +1125,31 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${t.isBackup ? l.syncBackupKeeps(t.keepVersions) : l.syncMirror} · ${t.path}',
+                  '${t.isBackup ? l.syncBackup : l.syncMirror} · ${t.path}',
                   style: const TextStyle(fontSize: 11),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
+                // How often, and how many: the spread between the copies
+                // follows from these (`backupsToRemove`), so there is no
+                // third setting for it.
+                if (t.isBackup)
+                  Wrap(spacing: 12, children: [
+                    compactChoice<Duration>(
+                      context,
+                      MirrorTarget.backupEveryChoices,
+                      t.every,
+                      (v) => app.updateMirror(nb, t.path, every: v),
+                      (v) => backupEveryLabel(l, v),
+                    ),
+                    compactChoice<int>(
+                      context,
+                      MirrorTarget.backupKeepChoices,
+                      t.keepVersions,
+                      (v) => app.updateMirror(nb, t.path, keepVersions: v),
+                      l.backupKeepCopies,
+                    ),
+                  ]),
                 // **Whether it is actually working.** This row used to say
                 // only where the copy was meant to go; a target that had
                 // never once succeeded looked exactly like one that always

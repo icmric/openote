@@ -3369,9 +3369,7 @@ class LDe extends L {
   String get syncMoveElsewhere => 'Woandershin verschieben';
 
   @override
-  String syncBackupKeeps(int count) {
-    return 'Sicherung · behält $count';
-  }
+  String get syncBackup => 'Sicherung';
 
   @override
   String get syncMirror => 'Spiegel';
@@ -4263,5 +4261,61 @@ class LDe extends L {
   String get syncAddMirrorTip => 'Eine aktuelle Kopie an einem anderen Ort';
 
   @override
-  String get syncAddBackupTip => 'Behält die letzten zehn datierten Kopien';
+  String get syncAddBackupTip =>
+      'Datierte Kopien, die neueren dichter beieinander';
+
+  @override
+  String backupEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count Minuten',
+      one: 'Jede Minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count Stunden',
+      one: 'Jede Stunde',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count Tage',
+      one: 'Jeden Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count Wochen',
+      one: 'Jede Woche',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupKeepCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Kopien behalten',
+      one: '1 Kopie behalten',
+    );
+    return '$_temp0';
+  }
 }
