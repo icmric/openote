@@ -89,11 +89,36 @@ Step C keeps the same rule. Step A stops the harm until then.
 - **A page, a section or a group**, back to an earlier time. Not a whole
   notebook in place: a notebook goes to the recycle bin, and that is how it
   comes back.
-- **A notebook's backups stay while it is in the recycle bin.** When it is
-  deleted permanently (by hand, by *Empty*, or when its days in the bin run
-  out), its backups go with it.
-- A section or group is shown the way the recycle bin shows things: one row for
-  the section, not a row for every page in it.
+- **Parts of one.** In a section or group, each page or section that differs
+  has a tick, all ticked to start with. Only ticked ones are restored. On a
+  page, each box that differs has a tick the same way, and one box can also be
+  restored on its own from its right-click menu.
+  - Possible because every box has its own identity in the history, so one
+    box's past can be replayed without the rest of the page.
+  - The smallest part is a box. Writing comes back as the whole text box, not a
+    paragraph. A page's drawing is one box, so it comes back whole; single
+    strokes can't be picked.
+- **Shown like the recycle bin**: one row for a section, and one row for a page
+  with its subpages, never a row for every page inside.
+
+### Deleting, and what happens to backups (owner, 27 November)
+
+- **Moved to the recycle bin**: nothing is lost. The notebook's backups stay,
+  as it can still be restored.
+- **Deleted permanently** (by hand, by *Empty*, or when its 30 days in the bin
+  run out): gone, backups included. Earlier versions never show it again.
+- **A notebook in a cloud folder** has two choices, as today:
+  - *Remove from this device*: it stays in the cloud folder and on other
+    devices. This device's backups of it stay too, and the question says where.
+  - *Delete everywhere*: everything goes at once, the backups included.
+- **No hidden copy is kept after deleting permanently.** A copy kept for 48
+  hours would contradict *You can't undo this*, and no screen could show it.
+  The recycle bin and two questions are the safety net.
+- **Not yet true, and needs the compaction work:** the text of a page deleted
+  permanently still sits inside the history files, on this device and the
+  others, until the history is compacted. Openote never shows it, but it can
+  be read from the files. The question in the bin should not claim more than
+  that until compaction removes it.
 
 ### B. Earlier versions, restored as a copy (medium)
 
@@ -102,11 +127,12 @@ The safe half first. It never changes what is there now.
 - **Earlier versions** on the menu of a page, section or group opens a window
   with a list of times on the left and the thing as it was on the right.
 - From the history: replay each device's changes up to that moment, keeping each
-  device's own order. Backups are used only when the history cannot do it.
-- **Restore as a copy** puts it beside the original, named with the date.
-- **Refuse rather than guess.** If the history cannot reproduce the thing as it
-  is now, or holds changes from a newer Openote, say so and offer the backup
-  copies that hold it.
+  device's own order. Backups are used only when the history can't do it.
+- **Restore as a copy** puts the ticked parts beside the original, named with
+  the date.
+- **Refuse rather than guess.** If the history can't reproduce the thing as it
+  is now, or holds changes from a newer Openote, say so and offer the backups
+  that hold it.
 - A video that has since been removed is named as missing, not silently dropped.
 - **A notebook folder that is lost or damaged**: *Open from folder* on a backup
   folder lists its dated copies, and opens one as a new notebook. This also
@@ -123,49 +149,51 @@ The owner's requirements:
   taken at the next start.
 - Each picture and file stored once, shared by the backups, with the rest
   compressed.
-- A shared file is removed only when no kept backup lists it. If any list cannot
+- A shared file is removed only when no kept backup lists it. If any list can't
   be read, nothing is removed.
 - Each backup is checked after it is written.
 
 ### D. Restore in place (medium)
 
-- A page, section or group back to the chosen time, from the same window
+- The ticked parts go back to the chosen time, from the same window
   (**Restore**, beside *Restore as a copy*).
 - Written as ordinary edits, so it reaches other devices, the history is kept,
-  and the way things are now stays in the list as a version. Undo reverses it.
-- Pages and sections made since go to the recycle bin, not away. One moved to
-  another section since stays where it is.
-- A page restores without asking (Undo is on the notice). A section or group
-  asks first, because it changes several pages at once.
+  and the way things are now stays in the list. Undo reverses it.
+- Pages and sections added since go to the recycle bin if ticked. Boxes added
+  since are deleted, and Undo brings them back. A page moved to another section
+  since stays where it is and has no tick.
+- A page or box restores without asking (the notice has Undo). A section or
+  group asks first, because it can change several pages at once.
 
 ### E. Backups leave with their notebook (small)
 
-- Deleting a notebook permanently also removes its dated copies from each
-  backup folder it had. Only folders with names Openote wrote, under that
-  notebook's own folder, are removed; anything else is left.
-- The confirmation says so, and names where they are.
+- Deleting a notebook permanently, or everywhere, also removes its dated copies
+  from each backup folder it had. Only folders with names Openote wrote, under
+  that notebook's own folder, are removed; anything else is left.
+- The question says so, and names where they are.
 
 **Order: A (done), E, B, C, D.** E is small and stops backups of deleted
 notebooks piling up. B gives a working restore soonest, and C and D build on it.
 
 ## Screens
 
-Designed on the board, under *Restore: earlier versions*. All are proposals.
+Drawn on the board, under *Restore*. All are proposals. Text in the screens
+follows the writing rules (§11.3); the notes beside them explain the design and
+are not app text.
 
 | # | Screen | What is on it |
 |---|---|---|
-| 1 | **Menus** | *Earlier versions* on the sidebar menu of a page, a section and a group, above *Move to recycle bin*. Also on a notebook's menu, where it lists only what was removed from the notebook (see 4) |
-| 2 | **Earlier versions of a page** | A window. Left: times, newest first, under day headings (*Today*, *Yesterday*, then dates). Each is one stretch of work: its time, the device it was made on, and *Backup* if it came from one. The top row is *Now*. Right: the page as it was, read-only, with a *Show changes* switch that outlines boxes that differ from now. Foot: *Restore as a copy* (Standard), *Restore* (Primary), *Close* |
-| 3 | **Earlier versions of a section or group** | Same window. Right: what differs from now, one row per page (a page with its subpages is one row) or per section, like the recycle bin: icon, title, and a line such as *Changed since*, *Not here now*, *New since: goes to the recycle bin*, *Moved to Week notes since: stays there*. Clicking a page row shows that page as it was, with a back arrow. Above the rows: a one-line count |
-| 4 | **Removed from this notebook** | From the notebook's menu. The same list as 3, of sections, groups and pages removed from the notebook at any time and no longer in the recycle bin, newest first. Each row: *Restore* (puts it back where it was, or at the end if that place is gone) |
-| 5 | **Confirm** (section or group) | *Restore Week notes to 2:15 pm, 12 March?* with what will happen in counts, and *You can undo this.* Buttons: *Cancel* (Quiet), *Restore* (Primary) |
-| 6 | **Done** | A notice: *Restored Week 3 to 2:15 pm, 12 March.* with *Undo* |
-| 7 | **States in the window** | Reading the history (a spinner where the list goes); nothing earlier (*No earlier versions yet.*); locked (*Unlock this page to see its earlier versions.* and *Unlock*); can't rebuild (*Openote couldn't rebuild this from its history.* then the backup copies that hold it, each with *Restore as a copy*) |
-| 8 | **Delete a notebook permanently** | The existing confirmation, plus *Its 7 backup copies in D:\Backups go too.* |
-| 9 | **Open a backup** | *Open from folder* on a backup folder: the notebook's name, and its dated copies in plain words (*Tuesday 12 March, 2:15 pm*), each with *Open as a new notebook*. A copy opens as *Biology (12 March)* |
+| 1 | **Menus** | *Earlier versions* on the sidebar menu of a page, a section and a group, above *Move to recycle bin*. In an earlier version, a box's right-click menu has *Copy* and *Restore box* |
+| 2 | **Earlier versions of a page** | Left: times, newest first, under day headings (*Today*, *Yesterday*, then dates), each with the device it was made on. *Now* at the top. *Backups* at the foot, only when the history can't reach back. Right: the page as it was, read-only, with *Show changes*. Each box that differs has a tick and a label: *Changed since* or *Removed since*. Foot: *Close*, *Restore as a copy*, *Restore* |
+| 3 | **Earlier versions of a section** | Same window. Right: a line such as *6 pages are different now*, then one row for each, with a tick and a label: *Changed since*, *Removed since*, *Added since*, *Moved since* (no tick). Clicking a row shows that page as it was |
+| 4 | **A group, and the question** | Rows are sections. The question for a section or group: *Restore “Semester 1” to 10 March, 5:25 pm?* with one line for each kind of change, and *You can undo this.* |
+| 5 | **Done** | *Restored “Week 3” to yesterday, 3:00 pm.* with *Undo* |
+| 6 | **States** | *Reading the history…*; *No earlier versions yet*; locked, with *Unlock*; *Couldn't rebuild this from its history*, with the backups that hold it |
+| 7 | **Deleting** | The recycle bin with a notebook in it. *Delete “Biology” permanently?* and *Delete “Biology” everywhere?*, each naming its backups. *Remove “Biology” from this device?* saying its backups stay |
+| 8 | **Open a backup** | *Open from folder* on a backup folder: its dated copies (*Tuesday 11 March, 6:00 pm*), each with *Open as a new notebook*. Opens as *Biology (11 March)* |
 
-Wording follows the word list. New names to add to it: **Earlier version** (a
-page, section or group as it was at an earlier time), and **Restore as a copy**.
+New names for the word list: **Earlier version** (a page, section or group as
+it was at an earlier time), **Restore as a copy**, **Restore box**.
 
 On a narrow window the list of times and the preview stack: the list first, and
 choosing a time shows the preview with a back arrow.
@@ -174,7 +202,8 @@ choosing a time shows the preview with a back arrow.
 
 Not now (owner, 27 November: with the server work). It removes the history that B
 and D read, so the two are settled together: whatever compaction keeps decides how
-far back a restore can go. Read the
+far back a restore can go. It is also what finally removes the text of things
+deleted permanently. Read the
 [rejected designs](v0.13-op-log-compaction-review.md) first.
 
 ## Testing
@@ -182,24 +211,14 @@ far back a restore can go. Read the
 Copies of notebooks only. Each step needs tests for: a restore that matches the
 notebook as it was, two devices editing around the chosen moment, a damaged or
 half-written log or backup, a full disk, and removing old backups never taking a
-file a kept one needs. Step A also needs the simulated year above as a test,
-checking which copies remain after each new one, that the newest is never
-removed, and that a copy with an unreadable or future date is left alone.
+file a kept one needs. Restoring one box must leave every other box untouched.
+Step A also needs the simulated year above as a test, checking which copies
+remain after each new one, that the newest is never removed, and that a copy
+with an unreadable or future date is left alone.
 
 ## To decide
 
-1. **What "deleted permanently" means once earlier versions exist.** The history
-   is never shortened, so screens 3 and 4 could bring back anything ever
-   deleted. Recommendation, as drawn on the board:
-   - Deleted permanently *by hand* (the cross, or *Empty*): never shown again in
-     earlier versions, so the bin's *You can't undo this* stays true. Its bytes
-     stay in the history until compaction, as today.
-   - *Ran out of days* in the bin: still restorable from *Removed from this
-     notebook* (screen 4). The bin's line changes from *Items are deleted
-     permanently after 30 days* to *Items leave after 30 days, and a notebook's
-     backups go with it. A page, section or group can still be restored from
-     its notebook's menu.*
-   - If running out of days should stay permanent instead, screen 4 is dropped.
-2. Should deleting a notebook permanently also take its backups when it is
-   removed from this device only (a notebook in a cloud folder)? Recommendation:
-   yes, the backups belong to this device's settings.
+1. *You can't undo this* is true of what Openote shows, but the text of a page
+   deleted permanently stays in the history files until compaction. Bring
+   compaction forward, or leave it with the server work? Recommendation: leave
+   it, and add removing it to the compaction plan.
