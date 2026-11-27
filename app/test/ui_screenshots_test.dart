@@ -667,6 +667,17 @@ void main() {
       await t.pumpAndSettle();
       await t.ensureVisible(find.text('Files and space'));
     },
+    'sync-advanced': (t, app, c) async {
+      // Answered here so the section does not go looking for git itself.
+      app.gitAvailable = true;
+      unawaited(showNotebookManager(c, app, focusId: app.notebookId));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Advanced'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Advanced'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(app.strings.syncGhConnect));
+    },
     'settings': (t, app, c) async => unawaited(showSettingsDialog(c, app)),
     'settings-connections': (t, app, c) async {
       unawaited(showSettingsDialog(c, app));

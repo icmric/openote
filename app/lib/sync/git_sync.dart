@@ -511,6 +511,17 @@ class GitResult {
 /// The `.onotebook` directory of a notebook, as a git working tree.
 GitSync gitFor(NotebookRef ref) => GitSync(ref.logDirPath);
 
+/// Whether git's [raw] words say the sign-in was refused or missing.
+bool isGitSignInFailure(String raw) {
+  final t = raw.toLowerCase();
+  return t.contains('terminal prompts disabled') ||
+      t.contains('could not read username') ||
+      t.contains('could not read password') ||
+      t.contains('authentication failed') ||
+      t.contains('permission denied') ||
+      t.contains('403');
+}
+
 /// Turn git's own words into the user's next step.
 ///
 /// The field case (Eric, Linux, 2026-08-10): a joined PUBLIC notebook pulls
@@ -521,14 +532,7 @@ GitSync gitFor(NotebookRef ref) => GitSync(ref.logDirPath);
 /// is accurate and useless; what the user needs is WHERE the fix is.
 String friendlyGitFailure(String raw,
     {required bool connected, L? words}) {
-  final t = raw.toLowerCase();
-  final authShaped = t.contains('terminal prompts disabled') ||
-      t.contains('could not read username') ||
-      t.contains('could not read password') ||
-      t.contains('authentication failed') ||
-      t.contains('permission denied') ||
-      t.contains('403');
-  if (authShaped) {
+  if (isGitSignInFailure(raw)) {
     final l = words ?? onoteStrings(null);
     return connected ? l.gitTokenExpired : l.gitNeedsToken;
   }

@@ -2166,6 +2166,7 @@ class _GitSectionState extends State<_GitSection> {
             const SizedBox(height: 4),
             _GitHubPublish(
                 app: app,
+                publish: true,
                 onDone: () => setState(() {
                       // The field below is about to become the visible record
                       // of where this notebook lives; it must not still be
@@ -2259,20 +2260,33 @@ class _GitSectionState extends State<_GitSection> {
               if (mounted) setState(() {});
             },
           ),
-          const SizedBox(height: 4),
-          Text(
-            app.githubConnected
-                ? l.syncGitSignedIn(app.githubLogin ?? '')
-                : l.syncGitNoPassword,
-            style: TextStyle(
-                fontSize: 11, height: 1.4, color: context.surfaces.textSecondary),
-          ),
+          if (!app.githubConnected) ...[
+            const SizedBox(height: 4),
+            Text(
+              l.syncGitNoPassword,
+              style: TextStyle(
+                  fontSize: 11,
+                  height: 1.4,
+                  color: context.surfaces.textSecondary),
+            ),
+          ],
+        ],
+        // The account, wherever the card above is not already offering it:
+        // messages send people here to connect, with git on or off. Signing
+        // out stays possible on a device that has lost git.
+        if (!(app.gitEnabled && app.gitRemote == null) &&
+            (available != false || app.githubConnected)) ...[
+          const SizedBox(height: 8),
+          _GitHubPublish(
+              app: app, publish: false, onDone: () => setState(() {})),
         ],
       ],
     );
   }
 }
 
+/// The GitHub account, and with [publish] creating the repository too.
+///
 /// Creating the repository, without leaving the app.
 ///
 /// "I want to be able to create and push my notebook to github from within the
@@ -2286,8 +2300,16 @@ class _GitSectionState extends State<_GitSection> {
 /// with the right scope already ticked so there is nothing to get wrong on it
 /// but the copying.
 class _GitHubPublish extends StatefulWidget {
-  const _GitHubPublish({required this.app, required this.onDone});
+  const _GitHubPublish(
+      {required this.app, required this.publish, required this.onDone});
   final AppState app;
+
+  /// The card for a notebook with no repository yet. Without it, only the
+  /// account: connect, or who is signed in and signing out.
+  final bool publish;
+
+  /// Called once the account is connected or signed out, or the repository
+  /// is made.
   final VoidCallback onDone;
 
   @override
@@ -2331,6 +2353,32 @@ class _GitHubPublishState extends State<_GitHubPublish> {
         _token.clear(); // it is stored now; no reason to keep it on screen
       }
     });
+    if (problem == null) widget.onDone();
+  }
+
+  void _signOut() {
+    app.disconnectGitHub();
+    setState(() {});
+    widget.onDone();
+  }
+
+  Future<void> _openTokenPage() async {
+    final l = L.of(context);
+    // **Only move on if the browser actually opened.** The result was
+    // discarded, so a machine with no registered browser flipped straight to
+    // "paste your token here" — asking for something the student had never
+    // been shown how to get.
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final opened = await PlatformOpen.url(GitHubApi.tokenPage);
+    if (!mounted) return;
+    if (!opened) {
+      messenger?.showToast(SnackBar(
+        content: Text(l.syncGhNoBrowser(GitHubApi.tokenPage)),
+        duration: const Duration(seconds: 10),
+      ));
+      return;
+    }
+    setState(() => _pasting = true);
   }
 
   Future<void> _create() async {
@@ -2355,16 +2403,11 @@ class _GitHubPublishState extends State<_GitHubPublish> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final connected = app.githubConnected;
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: context.surfaces.chrome2,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: context.surfaces.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    final publish = widget.publish;
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (publish) ...[
           Row(children: [
             const Icon(Icons.cloud_upload_outlined, size: 16),
             const SizedBox(width: 6),
@@ -2379,132 +2422,147 @@ class _GitHubPublishState extends State<_GitHubPublish> {
                       fontSize: 11, color: context.surfaces.textSecondary)),
           ]),
           const SizedBox(height: 8),
-          if (!connected && !_pasting)
-            Text(
-              l.syncGhIntro,
-              style: TextStyle(
-                  fontSize: 11,
-                  height: 1.4,
-                  color: context.surfaces.textSecondary),
-            ),
-          if (!connected && !_pasting) ...[
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: () async {
-                // **Only move on if the browser actually opened.** The result
-                // was discarded, so a machine with no registered browser
-                // flipped straight to "paste your token here" — asking for
-                // something the student had never been shown how to get.
-                final messenger = ScaffoldMessenger.maybeOf(context);
-                final opened = await PlatformOpen.url(GitHubApi.tokenPage);
-                if (!mounted) return;
-                if (!opened) {
-                  messenger?.showToast(SnackBar(
-                    content: Text(l.syncGhNoBrowser(GitHubApi.tokenPage)),
-                    duration: const Duration(seconds: 10),
-                  ));
-                  return;
-                }
-                setState(() => _pasting = true);
-              },
-              icon: const Icon(Icons.open_in_new, size: 15),
-              label: Text(l.syncGhConnect, style: const TextStyle(fontSize: 12)),
-            ),
-          ],
-          if (!connected && _pasting) ...[
-            Text(
-              l.syncGhPasteSteps,
-              style: TextStyle(
-                  fontSize: 11,
-                  height: 1.4,
-                  color: context.surfaces.textSecondary),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _token,
-              autofocus: true,
-              // Obscured because a token is a password in every way that
-              // matters, and this dialog gets opened while screen sharing.
-              obscureText: true,
-              style: const TextStyle(fontSize: 12),
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: l.syncGhPasteLabel,
-                hintText: _tokenHint,
-              ),
-              onSubmitted: (_) => _connect(),
-            ),
-            const SizedBox(height: 6),
-            Row(children: [
-              FilledButton(
-                onPressed: _busy ? null : _connect,
-                child: Text(_busy ? l.syncGhChecking : l.syncGhConnectButton,
-                    style: const TextStyle(fontSize: 12)),
-              ),
-              TextButton(
-                onPressed: _busy ? null : () => setState(() => _pasting = false),
-                child: Text(l.commonCancel, style: const TextStyle(fontSize: 12)),
-              ),
-            ]),
-          ],
-          if (connected) ...[
-            TextField(
-              controller: _name,
-              style: const TextStyle(fontSize: 12),
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: l.syncGhRepoName,
-              ),
-            ),
-            const SizedBox(height: 2),
-            CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _private,
-              onChanged: _busy ? null : (v) => setState(() => _private = v ?? true),
-              title: Text(l.syncGhPrivate, style: const TextStyle(fontSize: 12)),
-              subtitle: Text(
-                _private ? l.syncGhPrivateYes : l.syncGhPublicWarn,
-                style: TextStyle(
-                    fontSize: 11,
-                    color: _private
-                        ? context.surfaces.textSecondary
-                        : OnoteColors.danger),
-              ),
-            ),
-            Row(children: [
-              FilledButton.icon(
-                onPressed: _busy || app.gitBusy ? null : _create,
-                icon: _busy || app.gitBusy
-                    ? const SizedBox(
-                        width: 13,
-                        height: 13,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.add, size: 15),
-                label: Text(_busy || app.gitBusy ? l.syncWorking : l.syncGhCreate,
-                    style: const TextStyle(fontSize: 12)),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () {
-                        app.disconnectGitHub();
-                        setState(() {});
-                      },
-                child: Text(l.syncGhSignOut, style: const TextStyle(fontSize: 12)),
-              ),
-            ]),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 6),
-            Text(_error!,
-                style: const TextStyle(
-                    fontSize: 11, height: 1.4, color: OnoteColors.danger)),
-          ],
         ],
+        if (publish && !connected && !_pasting)
+          Text(
+            l.syncGhIntro,
+            style: TextStyle(
+                fontSize: 11,
+                height: 1.4,
+                color: context.surfaces.textSecondary),
+          ),
+        if (publish && !connected && !_pasting) ...[
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: _openTokenPage,
+            icon: const Icon(Icons.open_in_new, size: 15),
+            label: Text(l.syncGhConnect, style: const TextStyle(fontSize: 12)),
+          ),
+        ],
+        if (!publish && connected && !_pasting) ...[
+          Text(
+            l.syncGitSignedIn(app.githubLogin ?? ''),
+            style: TextStyle(
+                fontSize: 11,
+                height: 1.4,
+                color: context.surfaces.textSecondary),
+          ),
+          const SizedBox(height: 4),
+        ],
+        if (!publish && !_pasting)
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            // Also offered when signed in but refused: a new token replaces
+            // the old one.
+            if (!connected || app.githubRejected)
+              detailsAction(
+                icon: Icons.open_in_new,
+                label: l.syncGhConnect,
+                onPressed: _openTokenPage,
+              ),
+            if (connected)
+              TextButton(
+                onPressed: _busy ? null : _signOut,
+                child: Text(l.syncGhSignOut),
+              ),
+          ]),
+        if (_pasting) ...[
+          Text(
+            l.syncGhPasteSteps,
+            style: TextStyle(
+                fontSize: 11,
+                height: 1.4,
+                color: context.surfaces.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _token,
+            autofocus: true,
+            // Obscured because a token is a password in every way that
+            // matters, and this dialog gets opened while screen sharing.
+            obscureText: true,
+            style: const TextStyle(fontSize: 12),
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: l.syncGhPasteLabel,
+              hintText: _tokenHint,
+            ),
+            onSubmitted: (_) => _connect(),
+          ),
+          const SizedBox(height: 6),
+          Row(children: [
+            FilledButton(
+              onPressed: _busy ? null : _connect,
+              child: Text(_busy ? l.syncGhChecking : l.syncGhConnectButton,
+                  style: const TextStyle(fontSize: 12)),
+            ),
+            TextButton(
+              onPressed: _busy ? null : () => setState(() => _pasting = false),
+              child: Text(l.commonCancel, style: const TextStyle(fontSize: 12)),
+            ),
+          ]),
+        ],
+        if (publish && connected && !_pasting) ...[
+          TextField(
+            controller: _name,
+            style: const TextStyle(fontSize: 12),
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: l.syncGhRepoName,
+            ),
+          ),
+          const SizedBox(height: 2),
+          CheckboxListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _private,
+            onChanged: _busy ? null : (v) => setState(() => _private = v ?? true),
+            title: Text(l.syncGhPrivate, style: const TextStyle(fontSize: 12)),
+            subtitle: Text(
+              _private ? l.syncGhPrivateYes : l.syncGhPublicWarn,
+              style: TextStyle(
+                  fontSize: 11,
+                  color: _private
+                      ? context.surfaces.textSecondary
+                      : OnoteColors.danger),
+            ),
+          ),
+          Row(children: [
+            FilledButton.icon(
+              onPressed: _busy || app.gitBusy ? null : _create,
+              icon: _busy || app.gitBusy
+                  ? const SizedBox(
+                      width: 13,
+                      height: 13,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.add, size: 15),
+              label: Text(_busy || app.gitBusy ? l.syncWorking : l.syncGhCreate,
+                  style: const TextStyle(fontSize: 12)),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: _busy ? null : _signOut,
+              child: Text(l.syncGhSignOut, style: const TextStyle(fontSize: 12)),
+            ),
+          ]),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: 6),
+          Text(_error!,
+              style: const TextStyle(
+                  fontSize: 11, height: 1.4, color: OnoteColors.danger)),
+        ],
+      ],
+    );
+    if (!publish) return body;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: context.surfaces.chrome2,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: context.surfaces.border),
       ),
+      child: body,
     );
   }
 }

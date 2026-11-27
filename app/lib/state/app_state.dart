@@ -906,6 +906,10 @@ class AppState extends ChangeNotifier
   /// Whether [gitStatus] says something went wrong.
   bool gitFailed = false;
 
+  /// Whether the last sync was refused although an account is connected, so
+  /// connecting again is what to offer.
+  bool githubRejected = false;
+
   void _gitSay(String? words, {bool failed = false}) {
     gitStatus = words;
     gitFailed = failed;
@@ -935,6 +939,7 @@ class AppState extends ChangeNotifier
     _gitEnabled = false;
     _gitRemote = null;
     _gitSshKey = null;
+    githubRejected = false;
     _gitSay(null);
     _gitDebounce?.cancel();
     if (notebookId == null) return;
@@ -1109,6 +1114,9 @@ class AppState extends ChangeNotifier
     }
     _githubToken = t;
     _githubLogin = login;
+    // The refusal on screen was about the token just replaced.
+    if (githubRejected) _gitSay(null);
+    githubRejected = false;
     // Only the LOGIN goes in the workspace file — it is the display name, not
     // a secret. The token's absence here is load-bearing and pinned by test.
     _repo.setSetting(_githubKey, {'login': login});
@@ -1119,6 +1127,7 @@ class AppState extends ChangeNotifier
   void disconnectGitHub() {
     _githubToken = null;
     _githubLogin = null;
+    githubRejected = false;
     SecretStore.delete(_githubSecret);
     _repo.setSetting(_githubKey, null);
     notifyListeners();
@@ -1716,6 +1725,8 @@ class AppState extends ChangeNotifier
       // `syncPull` is cheap when there is nothing pending — it reads the
       // watermark and returns 0.
       folded = await syncPull(nb);
+      githubRejected =
+          !r.ok && githubConnected && isGitSignInFailure(r.message);
       _gitSay(
           r.ok
               ? (folded > 0
