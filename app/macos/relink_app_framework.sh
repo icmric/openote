@@ -84,10 +84,14 @@ for arch in "${ARCHS[@]}"; do
     echo "$arch: no index of exports (no trie, export_size=0, ntoc=0)." >&2
     exit 1
   fi
-  # And the oldest macOS it claims to run on.
+  # And the oldest macOS it claims to run on. Apple Silicon Macs started at
+  # macOS 11, so the linker stamps 11.0 on that half whatever it is asked:
+  # the Intel half is the one older Macs run.
+  want=$MIN_MACOS
+  [ "$arch" = arm64 ] && want=11.0
   minos=$(xcrun vtool -arch "$arch" -show-build "$WORK/App" \
           | awk '/minos/{print $2; exit}')
-  [ "$minos" = "$MIN_MACOS" ] || { echo "$arch: minos is $minos, not $MIN_MACOS." >&2; exit 1; }
+  [ "$minos" = "$want" ] || { echo "$arch: minos is $minos, not $want." >&2; exit 1; }
   echo "$arch: symbols exported, exports indexed, minos=$minos"
 done
 
@@ -106,8 +110,11 @@ while IFS= read -r -d '' f; do
     v=$(xcrun vtool -arch "$arch" -show-build "$f" 2>/dev/null \
         | awk '/minos/{print $2; exit}')
     [ -n "$v" ] || continue
-    newest=$(printf '%s\n%s\n' "$MIN_MACOS" "$v" | sort -V | tail -1)
-    if [ "$newest" != "$MIN_MACOS" ]; then
+    # Apple Silicon starts at 11.0 (see above): only newer than that matters.
+    floor=$MIN_MACOS
+    [ "$arch" = arm64 ] && floor=11.0
+    newest=$(printf '%s\n%s\n' "$floor" "$v" | sort -V | tail -1)
+    if [ "$newest" != "$floor" ]; then
       echo "::warning::${f#"$APP"/} ($arch) needs macOS $v"
     fi
   done
