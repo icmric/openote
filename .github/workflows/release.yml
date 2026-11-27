@@ -692,6 +692,15 @@ jobs:
           dart run tool/strip_web_assets.dart
           flutter build macos --release --build-name="$VERSION"
 
+      # Flutter 3.44 writes App.framework in a form macOS 11 and earlier can't
+      # load (the app dies at once on Catalina). Relinked with Apple's linker,
+      # as Flutter did up to 3.43; checked before it replaces anything. See
+      # the script for the whole story. Before the signing below, which seals
+      # the app around the relinked framework.
+      - name: Relink App.framework for older macOS
+        working-directory: app
+        run: bash macos/relink_app_framework.sh
+
       # Loader contract: dylib next to the exe = Contents/MacOS/. Inserting it
       # breaks Flutter's ad-hoc signature seal, so re-sign ad-hoc or the app
       # is killed on launch.
@@ -716,14 +725,35 @@ jobs:
             --entitlements app/macos/Runner/Release.entitlements "$APP"
           codesign --verify --strict --verbose=2 "$APP"
 
+      # The opened disk wears the Openote icon: the app's own icon as the
+      # volume's `.VolumeIcon.icns`, flagged as a custom icon. That needs a
+      # writable image, mounted, so it is made writable, given the icon, then
+      # compressed. The `.dmg` FILE keeps macOS's disk-image icon in
+      # Downloads: an icon set on the file itself does not survive a browser
+      # download. Every icon step may fail without failing the release — a
+      # plain disk still installs the app.
       - name: Package dmg (unsigned)
         run: |
           APP=app/build/macos/Build/Products/Release/openote.app
+          DMG="openote-${VERSION}-macos-universal.dmg"
           mkdir dmg-staging
           cp -R "$APP" dmg-staging/
           ln -s /Applications dmg-staging/Applications
+          # In before the disk is made, so it has room for it.
+          cp "$APP/Contents/Resources/AppIcon.icns" dmg-staging/.VolumeIcon.icns \
+            || echo "::warning::no app icon to give the disk"
           hdiutil create -volname "Openote" -srcfolder dmg-staging -ov \
-            -format UDZO "openote-${VERSION}-macos-universal.dmg"
+            -format UDRW rw.dmg
+          if MNT=$(hdiutil attach rw.dmg -readwrite -noverify -noautoopen \
+                | grep -o '/Volumes/.*' | head -1) && [ -n "$MNT" ]; then
+            SetFile -a C "$MNT" \
+              || echo "::warning::the disk icon could not be set"
+            hdiutil detach "$MNT"
+          else
+            echo "::warning::could not open the disk to give it an icon"
+          fi
+          hdiutil convert rw.dmg -format UDZO -o "$DMG" -ov
+          rm rw.dmg
 
       - uses: actions/upload-artifact@v4
         with:
@@ -913,10 +943,15 @@ jobs:
             Click **More info**, then **Run anyway**. SmartScreen shows this for
             any installer it has not seen often enough to have an opinion about.
 
-            **macOS: "openote is damaged and can't be opened"**
+            **macOS: "openote can't be opened" or "is damaged"**
 
-            Gatekeeper quarantines unsigned downloads. After copying to
-            Applications, clear the flag once:
+            macOS holds back apps it hasn't been told about. Copy Openote to
+            Applications and try to open it once. Then open **System Settings ▸
+            Privacy & Security** (on macOS 12 and earlier, **System Preferences
+            ▸ Security & Privacy ▸ General**) and click **Open Anyway** next to
+            Openote. You only do this once.
+
+            If there is no Open Anyway button, run this once in Terminal instead:
 
                 xattr -cr /Applications/openote.app
 

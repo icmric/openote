@@ -268,12 +268,16 @@
       </details>
 
       <details>
-        <summary>macOS — “openote is damaged and can't be opened”</summary>
-        <p>macOS quarantines unsigned downloads. Copy Openote to Applications,
-           then run this once in Terminal:</p>
+        <summary>macOS — “openote can't be opened” or “is damaged”</summary>
+        <p>macOS holds back apps it hasn't been told about. Copy Openote to
+           Applications and try to open it once. Then open
+           <b>System Settings ▸ Privacy &amp; Security</b> (on macOS 12 and
+           earlier, <b>System Preferences ▸ Security &amp; Privacy ▸ General</b>),
+           scroll down, and click <b>Open Anyway</b> next to Openote. You only
+           do this once.</p>
+        <p style="margin-top:10px">If there is no Open Anyway button, run this
+           once in Terminal instead:</p>
         <pre><code>xattr -cr /Applications/openote.app</code></pre>
-        <p style="margin-top:10px">Or open <b>System Settings ▸ Privacy &amp; Security</b>,
-           scroll down, and click <b>Open Anyway</b> next to Openote.</p>
       </details>
 
       <details>

@@ -202,10 +202,11 @@ release still needs a human on each OS.
 
 | # | Action | Expected result |
 |---|---|---|
-| M1 | Open the `.dmg`, drag to Applications, launch | The "damaged and can't be opened" wall appears; `xattr -cr /Applications/openote.app` clears it and it launches. |
+| M1 | Open the `.dmg`, drag to Applications, launch | macOS holds it back; **Open Anyway** in Privacy & Security (or `xattr -cr /Applications/openote.app`) lets it launch. The app and the opened disk show the Openote icon. |
 | M2 | Trackpad: two-finger scroll, pinch | The page pans and zooms the way every other Mac app does. |
 | M3 | Cmd-based shortcuts | Cmd+Z, Cmd+C, Cmd+V, Cmd+S do what a Mac user expects — not Ctrl. |
 | M4 | Menu bar and full-screen | The app has a sensible menu bar and behaves in full screen. |
+| M5 | **On an older Intel Mac on macOS 10.15** (the 2014 MacBook Air), install and launch | It opens. If it dies at once with "Isolate snapshot invalid", the relink step (`app/macos/relink_app_framework.sh`) did not run or did not take; the release build's log lists any other file that needs a newer macOS. |
 
 ## Linux
 

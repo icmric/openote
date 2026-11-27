@@ -176,6 +176,12 @@ jobs:
         if: runner.os == 'macOS'
         run: flutter build macos --release
 
+      # The same relink the release does (see app/macos/relink_app_framework.sh),
+      # here so every push proves it still works, not only a tag.
+      - name: Relink App.framework for older macOS
+        if: runner.os == 'macOS'
+        run: bash macos/relink_app_framework.sh
+
       - name: Build (Windows)
         if: runner.os == 'Windows'
         run: flutter build windows --release

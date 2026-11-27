@@ -48,7 +48,7 @@ built by [a public workflow](.github/workflows/release.yml) from its tagged
 commit.
 
 - **Windows** — *"Windows protected your PC"* → **More info** → **Run anyway**
-- **macOS** — *"openote is damaged"* → `xattr -cr /Applications/openote.app`, once
+- **macOS** — *"can't be opened"* → try once, then **System Settings ▸ Privacy & Security ▸ Open Anyway** (macOS 12 and earlier: **System Preferences ▸ Security & Privacy ▸ General**). If that button isn't there: `xattr -cr /Applications/openote.app`, once
 - **Linux** — no warning
 
 ## What it does
