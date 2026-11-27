@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 
 import '../model/models.dart';
 import '../ink/ink_codec.dart';
+import '../l10n/l10n.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'device_identity.dart';
 import 'materializer.dart';
@@ -162,7 +163,11 @@ class SyncRecorder {
     bool materialiseBlobs = true,
   }) {
     final store = OpLogStore.forNotebook(notebookPath, logDir: logDir);
-    store.ensureInitialised(notebookId: notebookId, title: title);
+    store.ensureInitialised(
+        notebookId: notebookId,
+        title: title,
+        words: onoteStrings(
+            onoteParseLocale(readSetting('uiLocale') as String?)));
     final device = DeviceIdentity.resolve(
       store: store,
       notebookId: notebookId,
@@ -237,7 +242,11 @@ class SyncRecorder {
     bool materialiseBlobs = true,
   }) async {
     final store = OpLogStore.forNotebook(notebookPath, logDir: logDir);
-    store.ensureInitialised(notebookId: notebookId, title: title);
+    store.ensureInitialised(
+        notebookId: notebookId,
+        title: title,
+        words: onoteStrings(
+            onoteParseLocale(readSetting('uiLocale') as String?)));
 
     // One pass over the logs, off-thread. Everything it produces is plain
     // data (maps, sets, lists of ops), which is what makes the O(1) handoff

@@ -43,6 +43,8 @@ import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
 import 'package:openote/ui/notebook_manager.dart';
 import 'package:openote/ui/onboarding.dart';
+import 'package:openote/ui/open_notebook.dart';
+import 'package:openote/ui/open_notice_dialog.dart';
 import 'package:openote/ui/phone_shell.dart';
 import 'package:openote/ui/protect_dialog.dart';
 import 'package:openote/ui/settings_dialog.dart';
@@ -652,12 +654,26 @@ void main() {
         await t.tap(find.text(fold));
         await t.pumpAndSettle();
       }
-      // sleep-ok: the sizes are measured on the real disk, outside fake time.
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+      // The measuring moves only as frames are pumped, so wait in steps until
+      // the line under the sizes is there.
+      for (var i = 0;
+          i < 30 && find.text(app.strings.nbdSpaceKeep).evaluate().isEmpty;
+          i++) {
+        // sleep-ok: the sizes are measured on the real disk, outside fake time.
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await t.pump(const Duration(milliseconds: 50));
+      }
       await t.pumpAndSettle();
       await t.ensureVisible(find.text('Files and space'));
     },
     'settings': (t, app, c) async => unawaited(showSettingsDialog(c, app)),
+    'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
+        messenger: ScaffoldMessenger.of(c))),
+    'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(
+        c,
+        OpenNotebookResult(
+            OpenNotebookOutcome.failed, app.strings.openBusy('Biology 101'),
+            details: 'details'))),
     'lock': (t, app, c) async =>
         unawaited(askNewPasscode(c, 'Week 3')),
   };

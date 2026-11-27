@@ -935,7 +935,7 @@ class LDe extends L {
   String get nbRemoveFromComputer => 'Von diesem Gerät entfernen';
 
   @override
-  String get nbDeleteEverywhere => 'Überall löschen…';
+  String get nbDeleteEverywhere => 'Überall löschen';
 
   @override
   String nbDeleteEverywhereTitle(String title) {
@@ -944,19 +944,12 @@ class LDe extends L {
 
   @override
   String get nbDeleteEverywhereBody =>
-      'Das löscht es aus dem geteilten Ordner und damit von jedem Gerät, das ihn nutzt. Das lässt sich nicht rückgängig machen.';
-
-  @override
-  String get nbDeleteEverywhereConfirm => 'Überall löschen';
+      'Es wird aus dem Cloud-Ordner und von jedem Gerät gelöscht, das ihn nutzt. Das lässt sich nicht rückgängig machen.';
 
   @override
   String nbRemoveSharedTitle(String title) {
     return '„$title“ von diesem Gerät entfernen?';
   }
-
-  @override
-  String get nbRemoveSharedBody =>
-      'Es bleibt im geteilten Ordner und auf deinen anderen Geräten. Mit „Öffnen“ holst du es jederzeit zurück.';
 
   @override
   String get nbCoreMissing =>
@@ -969,17 +962,16 @@ class LDe extends L {
   String get nbDuplicate => 'Duplizieren';
 
   @override
-  String nbDuplicateGroup(int copies, String title, int pages, String size) {
-    return '$copies Kopien von „$title“ · je $pages Seiten · $size würden frei';
+  String nbDuplicateGroup(int copies, String title, String size) {
+    return '„$title“ · $copies Kopien · $size freizugeben';
   }
 
   @override
-  String get nbDuplicates =>
-      'Mögliche Doppelte · gleicher Titel und gleiche Seitenzahl';
+  String get nbDuplicates => 'Mögliche Doppelte';
 
   @override
   String get nbDuplicatesHint =>
-      'Behalte das größte — das kleinere kommt meist von einem abgebrochenen Import. Gelöschte Kopien landen im Papierkorb.';
+      'Diese haben denselben Namen und dieselbe Seitenzahl. Behalte das größte, denn ein kleineres kann ein unvollständiger Import sein.';
 
   @override
   String get nbImportBusy => 'Es läuft schon ein Import — immer nur einer.';
@@ -1041,8 +1033,7 @@ class LDe extends L {
       'In diesem Ordner wurden keine Markdown-Dateien gefunden.';
 
   @override
-  String get nbNothingToRepair =>
-      'Nichts zu reparieren — alle Seiten sind auf dem neuesten Stand.';
+  String get nbNothingToRepair => 'Nichts zu reparieren.';
 
   @override
   String get nbOneFileEmpty =>
@@ -1238,8 +1229,7 @@ class LDe extends L {
   String get onboardingOnePkgFileType => 'OneNote-Notizbuchpaket';
 
   @override
-  String get onboardingOpenFailed =>
-      'Openote konnte dieses Notizbuch nicht öffnen.';
+  String get onboardingOpenFailed => 'Das Notizbuch ließ sich nicht öffnen.';
 
   @override
   String onboardingReadFailed(String reason) {
@@ -1789,21 +1779,102 @@ class LDe extends L {
 
   @override
   String get openFolderBody =>
-      'Wähle den Ordner, in dem deine Notizbücher liegen, zum Beispiel einen in Google Drive, OneDrive oder Dropbox. Openote sucht darin nach Notizbüchern.';
+      'Wähle den Ordner mit deinen Notizbüchern, zum Beispiel einen in Google Drive, OneDrive oder Dropbox.';
 
   @override
-  String get openFolderChoose => 'Ordner wählen…';
+  String get openFolderChoose => 'Ordner wählen';
 
   @override
   String get openFolderNone =>
-      'Dort wurde kein Notizbuch gefunden. Wähle den Ordner, der deine Notizbücher enthält, oder den eigenen Ordner eines Notizbuchs (sein Name endet auf .onotebook).';
+      'Dort sind keine Notizbücher. Wähle den Ordner, der sie enthält, oder den Ordner eines Notizbuchs (Endung .onotebook).';
 
   @override
   String get openFolderLooking => 'Notizbücher werden gesucht…';
 
   @override
+  String get openFolderReading => 'Notizen werden gelesen…';
+
+  @override
+  String get openFolderOpened =>
+      'Geöffnet. Bilder werden geladen, wenn du zu ihnen kommst.';
+
+  @override
+  String get openFolderUnreadable =>
+      'Der Ordner ließ sich nicht lesen. Wähle ihn erneut und erlaube den Zugriff.';
+
+  @override
+  String get openFolderNotNotebook =>
+      'Dieser Ordner ist kein Notizbuch. Wähle einen mit der Endung .onotebook.';
+
+  @override
+  String openFolderReadFailed(String reason) {
+    return 'Das Notizbuch ließ sich nicht lesen. $reason';
+  }
+
+  @override
+  String get openNoticeNotFound => 'Notizbuch nicht gefunden';
+
+  @override
+  String get openNoticeNotNotebook => 'Kein Notizbuch';
+
+  @override
+  String get openNoticeAdded => 'Notizbuch hinzugefügt';
+
+  @override
+  String get openNoticeFailed => 'Notizbuch nicht geöffnet';
+
+  @override
+  String get openNoticeUntouched =>
+      'Deine anderen Notizbücher sind unverändert.';
+
+  @override
+  String openMissing(String title) {
+    return '„$title“ ließ sich nicht öffnen, weil die Arbeitsdatei fehlt. Liegt sie auf einem Laufwerk oder USB-Stick, schließe ihn an und versuche es erneut. Deine Notizen sind sicher im Notizbuch-Ordner.';
+  }
+
+  @override
+  String openBusy(String title) {
+    return '„$title“ ließ sich nicht öffnen. Vielleicht verwendet ein anderes Programm die Datei, oder der Datenträger ist voll. Deine Notizen sind sicher. Versuche es gleich noch einmal.';
+  }
+
+  @override
+  String get openGone =>
+      'Vielleicht wurde es verschoben, umbenannt oder gelöscht.';
+
+  @override
+  String get openUnreadable =>
+      'Die Datei ließ sich nicht lesen. Vielleicht verwendet ein anderes Programm sie, oder dir fehlt die Berechtigung.';
+
+  @override
+  String get openNotNotebook => 'Diese Datei ist kein Openote-Notizbuch.';
+
+  @override
+  String get openWorkingFile =>
+      'Das ist eine Arbeitsdatei, kein Notizbuch. Öffne stattdessen den Notizbuch-Ordner.';
+
+  @override
+  String openCopied(String title) {
+    return 'Eine Kopie von „$title“ ist jetzt bei deinen Notizbüchern. Deine Änderungen gehen in die Kopie, nicht in die geöffnete Datei.';
+  }
+
+  @override
+  String openAlready(String title) {
+    return '„$title“ ist bereits geöffnet.';
+  }
+
+  @override
+  String openDone(String title) {
+    return '„$title“ geöffnet.';
+  }
+
+  @override
+  String notebookPointerNote(String title) {
+    return 'Openote-Notizbuch: „$title“\n\nDoppelklicke auf diese Datei, um es zu öffnen.\n\nDas Notizbuch ist dieser ganze Ordner, also lass die Dateien zusammen. Um es auf deinen anderen Geräten zu nutzen, bewahre es in einem Cloud-Ordner auf.';
+  }
+
+  @override
   String get openFolderAndroidHint =>
-      'Wähle den Ordner mit deinen Notizbüchern. In Google Drive ist das meist der Ordner „Openote“. Tippe dann auf „Diesen Ordner verwenden“.';
+      'Wähle den Ordner mit deinen Notizbüchern. In Google Drive ist das meist „Openote“. Tippe dann auf „Diesen Ordner verwenden“.';
 
   @override
   String get openFolderFound => 'Gefundene Notizbücher';
@@ -3580,10 +3651,10 @@ class LDe extends L {
       'Gute Wahl fürs Selbsthosten – alles bleibt auf Geräten, die du kontrollierst.';
 
   @override
-  String get nbdDifferentFolder => 'Anderer Ordner…';
+  String get nbdDifferentFolder => 'Anderer Ordner';
 
   @override
-  String get nbdMoveFolder => 'In Ordner verschieben…';
+  String get nbdMoveFolder => 'In Ordner verschieben';
 
   @override
   String get nbdBackups => 'Sicherungen';
@@ -3595,15 +3666,12 @@ class LDe extends L {
   String get nbdGitOpenFirst => 'Öffne dieses Notizbuch, um Git einzurichten.';
 
   @override
-  String get nbdOnlyHere => 'Nur auf diesem Gerät';
-
-  @override
   String get nbdOnlyHereHint =>
       'Lege es in einen Cloud-Ordner, um es auf deinen anderen Geräten zu nutzen.';
 
   @override
   String nbdDuplicateFailed(String reason) {
-    return 'Das Notizbuch konnte nicht dupliziert werden: $reason';
+    return 'Das Notizbuch ließ sich nicht duplizieren. $reason';
   }
 
   @override
@@ -3611,8 +3679,11 @@ class LDe extends L {
 
   @override
   String nbdRemoveBody(String service) {
-    return 'Es bleibt in $service und auf deinen anderen Geräten und erscheint unter „In deiner Cloud gefunden“, wo du es wieder öffnen kannst.';
+    return 'Es bleibt in $service und auf deinen anderen Geräten. Öffne es wieder unter „In deiner Cloud gefunden“.';
   }
+
+  @override
+  String get nbRemoveElsewhereBody => 'Es bleibt auf deinen anderen Geräten.';
 
   @override
   String get nbdOnlyNotebook =>
@@ -3620,16 +3691,16 @@ class LDe extends L {
 
   @override
   String get nbdRefuseUnsaved =>
-      'Openote konnte deine letzten Änderungen nicht speichern, deshalb ist das Notizbuch noch hier. Nichts wurde entfernt.';
+      'Deine letzten Änderungen ließen sich nicht speichern, deshalb wurde das Notizbuch nicht entfernt.';
 
   @override
   String nbdRefuseUnsent(String service) {
-    return 'Deine letzten Änderungen sind noch nicht in $service angekommen, deshalb ist das Notizbuch noch hier. Versuche es erneut, wenn du online bist.';
+    return 'Deine letzten Änderungen sind noch nicht in $service, deshalb wurde das Notizbuch nicht entfernt. Versuche es erneut, wenn du online bist.';
   }
 
   @override
   String get nbdRefuseNotCloud =>
-      'Dieses Notizbuch liegt in keinem Cloud-Ordner, es gäbe also keinen Ort, von dem aus du es wieder öffnen könntest. Es ist noch hier.';
+      'Das Notizbuch wurde nicht entfernt. Es liegt in keinem Cloud-Ordner, du könntest es also nicht wieder öffnen.';
 
   @override
   String nbdBinTitle(String title) {
@@ -3638,7 +3709,7 @@ class LDe extends L {
 
   @override
   String nbdBinBody(int days) {
-    return 'Es kommt in den Papierkorb. Du kannst es $days Tage lang wiederherstellen.';
+    return 'Du kannst es $days Tage lang wiederherstellen.';
   }
 
   @override
@@ -3692,10 +3763,10 @@ class LDe extends L {
 
   @override
   String get nbmLooksIntro =>
-      'Openote sucht nur in angehakten Ordnern. Ein Häkchen zu entfernen beendet nur die Suche dort; im Ordner ändert sich nichts.';
+      'Openote sucht nur in angehakten Ordnern. Ein Häkchen zu entfernen ändert nichts im Ordner.';
 
   @override
-  String get nbmAddFolder => 'Ordner hinzufügen…';
+  String get nbmAddFolder => 'Ordner hinzufügen';
 
   @override
   String get nbmThisComputerOnly => 'Nur dieses Gerät';
@@ -3713,10 +3784,10 @@ class LDe extends L {
   String get nbmImportFrom => 'Importieren aus';
 
   @override
-  String get nbmKeepLargest => 'größte, behalten';
+  String get nbmKeepLargest => 'Größtes';
 
   @override
-  String get nbmOpenNow => 'geöffnet';
+  String get nbmOpenNow => 'Gerade geöffnet';
 
   @override
   String get settingsNotebooks => 'Notizbücher und Synchronisierung';
@@ -3770,7 +3841,7 @@ class LDe extends L {
 
   @override
   String nbdSpaceTotal(String size) {
-    return 'Insgesamt $size';
+    return '$size gesamt';
   }
 
   @override
@@ -3787,7 +3858,7 @@ class LDe extends L {
 
   @override
   String get nbdSpaceKeep =>
-      'Alles davon gehört zum Notizbuch. Wer etwas davon von Hand löscht, verliert Notizen.';
+      'Lösche diese Dateien nicht selbst. Das kann das Notizbuch beschädigen, und du könntest Notizen verlieren.';
 
   @override
   String nbdHalfSynced(String folder) {
@@ -3909,7 +3980,10 @@ class LDe extends L {
   String get navMenuExport => 'Exportieren';
 
   @override
-  String get nbmOpenCopy => 'Openote-Datei öffnen…';
+  String get nbmOpenCopy => 'Openote-Datei öffnen';
+
+  @override
+  String get nbmOneNoteAccount => 'OneNote-Konto';
 
   @override
   String copyArrived(String title) {

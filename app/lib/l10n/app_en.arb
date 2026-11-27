@@ -1253,7 +1253,7 @@
   "@nbRemoveFromComputer": {
     "description": "Button: take a shared notebook off this computer only."
   },
-  "nbDeleteEverywhere": "Delete everywhere…",
+  "nbDeleteEverywhere": "Delete everywhere",
   "@nbDeleteEverywhere": {
     "description": "Button: start deleting a shared notebook from the folder and every device."
   },
@@ -1267,13 +1267,9 @@
       }
     }
   },
-  "nbDeleteEverywhereBody": "This deletes it from the shared folder, so it is gone from every device that uses it. This can't be undone.",
+  "nbDeleteEverywhereBody": "It’s deleted from the cloud folder and every device that uses it. You can’t undo this.",
   "@nbDeleteEverywhereBody": {
     "description": "Body of that dialog."
-  },
-  "nbDeleteEverywhereConfirm": "Delete everywhere",
-  "@nbDeleteEverywhereConfirm": {
-    "description": "The red button that does it."
   },
   "nbRemoveSharedTitle": "Remove “{title}” from this device?",
   "@nbRemoveSharedTitle": {
@@ -1284,10 +1280,6 @@
         "example": "Biology"
       }
     }
-  },
-  "nbRemoveSharedBody": "It stays in the shared folder and on your other devices. Add it back any time with Open.",
-  "@nbRemoveSharedBody": {
-    "description": "Body of that dialog."
   },
   "nbCoreMissing": "OneNote import needs the Rust core — build onote_core.dll (see rust/onote_core/INTEGRATION.md).",
   "@nbCoreMissing": {
@@ -1301,9 +1293,9 @@
   "@nbDuplicate": {
     "description": "Menu item: make a copy."
   },
-  "nbDuplicateGroup": "{copies} copies of \"{title}\" · {pages} pages each · {size} would come back",
+  "nbDuplicateGroup": "“{title}” · {copies} copies · {size} to free",
   "@nbDuplicateGroup": {
-    "description": "One row in the duplicate-notebooks list. {size} is already-formatted disk space, e.g. '4.2 MB'.",
+    "description": "Heading of one set of notebooks that look like copies. {size} is already-formatted disk space, e.g. 4.2 MB.",
     "placeholders": {
       "copies": {
         "type": "int"
@@ -1311,20 +1303,17 @@
       "title": {
         "type": "String"
       },
-      "pages": {
-        "type": "int"
-      },
       "size": {
         "type": "String",
         "example": "4.2 MB"
       }
     }
   },
-  "nbDuplicates": "Possible duplicates · same title and same page count",
+  "nbDuplicates": "Possible duplicates",
   "@nbDuplicates": {
     "description": "Heading over notebooks that look like copies of each other."
   },
-  "nbDuplicatesHint": "Keep the largest — an import interrupted part way through is the smaller one. Deleted copies go to the recycle bin.",
+  "nbDuplicatesHint": "These share a name and page count. Keep the largest, because a smaller one may be an unfinished import.",
   "@nbDuplicatesHint": {
     "description": "Advice under that heading, said explicitly because \"delete the duplicates\" is a frightening sentence unless the safest choice is named."
   },
@@ -1399,7 +1388,7 @@
   "@nbNoMarkdown": {
     "description": "Message when a Markdown import found nothing to read."
   },
-  "nbNothingToRepair": "Nothing to repair — every page is already up to date.",
+  "nbNothingToRepair": "Nothing to repair.",
   "@nbNothingToRepair": {
     "description": "Result when Repair found nothing wrong."
   },
@@ -1446,7 +1435,7 @@
       }
     }
   },
-  "nbRepaired": "Repaired {boxes} across {pages}.",
+  "nbRepaired": "Repaired {boxes} on {pages}.",
   "@nbRepaired": {
     "description": "Result when Repair fixed something — e.g. 'Repaired 3 boxes across 2 pages.' {boxes} is nbRepairedBoxes and {pages} is nbRepairedPages, each already in its right plural form.",
     "placeholders": {
@@ -1670,7 +1659,7 @@
   "@onboardingOnePkgFileType": {
     "description": "The file-type name shown in the operating system's own file picker, next to the .onepkg extension it filters on."
   },
-  "onboardingOpenFailed": "Openote couldn't open that notebook.",
+  "onboardingOpenFailed": "Couldn’t open that notebook.",
   "@onboardingOpenFailed": {
     "description": "Error shown when opening a notebook Openote found on this computer failed. The reason itself is behind commonDetailsAdvanced."
   },
@@ -2387,15 +2376,15 @@
   "@openFolderTitle": {
     "description": "Menu item and dialog title: open a notebook that already exists in a folder."
   },
-  "openFolderBody": "Choose the folder your notebooks are kept in, such as one in Google Drive, OneDrive or Dropbox. Openote looks inside it for notebooks.",
+  "openFolderBody": "Choose the folder your notebooks are in, such as one in Google Drive, OneDrive or Dropbox.",
   "@openFolderBody": {
     "description": "Explains what to choose. Openote then looks inside the chosen folder for notebooks."
   },
-  "openFolderChoose": "Choose a folder…",
+  "openFolderChoose": "Choose folder",
   "@openFolderChoose": {
     "description": "Button that opens the system's folder picker."
   },
-  "openFolderNone": "No notebooks were found there. Choose the folder that holds your notebooks, or a notebook’s own folder (its name ends in .onotebook).",
+  "openFolderNone": "No notebooks there. Choose the folder that holds them, or a notebook’s own folder (ending in .onotebook).",
   "@openFolderNone": {
     "description": "Shown when the chosen folder holds no notebook. '.onotebook' is the literal ending of a notebook folder's name; keep it as it is."
   },
@@ -2403,7 +2392,122 @@
   "@openFolderLooking": {
     "description": "Progress line while folders are searched for notebooks."
   },
-  "openFolderAndroidHint": "Choose the folder your notebooks are in. In Google Drive that is usually the one called “Openote”. Then tap “Use this folder”.",
+  "openFolderReading": "Reading notes…",
+  "@openFolderReading": {
+    "description": "Progress while a notebook is read from a chosen folder."
+  },
+  "openFolderOpened": "Opened. Pictures load as you reach them.",
+  "@openFolderOpened": {
+    "description": "Message after a notebook was opened from a folder on a phone or tablet."
+  },
+  "openFolderUnreadable": "Couldn’t read that folder. Choose it again and allow access.",
+  "@openFolderUnreadable": {
+    "description": "The chosen folder could not be read."
+  },
+  "openFolderNotNotebook": "That folder isn’t a notebook. Choose one ending in .onotebook.",
+  "@openFolderNotNotebook": {
+    "description": "A folder was chosen or handed to Openote that is not a notebook. .onotebook is a file name ending and is not translated."
+  },
+  "openFolderReadFailed": "Couldn’t read that notebook. {reason}",
+  "@openFolderReadFailed": {
+    "description": "Reading a notebook from a folder failed. {reason} is technical error text.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "openNoticeNotFound": "Notebook not found",
+  "@openNoticeNotFound": {
+    "description": "Title of the notice shown when a notebook handed to Openote is missing."
+  },
+  "openNoticeNotNotebook": "Not a notebook",
+  "@openNoticeNotNotebook": {
+    "description": "Title of the notice shown when the thing opened is not a notebook."
+  },
+  "openNoticeAdded": "Notebook added",
+  "@openNoticeAdded": {
+    "description": "Title of the notice shown when a notebook was copied in."
+  },
+  "openNoticeFailed": "Couldn’t open notebook",
+  "@openNoticeFailed": {
+    "description": "Title of the notice shown when a notebook would not open."
+  },
+  "openNoticeUntouched": "Your other notebooks haven’t changed.",
+  "@openNoticeUntouched": {
+    "description": "Reassurance under a notice that a notebook would not open."
+  },
+  "openMissing": "Couldn’t open “{title}” because its working file is missing. If it’s on a drive or memory stick, plug that in and try again. Your notes are safe in the notebook folder.",
+  "@openMissing": {
+    "description": "A notebook will not open because its working file is gone. \"Working file\" matches nbdLocFile.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openBusy": "Couldn’t open “{title}”. Another program may be using it, or the disk may be full. Your notes are safe. Try again shortly.",
+  "@openBusy": {
+    "description": "A notebook will not open, most likely because something else holds its file.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openGone": "It may have been moved, renamed or deleted.",
+  "@openGone": {
+    "description": "Under the title \"Notebook not found\"."
+  },
+  "openUnreadable": "Couldn’t read that file. Another program may be using it, or you may not have permission.",
+  "@openUnreadable": {
+    "description": "A file handed to Openote cannot be read."
+  },
+  "openNotNotebook": "That file isn’t an Openote notebook.",
+  "@openNotNotebook": {
+    "description": "A file handed to Openote is something else."
+  },
+  "openWorkingFile": "That’s a working file, not a notebook. Open the notebook folder instead.",
+  "@openWorkingFile": {
+    "description": "Someone opened Openote’s working file instead of a notebook. \"Working file\" matches nbdLocFile."
+  },
+  "openCopied": "A copy of “{title}” is now in your notebooks. Your changes go to the copy, not the file you opened.",
+  "@openCopied": {
+    "description": "A notebook file from elsewhere was copied in.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openAlready": "“{title}” is already open.",
+  "@openAlready": {
+    "description": "The notebook asked for is the one on screen.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openDone": "Opened “{title}”.",
+  "@openDone": {
+    "description": "A notebook was opened.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notebookPointerNote": "Openote notebook: “{title}”\n\nDouble-click this file to open it.\n\nThe notebook is this whole folder, so keep its files together. To use it on your other devices, keep it in a cloud folder.",
+  "@notebookPointerNote": {
+    "description": "The text inside the small file in a notebook folder that opens it when double-clicked. {title} is the notebook name.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openFolderAndroidHint": "Choose the folder your notebooks are in. In Google Drive it’s usually “Openote”. Then tap “Use this folder”.",
   "@openFolderAndroidHint": {
     "description": "Shown on a phone just before the system's folder picker opens. 'Use this folder' is the picker's own button label in Android; translate it to match Android in this language."
   },
@@ -4747,11 +4851,11 @@
   "@cloudCaveatSelfHosted": {
     "description": "Note for a notebook in Syncthing or Nextcloud."
   },
-  "nbdDifferentFolder": "Other folder…",
+  "nbdDifferentFolder": "Other folder",
   "@nbdDifferentFolder": {
     "description": "Button in a notebook's details: put it in any folder (a NAS, a USB drive), not one of the cloud folders listed."
   },
-  "nbdMoveFolder": "Move to folder…",
+  "nbdMoveFolder": "Move to folder",
   "@nbdMoveFolder": {
     "description": "Button under \"Where the files are\": move the notebook somewhere else."
   },
@@ -4767,15 +4871,11 @@
   "@nbdGitOpenFirst": {
     "description": "Under Advanced, for a notebook you are not working in: git runs only for the open one."
   },
-  "nbdOnlyHere": "Only on this device",
-  "@nbdOnlyHere": {
-    "description": "Heading of the card for a notebook that is not in any cloud folder."
-  },
   "nbdOnlyHereHint": "Put it in a cloud folder to use it on your other devices.",
   "@nbdOnlyHereHint": {
     "description": "Under \"Only on this computer\", above the list of cloud folders."
   },
-  "nbdDuplicateFailed": "Couldn't duplicate that notebook: {reason}",
+  "nbdDuplicateFailed": "Couldn’t duplicate the notebook. {reason}",
   "@nbdDuplicateFailed": {
     "description": "When making a copy of a notebook failed. {reason} is the system's own error text.",
     "placeholders": {
@@ -4788,24 +4888,28 @@
   "@nbdYourCloud": {
     "description": "Stands in for a cloud's name in a sentence when it is not known, as in \"It stays in your cloud\"."
   },
-  "nbdRemoveBody": "It stays in {service} and on your other devices, and shows under Found in your cloud, where you can open it again.",
+  "nbdRemoveBody": "It stays in {service} and on your other devices. Open it again from Found in your cloud.",
   "@nbdRemoveBody": {
-    "description": "In the confirmation for removing a cloud notebook from this computer. {service} is a cloud name such as Google Drive. \"Found in your cloud\" must match nbmFound.",
+    "description": "Confirmation for removing a cloud notebook from this device. {service} is a cloud name such as Google Drive, or nbdYourCloud. \"Found in your cloud\" must match nbmFound.",
     "placeholders": {
       "service": {
         "type": "String"
       }
     }
   },
+  "nbRemoveElsewhereBody": "It stays on your other devices.",
+  "@nbRemoveElsewhereBody": {
+    "description": "Confirmation for removing a shared notebook from this device when it is not in a cloud folder, so it will not show under Found in your cloud."
+  },
   "nbdOnlyNotebook": "This is your only notebook. Add another one first.",
   "@nbdOnlyNotebook": {
     "description": "When the last notebook on this computer cannot be removed or binned."
   },
-  "nbdRefuseUnsaved": "Openote couldn't save your latest changes, so the notebook is still here. Nothing has been removed.",
+  "nbdRefuseUnsaved": "Couldn’t save your latest changes, so the notebook wasn’t removed.",
   "@nbdRefuseUnsaved": {
     "description": "When removing a notebook from this computer was refused because the last changes would not save."
   },
-  "nbdRefuseUnsent": "Your latest changes haven't reached {service} yet, so the notebook is still here. Try again once you're online.",
+  "nbdRefuseUnsent": "Your latest changes aren’t in {service} yet, so the notebook wasn’t removed. Try again when you’re online.",
   "@nbdRefuseUnsent": {
     "description": "When removing a notebook from this computer was refused because the last changes could not be sent. {service} is a cloud name.",
     "placeholders": {
@@ -4814,7 +4918,7 @@
       }
     }
   },
-  "nbdRefuseNotCloud": "This notebook isn't in a cloud folder, so there would be nowhere to open it again from. It is still here.",
+  "nbdRefuseNotCloud": "The notebook wasn’t removed. It isn’t in a cloud folder, so you couldn’t open it again.",
   "@nbdRefuseNotCloud": {
     "description": "When \"Remove from this computer\" is asked of a notebook that is only on this computer."
   },
@@ -4827,9 +4931,9 @@
       }
     }
   },
-  "nbdBinBody": "It moves to the recycle bin. You can restore it for {days} days.",
+  "nbdBinBody": "You can restore it for {days} days.",
   "@nbdBinBody": {
-    "description": "Confirmation text for a notebook only on this computer.",
+    "description": "Under the title \"Move to the recycle bin?\", for a notebook only on this device.",
     "placeholders": {
       "days": {
         "type": "int"
@@ -4909,11 +5013,11 @@
   "@nbmWhereLooks": {
     "description": "Title of the list of folders Openote looks in, and the tooltip of the gear that opens it."
   },
-  "nbmLooksIntro": "Openote only looks in folders that are ticked. Unticking a folder stops it looking there; nothing in the folder changes.",
+  "nbmLooksIntro": "Openote only looks in ticked folders. Unticking one changes nothing inside it.",
   "@nbmLooksIntro": {
     "description": "Above the tick boxes in that list."
   },
-  "nbmAddFolder": "Add folder…",
+  "nbmAddFolder": "Add folder",
   "@nbmAddFolder": {
     "description": "Button adding a folder for Openote to look in."
   },
@@ -4937,13 +5041,13 @@
   "@nbmImportFrom": {
     "description": "Small label in that menu over the import choices."
   },
-  "nbmKeepLargest": "largest, keep",
+  "nbmKeepLargest": "Largest",
   "@nbmKeepLargest": {
-    "description": "Beside the largest of several copies of the same notebook."
+    "description": "Label beside the largest of a set of copies."
   },
-  "nbmOpenNow": "open",
+  "nbmOpenNow": "Open now",
   "@nbmOpenNow": {
-    "description": "Beside a copy of a notebook that is open at the moment."
+    "description": "Label beside the copy that is open."
   },
   "settingsNotebooks": "Notebooks and sync",
   "@settingsNotebooks": {
@@ -5015,7 +5119,7 @@
   "@nbdSpaceTitle": {
     "description": "Fold in a notebook's details: how much room the notebook takes, by kind, and the tools to tidy it."
   },
-  "nbdSpaceTotal": "{size} in all",
+  "nbdSpaceTotal": "{size} total",
   "@nbdSpaceTotal": {
     "description": "The whole size of a notebook on this device, e.g. \"168 MB in all\".",
     "placeholders": {
@@ -5040,7 +5144,7 @@
   "@nbdPartPages": {
     "description": "One kind of thing a notebook takes room for: the file that lets the pages open quickly."
   },
-  "nbdSpaceKeep": "All of it is part of the notebook. Deleting any of it by hand would lose notes.",
+  "nbdSpaceKeep": "Don’t delete these files yourself. It can damage the notebook and you could lose notes.",
   "@nbdSpaceKeep": {
     "description": "Under the sizes of a notebook: none of the parts is safe to delete outside the app."
   },
@@ -5192,9 +5296,13 @@
   "@navMenuExport": {
     "description": "Right-click menu item on a page, section, group or notebook: opens the export dialog on it."
   },
-  "nbmOpenCopy": "Open Openote file…",
+  "nbmOpenCopy": "Open Openote file",
   "@nbmOpenCopy": {
     "description": "Item in Add a notebook: open a file someone exported from Openote, as a new notebook."
+  },
+  "nbmOneNoteAccount": "OneNote account",
+  "@nbmOneNoteAccount": {
+    "description": "Menu item under Import from: bring notebooks over by signing in to OneNote."
   },
   "copyArrived": "Opened “{title}” as a new notebook.",
   "@copyArrived": {

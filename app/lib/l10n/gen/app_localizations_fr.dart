@@ -934,7 +934,7 @@ class LFr extends L {
   String get nbRemoveFromComputer => 'Retirer de cet appareil';
 
   @override
-  String get nbDeleteEverywhere => 'Supprimer partout…';
+  String get nbDeleteEverywhere => 'Supprimer partout';
 
   @override
   String nbDeleteEverywhereTitle(String title) {
@@ -943,19 +943,12 @@ class LFr extends L {
 
   @override
   String get nbDeleteEverywhereBody =>
-      'Il sera supprimé du dossier partagé et disparaîtra de tous les appareils qui l\'utilisent. C\'est irréversible.';
-
-  @override
-  String get nbDeleteEverywhereConfirm => 'Supprimer partout';
+      'Il est supprimé du dossier cloud et de tous les appareils qui l’utilisent. C’est irréversible.';
 
   @override
   String nbRemoveSharedTitle(String title) {
     return 'Retirer « $title » de cet appareil ?';
   }
-
-  @override
-  String get nbRemoveSharedBody =>
-      'Il reste dans le dossier partagé et sur vos autres appareils. Vous pouvez le rajouter à tout moment avec Ouvrir.';
 
   @override
   String get nbCoreMissing =>
@@ -968,17 +961,16 @@ class LFr extends L {
   String get nbDuplicate => 'Dupliquer';
 
   @override
-  String nbDuplicateGroup(int copies, String title, int pages, String size) {
-    return '$copies copies de « $title » · $pages pages chacune · $size récupérés';
+  String nbDuplicateGroup(int copies, String title, String size) {
+    return '« $title » · $copies copies · $size à libérer';
   }
 
   @override
-  String get nbDuplicates =>
-      'Doublons possibles · même titre et même nombre de pages';
+  String get nbDuplicates => 'Doublons possibles';
 
   @override
   String get nbDuplicatesHint =>
-      'Gardez le plus gros — le plus petit vient en général d\'une importation interrompue. Les copies supprimées vont à la corbeille.';
+      'Ils ont le même nom et le même nombre de pages. Gardez le plus gros, car un plus petit peut être une importation inachevée.';
 
   @override
   String get nbImportBusy =>
@@ -1040,8 +1032,7 @@ class LFr extends L {
   String get nbNoMarkdown => 'Aucun fichier Markdown trouvé dans ce dossier.';
 
   @override
-  String get nbNothingToRepair =>
-      'Rien à réparer — toutes les pages sont à jour.';
+  String get nbNothingToRepair => 'Rien à réparer.';
 
   @override
   String get nbOneFileEmpty =>
@@ -1238,7 +1229,7 @@ class LFr extends L {
   String get onboardingOnePkgFileType => 'Paquet de carnet OneNote';
 
   @override
-  String get onboardingOpenFailed => 'Openote n\'a pas pu ouvrir ce carnet.';
+  String get onboardingOpenFailed => 'Impossible d’ouvrir ce carnet.';
 
   @override
   String onboardingReadFailed(String reason) {
@@ -1788,21 +1779,100 @@ class LFr extends L {
 
   @override
   String get openFolderBody =>
-      'Choisissez le dossier où sont rangés vos carnets, par exemple un dossier Google Drive, OneDrive ou Dropbox. Openote y cherche les carnets.';
+      'Choisissez le dossier où se trouvent vos carnets, par exemple un dossier Google Drive, OneDrive ou Dropbox.';
 
   @override
-  String get openFolderChoose => 'Choisir un dossier…';
+  String get openFolderChoose => 'Choisir un dossier';
 
   @override
   String get openFolderNone =>
-      'Aucun carnet trouvé ici. Choisissez le dossier qui contient vos carnets, ou le dossier propre d’un carnet (son nom se termine par .onotebook).';
+      'Aucun carnet ici. Choisissez le dossier qui les contient, ou le dossier d’un carnet (se terminant par .onotebook).';
 
   @override
   String get openFolderLooking => 'Recherche de carnets…';
 
   @override
+  String get openFolderReading => 'Lecture des notes…';
+
+  @override
+  String get openFolderOpened =>
+      'Ouvert. Les images se chargent quand vous y arrivez.';
+
+  @override
+  String get openFolderUnreadable =>
+      'Impossible de lire ce dossier. Choisissez-le à nouveau et autorisez l’accès.';
+
+  @override
+  String get openFolderNotNotebook =>
+      'Ce dossier n’est pas un carnet. Choisissez-en un se terminant par .onotebook.';
+
+  @override
+  String openFolderReadFailed(String reason) {
+    return 'Impossible de lire ce carnet. $reason';
+  }
+
+  @override
+  String get openNoticeNotFound => 'Carnet introuvable';
+
+  @override
+  String get openNoticeNotNotebook => 'Ce n’est pas un carnet';
+
+  @override
+  String get openNoticeAdded => 'Carnet ajouté';
+
+  @override
+  String get openNoticeFailed => 'Impossible d’ouvrir le carnet';
+
+  @override
+  String get openNoticeUntouched => 'Vos autres carnets n’ont pas changé.';
+
+  @override
+  String openMissing(String title) {
+    return 'Impossible d’ouvrir « $title » car son fichier de travail est introuvable. S’il est sur un disque ou une clé USB, branchez-le et réessayez. Vos notes sont en sécurité dans le dossier du carnet.';
+  }
+
+  @override
+  String openBusy(String title) {
+    return 'Impossible d’ouvrir « $title ». Un autre programme l’utilise peut-être, ou le disque est plein. Vos notes sont en sécurité. Réessayez dans un instant.';
+  }
+
+  @override
+  String get openGone => 'Il a peut-être été déplacé, renommé ou supprimé.';
+
+  @override
+  String get openUnreadable =>
+      'Impossible de lire ce fichier. Un autre programme l’utilise peut-être, ou vous n’avez pas l’autorisation.';
+
+  @override
+  String get openNotNotebook => 'Ce fichier n’est pas un carnet Openote.';
+
+  @override
+  String get openWorkingFile =>
+      'C’est un fichier de travail, pas un carnet. Ouvrez plutôt le dossier du carnet.';
+
+  @override
+  String openCopied(String title) {
+    return 'Une copie de « $title » est maintenant dans vos carnets. Vos modifications vont dans la copie, pas dans le fichier ouvert.';
+  }
+
+  @override
+  String openAlready(String title) {
+    return '« $title » est déjà ouvert.';
+  }
+
+  @override
+  String openDone(String title) {
+    return '« $title » ouvert.';
+  }
+
+  @override
+  String notebookPointerNote(String title) {
+    return 'Carnet Openote : « $title »\n\nDouble-cliquez sur ce fichier pour l’ouvrir.\n\nLe carnet, c’est tout ce dossier : gardez ses fichiers ensemble. Pour l’utiliser sur vos autres appareils, conservez-le dans un dossier cloud.';
+  }
+
+  @override
   String get openFolderAndroidHint =>
-      'Choisissez le dossier où se trouvent vos carnets. Dans Google Drive, c’est en général celui qui s’appelle « Openote ». Touchez ensuite « Utiliser ce dossier ».';
+      'Choisissez le dossier où se trouvent vos carnets. Dans Google Drive, c’est en général « Openote ». Touchez ensuite « Utiliser ce dossier ».';
 
   @override
   String get openFolderFound => 'Carnets trouvés';
@@ -3577,10 +3647,10 @@ class LFr extends L {
       'Bon choix pour l’auto-hébergement : tout reste sur des appareils que vous contrôlez.';
 
   @override
-  String get nbdDifferentFolder => 'Autre dossier…';
+  String get nbdDifferentFolder => 'Autre dossier';
 
   @override
-  String get nbdMoveFolder => 'Déplacer vers un dossier…';
+  String get nbdMoveFolder => 'Déplacer vers un dossier';
 
   @override
   String get nbdBackups => 'Sauvegardes';
@@ -3592,15 +3662,12 @@ class LFr extends L {
   String get nbdGitOpenFirst => 'Ouvrez ce carnet pour configurer git.';
 
   @override
-  String get nbdOnlyHere => 'Uniquement sur cet appareil';
-
-  @override
   String get nbdOnlyHereHint =>
       'Placez-le dans un dossier cloud pour l’utiliser sur vos autres appareils.';
 
   @override
   String nbdDuplicateFailed(String reason) {
-    return 'Impossible de dupliquer ce carnet : $reason';
+    return 'Impossible de dupliquer le carnet. $reason';
   }
 
   @override
@@ -3608,8 +3675,11 @@ class LFr extends L {
 
   @override
   String nbdRemoveBody(String service) {
-    return 'Il reste dans $service et sur vos autres appareils, et apparaît sous « Trouvé dans votre cloud », d’où vous pouvez le rouvrir.';
+    return 'Il reste dans $service et sur vos autres appareils. Rouvrez-le depuis « Trouvé dans votre cloud ».';
   }
+
+  @override
+  String get nbRemoveElsewhereBody => 'Il reste sur vos autres appareils.';
 
   @override
   String get nbdOnlyNotebook =>
@@ -3617,16 +3687,16 @@ class LFr extends L {
 
   @override
   String get nbdRefuseUnsaved =>
-      'Openote n’a pas pu enregistrer vos dernières modifications, le carnet est donc toujours là. Rien n’a été retiré.';
+      'Impossible d’enregistrer vos dernières modifications, le carnet n’a donc pas été retiré.';
 
   @override
   String nbdRefuseUnsent(String service) {
-    return 'Vos dernières modifications ne sont pas encore arrivées dans $service, le carnet est donc toujours là. Réessayez une fois en ligne.';
+    return 'Vos dernières modifications ne sont pas encore dans $service, le carnet n’a donc pas été retiré. Réessayez une fois en ligne.';
   }
 
   @override
   String get nbdRefuseNotCloud =>
-      'Ce carnet n’est pas dans un dossier cloud : il n’y aurait aucun endroit d’où le rouvrir. Il est toujours là.';
+      'Le carnet n’a pas été retiré. Il n’est pas dans un dossier cloud, vous ne pourriez donc pas le rouvrir.';
 
   @override
   String nbdBinTitle(String title) {
@@ -3635,7 +3705,7 @@ class LFr extends L {
 
   @override
   String nbdBinBody(int days) {
-    return 'Il va dans la corbeille. Vous pouvez le restaurer pendant $days jours.';
+    return 'Vous pouvez le restaurer pendant $days jours.';
   }
 
   @override
@@ -3689,10 +3759,10 @@ class LFr extends L {
 
   @override
   String get nbmLooksIntro =>
-      'Openote ne cherche que dans les dossiers cochés. Décocher un dossier arrête seulement la recherche ; rien n’y change.';
+      'Openote ne cherche que dans les dossiers cochés. En décocher un n’y change rien.';
 
   @override
-  String get nbmAddFolder => 'Ajouter un dossier…';
+  String get nbmAddFolder => 'Ajouter un dossier';
 
   @override
   String get nbmThisComputerOnly => 'Cet appareil seulement';
@@ -3710,10 +3780,10 @@ class LFr extends L {
   String get nbmImportFrom => 'Importer depuis';
 
   @override
-  String get nbmKeepLargest => 'le plus grand, à garder';
+  String get nbmKeepLargest => 'Le plus gros';
 
   @override
-  String get nbmOpenNow => 'ouvert';
+  String get nbmOpenNow => 'Ouvert';
 
   @override
   String get settingsNotebooks => 'Carnets et synchronisation';
@@ -3784,7 +3854,7 @@ class LFr extends L {
 
   @override
   String get nbdSpaceKeep =>
-      'Tout cela fait partie du carnet. En supprimer une partie à la main ferait perdre des notes.';
+      'Ne supprimez pas ces fichiers vous-même. Cela peut endommager le carnet et vous faire perdre des notes.';
 
   @override
   String nbdHalfSynced(String folder) {
@@ -3907,7 +3977,10 @@ class LFr extends L {
   String get navMenuExport => 'Exporter';
 
   @override
-  String get nbmOpenCopy => 'Ouvrir un fichier Openote…';
+  String get nbmOpenCopy => 'Ouvrir un fichier Openote';
+
+  @override
+  String get nbmOneNoteAccount => 'Compte OneNote';
 
   @override
   String copyArrived(String title) {

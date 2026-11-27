@@ -147,7 +147,7 @@ void main() {
     expect(spinner, findsNothing,
         reason: 'nothing has been asked for yet, so nothing may be turning');
     expect(chooser, findsOneWidget);
-    expect(find.descendant(of: chooser, matching: find.text('Other folder…')),
+    expect(find.descendant(of: chooser, matching: find.text('Other folder')),
         findsOneWidget,
         reason: 'the finder is pointed at the right button');
 
@@ -194,7 +194,7 @@ void main() {
         reason: 'the dialog reflowed around the spinner');
     // And the mechanism that makes that true: the label is still in the tree,
     // measuring, just not painting.
-    expect(find.descendant(of: chooser, matching: find.text('Other folder…')),
+    expect(find.descendant(of: chooser, matching: find.text('Other folder')),
         findsOneWidget,
         reason: 'the label is what holds the button open');
 

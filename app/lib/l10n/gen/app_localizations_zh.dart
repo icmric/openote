@@ -890,7 +890,7 @@ class LZh extends L {
   String get nbRemoveFromComputer => '从这台设备移除';
 
   @override
-  String get nbDeleteEverywhere => '到处删除…';
+  String get nbDeleteEverywhere => '在所有位置删除';
 
   @override
   String nbDeleteEverywhereTitle(String title) {
@@ -898,18 +898,12 @@ class LZh extends L {
   }
 
   @override
-  String get nbDeleteEverywhereBody => '这会把它从共享文件夹里删掉，所有使用该文件夹的设备都会失去它。无法撤销。';
-
-  @override
-  String get nbDeleteEverywhereConfirm => '到处删除';
+  String get nbDeleteEverywhereBody => '它会从云盘文件夹和所有使用该文件夹的设备上删除。无法撤销。';
 
   @override
   String nbRemoveSharedTitle(String title) {
     return '从这台设备移除“$title”？';
   }
-
-  @override
-  String get nbRemoveSharedBody => '它仍留在共享文件夹和你的其他设备上。随时可以用“打开”再添加回来。';
 
   @override
   String get nbCoreMissing =>
@@ -922,15 +916,15 @@ class LZh extends L {
   String get nbDuplicate => '复制';
 
   @override
-  String nbDuplicateGroup(int copies, String title, int pages, String size) {
-    return '“$title”有 $copies 份副本 · 每份 $pages 页 · 可释放 $size';
+  String nbDuplicateGroup(int copies, String title, String size) {
+    return '“$title” · $copies 份副本 · 可释放 $size';
   }
 
   @override
-  String get nbDuplicates => '可能重复 · 标题相同且页数相同';
+  String get nbDuplicates => '可能重复';
 
   @override
-  String get nbDuplicatesHint => '保留最大的那个 — 较小的通常是中途中断的导入。删除的副本会进入回收站。';
+  String get nbDuplicatesHint => '它们名称和页数相同。请保留最大的那个，较小的可能是未完成的导入。';
 
   @override
   String get nbImportBusy => '已经有一个导入在进行 — 一次只能导入一个。';
@@ -988,7 +982,7 @@ class LZh extends L {
   String get nbNoMarkdown => '那个文件夹里没有找到 Markdown 文件。';
 
   @override
-  String get nbNothingToRepair => '没有需要修复的内容 — 所有页面都是最新的。';
+  String get nbNothingToRepair => '没有需要修复的内容。';
 
   @override
   String get nbOneFileEmpty => '没能从那个 .one 文件里读出任何内容。';
@@ -1172,7 +1166,7 @@ class LZh extends L {
   String get onboardingOnePkgFileType => 'OneNote 笔记本包';
 
   @override
-  String get onboardingOpenFailed => 'Openote 无法打开那个笔记本。';
+  String get onboardingOpenFailed => '无法打开那个笔记本。';
 
   @override
   String onboardingReadFailed(String reason) {
@@ -1699,21 +1693,95 @@ class LZh extends L {
 
   @override
   String get openFolderBody =>
-      '请选择存放笔记本的文件夹，例如 Google Drive、OneDrive 或 Dropbox 中的文件夹。Openote 会在其中查找笔记本。';
+      '请选择存放笔记本的文件夹，例如 Google Drive、OneDrive 或 Dropbox 中的文件夹。';
 
   @override
-  String get openFolderChoose => '选择文件夹…';
+  String get openFolderChoose => '选择文件夹';
 
   @override
   String get openFolderNone =>
-      '那里没有找到笔记本。请选择存放笔记本的文件夹，或笔记本自己的文件夹（名称以 .onotebook 结尾）。';
+      '那里没有笔记本。请选择包含它们的文件夹，或某个笔记本自己的文件夹（以 .onotebook 结尾）。';
 
   @override
   String get openFolderLooking => '正在查找笔记本…';
 
   @override
+  String get openFolderReading => '正在读取笔记…';
+
+  @override
+  String get openFolderOpened => '已打开。图片会在浏览到时加载。';
+
+  @override
+  String get openFolderUnreadable => '无法读取该文件夹。请重新选择并允许访问。';
+
+  @override
+  String get openFolderNotNotebook => '该文件夹不是笔记本。请选择以 .onotebook 结尾的文件夹。';
+
+  @override
+  String openFolderReadFailed(String reason) {
+    return '无法读取该笔记本。$reason';
+  }
+
+  @override
+  String get openNoticeNotFound => '找不到笔记本';
+
+  @override
+  String get openNoticeNotNotebook => '不是笔记本';
+
+  @override
+  String get openNoticeAdded => '已添加笔记本';
+
+  @override
+  String get openNoticeFailed => '无法打开笔记本';
+
+  @override
+  String get openNoticeUntouched => '你的其他笔记本没有变化。';
+
+  @override
+  String openMissing(String title) {
+    return '无法打开“$title”，因为找不到它的工作文件。如果它在移动硬盘或 U 盘上，请接入后重试。你的笔记安全地保存在笔记本文件夹中。';
+  }
+
+  @override
+  String openBusy(String title) {
+    return '无法打开“$title”。可能有其他程序正在使用它，或者磁盘已满。你的笔记是安全的。请稍后重试。';
+  }
+
+  @override
+  String get openGone => '它可能已被移动、重命名或删除。';
+
+  @override
+  String get openUnreadable => '无法读取该文件。可能有其他程序正在使用它，或者你没有权限。';
+
+  @override
+  String get openNotNotebook => '该文件不是 Openote 笔记本。';
+
+  @override
+  String get openWorkingFile => '这是工作文件，不是笔记本。请改为打开笔记本文件夹。';
+
+  @override
+  String openCopied(String title) {
+    return '“$title”的副本现已加入你的笔记本。你的更改会保存到副本，而不是你打开的文件。';
+  }
+
+  @override
+  String openAlready(String title) {
+    return '“$title”已经打开。';
+  }
+
+  @override
+  String openDone(String title) {
+    return '已打开“$title”。';
+  }
+
+  @override
+  String notebookPointerNote(String title) {
+    return 'Openote 笔记本：“$title”\n\n双击此文件即可打开。\n\n整个文件夹就是这个笔记本，请不要拆分其中的文件。要在其他设备上使用，请把它放在云盘文件夹中。';
+  }
+
+  @override
   String get openFolderAndroidHint =>
-      '请选择存放笔记本的文件夹。在 Google Drive 中通常是名为“Openote”的那个。然后点按“使用此文件夹”。';
+      '请选择存放笔记本的文件夹。在 Google Drive 中通常是“Openote”。然后点按“使用此文件夹”。';
 
   @override
   String get openFolderFound => '找到的笔记本';
@@ -3407,10 +3475,10 @@ class LZh extends L {
   String get cloudCaveatSelfHosted => '自托管的好选择——所有内容都留在你自己控制的机器上。';
 
   @override
-  String get nbdDifferentFolder => '其他文件夹…';
+  String get nbdDifferentFolder => '其他文件夹';
 
   @override
-  String get nbdMoveFolder => '移到文件夹…';
+  String get nbdMoveFolder => '移到文件夹';
 
   @override
   String get nbdBackups => '备份';
@@ -3422,14 +3490,11 @@ class LZh extends L {
   String get nbdGitOpenFirst => '打开这个笔记本以设置 git。';
 
   @override
-  String get nbdOnlyHere => '仅在这台设备上';
-
-  @override
   String get nbdOnlyHereHint => '把它放进云盘文件夹，就能在其他设备上使用。';
 
   @override
   String nbdDuplicateFailed(String reason) {
-    return '无法复制该笔记本：$reason';
+    return '无法复制笔记本。$reason';
   }
 
   @override
@@ -3437,22 +3502,25 @@ class LZh extends L {
 
   @override
   String nbdRemoveBody(String service) {
-    return '它仍保留在 $service 和你的其他设备上，并会显示在“在你的云盘中找到”下，你可以在那里重新打开它。';
+    return '它仍保留在 $service 和你的其他设备上。可从“在你的云盘中找到”重新打开。';
   }
+
+  @override
+  String get nbRemoveElsewhereBody => '它仍保留在你的其他设备上。';
 
   @override
   String get nbdOnlyNotebook => '这是你唯一的笔记本。请先添加另一个。';
 
   @override
-  String get nbdRefuseUnsaved => 'Openote 无法保存你最近的更改，所以笔记本仍在这里。没有删除任何内容。';
+  String get nbdRefuseUnsaved => '无法保存你最近的更改，因此没有移除笔记本。';
 
   @override
   String nbdRefuseUnsent(String service) {
-    return '你最近的更改还没有到达 $service，所以笔记本仍在这里。联网后再试一次。';
+    return '你最近的更改还没有到达 $service，因此没有移除笔记本。联网后再试一次。';
   }
 
   @override
-  String get nbdRefuseNotCloud => '这个笔记本不在云盘文件夹中，所以之后将无处可以重新打开它。它仍在这里。';
+  String get nbdRefuseNotCloud => '没有移除笔记本。它不在云盘文件夹中，移除后将无法再次打开。';
 
   @override
   String nbdBinTitle(String title) {
@@ -3461,7 +3529,7 @@ class LZh extends L {
 
   @override
   String nbdBinBody(int days) {
-    return '它会移到回收站。你可以在 $days 天内恢复它。';
+    return '你可以在 $days 天内恢复它。';
   }
 
   @override
@@ -3514,10 +3582,10 @@ class LZh extends L {
   String get nbmWhereLooks => 'Openote 的查找位置';
 
   @override
-  String get nbmLooksIntro => 'Openote 只在勾选的文件夹中查找。取消勾选只会停止在那里查找，文件夹里的内容不会改变。';
+  String get nbmLooksIntro => 'Openote 只在勾选的文件夹中查找。取消勾选不会改变文件夹里的内容。';
 
   @override
-  String get nbmAddFolder => '添加文件夹…';
+  String get nbmAddFolder => '添加文件夹';
 
   @override
   String get nbmThisComputerOnly => '仅这台设备';
@@ -3535,10 +3603,10 @@ class LZh extends L {
   String get nbmImportFrom => '导入自';
 
   @override
-  String get nbmKeepLargest => '最大，保留';
+  String get nbmKeepLargest => '最大';
 
   @override
-  String get nbmOpenNow => '已打开';
+  String get nbmOpenNow => '当前打开';
 
   @override
   String get settingsNotebooks => '笔记本与同步';
@@ -3607,7 +3675,7 @@ class LZh extends L {
   String get nbdPartPages => '页面';
 
   @override
-  String get nbdSpaceKeep => '这些都是笔记本的一部分。手动删除其中任何部分都会丢失笔记。';
+  String get nbdSpaceKeep => '请勿自行删除这些文件。这可能会损坏笔记本，导致笔记丢失。';
 
   @override
   String nbdHalfSynced(String folder) {
@@ -3721,7 +3789,10 @@ class LZh extends L {
   String get navMenuExport => '导出';
 
   @override
-  String get nbmOpenCopy => '打开 Openote 文件…';
+  String get nbmOpenCopy => '打开 Openote 文件';
+
+  @override
+  String get nbmOneNoteAccount => 'OneNote 账户';
 
   @override
   String copyArrived(String title) {

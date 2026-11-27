@@ -1132,9 +1132,6 @@ class AppState extends ChangeNotifier
   final Map<String, FolderBridge> _folderBridges = {};
   final Map<String, DateTime> _folderPulledAt = {};
 
-  /// How the last pull went, for the person waiting on the first one.
-  String? folderPullSummary;
-
   /// What was last said about sending this phone's changes to the Drive folder:
   /// null when all is well or nothing is waiting. The changes themselves are
   /// always safe on this phone first; this is only about the second copy.
@@ -1257,13 +1254,15 @@ class AppState extends ChangeNotifier
       await flushSave();
       final logDir = Directory(ref.logDirPath);
       final store = OpLogStore(logDir)
-        ..ensureInitialised(notebookId: nb, title: ref.title);
+        ..ensureInitialised(
+            notebookId: nb, title: ref.title, words: strings);
       final local = store.readManifest();
       final shared = local['notebookId'] is String &&
               (local['notebookId'] as String).isNotEmpty
           ? local['notebookId'] as String
           : nb;
       final published = await publishNotebookToFolder(
+        words: strings,
         pickedForTest ?? SafFolder(tree),
         logDir: logDir,
         title: ref.title,
@@ -1366,7 +1365,6 @@ class AppState extends ChangeNotifier
       // A time limit: a provider that never answers must not keep a notebook
       // "opening" for ever, nor hold up every pull that comes after it.
       final r = await bridge.pull().timeout(const Duration(seconds: 90));
-      folderPullSummary = r.toString();
       debugPrint('[openote/folder] pulled: $r');
     } catch (e) {
       debugPrint('[openote/folder] pull failed: $e');
@@ -1384,21 +1382,20 @@ class AppState extends ChangeNotifier
       void Function(String stage)? onProgress,
       @visibleForTesting FolderApi? folderForTest}) async {
     if (folderForTest == null && !safAvailable) {
-      return 'This is only on Android.';
+      return 'This is only on Android.'; // stays-english: no screen reaches it
     }
     final FolderApi folder = folderForTest ?? SafFolder(tree, root: rootDoc);
-    onProgress?.call('Looking at the folder…');
+    onProgress?.call(strings.openFolderLooking);
     final List<SafEntry> root;
     try {
       root = await folder.list();
     } catch (e) {
-      return 'Could not read that folder. Choose it again and allow access.';
+      return strings.openFolderUnreadable;
     }
     if (!root.any((e) => e.dir && e.name == 'ops')) {
-      return 'That folder does not look like an Openote notebook: there is no '
-          'ops folder in it. Choose the folder whose name ends in .onotebook.';
+      return strings.openFolderNotNotebook;
     }
-    var title = 'Notebook';
+    var title = strings.defaultNotebookName;
     String? knownId;
     final mf = root.where((e) => !e.dir && e.name == 'manifest.json').firstOrNull;
     if (mf != null) {
@@ -1428,21 +1425,20 @@ class AppState extends ChangeNotifier
     final into = _repo.freeLogDirPath(title);
     final bridge = FolderBridge(
         folder: folder, logDirPath: into, ownDevice: localDeviceId());
-    onProgress?.call('Reading the notes…');
+    onProgress?.call(strings.openFolderReading);
     try {
       Directory(into).createSync(recursive: true);
       final r = await bridge.pull(includeOwn: true);
-      folderPullSummary = r.toString();
       debugPrint('[openote/folder] first pull: $r');
     } catch (e) {
       try {
         final d = Directory(into);
         if (d.existsSync()) d.deleteSync(recursive: true);
       } catch (_) {}
-      return 'Could not read the notebook from that folder: $e';
+      return strings.openFolderReadFailed('$e');
     }
 
-    onProgress?.call('Opening…');
+    onProgress?.call(strings.navOpening);
     final ref = await _repo.adoptLogDirectory(into, title: title);
     _repo.setSetting(
         _folderKey(ref.id), {'tree': tree, 'root': rootDoc, 'notebookId': knownId});
@@ -5422,7 +5418,7 @@ class AppState extends ChangeNotifier
   // separate columns now (the OneNote shape), so each keeps its own size and
   // neither steals from the other when resized.
 
-  double navSectionsW = 120; // sections column, px
+  double navSectionsW = 136; // sections column, px; fits the headings
   double navPagesW = 168; // pages column, px
   bool navCollapsed = false; // the whole navigator as a 44px rail
 
@@ -9559,24 +9555,14 @@ class AppState extends ChangeNotifier
     final e = _repo.notebookOpenError(nb);
     if (e == null) return null;
     final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
-    final title = ref?.title ?? 'That notebook';
+    final title = ref?.title ?? strings.navUntitled;
     if (e is NotebookFileMissing) {
       return OpenNotebookResult(
-          OpenNotebookOutcome.notFound,
-          '“$title” could not be opened, because its file is not where Openote '
-          'left it. If it lives on a drive or a memory stick, plug that in and '
-          'open it again. Your writing is safe either way — it is in the '
-          'notebook folder beside this file, not inside it.',
+          OpenNotebookOutcome.notFound, strings.openMissing(title),
           details: _openFailureDetails(ref?.file, e));
     }
     return OpenNotebookResult(
-        OpenNotebookOutcome.failed,
-        '“$title” could not be opened. That is almost always another program '
-        'holding the file — a backup or antivirus tool, a cloud sync client, '
-        'or a second copy of Openote — or the disk it sits on being full. '
-        'Openote has opened a different notebook so you can carry on; try this '
-        'one again in a moment. Nothing has been lost: your writing lives in '
-        'the notebook folder, and this file can be rebuilt from it.',
+        OpenNotebookOutcome.failed, strings.openBusy(title),
         details: _openFailureDetails(ref?.file, e));
   }
 
@@ -9651,13 +9637,13 @@ class AppState extends ChangeNotifier
       // the one already on screen. Raising the window (the caller's job) is
       // the whole of the right response.
       return OpenNotebookResult(
-          OpenNotebookOutcome.alreadyOpen, '"${ref.title}" is already open.');
+          OpenNotebookOutcome.alreadyOpen, strings.openAlready(ref.title));
     }
     await selectNotebook(ref.id);
     if (!resolved.copied) {
       notifyListeners();
       return OpenNotebookResult(
-          OpenNotebookOutcome.opened, 'Opened "${ref.title}".');
+          OpenNotebookOutcome.opened, strings.openDone(ref.title));
     }
     final result = _copiedInNotice(ref, path);
     pendingOpenNotice = result;
@@ -9676,8 +9662,7 @@ class AppState extends ChangeNotifier
   OpenNotebookResult _copiedInNotice(NotebookRef ref, String from) =>
       OpenNotebookResult(
           OpenNotebookOutcome.copiedIn,
-          'Openote made a copy of "${ref.title}" in your notebooks. Changes '
-          'you make are saved to the copy, not to the file you opened.',
+          strings.openCopied(ref.title),
           details: 'Opened: $from\nCopy: ${ref.file}');
 
   /// What a path Openote was handed MEANS — the one answer for both doors.
@@ -9725,8 +9710,8 @@ class AppState extends ChangeNotifier
       } catch (e) {
         return (
           ref: null,
-          problem: OpenNotebookResult(OpenNotebookOutcome.failed,
-              "Openote couldn't open that notebook.",
+          problem: OpenNotebookResult(
+              OpenNotebookOutcome.failed, strings.onboardingOpenFailed,
               details: '$folder\n\n$e'),
           copied: false
         );
@@ -9741,9 +9726,7 @@ class AppState extends ChangeNotifier
       return (
         ref: null,
         problem: OpenNotebookResult(
-            OpenNotebookOutcome.notANotebook,
-            "This is Openote's working copy, not your notebook. Open the "
-            'notebook folder instead.',
+            OpenNotebookOutcome.notANotebook, strings.openWorkingFile,
             details: path),
         copied: false
       );
@@ -9811,8 +9794,8 @@ class AppState extends ChangeNotifier
     } catch (e) {
       return (
         ref: null,
-        problem: OpenNotebookResult(OpenNotebookOutcome.failed,
-            "Openote couldn't open that notebook.",
+        problem: OpenNotebookResult(
+            OpenNotebookOutcome.failed, strings.onboardingOpenFailed,
             details: '$abs\n\n$e'),
         copied: false
       );
@@ -9824,21 +9807,19 @@ class AppState extends ChangeNotifier
     final (outcome, message) = switch (problem) {
       NotebookFileProblem.missing => (
           OpenNotebookOutcome.notFound,
-          "Openote couldn't find that notebook. It may have been moved, "
-              'renamed or deleted since you last opened it.'
+          strings.openGone
         ),
       NotebookFileProblem.notAFile => (
           OpenNotebookOutcome.notANotebook,
-          "That's a folder, not a notebook, so there is nothing to open."
+          strings.openFolderNotNotebook
         ),
       NotebookFileProblem.unreadable => (
           OpenNotebookOutcome.failed,
-          "Openote couldn't read that file. Another program may have it open, "
-              'or it may be somewhere you do not have permission to read.'
+          strings.openUnreadable
         ),
       NotebookFileProblem.notANotebook => (
           OpenNotebookOutcome.notANotebook,
-          "That file isn't an Openote notebook, so there is nothing to open."
+          strings.openNotNotebook
         ),
     };
     return OpenNotebookResult(outcome, message, details: path);
@@ -9961,13 +9942,17 @@ class AppState extends ChangeNotifier
   ///
   /// Asked of live and recycled notebooks alike, and before the click: it
   /// decides whether "delete" is one question or two.
-  bool livesInSharedFolder(String id) {
+  bool livesInSharedFolder(String id) =>
+      cloudNameOf(id) != null || _repo.purgeKeepsSharedFolder(id);
+
+  /// The name of the cloud folder notebook [id] is in, or null when it is in
+  /// none Openote knows of. Answers for recycled notebooks too.
+  String? cloudNameOf(String id) {
     final ref = [..._repo.notebooks, ..._repo.trashedNotebooks]
         .where((n) => n.id == id)
         .firstOrNull;
-    if (ref == null) return false;
-    return cloudFolderContaining(ref.logDirPath, also: _syncRoots) != null ||
-        _repo.purgeKeepsSharedFolder(id);
+    if (ref == null) return null;
+    return cloudFolderContaining(ref.logDirPath, also: _syncRoots)?.name;
   }
 
   Future<void> restoreNotebook(String id) async {

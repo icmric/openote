@@ -706,7 +706,7 @@ class _AddNotebookButton extends StatelessWidget {
               style: TextStyle(
                   fontSize: 11, color: context.surfaces.textSecondary)),
         ),
-        item(Icons.cloud_sync_outlined, l.oneNoteCloudTitle,
+        item(Icons.cloud_sync_outlined, l.nbmOneNoteAccount,
             () => closeThen((m, c) => showOneNoteCloudDialog(c, app)),
             needs: Capability.onenoteImport),
         item(Icons.library_books_outlined, l.nbImportOnepkg,
@@ -772,8 +772,7 @@ class _DuplicatesDialogState extends State<_DuplicatesDialog> {
               for (final g in widget.groups) ...[
                 const SizedBox(height: 10),
                 Text(
-                    l.nbDuplicateGroup(g.members.length, g.title, g.pages,
-                        size(g.reclaimable)),
+                    l.nbDuplicateGroup(g.members.length, g.title, size(g.reclaimable)),
                     style: const TextStyle(fontSize: 12, height: 1.35)),
                 for (final m in g.members.where(
                     (m) => widget.app.notebooks.any((n) => n.id == m.id)))
@@ -830,15 +829,20 @@ enum SharedRemoval { cancel, thisComputer, everywhere }
 ///
 /// "Delete everywhere" is never one click: it asks a second time, in its own
 /// dialog, because nothing brings those files back.
-Future<SharedRemoval> askSharedRemoval(
-    BuildContext context, NotebookRef nb) async {
+///
+/// [service] is the cloud folder it is in, or null when Openote knows of none,
+/// in which case it must not promise the notebook under *Found in your cloud*.
+Future<SharedRemoval> askSharedRemoval(BuildContext context, NotebookRef nb,
+    {required String? service}) async {
   final r = await showOnoteDialog<SharedRemoval>(
     context: context,
     builder: (ctx) {
       final l = L.of(ctx);
       return AlertDialog(
         title: Text(l.nbRemoveSharedTitle(nb.title)),
-        content: Text(l.nbRemoveSharedBody),
+        content: Text(service == null
+            ? l.nbRemoveElsewhereBody
+            : l.nbdRemoveBody(service)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, SharedRemoval.cancel),
@@ -878,7 +882,7 @@ Future<bool> confirmDeleteEverywhere(BuildContext context, String title) async {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: OnoteColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l.nbDeleteEverywhereConfirm),
+            child: Text(l.nbDeleteEverywhere),
           ),
         ],
       );

@@ -27,6 +27,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/open_target.dart'
     show notebookFolderExtension, notebookPointerFileName, notebookPointerText;
+import '../l10n/l10n.dart' show L;
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'saf_folder.dart';
 
@@ -93,6 +94,7 @@ Future<PublishedFolder> publishNotebookToFolder(
   required String notebookId,
   required Map<String, dynamic> manifest,
   void Function(String stage)? onStage,
+  L? words,
 }) async {
   onStage?.call('Looking at the folder…');
   final top = await picked.list();
@@ -114,7 +116,7 @@ Future<PublishedFolder> publishNotebookToFolder(
     if (!n.endsWith(ext) || !n.startsWith(base.toLowerCase())) continue;
     checked++;
     if (await _manifestId(picked, e.id) == notebookId) {
-      await _fill(picked, e.id, logDir, manifest, title, onStage);
+      await _fill(picked, e.id, logDir, manifest, title, onStage, words);
       return PublishedFolder(root: e.id, name: e.name, alreadyThere: true);
     }
   }
@@ -133,7 +135,7 @@ Future<PublishedFolder> publishNotebookToFolder(
 
   onStage?.call('Making the notebook folder…');
   final id = await picked.makeDir(name: name);
-  await _fill(picked, id, logDir, manifest, title, onStage);
+  await _fill(picked, id, logDir, manifest, title, onStage, words);
   return PublishedFolder(root: id, name: name, alreadyThere: false);
 }
 
@@ -157,6 +159,7 @@ Future<void> _fill(
   Map<String, dynamic> manifest,
   String title,
   void Function(String stage)? onStage,
+  L? words,
 ) async {
   final kids = await f.list(doc: rootId);
   bool hasFile(String n) => kids.any((e) => !e.dir && e.name == n);
@@ -228,7 +231,8 @@ Future<void> _fill(
       await f.write(
           parent: rootId,
           name: notebookPointerFileName,
-          bytes: Uint8List.fromList(utf8.encode(notebookPointerText(title))));
+          bytes: Uint8List.fromList(
+              utf8.encode(notebookPointerText(title, words))));
     } catch (_) {}
   }
 }

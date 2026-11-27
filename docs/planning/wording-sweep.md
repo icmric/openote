@@ -17,7 +17,8 @@ section, then translated. The names and writing rules are in the style guide,
 
 `app/test/english_text_ratchet_test.dart` counts every message still written in
 the code, per file (widened 26 November, when it counted 1121 messages in 105
-files where the first version saw 202; **1090 in 101 files** after section 1). Text that stays in English is left out by file, by
+files where the first version saw 202; **1090 in 101 files** after section 1,
+**1060 in 99** after section 2). Text that stays in English is left out by file, by
 name, or with `// stays-english: why` on the line.
 `ONOTE_RATCHET_PRINT=ui/sidebar.dart` lists what a file is counted for.
 
@@ -30,7 +31,7 @@ are split by hand, so treat the figures as close, not exact.
 | # | Section | What's in it | Translated | In code | Status |
 |---|---|---|---|---|---|
 | 1 | Sidebar | Notebooks, sections, pages, menus, passcodes | 138 | 0 | Done, 26 November |
-| 2 | Notebooks | Manager, details, opening problems | 61 | 28 | |
+| 2 | Notebooks | Manager, details, opening problems | 80 | 0 | Done, 27 November |
 | 3 | Sync | Cloud folders, mirrors, backups, git, status dot | 128 | 101 | |
 | 4 | Storage | Save failures, tidying and updating storage | 15 | 118 | |
 | 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 25 | |
@@ -44,6 +45,20 @@ are split by hand, so treat the figures as close, not exact.
 | 13 | First run | Welcome screens, startup failures | 32 | 12 | |
 | 14 | Insert | Insert menu, code, files, video, boards | 67 | 117 | waits for the bar rework |
 | 15 | Maths | Maths bar and equation messages | 1 | 184 | waits for the bar rework |
+
+## Adding a language
+
+Openote uses Flutter's own localisation (`gen-l10n`): one `app_<code>.arb` file
+per language in `app/lib/l10n`.
+
+1. Copy `app_en.arb` to `app_<code>.arb` and translate it.
+2. Add the language's own name and its English name to `kLanguageNames` and
+   `kLanguageNamesInEnglish` in `l10n.dart`.
+3. Run `flutter gen-l10n`, then the tests. They fail on a missing message or
+   name.
+
+The language list in Settings updates itself. A right-to-left language (Arabic,
+Hebrew) would also need a layout pass, which has not been done.
 
 ## Staying in English for now
 
@@ -64,7 +79,9 @@ server features go on the website when those features are built.
 - Month and day names are written in English for page dates, the planner,
   study figures, due dates and PDF export. They need the language's own
   names from one shared place (6, 7, 8).
+- Times are 12-hour in English and 24-hour in every other language
+  (`clockIn`). A new language should get its own usual form from the same
+  shared place (8).
 - Maths symbol search only understands English names (15).
-- *Delete everywhere…* still has its “…” in the notebook manager (2).
 - The connect dialog for AI helpers also says a passcode doesn't protect the
   files. Decide whether it needs to (12).

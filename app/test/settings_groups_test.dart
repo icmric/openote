@@ -15,6 +15,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/l10n/l10n.dart' show kOnoteLocales;
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -91,7 +92,7 @@ void main() {
     }
 
     test('NO SETTING IS A PARAGRAPH, IN ANY LANGUAGE', () {
-      for (final loc in ['en', 'de', 'es', 'fr', 'it', 'pt', 'zh']) {
+      for (final loc in kOnoteLocales.map((l) => '$l')) {
         messages(loc).forEach((key, value) {
           if (!key.startsWith('settings')) return;
           expect(value, isNot(contains('\n')),

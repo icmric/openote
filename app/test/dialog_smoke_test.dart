@@ -131,7 +131,7 @@ void main() {
           reason: 'the details failed to lay out at $label');
       // One layout for every notebook: the colour, where it lives, the two
       // folds, and the row of actions with the recycle bin last.
-      for (final label in ['Only on this device', 'Files and space',
+      for (final label in ['This device only', 'Files and space',
           'Advanced', 'Duplicate', 'Move to recycle bin']) {
         expect(find.text(label), findsWidgets, reason: '"$label" is missing');
       }

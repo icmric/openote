@@ -796,7 +796,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.nbdOnlyHere,
+              Text(l.nbmThisComputerOnly,
                   style: const TextStyle(
                       fontSize: 13, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),

@@ -2053,7 +2053,8 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
 
   Future<void> _removeNotebook(NotebookRef nb) async {
     if (app.livesInSharedFolder(nb.id)) {
-      final choice = await askSharedRemoval(context, nb);
+      final choice = await askSharedRemoval(context, nb,
+          service: app.cloudNameOf(nb.id));
       if (choice == SharedRemoval.cancel) return;
       if (choice == SharedRemoval.everywhere) {
         await app.purgeNotebookEverywhere(nb.id);

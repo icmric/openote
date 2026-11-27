@@ -181,12 +181,35 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Delete permanently'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete everywhere…'));
+    expect(
+        find.text('It stays in FakeDrive and on your other devices. Open it '
+            'again from Found in your cloud.'),
+        findsOneWidget,
+        reason: 'the folder is one Openote looks in, so it can say so');
+    await tester.tap(find.text('Delete everywhere'));
     await tester.pumpAndSettle();
     expect(find.text('Delete “Shared” everywhere?'), findsOneWidget);
     await tester.tap(find.text('Delete everywhere'));
     await work(tester, () => repo.trashedNotebooks.isEmpty);
     expect(repo.trashedNotebooks, isEmpty);
     expect(drive.listSync(), isEmpty);
+  });
+
+  testWidgets('outside any cloud folder Openote knows, removing does not '
+      'promise the notebook under Found in your cloud', (tester) async {
+    final nb = NotebookRef(id: 'x', file: 'x.onote', title: 'Shared');
+    await tester.pumpWidget(testApp(Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => askSharedRemoval(context, nb, service: null),
+          child: const Text('ask'),
+        ),
+      ),
+    )));
+    await tester.tap(find.text('ask'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('It stays on your other devices.'), findsOneWidget);
+    expect(find.textContaining('Found in your cloud'), findsNothing);
   });
 }

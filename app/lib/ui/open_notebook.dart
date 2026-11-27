@@ -101,7 +101,7 @@ class _ComputerDialogState extends State<_ComputerDialog> {
 
   Future<void> _choose() async {
     final dir = await getDirectoryPath(
-        confirmButtonText: L.of(context).openFolderChoose.replaceAll('…', ''));
+        confirmButtonText: L.of(context).openFolderChoose);
     if (dir == null || !mounted) return;
     setState(() {
       _found = null;
@@ -264,10 +264,8 @@ Future<void> _openFromDrive(
       rootDoc: pick.root, onProgress: (s) => stage.value = s);
   if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
   stage.dispose();
-  messenger.showToast(SnackBar(
-      content: Text(problem ??
-          'Opened. Pictures load as you reach them.'
-              '${app.folderPullSummary == null ? '' : '\n${app.folderPullSummary}'}')));
+  messenger.showToast(
+      SnackBar(content: Text(problem ?? l.openFolderOpened)));
 }
 
 void _showProgress(BuildContext context, ValueNotifier<String> stage) {

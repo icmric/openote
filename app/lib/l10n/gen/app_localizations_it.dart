@@ -935,7 +935,7 @@ class LIt extends L {
   String get nbRemoveFromComputer => 'Rimuovi da questo dispositivo';
 
   @override
-  String get nbDeleteEverywhere => 'Elimina ovunque…';
+  String get nbDeleteEverywhere => 'Elimina ovunque';
 
   @override
   String nbDeleteEverywhereTitle(String title) {
@@ -944,19 +944,12 @@ class LIt extends L {
 
   @override
   String get nbDeleteEverywhereBody =>
-      'Verrà eliminato dalla cartella condivisa e sparirà da ogni dispositivo che la usa. Non si può annullare.';
-
-  @override
-  String get nbDeleteEverywhereConfirm => 'Elimina ovunque';
+      'Viene eliminato dalla cartella cloud e da ogni dispositivo che la usa. Non si può annullare.';
 
   @override
   String nbRemoveSharedTitle(String title) {
     return 'Rimuovere «$title» da questo dispositivo?';
   }
-
-  @override
-  String get nbRemoveSharedBody =>
-      'Resta nella cartella condivisa e sugli altri tuoi dispositivi. Puoi riaggiungerlo quando vuoi con Apri.';
 
   @override
   String get nbCoreMissing =>
@@ -969,17 +962,16 @@ class LIt extends L {
   String get nbDuplicate => 'Duplica';
 
   @override
-  String nbDuplicateGroup(int copies, String title, int pages, String size) {
-    return '$copies copie di «$title» · $pages pagine ciascuna · si recupererebbero $size';
+  String nbDuplicateGroup(int copies, String title, String size) {
+    return '«$title» · $copies copie · $size da liberare';
   }
 
   @override
-  String get nbDuplicates =>
-      'Possibili doppioni · stesso titolo e stesso numero di pagine';
+  String get nbDuplicates => 'Possibili doppioni';
 
   @override
   String get nbDuplicatesHint =>
-      'Tieni il più grande — il più piccolo di solito è un\'importazione interrotta a metà. Le copie eliminate finiscono nel cestino.';
+      'Hanno lo stesso nome e lo stesso numero di pagine. Tieni il più grande, perché uno più piccolo può essere un’importazione incompleta.';
 
   @override
   String get nbImportBusy =>
@@ -1042,8 +1034,7 @@ class LIt extends L {
       'In quella cartella non c\'è nessun file Markdown.';
 
   @override
-  String get nbNothingToRepair =>
-      'Niente da riparare — tutte le pagine sono aggiornate.';
+  String get nbNothingToRepair => 'Niente da riparare.';
 
   @override
   String get nbOneFileEmpty =>
@@ -1239,8 +1230,7 @@ class LIt extends L {
   String get onboardingOnePkgFileType => 'Pacchetto di quaderno OneNote';
 
   @override
-  String get onboardingOpenFailed =>
-      'Openote non è riuscito ad aprire quel quaderno.';
+  String get onboardingOpenFailed => 'Impossibile aprire quel quaderno.';
 
   @override
   String onboardingReadFailed(String reason) {
@@ -1789,21 +1779,100 @@ class LIt extends L {
 
   @override
   String get openFolderBody =>
-      'Scegli la cartella in cui tieni i quaderni, per esempio una di Google Drive, OneDrive o Dropbox. Openote cerca i quaderni al suo interno.';
+      'Scegli la cartella dei tuoi quaderni, per esempio una di Google Drive, OneDrive o Dropbox.';
 
   @override
-  String get openFolderChoose => 'Scegli una cartella…';
+  String get openFolderChoose => 'Scegli cartella';
 
   @override
   String get openFolderNone =>
-      'Nessun quaderno trovato lì. Scegli la cartella che contiene i tuoi quaderni, oppure la cartella del quaderno stesso (il nome termina con .onotebook).';
+      'Lì non ci sono quaderni. Scegli la cartella che li contiene, oppure la cartella di un quaderno (termina in .onotebook).';
 
   @override
   String get openFolderLooking => 'Ricerca dei quaderni…';
 
   @override
+  String get openFolderReading => 'Lettura delle note…';
+
+  @override
+  String get openFolderOpened =>
+      'Aperto. Le immagini si caricano quando ci arrivi.';
+
+  @override
+  String get openFolderUnreadable =>
+      'Impossibile leggere quella cartella. Sceglila di nuovo e consenti l’accesso.';
+
+  @override
+  String get openFolderNotNotebook =>
+      'Quella cartella non è un quaderno. Scegline una che termina in .onotebook.';
+
+  @override
+  String openFolderReadFailed(String reason) {
+    return 'Impossibile leggere quel quaderno. $reason';
+  }
+
+  @override
+  String get openNoticeNotFound => 'Quaderno non trovato';
+
+  @override
+  String get openNoticeNotNotebook => 'Non è un quaderno';
+
+  @override
+  String get openNoticeAdded => 'Quaderno aggiunto';
+
+  @override
+  String get openNoticeFailed => 'Impossibile aprire il quaderno';
+
+  @override
+  String get openNoticeUntouched => 'Gli altri quaderni non sono cambiati.';
+
+  @override
+  String openMissing(String title) {
+    return 'Impossibile aprire «$title» perché manca il suo file di lavoro. Se si trova su un disco o una chiavetta USB, collegalo e riprova. Le tue note sono al sicuro nella cartella del quaderno.';
+  }
+
+  @override
+  String openBusy(String title) {
+    return 'Impossibile aprire «$title». Forse un altro programma lo sta usando o il disco è pieno. Le tue note sono al sicuro. Riprova tra poco.';
+  }
+
+  @override
+  String get openGone => 'Forse è stato spostato, rinominato o eliminato.';
+
+  @override
+  String get openUnreadable =>
+      'Impossibile leggere quel file. Forse un altro programma lo sta usando o non hai il permesso.';
+
+  @override
+  String get openNotNotebook => 'Quel file non è un quaderno di Openote.';
+
+  @override
+  String get openWorkingFile =>
+      'È un file di lavoro, non un quaderno. Apri invece la cartella del quaderno.';
+
+  @override
+  String openCopied(String title) {
+    return 'Ora c’è una copia di «$title» tra i tuoi quaderni. Le modifiche vanno nella copia, non nel file che hai aperto.';
+  }
+
+  @override
+  String openAlready(String title) {
+    return '«$title» è già aperto.';
+  }
+
+  @override
+  String openDone(String title) {
+    return '«$title» aperto.';
+  }
+
+  @override
+  String notebookPointerNote(String title) {
+    return 'Quaderno di Openote: «$title»\n\nFai doppio clic su questo file per aprirlo.\n\nIl quaderno è tutta questa cartella, quindi tieni insieme i suoi file. Per usarlo sugli altri dispositivi, tienilo in una cartella cloud.';
+  }
+
+  @override
   String get openFolderAndroidHint =>
-      'Scegli la cartella dei tuoi quaderni. In Google Drive di solito è quella chiamata “Openote”. Poi tocca “Usa questa cartella”.';
+      'Scegli la cartella dei tuoi quaderni. In Google Drive di solito è “Openote”. Poi tocca “Usa questa cartella”.';
 
   @override
   String get openFolderFound => 'Quaderni trovati';
@@ -3580,10 +3649,10 @@ class LIt extends L {
       'Ottima scelta per l’hosting in proprio: tutto resta su dispositivi che controlli tu.';
 
   @override
-  String get nbdDifferentFolder => 'Altra cartella…';
+  String get nbdDifferentFolder => 'Altra cartella';
 
   @override
-  String get nbdMoveFolder => 'Sposta in cartella…';
+  String get nbdMoveFolder => 'Sposta in cartella';
 
   @override
   String get nbdBackups => 'Backup';
@@ -3595,24 +3664,24 @@ class LIt extends L {
   String get nbdGitOpenFirst => 'Apri questo quaderno per configurare git.';
 
   @override
-  String get nbdOnlyHere => 'Solo su questo dispositivo';
-
-  @override
   String get nbdOnlyHereHint =>
       'Mettilo in una cartella cloud per usarlo sugli altri dispositivi.';
 
   @override
   String nbdDuplicateFailed(String reason) {
-    return 'Impossibile duplicare quel quaderno: $reason';
+    return 'Impossibile duplicare il quaderno. $reason';
   }
 
   @override
-  String get nbdYourCloud => 'il tuo cloud';
+  String get nbdYourCloud => 'cloud';
 
   @override
   String nbdRemoveBody(String service) {
-    return 'Resta in $service e sugli altri dispositivi, e compare in «Trovati nel tuo cloud», da dove puoi riaprirlo.';
+    return 'Resta in $service e sugli altri dispositivi. Riaprilo da «Trovati nel tuo cloud».';
   }
+
+  @override
+  String get nbRemoveElsewhereBody => 'Resta sugli altri dispositivi.';
 
   @override
   String get nbdOnlyNotebook =>
@@ -3620,16 +3689,16 @@ class LIt extends L {
 
   @override
   String get nbdRefuseUnsaved =>
-      'Openote non è riuscito a salvare le ultime modifiche, quindi il quaderno è ancora qui. Non è stato tolto nulla.';
+      'Impossibile salvare le ultime modifiche, quindi il quaderno non è stato rimosso.';
 
   @override
   String nbdRefuseUnsent(String service) {
-    return 'Le ultime modifiche non sono ancora arrivate su $service, quindi il quaderno è ancora qui. Riprova quando sei online.';
+    return 'Le ultime modifiche non sono ancora in $service, quindi il quaderno non è stato rimosso. Riprova quando sei online.';
   }
 
   @override
   String get nbdRefuseNotCloud =>
-      'Questo quaderno non è in una cartella cloud, quindi non ci sarebbe da dove riaprirlo. È ancora qui.';
+      'Il quaderno non è stato rimosso. Non è in una cartella cloud, quindi non potresti riaprirlo.';
 
   @override
   String nbdBinTitle(String title) {
@@ -3638,7 +3707,7 @@ class LIt extends L {
 
   @override
   String nbdBinBody(int days) {
-    return 'Finisce nel cestino. Puoi ripristinarlo per $days giorni.';
+    return 'Puoi ripristinarlo per $days giorni.';
   }
 
   @override
@@ -3692,10 +3761,10 @@ class LIt extends L {
 
   @override
   String get nbmLooksIntro =>
-      'Openote cerca solo nelle cartelle spuntate. Togliere la spunta smette solo di cercare lì; nella cartella non cambia nulla.';
+      'Openote cerca solo nelle cartelle spuntate. Togliere la spunta non cambia nulla al loro interno.';
 
   @override
-  String get nbmAddFolder => 'Aggiungi cartella…';
+  String get nbmAddFolder => 'Aggiungi cartella';
 
   @override
   String get nbmThisComputerOnly => 'Solo questo dispositivo';
@@ -3713,10 +3782,10 @@ class LIt extends L {
   String get nbmImportFrom => 'Importa da';
 
   @override
-  String get nbmKeepLargest => 'il più grande, da tenere';
+  String get nbmKeepLargest => 'Il più grande';
 
   @override
-  String get nbmOpenNow => 'aperto';
+  String get nbmOpenNow => 'Aperto ora';
 
   @override
   String get settingsNotebooks => 'Quaderni e sincronizzazione';
@@ -3770,7 +3839,7 @@ class LIt extends L {
 
   @override
   String nbdSpaceTotal(String size) {
-    return '$size in tutto';
+    return '$size in totale';
   }
 
   @override
@@ -3787,7 +3856,7 @@ class LIt extends L {
 
   @override
   String get nbdSpaceKeep =>
-      'Fa tutto parte del quaderno. Eliminarne una parte a mano farebbe perdere delle note.';
+      'Non eliminare questi file a mano. Il quaderno può danneggiarsi e potresti perdere delle note.';
 
   @override
   String nbdHalfSynced(String folder) {
@@ -3908,7 +3977,10 @@ class LIt extends L {
   String get navMenuExport => 'Esporta';
 
   @override
-  String get nbmOpenCopy => 'Apri file Openote…';
+  String get nbmOpenCopy => 'Apri file Openote';
+
+  @override
+  String get nbmOneNoteAccount => 'Account OneNote';
 
   @override
   String copyArrived(String title) {

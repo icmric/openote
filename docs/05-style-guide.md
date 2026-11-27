@@ -899,7 +899,7 @@ How Openote speaks in UI copy, docs, and messages.
 - **A thing has a one-word name** wherever it can, and the shortest clear one where it can't. The names are fixed in §11.2. A chart's legend names are one word; the longer explanation is a tooltip, not part of the name.
 - **A button label is as short as it can be and still clear:** *Add notebook*, not *Add a notebook*; *Open from folder*, not *Open one from a folder*. Drop articles and filler (*a*, *the*, *this notebook*, *one*) first. Keep a word only if dropping it makes it ambiguous: **"Remove" alone reads as delete, and "Remove from device" is vaguer than "Remove from this device"**, so that label keeps all four words. Four words that are clear beat one that is not.
 - **A verb that deletes says so** (*Move to recycle bin*, *Delete*, *Delete everywhere*); *Remove* and *Stop* are for things that leave a list or stop happening and leave the thing itself alone, and the tooltip says which (*Stop copying here*).
-- **Say how to use a control in a short tooltip, not grey text under it,** when the control is clear without the words and the hint is a one-liner (*Add mirror* → "One up-to-date copy somewhere else"). **Keep permanent text** when it is a warning, the state the person is in (*Only on this device* and its hint), or something they must read before acting (a deletion's consequences). A tooltip is never the only place a warning lives, and an icon whose meaning everyone knows gets no tooltip (§7a.2).
+- **Say how to use a control in a short tooltip, not grey text under it,** when the control is clear without the words and the hint is a one-liner (*Add mirror* → "One up-to-date copy somewhere else"). **Keep permanent text** when it is a warning, the state the person is in (*This device only* and its hint), or something they must read before acting (a deletion's consequences). A tooltip is never the only place a warning lives, and an icon whose meaning everyone knows gets no tooltip (§7a.2).
 - Every string is in all seven languages in the same change (`english_text_ratchet_test.dart`).
 
 ### 11.2 Word list *(operative, agreed 26 November)*
@@ -1034,7 +1034,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 18. **Numbers** are digits, and plurals are handled in every language.
 19. **Be accurate about openness.** A notebook is a folder in an open, documented format. It is not one file.
 
-Microcopy examples: empty page → "Click anywhere to start writing, or grab the pen to draw." · first launch → "Everything you make here lives on your device, in an open format you own." · sync off → "Only on this device. Put it in a cloud folder to use it on your other devices."
+Microcopy examples: empty page → "Click anywhere to start writing, or grab the pen to draw." · first launch → "Everything you make here lives on your device, in an open format you own." · sync off → "This device only. Put it in a cloud folder to use it on your other devices."
 
 ---
 

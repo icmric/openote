@@ -932,28 +932,21 @@ class LPt extends L {
   String get nbRemoveFromComputer => 'Remover deste dispositivo';
 
   @override
-  String get nbDeleteEverywhere => 'Apagar em todo o lado…';
+  String get nbDeleteEverywhere => 'Apagar em todos os lugares';
 
   @override
   String nbDeleteEverywhereTitle(String title) {
-    return 'Apagar “$title” em todo o lado?';
+    return 'Apagar “$title” em todos os lugares?';
   }
 
   @override
   String get nbDeleteEverywhereBody =>
-      'Isto apaga-o da pasta partilhada, por isso desaparece de todos os dispositivos que a usam. Não dá para desfazer.';
-
-  @override
-  String get nbDeleteEverywhereConfirm => 'Apagar em todo o lado';
+      'Ele é apagado da pasta na nuvem e de todos os dispositivos que a usam. Não dá para desfazer.';
 
   @override
   String nbRemoveSharedTitle(String title) {
     return 'Remover “$title” deste dispositivo?';
   }
-
-  @override
-  String get nbRemoveSharedBody =>
-      'Fica na pasta partilhada e nos teus outros dispositivos. Podes voltar a adicioná-lo quando quiseres com Abrir.';
 
   @override
   String get nbCoreMissing =>
@@ -966,17 +959,16 @@ class LPt extends L {
   String get nbDuplicate => 'Duplicar';
 
   @override
-  String nbDuplicateGroup(int copies, String title, int pages, String size) {
-    return '$copies cópias de “$title” · $pages páginas cada · $size voltariam';
+  String nbDuplicateGroup(int copies, String title, String size) {
+    return '“$title” · $copies cópias · $size a liberar';
   }
 
   @override
-  String get nbDuplicates =>
-      'Possíveis duplicados · mesmo título e mesmo número de páginas';
+  String get nbDuplicates => 'Possíveis duplicados';
 
   @override
   String get nbDuplicatesHint =>
-      'Fique com o maior — o menor costuma ser uma importação interrompida no meio. As cópias apagadas vão para a lixeira.';
+      'Eles têm o mesmo nome e número de páginas. Fique com o maior, porque um menor pode ser uma importação incompleta.';
 
   @override
   String get nbImportBusy =>
@@ -1038,8 +1030,7 @@ class LPt extends L {
   String get nbNoMarkdown => 'Nenhum arquivo Markdown encontrado nessa pasta.';
 
   @override
-  String get nbNothingToRepair =>
-      'Nada a reparar — todas as páginas estão em dia.';
+  String get nbNothingToRepair => 'Nada para reparar.';
 
   @override
   String get nbOneFileEmpty => 'Não deu para ler nada desse arquivo .one.';
@@ -1234,8 +1225,7 @@ class LPt extends L {
   String get onboardingOnePkgFileType => 'Pacote de caderno do OneNote';
 
   @override
-  String get onboardingOpenFailed =>
-      'O Openote não conseguiu abrir esse caderno.';
+  String get onboardingOpenFailed => 'Não foi possível abrir esse caderno.';
 
   @override
   String onboardingReadFailed(String reason) {
@@ -1785,21 +1775,100 @@ class LPt extends L {
 
   @override
   String get openFolderBody =>
-      'Escolha a pasta onde seus cadernos ficam, como uma do Google Drive, OneDrive ou Dropbox. O Openote procura cadernos dentro dela.';
+      'Escolha a pasta onde estão seus cadernos, como uma do Google Drive, OneDrive ou Dropbox.';
 
   @override
-  String get openFolderChoose => 'Escolher uma pasta…';
+  String get openFolderChoose => 'Escolher pasta';
 
   @override
   String get openFolderNone =>
-      'Nenhum caderno foi encontrado ali. Escolha a pasta que contém seus cadernos, ou a pasta do próprio caderno (o nome termina em .onotebook).';
+      'Não há cadernos ali. Escolha a pasta que os contém, ou a pasta de um caderno (que termina em .onotebook).';
 
   @override
   String get openFolderLooking => 'Procurando cadernos…';
 
   @override
+  String get openFolderReading => 'Lendo as notas…';
+
+  @override
+  String get openFolderOpened =>
+      'Aberto. As imagens carregam quando você chega nelas.';
+
+  @override
+  String get openFolderUnreadable =>
+      'Não foi possível ler essa pasta. Escolha-a de novo e permita o acesso.';
+
+  @override
+  String get openFolderNotNotebook =>
+      'Essa pasta não é um caderno. Escolha uma que termine em .onotebook.';
+
+  @override
+  String openFolderReadFailed(String reason) {
+    return 'Não foi possível ler esse caderno. $reason';
+  }
+
+  @override
+  String get openNoticeNotFound => 'Caderno não encontrado';
+
+  @override
+  String get openNoticeNotNotebook => 'Não é um caderno';
+
+  @override
+  String get openNoticeAdded => 'Caderno adicionado';
+
+  @override
+  String get openNoticeFailed => 'Não foi possível abrir o caderno';
+
+  @override
+  String get openNoticeUntouched => 'Seus outros cadernos não mudaram.';
+
+  @override
+  String openMissing(String title) {
+    return 'Não foi possível abrir “$title” porque o arquivo de trabalho está faltando. Se ele estiver num disco ou pendrive, conecte-o e tente de novo. Suas notas estão seguras na pasta do caderno.';
+  }
+
+  @override
+  String openBusy(String title) {
+    return 'Não foi possível abrir “$title”. Outro programa pode estar usando-o, ou o disco pode estar cheio. Suas notas estão seguras. Tente de novo em instantes.';
+  }
+
+  @override
+  String get openGone => 'Ele pode ter sido movido, renomeado ou apagado.';
+
+  @override
+  String get openUnreadable =>
+      'Não foi possível ler esse arquivo. Outro programa pode estar usando-o, ou você pode não ter permissão.';
+
+  @override
+  String get openNotNotebook => 'Esse arquivo não é um caderno do Openote.';
+
+  @override
+  String get openWorkingFile =>
+      'Isso é um arquivo de trabalho, não um caderno. Abra a pasta do caderno.';
+
+  @override
+  String openCopied(String title) {
+    return 'Agora há uma cópia de “$title” nos seus cadernos. Suas alterações vão para a cópia, não para o arquivo que você abriu.';
+  }
+
+  @override
+  String openAlready(String title) {
+    return '“$title” já está aberto.';
+  }
+
+  @override
+  String openDone(String title) {
+    return '“$title” aberto.';
+  }
+
+  @override
+  String notebookPointerNote(String title) {
+    return 'Caderno do Openote: “$title”\n\nClique duas vezes neste arquivo para abri-lo.\n\nO caderno é esta pasta inteira, então mantenha os arquivos juntos. Para usá-lo nos seus outros dispositivos, guarde-o numa pasta na nuvem.';
+  }
+
+  @override
   String get openFolderAndroidHint =>
-      'Escolha a pasta onde estão seus cadernos. No Google Drive costuma ser a chamada “Openote”. Depois toque em “Usar esta pasta”.';
+      'Escolha a pasta onde estão seus cadernos. No Google Drive costuma ser “Openote”. Depois toque em “Usar esta pasta”.';
 
   @override
   String get openFolderFound => 'Cadernos encontrados';
@@ -3573,13 +3642,13 @@ class LPt extends L {
       'Boa escolha para alojamento próprio: tudo fica em dispositivos que controla.';
 
   @override
-  String get nbdDifferentFolder => 'Outra pasta…';
+  String get nbdDifferentFolder => 'Outra pasta';
 
   @override
-  String get nbdMoveFolder => 'Mover para pasta…';
+  String get nbdMoveFolder => 'Mover para pasta';
 
   @override
-  String get nbdBackups => 'Cópias de segurança';
+  String get nbdBackups => 'Backups';
 
   @override
   String get nbdAdvanced => 'Avançado';
@@ -3588,24 +3657,24 @@ class LPt extends L {
   String get nbdGitOpenFirst => 'Abra este caderno para configurar o git.';
 
   @override
-  String get nbdOnlyHere => 'Só neste dispositivo';
-
-  @override
   String get nbdOnlyHereHint =>
-      'Ponha-o numa pasta na nuvem para o usar nos seus outros dispositivos.';
+      'Coloque-o numa pasta na nuvem para usá-lo nos seus outros dispositivos.';
 
   @override
   String nbdDuplicateFailed(String reason) {
-    return 'Não foi possível duplicar esse caderno: $reason';
+    return 'Não foi possível duplicar o caderno. $reason';
   }
 
   @override
-  String get nbdYourCloud => 'a sua nuvem';
+  String get nbdYourCloud => 'sua nuvem';
 
   @override
   String nbdRemoveBody(String service) {
-    return 'Fica no $service e nos seus outros dispositivos, e aparece em «Encontrados na sua nuvem», onde o pode voltar a abrir.';
+    return 'Ele fica em $service e nos seus outros dispositivos. Abra-o de novo em “Encontrados na sua nuvem”.';
   }
+
+  @override
+  String get nbRemoveElsewhereBody => 'Ele fica nos seus outros dispositivos.';
 
   @override
   String get nbdOnlyNotebook =>
@@ -3613,30 +3682,30 @@ class LPt extends L {
 
   @override
   String get nbdRefuseUnsaved =>
-      'O Openote não conseguiu guardar as suas últimas alterações, por isso o caderno continua aqui. Nada foi removido.';
+      'Não foi possível salvar suas últimas alterações, então o caderno não foi removido.';
 
   @override
   String nbdRefuseUnsent(String service) {
-    return 'As suas últimas alterações ainda não chegaram ao $service, por isso o caderno continua aqui. Tente de novo quando tiver ligação.';
+    return 'Suas últimas alterações ainda não estão em $service, então o caderno não foi removido. Tente de novo quando estiver online.';
   }
 
   @override
   String get nbdRefuseNotCloud =>
-      'Este caderno não está numa pasta na nuvem, por isso não haveria de onde o voltar a abrir. Continua aqui.';
+      'O caderno não foi removido. Ele não está numa pasta na nuvem, então você não poderia abri-lo de novo.';
 
   @override
   String nbdBinTitle(String title) {
-    return 'Mover «$title» para a reciclagem?';
+    return 'Mover “$title” para a lixeira?';
   }
 
   @override
   String nbdBinBody(int days) {
-    return 'Vai para a reciclagem. Pode restaurá-lo durante $days dias.';
+    return 'Você pode restaurá-lo por $days dias.';
   }
 
   @override
   String nbdBinBodyShared(int days, String service) {
-    return 'Vai para a lixeira deste dispositivo por $days dias. Fica no $service e nos seus outros dispositivos, a menos que você o apague em todos os lugares.';
+    return 'Vai para a lixeira deste dispositivo por $days dias. Fica em $service e nos seus outros dispositivos, a menos que você o apague em todos os lugares.';
   }
 
   @override
@@ -3685,10 +3754,10 @@ class LPt extends L {
 
   @override
   String get nbmLooksIntro =>
-      'O Openote só procura nas pastas marcadas. Desmarcar uma pasta só deixa de procurar lá; nada na pasta muda.';
+      'O Openote só procura nas pastas marcadas. Desmarcar uma não muda nada dentro dela.';
 
   @override
-  String get nbmAddFolder => 'Adicionar pasta…';
+  String get nbmAddFolder => 'Adicionar pasta';
 
   @override
   String get nbmThisComputerOnly => 'Só este dispositivo';
@@ -3706,10 +3775,10 @@ class LPt extends L {
   String get nbmImportFrom => 'Importar de';
 
   @override
-  String get nbmKeepLargest => 'o maior, manter';
+  String get nbmKeepLargest => 'O maior';
 
   @override
-  String get nbmOpenNow => 'aberto';
+  String get nbmOpenNow => 'Aberto agora';
 
   @override
   String get settingsNotebooks => 'Cadernos e sincronização';
@@ -3759,7 +3828,7 @@ class LPt extends L {
   String get nbmDragToReorder => 'Arraste para reordenar';
 
   @override
-  String get nbdSpaceTitle => 'Ficheiros e espaço';
+  String get nbdSpaceTitle => 'Arquivos e espaço';
 
   @override
   String nbdSpaceTotal(String size) {
@@ -3767,7 +3836,7 @@ class LPt extends L {
   }
 
   @override
-  String get nbdPartFiles => 'Ficheiros';
+  String get nbdPartFiles => 'Arquivos';
 
   @override
   String get nbdPartVideos => 'Vídeos';
@@ -3780,11 +3849,11 @@ class LPt extends L {
 
   @override
   String get nbdSpaceKeep =>
-      'Tudo isto faz parte do caderno. Apagar qualquer parte à mão faria perder notas.';
+      'Não apague esses arquivos por conta própria. Isso pode danificar o caderno e você pode perder notas.';
 
   @override
   String nbdHalfSynced(String folder) {
-    return 'Só uma parte deste caderno está em $folder, por isso não está a sincronizar. Mova-o para outra pasta para resolver.';
+    return 'Só uma parte deste caderno está em $folder, por isso ele não está sincronizando. Mova-o para outra pasta para resolver.';
   }
 
   @override
@@ -3798,13 +3867,13 @@ class LPt extends L {
 
   @override
   String get nbdOwnServer =>
-      'Aponte o Syncthing, o Nextcloud ou o rsync para a pasta do caderno. Serve qualquer coisa que copie ficheiros.';
+      'Aponte o Syncthing, o Nextcloud ou o rsync para a pasta do caderno. Serve qualquer coisa que copie arquivos.';
 
   @override
   String get nbdLocations => 'Localizações';
 
   @override
-  String get nbdLocFile => 'Ficheiro de trabalho';
+  String get nbdLocFile => 'Arquivo de trabalho';
 
   @override
   String get nbdLocFolder => 'Pasta do caderno';
@@ -3900,7 +3969,10 @@ class LPt extends L {
   String get navMenuExport => 'Exportar';
 
   @override
-  String get nbmOpenCopy => 'Abrir ficheiro Openote…';
+  String get nbmOpenCopy => 'Abrir arquivo do Openote';
+
+  @override
+  String get nbmOneNoteAccount => 'Conta do OneNote';
 
   @override
   String copyArrived(String title) {
@@ -3984,7 +4056,7 @@ class LPt extends L {
 
   @override
   String get nbdPartFilesTip =>
-      'Imagens, PDFs e outros ficheiros que adicionou';
+      'Imagens, PDFs e outros arquivos que você adicionou';
 
   @override
   String get nbdPartVideosTip => 'Vídeos e gravações';
@@ -3994,7 +4066,7 @@ class LPt extends L {
       'Cada alteração, guardada para o histórico e a sincronização';
 
   @override
-  String get nbdPartPagesTip => 'As suas páginas, prontas a abrir';
+  String get nbdPartPagesTip => 'Suas páginas, prontas para abrir';
 
   @override
   String get syncAddMirrorTip => 'Uma cópia atualizada noutro sítio';

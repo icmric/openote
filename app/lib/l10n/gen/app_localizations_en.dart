@@ -934,7 +934,7 @@ class LEn extends L {
   String get nbRemoveFromComputer => 'Remove from this device';
 
   @override
-  String get nbDeleteEverywhere => 'Delete everywhere…';
+  String get nbDeleteEverywhere => 'Delete everywhere';
 
   @override
   String nbDeleteEverywhereTitle(String title) {
@@ -943,19 +943,12 @@ class LEn extends L {
 
   @override
   String get nbDeleteEverywhereBody =>
-      'This deletes it from the shared folder, so it is gone from every device that uses it. This can\'t be undone.';
-
-  @override
-  String get nbDeleteEverywhereConfirm => 'Delete everywhere';
+      'It’s deleted from the cloud folder and every device that uses it. You can’t undo this.';
 
   @override
   String nbRemoveSharedTitle(String title) {
     return 'Remove “$title” from this device?';
   }
-
-  @override
-  String get nbRemoveSharedBody =>
-      'It stays in the shared folder and on your other devices. Add it back any time with Open.';
 
   @override
   String get nbCoreMissing =>
@@ -968,17 +961,16 @@ class LEn extends L {
   String get nbDuplicate => 'Duplicate';
 
   @override
-  String nbDuplicateGroup(int copies, String title, int pages, String size) {
-    return '$copies copies of \"$title\" · $pages pages each · $size would come back';
+  String nbDuplicateGroup(int copies, String title, String size) {
+    return '“$title” · $copies copies · $size to free';
   }
 
   @override
-  String get nbDuplicates =>
-      'Possible duplicates · same title and same page count';
+  String get nbDuplicates => 'Possible duplicates';
 
   @override
   String get nbDuplicatesHint =>
-      'Keep the largest — an import interrupted part way through is the smaller one. Deleted copies go to the recycle bin.';
+      'These share a name and page count. Keep the largest, because a smaller one may be an unfinished import.';
 
   @override
   String get nbImportBusy => 'An import is already running — one at a time.';
@@ -1039,8 +1031,7 @@ class LEn extends L {
   String get nbNoMarkdown => 'No Markdown files found in that folder.';
 
   @override
-  String get nbNothingToRepair =>
-      'Nothing to repair — every page is already up to date.';
+  String get nbNothingToRepair => 'Nothing to repair.';
 
   @override
   String get nbOneFileEmpty =>
@@ -1072,7 +1063,7 @@ class LEn extends L {
 
   @override
   String nbRepaired(String boxes, String pages) {
-    return 'Repaired $boxes across $pages.';
+    return 'Repaired $boxes on $pages.';
   }
 
   @override
@@ -1234,7 +1225,7 @@ class LEn extends L {
   String get onboardingOnePkgFileType => 'OneNote notebook package';
 
   @override
-  String get onboardingOpenFailed => 'Openote couldn\'t open that notebook.';
+  String get onboardingOpenFailed => 'Couldn’t open that notebook.';
 
   @override
   String onboardingReadFailed(String reason) {
@@ -1776,21 +1767,99 @@ class LEn extends L {
 
   @override
   String get openFolderBody =>
-      'Choose the folder your notebooks are kept in, such as one in Google Drive, OneDrive or Dropbox. Openote looks inside it for notebooks.';
+      'Choose the folder your notebooks are in, such as one in Google Drive, OneDrive or Dropbox.';
 
   @override
-  String get openFolderChoose => 'Choose a folder…';
+  String get openFolderChoose => 'Choose folder';
 
   @override
   String get openFolderNone =>
-      'No notebooks were found there. Choose the folder that holds your notebooks, or a notebook’s own folder (its name ends in .onotebook).';
+      'No notebooks there. Choose the folder that holds them, or a notebook’s own folder (ending in .onotebook).';
 
   @override
   String get openFolderLooking => 'Looking for notebooks…';
 
   @override
+  String get openFolderReading => 'Reading notes…';
+
+  @override
+  String get openFolderOpened => 'Opened. Pictures load as you reach them.';
+
+  @override
+  String get openFolderUnreadable =>
+      'Couldn’t read that folder. Choose it again and allow access.';
+
+  @override
+  String get openFolderNotNotebook =>
+      'That folder isn’t a notebook. Choose one ending in .onotebook.';
+
+  @override
+  String openFolderReadFailed(String reason) {
+    return 'Couldn’t read that notebook. $reason';
+  }
+
+  @override
+  String get openNoticeNotFound => 'Notebook not found';
+
+  @override
+  String get openNoticeNotNotebook => 'Not a notebook';
+
+  @override
+  String get openNoticeAdded => 'Notebook added';
+
+  @override
+  String get openNoticeFailed => 'Couldn’t open notebook';
+
+  @override
+  String get openNoticeUntouched => 'Your other notebooks haven’t changed.';
+
+  @override
+  String openMissing(String title) {
+    return 'Couldn’t open “$title” because its working file is missing. If it’s on a drive or memory stick, plug that in and try again. Your notes are safe in the notebook folder.';
+  }
+
+  @override
+  String openBusy(String title) {
+    return 'Couldn’t open “$title”. Another program may be using it, or the disk may be full. Your notes are safe. Try again shortly.';
+  }
+
+  @override
+  String get openGone => 'It may have been moved, renamed or deleted.';
+
+  @override
+  String get openUnreadable =>
+      'Couldn’t read that file. Another program may be using it, or you may not have permission.';
+
+  @override
+  String get openNotNotebook => 'That file isn’t an Openote notebook.';
+
+  @override
+  String get openWorkingFile =>
+      'That’s a working file, not a notebook. Open the notebook folder instead.';
+
+  @override
+  String openCopied(String title) {
+    return 'A copy of “$title” is now in your notebooks. Your changes go to the copy, not the file you opened.';
+  }
+
+  @override
+  String openAlready(String title) {
+    return '“$title” is already open.';
+  }
+
+  @override
+  String openDone(String title) {
+    return 'Opened “$title”.';
+  }
+
+  @override
+  String notebookPointerNote(String title) {
+    return 'Openote notebook: “$title”\n\nDouble-click this file to open it.\n\nThe notebook is this whole folder, so keep its files together. To use it on your other devices, keep it in a cloud folder.';
+  }
+
+  @override
   String get openFolderAndroidHint =>
-      'Choose the folder your notebooks are in. In Google Drive that is usually the one called “Openote”. Then tap “Use this folder”.';
+      'Choose the folder your notebooks are in. In Google Drive it’s usually “Openote”. Then tap “Use this folder”.';
 
   @override
   String get openFolderFound => 'Notebooks found';
@@ -3554,10 +3623,10 @@ class LEn extends L {
       'Good choice for self-hosting — this stays entirely on devices you control.';
 
   @override
-  String get nbdDifferentFolder => 'Other folder…';
+  String get nbdDifferentFolder => 'Other folder';
 
   @override
-  String get nbdMoveFolder => 'Move to folder…';
+  String get nbdMoveFolder => 'Move to folder';
 
   @override
   String get nbdBackups => 'Backups';
@@ -3569,15 +3638,12 @@ class LEn extends L {
   String get nbdGitOpenFirst => 'Open this notebook to set up git.';
 
   @override
-  String get nbdOnlyHere => 'Only on this device';
-
-  @override
   String get nbdOnlyHereHint =>
       'Put it in a cloud folder to use it on your other devices.';
 
   @override
   String nbdDuplicateFailed(String reason) {
-    return 'Couldn\'t duplicate that notebook: $reason';
+    return 'Couldn’t duplicate the notebook. $reason';
   }
 
   @override
@@ -3585,8 +3651,11 @@ class LEn extends L {
 
   @override
   String nbdRemoveBody(String service) {
-    return 'It stays in $service and on your other devices, and shows under Found in your cloud, where you can open it again.';
+    return 'It stays in $service and on your other devices. Open it again from Found in your cloud.';
   }
+
+  @override
+  String get nbRemoveElsewhereBody => 'It stays on your other devices.';
 
   @override
   String get nbdOnlyNotebook =>
@@ -3594,16 +3663,16 @@ class LEn extends L {
 
   @override
   String get nbdRefuseUnsaved =>
-      'Openote couldn\'t save your latest changes, so the notebook is still here. Nothing has been removed.';
+      'Couldn’t save your latest changes, so the notebook wasn’t removed.';
 
   @override
   String nbdRefuseUnsent(String service) {
-    return 'Your latest changes haven\'t reached $service yet, so the notebook is still here. Try again once you\'re online.';
+    return 'Your latest changes aren’t in $service yet, so the notebook wasn’t removed. Try again when you’re online.';
   }
 
   @override
   String get nbdRefuseNotCloud =>
-      'This notebook isn\'t in a cloud folder, so there would be nowhere to open it again from. It is still here.';
+      'The notebook wasn’t removed. It isn’t in a cloud folder, so you couldn’t open it again.';
 
   @override
   String nbdBinTitle(String title) {
@@ -3612,7 +3681,7 @@ class LEn extends L {
 
   @override
   String nbdBinBody(int days) {
-    return 'It moves to the recycle bin. You can restore it for $days days.';
+    return 'You can restore it for $days days.';
   }
 
   @override
@@ -3666,10 +3735,10 @@ class LEn extends L {
 
   @override
   String get nbmLooksIntro =>
-      'Openote only looks in folders that are ticked. Unticking a folder stops it looking there; nothing in the folder changes.';
+      'Openote only looks in ticked folders. Unticking one changes nothing inside it.';
 
   @override
-  String get nbmAddFolder => 'Add folder…';
+  String get nbmAddFolder => 'Add folder';
 
   @override
   String get nbmThisComputerOnly => 'This device only';
@@ -3687,10 +3756,10 @@ class LEn extends L {
   String get nbmImportFrom => 'Import from';
 
   @override
-  String get nbmKeepLargest => 'largest, keep';
+  String get nbmKeepLargest => 'Largest';
 
   @override
-  String get nbmOpenNow => 'open';
+  String get nbmOpenNow => 'Open now';
 
   @override
   String get settingsNotebooks => 'Notebooks and sync';
@@ -3744,7 +3813,7 @@ class LEn extends L {
 
   @override
   String nbdSpaceTotal(String size) {
-    return '$size in all';
+    return '$size total';
   }
 
   @override
@@ -3761,7 +3830,7 @@ class LEn extends L {
 
   @override
   String get nbdSpaceKeep =>
-      'All of it is part of the notebook. Deleting any of it by hand would lose notes.';
+      'Don’t delete these files yourself. It can damage the notebook and you could lose notes.';
 
   @override
   String nbdHalfSynced(String folder) {
@@ -3882,7 +3951,10 @@ class LEn extends L {
   String get navMenuExport => 'Export';
 
   @override
-  String get nbmOpenCopy => 'Open Openote file…';
+  String get nbmOpenCopy => 'Open Openote file';
+
+  @override
+  String get nbmOneNoteAccount => 'OneNote account';
 
   @override
   String copyArrived(String title) {

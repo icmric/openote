@@ -194,7 +194,7 @@ void main() {
           what: 'the open-from-folder dialog');
       await t.pumpAndSettle();
       expect(find.text('Open from folder'), findsOneWidget);
-      expect(find.text('Choose a folder…'), findsOneWidget,
+      expect(find.text('Choose folder'), findsOneWidget,
           reason: 'the open flow keeps its own folder picker');
       app.cancelPendingSave();
     });

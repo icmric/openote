@@ -1580,7 +1580,7 @@ abstract class L {
   /// Button: start deleting a shared notebook from the folder and every device.
   ///
   /// In en, this message translates to:
-  /// **'Delete everywhere…'**
+  /// **'Delete everywhere'**
   String get nbDeleteEverywhere;
 
   /// Title of the second, are-you-sure dialog.
@@ -1592,26 +1592,14 @@ abstract class L {
   /// Body of that dialog.
   ///
   /// In en, this message translates to:
-  /// **'This deletes it from the shared folder, so it is gone from every device that uses it. This can\'t be undone.'**
+  /// **'It’s deleted from the cloud folder and every device that uses it. You can’t undo this.'**
   String get nbDeleteEverywhereBody;
-
-  /// The red button that does it.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete everywhere'**
-  String get nbDeleteEverywhereConfirm;
 
   /// Title of the dialog when permanently removing a shared notebook from the recycle bin.
   ///
   /// In en, this message translates to:
   /// **'Remove “{title}” from this device?'**
   String nbRemoveSharedTitle(String title);
-
-  /// Body of that dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'It stays in the shared folder and on your other devices. Add it back any time with Open.'**
-  String get nbRemoveSharedBody;
 
   /// Error for a build without the native library. The file name and the path are literal and must not be translated.
   ///
@@ -1631,22 +1619,22 @@ abstract class L {
   /// **'Duplicate'**
   String get nbDuplicate;
 
-  /// One row in the duplicate-notebooks list. {size} is already-formatted disk space, e.g. '4.2 MB'.
+  /// Heading of one set of notebooks that look like copies. {size} is already-formatted disk space, e.g. 4.2 MB.
   ///
   /// In en, this message translates to:
-  /// **'{copies} copies of \"{title}\" · {pages} pages each · {size} would come back'**
-  String nbDuplicateGroup(int copies, String title, int pages, String size);
+  /// **'“{title}” · {copies} copies · {size} to free'**
+  String nbDuplicateGroup(int copies, String title, String size);
 
   /// Heading over notebooks that look like copies of each other.
   ///
   /// In en, this message translates to:
-  /// **'Possible duplicates · same title and same page count'**
+  /// **'Possible duplicates'**
   String get nbDuplicates;
 
   /// Advice under that heading, said explicitly because "delete the duplicates" is a frightening sentence unless the safest choice is named.
   ///
   /// In en, this message translates to:
-  /// **'Keep the largest — an import interrupted part way through is the smaller one. Deleted copies go to the recycle bin.'**
+  /// **'These share a name and page count. Keep the largest, because a smaller one may be an unfinished import.'**
   String get nbDuplicatesHint;
 
   /// Message when a second import is started while one is running.
@@ -1730,7 +1718,7 @@ abstract class L {
   /// Result when Repair found nothing wrong.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to repair — every page is already up to date.'**
+  /// **'Nothing to repair.'**
   String get nbNothingToRepair;
 
   /// Shown when a OneNote section file parsed but held nothing. '.one' is a file extension.
@@ -1778,7 +1766,7 @@ abstract class L {
   /// Result when Repair fixed something — e.g. 'Repaired 3 boxes across 2 pages.' {boxes} is nbRepairedBoxes and {pages} is nbRepairedPages, each already in its right plural form.
   ///
   /// In en, this message translates to:
-  /// **'Repaired {boxes} across {pages}.'**
+  /// **'Repaired {boxes} on {pages}.'**
   String nbRepaired(String boxes, String pages);
 
   /// How much Repair fixed. A 'box' is one block of content on a page. Substituted into nbRepaired.
@@ -2018,7 +2006,7 @@ abstract class L {
   /// Error shown when opening a notebook Openote found on this computer failed. The reason itself is behind commonDetailsAdvanced.
   ///
   /// In en, this message translates to:
-  /// **'Openote couldn\'t open that notebook.'**
+  /// **'Couldn’t open that notebook.'**
   String get onboardingOpenFailed;
 
   /// Error shown when the chosen .onepkg could not be read at all.
@@ -2984,19 +2972,19 @@ abstract class L {
   /// Explains what to choose. Openote then looks inside the chosen folder for notebooks.
   ///
   /// In en, this message translates to:
-  /// **'Choose the folder your notebooks are kept in, such as one in Google Drive, OneDrive or Dropbox. Openote looks inside it for notebooks.'**
+  /// **'Choose the folder your notebooks are in, such as one in Google Drive, OneDrive or Dropbox.'**
   String get openFolderBody;
 
   /// Button that opens the system's folder picker.
   ///
   /// In en, this message translates to:
-  /// **'Choose a folder…'**
+  /// **'Choose folder'**
   String get openFolderChoose;
 
   /// Shown when the chosen folder holds no notebook. '.onotebook' is the literal ending of a notebook folder's name; keep it as it is.
   ///
   /// In en, this message translates to:
-  /// **'No notebooks were found there. Choose the folder that holds your notebooks, or a notebook’s own folder (its name ends in .onotebook).'**
+  /// **'No notebooks there. Choose the folder that holds them, or a notebook’s own folder (ending in .onotebook).'**
   String get openFolderNone;
 
   /// Progress line while folders are searched for notebooks.
@@ -3005,10 +2993,130 @@ abstract class L {
   /// **'Looking for notebooks…'**
   String get openFolderLooking;
 
+  /// Progress while a notebook is read from a chosen folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading notes…'**
+  String get openFolderReading;
+
+  /// Message after a notebook was opened from a folder on a phone or tablet.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened. Pictures load as you reach them.'**
+  String get openFolderOpened;
+
+  /// The chosen folder could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that folder. Choose it again and allow access.'**
+  String get openFolderUnreadable;
+
+  /// A folder was chosen or handed to Openote that is not a notebook. .onotebook is a file name ending and is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder isn’t a notebook. Choose one ending in .onotebook.'**
+  String get openFolderNotNotebook;
+
+  /// Reading a notebook from a folder failed. {reason} is technical error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that notebook. {reason}'**
+  String openFolderReadFailed(String reason);
+
+  /// Title of the notice shown when a notebook handed to Openote is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook not found'**
+  String get openNoticeNotFound;
+
+  /// Title of the notice shown when the thing opened is not a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a notebook'**
+  String get openNoticeNotNotebook;
+
+  /// Title of the notice shown when a notebook was copied in.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook added'**
+  String get openNoticeAdded;
+
+  /// Title of the notice shown when a notebook would not open.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open notebook'**
+  String get openNoticeFailed;
+
+  /// Reassurance under a notice that a notebook would not open.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other notebooks haven’t changed.'**
+  String get openNoticeUntouched;
+
+  /// A notebook will not open because its working file is gone. "Working file" matches nbdLocFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open “{title}” because its working file is missing. If it’s on a drive or memory stick, plug that in and try again. Your notes are safe in the notebook folder.'**
+  String openMissing(String title);
+
+  /// A notebook will not open, most likely because something else holds its file.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open “{title}”. Another program may be using it, or the disk may be full. Your notes are safe. Try again shortly.'**
+  String openBusy(String title);
+
+  /// Under the title "Notebook not found".
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been moved, renamed or deleted.'**
+  String get openGone;
+
+  /// A file handed to Openote cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that file. Another program may be using it, or you may not have permission.'**
+  String get openUnreadable;
+
+  /// A file handed to Openote is something else.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn’t an Openote notebook.'**
+  String get openNotNotebook;
+
+  /// Someone opened Openote’s working file instead of a notebook. "Working file" matches nbdLocFile.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s a working file, not a notebook. Open the notebook folder instead.'**
+  String get openWorkingFile;
+
+  /// A notebook file from elsewhere was copied in.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy of “{title}” is now in your notebooks. Your changes go to the copy, not the file you opened.'**
+  String openCopied(String title);
+
+  /// The notebook asked for is the one on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is already open.'**
+  String openAlready(String title);
+
+  /// A notebook was opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened “{title}”.'**
+  String openDone(String title);
+
+  /// The text inside the small file in a notebook folder that opens it when double-clicked. {title} is the notebook name.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote notebook: “{title}”\n\nDouble-click this file to open it.\n\nThe notebook is this whole folder, so keep its files together. To use it on your other devices, keep it in a cloud folder.'**
+  String notebookPointerNote(String title);
+
   /// Shown on a phone just before the system's folder picker opens. 'Use this folder' is the picker's own button label in Android; translate it to match Android in this language.
   ///
   /// In en, this message translates to:
-  /// **'Choose the folder your notebooks are in. In Google Drive that is usually the one called “Openote”. Then tap “Use this folder”.'**
+  /// **'Choose the folder your notebooks are in. In Google Drive it’s usually “Openote”. Then tap “Use this folder”.'**
   String get openFolderAndroidHint;
 
   /// Heading over the list of notebooks found in a folder.
@@ -5636,13 +5744,13 @@ abstract class L {
   /// Button in a notebook's details: put it in any folder (a NAS, a USB drive), not one of the cloud folders listed.
   ///
   /// In en, this message translates to:
-  /// **'Other folder…'**
+  /// **'Other folder'**
   String get nbdDifferentFolder;
 
   /// Button under "Where the files are": move the notebook somewhere else.
   ///
   /// In en, this message translates to:
-  /// **'Move to folder…'**
+  /// **'Move to folder'**
   String get nbdMoveFolder;
 
   /// Heading over the list of mirror and backup copies of a notebook.
@@ -5663,12 +5771,6 @@ abstract class L {
   /// **'Open this notebook to set up git.'**
   String get nbdGitOpenFirst;
 
-  /// Heading of the card for a notebook that is not in any cloud folder.
-  ///
-  /// In en, this message translates to:
-  /// **'Only on this device'**
-  String get nbdOnlyHere;
-
   /// Under "Only on this computer", above the list of cloud folders.
   ///
   /// In en, this message translates to:
@@ -5678,7 +5780,7 @@ abstract class L {
   /// When making a copy of a notebook failed. {reason} is the system's own error text.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t duplicate that notebook: {reason}'**
+  /// **'Couldn’t duplicate the notebook. {reason}'**
   String nbdDuplicateFailed(String reason);
 
   /// Stands in for a cloud's name in a sentence when it is not known, as in "It stays in your cloud".
@@ -5687,11 +5789,17 @@ abstract class L {
   /// **'your cloud'**
   String get nbdYourCloud;
 
-  /// In the confirmation for removing a cloud notebook from this computer. {service} is a cloud name such as Google Drive. "Found in your cloud" must match nbmFound.
+  /// Confirmation for removing a cloud notebook from this device. {service} is a cloud name such as Google Drive, or nbdYourCloud. "Found in your cloud" must match nbmFound.
   ///
   /// In en, this message translates to:
-  /// **'It stays in {service} and on your other devices, and shows under Found in your cloud, where you can open it again.'**
+  /// **'It stays in {service} and on your other devices. Open it again from Found in your cloud.'**
   String nbdRemoveBody(String service);
+
+  /// Confirmation for removing a shared notebook from this device when it is not in a cloud folder, so it will not show under Found in your cloud.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on your other devices.'**
+  String get nbRemoveElsewhereBody;
 
   /// When the last notebook on this computer cannot be removed or binned.
   ///
@@ -5702,19 +5810,19 @@ abstract class L {
   /// When removing a notebook from this computer was refused because the last changes would not save.
   ///
   /// In en, this message translates to:
-  /// **'Openote couldn\'t save your latest changes, so the notebook is still here. Nothing has been removed.'**
+  /// **'Couldn’t save your latest changes, so the notebook wasn’t removed.'**
   String get nbdRefuseUnsaved;
 
   /// When removing a notebook from this computer was refused because the last changes could not be sent. {service} is a cloud name.
   ///
   /// In en, this message translates to:
-  /// **'Your latest changes haven\'t reached {service} yet, so the notebook is still here. Try again once you\'re online.'**
+  /// **'Your latest changes aren’t in {service} yet, so the notebook wasn’t removed. Try again when you’re online.'**
   String nbdRefuseUnsent(String service);
 
   /// When "Remove from this computer" is asked of a notebook that is only on this computer.
   ///
   /// In en, this message translates to:
-  /// **'This notebook isn\'t in a cloud folder, so there would be nowhere to open it again from. It is still here.'**
+  /// **'The notebook wasn’t removed. It isn’t in a cloud folder, so you couldn’t open it again.'**
   String get nbdRefuseNotCloud;
 
   /// Title of the confirmation for moving a notebook to the recycle bin.
@@ -5723,10 +5831,10 @@ abstract class L {
   /// **'Move “{title}” to the recycle bin?'**
   String nbdBinTitle(String title);
 
-  /// Confirmation text for a notebook only on this computer.
+  /// Under the title "Move to the recycle bin?", for a notebook only on this device.
   ///
   /// In en, this message translates to:
-  /// **'It moves to the recycle bin. You can restore it for {days} days.'**
+  /// **'You can restore it for {days} days.'**
   String nbdBinBody(int days);
 
   /// Confirmation text for a notebook in a cloud folder. {service} is a cloud name.
@@ -5822,13 +5930,13 @@ abstract class L {
   /// Above the tick boxes in that list.
   ///
   /// In en, this message translates to:
-  /// **'Openote only looks in folders that are ticked. Unticking a folder stops it looking there; nothing in the folder changes.'**
+  /// **'Openote only looks in ticked folders. Unticking one changes nothing inside it.'**
   String get nbmLooksIntro;
 
   /// Button adding a folder for Openote to look in.
   ///
   /// In en, this message translates to:
-  /// **'Add folder…'**
+  /// **'Add folder'**
   String get nbmAddFolder;
 
   /// Under a notebook's name in the list when it is not in any cloud folder.
@@ -5861,16 +5969,16 @@ abstract class L {
   /// **'Import from'**
   String get nbmImportFrom;
 
-  /// Beside the largest of several copies of the same notebook.
+  /// Label beside the largest of a set of copies.
   ///
   /// In en, this message translates to:
-  /// **'largest, keep'**
+  /// **'Largest'**
   String get nbmKeepLargest;
 
-  /// Beside a copy of a notebook that is open at the moment.
+  /// Label beside the copy that is open.
   ///
   /// In en, this message translates to:
-  /// **'open'**
+  /// **'Open now'**
   String get nbmOpenNow;
 
   /// Row in Settings ▸ Connections that opens the notebook manager.
@@ -5966,7 +6074,7 @@ abstract class L {
   /// The whole size of a notebook on this device, e.g. "168 MB in all".
   ///
   /// In en, this message translates to:
-  /// **'{size} in all'**
+  /// **'{size} total'**
   String nbdSpaceTotal(String size);
 
   /// One kind of thing a notebook takes room for, beside its size.
@@ -5996,7 +6104,7 @@ abstract class L {
   /// Under the sizes of a notebook: none of the parts is safe to delete outside the app.
   ///
   /// In en, this message translates to:
-  /// **'All of it is part of the notebook. Deleting any of it by hand would lose notes.'**
+  /// **'Don’t delete these files yourself. It can damage the notebook and you could lose notes.'**
   String get nbdSpaceKeep;
 
   /// Warning in a notebook's details when its file is in a cloud folder but the rest of it is not.
@@ -6182,8 +6290,14 @@ abstract class L {
   /// Item in Add a notebook: open a file someone exported from Openote, as a new notebook.
   ///
   /// In en, this message translates to:
-  /// **'Open Openote file…'**
+  /// **'Open Openote file'**
   String get nbmOpenCopy;
+
+  /// Menu item under Import from: bring notebooks over by signing in to OneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'OneNote account'**
+  String get nbmOneNoteAccount;
 
   /// After opening an Openote file.
   ///
