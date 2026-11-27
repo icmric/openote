@@ -1119,7 +1119,10 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             visualDensity: VisualDensity.compact,
             leading: Icon(t.isBackup ? Icons.history : Icons.copy_all_outlined,
                 size: 18),
-            title: Text(p.basename(t.path), style: const TextStyle(fontSize: 13)),
+            // The one every notebook gets is named for where it is, not for
+            // a folder nobody chose.
+            title: Text(t.isDefault ? l.backupOnThisDevice : p.basename(t.path),
+                style: const TextStyle(fontSize: 13)),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,

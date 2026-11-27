@@ -1,0 +1,234 @@
+// Backups that keep themselves (restore plan, step C): pictures and files
+// stored once and shared, the rest compressed, each copy checked, nothing
+// taken when nothing changed, and a default backup on every notebook.
+//
+// Everything is in folders this test makes. No real notebook is touched.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+import 'package:openote/model/models.dart';
+import 'package:openote/state/app_state.dart';
+import 'package:openote/store/repository.dart';
+import 'package:openote/sync/mirrors.dart';
+
+import 'support/sqlite.dart';
+
+void main() {
+  var haveSqlite = false;
+  setUpAll(() => haveSqlite = initSqliteForTests());
+
+  group('the backup folder', () {
+    late Directory root, src, dest;
+    late String holder;
+
+    setUp(() {
+      root = Directory.systemTemp.createTempSync('onote_backup_store_');
+      src = Directory(p.join(root.path, 'Notes.onotebook'))..createSync();
+      Directory(p.join(src.path, 'ops')).createSync();
+      File(p.join(src.path, 'ops', 'dev-a.oplog')).writeAsStringSync('{"op":"one"}\n' * 200);
+      Directory(p.join(src.path, 'blobs')).createSync();
+      File(p.join(src.path, 'blobs', 'aa.blob')).writeAsStringSync('picture A');
+      File(p.join(src.path, 'manifest.json'))
+          .writeAsStringSync('{"notebookId":"nb-1"}');
+      dest = Directory(p.join(root.path, 'backups'))..createSync();
+      holder = p.join(dest.path, 'Notes.onotebook');
+    });
+    tearDown(() {
+      try {
+        root.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+
+    MirrorTarget target({int keep = 10}) => MirrorTarget(
+        path: dest.path, keepVersions: keep, every: const Duration(hours: 1));
+
+    /// Make every file in the notebook look last written at [t].
+    void touchAll(DateTime t) {
+      for (final f in src.listSync(recursive: true).whereType<File>()) {
+        f.setLastModifiedSync(t);
+      }
+    }
+
+    Map list(String copy) =>
+        jsonDecode(File(p.join(copy, 'files.json')).readAsStringSync()) as Map;
+
+    test('pictures are stored once and shared; the rest is compressed',
+        () async {
+      final first = await mirrorNotebook(src.path, target(),
+          now: DateTime(2026, 11, 1, 9), force: true);
+      final second = await mirrorNotebook(src.path, target(),
+          now: DateTime(2026, 11, 1, 12), force: true);
+
+      expect(File(p.join(holder, 'store', 'blobs', 'aa.blob')).readAsStringSync(),
+          'picture A');
+      for (final copy in [first!, second!]) {
+        expect(list(copy)['blobs'], ['aa.blob']);
+        expect(Directory(p.join(copy, 'blobs')).existsSync(), isFalse,
+            reason: 'not a second copy of the picture');
+        final gz = File(p.join(copy, 'ops', 'dev-a.oplog.gz'));
+        expect(utf8.decode(gzip.decode(gz.readAsBytesSync())),
+            '{"op":"one"}\n' * 200);
+        expect(gz.lengthSync(),
+            lessThan(File(p.join(src.path, 'ops', 'dev-a.oplog')).lengthSync()));
+        expect(File(p.join(copy, 'manifest.json')).existsSync(), isTrue);
+      }
+    });
+
+    test('nothing changed means no copy, however long it has been', () async {
+      final at = DateTime(2026, 11, 1, 9);
+      touchAll(at.subtract(const Duration(hours: 1)));
+      await mirrorNotebook(src.path, target(), now: at, force: true);
+      // A week later, nothing written since the copy.
+      expect(
+          await mirrorNotebook(src.path, target(),
+              now: at.add(const Duration(days: 7))),
+          isNull);
+      // Then something is.
+      touchAll(at.add(const Duration(days: 2)));
+      expect(
+          await mirrorNotebook(src.path, target(),
+              now: at.add(const Duration(days: 7))),
+          isNotNull);
+    });
+
+    test('a picture goes from the store once no copy needs it', () async {
+      final at = DateTime(2026, 11, 1, 9);
+      await mirrorNotebook(src.path, target(keep: 1), now: at, force: true);
+      final a = File(p.join(holder, 'store', 'blobs', 'aa.blob'));
+      // Stored more than a day ago, so not one a copy in progress could need.
+      a.setLastModifiedSync(at.subtract(const Duration(days: 3)));
+      File(p.join(src.path, 'blobs', 'aa.blob')).deleteSync();
+      File(p.join(src.path, 'blobs', 'bb.blob')).writeAsStringSync('picture B');
+
+      await mirrorNotebook(src.path, target(keep: 1),
+          now: at.add(const Duration(hours: 2)), force: true);
+      expect(datedCopiesIn(holder), hasLength(1));
+      expect(a.existsSync(), isFalse);
+      expect(File(p.join(holder, 'store', 'blobs', 'bb.blob')).existsSync(), isTrue);
+    });
+
+    test('a copy whose list cannot be read stops anything being removed',
+        () async {
+      final at = DateTime(2026, 11, 1, 9);
+      await mirrorNotebook(src.path, target(), now: at, force: true);
+      final a = File(p.join(holder, 'store', 'blobs', 'aa.blob'))
+        ..setLastModifiedSync(at.subtract(const Duration(days: 3)));
+      // A dated copy with a damaged list.
+      final odd = Directory(p.join(holder, '2026-10-01_090000'))..createSync();
+      File(p.join(odd.path, 'files.json')).writeAsStringSync('{not json');
+      File(p.join(src.path, 'blobs', 'aa.blob')).deleteSync();
+
+      await mirrorNotebook(src.path, target(),
+          now: at.add(const Duration(hours: 2)), force: true);
+      expect(a.existsSync(), isTrue, reason: 'unsure, so nothing goes');
+    });
+
+    test('a copy opens as a new notebook from the store, unpacked elsewhere',
+        () async {
+      final copy = (await mirrorNotebook(src.path, target(),
+          now: DateTime(2026, 11, 1, 9), force: true))!;
+      // Give it a notebook file to open (a real one is the SQLite snapshot).
+      final gz = File(p.join(copy, 'Notes.onote.gz'))
+        ..writeAsBytesSync(gzip.encode(utf8.encode('the notebook file')));
+      final scratch = p.join(root.path, 'scratch');
+      final before = gz.readAsBytesSync();
+
+      final out = (await unpackBackup(copy, scratch))!;
+      expect(File(out.container).readAsStringSync(), 'the notebook file');
+      expect(File(p.join(out.logDir, 'blobs', 'aa.blob')).readAsStringSync(),
+          'picture A');
+      expect(p.isWithin(scratch, out.container), isTrue);
+      expect(gz.readAsBytesSync(), before, reason: 'the backup is only read');
+    });
+
+    test('a copy missing a picture it lists opens nothing', () async {
+      final copy = (await mirrorNotebook(src.path, target(),
+          now: DateTime(2026, 11, 1, 9), force: true))!;
+      File(p.join(copy, 'Notes.onote.gz'))
+          .writeAsBytesSync(gzip.encode(utf8.encode('x')));
+      File(p.join(holder, 'store', 'blobs', 'aa.blob')).deleteSync();
+      expect(await unpackBackup(copy, p.join(root.path, 'scratch')), isNull);
+    });
+
+    test('a whole-folder copy from before still opens as it is', () async {
+      final old = Directory(p.join(holder, '2026-01-01_090000'))
+        ..createSync(recursive: true);
+      Directory(p.join(old.path, 'ops')).createSync();
+      File(p.join(old.path, 'ops', 'dev-a.oplog')).writeAsStringSync('{}\n');
+      File(p.join(old.path, 'Notes.onote')).writeAsStringSync('old file');
+      final out = (await unpackBackup(old.path, p.join(root.path, 'scratch')))!;
+      expect(out.container, p.join(old.path, 'Notes.onote'));
+      expect(out.logDir, old.path);
+    });
+
+    test('deleting a notebook takes its shared pictures too', () async {
+      await mirrorNotebook(src.path, target(),
+          now: DateTime(2026, 11, 1, 9), force: true);
+      await deleteBackupsOf(dest.path, src.path, notebookId: 'nb-1');
+      expect(Directory(holder).existsSync(), isFalse);
+    });
+  });
+
+  group('the default backup', () {
+    late Directory tmp;
+    late Repository repo;
+    late AppState app;
+
+    setUp(() => AppState.defaultBackupsOn = true);
+    tearDown(() {
+      AppState.defaultBackupsOn = false;
+      app.dispose();
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+
+    Future<String> boot() async {
+      tmp = Directory.systemTemp.createTempSync('onote_backup_default_');
+      repo = await Repository.openAt(tmp);
+      final nb = (await repo.createNotebook('Biology')).id;
+      app = AppState(repo)..notebookId = nb;
+      app.reloadNodes();
+      await app.selectPage(app.nodes.firstWhere((n) => n.kind == NodeKind.page).id);
+      // Something written, so the notebook has a history to back up.
+      app.blocks = [
+        Block(type: BlockType.text, x: 50, y: 100, content: {'text': 'cells'})
+      ];
+      app.markDirty();
+      await app.flushSave();
+      await app.awaitMirrorRun(nb);
+      return nb;
+    }
+
+    test('every notebook backs up on this device without being set up',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final nb = await boot();
+      await app.runMirrors(nb, force: true);
+      expect(app.mirrorTroubleFor(nb), isEmpty);
+
+      final t = app.mirrorsFor(nb).single;
+      expect(t.isDefault, isTrue);
+      expect(t.path, p.join(tmp.path, '.backups'));
+      expect(datedCopiesIn(backupHolderOf(t.path, app.notebookLogDir(nb)!)),
+          hasLength(1));
+      // On the same device it is no protection against losing it: the dot
+      // does not call the notebook backed up.
+      expect(app.syncStatus(nb).mirrors, 0);
+    });
+
+    test('removed by the person, it is not put back', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final nb = await boot();
+      await app.runMirrors(nb, force: true);
+      app.removeMirror(nb, app.mirrorsFor(nb).single.path);
+      await app.runMirrors(nb, force: true);
+      expect(app.mirrorsFor(nb), isEmpty);
+    });
+  });
+}

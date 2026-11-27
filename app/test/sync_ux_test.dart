@@ -270,6 +270,7 @@ void main() {
       final snaps = Directory('${dest.path}/${src.path.split(Platform.pathSeparator).last}')
           .listSync()
           .whereType<Directory>()
+          .where((d) => isDatedCopy(d.path)) // not the shared store
           .toList();
       expect(snaps.length, 2, reason: 'keepVersions: 2');
       final names = snaps.map((d) => d.path.split(Platform.pathSeparator).last).toList()
@@ -313,9 +314,10 @@ void main() {
       final backup = await mirrorNotebook(
           src.path, MirrorTarget(path: dest.path, keepVersions: 3),
           containerPath: container, now: DateTime(2026, 8, 3));
-      expect(File('$backup/Notes.onote').existsSync(), isTrue,
+      // Compressed (restore plan, step C), but there.
+      expect(File('$backup/Notes.onote.gz').existsSync(), isTrue,
           reason: 'a snapshot you must rebuild before reading is not a backup');
-      expect(File('$backup/ops/dev-a.oplog').existsSync(), isTrue);
+      expect(File('$backup/ops/dev-a.oplog.gz').existsSync(), isTrue);
     });
   });
 }

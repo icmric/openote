@@ -6760,6 +6760,354 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Keep 1 copy} other{Keep {count} copies}}'**
   String backupKeepCopies(int count);
+
+  /// In the question before a notebook is deleted permanently: its backups go too. {folder} is where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Its backup in {folder} is deleted too.} other{Its {count} backups in {folder} are deleted too.}}'**
+  String binBackupsGoToo(int count, String folder);
+
+  /// In the question before a cloud notebook is removed from this device: its backups are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Its backups on this device stay too.'**
+  String get binBackupsStay;
+
+  /// In the question before the recycle bin is emptied, when a notebook in it has backups.
+  ///
+  /// In en, this message translates to:
+  /// **'The backups of the notebooks in it are deleted too.'**
+  String get binEmptyBackupsToo;
+
+  /// Menu item and window title: a page, section or group as it was at earlier times.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier versions'**
+  String get versionsTitle;
+
+  /// Beside the window title: the name of the page, section or group, in quotes.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}”'**
+  String versionsOf(String name);
+
+  /// The top row of the list of times: the way things are now.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get versionsNow;
+
+  /// Shown when Now is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how it is now. Choose an earlier time to compare.'**
+  String get versionsNowBody;
+
+  /// Day heading in the list of times.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get versionsYesterday;
+
+  /// A day and a time: Yesterday, 3:00 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {time}'**
+  String versionsWhen(String day, String time);
+
+  /// A stretch of work: 10:05 to 11:40 am.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String versionsTimeRange(String start, String end);
+
+  /// Under the stretch of work that made the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Page made'**
+  String get versionsPageMade;
+
+  /// Under the stretch of work that made the section.
+  ///
+  /// In en, this message translates to:
+  /// **'Section made'**
+  String get versionsSectionMade;
+
+  /// Under the stretch of work that made the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group made'**
+  String get versionsGroupMade;
+
+  /// Under a stretch of work: how many pages it changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String versionsPagesTouched(int count);
+
+  /// While the history is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the history…'**
+  String get versionsReading;
+
+  /// When there are no earlier versions.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier versions yet'**
+  String get versionsNoneTitle;
+
+  /// Under the title when there are no earlier versions.
+  ///
+  /// In en, this message translates to:
+  /// **'They appear here after this changes.'**
+  String get versionsNoneBody;
+
+  /// When the page or section has a passcode and is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is locked'**
+  String versionsLockedTitle(String name);
+
+  /// Under the locked title.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock it to see earlier versions.'**
+  String get versionsLockedBody;
+
+  /// When the history doesn't reproduce what is there now, so nothing is offered from it.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t rebuild this from its history'**
+  String get versionsCantTitle;
+
+  /// Under that title, above the list of backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. These backups have the notebook, and each opens as a new notebook.'**
+  String get versionsCantBody;
+
+  /// Under that title when the notebook has no backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. Add a backup in Files and space to keep copies.'**
+  String get versionsCantNoBackups;
+
+  /// When the chosen version is the same as now.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is different from now.'**
+  String get versionsSame;
+
+  /// Above an earlier version of a page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 box is different now.} other{{count} boxes are different now.}}'**
+  String versionsBoxesDifferent(int count);
+
+  /// Above an earlier version of a section.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page is different now.} other{{count} pages are different now.}}'**
+  String versionsPagesDifferent(int count);
+
+  /// Above an earlier version of a group.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 section is different now.} other{{count} sections are different now.}}'**
+  String versionsSectionsDifferent(int count);
+
+  /// After the count above a page: boxes added since, which are not drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 box was added since.} other{{count} boxes were added since.}}'**
+  String versionsBoxesAdded(int count);
+
+  /// Switch: outline what differs from now.
+  ///
+  /// In en, this message translates to:
+  /// **'Show changes'**
+  String get versionsShowChanges;
+
+  /// Label on a box, page or section that changed since.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed since'**
+  String get versionsChanged;
+
+  /// Label on something removed since.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed since'**
+  String get versionsRemoved;
+
+  /// Label on something added since.
+  ///
+  /// In en, this message translates to:
+  /// **'Added since'**
+  String get versionsAdded;
+
+  /// Label on a page or section moved elsewhere since.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved since'**
+  String get versionsMoved;
+
+  /// Label on something just restored, beside Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored'**
+  String get versionsRestored;
+
+  /// Under a page moved since: where it is now.
+  ///
+  /// In en, this message translates to:
+  /// **'Now in “{name}”'**
+  String versionsNowIn(String name);
+
+  /// Under something removed since that is in the recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'In the recycle bin'**
+  String get versionsInBin;
+
+  /// Under a page row: the subpages that come with it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{And 1 subpage} other{And {count} subpages}}'**
+  String versionsAndSubpages(int count);
+
+  /// Under a section row: pages inside it that differ.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page is different} other{{count} pages are different}}'**
+  String versionsInsideDifferent(int count);
+
+  /// Tooltip on a row's arrow: show that page or section as it was.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as it was'**
+  String get versionsShow;
+
+  /// Button: put it, as it was, beside the original.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore as a copy'**
+  String get versionsRestoreCopy;
+
+  /// Main button: put everything back as it was.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore all'**
+  String get versionsRestoreAll;
+
+  /// Question before a section or group is restored. {when} is like Yesterday, 3:00 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore “{name}” to {when}?'**
+  String versionsConfirmTitle(String name, String when);
+
+  /// In that question.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page goes back to how it was.} other{{count} pages go back to how they were.}}'**
+  String versionsConfirmBack(int count);
+
+  /// In that question.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page or section comes back.} other{{count} pages or sections come back.}}'**
+  String versionsConfirmReturns(int count);
+
+  /// In that question.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page or section goes to the recycle bin.} other{{count} pages or sections go to the recycle bin.}}'**
+  String versionsConfirmToBin(int count);
+
+  /// Last line of that question.
+  ///
+  /// In en, this message translates to:
+  /// **'You can undo this.'**
+  String get versionsConfirmUndo;
+
+  /// Notice after Restore all, with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored “{name}” to {when}.'**
+  String versionsRestoredNotice(String name, String when);
+
+  /// Name of a copy made from an earlier version or a backup: Week 3 (10 Mar). Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({date})'**
+  String versionsCopyName(String name, String date);
+
+  /// Notice after Restore as a copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied “{name}” as it was on {date}.'**
+  String versionsCopiedNotice(String name, String date);
+
+  /// Button beside a dated backup copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Open as a new notebook'**
+  String get backupOpenAsNew;
+
+  /// Title of the window listing one notebook's backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups of “{name}”'**
+  String backupsOfTitle(String name);
+
+  /// Under that title. {folder} is where the backups are.
+  ///
+  /// In en, this message translates to:
+  /// **'{folder}. Each opens as a new notebook. The backup isn’t changed.'**
+  String backupsOfBody(String folder);
+
+  /// When a backup copy holds no notebook file.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open this backup, as it has no notebook file. Nothing was changed. Try a newer one.'**
+  String get backupNoNotebook;
+
+  /// Heading in Open from folder, above backup folders found.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get backupsHeading;
+
+  /// Under a backup folder in Open from folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 dated copy} other{{count} dated copies}}'**
+  String backupCopies(int count);
+
+  /// When Undo after a restore is refused because someone changed the same things since.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo, as it has changed since. Nothing was changed. Restore it from Earlier versions instead.'**
+  String get versionsUndoChangedSince;
+
+  /// When Undo after a restore couldn't be worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo. Nothing was changed. Restore it from Earlier versions instead.'**
+  String get versionsUndoFailed;
+
+  /// Name of the backup every notebook gets on this device without being set up.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get backupOnThisDevice;
+
+  /// Menu item on a box in an earlier version of a page: put just this box back as it was.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore box'**
+  String get versionsRestoreBox;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

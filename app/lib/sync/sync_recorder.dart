@@ -141,6 +141,12 @@ class SyncRecorder {
   int _lamport;
   int _seq;
 
+  /// The last change this device wrote, as `(lamport, device, seq)`: how a
+  /// restore says where it ended, so its Undo can tell whether anyone has
+  /// changed the same things since.
+  ({int lamport, String device, int seq}) get lastWritten =>
+      (lamport: _lamport, device: device.id, seq: _seq);
+
   /// Ops written this session, for diagnostics and the verification report.
   int get opsWritten => _written;
   int _written = 0;
@@ -1257,14 +1263,8 @@ class SyncRecorder {
   String? verifyPage(String pageId, List<Block> blocks, PageProps props) {
     final fresh = Materializer()..applyAll(store.readAll());
     final fromLog = canonicalJson(fresh.pageMirror(pageId));
-    final ids = [for (final b in blocks) b.id]..sort();
-    final byId = {for (final b in blocks) b.id: b.toJson()};
-    final fromContainer = canonicalJson({
-      'schema': 'onote-page/1',
-      'pageId': pageId,
-      'page': props.toJson(),
-      'blocks': [for (final id in ids) byId[id]],
-    });
+    final fromContainer =
+        canonicalJson(containerPageMirror(pageId, blocks, props));
     if (fromLog == fromContainer) return null;
     if (fresh.skipped.isNotEmpty) {
       // stays-english: a technical line

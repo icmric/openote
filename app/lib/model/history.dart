@@ -292,7 +292,7 @@ class NotebookHistory {
     // An op this build cannot read must not be attributed to anybody: its
     // payload may not even be a map. Same gate, and the same reasoning, as
     // `Materializer.apply`.
-    if (op.version > opFormatVersion || op.encryption != 'none') return;
+    if (!op.envelopeReadable) return;
     final d = op.map;
     switch (op.kind) {
       case OpKind.blockSet:

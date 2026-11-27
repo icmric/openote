@@ -5748,5 +5748,373 @@
         "type": "int"
       }
     }
+  },
+  "binBackupsGoToo": "{count, plural, =1{Its backup in {folder} is deleted too.} other{Its {count} backups in {folder} are deleted too.}}",
+  "@binBackupsGoToo": {
+    "description": "In the question before a notebook is deleted permanently: its backups go too. {folder} is where they are.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "binBackupsStay": "Its backups on this device stay too.",
+  "@binBackupsStay": {
+    "description": "In the question before a cloud notebook is removed from this device: its backups are kept."
+  },
+  "binEmptyBackupsToo": "The backups of the notebooks in it are deleted too.",
+  "@binEmptyBackupsToo": {
+    "description": "In the question before the recycle bin is emptied, when a notebook in it has backups."
+  },
+  "versionsTitle": "Earlier versions",
+  "@versionsTitle": {
+    "description": "Menu item and window title: a page, section or group as it was at earlier times."
+  },
+  "versionsOf": "“{name}”",
+  "@versionsOf": {
+    "description": "Beside the window title: the name of the page, section or group, in quotes.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsNow": "Now",
+  "@versionsNow": {
+    "description": "The top row of the list of times: the way things are now."
+  },
+  "versionsNowBody": "This is how it is now. Choose an earlier time to compare.",
+  "@versionsNowBody": {
+    "description": "Shown when Now is chosen."
+  },
+  "versionsYesterday": "Yesterday",
+  "@versionsYesterday": {
+    "description": "Day heading in the list of times."
+  },
+  "versionsWhen": "{day}, {time}",
+  "@versionsWhen": {
+    "description": "A day and a time: Yesterday, 3:00 pm.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsTimeRange": "{start} to {end}",
+  "@versionsTimeRange": {
+    "description": "A stretch of work: 10:05 to 11:40 am.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsPageMade": "Page made",
+  "@versionsPageMade": {
+    "description": "Under the stretch of work that made the page."
+  },
+  "versionsSectionMade": "Section made",
+  "@versionsSectionMade": {
+    "description": "Under the stretch of work that made the section."
+  },
+  "versionsGroupMade": "Group made",
+  "@versionsGroupMade": {
+    "description": "Under the stretch of work that made the group."
+  },
+  "versionsPagesTouched": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@versionsPagesTouched": {
+    "description": "Under a stretch of work: how many pages it changed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsReading": "Reading the history…",
+  "@versionsReading": {
+    "description": "While the history is read."
+  },
+  "versionsNoneTitle": "No earlier versions yet",
+  "@versionsNoneTitle": {
+    "description": "When there are no earlier versions."
+  },
+  "versionsNoneBody": "They appear here after this changes.",
+  "@versionsNoneBody": {
+    "description": "Under the title when there are no earlier versions."
+  },
+  "versionsLockedTitle": "“{name}” is locked",
+  "@versionsLockedTitle": {
+    "description": "When the page or section has a passcode and is locked.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsLockedBody": "Unlock it to see earlier versions.",
+  "@versionsLockedBody": {
+    "description": "Under the locked title."
+  },
+  "versionsCantTitle": "Couldn’t rebuild this from its history",
+  "@versionsCantTitle": {
+    "description": "When the history doesn't reproduce what is there now, so nothing is offered from it."
+  },
+  "versionsCantBody": "Nothing was changed. These backups have the notebook, and each opens as a new notebook.",
+  "@versionsCantBody": {
+    "description": "Under that title, above the list of backups."
+  },
+  "versionsCantNoBackups": "Nothing was changed. Add a backup in Files and space to keep copies.",
+  "@versionsCantNoBackups": {
+    "description": "Under that title when the notebook has no backups."
+  },
+  "versionsSame": "Nothing is different from now.",
+  "@versionsSame": {
+    "description": "When the chosen version is the same as now."
+  },
+  "versionsBoxesDifferent": "{count, plural, =1{1 box is different now.} other{{count} boxes are different now.}}",
+  "@versionsBoxesDifferent": {
+    "description": "Above an earlier version of a page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsPagesDifferent": "{count, plural, =1{1 page is different now.} other{{count} pages are different now.}}",
+  "@versionsPagesDifferent": {
+    "description": "Above an earlier version of a section.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsSectionsDifferent": "{count, plural, =1{1 section is different now.} other{{count} sections are different now.}}",
+  "@versionsSectionsDifferent": {
+    "description": "Above an earlier version of a group.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsBoxesAdded": "{count, plural, =1{1 box was added since.} other{{count} boxes were added since.}}",
+  "@versionsBoxesAdded": {
+    "description": "After the count above a page: boxes added since, which are not drawn.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsShowChanges": "Show changes",
+  "@versionsShowChanges": {
+    "description": "Switch: outline what differs from now."
+  },
+  "versionsChanged": "Changed since",
+  "@versionsChanged": {
+    "description": "Label on a box, page or section that changed since."
+  },
+  "versionsRemoved": "Removed since",
+  "@versionsRemoved": {
+    "description": "Label on something removed since."
+  },
+  "versionsAdded": "Added since",
+  "@versionsAdded": {
+    "description": "Label on something added since."
+  },
+  "versionsMoved": "Moved since",
+  "@versionsMoved": {
+    "description": "Label on a page or section moved elsewhere since."
+  },
+  "versionsRestored": "Restored",
+  "@versionsRestored": {
+    "description": "Label on something just restored, beside Undo."
+  },
+  "versionsNowIn": "Now in “{name}”",
+  "@versionsNowIn": {
+    "description": "Under a page moved since: where it is now.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsInBin": "In the recycle bin",
+  "@versionsInBin": {
+    "description": "Under something removed since that is in the recycle bin."
+  },
+  "versionsAndSubpages": "{count, plural, =1{And 1 subpage} other{And {count} subpages}}",
+  "@versionsAndSubpages": {
+    "description": "Under a page row: the subpages that come with it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsInsideDifferent": "{count, plural, =1{1 page is different} other{{count} pages are different}}",
+  "@versionsInsideDifferent": {
+    "description": "Under a section row: pages inside it that differ.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsShow": "Show as it was",
+  "@versionsShow": {
+    "description": "Tooltip on a row's arrow: show that page or section as it was."
+  },
+  "versionsRestoreCopy": "Restore as a copy",
+  "@versionsRestoreCopy": {
+    "description": "Button: put it, as it was, beside the original."
+  },
+  "versionsRestoreAll": "Restore all",
+  "@versionsRestoreAll": {
+    "description": "Main button: put everything back as it was."
+  },
+  "versionsConfirmTitle": "Restore “{name}” to {when}?",
+  "@versionsConfirmTitle": {
+    "description": "Question before a section or group is restored. {when} is like Yesterday, 3:00 pm.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsConfirmBack": "{count, plural, =1{1 page goes back to how it was.} other{{count} pages go back to how they were.}}",
+  "@versionsConfirmBack": {
+    "description": "In that question.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsConfirmReturns": "{count, plural, =1{1 page or section comes back.} other{{count} pages or sections come back.}}",
+  "@versionsConfirmReturns": {
+    "description": "In that question.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsConfirmToBin": "{count, plural, =1{1 page or section goes to the recycle bin.} other{{count} pages or sections go to the recycle bin.}}",
+  "@versionsConfirmToBin": {
+    "description": "In that question.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsConfirmUndo": "You can undo this.",
+  "@versionsConfirmUndo": {
+    "description": "Last line of that question."
+  },
+  "versionsRestoredNotice": "Restored “{name}” to {when}.",
+  "@versionsRestoredNotice": {
+    "description": "Notice after Restore all, with Undo.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsCopyName": "{name} ({date})",
+  "@versionsCopyName": {
+    "description": "Name of a copy made from an earlier version or a backup: Week 3 (10 Mar). Saved with the notebook.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsCopiedNotice": "Copied “{name}” as it was on {date}.",
+  "@versionsCopiedNotice": {
+    "description": "Notice after Restore as a copy.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "backupOpenAsNew": "Open as a new notebook",
+  "@backupOpenAsNew": {
+    "description": "Button beside a dated backup copy."
+  },
+  "backupsOfTitle": "Backups of “{name}”",
+  "@backupsOfTitle": {
+    "description": "Title of the window listing one notebook's backups.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupsOfBody": "{folder}. Each opens as a new notebook. The backup isn’t changed.",
+  "@backupsOfBody": {
+    "description": "Under that title. {folder} is where the backups are.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "backupNoNotebook": "Couldn’t open this backup, as it has no notebook file. Nothing was changed. Try a newer one.",
+  "@backupNoNotebook": {
+    "description": "When a backup copy holds no notebook file."
+  },
+  "backupsHeading": "Backups",
+  "@backupsHeading": {
+    "description": "Heading in Open from folder, above backup folders found."
+  },
+  "backupCopies": "{count, plural, =1{1 dated copy} other{{count} dated copies}}",
+  "@backupCopies": {
+    "description": "Under a backup folder in Open from folder.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsUndoChangedSince": "Couldn’t undo, as it has changed since. Nothing was changed. Restore it from Earlier versions instead.",
+  "@versionsUndoChangedSince": {
+    "description": "When Undo after a restore is refused because someone changed the same things since."
+  },
+  "versionsUndoFailed": "Couldn’t undo. Nothing was changed. Restore it from Earlier versions instead.",
+  "@versionsUndoFailed": {
+    "description": "When Undo after a restore couldn't be worked out."
+  },
+  "backupOnThisDevice": "On this device",
+  "@backupOnThisDevice": {
+    "description": "Name of the backup every notebook gets on this device without being set up."
+  },
+  "versionsRestoreBox": "Restore box",
+  "@versionsRestoreBox": {
+    "description": "Menu item on a box in an earlier version of a page: put just this box back as it was."
   }
 }

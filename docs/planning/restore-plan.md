@@ -178,6 +178,43 @@ The owner's requirements:
 **Order: A (done), E, B, C, D.** E is small and stops backups of deleted
 notebooks piling up. B gives a working restore soonest, and C and D build on it.
 
+**Built, 27 and 28 November:** A, B, C, D and E. Where it lives:
+
+- `sync/earlier_versions.dart`: the stretches of work, the comparison, the
+  check that the history reproduces the notebook, and the plans. Off the UI
+  thread.
+- `AppState.applyRestore`, `undoRestore` and `restoreVersionAsCopy`: carrying
+  a plan out through the ordinary save path.
+- `ui/earlier_versions_dialog.dart` (the window and its states),
+  `ui/version_page_view.dart` (a page as it was, with each box's *Restore* and
+  the right-click *Copy* and *Restore box*), `ui/version_rows_view.dart` (the
+  rows of a section or group), `l10n/version_words.dart` (when, in words) and
+  `ui/backups_dialog.dart` (screen 8). The sidebar menu has *Earlier
+  versions*.
+- Deleting with backups: `AppState.purgeNotebook`, `purgeNotebookEverywhere`
+  and `purgeExpiredTrash`, through `deleteBackupsOf` in `sync/backups.dart`.
+- Tests: `earlier_versions_test.dart`, `version_page_view_test.dart`, `backup_store_test.dart`. Screenshots: `versions-page`,
+  `versions-section`.
+- Step C, in `sync/backups.dart` (which `mirrors.dart` exports): `_backUp` and `_writeCopy` (pictures and files
+  into a shared `store/`, the rest compressed, each file read back and
+  checked), `backupDue` (not before its time, and not when nothing changed),
+  `_collectStore` (a stored file goes only when no copy lists it, never while a
+  list can't be read, never within a day of being stored) and `unpackBackup`.
+  The default backup is `AppState._ensureDefaultBackup`, into
+  `<workspace>/.backups`; it is off for the test suite
+  (`test/flutter_test_config.dart`) and on in `backup_store_test.dart`. A
+  missed copy is taken when the notebook is next opened.
+
+Differences from the board, and why:
+
+- **Labels and outlines are ink, not amber and green.** The colour table
+  (style guide §3.9) has no colour for "changed" or "removed", and says to ask
+  before adding one. Solid ink is *Changed since*, dashed is *Removed since*,
+  and the label always says which. The board is updated to match.
+- **Backups don't appear in the list of times.** The history reaches back to
+  when each page was made, so it is only offered when the history can't
+  rebuild something (screen 6, "Couldn't rebuild").
+
 ## Screens
 
 Drawn on the board, under *Restore*. All are proposals. Text in the screens
@@ -200,6 +237,42 @@ it was at an earlier time), **Restore as a copy**, **Restore box**.
 
 On a narrow window the list of times and the preview stack: the list first, and
 choosing a time shows the preview with a back arrow.
+
+## Several people at once (owner, 28 November: "we will have a bit of that with the class notebook")
+
+How restore behaves when two devices edit the same notebook at once, as built:
+
+- **A version is a change, not a place in a list.** Each one is named by its
+  last change (Lamport clock, device, sequence), and the notebook *as of* it is
+  every change that orders at or before it. A device that was offline and
+  syncs late can add changes to a version that is already listed; that is what
+  was true at that point in the shared order. Positions in the merged history
+  shift whenever logs arrive, so they are never used.
+- **One stretch for everyone working at once.** A stretch ends after half an
+  hour with no changes, or once it has run an hour; another device joining
+  does not end it. Each stretch lists every device that worked in it.
+- **A restore is ordinary edits**, box by box. A classmate's edit to a
+  different box survives it. An edit to the same box, made at the same moment,
+  is decided as every edit is: the one later in the shared order wins. A page
+  or section moved to the recycle bin by a restore stays there even if someone
+  edits it meanwhile (delete wins), and can come back from the bin.
+- **Undo refuses if anyone has changed the same things since.** It checks
+  the restored rows or boxes against how the restore left them; if they
+  differ, nothing is done and it says *Couldn't undo, as it has changed
+  since*. Otherwise Undo would take a classmate's later edit away too.
+- **The check before anything is offered** (the history reproduces what the
+  notebook holds) waits for the other devices' changes to be read in. While a
+  sync is half done it may refuse; trying again once it finishes works.
+
+For the class notebook, still to decide with that design:
+
+- **Who may restore what.** A student restoring a section would rewrite the
+  teacher's pages in it. Restore should only offer what the person may edit,
+  using the same rule the class notebook's permissions use.
+- **Whose changes a version shows.** Devices are named today. In a class, a
+  person's name is what matters, so the stretch should say whose work it was.
+- **Busy notebooks.** With thirty people, an hour's stretch may hold a lot.
+  Filtering the list to one person's work would help.
 
 ## Compacting the log, later
 

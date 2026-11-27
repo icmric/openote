@@ -53,6 +53,7 @@ import '../store/media_store.dart';
 import '../ink/ink_codec.dart';
 import '../ink/ink_storage.dart';
 import '../sync/materializer.dart';
+import '../sync/earlier_versions.dart';
 import '../sync/git_sync.dart';
 import '../editor/inline_table.dart' show tableColumnWidths;
 import '../editor/list_editing.dart';
@@ -215,6 +216,17 @@ enum OpenNotebookOutcome {
 /// it and contains no path, no exception and no jargon; [details] is the path
 /// and the raw error, which the UI puts behind an Advanced fold. A stack trace
 /// on screen is the failure mode this type exists to prevent.
+/// What became of an Undo after a restore ([AppState.undoRestore]).
+enum UndoRestore {
+  done,
+
+  /// Someone changed the same things since the restore, so nothing was done.
+  changedSince,
+
+  /// It couldn't be worked out from the history, so nothing was done.
+  failed,
+}
+
 class OpenNotebookResult {
   const OpenNotebookResult(this.outcome, this.message, {this.details});
 
@@ -2058,7 +2070,7 @@ class AppState extends ChangeNotifier
   /// recomputed rather than read from [syncStatus] because `syncStatus` asks how
   /// many devices have written here, which opens a recorder, which asks this.
   bool notebookIsShared(String nb) {
-    if (mirrorsFor(nb).isNotEmpty) return true;
+    if (mirrorsFor(nb).any((t) => !t.isDefault)) return true;
     // A git remote shares a notebook exactly as much as a cloud folder does,
     // and this did not know it. The consequence is the one the doc comment on
     // [materialiseBlobsIfShared] warns about: with this false the recorder
@@ -3353,10 +3365,54 @@ class AppState extends ChangeNotifier
   }
 
   void removeMirror(String nb, String path) {
+    final gone = _mirrors[nb]?.where((t) => t.path == path).toList() ?? const [];
+    // Taken off by the person: it is not put back on its own.
+    if (gone.any((t) => t.isDefault)) _repo.setSetting(_noDefaultKey(nb), true);
     _mirrors[nb]?.removeWhere((t) => t.path == path);
     _saveMirrors();
     _invalidateSyncStatus();
     notifyListeners();
+  }
+
+  // ── The default backup (restore plan, step C) ─────────────────────────
+  //
+  // Every notebook backs up on this device without anyone setting it up, to
+  // a folder beside the workspace's own: `<workspace>/.backups`. That is
+  // outside every notebook and, the workspace being in the app's data
+  // folder, outside every cloud folder (owner: "a default folder that just
+  // works, outside the notebook and outside any cloud folder"). It shows in
+  // the notebook's backups as *On this device*, with the same two dropdowns,
+  // and can be removed like any other.
+
+  static String _noDefaultKey(String nb) => 'noDefaultBackup:$nb';
+
+  /// Where default backups go, or null when that folder would be inside a
+  /// cloud folder (a workspace kept in a synced Documents folder): then there
+  /// is no default, rather than one that isn't what it says.
+  String? get defaultBackupFolder {
+    final dir = p.join(_repo.workspaceDir.path, '.backups');
+    return cloudFolderContaining(dir, also: _syncRoots) == null ? dir : null;
+  }
+
+  /// Off for the test suite as a whole (`test/flutter_test_config.dart`), so
+  /// the thousands of tests that save a notebook don't each write a backup;
+  /// the tests of backups turn it on.
+  @visibleForTesting
+  static bool defaultBackupsOn = true;
+
+  /// Give [nb] its default backup, unless it has one or the person removed it.
+  void _ensureDefaultBackup(String nb) {
+    if (!defaultBackupsOn) return;
+    if (_repo.getSetting(_noDefaultKey(nb)) == true) return;
+    if (mirrorsFor(nb).any((t) => t.isDefault)) return;
+    if (!_repo.notebooks.any((n) => n.id == nb)) return;
+    final folder = defaultBackupFolder;
+    if (folder == null) return;
+    _mirrors.putIfAbsent(nb, () => []).add(MirrorTarget(
+        path: folder,
+        keepVersions: MirrorTarget.defaultBackupKeep,
+        label: MirrorTarget.defaultLabel));
+    _saveMirrors();
   }
 
   void _saveMirrors() => _repo.setSetting('mirrors', {
@@ -3432,6 +3488,7 @@ class AppState extends ChangeNotifier
   }
 
   Future<void> _runMirrors(String nb, {bool force = false}) async {
+    _ensureDefaultBackup(nb);
     final targets = mirrorsFor(nb);
     if (targets.isEmpty) return;
     final now = nowMs();
@@ -3847,8 +3904,12 @@ class AppState extends ChangeNotifier
       // **Copies that WORKED**, not copies that were configured. A backup
       // pointed at an unplugged USB stick used to count here, and the dot,
       // the notebook list and the status bar all said "Backed up".
+      // Not the default backup: it is on this same device, so it is no
+      // protection against losing the device, and the dot must not say
+      // "Backed up" for it.
       mirrors: mirrorsFor(nb)
-          .where((t) => !mirrorTroubleFor(nb).containsKey(t.path))
+          .where((t) =>
+              !t.isDefault && !mirrorTroubleFor(nb).containsKey(t.path))
           .length,
       // Per notebook, not [gitRemote] — this is asked about every notebook in
       // the list, and the open one's remote is not their answer.
@@ -5194,7 +5255,12 @@ class AppState extends ChangeNotifier
   TreeNode importNode(String nb, TreeNode n) => _putNode(nb, n);
 
   /// Write a page's blocks during import.
-  void importPage(String nb, String pageId, List<Block> blocks, PageProps p) {
+  void importPage(String nb, String pageId, List<Block> blocks, PageProps p) =>
+      _writePage(nb, pageId, blocks, p);
+
+  /// Write a whole page to the notebook and its history, for a page that is
+  /// not being edited on screen: an import, a restore.
+  void _writePage(String nb, String pageId, List<Block> blocks, PageProps p) {
     _repo.writePage(nb, pageId, blocks, p);
     _recorderFor(nb)?.page(pageId, blocks, p);
   }
@@ -8675,7 +8741,14 @@ class AppState extends ChangeNotifier
 
   void copySelectedBlocks() {
     if (selectedIds.isEmpty) return;
-    final copied = [for (final b in blocks) if (selectedIds.contains(b.id)) b];
+    copyBlocks([for (final b in blocks) if (selectedIds.contains(b.id)) b]);
+  }
+
+  /// Put [copied] on the clipboard, as Openote's own boxes and as text for
+  /// other apps: the selection, or a box from an earlier version. Pasting
+  /// gives them new ids, so a copy never answers for the original.
+  void copyBlocks(List<Block> copied) {
+    if (copied.isEmpty) return;
     _blockClipboard = jsonEncode([for (final b in copied) b.toJson()]);
     _blockClipboardNotebook = notebookId;
     _blockClipboardAt = DateTime.now().millisecondsSinceEpoch;
@@ -9540,6 +9613,10 @@ class AppState extends ChangeNotifier
     // finds a ready recorder instead of paying the replay synchronously.
     unawaited(warmRecorder(id));
     await _loadNotebook();
+    // **A backup missed while Openote was closed is taken now**, if one is
+    // due and the notebook changed since (restore plan, step C). Backups are
+    // otherwise taken on a save, which a notebook only read never has.
+    unawaited(runMirrors(id));
     notifyListeners();
   }
 
@@ -9926,6 +10003,44 @@ class AppState extends ChangeNotifier
     return ref;
   }
 
+  /// **Open one dated copy from a backup folder as a new notebook**, without
+  /// switching to it. The backup itself is only read.
+  ///
+  /// Null when the copy holds no notebook file (a backup taken before backups
+  /// carried one has only the history), or a picture it lists is missing.
+  /// Nothing is guessed in either case.
+  Future<NotebookRef?> openBackupAsNewNotebook(String copyDir, String title) async {
+    // Unpacked into the workspace's own scratch space, never into the backup.
+    final scratch = Directory(p.join(
+        _repo.workspaceDir.path, '.cache', 'restore-${newId()}'));
+    try {
+      final unpacked = await unpackBackup(copyDir, scratch.path);
+      if (unpacked == null) return null;
+      final colour = nextNotebookColour;
+      final ref = await _repo.adoptCopyAsNewNotebook(
+          container: unpacked.container, logDir: unpacked.logDir, title: title);
+      setNotebookColour(ref.id, colour);
+      notifyListeners();
+      return ref;
+    } finally {
+      try {
+        if (scratch.existsSync()) await scratch.delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+
+  /// The backup folders of the open notebook that hold copies of it: each
+  /// `<backup folder>/<Name>.onotebook`.
+  List<String> backupFoldersOfOpenNotebook() {
+    final nb = notebookId;
+    if (nb == null) return const [];
+    return [
+      for (final b in _backupPlacesOf(nb))
+        if (backupCountOf(b.target, b.notebookDir, notebookId: nb) > 0)
+          backupHolderOf(b.target, b.notebookDir)
+    ];
+  }
+
   ({int sections, int pages}) notebookCounts(String id) =>
       _repo.notebookCounts(id);
 
@@ -9952,7 +10067,19 @@ class AppState extends ChangeNotifier
   /// Sweep expired recycle-bin entries (notebooks + the current notebook's
   /// nodes). Runs at startup and whenever the recycle bin is opened.
   Future<void> purgeExpiredTrash() async {
+    // A notebook whose days run out is deleted permanently, so its backups go
+    // too, unless it was only being taken off this device. Where they are is
+    // read first, while the notebooks are still listed.
+    final before = {
+      for (final n in _repo.trashedNotebooks)
+        if (_scopeForRemoval(n) != PurgeScope.thisComputerOnly)
+          n.id: _backupPlacesOf(n.id)
+    };
     await _repo.purgeExpiredNotebooks(scopeFor: _scopeForRemoval);
+    final left = {for (final n in _repo.trashedNotebooks) n.id};
+    for (final e in before.entries) {
+      if (!left.contains(e.key)) await _deleteBackups(e.key, e.value);
+    }
     if (notebookId != null) _repo.purgeExpiredNodes(notebookId!);
     _binItems = null;
     notifyListeners();
@@ -10233,10 +10360,13 @@ class AppState extends ChangeNotifier
   /// leaves the folder alone; only [deleteNotebookEverywhere] removes it from
   /// the folder.
   Future<void> purgeNotebook(String id) async {
-    final scope = livesInSharedFolder(id)
-        ? PurgeScope.thisComputerOnly
-        : PurgeScope.auto;
+    final shared = livesInSharedFolder(id);
+    final scope = shared ? PurgeScope.thisComputerOnly : PurgeScope.auto;
+    // Taken off this device only, the notebook still exists, so its backups
+    // stay. Otherwise it is gone, and they go with it.
+    final backups = shared ? null : _backupPlacesOf(id);
     await _repo.purgeNotebook(id, scope: scope);
+    if (backups != null) await _deleteBackups(id, backups);
     _invalidateSyncStatus();
     notifyListeners();
   }
@@ -10271,9 +10401,54 @@ class AppState extends ChangeNotifier
       } catch (_) {/* a failed warm is not this operation's problem */}
     }
     _recorders.remove(id);
+    final backups = _backupPlacesOf(id);
     await _repo.purgeNotebook(id, scope: PurgeScope.everywhere);
+    await _deleteBackups(id, backups);
     _invalidateSyncStatus();
     notifyListeners();
+  }
+
+  /// Where [id]'s backups are: each backup folder it has, with its notebook
+  /// folder's name. Read BEFORE the notebook goes, because afterwards nothing
+  /// can say where its folder was.
+  List<({String target, String notebookDir})> _backupPlacesOf(String id) {
+    final ref = [..._repo.notebooks, ..._repo.trashedNotebooks]
+        .where((n) => n.id == id)
+        .firstOrNull;
+    if (ref == null) return const [];
+    return [
+      for (final t in mirrorsFor(id))
+        if (t.isBackup) (target: t.path, notebookDir: ref.logDirPath)
+    ];
+  }
+
+  /// The backups deleting [id] permanently would delete: how many, and the
+  /// folders they are in. For the question that asks first.
+  ({int count, List<String> folders}) backupsToDeleteWith(String id) {
+    var count = 0;
+    final folders = <String>[];
+    for (final b in _backupPlacesOf(id)) {
+      final n = backupCountOf(b.target, b.notebookDir, notebookId: id);
+      if (n == 0) continue;
+      count += n;
+      folders.add(backupHolderOf(b.target, b.notebookDir));
+    }
+    return (count: count, folders: folders);
+  }
+
+  /// Delete [id]'s backups and forget where they went. Never throws: the
+  /// notebook is already gone, and a backup folder that is unplugged keeps
+  /// what it has rather than stopping the rest.
+  Future<void> _deleteBackups(
+      String id, List<({String target, String notebookDir})> places) async {
+    for (final b in places) {
+      try {
+        await deleteBackupsOf(b.target, b.notebookDir, notebookId: id);
+      } catch (e) {
+        debugPrint('[openote/mirror] could not delete backups in ${b.target}: $e');
+      }
+    }
+    if (_mirrors.remove(id) != null) _saveMirrors();
   }
 
   /// Whether deleting [id] for good leaves the shared folder alone, because
@@ -10851,6 +11026,238 @@ class AppState extends ChangeNotifier
       at = parents[at];
     }
     return depth;
+  }
+
+  // ── Earlier versions (restore plan, steps B and D) ────────────────────
+  //
+  // The window reads the history off the UI thread (`sync/earlier_versions`)
+  // and gets back plain data: the moments, what differs, and the edits that
+  // would put it back. Carrying those out is here, through the same writes
+  // every other edit uses, so a restore reaches other devices and stays in
+  // the history like any change.
+
+  /// The versions of [id] in the open notebook, newest first, or null when it
+  /// has no history to read.
+  ///
+  /// [gap] splits the stretches of work; only a test changes it.
+  Future<VersionList?> earlierVersionsOf(String id,
+      {@visibleForTesting Duration? gap}) async {
+    final nb = notebookId;
+    final store = nb == null ? null : _bareLog(nb);
+    if (nb == null || store == null || !store.opsDir.existsSync()) return null;
+    await flushSave();
+    return listVersions(store.dir.path, id, gapMs: gap?.inMilliseconds);
+  }
+
+  /// [id] as it was at [cut], compared with now, or null with no history.
+  Future<VersionView?> earlierVersion(String id, VersionCut cut) async {
+    final nb = notebookId;
+    final store = nb == null ? null : _bareLog(nb);
+    if (nb == null || store == null || !store.opsDir.existsSync()) return null;
+    await flushSave();
+    // Every page in scope as the notebook holds it, for the check that the
+    // history reproduces it before anything is offered.
+    final pages = <String, String>{};
+    for (final pid in _livePagesUnder(id)) {
+      final data = await engine.loadPage(nb, pid);
+      pages[pid] =
+          canonicalJson(containerPageMirror(pid, data.blocks, data.props));
+    }
+    return compareVersion(
+      logDir: store.dir.path,
+      targetId: id,
+      cut: cut,
+      existing: _repo.nodeIdsIn(nb),
+      inBin: {for (final d in _repo.loadDeletedNodes(nb)) d.id},
+      containerPages: pages,
+    );
+  }
+
+  /// [id] if it is a page, and every live page under it.
+  Iterable<String> _livePagesUnder(String id) sync* {
+    final kids = <String, List<TreeNode>>{};
+    for (final n in nodes) {
+      if (n.parentId != null) kids.putIfAbsent(n.parentId!, () => []).add(n);
+    }
+    if (node(id)?.kind == NodeKind.page) yield id;
+    final stack = [id];
+    while (stack.isNotEmpty) {
+      for (final c in kids[stack.removeLast()] ?? const <TreeNode>[]) {
+        if (c.kind == NodeKind.page) yield c.id;
+        stack.add(c.id);
+      }
+    }
+  }
+
+  /// **Carry out a restore** planned by [earlierVersion]: all of it, or one
+  /// row or box. Returns where it ended in the history, for [undoRestore],
+  /// or null when nothing could be written (a read-only notebook).
+  ///
+  /// No undo step is pushed: the notice's Undo restores the same things to
+  /// how they were just before ([undoRestore]), which works across pages
+  /// where the page-scoped undo stack can't.
+  Future<VersionCut?> applyRestore(List<RestoreStep> steps) async {
+    final nb = notebookId;
+    if (nb == null || notebookIsReadOnly(nb) || steps.isEmpty) return null;
+    await flushSave();
+    // Box edits on one page are gathered, so the page is written once.
+    final edited = <String, (List<Block>, PageProps)>{};
+    Future<(List<Block>, PageProps)> pageOf(String pid) async {
+      final hit = edited[pid];
+      if (hit != null) return hit;
+      final data = await engine.loadPage(nb, pid);
+      return edited[pid] = (List<Block>.of(data.blocks), data.props);
+    }
+
+    final touched = <String>{};
+    for (final s in steps) {
+      switch (s) {
+        case BackFromBin(:final id):
+          _repo.restoreNode(nb, id);
+          _recorderFor(nb)?.nodeRestored(id);
+        case PutNode(:final node):
+          // A kind this build doesn't know is left as it is.
+          if (_nodeFromHistory(node) case final n?) _putNode(nb, n);
+        case PutPage(:final pageId, :final blocks, :final props):
+          _writePage(nb, pageId, [for (final b in blocks) Block.fromJson(b)],
+              PageProps.fromJson(props));
+          edited.remove(pageId);
+          touched.add(pageId);
+        case PutBox(:final pageId, :final block):
+          final (list, _) = await pageOf(pageId);
+          list.removeWhere((b) => b.id == block['id']);
+          list.add(Block.fromJson(block));
+          touched.add(pageId);
+        case DropBox(:final pageId, :final blockId):
+          final (list, _) = await pageOf(pageId);
+          list.removeWhere((b) => b.id == blockId);
+          touched.add(pageId);
+        case ToBin(:final id):
+          // Added since: to the recycle bin, never away.
+          final at = nowMs();
+          _repo.softDeleteNode(nb, id, at: at);
+          _recorderFor(nb)?.nodeDeleted(id, at: at);
+      }
+    }
+    for (final e in edited.entries) {
+      _writePage(nb, e.key, e.value.$1, e.value.$2);
+    }
+    _binItems = null;
+    reloadNodes();
+    final open = pageId;
+    if (open != null && !nodes.any((n) => n.id == open)) {
+      await selectPage(
+          nodes.where((n) => n.kind == NodeKind.page).firstOrNull?.id);
+    } else if (open != null && touched.contains(open)) {
+      await selectPage(open); // read back what was just written
+    }
+    notifyListeners();
+    final w = _recorderFor(nb)?.lastWritten;
+    return w == null ? null : VersionCut(w.lamport, w.device, w.seq);
+  }
+
+  /// **Undo a restore**: put back what [applyRestore] changed, as it was at
+  /// [before] (the moment before it). [after] is where the restore ended, and
+  /// [item] the row or box that was restored, or null for all.
+  ///
+  /// **Refuses when anyone has changed those things since** (the result is
+  /// [UndoRestore.changedSince], and nothing is written). On a notebook
+  /// several people write in, a classmate may have edited the page after you
+  /// restored it, and putting it back to before your restore would quietly
+  /// take their edit away too.
+  Future<UndoRestore> undoRestore(
+      String targetId, VersionCut before, VersionCut after,
+      {String? item}) async {
+    final since = await earlierVersion(targetId, after);
+    if (since == null || !since.rebuilt) return UndoRestore.failed;
+    final touched = item == null ? since.all : since.perItem[item];
+    if (touched != null && touched.isNotEmpty) return UndoRestore.changedSince;
+    final view = await earlierVersion(targetId, before);
+    if (view == null || !view.rebuilt) return UndoRestore.failed;
+    final steps = item == null ? view.all : view.perItem[item];
+    if (steps == null || steps.isEmpty) return UndoRestore.failed;
+    return await applyRestore(steps) == null
+        ? UndoRestore.failed
+        : UndoRestore.done;
+  }
+
+  /// **Restore as a copy**: [targetId] as it was in [view], beside the
+  /// original under [name], with new ids throughout. Nothing that is there
+  /// now changes. Returns the copy's id.
+  Future<String?> restoreVersionAsCopy(
+      String targetId, VersionView view, String name) async {
+    final nb = notebookId;
+    final root = view.thenNodes[targetId];
+    final original = node(targetId);
+    if (nb == null || notebookIsReadOnly(nb) || root == null || original == null) {
+      return null;
+    }
+    await flushSave();
+    final live = {
+      for (final e in view.thenNodes.entries)
+        if (e.value['deletedAt'] == null) e.key: e.value
+    };
+    // Parents before children, in the order they had.
+    final order = <String>[targetId];
+    for (var i = 0; i < order.length; i++) {
+      final kids = [
+        for (final e in live.entries)
+          if (e.value['parentId'] == order[i]) e.key
+      ]..sort((a, b) =>
+          '${live[a]!['position']}'.compareTo('${live[b]!['position']}'));
+      order.addAll(kids);
+    }
+    final ids = {for (final id in order) id: newId()};
+    // At the end of where the original is, everything inside it in its order.
+    var seq = nowMs();
+    String? firstPage;
+    for (final id in order) {
+      final n = live[id]!;
+      final copy = _nodeFromHistory({
+        ...n,
+        'id': ids[id],
+        'parentId': id == targetId ? original.parentId : ids[n['parentId']],
+        if (id == targetId) 'title': name,
+        'position': 'a${(seq++).toString().padLeft(15, '0')}',
+        'createdAt': null,
+      });
+      if (copy == null) continue;
+      _putNode(nb, copy);
+      if (copy.kind != NodeKind.page) continue;
+      firstPage ??= copy.id;
+      final page = view.thenPages[id];
+      final blocks = [
+        for (final b in (page?['blocks'] as List?) ?? const [])
+          // A new id for every box, as Duplicate gives: a box's id is what a
+          // reminder or a flashcard's history holds it by.
+          Block.fromJson({...(b as Map).cast<String, dynamic>(), 'id': newId()})
+      ];
+      _writePage(nb, copy.id, blocks,
+          PageProps.fromJson((page?['props'] as Map?)?.cast<String, dynamic>()));
+    }
+    _copyOwnProtection(targetId, ids[targetId]!);
+    reloadNodes();
+    if (firstPage != null) await selectPage(firstPage);
+    notifyListeners();
+    return ids[targetId];
+  }
+
+  /// A sidebar node from the history's form of one (`MatNode.toJson`), or
+  /// null for a kind this build doesn't know.
+  static TreeNode? _nodeFromHistory(Map<String, dynamic> j) {
+    final kind = nodeKindFromWire('${j['kind']}');
+    final id = j['id'];
+    if (kind == null || id is! String) return null;
+    return TreeNode(
+      id: id,
+      kind: kind,
+      parentId: j['parentId'] as String?,
+      title: j['title'] as String? ?? '',
+      position: j['position'] as String? ?? 'a0',
+      color: j['color'] as String?,
+      level: (j['level'] as num?)?.toInt() ?? 0,
+      createdAt: (j['createdAt'] as num?)?.toInt(),
+    );
   }
 
   // ── Moving blocks about ────────────────────────────────────────────────
@@ -11443,32 +11850,35 @@ class AppState extends ChangeNotifier
     ];
     importPage(nb, copy.id, copied, data.props);
 
-    // **A locked page must not launder into an unlocked copy.** A passcode on
-    // the section above is inherited for free, because a lock is resolved by
-    // walking UP from the page — but one on the page itself has to come
-    // along. The copy is exactly as unlocked as the source is at this moment,
-    // which is the honest answer: reading the source is what you just did.
-    final own = protectionFor(pageId);
-    if (own != null) {
-      _repo.setSetting(_protectKey(copy.id), own.toJson());
-      _protectedIds.add(copy.id);
-      if (_unlocked.containsKey(pageId)) {
-        _unlocked[copy.id] = _unlocked[pageId];
-      }
-      // **Except under "Every time it is opened", where the copy asks.** That
-      // policy's unlock lives in [_visitUnlocks] and lasts one visit, and the
-      // `selectPage` below is a visit to a different page — so there is
-      // nothing to carry, and carrying it would be carrying it past the one
-      // thing it is scoped to. The sentence above is about the three CACHED
-      // policies; this is the fourth behaving as it says on the dialog.
-      _gateRevision++;
-    }
+    _copyOwnProtection(pageId, copy.id);
 
     reloadNodes();
     await selectPage(copy.id);
     pendingTitleEdit = copy.id; // the first thing anybody does is name it
     notifyListeners();
     return copy.id;
+  }
+
+  /// **A locked page must not launder into an unlocked copy.** A passcode on
+  /// the section above is inherited for free, because a lock is resolved by
+  /// walking UP from the page — but one on [from] itself has to come along to
+  /// [to]. The copy is exactly as unlocked as the source is at this moment,
+  /// which is the honest answer: reading the source is what you just did.
+  void _copyOwnProtection(String from, String to) {
+    final own = protectionFor(from);
+    if (own == null) return;
+    _repo.setSetting(_protectKey(to), own.toJson());
+    _protectedIds.add(to);
+    if (_unlocked.containsKey(from)) {
+      _unlocked[to] = _unlocked[from];
+    }
+    // **Except under "Every time it is opened", where the copy asks.** That
+    // policy's unlock lives in [_visitUnlocks] and lasts one visit, and the
+    // `selectPage` that follows a copy is a visit to a different page — so
+    // there is nothing to carry, and carrying it would be carrying it past
+    // the one thing it is scoped to. The sentence above is about the three
+    // CACHED policies; this is the fourth behaving as it says on the dialog.
+    _gateRevision++;
   }
 
   void renameNode(String id, String title) {

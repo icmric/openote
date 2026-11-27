@@ -833,16 +833,19 @@ enum SharedRemoval { cancel, thisComputer, everywhere }
 /// [service] is the cloud folder it is in, or null when Openote knows of none,
 /// in which case it must not promise the notebook under *Found in your cloud*.
 Future<SharedRemoval> askSharedRemoval(BuildContext context, NotebookRef nb,
-    {required String? service}) async {
+    {required String? service, BackupsToDelete? backups}) async {
   final r = await showOnoteDialog<SharedRemoval>(
     context: context,
     builder: (ctx) {
       final l = L.of(ctx);
       return AlertDialog(
         title: Text(l.nbRemoveSharedTitle(nb.title)),
-        content: Text(service == null
-            ? l.nbRemoveElsewhereBody
-            : l.nbdRemoveBody(service)),
+        // Taken off this device only, the notebook still exists, so its
+        // backups are kept, and the question says so when there are any.
+        content: Text([
+          service == null ? l.nbRemoveElsewhereBody : l.nbdRemoveBody(service),
+          if ((backups?.count ?? 0) > 0) l.binBackupsStay,
+        ].join(' ')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, SharedRemoval.cancel),
@@ -860,21 +863,35 @@ Future<SharedRemoval> askSharedRemoval(BuildContext context, NotebookRef nb,
   );
   if (r != SharedRemoval.everywhere) return r ?? SharedRemoval.cancel;
   if (!context.mounted) return SharedRemoval.cancel;
-  return await confirmDeleteEverywhere(context, nb.title)
+  return await confirmDeleteEverywhere(context, nb.title, backups: backups)
       ? SharedRemoval.everywhere
       : SharedRemoval.cancel;
 }
 
+/// The backups that deleting a notebook permanently takes with it
+/// (`AppState.backupsToDeleteWith`).
+typedef BackupsToDelete = ({int count, List<String> folders});
+
+/// The sentence naming them, or null when there are none.
+String? backupsGoTooLine(L l, BackupsToDelete? b) =>
+    b == null || b.count == 0
+        ? null
+        : l.binBackupsGoToo(b.count, b.folders.join(', '));
+
 /// The second, separate "are you sure" before a notebook is deleted from its
 /// shared folder.
-Future<bool> confirmDeleteEverywhere(BuildContext context, String title) async {
+Future<bool> confirmDeleteEverywhere(BuildContext context, String title,
+    {BackupsToDelete? backups}) async {
   final ok = await showOnoteDialog<bool>(
     context: context,
     builder: (ctx) {
       final l = L.of(ctx);
       return AlertDialog(
         title: Text(l.nbDeleteEverywhereTitle(title)),
-        content: Text(l.nbDeleteEverywhereBody),
+        content: Text([
+          l.nbDeleteEverywhereBody,
+          if (backupsGoTooLine(l, backups) case final b?) b,
+        ].join('\n\n')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),

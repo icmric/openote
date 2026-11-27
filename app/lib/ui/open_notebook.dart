@@ -23,9 +23,11 @@ import 'package:path/path.dart' as p;
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/cloud_folders.dart';
+import '../sync/mirrors.dart' show datedCopiesIn, isDatedCopy;
 import '../sync/notebook_scan.dart';
 import '../sync/saf_folder.dart';
 import '../theme/tokens.dart';
+import 'backups_dialog.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 
@@ -48,7 +50,7 @@ Future<void> _openFromComputer(
     BuildContext context, AppState app, ScaffoldMessengerState messenger) async {
   final chosen = await showOnoteDialog<String>(
     context: context,
-    builder: (_) => const _ComputerDialog(),
+    builder: (_) => _ComputerDialog(app: app),
   );
   if (chosen == null || !context.mounted) return;
   final stage = ValueNotifier<String>(L.of(context).navOpening);
@@ -69,7 +71,8 @@ Future<void> _openFromComputer(
 }
 
 class _ComputerDialog extends StatefulWidget {
-  const _ComputerDialog();
+  const _ComputerDialog({required this.app});
+  final AppState app;
 
   @override
   State<_ComputerDialog> createState() => _ComputerDialogState();
@@ -109,8 +112,9 @@ class _ComputerDialogState extends State<_ComputerDialog> {
     });
     final found = await findNotebooksUnder(dir);
     if (!mounted) return;
-    // Exactly one, in the folder they chose: no need to ask again.
-    if (found.length == 1) {
+    // Exactly one, in the folder they chose: no need to ask again. Unless it
+    // is a dated copy from a backup, which opens as a new notebook instead.
+    if (found.length == 1 && !isDatedCopy(found.single.path)) {
       Navigator.pop(context, found.single.path);
       return;
     }
@@ -121,7 +125,18 @@ class _ComputerDialogState extends State<_ComputerDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final found = _found;
+    final all = _found;
+    // **Dated copies are backups, not notebooks.** Each one has a log, so the
+    // scan finds it like a notebook, and opening it as one fails: it is the
+    // same notebook as the one it was copied from. They are grouped by the
+    // backup folder they are in and open as new notebooks (restore plan, B).
+    final found = all?.where((n) => !isDatedCopy(n.path)).toList();
+    final holders = all == null
+        ? const <String>[]
+        : {
+            for (final n in all)
+              if (isDatedCopy(n.path)) p.dirname(n.path)
+          }.toList();
     return AlertDialog(
       title: Text(l.openFolderTitle),
       content: SizedBox(
@@ -141,7 +156,7 @@ class _ComputerDialogState extends State<_ComputerDialog> {
                 const SizedBox(width: 12),
                 Text(l.openFolderLooking, style: const TextStyle(fontSize: 13)),
               ])
-            else if (found.isEmpty && _chose)
+            else if (found.isEmpty && holders.isEmpty && _chose)
               Text(l.openFolderNone, style: const TextStyle(fontSize: 13))
             else if (found.isNotEmpty) ...[
               Text(l.openFolderFound.toUpperCase(),
@@ -163,6 +178,30 @@ class _ComputerDialogState extends State<_ComputerDialog> {
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600)),
                   onTap: () => Navigator.pop(context, n.path),
+                ),
+            ],
+            if (holders.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(l.backupsHeading.toUpperCase(),
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .6,
+                      color: s.textSecondary)),
+              for (final h in holders)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.inventory_2_outlined, size: 20),
+                  title: Text(backupNotebookName(h),
+                      overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                      l.backupCopies(datedCopiesIn(h).length),
+                      style: const TextStyle(fontSize: 11)),
+                  trailing: Text(l.commonOpen,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600)),
+                  onTap: () => showBackupsOf(context, widget.app, h),
                 ),
             ],
           ]),

@@ -274,6 +274,13 @@ class Op {
   /// preserves it exactly.
   final String? rawTag;
 
+  /// **Can this build read this op at all?** Its envelope is one this build
+  /// applies ([opFormatVersion]) and its payload is not encrypted. An op that
+  /// fails this must not be applied, or even looked inside: its payload may
+  /// not be a map. One reading of the rule, for every reader of a log.
+  bool get envelopeReadable =>
+      version <= opFormatVersion && encryption == 'none';
+
   Map<String, dynamic> get map =>
       data is Map<String, dynamic> ? data as Map<String, dynamic> : const {};
 

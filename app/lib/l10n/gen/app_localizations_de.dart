@@ -4318,4 +4318,307 @@ class LDe extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String binBackupsGoToo(int count, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Seine $count Sicherungen in $folder werden ebenfalls gelöscht.',
+      one: 'Seine Sicherung in $folder wird ebenfalls gelöscht.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get binBackupsStay =>
+      'Seine Sicherungen auf diesem Gerät bleiben ebenfalls.';
+
+  @override
+  String get binEmptyBackupsToo =>
+      'Die Sicherungen der Notizbücher darin werden ebenfalls gelöscht.';
+
+  @override
+  String get versionsTitle => 'Frühere Versionen';
+
+  @override
+  String versionsOf(String name) {
+    return '„$name“';
+  }
+
+  @override
+  String get versionsNow => 'Jetzt';
+
+  @override
+  String get versionsNowBody =>
+      'So ist es jetzt. Wähle einen früheren Zeitpunkt zum Vergleichen.';
+
+  @override
+  String get versionsYesterday => 'Gestern';
+
+  @override
+  String versionsWhen(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String versionsTimeRange(String start, String end) {
+    return '$start bis $end';
+  }
+
+  @override
+  String get versionsPageMade => 'Seite erstellt';
+
+  @override
+  String get versionsSectionMade => 'Abschnitt erstellt';
+
+  @override
+  String get versionsGroupMade => 'Gruppe erstellt';
+
+  @override
+  String versionsPagesTouched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Seiten',
+      one: '1 Seite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsReading => 'Verlauf wird gelesen…';
+
+  @override
+  String get versionsNoneTitle => 'Noch keine früheren Versionen';
+
+  @override
+  String get versionsNoneBody =>
+      'Sie erscheinen hier, sobald sich etwas ändert.';
+
+  @override
+  String versionsLockedTitle(String name) {
+    return '„$name“ ist gesperrt';
+  }
+
+  @override
+  String get versionsLockedBody =>
+      'Entsperre es, um frühere Versionen zu sehen.';
+
+  @override
+  String get versionsCantTitle =>
+      'Konnte dies nicht aus dem Verlauf wiederherstellen';
+
+  @override
+  String get versionsCantBody =>
+      'Nichts wurde geändert. Diese Sicherungen enthalten das Notizbuch, und jede öffnet sich als neues Notizbuch.';
+
+  @override
+  String get versionsCantNoBackups =>
+      'Nichts wurde geändert. Füge unter Dateien und Speicherplatz eine Sicherung hinzu, um Kopien zu behalten.';
+
+  @override
+  String get versionsSame => 'Nichts unterscheidet sich von jetzt.';
+
+  @override
+  String versionsBoxesDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Felder sind jetzt anders.',
+      one: '1 Feld ist jetzt anders.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsPagesDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Seiten sind jetzt anders.',
+      one: '1 Seite ist jetzt anders.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsSectionsDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Abschnitte sind jetzt anders.',
+      one: '1 Abschnitt ist jetzt anders.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsBoxesAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Felder kamen seitdem hinzu.',
+      one: '1 Feld kam seitdem hinzu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsShowChanges => 'Änderungen zeigen';
+
+  @override
+  String get versionsChanged => 'Seitdem geändert';
+
+  @override
+  String get versionsRemoved => 'Seitdem entfernt';
+
+  @override
+  String get versionsAdded => 'Seitdem hinzugefügt';
+
+  @override
+  String get versionsMoved => 'Seitdem verschoben';
+
+  @override
+  String get versionsRestored => 'Wiederhergestellt';
+
+  @override
+  String versionsNowIn(String name) {
+    return 'Jetzt in „$name“';
+  }
+
+  @override
+  String get versionsInBin => 'Im Papierkorb';
+
+  @override
+  String versionsAndSubpages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Und $count Unterseiten',
+      one: 'Und 1 Unterseite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsInsideDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Seiten sind anders',
+      one: '1 Seite ist anders',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsShow => 'So zeigen, wie es war';
+
+  @override
+  String get versionsRestoreCopy => 'Als Kopie wiederherstellen';
+
+  @override
+  String get versionsRestoreAll => 'Alles wiederherstellen';
+
+  @override
+  String versionsConfirmTitle(String name, String when) {
+    return '„$name“ auf $when zurücksetzen?';
+  }
+
+  @override
+  String versionsConfirmBack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Seiten werden wie damals.',
+      one: '1 Seite wird wie damals.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsConfirmReturns(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Seiten oder Abschnitte kommen zurück.',
+      one: '1 Seite oder 1 Abschnitt kommt zurück.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsConfirmToBin(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Seiten oder Abschnitte kommen in den Papierkorb.',
+      one: '1 Seite oder 1 Abschnitt kommt in den Papierkorb.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsConfirmUndo => 'Du kannst das rückgängig machen.';
+
+  @override
+  String versionsRestoredNotice(String name, String when) {
+    return '„$name“ auf $when zurückgesetzt.';
+  }
+
+  @override
+  String versionsCopyName(String name, String date) {
+    return '$name ($date)';
+  }
+
+  @override
+  String versionsCopiedNotice(String name, String date) {
+    return '„$name“ wie am $date kopiert.';
+  }
+
+  @override
+  String get backupOpenAsNew => 'Als neues Notizbuch öffnen';
+
+  @override
+  String backupsOfTitle(String name) {
+    return 'Sicherungen von „$name“';
+  }
+
+  @override
+  String backupsOfBody(String folder) {
+    return '$folder. Jede öffnet sich als neues Notizbuch. Die Sicherung bleibt unverändert.';
+  }
+
+  @override
+  String get backupNoNotebook =>
+      'Diese Sicherung konnte nicht geöffnet werden, da sie keine Notizbuchdatei enthält. Nichts wurde geändert. Versuche eine neuere.';
+
+  @override
+  String get backupsHeading => 'Sicherungen';
+
+  @override
+  String backupCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count datierte Kopien',
+      one: '1 datierte Kopie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsUndoChangedSince =>
+      'Rückgängig ging nicht, weil es sich seitdem geändert hat. Nichts wurde geändert. Stelle es stattdessen über Frühere Versionen wieder her.';
+
+  @override
+  String get versionsUndoFailed =>
+      'Rückgängig ging nicht. Nichts wurde geändert. Stelle es stattdessen über Frühere Versionen wieder her.';
+
+  @override
+  String get backupOnThisDevice => 'Auf diesem Gerät';
+
+  @override
+  String get versionsRestoreBox => 'Feld wiederherstellen';
 }

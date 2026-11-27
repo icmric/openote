@@ -37,11 +37,15 @@ import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/export/import_job.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/sync/earlier_versions.dart';
 import 'package:openote/sync/mirrors.dart';
+import 'package:openote/sync/op_log.dart';
 import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
+import 'package:openote/ui/earlier_versions_dialog.dart';
+import 'package:openote/ui/onote_dialog.dart';
 import 'package:openote/ui/notebook_manager.dart';
 import 'package:openote/ui/onboarding.dart';
 import 'package:openote/ui/join_git_dialog.dart';
@@ -86,6 +90,30 @@ Future<void> _loadFonts() async {
       await loader.load();
     }
   }
+}
+
+/// The open notebook's latest change: a version to come back to.
+VersionCut _lastChange(AppState app) => VersionCut.of(
+    OpLogStore(Directory(app.notebookLogDir(app.notebookId!)!)).readAll().last);
+
+/// A list of times for a screenshot: the version at [cut] yesterday, and two
+/// older ones, so the list looks as it would after a few days' work.
+VersionList _fakeTimes(AppState app, VersionCut cut) {
+  final now = DateTime.now();
+  final y = DateTime(now.year, now.month, now.day - 1, 14, 15);
+  VersionPoint at(DateTime start, int minutes, {bool made = false}) =>
+      VersionPoint(
+          startMs: start.millisecondsSinceEpoch,
+          endMs: start.add(Duration(minutes: minutes)).millisecondsSinceEpoch,
+          devices: [app.localDeviceId()],
+          cut: cut,
+          pages: 2,
+          made: made);
+  return VersionList([
+    at(y, 45),
+    at(y.subtract(const Duration(hours: 5)), 40),
+    at(y.subtract(const Duration(days: 4)), 85, made: true),
+  ]);
 }
 
 void main() {
@@ -678,6 +706,64 @@ void main() {
       await t.tap(find.text('Advanced'));
       await t.pumpAndSettle();
       await t.ensureVisible(find.text(app.strings.syncGhConnect));
+    },
+    // Earlier versions of the open page: one box reworded since, one removed.
+    'versions-page': (t, app, c) async {
+      final pid = app.pageId!;
+      final view = await t.runAsync(() async {
+        final cut = _lastChange(app);
+        final texts = app.blocks.where((b) => b.type == BlockType.text).toList();
+        texts.first.content['text'] = 'Reworded since: ${texts.first.content['text']}';
+        if (texts.length > 1) app.blocks.remove(texts.last);
+        app.markDirty();
+        await app.flushSave();
+        return app.earlierVersion(pid, cut);
+      });
+      unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => EarlierVersionsWindow(
+          app: app,
+          node: app.node(pid)!,
+          messenger: ScaffoldMessenger.of(c),
+          debugList: _fakeTimes(app, view!.cut),
+          debugView: view,
+        ),
+      ));
+    },
+    // Earlier versions of a section: a page edited and one added since.
+    'versions-section': (t, app, c) async {
+      final section = app.node(app.pageId)!.parentId!;
+      final view = await t.runAsync(() async {
+        final cut = _lastChange(app);
+        app.blocks.add(Block(
+            type: BlockType.text, x: 60, y: 900, content: {'text': 'Added later'}));
+        app.markDirty();
+        await app.flushSave();
+        // Through the import path: a new page, and none of the interactive
+        // timers `addPage` starts, which outlive a screenshot.
+        final nb = app.notebookId!;
+        final added = app.importNode(
+            nb,
+            TreeNode(
+                kind: NodeKind.page,
+                parentId: section,
+                title: 'Week 4 — Recurrences',
+                position: 'zzz'));
+        app.importPage(nb, added.id, [], PageProps());
+        app.reloadNodes();
+        return app.earlierVersion(section, cut);
+      });
+      await t.pumpAndSettle();
+      unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => EarlierVersionsWindow(
+          app: app,
+          node: app.node(section)!,
+          messenger: ScaffoldMessenger.of(c),
+          debugList: _fakeTimes(app, view!.cut),
+          debugView: view,
+        ),
+      ));
     },
     // A backup row with its two dropdowns, how often and how many.
     'sync-backup': (t, app, c) async {

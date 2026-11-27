@@ -3154,8 +3154,24 @@ class Repository {
     // Settle any pending writes to the source before copying its bytes.
     final open = _open[id];
     if (open != null) open.execute('PRAGMA wal_checkpoint(TRUNCATE)');
+    return adoptCopyAsNewNotebook(
+        container: src.file, logDir: src.logDirPath, title: newTitle);
+  }
+
+  /// **A notebook file and the folder beside it, made into a new notebook**:
+  /// a fresh id and name, its pictures and recordings copied, its history
+  /// left behind. [duplicateNotebook] copies a notebook here this way, and
+  /// opening a backup copies a dated copy this way.
+  ///
+  /// The source is only read. Nothing in [container] or [logDir] changes.
+  Future<NotebookRef> adoptCopyAsNewNotebook(
+      {required String container,
+      required String logDir,
+      required String title}) async {
+    final newTitle = title;
+    final src = (logDirPath: logDir);
     final dstPath = _freeNotebookPath(newTitle);
-    await File(src.file).copy(dstPath);
+    await File(container).copy(dstPath);
     final newId0 = newId();
     final ref = NotebookRef(id: newId0, file: dstPath, title: newTitle);
     notebooks.add(ref);
@@ -3545,6 +3561,13 @@ class Repository {
   /// about to mirror has somewhere to hang; see `_syncPullLocked`.
   bool hasNode(String notebookId, String nodeId) =>
       _db(notebookId).select('SELECT 1 FROM nodes WHERE id=?', [nodeId]).isNotEmpty;
+
+  /// Every node this container holds a row for, deleted or not: [hasNode] for
+  /// all of them at once. What is not here has been deleted permanently.
+  Set<String> nodeIdsIn(String notebookId) => {
+        for (final r in _db(notebookId).select('SELECT id FROM nodes'))
+          r['id'] as String
+      };
 
   List<String> _descendants(CommonDatabase db, String id) {
     final out = <String>[id];

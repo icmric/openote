@@ -4106,4 +4106,284 @@ class LZh extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String binBackupsGoToo(int count, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '它在 $folder 中的 $count 份备份也会被删除。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get binBackupsStay => '它在这台设备上的备份也会保留。';
+
+  @override
+  String get binEmptyBackupsToo => '其中笔记本的备份也会被删除。';
+
+  @override
+  String get versionsTitle => '早期版本';
+
+  @override
+  String versionsOf(String name) {
+    return '“$name”';
+  }
+
+  @override
+  String get versionsNow => '现在';
+
+  @override
+  String get versionsNowBody => '这是现在的样子。选择更早的时间来比较。';
+
+  @override
+  String get versionsYesterday => '昨天';
+
+  @override
+  String versionsWhen(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String versionsTimeRange(String start, String end) {
+    return '$start 至 $end';
+  }
+
+  @override
+  String get versionsPageMade => '页面已创建';
+
+  @override
+  String get versionsSectionMade => '分区已创建';
+
+  @override
+  String get versionsGroupMade => '组已创建';
+
+  @override
+  String versionsPagesTouched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsReading => '正在读取历史记录…';
+
+  @override
+  String get versionsNoneTitle => '还没有早期版本';
+
+  @override
+  String get versionsNoneBody => '内容更改后会显示在这里。';
+
+  @override
+  String versionsLockedTitle(String name) {
+    return '“$name”已锁定';
+  }
+
+  @override
+  String get versionsLockedBody => '解锁后即可查看早期版本。';
+
+  @override
+  String get versionsCantTitle => '无法从历史记录重建';
+
+  @override
+  String get versionsCantBody => '没有更改任何内容。这些备份包含该笔记本，每份都会作为新笔记本打开。';
+
+  @override
+  String get versionsCantNoBackups => '没有更改任何内容。在“文件和空间”中添加备份以保留副本。';
+
+  @override
+  String get versionsSame => '与现在没有不同。';
+
+  @override
+  String versionsBoxesDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '现在有 $count 个框不同。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsPagesDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '现在有 $count 页不同。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsSectionsDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '现在有 $count 个分区不同。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsBoxesAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '此后添加了 $count 个框。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsShowChanges => '显示更改';
+
+  @override
+  String get versionsChanged => '此后已更改';
+
+  @override
+  String get versionsRemoved => '此后已移除';
+
+  @override
+  String get versionsAdded => '此后已添加';
+
+  @override
+  String get versionsMoved => '此后已移动';
+
+  @override
+  String get versionsRestored => '已恢复';
+
+  @override
+  String versionsNowIn(String name) {
+    return '现在位于“$name”';
+  }
+
+  @override
+  String get versionsInBin => '在回收站中';
+
+  @override
+  String versionsAndSubpages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '以及 $count 个子页面',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsInsideDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页不同',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsShow => '显示当时的样子';
+
+  @override
+  String get versionsRestoreCopy => '恢复为副本';
+
+  @override
+  String get versionsRestoreAll => '全部恢复';
+
+  @override
+  String versionsConfirmTitle(String name, String when) {
+    return '将“$name”恢复到 $when？';
+  }
+
+  @override
+  String versionsConfirmBack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页恢复为当时的样子。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsConfirmReturns(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个页面或分区会回来。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsConfirmToBin(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个页面或分区会移到回收站。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsConfirmUndo => '你可以撤销此操作。';
+
+  @override
+  String versionsRestoredNotice(String name, String when) {
+    return '已将“$name”恢复到 $when。';
+  }
+
+  @override
+  String versionsCopyName(String name, String date) {
+    return '$name（$date）';
+  }
+
+  @override
+  String versionsCopiedNotice(String name, String date) {
+    return '已复制“$name”在 $date 时的样子。';
+  }
+
+  @override
+  String get backupOpenAsNew => '作为新笔记本打开';
+
+  @override
+  String backupsOfTitle(String name) {
+    return '“$name”的备份';
+  }
+
+  @override
+  String backupsOfBody(String folder) {
+    return '$folder。每份都会作为新笔记本打开。备份不会被更改。';
+  }
+
+  @override
+  String get backupNoNotebook => '无法打开此备份，因为它没有笔记本文件。没有更改任何内容。请尝试更新的备份。';
+
+  @override
+  String get backupsHeading => '备份';
+
+  @override
+  String backupCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 份带日期的副本',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsUndoChangedSince => '无法撤销，因为此后已有更改。没有更改任何内容。请改从“早期版本”恢复。';
+
+  @override
+  String get versionsUndoFailed => '无法撤销。没有更改任何内容。请改从“早期版本”恢复。';
+
+  @override
+  String get backupOnThisDevice => '在这台设备上';
+
+  @override
+  String get versionsRestoreBox => '恢复此框';
 }

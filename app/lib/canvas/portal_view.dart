@@ -153,14 +153,21 @@ class PortalSource {
     final hit = _cache[key];
     if (hit != null && identical(hit._raw, raw)) return hit;
     if (_cache.length > 64) _cache.clear();
-    final safe = [
-      for (final b in raw.blocks)
-        Block.fromJson((jsonDecode(jsonEncode(b.toJson())) as Map)
-            .cast<String, dynamic>()
-          ..['id'] = 'portal:${b.id}'),
-    ];
-    return _cache[key] = PortalSource._(raw, safe);
+    return _cache[key] = PortalSource._(raw, _safeCopies(raw.blocks));
   }
+
+  /// **A page as it was at an earlier time**, for *Earlier versions*: the same
+  /// safe copies, made from blocks that are on no page now. Not cached — each
+  /// one is a different moment.
+  factory PortalSource.ofBlocks(List<Block> blocks) =>
+      PortalSource._(PageData(blocks, PageProps()), _safeCopies(blocks));
+
+  static List<Block> _safeCopies(List<Block> blocks) => [
+        for (final b in blocks)
+          Block.fromJson((jsonDecode(jsonEncode(b.toJson())) as Map)
+              .cast<String, dynamic>()
+            ..['id'] = 'portal:${b.id}'),
+      ];
 
   /// Drop everything, for tests that reuse page ids across repositories.
   @visibleForTesting

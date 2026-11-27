@@ -19,6 +19,7 @@ import 'export_dialog.dart';
 import 'icon_tap.dart';
 import 'notebook_details.dart' show colourName;
 import 'notebook_manager.dart';
+import 'earlier_versions_dialog.dart';
 import 'protect_dialog.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
@@ -2054,7 +2055,8 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
   Future<void> _removeNotebook(NotebookRef nb) async {
     if (app.livesInSharedFolder(nb.id)) {
       final choice = await askSharedRemoval(context, nb,
-          service: app.cloudNameOf(nb.id));
+          service: app.cloudNameOf(nb.id),
+          backups: app.backupsToDeleteWith(nb.id));
       if (choice == SharedRemoval.cancel) return;
       if (choice == SharedRemoval.everywhere) {
         await app.purgeNotebookEverywhere(nb.id);
@@ -2062,8 +2064,11 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
         await app.purgeNotebook(nb.id);
       }
     } else {
-      final ok = await _confirmPurgeNotebook(context, nb,
-          caveat: app.purgeCaveat(nb.id, L.of(context)));
+      final l = L.of(context);
+      final ok = await _confirmPurgeNotebook(context, nb, caveat: [
+        if (backupsGoTooLine(l, app.backupsToDeleteWith(nb.id)) case final b?) b,
+        if (app.purgeCaveat(nb.id, l) case final c?) c,
+      ].join('\n\n'));
       if (!ok) return;
       await app.purgeNotebook(nb.id);
     }
@@ -2074,9 +2079,18 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
       List<({String id, String kind, String title, int deletedAt})> items) async {
     final l = L.of(context);
     final shared = notebooks.any((n) => app.livesInSharedFolder(n.id));
+    // Backups go with the notebooks that are deleted for good, which is every
+    // one not in a cloud folder (those are only taken off this device).
+    final backups = notebooks.any((n) =>
+        !app.livesInSharedFolder(n.id) &&
+        app.backupsToDeleteWith(n.id).count > 0);
+    final extra = [
+      if (backups) l.binEmptyBackupsToo,
+      if (shared) l.navBinEmptySharedNote,
+    ];
     final ok = await _sure(l.navBinEmptyBody,
         title: l.navBinEmptyTitle,
-        extra: shared ? l.navBinEmptySharedNote : null,
+        extra: extra.isEmpty ? null : extra.join('\n\n'),
         confirm: l.navBinEmptyAction);
     if (!ok) return;
     for (final it in items) {
@@ -2286,7 +2300,7 @@ Future<bool> _confirmPurgeNotebook(BuildContext context, NotebookRef nb,
       title: Text(L.of(ctx).navDeleteForeverTitle(nb.title)),
       content: Text([
         L.of(ctx).navBinDeleteNotebookBody,
-        if (caveat != null) caveat,
+        if (caveat != null && caveat.isNotEmpty) caveat,
       ].join('\n\n')),
       actions: [
         TextButton(
@@ -3164,6 +3178,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         _nodeItem('unprotect', Icons.lock_open_outlined, l.navMenuRemovePasscode)
       else
         _nodeItem('protect', Icons.lock_outline, l.protectLock),
+      // Just above the recycle bin, on a page, a section and a group alike
+      // (restore plan; design board, Restore 1).
+      _nodeItem('versions', Icons.history, l.versionsTitle),
       const PopupMenuDivider(),
       _nodeItem('delete', Icons.delete_outline, l.nbMoveToBin, danger: true),
     ],
@@ -3219,6 +3236,8 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       await printSection(app, node.id);
     case 'export':
       await showExportDialog(context, app, nodeId: node.id);
+    case 'versions':
+      await showEarlierVersions(context, app, node);
     case 'copylink':
       // The wiki-link form the editor already resolves. Copying it means
       // cross-referencing is paste, not retype-and-hope.
