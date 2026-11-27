@@ -25,6 +25,7 @@ library;
 
 import 'dart:io';
 
+import '../l10n/l10n.dart';
 import 'op_log.dart';
 
 abstract final class DeviceLabels {
@@ -75,23 +76,26 @@ abstract final class DeviceLabels {
   /// on a notebook nobody has ever visited the sync dialog for.
   ///
   /// Idempotent, and never overwrites a name the user chose.
-  static bool ensureNamed(OpLogStore store, String device) {
+  static bool ensureNamed(OpLogStore store, String device, {L? words}) {
     if (read(store).containsKey(device)) return false;
-    return set(store, device, defaultLabel());
+    return set(store, device, defaultLabel(words));
   }
 
   /// What this computer is called before anybody says otherwise.
   ///
-  /// Plain words, no hostname, no model number. Two Windows machines in one
-  /// notebook will both start out as *"Windows computer"* — which is honest,
-  /// and the field in the sync dialog is one click away for whoever minds.
-  static String defaultLabel() {
-    if (Platform.isWindows) return 'Windows PC';
+  /// Plain words, no hostname, no model number, in [words] (the device's
+  /// language when nothing is passed). Two Windows machines in one notebook
+  /// both start with the same name, which is honest, and the box in Settings is
+  /// one click away for whoever minds.
+  static String defaultLabel([L? words]) {
+    final l = words ?? onoteStrings(null);
+    if (Platform.isWindows) return l.deviceWindows;
+    // stays-english: the machine's own name
     if (Platform.isMacOS) return 'Mac';
-    if (Platform.isLinux) return 'Linux PC';
-    if (Platform.isAndroid) return 'Android phone';
-    if (Platform.isIOS) return 'iPhone or iPad';
-    return 'Another device';
+    if (Platform.isLinux) return l.deviceLinux;
+    if (Platform.isAndroid) return l.deviceAndroid;
+    if (Platform.isIOS) return l.deviceApple;
+    return l.deviceOther;
   }
 
   /// Through the store's one manifest writer (atomic: temp, then rename).

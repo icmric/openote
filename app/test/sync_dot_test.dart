@@ -9,13 +9,16 @@
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/sync/cloud_folders.dart';
 import 'package:openote/sync/mirrors.dart';
+import 'package:openote/ui/notebook_details.dart' show cloudCaveat;
 import 'package:openote/ui/sync_dot.dart';
 
 import 'support/sqlite.dart';
@@ -51,7 +54,7 @@ void main() {
     final (app, _) = await fixture('local');
     final nb = app.notebookId!;
     expect(syncStateOf(app, nb), SyncState.local);
-    expect(syncStateTooltip(app, nb), contains('this device only'));
+    expect(syncStateTooltip(app, nb), contains('This device only'));
   });
 
   test('a notebook in a sync folder is synced, and names the folder', () async {
@@ -81,7 +84,47 @@ void main() {
         reason: 'a scheduled copy is not the same promise as live sync');
     final t = syncStateTooltip(app, nb);
     expect(t, contains('Backed up'));
-    expect(t, contains('not syncing'));
+    expect(t, contains('not synced'));
+  });
+
+  test('the bar names the place, and the tooltip counts the devices', () {
+    final l = onoteStrings(const Locale('en'));
+    const two = SyncStatus(
+        folder: CloudFolder(
+            name: 'Google Drive',
+            path: 'G:/My Drive',
+            kind: CloudKind.googleDrive),
+        devices: 2,
+        mirrors: 0);
+    expect(two.label(l), 'Google Drive');
+    expect(syncChipTooltip(two, l),
+        'Synced with Google Drive\n2 devices edited it in the last month');
+  });
+
+  test('offline advice names the menu of this system, and guesses none', () {
+    final l = onoteStrings(const Locale('en'));
+    String? on(TargetPlatform system, CloudKind kind) {
+      debugDefaultTargetPlatformOverride = system;
+      try {
+        return cloudCaveat(l, kind);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
+
+    const win = TargetPlatform.windows;
+    const mac = TargetPlatform.macOS;
+    const linux = TargetPlatform.linux;
+    expect(on(win, CloudKind.googleDrive), contains('“Offline access” ▸'));
+    expect(on(mac, CloudKind.googleDrive), isNot(contains('Offline access')));
+    expect(on(win, CloudKind.iCloud), contains('Always keep on this device'));
+    expect(on(mac, CloudKind.iCloud), contains('Keep Downloaded'));
+    expect(on(mac, CloudKind.dropbox), contains('Make available offline'));
+    for (final kind in [CloudKind.googleDrive, CloudKind.dropbox]) {
+      expect(on(linux, kind), startsWith('In ${kind.label},'));
+    }
+    expect(on(win, CloudKind.syncthing), isNull);
+    expect(on(win, CloudKind.nextcloud), isNull);
   });
 
   testWidgets('every state renders a dot with a sentence behind it',
@@ -100,18 +143,16 @@ void main() {
       home: Scaffold(
         body: Row(children: [
           SyncDot(app: app, notebookId: nb),
-          SizedBox(width: 200, child: SyncDotWithLabel(app: app, notebookId: nb)),
         ]),
       ),
     ));
     await tester.pumpAndSettle();
 
-    // Both surfaces exist, and both carry a Tooltip — colour is never the only
+    // The dot carries a Tooltip — colour is never the only
     // carrier of the meaning (style guide §3.5).
     expect(find.byType(SyncDot), findsOneWidget);
-    expect(find.byType(SyncDotWithLabel), findsOneWidget);
-    expect(find.byType(Tooltip), findsNWidgets(2));
-    expect(find.text('This device only'), findsOneWidget);
+    expect(find.byType(Tooltip), findsOneWidget);
+    expect(find.byTooltip(syncStateTooltip(app, nb)), findsOneWidget);
 
     // Reading the sync status opens the notebook's op-log recorder, which
     // stamps a setting, which arms the registry's 400 ms debounced write.
@@ -121,36 +162,4 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   });
 
-  testWidgets('a long folder name shrinks rather than overflowing',
-      (tester) async {
-    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    late AppState app;
-    late Directory cloud;
-    await tester.runAsync(() async {
-      final (a, c) = await fixture('longname');
-      app = a;
-      cloud = c;
-    });
-    final nb = app.notebookId!;
-    final deep = Directory(
-        '${cloud.path}/A Really Rather Long Folder Name For Notebooks')
-      ..createSync(recursive: true);
-    await tester.runAsync(() => app.moveNotebookToFolder(nb, deep.path));
-
-    // The navigator is narrow and user-resizable, so this is the real case.
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: kOnoteLocalizations,
-      supportedLocales: kOnoteLocales,
-      home: Scaffold(
-        body: SizedBox(
-            width: 150, child: SyncDotWithLabel(app: app, notebookId: nb)),
-      ),
-    ));
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull,
-        reason: 'a folder name is unbounded user data; it must ellipsise, '
-            'not overflow the panel');
-    await tester.pump(const Duration(milliseconds: 500)); // settle the debounce
-  });
 }

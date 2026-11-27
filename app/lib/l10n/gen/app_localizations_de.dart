@@ -1491,7 +1491,7 @@ class LDe extends L {
   String get settingsWriting => 'Schreiben und Zeichnen';
 
   @override
-  String get shellAlreadyUpToDate => 'Schon auf dem neuesten Stand.';
+  String get shellAlreadyUpToDate => 'Auf dem neuesten Stand.';
 
   @override
   String get shellCloseEsc => 'Schließen (Esc)';
@@ -1552,8 +1552,8 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Änderungen geholt',
-      one: '1 Änderung geholt',
+      other: '$count Änderungen empfangen.',
+      one: '1 Änderung empfangen.',
     );
     return '$_temp0';
   }
@@ -1588,7 +1588,7 @@ class LDe extends L {
       'Läuft mit der reinen Dart-Engine. Baue die onote-core-Bibliothek, um den Rust-Kern einzubinden.';
 
   @override
-  String get shellSavedOnDevice => 'Auf diesem Gerät gespeichert';
+  String get shellChangesSaved => 'Änderungen gespeichert';
 
   @override
   String get shellSaving => 'Wird gespeichert…';
@@ -2053,10 +2053,6 @@ class LDe extends L {
 
   @override
   String get saveProblemNotOnDriveShort => 'Noch nicht in Drive';
-
-  @override
-  String get saveProblemNotOnDrive =>
-      'Deine Änderungen sind auf diesem Telefon gespeichert. Sie konnten gerade nicht an den Drive-Ordner gesendet werden (keine Verbindung oder der Ordner ist nicht erreichbar) und werden gesendet, sobald er erreichbar ist.';
 
   @override
   String get saveProblemNotRecordedShort => 'Gespeichert, aber nicht erfasst';
@@ -3140,20 +3136,15 @@ class LDe extends L {
 
   @override
   String syncMovedToast(String path) {
-    return 'Notizbuch nach $path verschoben. Öffne Openote auf deinem anderen Gerät und füge es aus demselben Ordner hinzu.';
+    return 'Notizbuch nach $path verschoben. Öffne es auf deinen anderen Geräten von dort.';
   }
 
   @override
-  String get syncMovedTitle => 'Verschoben – eine Sache bleibt zu tun';
+  String get syncMovedTitle => 'Noch ein Schritt';
 
   @override
   String syncMovedBody(String folder) {
-    return 'Dein Notizbuch ist jetzt in $folder, und deine anderen Geräte können es aus demselben Ordner holen.';
-  }
-
-  @override
-  String syncMovedCaveatNote(String folder) {
-    return 'Openote kann diese Einstellung nicht für dich ändern – sie gehört zu $folder, nicht zu Openote. Ohne sie öffnen sich deine Notizen offline vielleicht nicht.';
+    return 'Dein Notizbuch ist jetzt in $folder.';
   }
 
   @override
@@ -3164,7 +3155,7 @@ class LDe extends L {
 
   @override
   String syncCouldNotOpen(String path) {
-    return '$path konnte nicht geöffnet werden';
+    return '$path ließ sich nicht öffnen.';
   }
 
   @override
@@ -3172,28 +3163,23 @@ class LDe extends L {
 
   @override
   String get syncPhonePickerFailed =>
-      'Die Ordnerauswahl ließ sich auf diesem Telefon nicht öffnen.';
+      'Die Ordnerauswahl ließ sich nicht öffnen.';
 
   @override
   String get syncStarting => 'Wird gestartet…';
 
   @override
-  String get syncDriveDone =>
-      'Fertig. Dieses Notizbuch ist in deinem Google Drive und hält sich selbst aktuell.';
+  String get syncDriveDone => 'Zu Google Drive hinzugefügt.';
 
   @override
-  String get syncDriveKeepTitle =>
-      'Dieses Notizbuch in Google Drive aufbewahren';
+  String get syncDriveKeepTitle => 'In Google Drive aufbewahren';
 
   @override
   String get syncDriveKeepBody =>
-      'Wähle einen Ordner in deinem Google Drive und tippe auf „Diesen Ordner verwenden“. Openote legt darin einen Ordner für dieses Notizbuch an und hält ihn aktuell, damit du es auf deinen anderen Geräten öffnen kannst. Ohne Anmeldung.';
+      'Wähle einen Ordner in Google Drive und tippe auf „Diesen Ordner verwenden“. Danach kannst du das Notizbuch auf deinen anderen Geräten öffnen. Keine Anmeldung nötig.';
 
   @override
   String get syncWorking => 'Wird ausgeführt…';
-
-  @override
-  String get syncChooseDriveFolder => 'Drive-Ordner wählen';
 
   @override
   String get syncNotOnDriveYet => 'Noch nicht in Drive';
@@ -3203,14 +3189,14 @@ class LDe extends L {
 
   @override
   String get syncDriveFailedBody =>
-      'Deine Änderungen sind auf diesem Telefon sicher. Sie werden gesendet, sobald Drive erreichbar ist.';
+      'Deine Änderungen sind auf diesem Gerät sicher. Sie werden gesendet, sobald Drive erreichbar ist.';
 
   @override
   String get syncCheckingDrive => 'Drive wird geprüft…';
 
   @override
   String syncDriveAllIn(String when) {
-    return 'Alles auf diesem Telefon ist in Drive. Geprüft $when.';
+    return 'Auf dem neuesten Stand. Geprüft $when.';
   }
 
   @override
@@ -3218,19 +3204,99 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count Geräte haben dieses Notizbuch im letzten Monat bearbeitet.',
-      one: '1 Gerät hat dieses Notizbuch im letzten Monat bearbeitet.',
+      other: '$count Geräte haben es im letzten Monat bearbeitet.',
+      one: '1 Gerät hat es im letzten Monat bearbeitet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStatusBackedUp => 'Gesichert';
+
+  @override
+  String syncTipSyncedWith(String where) {
+    return 'Synchronisiert mit $where';
+  }
+
+  @override
+  String syncTipSyncedDelayed(String where) {
+    return 'Wird eine Minute nach dem Tippen mit $where synchronisiert';
+  }
+
+  @override
+  String syncDevicesEditedTip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Geräte haben es im letzten Monat bearbeitet',
+      one: '1 Gerät hat es im letzten Monat bearbeitet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncTipOpenElsewhere =>
+      'Öffne es auf einem anderen Gerät, um zu synchronisieren';
+
+  @override
+  String get syncTipBackedUp => 'Gesichert, aber nicht synchronisiert';
+
+  @override
+  String get syncTipLocal =>
+      'Nur auf diesem Gerät. Lege es in einen Cloud-Ordner, um es auf deinen anderen Geräten zu nutzen.';
+
+  @override
+  String syncTipAlsoCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zusätzlich an $count Orte kopiert',
+      one: 'Zusätzlich an 1 Ort kopiert',
     );
     return '$_temp0';
   }
 
   @override
   String get syncDriveOpenOnComputer =>
-      'So öffnest du es auf einem anderen Gerät: Öffne dort die Notizbuchliste und wähle Öffnen. Openote findet es in deinem Google-Drive-Ordner.';
+      'Um es auf einem anderen Gerät zu öffnen, nutze dort „Aus Ordner öffnen“.';
 
   @override
-  String get syncCheckDriveNow => 'Drive jetzt prüfen';
+  String get syncCheckDriveNow => 'Jetzt prüfen';
+
+  @override
+  String get driveOpenFirst => 'Öffne zuerst dieses Notizbuch.';
+
+  @override
+  String get driveAlready => 'Dieses Notizbuch ist bereits in Google Drive.';
+
+  @override
+  String get driveSaving => 'Änderungen werden gespeichert…';
+
+  @override
+  String get driveChecking => 'Ordner wird geprüft…';
+
+  @override
+  String get driveCreating => 'Ordner wird angelegt…';
+
+  @override
+  String get driveSendingNotes => 'Notizen werden gesendet…';
+
+  @override
+  String driveSendingPicture(int done, int total) {
+    return 'Bild $done von $total wird gesendet…';
+  }
+
+  @override
+  String get driveFolderIsNotebook =>
+      'Dieser Ordner ist ein Notizbuch. Wähle den Ordner, in dem er liegt, oder einen anderen.';
+
+  @override
+  String get driveTooMany =>
+      'In diesem Ordner gibt es zu viele Notizbücher mit diesem Namen. Wähle einen anderen.';
+
+  @override
+  String get driveAddFailed =>
+      'Das Notizbuch ließ sich nicht in diesen Ordner legen. Prüfe, ob du online bist und den Zugriff erlaubt hast, und versuche es erneut.';
 
   @override
   String get syncBackUpHere => 'Hierhin sichern';
@@ -3239,86 +3305,48 @@ class LDe extends L {
   String get syncMirrorHere => 'Hierhin spiegeln';
 
   @override
-  String get syncMoveElsewhereHeading => 'An einen anderen Ort verschieben';
-
-  @override
   String get syncNoCloudFolders =>
-      'Keine Cloud-Ordner gefunden. Installiere deine Cloud-App (Drive, OneDrive, iCloud, Dropbox …) oder wähle unten einen beliebigen Ordner.';
+      'Keine Cloud-Ordner gefunden. Installiere eine Cloud-App wie Google Drive oder OneDrive, oder wähle „Anderer Ordner“.';
 
   @override
   String get syncGitTitle => 'Mit Git synchronisieren';
 
   @override
-  String get syncAutoPull => 'Änderungen automatisch abholen';
+  String get syncAutoPull => 'Änderungen automatisch holen';
 
   @override
-  String get syncAutoPullHint =>
-      'Achtet auf Änderungen anderer Geräte und übernimmt sie.';
+  String get syncAutoPullHint => 'Holt Änderungen von deinen anderen Geräten';
 
   @override
-  String get syncWatching => 'Dieses Notizbuch wird beobachtet.';
-
-  @override
-  String get syncNothingArrived => 'Bisher ist nichts angekommen.';
+  String get syncNoChanges => 'Noch keine Änderungen.';
 
   @override
   String syncLastChangeSeen(String when) {
-    return 'Letzte Änderung gesehen $when.';
+    return 'Letzte Änderung $when.';
   }
 
   @override
-  String syncLastPull(String when, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Zuletzt abgeholt $when ($count Änderungen).',
-      one: 'Zuletzt abgeholt $when (1 Änderung).',
-    );
-    return '$_temp0';
-  }
+  String get syncNotWatching => 'Änderungen werden nicht beobachtet.';
 
   @override
-  String syncNotWatching(String reason) {
-    return 'Wird nicht beobachtet: $reason.';
-  }
+  String get syncWatchingAfterSave =>
+      'Die Beobachtung beginnt nach dem ersten Speichern.';
 
   @override
-  String get syncWhyNotLogOff =>
-      'das Änderungsprotokoll ist in dieser Version ausgeschaltet';
-
-  @override
-  String get syncWhyNotSwitchedOff =>
-      'das automatische Abholen ist unten ausgeschaltet';
-
-  @override
-  String get syncWhyNotNoNotebook => 'kein Notizbuch ist geöffnet';
-
-  @override
-  String get syncWhyNotNoLog =>
-      'dieses Notizbuch hat noch kein Änderungsprotokoll';
-
-  @override
-  String get syncWhyNotNoOps =>
-      'dieses Notizbuch hat noch keinen Änderungsordner; er entsteht beim ersten Speichern';
-
-  @override
-  String get syncWhyNotUnwatchable =>
-      'der Ordner konnte nicht beobachtet werden';
+  String get syncWatchFailed =>
+      'Der Ordner ließ sich nicht auf Änderungen beobachten.';
 
   @override
   String syncWorkingFileTitle(String folder) {
-    return 'Dieses Notizbuch hat eine Arbeitsdatei in $folder';
+    return 'Die Arbeitsdatei liegt in $folder';
   }
 
   @override
-  String syncWorkingFileBody(String folder) {
-    return 'Openote nutzt diese Datei, um das Notizbuch schnell zu öffnen. Sie enthält nicht die Notizen selbst und sollte auf diesem Gerät bleiben: Während $folder sie kopiert, schreibt Openote vielleicht gerade hinein, und das kann das Notizbuch beschädigen.\n\nDas Herausverschieben ändert nichts Sichtbares. Deine Notizen bleiben in $folder und werden weiter genau wie jetzt mit deinen anderen Geräten synchronisiert.';
-  }
+  String get syncWorkingFileBody =>
+      'Wird diese Datei synchronisiert, kann das Notizbuch beschädigt werden. Sie auf dieses Gerät zu verschieben ist sicher, und deine Notizen werden weiter synchronisiert.';
 
   @override
-  String syncMoveWorkingFileOut(String folder) {
-    return 'Arbeitsdatei aus $folder herausverschieben';
-  }
+  String get syncMoveWorkingFileOut => 'Arbeitsdatei verschieben';
 
   @override
   String get syncWorkingFileDetails =>
@@ -3326,16 +3354,16 @@ class LDe extends L {
 
   @override
   String get syncWorkingFileMoved =>
-      'Fertig – die Arbeitsdatei ist wieder auf diesem Gerät, und deine Notizen werden weiter synchronisiert.';
+      'Arbeitsdatei auf dieses Gerät verschoben.';
 
   @override
   String syncInYourFolder(String folder) {
-    return 'In deinem $folder-Ordner';
+    return 'In $folder';
   }
 
   @override
   String get syncNoOtherDevice =>
-      'Noch kein anderes Gerät hat es abgeholt – installiere Openote dort und öffne es aus demselben Ordner.';
+      'Um es auf einem anderen Gerät zu nutzen, öffne es dort aus demselben Ordner.';
 
   @override
   String get syncMoveElsewhere => 'Woandershin verschieben';
@@ -3350,17 +3378,17 @@ class LDe extends L {
 
   @override
   String syncMirrorUnreachable(String reason) {
-    return 'Beim letzten Versuch nicht erreichbar: $reason';
+    return 'Die letzte Kopie ist fehlgeschlagen. $reason';
   }
 
   @override
   String get syncRemoveCopy => 'Hier nicht mehr kopieren';
 
   @override
-  String get syncAddMirror => 'Spiegel hinzufügen…';
+  String get syncAddMirror => 'Spiegel hinzufügen';
 
   @override
-  String get syncAddBackup => 'Sicherung hinzufügen…';
+  String get syncAddBackup => 'Sicherung hinzufügen';
 
   @override
   String syncCopiedTo(int count) {
@@ -3375,7 +3403,7 @@ class LDe extends L {
 
   @override
   String syncCopiesUnreachable(int bad, int total) {
-    return '$bad von $total waren nicht erreichbar – siehe Liste oben.';
+    return 'An $bad von $total Orte konnte nicht kopiert werden. Siehe die Liste oben.';
   }
 
   @override
@@ -3429,13 +3457,10 @@ class LDe extends L {
   String get syncPutBack => 'Zurücksetzen';
 
   @override
-  String get syncNotCreatedYet => 'noch nicht angelegt';
+  String get syncNotCreatedYet => 'Noch nicht angelegt';
 
   @override
   String get syncThisComputer => 'dieses Gerät';
-
-  @override
-  String get syncOpenContainingFolder => 'Übergeordneten Ordner öffnen';
 
   @override
   String get syncLookingThroughNotes => 'Deine Notizen werden durchsucht…';
@@ -3518,45 +3543,44 @@ class LDe extends L {
 
   @override
   String get syncGitPublicKey =>
-      'Das ist die öffentliche Hälfte eines Schlüssels. Wähle die Datei mit demselben Namen, aber ohne „.pub“ am Ende.';
+      'Das ist ein öffentlicher Schlüssel. Wähle die Datei ohne „.pub“ am Ende.';
 
   @override
   String get syncGitMissing =>
-      'Git ist auf diesem Gerät nicht installiert, deshalb ist dies hier nicht verfügbar. Es reicht, Git von git-scm.com zu installieren.';
+      'Installiere Git von git-scm.com, um dies zu nutzen.';
 
   @override
   String get syncGitIntro =>
-      'Überträgt deine Notizen beim Arbeiten in ein Git-Repository.';
+      'Sendet deine Notizen beim Arbeiten an ein Git-Repository.';
 
   @override
   String get syncGitSwitch => 'Mit Git synchronisieren';
 
   @override
-  String get syncGitOrExisting => 'oder ein vorhandenes Repository verwenden';
+  String get syncGitOrExisting => 'oder eigenes verwenden';
 
   @override
   String get syncGitRemoteLabel => 'Remote-Adresse';
 
   @override
   String get syncGitRemoteHelper =>
-      'Leer lassen, um nur auf diesem Gerät einen Verlauf zu führen';
+      'Leer lassen, um den Verlauf nur auf diesem Gerät zu behalten';
 
   @override
-  String get syncGitUsualKey =>
-      'Der übliche Schlüssel dieses Geräts wird verwendet';
+  String get syncGitUsualKey => 'Üblicher Schlüssel';
 
   @override
-  String get syncGitOtherKey => 'Anderen Schlüssel verwenden…';
+  String get syncGitOtherKey => 'Schlüssel wählen';
 
   @override
-  String get syncGitChange => 'Ändern…';
+  String get syncGitChange => 'Ändern';
 
   @override
-  String get syncGitUsualKeyBack => 'Zum üblichen Schlüssel zurück';
+  String get syncGitUsualKeyBack => 'Üblichen Schlüssel verwenden';
 
   @override
   String get syncGitKeyNote =>
-      'Nur nötig, wenn diese Notizen auf einem Server liegen, bei dem du dich als ein anderer Benutzer als für deine übrige Arbeit anmeldest.';
+      'Nur nötig, wenn dieser Server einen anderen Schlüssel verwendet.';
 
   @override
   String get syncGitSyncing => 'Wird synchronisiert…';
@@ -3566,23 +3590,23 @@ class LDe extends L {
 
   @override
   String syncGitSignedIn(String login) {
-    return 'Bei GitHub angemeldet als $login. Openote bewahrt das Token im Passwortspeicher dieses Geräts auf und sendet es nur an GitHub – es wird nie in eine einfache Datei, das Notizbuch oder sein Repository geschrieben.';
+    return 'Angemeldet als $login. Das Token bleibt im Passwortspeicher dieses Geräts und wird nur an GitHub gesendet.';
   }
 
   @override
   String get syncGitNoPassword =>
-      'Openote fragt nie nach deinem Passwort: Es nutzt das Git, das schon auf diesem Gerät ist, mit der Anmeldung, die du dafür eingerichtet hast. Braucht eine Übertragung Zugangsdaten, die du nicht eingerichtet hast, steht das hier, statt dass es so aussieht, als würde es funktionieren.';
+      'Openote nutzt die Git-Anmeldung, die auf diesem Gerät schon eingerichtet ist.';
 
   @override
   String get syncGhTitle => 'Dieses Notizbuch auf GitHub stellen';
 
   @override
   String get syncGhIntro =>
-      'Openote kann das Repository für dich anlegen und hineinübertragen. Dafür braucht es zuerst ein Token von GitHub – eine Seite, einmalig.';
+      'Openote kann das Repository für dich anlegen. Erstelle zuerst ein Token auf GitHub.';
 
   @override
   String syncGhNoBrowser(String url) {
-    return 'Openote konnte deinen Browser nicht öffnen. Gehe zu $url und erstelle dort ein Token.';
+    return 'Der Browser ließ sich nicht öffnen. Gehe zu $url, um ein Token zu erstellen.';
   }
 
   @override
@@ -3590,10 +3614,10 @@ class LDe extends L {
 
   @override
   String get syncGhPasteSteps =>
-      'Scrolle auf der gerade geöffneten Seite nach unten und drücke „Generate token“, kopiere es und füge es hier ein. Openote hat nur die Berechtigung „repo“ angefragt.';
+      'Drücke unten auf der Seite auf „Generate token“ und füge das Token hier ein. Es wird nur „repo“-Zugriff angefragt.';
 
   @override
-  String get syncGhPasteLabel => 'Token einfügen';
+  String get syncGhPasteLabel => 'Token';
 
   @override
   String get syncGhChecking => 'Wird geprüft…';
@@ -3605,50 +3629,207 @@ class LDe extends L {
   String get syncGhRepoName => 'Name des Repositorys';
 
   @override
-  String get syncGhPrivate => 'Privat halten';
+  String get syncGhPrivate => 'Privat';
 
   @override
   String get syncGhPrivateYes => 'Nur du kannst es sehen';
 
   @override
-  String get syncGhPublicWarn => 'JEDER IM INTERNET KANN DIESE NOTIZEN LESEN';
+  String get syncGhPublicWarn => 'Jeder im Internet kann diese Notizen lesen.';
 
   @override
-  String get syncGhCreate => 'Anlegen und übertragen';
+  String get syncGhCreate => 'Repository anlegen';
 
   @override
   String get syncGhSignOut => 'Abmelden';
 
   @override
-  String get syncNameSaveFailed =>
-      'Openote konnte diesen Namen nicht speichern. Deine Notizen sind nicht betroffen.';
+  String get gitPasteToken => 'Füge dein GitHub-Token ein.';
 
   @override
-  String get syncNameLabel => 'Wie sollen andere dieses Gerät nennen?';
+  String get gitTokenRejected =>
+      'GitHub hat dieses Token nicht angenommen. Prüfe, ob es vollständig und nicht abgelaufen ist.';
+
+  @override
+  String get gitTokenNotSaved =>
+      'Das Token ließ sich nicht im Passwortspeicher dieses Geräts sichern, daher bist du nicht angemeldet.';
+
+  @override
+  String get gitTokenNotSavedLinux =>
+      'Meist hilft es, „libsecret-tools“ zu installieren.';
+
+  @override
+  String get gitTokenNoCreate =>
+      'Mit diesem Token lassen sich keine Repositorys anlegen. Es braucht „repo“-Zugriff.';
+
+  @override
+  String get gitConnectFirst => 'Verbinde zuerst GitHub.';
+
+  @override
+  String get gitOpenFirst => 'Öffne zuerst ein Notizbuch.';
+
+  @override
+  String get gitCreating => 'Repository wird angelegt…';
+
+  @override
+  String gitSending(String name) {
+    return 'Wird an $name gesendet…';
+  }
+
+  @override
+  String gitSent(String name) {
+    return 'An $name gesendet.';
+  }
+
+  @override
+  String gitCreatedNotSent(String name, String reason) {
+    return '$name wurde angelegt, aber deine Notizen ließen sich nicht senden. Drücke auf „Jetzt synchronisieren“. $reason';
+  }
+
+  @override
+  String gitCreateFailed(String reason) {
+    return 'Das Repository ließ sich nicht anlegen. $reason';
+  }
+
+  @override
+  String get gitNameTaken =>
+      'Dieser Name wird bereits verwendet. Wähle einen anderen.';
+
+  @override
+  String gitUnreachable(String reason) {
+    return 'GitHub ist nicht erreichbar. $reason';
+  }
+
+  @override
+  String get gitBadReply => 'Die Antwort von GitHub ließ sich nicht lesen.';
+
+  @override
+  String gitRefused(String reason) {
+    return 'GitHub hat diese Angaben abgelehnt. $reason';
+  }
+
+  @override
+  String gitHubError(int code, String reason) {
+    return 'GitHub-Fehler $code. $reason';
+  }
+
+  @override
+  String gitSyncFailed(String reason) {
+    return 'Synchronisieren fehlgeschlagen. $reason';
+  }
+
+  @override
+  String get gitTokenExpired =>
+      'GitHub hat das Token dieses Geräts abgelehnt. Verbinde GitHub erneut unter Notizbücher ▸ Erweitert.';
+
+  @override
+  String get gitNeedsToken =>
+      'Um Änderungen zu senden, verbinde GitHub auf diesem Gerät unter Notizbücher ▸ Erweitert.';
+
+  @override
+  String gitRepoDescription(String title) {
+    return 'Openote-Notizbuch: $title';
+  }
+
+  @override
+  String get joinGitTitle => 'Aus Git öffnen';
+
+  @override
+  String get joinGitBody =>
+      'Füge die Adresse des Repositorys eines Openote-Notizbuchs ein. Es bleibt danach synchronisiert.';
+
+  @override
+  String get joinGitAddress => 'Repository-Adresse';
+
+  @override
+  String joinGitSignedIn(String login) {
+    return 'Angemeldet als $login.';
+  }
+
+  @override
+  String get joinGitNeedsAccount =>
+      'Für ein privates Repository verbinde zuerst GitHub unter Notizbücher ▸ Erweitert.';
+
+  @override
+  String get joinGitDownloading => 'Wird heruntergeladen…';
+
+  @override
+  String get joinGitPasteAddress => 'Füge eine Repository-Adresse ein.';
+
+  @override
+  String get joinGitNotNotebook =>
+      'Dieses Repository ist kein Openote-Notizbuch.';
+
+  @override
+  String get joinGitNeedsSignIn =>
+      'Dieses Repository erfordert eine Anmeldung. Verbinde GitHub und versuche es erneut.';
+
+  @override
+  String get joinGitNotFound =>
+      'Dieses Repository wurde nicht gefunden. Prüfe die Adresse und das angemeldete Konto.';
+
+  @override
+  String get joinGitUnreachable =>
+      'Diese Adresse ist nicht erreichbar. Prüfe deine Verbindung.';
+
+  @override
+  String joinGitFetchFailed(String reason) {
+    return 'Der Download ist fehlgeschlagen. $reason';
+  }
+
+  @override
+  String get syncNameSaveFailed => 'Der Name ließ sich nicht speichern.';
+
+  @override
+  String get deviceWindows => 'Windows-Gerät';
+
+  @override
+  String get deviceLinux => 'Linux-Gerät';
+
+  @override
+  String get deviceAndroid => 'Android-Gerät';
+
+  @override
+  String get deviceApple => 'iPhone oder iPad';
+
+  @override
+  String get deviceOther => 'Anderes Gerät';
+
+  @override
+  String get syncNameLabel => 'Gerätename';
 
   @override
   String get syncNameNote =>
-      'Deine Änderungen werden unter diesem Namen angezeigt, daher können ihn alle sehen, die das Notizbuch teilen.';
+      'Wer ein Notizbuch mit dir teilt, sieht diesen Namen neben deinen Änderungen.';
 
   @override
   String get cloudCaveatGoogleDrive =>
-      'Google Drive lädt Dateien erst bei Bedarf. Aktiviere „Offline verfügbar“ für den Notizbuchordner, damit deine Notizen ohne Verbindung funktionieren.';
+      'Rechtsklick auf den Notizbuchordner ▸ „Offlinezugriff“ ▸ „Offline verfügbar“, damit deine Notizen schneller und auch ohne Verbindung öffnen.';
+
+  @override
+  String get cloudCaveatGoogleDriveMac =>
+      'Rechtsklick auf den Notizbuchordner ▸ „Offline verfügbar“, damit deine Notizen schneller und auch ohne Verbindung öffnen.';
 
   @override
   String get cloudCaveatOneDrive =>
-      'OneDrive-Dateien bei Bedarf können Dateien als Platzhalter belassen. Rechtsklick auf den Notizbuchordner ▸ „Immer auf diesem Gerät beibehalten“.';
+      'Rechtsklick auf den Notizbuchordner ▸ „Immer auf diesem Gerät behalten“, damit deine Notizen schneller und auch ohne Verbindung öffnen.';
+
+  @override
+  String get cloudCaveatOneDriveMac =>
+      'Rechtsklick auf den Notizbuchordner ▸ „Immer auf diesem Gerät speichern“, damit deine Notizen schneller und auch ohne Verbindung öffnen.';
 
   @override
   String get cloudCaveatICloud =>
-      'iCloud entfernt manchmal Dateien, die es für ungenutzt hält. Wirkt ein Notizbuch nach einer Weile leer, öffne seinen Ordner im Finder, um es zurückzuholen.';
+      'Klicke bei gedrückter Control-Taste auf den Notizbuchordner ▸ „Geladene Objekte behalten“, damit deine Notizen schneller und auch ohne Verbindung öffnen.';
 
   @override
   String get cloudCaveatDropbox =>
-      'Wenn du Dropbox Smart Sync nutzt, stelle den Notizbuchordner auf „Lokal“.';
+      'Rechtsklick auf den Notizbuchordner ▸ „Offline verfügbar machen“, damit deine Notizen schneller und auch ohne Verbindung öffnen.';
 
   @override
-  String get cloudCaveatSelfHosted =>
-      'Gute Wahl fürs Selbsthosten – alles bleibt auf Geräten, die du kontrollierst.';
+  String cloudCaveatOther(String service) {
+    return 'Halte den Notizbuchordner in $service offline verfügbar, damit deine Notizen schneller und auch ohne Verbindung öffnen.';
+  }
 
   @override
   String get nbdDifferentFolder => 'Anderer Ordner';
@@ -3862,15 +4043,14 @@ class LDe extends L {
 
   @override
   String nbdHalfSynced(String folder) {
-    return 'Nur ein Teil dieses Notizbuchs liegt in $folder, deshalb wird es nicht synchronisiert. Verschiebe es in einen anderen Ordner, um das zu beheben.';
+    return 'Nur ein Teil dieses Notizbuchs liegt in $folder, deshalb wird es nicht synchronisiert. Verschiebe es in einen anderen Ordner.';
   }
 
   @override
   String get nbdTidyUp => 'Aufräumen';
 
   @override
-  String get nbdBackupsIntro =>
-      'Openote schreibt nur hinein und liest nie daraus.';
+  String get nbdBackupsIntro => 'Openote liest diese nie zurück.';
 
   @override
   String get nbdServerHeading => 'Eigener Server';

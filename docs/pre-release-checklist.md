@@ -126,7 +126,7 @@ still tells you whether it is one bug or a bad build.
 
 | # | Action | Expected result |
 |---|---|---|
-| H1 | Type something, then watch the status bar | It says saving, then settles on "Saved on this device" within a couple of seconds. |
+| H1 | Type something, then watch the status bar | It says saving, then settles on "Changes saved" within a couple of seconds. |
 | H2 | Quit the app normally and relaunch | Everything is there, on the page you were on. |
 | H3 | Type something, then **kill the process** (Task Manager / `kill -9`) and relaunch | You lose at most the last few seconds. The notebook opens; nothing is corrupt; no error dialog. |
 | H4 | Open the notebook folder in a file manager | It is `Name.onotebook`, with **Open this notebook** inside it, and the files have plausible names and sizes. |

@@ -1480,7 +1480,7 @@ class LEn extends L {
   String get settingsWriting => 'Writing and drawing';
 
   @override
-  String get shellAlreadyUpToDate => 'Already up to date.';
+  String get shellAlreadyUpToDate => 'Up to date.';
 
   @override
   String get shellCloseEsc => 'Close (Esc)';
@@ -1540,8 +1540,8 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Pulled $count changes',
-      one: 'Pulled 1 change',
+      other: 'Received $count changes.',
+      one: 'Received 1 change.',
     );
     return '$_temp0';
   }
@@ -1576,7 +1576,7 @@ class LEn extends L {
       'Running the pure-Dart engine. Build the onote-core library to link the Rust core.';
 
   @override
-  String get shellSavedOnDevice => 'Saved on this device';
+  String get shellChangesSaved => 'Changes saved';
 
   @override
   String get shellSaving => 'Saving…';
@@ -2037,10 +2037,6 @@ class LEn extends L {
 
   @override
   String get saveProblemNotOnDriveShort => 'Not on Drive yet';
-
-  @override
-  String get saveProblemNotOnDrive =>
-      'Your changes are saved on this phone. They could not be sent to the Drive folder just now (no connection, or the folder is not reachable), and will be sent when it can be reached.';
 
   @override
   String get saveProblemNotRecordedShort => 'Saved, but not recorded';
@@ -3119,20 +3115,15 @@ class LEn extends L {
 
   @override
   String syncMovedToast(String path) {
-    return 'Notebook moved to $path. Open Openote on your other device and add it from the same folder.';
+    return 'Notebook moved to $path. Open it from there on your other devices.';
   }
 
   @override
-  String get syncMovedTitle => 'Moved — one thing left to do';
+  String get syncMovedTitle => 'One more step';
 
   @override
   String syncMovedBody(String folder) {
-    return 'Your notebook is in $folder now, and your other devices can pick it up from the same folder.';
-  }
-
-  @override
-  String syncMovedCaveatNote(String folder) {
-    return 'Openote cannot change that setting for you — it belongs to $folder, not to Openote. Without it, your notes may not open when you are offline.';
+    return 'Your notebook is now in $folder.';
   }
 
   @override
@@ -3143,35 +3134,30 @@ class LEn extends L {
 
   @override
   String syncCouldNotOpen(String path) {
-    return 'Couldn\'t open $path';
+    return 'Couldn’t open $path.';
   }
 
   @override
   String get syncPickerConfirm => 'Sync here';
 
   @override
-  String get syncPhonePickerFailed =>
-      'Could not open the folder picker on this phone.';
+  String get syncPhonePickerFailed => 'Couldn’t open the folder picker.';
 
   @override
   String get syncStarting => 'Starting…';
 
   @override
-  String get syncDriveDone =>
-      'Done. This notebook is in your Google Drive and will keep itself up to date.';
+  String get syncDriveDone => 'Added to Google Drive.';
 
   @override
-  String get syncDriveKeepTitle => 'Keep this notebook in Google Drive';
+  String get syncDriveKeepTitle => 'Keep in Google Drive';
 
   @override
   String get syncDriveKeepBody =>
-      'Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your other devices. No sign-in.';
+      'Choose a folder in Google Drive and tap “Use this folder”. You can then open the notebook on your other devices. No sign-in needed.';
 
   @override
   String get syncWorking => 'Working…';
-
-  @override
-  String get syncChooseDriveFolder => 'Choose a Drive folder';
 
   @override
   String get syncNotOnDriveYet => 'Not on Drive yet';
@@ -3181,14 +3167,14 @@ class LEn extends L {
 
   @override
   String get syncDriveFailedBody =>
-      'Your changes are safe on this phone. They will be sent as soon as Drive can be reached.';
+      'Your changes are safe on this device. They’ll be sent when Drive can be reached.';
 
   @override
   String get syncCheckingDrive => 'Checking Drive…';
 
   @override
   String syncDriveAllIn(String when) {
-    return 'Everything on this phone is in Drive. Checked $when.';
+    return 'Up to date. Checked $when.';
   }
 
   @override
@@ -3196,18 +3182,98 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count devices have edited this notebook in the last month.',
-      one: '1 device has edited this notebook in the last month.',
+      other: '$count devices edited it in the last month.',
+      one: '1 device edited it in the last month.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStatusBackedUp => 'Backed up';
+
+  @override
+  String syncTipSyncedWith(String where) {
+    return 'Synced with $where';
+  }
+
+  @override
+  String syncTipSyncedDelayed(String where) {
+    return 'Synced with $where a minute after you stop typing';
+  }
+
+  @override
+  String syncDevicesEditedTip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices edited it in the last month',
+      one: '1 device edited it in the last month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncTipOpenElsewhere => 'Open it on another device to sync';
+
+  @override
+  String get syncTipBackedUp => 'Backed up, but not synced';
+
+  @override
+  String get syncTipLocal =>
+      'This device only. Put it in a cloud folder to use it on your other devices.';
+
+  @override
+  String syncTipAlsoCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Also copied to $count places',
+      one: 'Also copied to 1 place',
     );
     return '$_temp0';
   }
 
   @override
   String get syncDriveOpenOnComputer =>
-      'To open it on another device: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.';
+      'To open it on another device, use Open from folder there.';
 
   @override
-  String get syncCheckDriveNow => 'Check Drive now';
+  String get syncCheckDriveNow => 'Check now';
+
+  @override
+  String get driveOpenFirst => 'Open this notebook first.';
+
+  @override
+  String get driveAlready => 'This notebook is already in Google Drive.';
+
+  @override
+  String get driveSaving => 'Saving changes…';
+
+  @override
+  String get driveChecking => 'Checking folder…';
+
+  @override
+  String get driveCreating => 'Creating folder…';
+
+  @override
+  String get driveSendingNotes => 'Sending notes…';
+
+  @override
+  String driveSendingPicture(int done, int total) {
+    return 'Sending picture $done of $total…';
+  }
+
+  @override
+  String get driveFolderIsNotebook =>
+      'That folder is a notebook. Choose the folder it’s in, or another one.';
+
+  @override
+  String get driveTooMany =>
+      'That folder has too many notebooks with this name. Choose another one.';
+
+  @override
+  String get driveAddFailed =>
+      'Couldn’t add the notebook to that folder. Check you’re online and allowed access, then try again.';
 
   @override
   String get syncBackUpHere => 'Back up here';
@@ -3216,100 +3282,62 @@ class LEn extends L {
   String get syncMirrorHere => 'Mirror here';
 
   @override
-  String get syncMoveElsewhereHeading => 'Move it somewhere else';
-
-  @override
   String get syncNoCloudFolders =>
-      'No cloud folders found. Install your cloud app (Drive, OneDrive, iCloud, Dropbox…) or pick any folder below.';
+      'No cloud folders found. Install a cloud app, such as Google Drive or OneDrive, or choose Other folder.';
 
   @override
   String get syncGitTitle => 'Sync with git';
 
   @override
-  String get syncAutoPull => 'Pull changes automatically';
+  String get syncAutoPull => 'Get changes automatically';
 
   @override
-  String get syncAutoPullHint =>
-      'Watches for other devices\' changes and folds them in.';
+  String get syncAutoPullHint => 'Brings in changes from your other devices';
 
   @override
-  String get syncWatching => 'Watching this notebook.';
-
-  @override
-  String get syncNothingArrived => 'Nothing has arrived yet.';
+  String get syncNoChanges => 'No changes yet.';
 
   @override
   String syncLastChangeSeen(String when) {
-    return 'Last change seen $when.';
+    return 'Last change $when.';
   }
 
   @override
-  String syncLastPull(String when, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Last pull $when ($count changes).',
-      one: 'Last pull $when (1 change).',
-    );
-    return '$_temp0';
-  }
+  String get syncNotWatching => 'Not watching for changes.';
 
   @override
-  String syncNotWatching(String reason) {
-    return 'Not watching: $reason.';
-  }
+  String get syncWatchingAfterSave => 'Watching starts after the first save.';
 
   @override
-  String get syncWhyNotLogOff => 'the change log is turned off in this build';
-
-  @override
-  String get syncWhyNotSwitchedOff =>
-      'pulling changes automatically is switched off, below';
-
-  @override
-  String get syncWhyNotNoNotebook => 'no notebook is open';
-
-  @override
-  String get syncWhyNotNoLog => 'this notebook has no change log yet';
-
-  @override
-  String get syncWhyNotNoOps =>
-      'this notebook has no changes folder yet; it appears on the first save';
-
-  @override
-  String get syncWhyNotUnwatchable => 'the folder could not be watched';
+  String get syncWatchFailed => 'Couldn’t watch the folder for changes.';
 
   @override
   String syncWorkingFileTitle(String folder) {
-    return 'This notebook keeps a working file in $folder';
+    return 'The working file is in $folder';
   }
 
   @override
-  String syncWorkingFileBody(String folder) {
-    return 'Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this device: while $folder is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in $folder and keep syncing to your other devices exactly as they do now.';
-  }
+  String get syncWorkingFileBody =>
+      'Syncing this file can damage the notebook. Moving it to this device is safe, and your notes keep syncing.';
 
   @override
-  String syncMoveWorkingFileOut(String folder) {
-    return 'Move the working file out of $folder';
-  }
+  String get syncMoveWorkingFileOut => 'Move working file';
 
   @override
   String get syncWorkingFileDetails =>
       'The container is a WAL SQLite database. Its -wal and -shm sidecars are replicated independently of the main file, so a client that copies them out of step can produce a torn database that still passes PRAGMA integrity_check (ADR-0006 §2). Moving it copies the file into your workspace, checkpoints the WAL first, compares SHA-256 of both copies, and only then deletes the original and its sidecars. The .onotebook directory is not touched.';
 
   @override
-  String get syncWorkingFileMoved =>
-      'Done — the working file is back on this device, and your notes are still syncing.';
+  String get syncWorkingFileMoved => 'Moved the working file to this device.';
 
   @override
   String syncInYourFolder(String folder) {
-    return 'In your $folder folder';
+    return 'In $folder';
   }
 
   @override
   String get syncNoOtherDevice =>
-      'No other device has picked it up yet — install Openote there and open it from the same folder.';
+      'To use it on another device, open it there from the same folder.';
 
   @override
   String get syncMoveElsewhere => 'Move elsewhere';
@@ -3324,17 +3352,17 @@ class LEn extends L {
 
   @override
   String syncMirrorUnreachable(String reason) {
-    return 'Couldn\'t reach this the last time it tried: $reason';
+    return 'The last copy failed. $reason';
   }
 
   @override
   String get syncRemoveCopy => 'Stop copying here';
 
   @override
-  String get syncAddMirror => 'Add mirror…';
+  String get syncAddMirror => 'Add mirror';
 
   @override
-  String get syncAddBackup => 'Add backup…';
+  String get syncAddBackup => 'Add backup';
 
   @override
   String syncCopiedTo(int count) {
@@ -3349,7 +3377,7 @@ class LEn extends L {
 
   @override
   String syncCopiesUnreachable(int bad, int total) {
-    return '$bad of $total couldn\'t be reached — see the list above.';
+    return 'Couldn’t copy to $bad of $total places. See the list above.';
   }
 
   @override
@@ -3402,13 +3430,10 @@ class LEn extends L {
   String get syncPutBack => 'Put it back';
 
   @override
-  String get syncNotCreatedYet => 'not created yet';
+  String get syncNotCreatedYet => 'Not created yet';
 
   @override
   String get syncThisComputer => 'this device';
-
-  @override
-  String get syncOpenContainingFolder => 'Open containing folder';
 
   @override
   String get syncLookingThroughNotes => 'Looking through your notes…';
@@ -3490,44 +3515,43 @@ class LEn extends L {
 
   @override
   String get syncGitPublicKey =>
-      'That is the public half of a key. Choose the file with the same name but no “.pub” on the end.';
+      'That’s a public key. Choose the file without “.pub” at the end.';
 
   @override
-  String get syncGitMissing =>
-      'Git is not installed on this device, so this is not available here. Installing it from git-scm.com is all that is needed.';
+  String get syncGitMissing => 'Install git from git-scm.com to use this.';
 
   @override
   String get syncGitIntro =>
-      'Pushes your notes to a git repository as you work.';
+      'Sends your notes to a git repository as you work.';
 
   @override
   String get syncGitSwitch => 'Sync with git';
 
   @override
-  String get syncGitOrExisting => 'or use a repository you already have';
+  String get syncGitOrExisting => 'or use your own';
 
   @override
   String get syncGitRemoteLabel => 'Remote address';
 
   @override
   String get syncGitRemoteHelper =>
-      'Leave empty to keep a history on this device only';
+      'Leave empty to keep history on this device only';
 
   @override
-  String get syncGitUsualKey => 'Using this device\'s usual key';
+  String get syncGitUsualKey => 'Usual key';
 
   @override
-  String get syncGitOtherKey => 'Use another key…';
+  String get syncGitOtherKey => 'Choose key';
 
   @override
-  String get syncGitChange => 'Change…';
+  String get syncGitChange => 'Change';
 
   @override
-  String get syncGitUsualKeyBack => 'Go back to the usual key';
+  String get syncGitUsualKeyBack => 'Use the usual key';
 
   @override
   String get syncGitKeyNote =>
-      'Only needed if these notes live on a server you sign in to as a different user from the rest of your work.';
+      'Only needed if this server uses a different key.';
 
   @override
   String get syncGitSyncing => 'Syncing…';
@@ -3537,23 +3561,23 @@ class LEn extends L {
 
   @override
   String syncGitSignedIn(String login) {
-    return 'Signed in to GitHub as $login. Openote keeps the token in this device\'s own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.';
+    return 'Signed in as $login. The token stays in this device’s password storage and is only sent to GitHub.';
   }
 
   @override
   String get syncGitNoPassword =>
-      'Openote never asks for your password: it runs the git already on this device and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.';
+      'Openote uses the git sign-in already on this device.';
 
   @override
   String get syncGhTitle => 'Put this notebook on GitHub';
 
   @override
   String get syncGhIntro =>
-      'Openote can create the repository and push to it for you. It needs a token from GitHub first — one page, once.';
+      'Openote can create the repository for you. First, make a token on GitHub.';
 
   @override
   String syncGhNoBrowser(String url) {
-    return 'Openote couldn\'t open your browser. Go to $url and make a token there.';
+    return 'Couldn’t open your browser. Go to $url to make a token.';
   }
 
   @override
@@ -3561,10 +3585,10 @@ class LEn extends L {
 
   @override
   String get syncGhPasteSteps =>
-      'On the page that just opened, scroll to the bottom and press “Generate token”, then copy it and paste it here. Openote asked for the “repo” permission and nothing else.';
+      'At the bottom of the page, press “Generate token”, then paste the token here. It only asks for “repo” access.';
 
   @override
-  String get syncGhPasteLabel => 'Paste your token';
+  String get syncGhPasteLabel => 'Token';
 
   @override
   String get syncGhChecking => 'Checking…';
@@ -3576,51 +3600,205 @@ class LEn extends L {
   String get syncGhRepoName => 'Repository name';
 
   @override
-  String get syncGhPrivate => 'Keep it private';
+  String get syncGhPrivate => 'Private';
 
   @override
   String get syncGhPrivateYes => 'Only you can see it';
 
   @override
-  String get syncGhPublicWarn =>
-      'ANYONE ON THE INTERNET WILL BE ABLE TO READ THESE NOTES';
+  String get syncGhPublicWarn => 'Anyone on the internet can read these notes.';
 
   @override
-  String get syncGhCreate => 'Create and push';
+  String get syncGhCreate => 'Create repository';
 
   @override
   String get syncGhSignOut => 'Sign out';
 
   @override
-  String get syncNameSaveFailed =>
-      'Openote couldn\'t save that name. Your notes are unaffected.';
+  String get gitPasteToken => 'Paste your GitHub token.';
 
   @override
-  String get syncNameLabel => 'What should other people call this device?';
+  String get gitTokenRejected =>
+      'GitHub didn’t accept that token. Check it’s complete and hasn’t expired.';
+
+  @override
+  String get gitTokenNotSaved =>
+      'Couldn’t save the token in this device’s password storage, so you’re not signed in.';
+
+  @override
+  String get gitTokenNotSavedLinux =>
+      'Installing “libsecret-tools” usually fixes this.';
+
+  @override
+  String get gitTokenNoCreate =>
+      'That token can’t create repositories. It needs “repo” access.';
+
+  @override
+  String get gitConnectFirst => 'Connect GitHub first.';
+
+  @override
+  String get gitOpenFirst => 'Open a notebook first.';
+
+  @override
+  String get gitCreating => 'Creating repository…';
+
+  @override
+  String gitSending(String name) {
+    return 'Sending to $name…';
+  }
+
+  @override
+  String gitSent(String name) {
+    return 'Sent to $name.';
+  }
+
+  @override
+  String gitCreatedNotSent(String name, String reason) {
+    return 'Created $name, but couldn’t send your notes. Press Sync now. $reason';
+  }
+
+  @override
+  String gitCreateFailed(String reason) {
+    return 'Couldn’t create the repository. $reason';
+  }
+
+  @override
+  String get gitNameTaken => 'That name is already in use. Choose another.';
+
+  @override
+  String gitUnreachable(String reason) {
+    return 'Couldn’t reach GitHub. $reason';
+  }
+
+  @override
+  String get gitBadReply => 'Couldn’t read GitHub’s reply.';
+
+  @override
+  String gitRefused(String reason) {
+    return 'GitHub refused those details. $reason';
+  }
+
+  @override
+  String gitHubError(int code, String reason) {
+    return 'GitHub error $code. $reason';
+  }
+
+  @override
+  String gitSyncFailed(String reason) {
+    return 'Couldn’t sync. $reason';
+  }
+
+  @override
+  String get gitTokenExpired =>
+      'GitHub rejected this device’s token. Connect GitHub again in Notebooks ▸ Advanced.';
+
+  @override
+  String get gitNeedsToken =>
+      'To send changes, connect GitHub on this device in Notebooks ▸ Advanced.';
+
+  @override
+  String gitRepoDescription(String title) {
+    return 'Openote notebook: $title';
+  }
+
+  @override
+  String get joinGitTitle => 'Open from git';
+
+  @override
+  String get joinGitBody =>
+      'Paste the address of an Openote notebook’s repository. It’s kept synced from then on.';
+
+  @override
+  String get joinGitAddress => 'Repository address';
+
+  @override
+  String joinGitSignedIn(String login) {
+    return 'Signed in as $login.';
+  }
+
+  @override
+  String get joinGitNeedsAccount =>
+      'For a private repository, first connect GitHub in Notebooks ▸ Advanced.';
+
+  @override
+  String get joinGitDownloading => 'Downloading…';
+
+  @override
+  String get joinGitPasteAddress => 'Paste a repository address.';
+
+  @override
+  String get joinGitNotNotebook => 'That repository isn’t an Openote notebook.';
+
+  @override
+  String get joinGitNeedsSignIn =>
+      'That repository needs a sign-in. Connect GitHub, then try again.';
+
+  @override
+  String get joinGitNotFound =>
+      'Couldn’t find that repository. Check the address and the account you’re signed in to.';
+
+  @override
+  String get joinGitUnreachable =>
+      'Couldn’t reach that address. Check your connection.';
+
+  @override
+  String joinGitFetchFailed(String reason) {
+    return 'Couldn’t download it. $reason';
+  }
+
+  @override
+  String get syncNameSaveFailed => 'Couldn’t save that name.';
+
+  @override
+  String get deviceWindows => 'Windows device';
+
+  @override
+  String get deviceLinux => 'Linux device';
+
+  @override
+  String get deviceAndroid => 'Android device';
+
+  @override
+  String get deviceApple => 'iPhone or iPad';
+
+  @override
+  String get deviceOther => 'Another device';
+
+  @override
+  String get syncNameLabel => 'Device name';
 
   @override
   String get syncNameNote =>
-      'Changes you make are shown against this name, so everyone sharing the notebook can see it.';
+      'People who share a notebook see this name beside your changes.';
 
   @override
   String get cloudCaveatGoogleDrive =>
-      'Google Drive mounts files on demand. Turn on \"Available offline\" for the notebook folder so your notes work without a connection.';
+      'Right-click the notebook folder ▸ “Offline access” ▸ “Available offline”, so your notes open faster and without a connection.';
+
+  @override
+  String get cloudCaveatGoogleDriveMac =>
+      'Right-click the notebook folder ▸ “Available offline”, so your notes open faster and without a connection.';
 
   @override
   String get cloudCaveatOneDrive =>
-      'OneDrive Files On-Demand can leave files as placeholders. Right-click the notebook folder ▸ \"Always keep on this device\".';
+      'Right-click the notebook folder ▸ “Always keep on this device”, so your notes open faster and without a connection.';
+
+  @override
+  String get cloudCaveatOneDriveMac =>
+      'Right-click the notebook folder ▸ “Always keep on this device”, so your notes open faster and without a connection.';
 
   @override
   String get cloudCaveatICloud =>
-      'iCloud may evict files it thinks are unused. If a notebook seems empty after a while, open its folder in Finder to fetch it back.';
+      'Control-click the notebook folder ▸ “Keep Downloaded”, so your notes open faster and without a connection.';
 
   @override
   String get cloudCaveatDropbox =>
-      'If you use Dropbox Smart Sync, set the notebook folder to \"Local\".';
+      'Right-click the notebook folder ▸ “Make available offline”, so your notes open faster and without a connection.';
 
   @override
-  String get cloudCaveatSelfHosted =>
-      'Good choice for self-hosting — this stays entirely on devices you control.';
+  String cloudCaveatOther(String service) {
+    return 'In $service, keep the notebook folder available offline, so your notes open faster and without a connection.';
+  }
 
   @override
   String get nbdDifferentFolder => 'Other folder';
@@ -3834,15 +4012,14 @@ class LEn extends L {
 
   @override
   String nbdHalfSynced(String folder) {
-    return 'Only part of this notebook is in $folder, so it isn\'t syncing. Move it to another folder to fix this.';
+    return 'Only part of this notebook is in $folder, so it isn’t syncing. Move it to another folder.';
   }
 
   @override
   String get nbdTidyUp => 'Tidy up';
 
   @override
-  String get nbdBackupsIntro =>
-      'Openote only writes to these; it never reads them back.';
+  String get nbdBackupsIntro => 'Openote never reads these back.';
 
   @override
   String get nbdServerHeading => 'Your own server';

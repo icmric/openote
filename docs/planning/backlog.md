@@ -185,6 +185,17 @@ None is placed in a release. Sizes are first guesses.
 
 ---
 
+## Raised on 27 November (owner)
+
+| Item | Size | Notes |
+|---|---|---|
+| **Restore from a backup, wanted in this release** | L | Without it backups are no use. Two cases: put a notebook back to a point in time, and bring back a notebook that no longer shows up at all. The requirements are under [backups and restore](#the-sync-dialog-backups-and-restore). **What exists on 27 November** (read from the code): the recycle bin; no restore anywhere; *Open from folder* lists a dated backup and then fails to open it; the code that puts back one of the last ten deletions (`restoreDeletion`) has had no screen since commit `5d14083`. **A backup runs after a save, at most once a minute, and ten are kept** (`runMirrors`, `keepVersions: 10`), so while someone is working the oldest is only about ten minutes old. Fix that with, or before, restore. The change log holds every edit with its time, so a point in time can be rebuilt from it while it is whole; backups are for when it is lost or damaged |
+| **Offline access, and the slow first open from a cloud folder** | M | Opening a notebook for the first time has to read its whole structure, which is very slow when the cloud app downloads each file as it is asked for. With offline access on, pages also load much faster. Openote only says where the setting is today. To look into: how to detect it, ask for it, and need fewer files on a first open |
+| **Connect GitHub can't be reached once a notebook has an address** | S | The button is only inside *Put this notebook on GitHub*, which shows while git is on and there is no address. A notebook that already syncs, or one joined from a public address, has nowhere to connect or reconnect, though the messages send people to *Notebooks ▸ Advanced*. Found 27 November, from the code |
+| **Compact the change log** | L | The log is never shortened. Take it up with the server work, which may change what is needed with many users. Read [v0.13](v0.13-op-log-compaction-review.md) first, and settle it together with restore, which would lose its history |
+
+---
+
 ## 1. Engineering debt
 
 *Section numbers are references other documents use, so they are not reused or closed up: §1.4 (the imported-image label) and §1.8 (the ink format) shipped and are gone.*

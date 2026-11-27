@@ -10,12 +10,12 @@
 /// title, a section/page count and four action buttons per row; a "Synced to
 /// OneDrive" label per row would be the widest thing in it. A dot is glanceable
 /// at list scale, and §3.5 forbids colour carrying meaning alone — so the
-/// tooltip always says it in words, and [SyncDot.withLabel] exists for the one
-/// place (the navigator header) with room for both.
+/// tooltip always says it in words.
 library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
@@ -47,57 +47,44 @@ SyncState syncStateOf(AppState app, String notebookId) {
 /// never the only carrier of the meaning.
 String syncStateTooltip(AppState app, String notebookId) {
   final s = app.syncStatus(notebookId);
+  final l = app.strings;
   if (s.isSynced) {
-    // `where`, never `folder!` — a git-synced notebook has no folder, and this
-    // is called for every row of the notebook list.
-    final where = s.where ?? 'a remote';
-    final how = s.isFolderSynced
-        ? 'Syncing through $where — this notebook lives in a folder your '
-            'cloud keeps in step'
-        // Named as a minute behind rather than as continuous. It is the
-        // difference between the two mechanisms, and the moment it matters is
-        // the moment someone closes a laptop mid-sentence.
-        : 'Syncing to $where — pushed a minute after you stop typing, and '
-            'again when you close Openote';
+    final how = _synced(s, l);
     return s.hasOtherDevices
-        ? '$how · ${s.devices} devices using it'
+        ? '$how · ${l.syncDevicesEditedTip(s.devices)}'
         : how;
   }
-  if (s.mirrors > 0) {
-    return 'Backed up to ${s.mirrors} '
-        '${s.mirrors == 1 ? 'place' : 'places'}, but not syncing — copies are '
-        'made on a schedule, not as you type';
-  }
-  return 'On this device only — not synced or backed up anywhere';
+  return s.mirrors > 0 ? l.syncTipBackedUp : l.syncTipLocal;
 }
 
-/// The status bar chip's longer, two-line tooltip.
+/// Where a synced notebook goes. Git is named as a minute behind rather than as
+/// continuous: the difference matters the moment someone closes a laptop
+/// mid-sentence.
+String _synced(SyncStatus s, L l) {
+  // `where`, never `folder!`: a git-synced notebook has no folder, and this is
+  // asked for every row of the notebook list.
+  final where = s.where ?? 'git'; // stays-english: a name
+  return s.isFolderSynced
+      ? l.syncTipSyncedWith(where)
+      : l.syncTipSyncedDelayed(where);
+}
+
+/// The status bar chip's longer tooltip, which is also where the number of
+/// devices is said (the chip itself names the place).
 ///
 /// Here rather than in `app_shell.dart` because it lived there as a private
-/// method on a private widget, which meant nothing could reach it — and it was
-/// the one of the three `folder!` dereferences that no amount of reading
-/// caught, because no test in the suite renders the status bar. Public, taking
-/// a [SyncStatus], it is coverable by anything that can build one.
-String syncChipTooltip(SyncStatus s) {
-  final b = StringBuffer();
-  if (s.isSynced) {
-    b.write(s.isFolderSynced
-        ? 'Syncing through ${s.where}.\n'
-        : 'Pushed to ${s.where} a minute after you stop typing, and again '
-            'when you close Openote.\n');
-    b.write(s.hasOtherDevices
-        ? '${s.devices} devices have edited it in the last month — changes '
-            'arrive automatically.'
-        : 'Open this notebook on another device to sync it.');
-  } else {
-    b.write('Only on this device.\n'
-        'Put it in a folder your cloud already syncs.');
-  }
-  if (s.mirrors > 0) {
-    b.write('\n${s.mirrors} backup destination${s.mirrors == 1 ? '' : 's'}.');
-  }
-  return b.toString();
-}
+/// method on a private widget, which meant nothing could reach it. Public,
+/// taking a [SyncStatus], it is coverable by anything that can build one.
+String syncChipTooltip(SyncStatus s, L l) => [
+      if (s.isSynced) ...[
+        _synced(s, l),
+        s.hasOtherDevices
+            ? l.syncDevicesEditedTip(s.devices)
+            : l.syncTipOpenElsewhere,
+      ] else
+        l.syncTipLocal,
+      if (s.mirrors > 0) l.syncTipAlsoCopied(s.mirrors),
+    ].join('\n');
 
 /// A 8px status dot for one notebook.
 class SyncDot extends StatelessWidget {
@@ -120,48 +107,6 @@ class SyncDot extends StatelessWidget {
         height: size + 4,
         child: Center(child: _Dot(state: state, surfaces: context.surfaces)),
       ),
-    );
-  }
-}
-
-/// The dot plus its word, for surfaces with the room. Used by the navigator
-/// header, where there is exactly one notebook to describe and the answer is
-/// worth spelling out.
-class SyncDotWithLabel extends StatelessWidget {
-  const SyncDotWithLabel(
-      {super.key, required this.app, required this.notebookId});
-
-  final AppState app;
-  final String notebookId;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.surfaces;
-    final state = syncStateOf(app, notebookId);
-    return Tooltip(
-      message: syncStateTooltip(app, notebookId),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        _Dot(state: state, surfaces: s),
-        const SizedBox(width: OnoteSpace.x2),
-        // `Flexible`, because a folder name is user data of unbounded length
-        // and this sits in the navigator, whose width the user drags. Without
-        // it, "Syncing through My Very Long Folder Name" overflows the panel
-        // — `TextOverflow.ellipsis` alone cannot help a Text that was never
-        // given a bound to ellipsise against.
-        Flexible(
-          child: Text(
-            switch (state) {
-              SyncState.synced =>
-                app.syncStatus(notebookId).where ?? 'Syncing',
-              SyncState.mirrored => 'Backed up',
-              SyncState.local => 'This device only',
-            },
-            style: OnoteType.caption.copyWith(color: s.textSecondary),
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-          ),
-        ),
-      ]),
     );
   }
 }

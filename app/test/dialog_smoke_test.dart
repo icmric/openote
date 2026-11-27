@@ -213,15 +213,17 @@ void main() {
       expect(s.isFolderSynced, isFalse, reason: 'but not in a folder');
       expect(s.folder, isNull);
       expect(s.where, 'github.com/you/notes');
-      expect(s.label, isNotEmpty);
+      expect(s.label(app.strings), 'github.com/you/notes');
       expect(() => s.icon, returnsNormally);
       expect(syncStateOf(app, nb), SyncState.synced);
       expect(syncStateTooltip(app, nb), contains('github.com/you/notes'));
       // THE ONE THAT CRASHED. It was `_SyncChip._tooltip`, private on a
       // private widget, and nothing in the suite mounts the status bar — so
       // this is the assertion that only became possible by moving it out.
-      expect(syncChipTooltip(s), contains('github.com/you/notes'));
-      expect(syncChipTooltip(s), isNot(contains('Only on this device')));
+      expect(syncChipTooltip(s, app.strings),
+          contains('github.com/you/notes'));
+      expect(syncChipTooltip(s, app.strings),
+          isNot(contains('This device only')));
     });
 
     testWidgets('the welcome flow opens ($label)', (tester) async {

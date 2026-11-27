@@ -98,7 +98,7 @@ void main() {
     expect(File(p.join(made.path, 'blobs', '${'a' * 64}.blob')).existsSync(), isFalse,
         reason: 'a picture whose bytes are not its name is not sent');
     expect(File(p.join(made.path, 'Open this notebook.onotelink')).existsSync(), isTrue);
-    expect(stages, contains('Making the notebook folder…'));
+    expect(stages, contains('Creating folder…'));
   });
 
   test('a second try finds its own folder and only fills in what is missing',

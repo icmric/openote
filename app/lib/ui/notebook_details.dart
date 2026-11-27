@@ -16,6 +16,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -41,25 +43,45 @@ import 'onote_dialog.dart';
 import 'toast.dart';
 
 /// What a cloud folder's own app needs setting, in the reader's language, or
-/// null when it needs nothing. The settings named are the cloud app's own,
-/// so Openote can only say where they are.
-String? cloudCaveat(L l, CloudKind kind) => switch (kind) {
-      CloudKind.googleDrive => l.cloudCaveatGoogleDrive,
-      CloudKind.oneDrive => l.cloudCaveatOneDrive,
-      CloudKind.iCloud => l.cloudCaveatICloud,
-      CloudKind.dropbox => l.cloudCaveatDropbox,
-      CloudKind.syncthing || CloudKind.nextcloud => l.cloudCaveatSelfHosted,
-      CloudKind.other => null,
-    };
+/// null when it needs nothing. The settings named are the cloud app's own on
+/// this system, so Openote can only say where they are. Where it does not know
+/// the menu's name it says what to do without naming one.
+String? cloudCaveat(L l, CloudKind kind) {
+  final windows = defaultTargetPlatform == TargetPlatform.windows;
+  final mac = defaultTargetPlatform == TargetPlatform.macOS;
+  String other() => l.cloudCaveatOther(kind.label);
+  return switch (kind) {
+    CloudKind.googleDrive => windows
+        ? l.cloudCaveatGoogleDrive
+        : mac
+            ? l.cloudCaveatGoogleDriveMac
+            : other(),
+    CloudKind.oneDrive => windows
+        ? l.cloudCaveatOneDrive
+        : mac
+            ? l.cloudCaveatOneDriveMac
+            : other(),
+    // On Windows the menu item is the system's, the same as OneDrive's.
+    CloudKind.iCloud => mac
+        ? l.cloudCaveatICloud
+        : windows
+            ? l.cloudCaveatOneDrive
+            : other(),
+    CloudKind.dropbox => windows || mac ? l.cloudCaveatDropbox : other(),
+    CloudKind.syncthing || CloudKind.nextcloud || CloudKind.other => null,
+  };
+}
 
 /// Why changes are not being watched for, in words.
 String _whyNotWatching(L l, NotWatchingReason why) => switch (why) {
-      NotWatchingReason.logDisabled => l.syncWhyNotLogOff,
-      NotWatchingReason.switchedOff => l.syncWhyNotSwitchedOff,
-      NotWatchingReason.noNotebook => l.syncWhyNotNoNotebook,
-      NotWatchingReason.noLog => l.syncWhyNotNoLog,
-      NotWatchingReason.noOpsFolder => l.syncWhyNotNoOps,
-      NotWatchingReason.unwatchable => l.syncWhyNotUnwatchable,
+      NotWatchingReason.logDisabled ||
+      NotWatchingReason.switchedOff ||
+      NotWatchingReason.noNotebook =>
+        l.syncNotWatching,
+      NotWatchingReason.noLog ||
+      NotWatchingReason.noOpsFolder =>
+        l.syncWatchingAfterSave,
+      NotWatchingReason.unwatchable => l.syncWatchFailed,
     };
 
 /// The button that opens a folder picker to put the notebook anywhere, for a
@@ -315,10 +337,6 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                       style: const TextStyle(fontWeight: FontWeight.w600))),
             ]),
             const SizedBox(height: 10),
-            Text(l.syncMovedCaveatNote(folderName),
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textSecondary)),
-            const SizedBox(height: 10),
             SelectableText(path,
                 style: TextStyle(
                     fontSize: 11, color: context.surfaces.textSecondary)),
@@ -473,7 +491,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               FilledButton.icon(
                 onPressed: _busy ? null : _putInDrive,
                 icon: const Icon(Icons.folder_open_outlined, size: 18),
-                label: Text(l.syncChooseDriveFolder),
+                label: Text(l.openFolderChoose),
               ),
           ],
         ),
@@ -587,7 +605,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               if (_changing)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 2),
-                  child: Text(l.syncMoveElsewhereHeading,
+                  child: Text(l.syncMoveElsewhere,
                       style: const TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w600)),
                 ),
@@ -913,7 +931,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           ]),
           const SizedBox(height: 6),
           Text(
-            l.syncWorkingFileBody(folder.name),
+            l.syncWorkingFileBody,
             style: const TextStyle(fontSize: 12.5, height: 1.45),
           ),
           const SizedBox(height: 8),
@@ -921,7 +939,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             FilledButton.icon(
               onPressed: _busy ? null : _moveContainerOut,
               icon: const Icon(Icons.drive_file_move_outline, size: 18),
-              label: Text(l.syncMoveWorkingFileOut(folder.name)),
+              label: Text(l.syncMoveWorkingFileOut),
             ),
           ]),
           if (path != null)
@@ -1718,7 +1736,7 @@ class _StorageSectionState extends State<_StorageSection> {
       IconButton(
         icon: const Icon(Icons.folder_open, size: 16),
         visualDensity: VisualDensity.compact,
-        tooltip: l.syncOpenContainingFolder,
+        tooltip: l.syncOpenFolder,
         // Both branches were broken, for one reason: `PlatformOpen.file`
         // refuses a directory, and `path` here is a directory when this row is
         // the log folder, while `p.dirname` makes one when it is the
@@ -2132,7 +2150,7 @@ class _GitSectionState extends State<_GitSection> {
               : Text(app.gitStatus!,
                   style: TextStyle(
                       fontSize: 11,
-                      color: app.gitStatus!.startsWith('Could not')
+                      color: app.gitFailed
                           ? OnoteColors.danger
                           : context.surfaces.textSecondary)),
           value: app.gitEnabled,
@@ -2712,17 +2730,19 @@ class PullChangesSetting extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SwitchListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: app.autoSync,
-                // Deliberately not awaited here: the switch must move under
-                // the finger. Anything that goes on to touch the folder
-                // awaits `setAutoSync` itself.
-                onChanged: (v) => unawaited(app.setAutoSync(v)),
-                title: Text(l.syncAutoPull, style: const TextStyle(fontSize: 13)),
-                subtitle: Text(l.syncAutoPullHint,
-                    style: const TextStyle(fontSize: 11)),
+              Tooltip(
+                message: l.syncAutoPullHint,
+                child: SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: app.autoSync,
+                  // Deliberately not awaited here: the switch must move under
+                  // the finger. Anything that goes on to touch the folder
+                  // awaits `setAutoSync` itself.
+                  onChanged: (v) => unawaited(app.setAutoSync(v)),
+                  title:
+                      Text(l.syncAutoPull, style: const TextStyle(fontSize: 13)),
+                ),
               ),
               // **Say whether it is actually working.** Reported twice: a
               // change "doesnt really ever get reflected on the other
@@ -2739,19 +2759,12 @@ class PullChangesSetting extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    app.watchingForChanges
-                        ? [
-                            l.syncWatching,
-                            app.lastForeignSignalAt == null
-                                ? l.syncNothingArrived
-                                : l.syncLastChangeSeen(
-                                    timeAgo(l, app.lastForeignSignalAt!)),
-                            if (app.lastPullAt != null)
-                              l.syncLastPull(timeAgo(l, app.lastPullAt!),
-                                  app.lastSyncPull),
-                          ].join(' ')
-                        : l.syncNotWatching(
-                            _whyNotWatching(l, app.notWatchingReason!)),
+                    !app.watchingForChanges
+                        ? _whyNotWatching(l, app.notWatchingReason!)
+                        : app.lastForeignSignalAt == null
+                            ? l.syncNoChanges
+                            : l.syncLastChangeSeen(
+                                timeAgo(l, app.lastForeignSignalAt!)),
                     style: TextStyle(
                         fontSize: 11,
                         height: 1.35,

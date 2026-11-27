@@ -129,6 +129,7 @@ enum CloudKind {
   dropbox('Dropbox'),
   syncthing('Syncthing'),
   nextcloud('Nextcloud'),
+  // stays-english: never shown
   other('Folder');
 
   const CloudKind(this.label);
@@ -280,6 +281,7 @@ List<CloudFolder> detectCloudFolders() {
   // ── Self-hosted / peer-to-peer ──
   add('Nextcloud', p.join(home, 'Nextcloud'), CloudKind.nextcloud);
   add('ownCloud', p.join(home, 'ownCloud'), CloudKind.nextcloud);
+  // stays-english: a folder name on disk
   add('Syncthing', p.join(home, 'Sync'), CloudKind.syncthing);
   add('Syncthing', p.join(home, 'Syncthing'), CloudKind.syncthing);
 

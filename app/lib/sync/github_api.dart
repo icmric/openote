@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../l10n/l10n.dart';
+
 /// Creating a repository on GitHub, from inside Openote.
 ///
 /// "I want to be able to create and push my notebook to github from within the
@@ -22,11 +24,17 @@ import 'dart:io';
 /// It is handed to git through an inline credential helper on the command line
 /// instead, per invocation — see `GitSync.push`.
 class GitHubApi {
-  GitHubApi(this.token, {HttpClient Function()? client, String? baseUrl})
+  GitHubApi(this.token,
+      {HttpClient Function()? client, String? baseUrl, L? words})
       : _client = client ?? HttpClient.new,
-        _base = baseUrl ?? 'https://api.github.com';
+        _base = baseUrl ?? 'https://api.github.com',
+        _words = words;
 
   final String token;
+
+  /// What failures are said in; the device's language when nothing is given.
+  final L? _words;
+  L get _l => _words ?? onoteStrings(null);
   final HttpClient Function() _client;
 
   /// Where the API lives. Overridden only by tests, which point it at a real
@@ -94,6 +102,7 @@ class GitHubApi {
     final r = await _send('POST', '/user/repos', {
       'name': name,
       'private': private,
+      // stays-english: only a fallback, the app always passes its own
       'description': description ?? 'Openote notebook',
       // No README, no licence, no .gitignore: an initial commit on the remote
       // is a second root the notebook has to be merged with on its first
@@ -106,7 +115,7 @@ class GitHubApi {
         return GitHubCreate.ok(
             j['clone_url'] as String, j['full_name'] as String);
       } catch (_) {
-        return const GitHubCreate.failed('GitHub sent a reply I could not read');
+        return GitHubCreate.failed(_l.gitBadReply);
       }
     }
     return GitHubCreate.failed(_explain(r));
@@ -117,22 +126,20 @@ class GitHubApi {
   /// The raw JSON body is not: "Validation Failed" with a nested errors array
   /// tells a user nothing about the fact that they already have a repository
   /// with that name.
-  static String _explain(GitHubResult r) {
+  String _explain(GitHubResult r) {
     switch (r.statusCode) {
       case -1:
-        return 'Could not reach GitHub. ${r.body}';
+        return _l.gitUnreachable(r.body);
       case 401:
-        return 'That token was not accepted. It may have expired, or been '
-            'copied incompletely.';
+        return _l.gitTokenRejected;
       case 403:
-        return 'That token does not have permission to create repositories. '
-            'It needs the "repo" scope.';
+        return _l.gitTokenNoCreate;
       case 422:
         return r.body.contains('already exists')
-            ? 'You already have a repository with that name.'
-            : 'GitHub refused those details: ${r.message}';
+            ? _l.gitNameTaken
+            : _l.gitRefused(r.message);
       default:
-        return 'GitHub said ${r.statusCode}: ${r.message}';
+        return _l.gitHubError(r.statusCode, r.message);
     }
   }
 }

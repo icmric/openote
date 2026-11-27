@@ -2227,7 +2227,7 @@ class _StatusBar extends StatelessWidget {
                       failed
                           ? problem.shortIn(L.of(context))
                           : saved
-                              ? L.of(context).shellSavedOnDevice
+                              ? L.of(context).shellChangesSaved
                               : L.of(context).shellSaving,
                       style: TextStyle(
                           fontSize: 11,
@@ -2253,39 +2253,6 @@ class _StatusBar extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 11, color: context.surfaces.textSecondary)),
           ],
-          const SizedBox(width: 12),
-          // Active compute engine (§ADR-0002): green chip when the Rust core
-          // is linked, with the live page content-hash it computed on save.
-          //
-          // DEBUG BUILDS ONLY. The stale-library trap this chip exists for
-          // is a developer problem; a student reading "Rust · a3f9c210"
-          // learns nothing except that the app is talking to itself. The
-          // user-facing health signals (saved state, sync) stay.
-          if (kDebugMode)
-            Tooltip(
-            // The build stamp is here because the stale-library trap keeps
-            // costing real time: the app loads a compiled artefact, so being on
-            // the right branch says nothing about what is actually running.
-            // Importer and repair fixes live in that library, so "I pulled and
-            // it still does the old thing" is answered by reading this line.
-            message: rust
-                ? L.of(context).shellRustLinked(_coreBuildLine())
-                : L.of(context).shellRustMissing,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.memory,
-                  size: 16,
-                  color: rust ? OnoteColors.success : context.surfaces.textSecondary),
-              const SizedBox(width: 4),
-              Text(
-                rust && hash != null && hash.length >= 8
-                    ? '${app.engineLabel} · ${hash.substring(0, 8)}'
-                    : app.engineLabel,
-                style: TextStyle(
-                    fontSize: 11,
-                    color: rust ? OnoteColors.success : context.surfaces.textSecondary),
-              ),
-            ]),
-          ),
           Expanded(
             child: LayoutBuilder(builder: (context, room) {
               // The chip takes what it needs up to a limit and gives way after
@@ -2304,6 +2271,49 @@ class _StatusBar extends StatelessWidget {
               // by whatever of that half it did not need. See style guide §2
               // ("Pinning to an edge").
               return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              // Active compute engine (§ADR-0002): green when the Rust core is
+              // linked, with the live page content-hash it computed on save.
+              //
+              // DEBUG BUILDS ONLY. The stale-library trap this chip exists for
+              // is a developer problem; a student reading "Rust · a3f9c210"
+              // learns nothing except that the app is talking to itself. It
+              // is the first thing to give way when the bar is short.
+              if (kDebugMode && room.maxWidth >= 160)
+                Flexible(
+                  child: Tooltip(
+                    // The build stamp is here because the stale-library trap
+                    // keeps costing real time: the app loads a compiled
+                    // artefact, so being on the right branch says nothing
+                    // about what is actually running. "I pulled and it still
+                    // does the old thing" is answered by reading this line.
+                    message: rust
+                        ? L.of(context).shellRustLinked(_coreBuildLine())
+                        : L.of(context).shellRustMissing,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.memory,
+                          size: 16,
+                          color: rust
+                              ? OnoteColors.success
+                              : context.surfaces.textSecondary),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          rust && hash != null && hash.length >= 8
+                              ? '${app.engineLabel} · ${hash.substring(0, 8)}'
+                              : app.engineLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: rust
+                                  ? OnoteColors.success
+                                  : context.surfaces.textSecondary),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ]),
+                  ),
+                ),
               if (chipMax >= 56)
                 Flexible(child: WordCount(app: app, compact: true)),
             ]);
@@ -2381,9 +2391,11 @@ class _SyncChip extends StatelessWidget {
     // this machine. The colour is the whole at-a-glance answer.
     final color = s.isSynced ? OnoteColors.success : context.surfaces.textSecondary;
 
-    // No bubble: the chip shows its own words, and a click opens the details.
-    return Semantics(
-      label: syncChipTooltip(s),
+    final l = L.of(context);
+    // The chip names the place; the bubble says the rest.
+    return Tooltip(
+      message: syncChipTooltip(s, l),
+      child: Semantics(
       button: true,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
@@ -2393,7 +2405,14 @@ class _SyncChip extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(s.icon, size: 16, color: color),
             const SizedBox(width: 5),
-            Text(s.label, style: TextStyle(fontSize: 11, color: color)),
+            // A folder's name is the person's own and can be any length.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 220),
+              child: Text(s.label(l),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: color)),
+            ),
             // "Check now". Offered whenever this notebook is synced at all,
             // not only once a second device has appeared: a git-synced
             // notebook had no manual pull anywhere in the app, and the moment
@@ -2401,7 +2420,9 @@ class _SyncChip extends StatelessWidget {
             // up — which is precisely when the device count is still 1.
             if (s.isSynced) ...[
               const SizedBox(width: 6),
-              InkWell(
+              Tooltip(
+                message: l.syncCheckDriveNow,
+                child: InkWell(
                 mouseCursor: WidgetStateMouseCursor.clickable,
                 onTap: app.gitBusy
                     ? null
@@ -2420,12 +2441,12 @@ class _SyncChip extends StatelessWidget {
                                 : L.of(context).shellPulled(n))));
                       },
                 child: Icon(Icons.refresh, size: 16, color: scheme.primary),
-              ),
+              )),
             ],
           ]),
         ),
       ),
-    );
+    ));
   }
 
 // The chip's tooltip lives in `sync_dot.dart` as `syncChipTooltip`. It was a

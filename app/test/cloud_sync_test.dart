@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -53,19 +54,26 @@ void main() {
       expect(paths.toSet().length, paths.length);
     });
 
-    test('self-hosted options say so; cloud ones carry their caveat', () {
+    test('the clouds that keep files only on demand carry their caveat', () {
       // The caveats exist because providers evict files by default, which
-      // looks exactly like data loss to a user.
-      final L l = lookupL(const Locale('en'));
-      expect(cloudCaveat(l, CloudKind.googleDrive), contains('offline'));
-      expect(cloudCaveat(l, CloudKind.oneDrive), contains('Always keep'));
-      expect(cloudCaveat(l, CloudKind.syncthing), contains('control'));
-      expect(cloudCaveat(l, CloudKind.other), isNull);
-      // Every cloud that needs advice has it in every language.
-      for (final loc in L.supportedLocales) {
-        for (final k in CloudKind.values.where((k) => k != CloudKind.other)) {
-          expect(cloudCaveat(lookupL(loc), k), isNotEmpty, reason: '$loc $k');
+      // looks exactly like data loss to a user. Self-hosted folders keep
+      // everything, so nothing is said about them. The menu names per system
+      // are checked in sync_dot_test.
+      const quiet = {CloudKind.syncthing, CloudKind.nextcloud, CloudKind.other};
+      try {
+        for (final system in TargetPlatform.values) {
+          debugDefaultTargetPlatformOverride = system;
+          // Every cloud that needs advice has it in every language.
+          for (final loc in L.supportedLocales) {
+            for (final k in CloudKind.values) {
+              expect(cloudCaveat(lookupL(loc), k),
+                  quiet.contains(k) ? isNull : isNotEmpty,
+                  reason: '$system $loc $k');
+            }
+          }
         }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
       }
     });
   });

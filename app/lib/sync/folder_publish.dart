@@ -27,7 +27,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/open_target.dart'
     show notebookFolderExtension, notebookPointerFileName, notebookPointerText;
-import '../l10n/l10n.dart' show L;
+import '../l10n/l10n.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'saf_folder.dart';
 
@@ -68,6 +68,7 @@ String safeFolderName(String title) {
   if (s.runes.length > 80) {
     s = String.fromCharCodes(s.runes.take(80)).trim();
   }
+  // stays-english: a folder name
   if (s.isEmpty) s = 'Notebook';
   if (RegExp(r'^(con|prn|aux|nul|com\d|lpt\d)$', caseSensitive: false)
       .hasMatch(s)) {
@@ -96,12 +97,11 @@ Future<PublishedFolder> publishNotebookToFolder(
   void Function(String stage)? onStage,
   L? words,
 }) async {
-  onStage?.call('Looking at the folder…');
+  final l = words ?? onoteStrings(null);
+  onStage?.call(l.driveChecking);
   final top = await picked.list();
   if (top.any((e) => e.dir && e.name == 'ops')) {
-    throw const PublishProblem(
-        'That folder is already a notebook. Choose the folder it sits in, or a '
-        'different one.');
+    throw PublishProblem(l.driveFolderIsNotebook);
   }
 
   final base = safeFolderName(title);
@@ -128,12 +128,10 @@ Future<PublishedFolder> publishNotebookToFolder(
     name = '$base ($i)$ext';
   }
   if (taken.contains(name.toLowerCase())) {
-    throw const PublishProblem(
-        'That folder already has too many notebooks with this name. Choose '
-        'another folder.');
+    throw PublishProblem(l.driveTooMany);
   }
 
-  onStage?.call('Making the notebook folder…');
+  onStage?.call(l.driveCreating);
   final id = await picked.makeDir(name: name);
   await _fill(picked, id, logDir, manifest, title, onStage, words);
   return PublishedFolder(root: id, name: name, alreadyThere: false);
@@ -176,7 +174,8 @@ Future<void> _fill(
   }
 
   // Every log there is, each only if the folder does not have it.
-  onStage?.call('Sending the notes…');
+  final l = words ?? onoteStrings(null);
+  onStage?.call(l.driveSendingNotes);
   final opsId = dirId('ops') ?? await f.makeDir(parent: rootId, name: 'ops');
   final there = {
     for (final e in await f.list(doc: opsId))
@@ -219,7 +218,7 @@ Future<void> _fill(
         if (have.contains(hash)) continue;
         final bytes = file.readAsBytesSync();
         if (sha256Hex(bytes) != hash) continue;
-        onStage?.call('Sending pictures… $done of ${local.length}');
+        onStage?.call(l.driveSendingPicture(done, local.length));
         await f.write(parent: blobsId, name: '$hash.blob', bytes: bytes);
       }
     }

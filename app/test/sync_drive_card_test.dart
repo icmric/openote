@@ -138,8 +138,8 @@ void main() {
     fakeAndroid(drive);
     await openDialog(tester, app);
 
-    expect(find.text('Keep this notebook in Google Drive'), findsOneWidget);
-    expect(find.text('Choose a Drive folder'), findsOneWidget);
+    expect(find.text('Keep in Google Drive'), findsOneWidget);
+    expect(find.text('Choose folder'), findsOneWidget);
     for (final gone in [
       'Other folder',
       'Sync with git',
@@ -151,15 +151,15 @@ void main() {
     }
     expect(tester.takeException(), isNull, reason: 'it fits a phone');
 
-    await tester.tap(find.text('Choose a Drive folder'));
+    await tester.tap(find.text('Choose folder'));
     await tester.pump();
     await waitFor(tester, find.text('In Google Drive'));
 
     expect(find.text('In Google Drive'), findsOneWidget);
     expect(find.text('Progress.onotebook'), findsOneWidget,
         reason: 'it says where the notebook went');
-    expect(find.text('Check Drive now'), findsOneWidget);
-    expect(find.text('Choose a Drive folder'), findsNothing,
+    expect(find.text('Check now'), findsOneWidget);
+    expect(find.text('Choose folder'), findsNothing,
         reason: 'done is done: the offer is gone');
     expect(find.byType(CircularProgressIndicator), findsNothing,
         reason: 'nothing is still turning');
@@ -189,12 +189,12 @@ void main() {
     fakeAndroid(drive, failMakingFolders: true);
     await openDialog(tester, app);
 
-    await tester.tap(find.text('Choose a Drive folder'));
+    await tester.tap(find.text('Choose folder'));
     await tester.pump();
-    await waitFor(tester, find.textContaining('Could not put the notebook'));
+    await waitFor(tester, find.textContaining('Couldn’t add the notebook'));
 
-    expect(find.textContaining('Could not put the notebook'), findsOneWidget);
-    expect(find.text('Choose a Drive folder'), findsOneWidget);
+    expect(find.textContaining('Couldn’t add the notebook'), findsOneWidget);
+    expect(find.text('Choose folder'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing,
         reason: 'the spinner does not outlive the work');
     expect(app.isFolderNotebook(app.notebookId!), isFalse);
@@ -206,7 +206,7 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final app = await newApp(tester);
     await openDialog(tester, app, size: const Size(1280, 800));
-    expect(find.text('Keep this notebook in Google Drive'), findsNothing);
+    expect(find.text('Keep in Google Drive'), findsNothing);
     expect(find.text('Other folder'), findsOneWidget);
   });
 }

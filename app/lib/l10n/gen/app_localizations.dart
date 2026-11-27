@@ -2468,7 +2468,7 @@ abstract class L {
   /// Result of a manual sync that found nothing new.
   ///
   /// In en, this message translates to:
-  /// **'Already up to date.'**
+  /// **'Up to date.'**
   String get shellAlreadyUpToDate;
 
   /// Tooltip on the find bar's close button. Esc is the Escape key.
@@ -2576,7 +2576,7 @@ abstract class L {
   /// Result of a manual sync.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Pulled 1 change} other{Pulled {count} changes}}'**
+  /// **'{count, plural, =1{Received 1 change.} other{Received {count} changes.}}'**
   String shellPulled(int count);
 
   /// Button: replace the match the caret is on.
@@ -2615,11 +2615,11 @@ abstract class L {
   /// **'Running the pure-Dart engine. Build the onote-core library to link the Rust core.'**
   String get shellRustMissing;
 
-  /// Status-bar text when everything is written and the notebook is not synced anywhere.
+  /// Status-bar text when everything is written. It says nothing about where: the item beside it names the place.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this device'**
-  String get shellSavedOnDevice;
+  /// **'Changes saved'**
+  String get shellChangesSaved;
 
   /// Shown while a page is being written to disk.
   ///
@@ -3436,12 +3436,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Not on Drive yet'**
   String get saveProblemNotOnDriveShort;
-
-  /// Changes are safe on the phone but not yet sent to the Drive folder.
-  ///
-  /// In en, this message translates to:
-  /// **'Your changes are saved on this phone. They could not be sent to the Drive folder just now (no connection, or the folder is not reachable), and will be sent when it can be reached.'**
-  String get saveProblemNotOnDrive;
 
   /// Status bar: notes were saved but the notebook history was not updated. Keep it short.
   ///
@@ -4988,26 +4982,20 @@ abstract class L {
   /// Notice after a notebook was moved into a synced folder. {path} is a folder path.
   ///
   /// In en, this message translates to:
-  /// **'Notebook moved to {path}. Open Openote on your other device and add it from the same folder.'**
+  /// **'Notebook moved to {path}. Open it from there on your other devices.'**
   String syncMovedToast(String path);
 
   /// Title of the message shown after moving a notebook into a cloud folder that needs an offline setting.
   ///
   /// In en, this message translates to:
-  /// **'Moved — one thing left to do'**
+  /// **'One more step'**
   String get syncMovedTitle;
 
   /// First line of that message. {folder} is the cloud name, such as Google Drive.
   ///
   /// In en, this message translates to:
-  /// **'Your notebook is in {folder} now, and your other devices can pick it up from the same folder.'**
+  /// **'Your notebook is now in {folder}.'**
   String syncMovedBody(String folder);
-
-  /// Below the cloud app setting the person must turn on. {folder} is the cloud name.
-  ///
-  /// In en, this message translates to:
-  /// **'Openote cannot change that setting for you — it belongs to {folder}, not to Openote. Without it, your notes may not open when you are offline.'**
-  String syncMovedCaveatNote(String folder);
 
   /// Button: open the folder in the computer's file manager.
   ///
@@ -5024,7 +5012,7 @@ abstract class L {
   /// Notice when a folder could not be opened. {path} is the folder.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t open {path}'**
+  /// **'Couldn’t open {path}.'**
   String syncCouldNotOpen(String path);
 
   /// The confirm button of the folder picker when choosing where to sync a notebook.
@@ -5036,7 +5024,7 @@ abstract class L {
   /// Error on a phone when the system folder picker would not open.
   ///
   /// In en, this message translates to:
-  /// **'Could not open the folder picker on this phone.'**
+  /// **'Couldn’t open the folder picker.'**
   String get syncPhonePickerFailed;
 
   /// Progress line when putting a notebook into Google Drive has just begun.
@@ -5048,19 +5036,19 @@ abstract class L {
   /// Notice after a notebook was put into Google Drive on a phone.
   ///
   /// In en, this message translates to:
-  /// **'Done. This notebook is in your Google Drive and will keep itself up to date.'**
+  /// **'Added to Google Drive.'**
   String get syncDriveDone;
 
   /// Heading of the card on a phone that offers to put the notebook in Google Drive.
   ///
   /// In en, this message translates to:
-  /// **'Keep this notebook in Google Drive'**
+  /// **'Keep in Google Drive'**
   String get syncDriveKeepTitle;
 
   /// Text of that card. "Use this folder" is the button on the phone's own folder picker: use the words the phone uses in this language.
   ///
   /// In en, this message translates to:
-  /// **'Choose a folder in your Google Drive and tap \"Use this folder\". Openote makes a folder for this notebook inside it and keeps it up to date, so you can open it on your other devices. No sign-in.'**
+  /// **'Choose a folder in Google Drive and tap “Use this folder”. You can then open the notebook on your other devices. No sign-in needed.'**
   String get syncDriveKeepBody;
 
   /// Progress label while something is being done.
@@ -5068,12 +5056,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Working…'**
   String get syncWorking;
-
-  /// Button on a phone: pick a Google Drive folder.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a Drive folder'**
-  String get syncChooseDriveFolder;
 
   /// Heading on a phone when the latest changes could not be sent to Google Drive.
   ///
@@ -5090,7 +5072,7 @@ abstract class L {
   /// Below "Not on Drive yet".
   ///
   /// In en, this message translates to:
-  /// **'Your changes are safe on this phone. They will be sent as soon as Drive can be reached.'**
+  /// **'Your changes are safe on this device. They’ll be sent when Drive can be reached.'**
   String get syncDriveFailedBody;
 
   /// Progress line while the phone checks Google Drive.
@@ -5102,26 +5084,134 @@ abstract class L {
   /// Below "In Google Drive". {when} is agoJustNow, agoSeconds, agoMinutes or agoHours.
   ///
   /// In en, this message translates to:
-  /// **'Everything on this phone is in Drive. Checked {when}.'**
+  /// **'Up to date. Checked {when}.'**
   String syncDriveAllIn(String when);
 
   /// How many devices have changed the notebook recently.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 device has edited this notebook in the last month.} other{{count} devices have edited this notebook in the last month.}}'**
+  /// **'{count, plural, =1{1 device edited it in the last month.} other{{count} devices edited it in the last month.}}'**
   String syncDevicesEdited(int count);
+
+  /// Short status on the bottom bar: copies are kept, but nothing is synced.
+  ///
+  /// In en, this message translates to:
+  /// **'Backed up'**
+  String get syncStatusBackedUp;
+
+  /// Tooltip for a synced notebook. {where} is a cloud folder or repository. No full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced with {where}'**
+  String syncTipSyncedWith(String where);
+
+  /// Tooltip for a notebook synced with git, which sends a minute after typing stops.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced with {where} a minute after you stop typing'**
+  String syncTipSyncedDelayed(String where);
+
+  /// The same as syncDevicesEdited, in a tooltip, so with no full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 device edited it in the last month} other{{count} devices edited it in the last month}}'**
+  String syncDevicesEditedTip(int count);
+
+  /// Tooltip: synced, but no second device has used it yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it on another device to sync'**
+  String get syncTipOpenElsewhere;
+
+  /// Tooltip: copies are made, but the notebook is not synced.
+  ///
+  /// In en, this message translates to:
+  /// **'Backed up, but not synced'**
+  String get syncTipBackedUp;
+
+  /// Tooltip: the notebook is only on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'This device only. Put it in a cloud folder to use it on your other devices.'**
+  String get syncTipLocal;
+
+  /// Tooltip line: how many mirrors and backups the notebook has. No full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Also copied to 1 place} other{Also copied to {count} places}}'**
+  String syncTipAlsoCopied(int count);
 
   /// On a phone, how to open the same notebook on a computer.
   ///
   /// In en, this message translates to:
-  /// **'To open it on another device: open the notebook list there and choose Open. Openote finds it in your Google Drive folder.'**
+  /// **'To open it on another device, use Open from folder there.'**
   String get syncDriveOpenOnComputer;
 
   /// Button on a phone: fetch and send changes with Google Drive now.
   ///
   /// In en, this message translates to:
-  /// **'Check Drive now'**
+  /// **'Check now'**
   String get syncCheckDriveNow;
+
+  /// No notebook is open to put in Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this notebook first.'**
+  String get driveOpenFirst;
+
+  /// The notebook is already kept in Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'This notebook is already in Google Drive.'**
+  String get driveAlready;
+
+  /// Progress while a notebook is put in Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving changes…'**
+  String get driveSaving;
+
+  /// Progress: looking at the chosen folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking folder…'**
+  String get driveChecking;
+
+  /// Progress: making the notebook folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating folder…'**
+  String get driveCreating;
+
+  /// Progress: sending the notes to Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending notes…'**
+  String get driveSendingNotes;
+
+  /// Progress: sending pictures to Google Drive, one at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending picture {done} of {total}…'**
+  String driveSendingPicture(int done, int total);
+
+  /// The folder chosen for Google Drive is itself a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder is a notebook. Choose the folder it’s in, or another one.'**
+  String get driveFolderIsNotebook;
+
+  /// The chosen folder already has many notebooks of this name.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder has too many notebooks with this name. Choose another one.'**
+  String get driveTooMany;
+
+  /// Putting a notebook in Google Drive failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t add the notebook to that folder. Check you’re online and allowed access, then try again.'**
+  String get driveAddFailed;
 
   /// Confirm button of the folder picker when choosing where backups go.
   ///
@@ -5135,16 +5225,10 @@ abstract class L {
   /// **'Mirror here'**
   String get syncMirrorHere;
 
-  /// Heading over the list of folders when moving an already-synced notebook.
-  ///
-  /// In en, this message translates to:
-  /// **'Move it somewhere else'**
-  String get syncMoveElsewhereHeading;
-
   /// When no cloud folder was found on this computer.
   ///
   /// In en, this message translates to:
-  /// **'No cloud folders found. Install your cloud app (Drive, OneDrive, iCloud, Dropbox…) or pick any folder below.'**
+  /// **'No cloud folders found. Install a cloud app, such as Google Drive or OneDrive, or choose Other folder.'**
   String get syncNoCloudFolders;
 
   /// A folding section of the sync dialog about keeping the notebook in git.
@@ -5156,98 +5240,62 @@ abstract class L {
   /// Switch: fetch other devices' changes on its own.
   ///
   /// In en, this message translates to:
-  /// **'Pull changes automatically'**
+  /// **'Get changes automatically'**
   String get syncAutoPull;
 
   /// Under that switch.
   ///
   /// In en, this message translates to:
-  /// **'Watches for other devices\' changes and folds them in.'**
+  /// **'Brings in changes from your other devices'**
   String get syncAutoPullHint;
 
-  /// Status line when changes from other devices are being watched for.
+  /// Under the switch: watching, and nothing has arrived.
   ///
   /// In en, this message translates to:
-  /// **'Watching this notebook.'**
-  String get syncWatching;
+  /// **'No changes yet.'**
+  String get syncNoChanges;
 
-  /// Status line: no change from another device has come in yet.
+  /// Under the switch: when the last change arrived. {when} is like "5 minutes ago".
   ///
   /// In en, this message translates to:
-  /// **'Nothing has arrived yet.'**
-  String get syncNothingArrived;
-
-  /// Status line. {when} is agoJustNow, agoSeconds, agoMinutes or agoHours.
-  ///
-  /// In en, this message translates to:
-  /// **'Last change seen {when}.'**
+  /// **'Last change {when}.'**
   String syncLastChangeSeen(String when);
 
-  /// Status line. {when} is agoJustNow, agoSeconds, agoMinutes or agoHours.
+  /// Under the switch: changes from other devices are not being watched for.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Last pull {when} (1 change).} other{Last pull {when} ({count} changes).}}'**
-  String syncLastPull(String when, int count);
+  /// **'Not watching for changes.'**
+  String get syncNotWatching;
 
-  /// Status line when changes are not being watched for. {reason} is one of the syncWhyNot… messages.
+  /// Under the switch: nothing to watch until the notebook has been saved once.
   ///
   /// In en, this message translates to:
-  /// **'Not watching: {reason}.'**
-  String syncNotWatching(String reason);
+  /// **'Watching starts after the first save.'**
+  String get syncWatchingAfterSave;
 
-  /// Reason inside syncNotWatching.
+  /// Under the switch: the folder cannot be watched.
   ///
   /// In en, this message translates to:
-  /// **'the change log is turned off in this build'**
-  String get syncWhyNotLogOff;
-
-  /// Reason inside syncNotWatching.
-  ///
-  /// In en, this message translates to:
-  /// **'pulling changes automatically is switched off, below'**
-  String get syncWhyNotSwitchedOff;
-
-  /// Reason inside syncNotWatching.
-  ///
-  /// In en, this message translates to:
-  /// **'no notebook is open'**
-  String get syncWhyNotNoNotebook;
-
-  /// Reason inside syncNotWatching.
-  ///
-  /// In en, this message translates to:
-  /// **'this notebook has no change log yet'**
-  String get syncWhyNotNoLog;
-
-  /// Reason inside syncNotWatching.
-  ///
-  /// In en, this message translates to:
-  /// **'this notebook has no changes folder yet; it appears on the first save'**
-  String get syncWhyNotNoOps;
-
-  /// Reason inside syncNotWatching.
-  ///
-  /// In en, this message translates to:
-  /// **'the folder could not be watched'**
-  String get syncWhyNotUnwatchable;
+  /// **'Couldn’t watch the folder for changes.'**
+  String get syncWatchFailed;
 
   /// Warning heading: a file that must stay on this computer is inside a cloud folder. {folder} is the cloud name.
   ///
   /// In en, this message translates to:
-  /// **'This notebook keeps a working file in {folder}'**
+  /// **'The working file is in {folder}'**
   String syncWorkingFileTitle(String folder);
 
   /// Text under that heading.
   ///
   /// In en, this message translates to:
-  /// **'Openote uses that file to open this notebook quickly. It is not the notes themselves, and it should stay on this device: while {folder} is copying it, Openote may be writing to it, and that can damage the notebook.\n\nMoving it out changes nothing you can see. Your notes stay in {folder} and keep syncing to your other devices exactly as they do now.'**
-  String syncWorkingFileBody(String folder);
+  /// **'Syncing this file can damage the notebook. Moving it to this device is safe, and your notes keep syncing.'**
+  String get syncWorkingFileBody;
 
   /// Button under that text.
   ///
   /// In en, this message translates to:
-  /// **'Move the working file out of {folder}'**
-  String syncMoveWorkingFileOut(String folder);
+  /// **'Move working file'**
+  String get syncMoveWorkingFileOut;
 
   /// Technical detail behind "Details (advanced)". Keep the technical terms (WAL, SQLite, -wal, -shm, PRAGMA integrity_check, SHA-256, .onotebook) as they are.
   ///
@@ -5258,19 +5306,19 @@ abstract class L {
   /// Notice after the working file was moved out of the cloud folder.
   ///
   /// In en, this message translates to:
-  /// **'Done — the working file is back on this device, and your notes are still syncing.'**
+  /// **'Moved the working file to this device.'**
   String get syncWorkingFileMoved;
 
   /// Heading of the card for a notebook that syncs through a cloud folder. {folder} is the cloud name.
   ///
   /// In en, this message translates to:
-  /// **'In your {folder} folder'**
+  /// **'In {folder}'**
   String syncInYourFolder(String folder);
 
   /// In that card, when only this computer has used the notebook.
   ///
   /// In en, this message translates to:
-  /// **'No other device has picked it up yet — install Openote there and open it from the same folder.'**
+  /// **'To use it on another device, open it there from the same folder.'**
   String get syncNoOtherDevice;
 
   /// Button: move an already-synced notebook to another folder.
@@ -5294,7 +5342,7 @@ abstract class L {
   /// Under an extra copy that failed. {reason} is the system's own error text.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t reach this the last time it tried: {reason}'**
+  /// **'The last copy failed. {reason}'**
   String syncMirrorUnreachable(String reason);
 
   /// Tooltip on the cross that removes an extra copy from the list (the copy itself is not deleted).
@@ -5306,13 +5354,13 @@ abstract class L {
   /// Button: add a mirror copy.
   ///
   /// In en, this message translates to:
-  /// **'Add mirror…'**
+  /// **'Add mirror'**
   String get syncAddMirror;
 
   /// Button: add a backup copy.
   ///
   /// In en, this message translates to:
-  /// **'Add backup…'**
+  /// **'Add backup'**
   String get syncAddBackup;
 
   /// Notice after the extra copies were made.
@@ -5324,7 +5372,7 @@ abstract class L {
   /// Notice when some extra copies failed.
   ///
   /// In en, this message translates to:
-  /// **'{bad} of {total} couldn\'t be reached — see the list above.'**
+  /// **'Couldn’t copy to {bad} of {total} places. See the list above.'**
   String syncCopiesUnreachable(int bad, int total);
 
   /// Button: make the extra copies now.
@@ -5420,7 +5468,7 @@ abstract class L {
   /// In a file row, when that file does not exist yet.
   ///
   /// In en, this message translates to:
-  /// **'not created yet'**
+  /// **'Not created yet'**
   String get syncNotCreatedYet;
 
   /// In a file row: the file is on this computer (not in a cloud).
@@ -5428,12 +5476,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'this device'**
   String get syncThisComputer;
-
-  /// Tooltip on the folder button of a file row.
-  ///
-  /// In en, this message translates to:
-  /// **'Open containing folder'**
-  String get syncOpenContainingFolder;
 
   /// While looking for unused videos.
   ///
@@ -5516,19 +5558,19 @@ abstract class L {
   /// When the person picked the public half of an SSH key.
   ///
   /// In en, this message translates to:
-  /// **'That is the public half of a key. Choose the file with the same name but no “.pub” on the end.'**
+  /// **'That’s a public key. Choose the file without “.pub” at the end.'**
   String get syncGitPublicKey;
 
   /// Inside "Sync with git" when git is not installed.
   ///
   /// In en, this message translates to:
-  /// **'Git is not installed on this device, so this is not available here. Installing it from git-scm.com is all that is needed.'**
+  /// **'Install git from git-scm.com to use this.'**
   String get syncGitMissing;
 
   /// Inside "Sync with git".
   ///
   /// In en, this message translates to:
-  /// **'Pushes your notes to a git repository as you work.'**
+  /// **'Sends your notes to a git repository as you work.'**
   String get syncGitIntro;
 
   /// Switch turning git on for this notebook.
@@ -5540,7 +5582,7 @@ abstract class L {
   /// Divider between creating a GitHub repository and typing an existing address.
   ///
   /// In en, this message translates to:
-  /// **'or use a repository you already have'**
+  /// **'or use your own'**
   String get syncGitOrExisting;
 
   /// Label of the field for the git repository address.
@@ -5552,37 +5594,37 @@ abstract class L {
   /// Under that field.
   ///
   /// In en, this message translates to:
-  /// **'Leave empty to keep a history on this device only'**
+  /// **'Leave empty to keep history on this device only'**
   String get syncGitRemoteHelper;
 
   /// Which SSH key is used, when none was chosen.
   ///
   /// In en, this message translates to:
-  /// **'Using this device\'s usual key'**
+  /// **'Usual key'**
   String get syncGitUsualKey;
 
   /// Button choosing a different SSH key file.
   ///
   /// In en, this message translates to:
-  /// **'Use another key…'**
+  /// **'Choose key'**
   String get syncGitOtherKey;
 
   /// Button changing the chosen SSH key file.
   ///
   /// In en, this message translates to:
-  /// **'Change…'**
+  /// **'Change'**
   String get syncGitChange;
 
   /// Tooltip on the cross that stops using the chosen SSH key.
   ///
   /// In en, this message translates to:
-  /// **'Go back to the usual key'**
+  /// **'Use the usual key'**
   String get syncGitUsualKeyBack;
 
   /// Under the SSH key row.
   ///
   /// In en, this message translates to:
-  /// **'Only needed if these notes live on a server you sign in to as a different user from the rest of your work.'**
+  /// **'Only needed if this server uses a different key.'**
   String get syncGitKeyNote;
 
   /// While git syncs.
@@ -5600,13 +5642,13 @@ abstract class L {
   /// Under the git controls when connected to GitHub. {login} is the GitHub user name.
   ///
   /// In en, this message translates to:
-  /// **'Signed in to GitHub as {login}. Openote keeps the token in this device\'s own password storage and sends it only to GitHub — it is never written into a plain file, the notebook, or its repository.'**
+  /// **'Signed in as {login}. The token stays in this device’s password storage and is only sent to GitHub.'**
   String syncGitSignedIn(String login);
 
   /// Under the git controls when not connected to GitHub.
   ///
   /// In en, this message translates to:
-  /// **'Openote never asks for your password: it runs the git already on this device and uses whatever sign-in you have set up for it. If a push needs credentials you have not configured, it will say so here rather than appear to work.'**
+  /// **'Openote uses the git sign-in already on this device.'**
   String get syncGitNoPassword;
 
   /// Heading of the box that creates a GitHub repository.
@@ -5618,13 +5660,13 @@ abstract class L {
   /// Inside that box before connecting.
   ///
   /// In en, this message translates to:
-  /// **'Openote can create the repository and push to it for you. It needs a token from GitHub first — one page, once.'**
+  /// **'Openote can create the repository for you. First, make a token on GitHub.'**
   String get syncGhIntro;
 
   /// When the browser would not open. {url} is a web address.
   ///
   /// In en, this message translates to:
-  /// **'Openote couldn\'t open your browser. Go to {url} and make a token there.'**
+  /// **'Couldn’t open your browser. Go to {url} to make a token.'**
   String syncGhNoBrowser(String url);
 
   /// Button opening GitHub's token page.
@@ -5636,13 +5678,13 @@ abstract class L {
   /// Steps on GitHub's page. “Generate token” and “repo” are words on GitHub's English page; keep them as they are.
   ///
   /// In en, this message translates to:
-  /// **'On the page that just opened, scroll to the bottom and press “Generate token”, then copy it and paste it here. Openote asked for the “repo” permission and nothing else.'**
+  /// **'At the bottom of the page, press “Generate token”, then paste the token here. It only asks for “repo” access.'**
   String get syncGhPasteSteps;
 
   /// Label of the token field.
   ///
   /// In en, this message translates to:
-  /// **'Paste your token'**
+  /// **'Token'**
   String get syncGhPasteLabel;
 
   /// While the token is being checked.
@@ -5666,7 +5708,7 @@ abstract class L {
   /// Tick box: make the repository private.
   ///
   /// In en, this message translates to:
-  /// **'Keep it private'**
+  /// **'Private'**
   String get syncGhPrivate;
 
   /// Under that tick box when ticked.
@@ -5678,13 +5720,13 @@ abstract class L {
   /// Warning under that tick box when not ticked. Written in capitals on purpose.
   ///
   /// In en, this message translates to:
-  /// **'ANYONE ON THE INTERNET WILL BE ABLE TO READ THESE NOTES'**
+  /// **'Anyone on the internet can read these notes.'**
   String get syncGhPublicWarn;
 
   /// Button creating the repository and sending the notes.
   ///
   /// In en, this message translates to:
-  /// **'Create and push'**
+  /// **'Create repository'**
   String get syncGhCreate;
 
   /// Button disconnecting GitHub.
@@ -5693,53 +5735,293 @@ abstract class L {
   /// **'Sign out'**
   String get syncGhSignOut;
 
+  /// Connect was pressed with the token box empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your GitHub token.'**
+  String get gitPasteToken;
+
+  /// GitHub did not accept the token.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub didn’t accept that token. Check it’s complete and hasn’t expired.'**
+  String get gitTokenRejected;
+
+  /// The token was accepted but could not be stored.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the token in this device’s password storage, so you’re not signed in.'**
+  String get gitTokenNotSaved;
+
+  /// Added on Linux after gitTokenNotSaved. libsecret-tools is a package name.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing “libsecret-tools” usually fixes this.'**
+  String get gitTokenNotSavedLinux;
+
+  /// The token lacks permission. "repo" is GitHub’s own name for it.
+  ///
+  /// In en, this message translates to:
+  /// **'That token can’t create repositories. It needs “repo” access.'**
+  String get gitTokenNoCreate;
+
+  /// No GitHub account is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect GitHub first.'**
+  String get gitConnectFirst;
+
+  /// No notebook is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a notebook first.'**
+  String get gitOpenFirst;
+
+  /// Progress: making the repository on GitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating repository…'**
+  String get gitCreating;
+
+  /// Progress: sending the notes. {name} is the repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to {name}…'**
+  String gitSending(String name);
+
+  /// The notes reached the repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {name}.'**
+  String gitSent(String name);
+
+  /// "Sync now" must match syncGitSyncNow. {reason} is git’s own words.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {name}, but couldn’t send your notes. Press Sync now. {reason}'**
+  String gitCreatedNotSent(String name, String reason);
+
+  /// Making the repository failed. {reason} is technical error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t create the repository. {reason}'**
+  String gitCreateFailed(String reason);
+
+  /// A repository of this name already exists in the account.
+  ///
+  /// In en, this message translates to:
+  /// **'That name is already in use. Choose another.'**
+  String get gitNameTaken;
+
+  /// GitHub could not be reached. {reason} is technical error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach GitHub. {reason}'**
+  String gitUnreachable(String reason);
+
+  /// GitHub’s answer made no sense.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read GitHub’s reply.'**
+  String get gitBadReply;
+
+  /// GitHub rejected the request. {reason} is GitHub’s own words.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub refused those details. {reason}'**
+  String gitRefused(String reason);
+
+  /// Any other error from GitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub error {code}. {reason}'**
+  String gitHubError(int code, String reason);
+
+  /// A git sync failed. {reason} is technical error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t sync. {reason}'**
+  String gitSyncFailed(String reason);
+
+  /// "Notebooks" and "Advanced" must match nbTitle and nbdAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub rejected this device’s token. Connect GitHub again in Notebooks ▸ Advanced.'**
+  String get gitTokenExpired;
+
+  /// "Notebooks" and "Advanced" must match nbTitle and nbdAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'To send changes, connect GitHub on this device in Notebooks ▸ Advanced.'**
+  String get gitNeedsToken;
+
+  /// Description given to a new repository on GitHub. {title} is the notebook name.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote notebook: {title}'**
+  String gitRepoDescription(String title);
+
+  /// Title of the dialog that opens a notebook from a git address.
+  ///
+  /// In en, this message translates to:
+  /// **'Open from git'**
+  String get joinGitTitle;
+
+  /// Under that title.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the address of an Openote notebook’s repository. It’s kept synced from then on.'**
+  String get joinGitBody;
+
+  /// Label of the address box.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository address'**
+  String get joinGitAddress;
+
+  /// A GitHub account is connected. {login} is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {login}.'**
+  String joinGitSignedIn(String login);
+
+  /// "Notebooks" and "Advanced" must match nbTitle and nbdAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'For a private repository, first connect GitHub in Notebooks ▸ Advanced.'**
+  String get joinGitNeedsAccount;
+
+  /// Progress: the repository is being downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get joinGitDownloading;
+
+  /// Open was pressed with the address box empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a repository address.'**
+  String get joinGitPasteAddress;
+
+  /// The repository holds something else.
+  ///
+  /// In en, this message translates to:
+  /// **'That repository isn’t an Openote notebook.'**
+  String get joinGitNotNotebook;
+
+  /// The repository is private and nobody is signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'That repository needs a sign-in. Connect GitHub, then try again.'**
+  String get joinGitNeedsSignIn;
+
+  /// No repository there, or this account cannot see it.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t find that repository. Check the address and the account you’re signed in to.'**
+  String get joinGitNotFound;
+
+  /// The address cannot be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach that address. Check your connection.'**
+  String get joinGitUnreachable;
+
+  /// Any other download failure. {reason} is git’s own words.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t download it. {reason}'**
+  String joinGitFetchFailed(String reason);
+
   /// When the computer name could not be saved.
   ///
   /// In en, this message translates to:
-  /// **'Openote couldn\'t save that name. Your notes are unaffected.'**
+  /// **'Couldn’t save that name.'**
   String get syncNameSaveFailed;
+
+  /// The name a Windows device starts with, shown to people who share a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows device'**
+  String get deviceWindows;
+
+  /// The name a Linux device starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'Linux device'**
+  String get deviceLinux;
+
+  /// The name an Android phone or tablet starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'Android device'**
+  String get deviceAndroid;
+
+  /// The name an iPhone or iPad starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone or iPad'**
+  String get deviceApple;
+
+  /// The name any other kind of device starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device'**
+  String get deviceOther;
 
   /// Label of the field naming this computer for people sharing the notebook.
   ///
   /// In en, this message translates to:
-  /// **'What should other people call this device?'**
+  /// **'Device name'**
   String get syncNameLabel;
 
   /// Under that field.
   ///
   /// In en, this message translates to:
-  /// **'Changes you make are shown against this name, so everyone sharing the notebook can see it.'**
+  /// **'People who share a notebook see this name beside your changes.'**
   String get syncNameNote;
 
-  /// Advice for a notebook in Google Drive. "Available offline" is a setting in Google Drive; use the words Google Drive uses in this language.
+  /// Google Drive offline setting on Windows. The quoted names are Google Drive’s own menu items; use its words in this language.
   ///
   /// In en, this message translates to:
-  /// **'Google Drive mounts files on demand. Turn on \"Available offline\" for the notebook folder so your notes work without a connection.'**
+  /// **'Right-click the notebook folder ▸ “Offline access” ▸ “Available offline”, so your notes open faster and without a connection.'**
   String get cloudCaveatGoogleDrive;
 
-  /// Advice for a notebook in OneDrive. "Always keep on this device" is OneDrive's menu item; use the words OneDrive uses in this language.
+  /// Google Drive offline setting on a Mac, where there is no submenu. Use the words Google Drive uses.
   ///
   /// In en, this message translates to:
-  /// **'OneDrive Files On-Demand can leave files as placeholders. Right-click the notebook folder ▸ \"Always keep on this device\".'**
+  /// **'Right-click the notebook folder ▸ “Available offline”, so your notes open faster and without a connection.'**
+  String get cloudCaveatGoogleDriveMac;
+
+  /// The Windows menu item that keeps a folder downloaded, used for OneDrive and for iCloud on Windows. Use Windows’ words in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click the notebook folder ▸ “Always keep on this device”, so your notes open faster and without a connection.'**
   String get cloudCaveatOneDrive;
 
-  /// Advice for a notebook in iCloud.
+  /// OneDrive offline setting on a Mac. Use the words OneDrive uses on a Mac.
   ///
   /// In en, this message translates to:
-  /// **'iCloud may evict files it thinks are unused. If a notebook seems empty after a while, open its folder in Finder to fetch it back.'**
+  /// **'Right-click the notebook folder ▸ “Always keep on this device”, so your notes open faster and without a connection.'**
+  String get cloudCaveatOneDriveMac;
+
+  /// iCloud offline setting on a Mac. Use the words Finder uses in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Control-click the notebook folder ▸ “Keep Downloaded”, so your notes open faster and without a connection.'**
   String get cloudCaveatICloud;
 
-  /// Advice for a notebook in Dropbox. "Local" is Dropbox's own word; use the one Dropbox uses in this language.
+  /// Dropbox offline setting. Use the words Dropbox uses in this language.
   ///
   /// In en, this message translates to:
-  /// **'If you use Dropbox Smart Sync, set the notebook folder to \"Local\".'**
+  /// **'Right-click the notebook folder ▸ “Make available offline”, so your notes open faster and without a connection.'**
   String get cloudCaveatDropbox;
 
-  /// Note for a notebook in Syncthing or Nextcloud.
+  /// Offline advice where Openote does not know the menu names, such as on Linux. {service} is a cloud name.
   ///
   /// In en, this message translates to:
-  /// **'Good choice for self-hosting — this stays entirely on devices you control.'**
-  String get cloudCaveatSelfHosted;
+  /// **'In {service}, keep the notebook folder available offline, so your notes open faster and without a connection.'**
+  String cloudCaveatOther(String service);
 
   /// Button in a notebook's details: put it in any folder (a NAS, a USB drive), not one of the cloud folders listed.
   ///
@@ -6110,7 +6392,7 @@ abstract class L {
   /// Warning in a notebook's details when its file is in a cloud folder but the rest of it is not.
   ///
   /// In en, this message translates to:
-  /// **'Only part of this notebook is in {folder}, so it isn\'t syncing. Move it to another folder to fix this.'**
+  /// **'Only part of this notebook is in {folder}, so it isn’t syncing. Move it to another folder.'**
   String nbdHalfSynced(String folder);
 
   /// Small heading over the tools that make a notebook smaller.
@@ -6122,7 +6404,7 @@ abstract class L {
   /// Short explanation under the Backup copies heading in a notebook's details.
   ///
   /// In en, this message translates to:
-  /// **'Openote only writes to these; it never reads them back.'**
+  /// **'Openote never reads these back.'**
   String get nbdBackupsIntro;
 
   /// Small heading under Advanced in a notebook's details.

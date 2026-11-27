@@ -638,7 +638,8 @@ paired to an icon per §9; the right cluster carries the shortcut cheat-sheet
 drop from the right (least important first) rather than every label
 ellipsising, because "Sync…" is not a shorter way of saying "Synced 2 min ago",
 it is a different, useless message. A dropped cluster stays reachable from its
-tooltip.
+tooltip. The sync item names **the place** the notes go (*Google Drive*), never
+a count of devices; its tooltip says how many use it.
 
 **Breadcrumb** — the notebook ▸ section trail above the page. `caption`,
 `textSecondary`, on `chrome`. It is **context, not navigation duplication**:
@@ -1033,6 +1034,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 17. **Menu paths:** *Insert ▸ Window*.
 18. **Numbers** are digits, and plurals are handled in every language.
 19. **Be accurate about openness.** A notebook is a folder in an open, documented format. It is not one file.
+20. **Another app’s menus** are quoted in that app’s own words, for the system and language in use: *▸ “Always keep on this device”*. Where Openote doesn’t know the words, say what to do and name no menu.
 
 Microcopy examples: empty page → "Click anywhere to start writing, or grab the pen to draw." · first launch → "Everything you make here lives on your device, in an open format you own." · sync off → "This device only. Put it in a cloud folder to use it on your other devices."
 

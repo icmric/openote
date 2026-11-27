@@ -1414,7 +1414,7 @@ class LZh extends L {
   String get settingsWriting => '书写与绘图';
 
   @override
-  String get shellAlreadyUpToDate => '已经是最新的了。';
+  String get shellAlreadyUpToDate => '已是最新。';
 
   @override
   String get shellCloseEsc => '关闭 (Esc)';
@@ -1472,7 +1472,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已获取 $count 处改动',
+      other: '已收到 $count 处改动。',
     );
     return '$_temp0';
   }
@@ -1505,7 +1505,7 @@ class LZh extends L {
   String get shellRustMissing => '正在使用纯 Dart 引擎。编译 onote-core 库即可链接 Rust 内核。';
 
   @override
-  String get shellSavedOnDevice => '已保存在本机';
+  String get shellChangesSaved => '更改已保存';
 
   @override
   String get shellSaving => '正在保存…';
@@ -1951,10 +1951,6 @@ class LZh extends L {
 
   @override
   String get saveProblemNotOnDriveShort => '尚未发送到 Drive';
-
-  @override
-  String get saveProblemNotOnDrive =>
-      '你的更改已保存在这部手机上。暂时无法发送到 Drive 文件夹（没有网络，或无法访问该文件夹），等能访问时会自动发送。';
 
   @override
   String get saveProblemNotRecordedShort => '已保存，但未记录';
@@ -3000,20 +2996,15 @@ class LZh extends L {
 
   @override
   String syncMovedToast(String path) {
-    return '笔记本已移到 $path。在你的另一台设备上打开 Openote，从同一个文件夹添加它。';
+    return '笔记本已移到 $path。请在其他设备上从那里打开它。';
   }
 
   @override
-  String get syncMovedTitle => '已移动——还剩一件事';
+  String get syncMovedTitle => '还差一步';
 
   @override
   String syncMovedBody(String folder) {
-    return '你的笔记本现在在 $folder 中，其他设备可以从同一个文件夹获取它。';
-  }
-
-  @override
-  String syncMovedCaveatNote(String folder) {
-    return 'Openote 无法替你更改这个设置——它属于 $folder，不属于 Openote。没有它，离线时你的笔记可能打不开。';
+    return '你的笔记本现在位于 $folder。';
   }
 
   @override
@@ -3024,33 +3015,30 @@ class LZh extends L {
 
   @override
   String syncCouldNotOpen(String path) {
-    return '无法打开 $path';
+    return '无法打开 $path。';
   }
 
   @override
   String get syncPickerConfirm => '在这里同步';
 
   @override
-  String get syncPhonePickerFailed => '无法在这部手机上打开文件夹选择器。';
+  String get syncPhonePickerFailed => '无法打开文件夹选择器。';
 
   @override
   String get syncStarting => '正在开始…';
 
   @override
-  String get syncDriveDone => '完成。这个笔记本已在你的 Google 云端硬盘中，并会自动保持最新。';
+  String get syncDriveDone => '已添加到 Google 云端硬盘。';
 
   @override
-  String get syncDriveKeepTitle => '把这个笔记本放在 Google 云端硬盘中';
+  String get syncDriveKeepTitle => '保存到 Google 云端硬盘';
 
   @override
   String get syncDriveKeepBody =>
-      '在你的 Google 云端硬盘中选择一个文件夹，然后点按“使用此文件夹”。Openote 会在其中为这个笔记本建一个文件夹并保持最新，这样你就能在你的其他设备上打开它。无需登录。';
+      '在 Google 云端硬盘中选择一个文件夹，然后点按“使用此文件夹”。之后即可在其他设备上打开这个笔记本。无需登录。';
 
   @override
   String get syncWorking => '正在处理…';
-
-  @override
-  String get syncChooseDriveFolder => '选择云端硬盘文件夹';
 
   @override
   String get syncNotOnDriveYet => '尚未在云端硬盘中';
@@ -3059,14 +3047,14 @@ class LZh extends L {
   String get syncInGoogleDrive => '在 Google 云端硬盘中';
 
   @override
-  String get syncDriveFailedBody => '你的更改已安全保存在这部手机上。一旦能连接到云端硬盘就会发送。';
+  String get syncDriveFailedBody => '你的更改已安全保存在此设备上。能连接到云端硬盘时会发送。';
 
   @override
   String get syncCheckingDrive => '正在检查云端硬盘…';
 
   @override
   String syncDriveAllIn(String when) {
-    return '这部手机上的所有内容都在云端硬盘中。$when检查过。';
+    return '已是最新。$when检查过。';
   }
 
   @override
@@ -3074,17 +3062,90 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '过去一个月内有 $count 台设备编辑过这个笔记本。',
+      other: '过去一个月内有 $count 台设备编辑过它。',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncDriveOpenOnComputer =>
-      '要在另一台设备上打开它：在那台设备上打开笔记本列表并选择“打开”。Openote 会在你的 Google 云端硬盘文件夹中找到它。';
+  String get syncStatusBackedUp => '已备份';
 
   @override
-  String get syncCheckDriveNow => '立即检查云端硬盘';
+  String syncTipSyncedWith(String where) {
+    return '已与 $where 同步';
+  }
+
+  @override
+  String syncTipSyncedDelayed(String where) {
+    return '停止输入一分钟后与 $where 同步';
+  }
+
+  @override
+  String syncDevicesEditedTip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '过去一个月内有 $count 台设备编辑过它',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncTipOpenElsewhere => '在另一台设备上打开即可同步';
+
+  @override
+  String get syncTipBackedUp => '已备份，但未同步';
+
+  @override
+  String get syncTipLocal => '仅在此设备上。把它放进云盘文件夹即可在其他设备上使用。';
+
+  @override
+  String syncTipAlsoCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '另外复制到 $count 个位置',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncDriveOpenOnComputer => '要在另一台设备上打开，请在那里使用“从文件夹打开”。';
+
+  @override
+  String get syncCheckDriveNow => '立即检查';
+
+  @override
+  String get driveOpenFirst => '请先打开这个笔记本。';
+
+  @override
+  String get driveAlready => '这个笔记本已在 Google 云端硬盘中。';
+
+  @override
+  String get driveSaving => '正在保存更改…';
+
+  @override
+  String get driveChecking => '正在检查文件夹…';
+
+  @override
+  String get driveCreating => '正在创建文件夹…';
+
+  @override
+  String get driveSendingNotes => '正在发送笔记…';
+
+  @override
+  String driveSendingPicture(int done, int total) {
+    return '正在发送图片 $done/$total…';
+  }
+
+  @override
+  String get driveFolderIsNotebook => '该文件夹是一个笔记本。请选择它所在的文件夹，或其他文件夹。';
+
+  @override
+  String get driveTooMany => '该文件夹中同名笔记本过多。请选择其他文件夹。';
+
+  @override
+  String get driveAddFailed => '无法把笔记本添加到该文件夹。请确认已联网并允许访问，然后重试。';
 
   @override
   String get syncBackUpHere => '备份到这里';
@@ -3093,94 +3154,60 @@ class LZh extends L {
   String get syncMirrorHere => '镜像到这里';
 
   @override
-  String get syncMoveElsewhereHeading => '移到别处';
-
-  @override
   String get syncNoCloudFolders =>
-      '未找到云盘文件夹。请安装你的云盘应用（Drive、OneDrive、iCloud、Dropbox……），或在下方选择任意文件夹。';
+      '未找到云盘文件夹。请安装 Google 云端硬盘或 OneDrive 等云盘应用，或选择“其他文件夹”。';
 
   @override
   String get syncGitTitle => '用 git 同步';
 
   @override
-  String get syncAutoPull => '自动获取更改';
+  String get syncAutoPull => '自动接收更改';
 
   @override
-  String get syncAutoPullHint => '留意其他设备的更改并把它们合并进来。';
+  String get syncAutoPullHint => '接收其他设备上的更改';
 
   @override
-  String get syncWatching => '正在关注这个笔记本。';
-
-  @override
-  String get syncNothingArrived => '还没有收到任何内容。';
+  String get syncNoChanges => '还没有更改。';
 
   @override
   String syncLastChangeSeen(String when) {
-    return '$when看到最后一次更改。';
+    return '最后一次更改：$when。';
   }
 
   @override
-  String syncLastPull(String when, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$when最后一次获取（$count 处更改）。',
-    );
-    return '$_temp0';
-  }
+  String get syncNotWatching => '未在关注更改。';
 
   @override
-  String syncNotWatching(String reason) {
-    return '未在关注：$reason。';
-  }
+  String get syncWatchingAfterSave => '首次保存后开始关注。';
 
   @override
-  String get syncWhyNotLogOff => '此版本关闭了更改记录';
-
-  @override
-  String get syncWhyNotSwitchedOff => '下方的“自动获取更改”已关闭';
-
-  @override
-  String get syncWhyNotNoNotebook => '没有打开笔记本';
-
-  @override
-  String get syncWhyNotNoLog => '这个笔记本还没有更改记录';
-
-  @override
-  String get syncWhyNotNoOps => '这个笔记本还没有更改文件夹；第一次保存时会出现';
-
-  @override
-  String get syncWhyNotUnwatchable => '无法关注该文件夹';
+  String get syncWatchFailed => '无法关注该文件夹的更改。';
 
   @override
   String syncWorkingFileTitle(String folder) {
-    return '这个笔记本在 $folder 中保存了一个工作文件';
+    return '工作文件位于 $folder';
   }
 
   @override
-  String syncWorkingFileBody(String folder) {
-    return 'Openote 用这个文件来快速打开笔记本。它不是笔记本身，应该留在这台设备上：$folder 复制它的时候，Openote 可能正在写入它，这可能会损坏笔记本。\n\n把它移出来不会改变你能看到的任何东西。你的笔记仍在 $folder 中，并像现在一样继续同步到你的其他设备。';
-  }
+  String get syncWorkingFileBody => '同步这个文件可能损坏笔记本。把它移到此设备上是安全的，笔记仍会继续同步。';
 
   @override
-  String syncMoveWorkingFileOut(String folder) {
-    return '把工作文件移出 $folder';
-  }
+  String get syncMoveWorkingFileOut => '移动工作文件';
 
   @override
   String get syncWorkingFileDetails =>
       '容器是一个 WAL 模式的 SQLite 数据库。它的 -wal 和 -shm 附属文件与主文件分开复制，因此不同步复制它们的客户端可能产生一个仍能通过 PRAGMA integrity_check 的撕裂数据库（ADR-0006 §2）。移动时会把文件复制到你的工作区，先对 WAL 做检查点，比较两份副本的 SHA-256，然后才删除原文件及其附属文件。.onotebook 文件夹不受影响。';
 
   @override
-  String get syncWorkingFileMoved => '完成——工作文件已回到这台设备，你的笔记仍在同步。';
+  String get syncWorkingFileMoved => '已把工作文件移到此设备。';
 
   @override
   String syncInYourFolder(String folder) {
-    return '在你的 $folder 文件夹中';
+    return '位于 $folder';
   }
 
   @override
-  String get syncNoOtherDevice => '还没有其他设备获取它——在那台设备上安装 Openote，然后从同一个文件夹打开它。';
+  String get syncNoOtherDevice => '要在另一台设备上使用，请在那里从同一文件夹打开。';
 
   @override
   String get syncMoveElsewhere => '移到别处';
@@ -3195,17 +3222,17 @@ class LZh extends L {
 
   @override
   String syncMirrorUnreachable(String reason) {
-    return '上次尝试时无法访问：$reason';
+    return '上次复制失败。$reason';
   }
 
   @override
   String get syncRemoveCopy => '不再复制到这里';
 
   @override
-  String get syncAddMirror => '添加镜像…';
+  String get syncAddMirror => '添加镜像';
 
   @override
-  String get syncAddBackup => '添加备份…';
+  String get syncAddBackup => '添加备份';
 
   @override
   String syncCopiedTo(int count) {
@@ -3219,7 +3246,7 @@ class LZh extends L {
 
   @override
   String syncCopiesUnreachable(int bad, int total) {
-    return '$total 个中有 $bad 个无法访问——请看上方列表。';
+    return '$total 个位置中有 $bad 个未能复制。请查看上方列表。';
   }
 
   @override
@@ -3274,9 +3301,6 @@ class LZh extends L {
 
   @override
   String get syncThisComputer => '这台设备';
-
-  @override
-  String get syncOpenContainingFolder => '打开所在文件夹';
 
   @override
   String get syncLookingThroughNotes => '正在查看你的笔记…';
@@ -3351,40 +3375,40 @@ class LZh extends L {
   }
 
   @override
-  String get syncGitPublicKey => '这是密钥的公钥部分。请选择同名但末尾没有“.pub”的文件。';
+  String get syncGitPublicKey => '这是公钥。请选择末尾没有“.pub”的文件。';
 
   @override
-  String get syncGitMissing => '这台设备没有安装 Git，所以这里无法使用。只需从 git-scm.com 安装即可。';
+  String get syncGitMissing => '从 git-scm.com 安装 git 后即可使用。';
 
   @override
-  String get syncGitIntro => '在你工作时，把笔记推送到 git 仓库。';
+  String get syncGitIntro => '在你工作时把笔记发送到 git 仓库。';
 
   @override
   String get syncGitSwitch => '用 git 同步';
 
   @override
-  String get syncGitOrExisting => '或使用你已有的仓库';
+  String get syncGitOrExisting => '或使用你自己的';
 
   @override
   String get syncGitRemoteLabel => '远程地址';
 
   @override
-  String get syncGitRemoteHelper => '留空则只在这台设备上保留历史记录';
+  String get syncGitRemoteHelper => '留空则仅在此设备上保留历史记录';
 
   @override
-  String get syncGitUsualKey => '使用这台设备的常用密钥';
+  String get syncGitUsualKey => '常用密钥';
 
   @override
-  String get syncGitOtherKey => '使用其他密钥…';
+  String get syncGitOtherKey => '选择密钥';
 
   @override
-  String get syncGitChange => '更改…';
+  String get syncGitChange => '更改';
 
   @override
-  String get syncGitUsualKeyBack => '改回常用密钥';
+  String get syncGitUsualKeyBack => '使用常用密钥';
 
   @override
-  String get syncGitKeyNote => '只有当这些笔记位于一台你用不同于其他工作的用户身份登录的服务器上时才需要。';
+  String get syncGitKeyNote => '仅当此服务器使用不同密钥时需要。';
 
   @override
   String get syncGitSyncing => '正在同步…';
@@ -3394,23 +3418,21 @@ class LZh extends L {
 
   @override
   String syncGitSignedIn(String login) {
-    return '已以 $login 身份登录 GitHub。Openote 把令牌保存在这台设备自己的密码存储中，只发送给 GitHub——它从不写入普通文件、笔记本或其仓库。';
+    return '已以 $login 身份登录。令牌保存在此设备的密码存储中，只会发送给 GitHub。';
   }
 
   @override
-  String get syncGitNoPassword =>
-      'Openote 从不询问你的密码：它使用这台设备上已有的 git 以及你为它设置的登录方式。如果推送需要你没有配置的凭据，它会在这里说明，而不是看起来像成功了。';
+  String get syncGitNoPassword => 'Openote 使用此设备上已有的 git 登录。';
 
   @override
   String get syncGhTitle => '把这个笔记本放到 GitHub 上';
 
   @override
-  String get syncGhIntro =>
-      'Openote 可以替你创建仓库并推送。它需要先从 GitHub 获取一个令牌——一个页面，只需一次。';
+  String get syncGhIntro => 'Openote 可以为你创建仓库。请先在 GitHub 上创建令牌。';
 
   @override
   String syncGhNoBrowser(String url) {
-    return 'Openote 无法打开你的浏览器。请前往 $url 并在那里创建令牌。';
+    return '无法打开浏览器。请前往 $url 创建令牌。';
   }
 
   @override
@@ -3418,10 +3440,10 @@ class LZh extends L {
 
   @override
   String get syncGhPasteSteps =>
-      '在刚打开的页面上滚动到底部，点按“Generate token”，然后复制并粘贴到这里。Openote 只申请了“repo”权限。';
+      '在页面底部按“Generate token”，然后把令牌粘贴到这里。它只请求“repo”权限。';
 
   @override
-  String get syncGhPasteLabel => '粘贴你的令牌';
+  String get syncGhPasteLabel => '令牌';
 
   @override
   String get syncGhChecking => '正在检查…';
@@ -3433,46 +3455,191 @@ class LZh extends L {
   String get syncGhRepoName => '仓库名称';
 
   @override
-  String get syncGhPrivate => '保持私密';
+  String get syncGhPrivate => '私有';
 
   @override
   String get syncGhPrivateYes => '只有你能看到';
 
   @override
-  String get syncGhPublicWarn => '互联网上的任何人都能阅读这些笔记';
+  String get syncGhPublicWarn => '互联网上任何人都能阅读这些笔记。';
 
   @override
-  String get syncGhCreate => '创建并推送';
+  String get syncGhCreate => '创建仓库';
 
   @override
   String get syncGhSignOut => '退出登录';
 
   @override
-  String get syncNameSaveFailed => 'Openote 无法保存这个名称。你的笔记不受影响。';
+  String get gitPasteToken => '请粘贴你的 GitHub 令牌。';
 
   @override
-  String get syncNameLabel => '其他人应如何称呼这台设备？';
+  String get gitTokenRejected => 'GitHub 未接受该令牌。请确认它完整且未过期。';
 
   @override
-  String get syncNameNote => '你做的更改会显示在这个名称下，所以共享这个笔记本的每个人都能看到它。';
+  String get gitTokenNotSaved => '无法将令牌保存到此设备的密码存储中，因此未登录。';
+
+  @override
+  String get gitTokenNotSavedLinux => '安装“libsecret-tools”通常可以解决。';
+
+  @override
+  String get gitTokenNoCreate => '该令牌无法创建仓库。它需要“repo”权限。';
+
+  @override
+  String get gitConnectFirst => '请先连接 GitHub。';
+
+  @override
+  String get gitOpenFirst => '请先打开一个笔记本。';
+
+  @override
+  String get gitCreating => '正在创建仓库…';
+
+  @override
+  String gitSending(String name) {
+    return '正在发送到 $name…';
+  }
+
+  @override
+  String gitSent(String name) {
+    return '已发送到 $name。';
+  }
+
+  @override
+  String gitCreatedNotSent(String name, String reason) {
+    return '已创建 $name，但无法发送笔记。请按“立即同步”。$reason';
+  }
+
+  @override
+  String gitCreateFailed(String reason) {
+    return '无法创建仓库。$reason';
+  }
+
+  @override
+  String get gitNameTaken => '该名称已被使用。请换一个。';
+
+  @override
+  String gitUnreachable(String reason) {
+    return '无法连接 GitHub。$reason';
+  }
+
+  @override
+  String get gitBadReply => '无法读取 GitHub 的回复。';
+
+  @override
+  String gitRefused(String reason) {
+    return 'GitHub 拒绝了这些信息。$reason';
+  }
+
+  @override
+  String gitHubError(int code, String reason) {
+    return 'GitHub 错误 $code。$reason';
+  }
+
+  @override
+  String gitSyncFailed(String reason) {
+    return '无法同步。$reason';
+  }
+
+  @override
+  String get gitTokenExpired => 'GitHub 拒绝了此设备的令牌。请在“笔记本 ▸ 高级”中重新连接 GitHub。';
+
+  @override
+  String get gitNeedsToken => '要发送更改，请在此设备的“笔记本 ▸ 高级”中连接 GitHub。';
+
+  @override
+  String gitRepoDescription(String title) {
+    return 'Openote 笔记本：$title';
+  }
+
+  @override
+  String get joinGitTitle => '从 git 打开';
+
+  @override
+  String get joinGitBody => '粘贴一个 Openote 笔记本仓库的地址。之后会一直保持同步。';
+
+  @override
+  String get joinGitAddress => '仓库地址';
+
+  @override
+  String joinGitSignedIn(String login) {
+    return '已以 $login 身份登录。';
+  }
+
+  @override
+  String get joinGitNeedsAccount => '私有仓库请先在“笔记本 ▸ 高级”中连接 GitHub。';
+
+  @override
+  String get joinGitDownloading => '正在下载…';
+
+  @override
+  String get joinGitPasteAddress => '请粘贴仓库地址。';
+
+  @override
+  String get joinGitNotNotebook => '该仓库不是 Openote 笔记本。';
+
+  @override
+  String get joinGitNeedsSignIn => '该仓库需要登录。请连接 GitHub 后重试。';
+
+  @override
+  String get joinGitNotFound => '找不到该仓库。请检查地址和已登录的账户。';
+
+  @override
+  String get joinGitUnreachable => '无法访问该地址。请检查网络连接。';
+
+  @override
+  String joinGitFetchFailed(String reason) {
+    return '无法下载。$reason';
+  }
+
+  @override
+  String get syncNameSaveFailed => '无法保存该名称。';
+
+  @override
+  String get deviceWindows => 'Windows 设备';
+
+  @override
+  String get deviceLinux => 'Linux 设备';
+
+  @override
+  String get deviceAndroid => 'Android 设备';
+
+  @override
+  String get deviceApple => 'iPhone 或 iPad';
+
+  @override
+  String get deviceOther => '其他设备';
+
+  @override
+  String get syncNameLabel => '设备名称';
+
+  @override
+  String get syncNameNote => '共享笔记本的人会在你的更改旁看到这个名称。';
 
   @override
   String get cloudCaveatGoogleDrive =>
-      'Google 云端硬盘按需加载文件。请为笔记本文件夹开启“离线可用”，这样没有网络时你的笔记也能使用。';
+      '右键点击笔记本文件夹 ▸“离线访问”▸“可离线使用”，笔记打开更快，没有网络也能打开。';
 
   @override
-  String get cloudCaveatOneDrive =>
-      'OneDrive 按需文件可能只留下占位文件。右键点按笔记本文件夹 ▸“始终保留在此设备上”。';
+  String get cloudCaveatGoogleDriveMac =>
+      '右键点击笔记本文件夹 ▸“可离线使用”，笔记打开更快，没有网络也能打开。';
+
+  @override
+  String get cloudCaveatOneDrive => '右键点击笔记本文件夹 ▸“始终保留在此设备上”，笔记打开更快，没有网络也能打开。';
+
+  @override
+  String get cloudCaveatOneDriveMac =>
+      '右键点击笔记本文件夹 ▸“始终保留在此设备上”，笔记打开更快，没有网络也能打开。';
 
   @override
   String get cloudCaveatICloud =>
-      'iCloud 可能会移除它认为不用的文件。如果一段时间后笔记本看起来是空的，请在访达中打开它的文件夹把它取回来。';
+      '按住 Control 键点按笔记本文件夹 ▸“保留下载”，笔记打开更快，没有网络也能打开。';
 
   @override
-  String get cloudCaveatDropbox => '如果你使用 Dropbox 智能同步，请把笔记本文件夹设为“本地”。';
+  String get cloudCaveatDropbox => '右键点击笔记本文件夹 ▸“设为可离线访问”，笔记打开更快，没有网络也能打开。';
 
   @override
-  String get cloudCaveatSelfHosted => '自托管的好选择——所有内容都留在你自己控制的机器上。';
+  String cloudCaveatOther(String service) {
+    return '在 $service 中让笔记本文件夹保持可离线使用，笔记打开更快，没有网络也能打开。';
+  }
 
   @override
   String get nbdDifferentFolder => '其他文件夹';
@@ -3679,14 +3846,14 @@ class LZh extends L {
 
   @override
   String nbdHalfSynced(String folder) {
-    return '此笔记本只有一部分在 $folder 中，因此没有同步。将它移到其他文件夹即可解决。';
+    return '这个笔记本只有一部分在 $folder 中，因此没有同步。请把它移到其他文件夹。';
   }
 
   @override
   String get nbdTidyUp => '整理';
 
   @override
-  String get nbdBackupsIntro => 'Openote 只向其中写入，从不读取。';
+  String get nbdBackupsIntro => 'Openote 从不读取这些副本。';
 
   @override
   String get nbdServerHeading => '你自己的服务器';

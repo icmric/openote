@@ -302,7 +302,7 @@ class SaveProblem {
       _message ??
       switch (kind!) {
         SaveProblemKind.notAdded => l.saveProblemNotAdded,
-        SaveProblemKind.notOnDrive => l.saveProblemNotOnDrive,
+        SaveProblemKind.notOnDrive => l.syncDriveFailedBody,
         SaveProblemKind.notRecorded => l.saveProblemNotRecorded,
         SaveProblemKind.pageNotSaved => l.saveProblemPage,
         SaveProblemKind.picturesMissing => l.saveProblemPictures(count),
@@ -902,6 +902,14 @@ class AppState extends ChangeNotifier
 
   /// What the last cycle did, for the dialog. Null until one has run.
   String? gitStatus;
+
+  /// Whether [gitStatus] says something went wrong.
+  bool gitFailed = false;
+
+  void _gitSay(String? words, {bool failed = false}) {
+    gitStatus = words;
+    gitFailed = failed;
+  }
   bool gitBusy = false;
 
   /// Whether git exists on this machine at all. Null until asked.
@@ -927,7 +935,7 @@ class AppState extends ChangeNotifier
     _gitEnabled = false;
     _gitRemote = null;
     _gitSshKey = null;
-    gitStatus = null;
+    _gitSay(null);
     _gitDebounce?.cancel();
     if (notebookId == null) return;
     final raw = _repo.getSetting(_gitKey(notebookId!));
@@ -1085,23 +1093,19 @@ class AppState extends ChangeNotifier
   /// Returns null on success, or a message to show.
   Future<String?> connectGitHub(String token) async {
     final t = token.trim();
-    if (t.isEmpty) return 'Paste the token you copied from GitHub.';
-    final login = await GitHubApi(t, baseUrl: debugGitHubBase).login();
-    if (login == null) {
-      return 'GitHub did not accept that token. Check it was copied whole, '
-          'and that it has not expired.';
-    }
+    if (t.isEmpty) return strings.gitPasteToken;
+    final login =
+        await GitHubApi(t, baseUrl: debugGitHubBase, words: strings).login();
+    if (login == null) return strings.gitTokenRejected;
     // Into the OS password store, never into a file. If this machine has no
     // store to offer, the answer is "not saved", said plainly — a clear-text
     // file is not a fallback (task #73).
     final kept = await SecretStore.write(_githubSecret, t);
     if (!kept) {
-      return 'GitHub accepted the token, but Openote could not keep it. '
-          'Openote stores the token in your device\'s own password '
-          'storage — never in a plain file — and this device\'s password '
-          'storage did not take it.'
-          '${Platform.isLinux ? ' On Linux, installing the "libsecret-tools" '
-              'package usually fixes this.' : ''}';
+      return [
+        strings.gitTokenNotSaved,
+        if (Platform.isLinux) strings.gitTokenNotSavedLinux,
+      ].join(' ');
     }
     _githubToken = t;
     _githubLogin = login;
@@ -1239,18 +1243,18 @@ class AppState extends ChangeNotifier
     @visibleForTesting FolderApi Function(String root)? atRootForTest,
   }) async {
     if (pickedForTest == null && !safAvailable) {
-      return 'This is only on Android.';
+      return 'This is only on Android.'; // stays-english: no screen reaches it
     }
     final nb = notebookId;
     final ref = nb == null
         ? null
         : _repo.notebooks.where((n) => n.id == nb).firstOrNull;
     if (nb == null || ref == null) {
-      return 'Open the notebook you want to keep in Drive first.';
+      return strings.driveOpenFirst;
     }
-    if (isFolderNotebook(nb)) return 'This notebook is already in Google Drive.';
+    if (isFolderNotebook(nb)) return strings.driveAlready;
     try {
-      onProgress?.call('Saving your changes…');
+      onProgress?.call(strings.driveSaving);
       await flushSave();
       final logDir = Directory(ref.logDirPath);
       final store = OpLogStore(logDir)
@@ -1297,8 +1301,7 @@ class AppState extends ChangeNotifier
       return e.message;
     } catch (e) {
       debugPrint('[openote/folder] could not publish: $e');
-      return 'Could not put the notebook in that folder. Check that this phone '
-          'is online and that you allowed access, then try again.';
+      return strings.driveAddFailed;
     }
   }
 
@@ -1480,10 +1483,9 @@ class AppState extends ChangeNotifier
   Future<String?> joinNotebookFromGit(String url,
       {void Function(String stage)? onProgress}) async {
     final trimmed = url.trim();
-    if (trimmed.isEmpty) return 'Paste the address of the repository.';
+    if (trimmed.isEmpty) return strings.joinGitPasteAddress;
     if (await GitSync.gitExecutable() == null) {
-      return 'Git is not installed on this device. Installing it from '
-          'git-scm.com is all that is needed.';
+      return strings.syncGitMissing;
     }
 
     // Already here? Match on the remote recorded for each notebook, INCLUDING
@@ -1499,7 +1501,7 @@ class AppState extends ChangeNotifier
       }
     }
 
-    onProgress?.call('Fetching…');
+    onProgress?.call(strings.joinGitDownloading);
     // Named from the URL rather than the manifest, because the directory has
     // to exist before the manifest inside it can be read.
     final name = repoNameFor(_repoNameFromUrl(trimmed));
@@ -1545,12 +1547,11 @@ class AppState extends ChangeNotifier
         try {
           Directory(into).deleteSync(recursive: true);
         } catch (_) {}
-        return 'That repository does not look like an Openote notebook — '
-            'there is no ops folder in it.';
+        return strings.joinGitNotNotebook;
       }
     }
 
-    onProgress?.call('Opening…');
+    onProgress?.call(strings.navOpening);
     final ref = await _repo.adoptLogDirectory(into, title: title);
     await selectNotebook(ref.id);
     // Git on, with the address it came from, so it keeps in step from here
@@ -1558,7 +1559,7 @@ class AppState extends ChangeNotifier
     // which is the pull that materialises the notebook into its empty
     // container.
     await setGitEnabled(true, remote: trimmed);
-    onProgress?.call('Reading the notes…');
+    onProgress?.call(strings.openFolderReading);
     // Explicitly as well, because `setGitEnabled`'s cycle only folds what
     // `syncOnce` returns from and a fresh clone's ops are already on disk
     // before the first pull ever runs.
@@ -1595,27 +1596,23 @@ class AppState extends ChangeNotifier
     final key = _repoKey(url);
     final slash = key.lastIndexOf('/');
     final last = slash >= 0 ? key.substring(slash + 1) : key;
+    // stays-english: a folder name, for an address with nothing in it
     return last.isEmpty ? 'Notebook' : last;
   }
 
   /// Git's clone failures, in words that say what to do.
-  static String _explainClone(String message) {
+  String _explainClone(String message) {
     final m = message.toLowerCase();
     if (m.contains('authentication failed') ||
         m.contains('could not read username') ||
         m.contains('terminal prompts disabled')) {
-      return 'That repository needs a sign-in. Connect your GitHub account '
-          'above and try again.';
+      return strings.joinGitNeedsSignIn;
     }
     if (m.contains('repository not found') || m.contains('not found')) {
-      return 'No repository at that address — or it is private and this '
-          'account cannot see it. Check the address, and that you are signed '
-          'in to the right account.';
+      return strings.joinGitNotFound;
     }
-    if (m.contains('could not resolve host')) {
-      return 'Could not reach that address. Check your connection.';
-    }
-    return 'Could not fetch it: ${message.split('\n').first}';
+    if (m.contains('could not resolve host')) return strings.joinGitUnreachable;
+    return strings.joinGitFetchFailed(message.split('\n').first);
   }
 
   /// Create a repository on GitHub for this notebook, and push it there.
@@ -1629,22 +1626,23 @@ class AppState extends ChangeNotifier
   /// that does not exist is a notebook that reports a sync failure every
   /// minute forever.
   Future<String?> createGitHubRepo({bool private = true, String? name}) async {
-    if (!githubConnected) return 'Connect a GitHub account first.';
-    if (notebookId == null) return 'Open a notebook first.';
+    if (!githubConnected) return strings.gitConnectFirst;
+    if (notebookId == null) return strings.gitOpenFirst;
     if (gitBusy) return null;
     gitBusy = true;
-    gitStatus = 'Creating the repository…';
+    _gitSay(strings.gitCreating);
     notifyListeners();
     try {
-      final made = await GitHubApi(_githubToken!, baseUrl: debugGitHubBase)
+      final made = await GitHubApi(_githubToken!,
+              baseUrl: debugGitHubBase, words: strings)
           .createRepo(
           name?.trim().isNotEmpty == true
               ? repoNameFor(name!)
               : repoNameFor(currentNotebook.title),
           private: private,
-          description: 'Openote notebook — ${currentNotebook.title}');
+          description: strings.gitRepoDescription(currentNotebook.title));
       if (!made.ok) {
-        gitStatus = made.error;
+        _gitSay(made.error, failed: true);
         return made.error;
       }
       _gitEnabled = true;
@@ -1659,22 +1657,25 @@ class AppState extends ChangeNotifier
       // not contain.
       materialiseBlobsIfShared(notebookId!);
       _invalidateSyncStatus();
-      gitStatus = 'Pushing to ${made.fullName}…';
+      _gitSay(strings.gitSending(made.fullName!));
       notifyListeners();
       await flushSave();
+      // stays-english: a commit message
       final pushed = await git.syncOnce(message: 'Openote: ${currentNotebook.title}');
       if (!pushed.ok) {
         // The repository is real and the remote is set, so this is recoverable
         // by pressing Sync now — say so rather than leaving them wondering
         // whether to create another one.
-        gitStatus = 'Created ${made.fullName}, but the first push failed: '
-            '${pushed.message.split('\n').first}';
+        _gitSay(
+            strings.gitCreatedNotSent(
+                made.fullName!, pushed.message.split('\n').first),
+            failed: true);
         return gitStatus;
       }
-      gitStatus = 'Pushed to ${made.fullName}';
+      _gitSay(strings.gitSent(made.fullName!));
       return null;
     } catch (e) {
-      gitStatus = 'Could not create the repository: $e';
+      _gitSay(strings.gitCreateFailed('$e'), failed: true);
       return gitStatus;
     } finally {
       gitBusy = false;
@@ -1698,6 +1699,7 @@ class AppState extends ChangeNotifier
     try {
       // The logs have to be on disk before they can be committed.
       await flushSave();
+      // stays-english: a commit message
       final r = await _git.syncOnce(message: 'Openote: ${currentNotebook.title}');
       // **Fold in whatever the pull brought down.** Without this the cycle was
       // only half a sync: `git pull` wrote the other device's log files into
@@ -1714,14 +1716,16 @@ class AppState extends ChangeNotifier
       // `syncPull` is cheap when there is nothing pending — it reads the
       // watermark and returns 0.
       folded = await syncPull(nb);
-      gitStatus = r.ok
-          ? (folded > 0
-              ? 'Synced — brought in $folded ${folded == 1 ? 'change' : 'changes'}'
-              : (r.noop ? 'Up to date' : 'Synced'))
-          : 'Could not sync: '
-              '${friendlyGitFailure(r.message, connected: githubConnected)}';
+      _gitSay(
+          r.ok
+              ? (folded > 0
+                  ? strings.shellPulled(folded)
+                  : strings.shellAlreadyUpToDate)
+              : strings.gitSyncFailed(friendlyGitFailure(r.message,
+                  connected: githubConnected, words: strings)),
+          failed: !r.ok);
     } catch (e) {
-      gitStatus = 'Could not sync: $e';
+      _gitSay(strings.gitSyncFailed('$e'), failed: true);
     } finally {
       gitBusy = false;
       _invalidateSyncStatus();
@@ -10169,9 +10173,7 @@ class AppState extends ChangeNotifier
       if (hasUnsavedChanges || saveError != null) return RemoveRefusal.unsaved;
       if (_gitEnabled && _gitRemote != null) {
         await syncGitNow();
-        if (gitStatus != null && gitStatus!.startsWith('Could not')) {
-          return RemoveRefusal.unsent;
-        }
+        if (gitFailed) return RemoveRefusal.unsent;
       }
     }
     if (isFolderNotebook(id)) {
@@ -10597,7 +10599,7 @@ class AppState extends ChangeNotifier
       // Free, and only here: the label is what turns a device id into a name,
       // and doing it on the save path means a student never meets a question
       // about it at first run.
-      DeviceLabels.ensureNamed(store, localDeviceId());
+      DeviceLabels.ensureNamed(store, localDeviceId(), words: strings);
     } catch (e) {
       // **Start over rather than limp.** Both tables are derived, so the
       // repair for "we do not know how far we got" is to forget the offsets
@@ -10647,15 +10649,15 @@ class AppState extends ChangeNotifier
   /// What other people in this notebook see this computer called.
   String thisComputerLabel(String nb) {
     final store = _bareLog(nb);
-    if (store == null) return DeviceLabels.defaultLabel();
+    if (store == null) return DeviceLabels.defaultLabel(strings);
     return DeviceLabels.labelOf(store, localDeviceId()) ??
-        DeviceLabels.defaultLabel();
+        DeviceLabels.defaultLabel(strings);
   }
 
   /// This computer's name, as the notebook you are in has it (they all have
   /// the same one once it is set from Settings).
   String get thisComputerName => notebookId == null
-      ? DeviceLabels.defaultLabel()
+      ? DeviceLabels.defaultLabel(strings)
       : thisComputerLabel(notebookId!);
 
   /// Name this computer in every notebook here. False when any notebook's
@@ -14300,26 +14302,26 @@ class SyncStatus {
   String? get where =>
       folder?.name ?? (driveFolder ? 'Google Drive' : null) ?? gitLabel;
 
-  /// The chip label.
+  /// The chip label: where the notes go.
   ///
   /// The folder's own **name**, not its kind: for a detected provider the two
   /// are the same, but "OneDrive (work)" and a folder the user chose
   /// themselves both lose their identity if this reports the kind — the second
   /// would read "Folder", which tells the user nothing about where their notes
   /// went.
-  String get label {
-    if (!isSynced) return mirrors > 0 ? 'Backed up' : 'Sync…';
-    if (hasOtherDevices) return '$devices devices';
+  String label(L l) {
+    if (!isSynced) {
+      return mirrors > 0 ? l.syncStatusBackedUp : l.nbmThisComputerOnly;
+    }
     // `where`, not `folder!.name` — a git-only notebook is synced and has no
     // folder, and the bang would have thrown the moment git started counting.
-    return where ?? 'Syncing';
+    return where ?? l.navNotebookSynced;
   }
 
   IconData get icon {
     if (!isSynced) {
       return mirrors > 0 ? Icons.backup_outlined : Icons.cloud_off_outlined;
     }
-    if (hasOtherDevices) return Icons.devices;
     // A distinct glyph for git, because "where are my notes" has a different
     // answer and the icon is the first thing read.
     if (folder == null && !driveFolder) return Icons.commit;

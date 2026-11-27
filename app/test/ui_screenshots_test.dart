@@ -43,6 +43,7 @@ import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
 import 'package:openote/ui/notebook_manager.dart';
 import 'package:openote/ui/onboarding.dart';
+import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/open_notebook.dart';
 import 'package:openote/ui/open_notice_dialog.dart';
 import 'package:openote/ui/phone_shell.dart';
@@ -667,6 +668,12 @@ void main() {
       await t.ensureVisible(find.text('Files and space'));
     },
     'settings': (t, app, c) async => unawaited(showSettingsDialog(c, app)),
+    'settings-connections': (t, app, c) async {
+      unawaited(showSettingsDialog(c, app));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.settingsConnections));
+    },
+    'open-git': (t, app, c) async => unawaited(showJoinFromGitDialog(c, app)),
     'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
         messenger: ScaffoldMessenger.of(c))),
     'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(

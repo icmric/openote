@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../l10n/l10n.dart';
 import '../model/models.dart';
 
 /// Syncing a notebook through a git remote.
@@ -238,6 +239,7 @@ class GitSync {
   Future<GitResult> _run(List<String> args, {Duration? timeout}) async {
     final git = await gitExecutable();
     if (git == null) {
+      // stays-english: git's side of a technical line
       return const GitResult(-1, '', 'git is not installed on this device');
     }
     try {
@@ -283,6 +285,7 @@ class GitSync {
     // success unconditionally, which buried the fresh-machine identity
     // failure (see [_env]) under a green light — the first symptom anyone
     // saw was a repository on GitHub with nothing in it.
+    // stays-english: a commit message
     final committed = await commitAll('Openote: track this notebook');
     if (!committed.ok) return committed;
     return const GitResult(0, '', '');
@@ -409,6 +412,7 @@ media/
   /// cycle and is reported — a push that silently did not happen is worse
   /// than one that says so, because the user believes their notes are safe.
   Future<GitResult> syncOnce({required String message}) async {
+    // stays-english: git's own words
     if (!isRepo) return const GitResult(-1, '', 'not a git repository');
     final hasRemote = await remoteUrl() != null;
     if (hasRemote) {
@@ -443,10 +447,12 @@ media/
       {String? token, String? sshKey}) async {
     final git = await gitExecutable();
     if (git == null) {
+      // stays-english: git's side of a technical line
       return const GitResult(-1, '', 'git is not installed on this device');
     }
     if (Directory(intoDir).existsSync() &&
         Directory(intoDir).listSync().isNotEmpty) {
+      // stays-english: a technical line
       return GitResult(-1, '', 'There is already something at $intoDir');
     }
     // A GitSync over the target, purely to borrow the credential-helper
@@ -513,7 +519,8 @@ GitSync gitFor(NotebookRef ref) => GitSync(ref.logDirPath);
 /// because the GitHub token lives per-machine (deliberately: it is never
 /// written into the repository) and this machine has none. The raw stderr
 /// is accurate and useless; what the user needs is WHERE the fix is.
-String friendlyGitFailure(String raw, {required bool connected}) {
+String friendlyGitFailure(String raw,
+    {required bool connected, L? words}) {
   final t = raw.toLowerCase();
   final authShaped = t.contains('terminal prompts disabled') ||
       t.contains('could not read username') ||
@@ -522,13 +529,8 @@ String friendlyGitFailure(String raw, {required bool connected}) {
       t.contains('permission denied') ||
       t.contains('403');
   if (authShaped) {
-    return connected
-        ? "GitHub rejected this device's access key — it may have "
-            'expired, or not have permission for this notebook. Open Sync '
-            'and connect GitHub again with a fresh token.'
-        : 'Anyone can read this notebook, but sending changes needs your '
-            'GitHub access key on THIS device too. Open Sync, press '
-            'Connect GitHub, and sync again.';
+    final l = words ?? onoteStrings(null);
+    return connected ? l.gitTokenExpired : l.gitNeedsToken;
   }
   return raw.split('\n').first;
 }

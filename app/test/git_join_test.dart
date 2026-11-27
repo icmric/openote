@@ -130,7 +130,7 @@ void main() {
     await appA.flushSave();
 
     await publish(appA, url);
-    expect(appA.gitStatus, isNot(startsWith('Could not')),
+    expect(appA.gitFailed, isFalse,
         reason: 'A must publish before B can join: ${appA.gitStatus}');
 
     // ── Device B: a different machine, a different workspace, one URL.
@@ -262,7 +262,7 @@ void main() {
         repo.dispose();
       });
       final problem = await app.joinNotebookFromGit(url);
-      expect(problem, contains('ops'));
+      expect(problem, contains('isn’t an Openote notebook'));
       expect(repo.notebooks, isEmpty, reason: 'nothing was registered');
       expect(
           dir.listSync().where((e) => e.path.endsWith('.onotebook')), isEmpty,

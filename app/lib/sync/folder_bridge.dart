@@ -54,6 +54,7 @@ class PullReport {
   int milliseconds;
   @override
   String toString() =>
+      // stays-english: a technical line for logs
       '$logs log(s), ${(logBytes / 1024).round()} KB, $blobsListed pictures '
       'listed, $milliseconds ms';
 }

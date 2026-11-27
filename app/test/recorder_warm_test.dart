@@ -66,7 +66,7 @@ void main() {
       final (repo, app, nb, _) = await fixture('onote_warm_fresh_');
 
       expect(syncStateOf(app, nb), SyncState.local);
-      expect(syncStateTooltip(app, nb), contains('this device only'));
+      expect(syncStateTooltip(app, nb), contains('This device only'));
 
       // The old path opened a recorder to count devices, and opening a
       // recorder CREATES `.onotebook/` — so merely painting a dot minted log

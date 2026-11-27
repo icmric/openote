@@ -1491,7 +1491,7 @@ class LIt extends L {
   String get settingsWriting => 'Scrittura e disegno';
 
   @override
-  String get shellAlreadyUpToDate => 'Già aggiornato.';
+  String get shellAlreadyUpToDate => 'Aggiornato.';
 
   @override
   String get shellCloseEsc => 'Chiudi (Esc)';
@@ -1552,8 +1552,8 @@ class LIt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count modifiche scaricate',
-      one: '1 modifica scaricata',
+      other: '$count modifiche ricevute.',
+      one: '1 modifica ricevuta.',
     );
     return '$_temp0';
   }
@@ -1588,7 +1588,7 @@ class LIt extends L {
       'Sta girando il motore in puro Dart. Compila la libreria onote-core per collegare il nucleo Rust.';
 
   @override
-  String get shellSavedOnDevice => 'Salvato su questo dispositivo';
+  String get shellChangesSaved => 'Modifiche salvate';
 
   @override
   String get shellSaving => 'Salvataggio…';
@@ -2050,10 +2050,6 @@ class LIt extends L {
 
   @override
   String get saveProblemNotOnDriveShort => 'Non ancora su Drive';
-
-  @override
-  String get saveProblemNotOnDrive =>
-      'Le tue modifiche sono salvate su questo telefono. Non è stato possibile inviarle alla cartella di Drive in questo momento (nessuna connessione, o cartella non raggiungibile) e verranno inviate appena sarà raggiungibile.';
 
   @override
   String get saveProblemNotRecordedShort => 'Salvato, ma non registrato';
@@ -3139,20 +3135,15 @@ class LIt extends L {
 
   @override
   String syncMovedToast(String path) {
-    return 'Quaderno spostato in $path. Apri Openote sull’altro dispositivo e aggiungilo dalla stessa cartella.';
+    return 'Quaderno spostato in $path. Aprilo da lì sugli altri dispositivi.';
   }
 
   @override
-  String get syncMovedTitle => 'Spostato: resta una cosa da fare';
+  String get syncMovedTitle => 'Ancora un passaggio';
 
   @override
   String syncMovedBody(String folder) {
-    return 'Il tuo quaderno ora è in $folder e gli altri dispositivi possono prenderlo dalla stessa cartella.';
-  }
-
-  @override
-  String syncMovedCaveatNote(String folder) {
-    return 'Openote non può cambiare questa impostazione per te: appartiene a $folder, non a Openote. Senza di essa le note potrebbero non aprirsi offline.';
+    return 'Il tuo quaderno ora è in $folder.';
   }
 
   @override
@@ -3163,7 +3154,7 @@ class LIt extends L {
 
   @override
   String syncCouldNotOpen(String path) {
-    return 'Impossibile aprire $path';
+    return 'Impossibile aprire $path.';
   }
 
   @override
@@ -3171,27 +3162,23 @@ class LIt extends L {
 
   @override
   String get syncPhonePickerFailed =>
-      'Impossibile aprire il selettore di cartelle su questo telefono.';
+      'Impossibile aprire il selettore di cartelle.';
 
   @override
   String get syncStarting => 'Avvio…';
 
   @override
-  String get syncDriveDone =>
-      'Fatto. Questo quaderno è nel tuo Google Drive e si terrà aggiornato da solo.';
+  String get syncDriveDone => 'Aggiunto a Google Drive.';
 
   @override
-  String get syncDriveKeepTitle => 'Tieni questo quaderno in Google Drive';
+  String get syncDriveKeepTitle => 'Tieni in Google Drive';
 
   @override
   String get syncDriveKeepBody =>
-      'Scegli una cartella nel tuo Google Drive e tocca «Usa questa cartella». Openote crea al suo interno una cartella per questo quaderno e la tiene aggiornata, così puoi aprirlo sugli altri dispositivi. Senza accesso.';
+      'Scegli una cartella in Google Drive e tocca «Usa questa cartella». Poi potrai aprire il quaderno sugli altri dispositivi. Non serve accedere.';
 
   @override
   String get syncWorking => 'In corso…';
-
-  @override
-  String get syncChooseDriveFolder => 'Scegli una cartella di Drive';
 
   @override
   String get syncNotOnDriveYet => 'Non ancora su Drive';
@@ -3201,14 +3188,14 @@ class LIt extends L {
 
   @override
   String get syncDriveFailedBody =>
-      'Le modifiche sono al sicuro su questo telefono. Verranno inviate appena Drive sarà raggiungibile.';
+      'Le modifiche sono al sicuro su questo dispositivo. Verranno inviate quando Drive sarà raggiungibile.';
 
   @override
   String get syncCheckingDrive => 'Controllo di Drive…';
 
   @override
   String syncDriveAllIn(String when) {
-    return 'Tutto ciò che c’è su questo telefono è su Drive. Controllato $when.';
+    return 'Aggiornato. Controllato $when.';
   }
 
   @override
@@ -3216,19 +3203,99 @@ class LIt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count dispositivi hanno modificato questo quaderno nell’ultimo mese.',
-      one: '1 dispositivo ha modificato questo quaderno nell’ultimo mese.',
+      other: '$count dispositivi l’hanno modificato nell’ultimo mese.',
+      one: '1 dispositivo l’ha modificato nell’ultimo mese.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStatusBackedUp => 'Con backup';
+
+  @override
+  String syncTipSyncedWith(String where) {
+    return 'Sincronizzato con $where';
+  }
+
+  @override
+  String syncTipSyncedDelayed(String where) {
+    return 'Sincronizzato con $where un minuto dopo che smetti di scrivere';
+  }
+
+  @override
+  String syncDevicesEditedTip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dispositivi l’hanno modificato nell’ultimo mese',
+      one: '1 dispositivo l’ha modificato nell’ultimo mese',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncTipOpenElsewhere =>
+      'Aprilo su un altro dispositivo per sincronizzare';
+
+  @override
+  String get syncTipBackedUp => 'Con backup, ma non sincronizzato';
+
+  @override
+  String get syncTipLocal =>
+      'Solo su questo dispositivo. Mettilo in una cartella cloud per usarlo sugli altri dispositivi.';
+
+  @override
+  String syncTipAlsoCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copiato anche in $count posizioni',
+      one: 'Copiato anche in 1 posizione',
     );
     return '$_temp0';
   }
 
   @override
   String get syncDriveOpenOnComputer =>
-      'Per aprirlo su un altro dispositivo: apri lì l’elenco dei quaderni e scegli Apri. Openote lo trova nella tua cartella di Google Drive.';
+      'Per aprirlo su un altro dispositivo, usa lì Apri da cartella.';
 
   @override
-  String get syncCheckDriveNow => 'Controlla Drive ora';
+  String get syncCheckDriveNow => 'Controlla ora';
+
+  @override
+  String get driveOpenFirst => 'Apri prima questo quaderno.';
+
+  @override
+  String get driveAlready => 'Questo quaderno è già in Google Drive.';
+
+  @override
+  String get driveSaving => 'Salvataggio delle modifiche…';
+
+  @override
+  String get driveChecking => 'Controllo della cartella…';
+
+  @override
+  String get driveCreating => 'Creazione della cartella…';
+
+  @override
+  String get driveSendingNotes => 'Invio delle note…';
+
+  @override
+  String driveSendingPicture(int done, int total) {
+    return 'Invio dell’immagine $done di $total…';
+  }
+
+  @override
+  String get driveFolderIsNotebook =>
+      'Quella cartella è un quaderno. Scegli la cartella che la contiene o un’altra.';
+
+  @override
+  String get driveTooMany =>
+      'Quella cartella ha troppi quaderni con questo nome. Scegline un’altra.';
+
+  @override
+  String get driveAddFailed =>
+      'Impossibile aggiungere il quaderno a quella cartella. Controlla di essere online e di aver consentito l’accesso, poi riprova.';
 
   @override
   String get syncBackUpHere => 'Backup qui';
@@ -3237,11 +3304,8 @@ class LIt extends L {
   String get syncMirrorHere => 'Copia speculare qui';
 
   @override
-  String get syncMoveElsewhereHeading => 'Spostalo altrove';
-
-  @override
   String get syncNoCloudFolders =>
-      'Nessuna cartella cloud trovata. Installa la tua app cloud (Drive, OneDrive, iCloud, Dropbox…) o scegli qui sotto una cartella qualsiasi.';
+      'Nessuna cartella cloud trovata. Installa un’app cloud, come Google Drive o OneDrive, oppure scegli Altra cartella.';
 
   @override
   String get syncGitTitle => 'Sincronizza con git';
@@ -3251,72 +3315,38 @@ class LIt extends L {
 
   @override
   String get syncAutoPullHint =>
-      'Controlla le modifiche degli altri dispositivi e le integra.';
+      'Porta qui le modifiche dagli altri dispositivi';
 
   @override
-  String get syncWatching => 'Questo quaderno è sotto controllo.';
-
-  @override
-  String get syncNothingArrived => 'Non è ancora arrivato nulla.';
+  String get syncNoChanges => 'Ancora nessuna modifica.';
 
   @override
   String syncLastChangeSeen(String when) {
-    return 'Ultima modifica vista $when.';
+    return 'Ultima modifica $when.';
   }
 
   @override
-  String syncLastPull(String when, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Ultima ricezione $when ($count modifiche).',
-      one: 'Ultima ricezione $when (1 modifica).',
-    );
-    return '$_temp0';
-  }
+  String get syncNotWatching => 'Le modifiche non vengono controllate.';
 
   @override
-  String syncNotWatching(String reason) {
-    return 'Non sotto controllo: $reason.';
-  }
+  String get syncWatchingAfterSave =>
+      'Il controllo inizia dopo il primo salvataggio.';
 
   @override
-  String get syncWhyNotLogOff =>
-      'il registro delle modifiche è disattivato in questa versione';
-
-  @override
-  String get syncWhyNotSwitchedOff =>
-      'la ricezione automatica è disattivata, qui sotto';
-
-  @override
-  String get syncWhyNotNoNotebook => 'nessun quaderno è aperto';
-
-  @override
-  String get syncWhyNotNoLog =>
-      'questo quaderno non ha ancora un registro delle modifiche';
-
-  @override
-  String get syncWhyNotNoOps =>
-      'questo quaderno non ha ancora una cartella delle modifiche; compare al primo salvataggio';
-
-  @override
-  String get syncWhyNotUnwatchable =>
-      'non è stato possibile controllare la cartella';
+  String get syncWatchFailed =>
+      'Impossibile controllare le modifiche nella cartella.';
 
   @override
   String syncWorkingFileTitle(String folder) {
-    return 'Questo quaderno tiene un file di lavoro in $folder';
+    return 'Il file di lavoro è in $folder';
   }
 
   @override
-  String syncWorkingFileBody(String folder) {
-    return 'Openote usa quel file per aprire velocemente questo quaderno. Non sono le note vere e proprie, e dovrebbe restare su questo dispositivo: mentre $folder lo copia, Openote potrebbe scriverci, e questo può danneggiare il quaderno.\n\nSpostarlo fuori non cambia nulla di visibile. Le note restano in $folder e continuano a sincronizzarsi con gli altri dispositivi esattamente come ora.';
-  }
+  String get syncWorkingFileBody =>
+      'Sincronizzare questo file può danneggiare il quaderno. Spostarlo su questo dispositivo è sicuro e le note continuano a sincronizzarsi.';
 
   @override
-  String syncMoveWorkingFileOut(String folder) {
-    return 'Sposta il file di lavoro fuori da $folder';
-  }
+  String get syncMoveWorkingFileOut => 'Sposta file di lavoro';
 
   @override
   String get syncWorkingFileDetails =>
@@ -3324,16 +3354,16 @@ class LIt extends L {
 
   @override
   String get syncWorkingFileMoved =>
-      'Fatto: il file di lavoro è di nuovo su questo dispositivo e le note continuano a sincronizzarsi.';
+      'File di lavoro spostato su questo dispositivo.';
 
   @override
   String syncInYourFolder(String folder) {
-    return 'Nella tua cartella $folder';
+    return 'In $folder';
   }
 
   @override
   String get syncNoOtherDevice =>
-      'Nessun altro dispositivo l’ha ancora preso: installa Openote lì e aprilo dalla stessa cartella.';
+      'Per usarlo su un altro dispositivo, aprilo lì dalla stessa cartella.';
 
   @override
   String get syncMoveElsewhere => 'Sposta altrove';
@@ -3348,17 +3378,17 @@ class LIt extends L {
 
   @override
   String syncMirrorUnreachable(String reason) {
-    return 'Non raggiungibile all’ultimo tentativo: $reason';
+    return 'L’ultima copia non è riuscita. $reason';
   }
 
   @override
   String get syncRemoveCopy => 'Smetti di copiare qui';
 
   @override
-  String get syncAddMirror => 'Aggiungi mirror…';
+  String get syncAddMirror => 'Aggiungi mirror';
 
   @override
-  String get syncAddBackup => 'Aggiungi backup…';
+  String get syncAddBackup => 'Aggiungi backup';
 
   @override
   String syncCopiedTo(int count) {
@@ -3373,7 +3403,7 @@ class LIt extends L {
 
   @override
   String syncCopiesUnreachable(int bad, int total) {
-    return '$bad su $total non raggiungibili: vedi l’elenco sopra.';
+    return 'Impossibile copiare in $bad posizioni su $total. Vedi l’elenco sopra.';
   }
 
   @override
@@ -3427,13 +3457,10 @@ class LIt extends L {
   String get syncPutBack => 'Ripristina';
 
   @override
-  String get syncNotCreatedYet => 'non ancora creato';
+  String get syncNotCreatedYet => 'Non ancora creato';
 
   @override
   String get syncThisComputer => 'questo dispositivo';
-
-  @override
-  String get syncOpenContainingFolder => 'Apri la cartella che lo contiene';
 
   @override
   String get syncLookingThroughNotes => 'Controllo delle note…';
@@ -3515,11 +3542,10 @@ class LIt extends L {
 
   @override
   String get syncGitPublicKey =>
-      'Questa è la metà pubblica di una chiave. Scegli il file con lo stesso nome ma senza «.pub» alla fine.';
+      'È una chiave pubblica. Scegli il file senza «.pub» alla fine.';
 
   @override
-  String get syncGitMissing =>
-      'Git non è installato su questo dispositivo, quindi qui non è disponibile. Basta installarlo da git-scm.com.';
+  String get syncGitMissing => 'Installa git da git-scm.com per usarlo.';
 
   @override
   String get syncGitIntro =>
@@ -3529,30 +3555,30 @@ class LIt extends L {
   String get syncGitSwitch => 'Sincronizza con git';
 
   @override
-  String get syncGitOrExisting => 'oppure usa un repository che hai già';
+  String get syncGitOrExisting => 'oppure usa il tuo';
 
   @override
   String get syncGitRemoteLabel => 'Indirizzo remoto';
 
   @override
   String get syncGitRemoteHelper =>
-      'Lascia vuoto per tenere una cronologia solo su questo dispositivo';
+      'Lascia vuoto per tenere la cronologia solo su questo dispositivo';
 
   @override
-  String get syncGitUsualKey => 'Uso la chiave abituale di questo dispositivo';
+  String get syncGitUsualKey => 'Chiave abituale';
 
   @override
-  String get syncGitOtherKey => 'Usa un’altra chiave…';
+  String get syncGitOtherKey => 'Scegli chiave';
 
   @override
-  String get syncGitChange => 'Cambia…';
+  String get syncGitChange => 'Cambia';
 
   @override
-  String get syncGitUsualKeyBack => 'Torna alla chiave abituale';
+  String get syncGitUsualKeyBack => 'Usa la chiave abituale';
 
   @override
   String get syncGitKeyNote =>
-      'Serve solo se queste note stanno su un server a cui accedi con un utente diverso da quello del resto del tuo lavoro.';
+      'Serve solo se questo server usa un’altra chiave.';
 
   @override
   String get syncGitSyncing => 'Sincronizzazione…';
@@ -3562,23 +3588,23 @@ class LIt extends L {
 
   @override
   String syncGitSignedIn(String login) {
-    return 'Accesso a GitHub come $login. Openote tiene il token nell’archivio password di questo dispositivo e lo invia solo a GitHub: non viene mai scritto in un file normale, nel quaderno o nel suo repository.';
+    return 'Accesso eseguito come $login. Il token resta nell’archivio password di questo dispositivo e viene inviato solo a GitHub.';
   }
 
   @override
   String get syncGitNoPassword =>
-      'Openote non chiede mai la password: usa il git già presente su questo dispositivo con l’accesso che hai impostato. Se un invio richiede credenziali non configurate, lo dirà qui invece di sembrare funzionare.';
+      'Openote usa l’accesso git già presente su questo dispositivo.';
 
   @override
   String get syncGhTitle => 'Metti questo quaderno su GitHub';
 
   @override
   String get syncGhIntro =>
-      'Openote può creare il repository e inviarci le note per te. Prima serve un token da GitHub: una pagina, una volta sola.';
+      'Openote può creare il repository per te. Prima crea un token su GitHub.';
 
   @override
   String syncGhNoBrowser(String url) {
-    return 'Openote non è riuscito ad aprire il browser. Vai su $url e crea lì un token.';
+    return 'Impossibile aprire il browser. Vai su $url per creare un token.';
   }
 
   @override
@@ -3586,10 +3612,10 @@ class LIt extends L {
 
   @override
   String get syncGhPasteSteps =>
-      'Nella pagina appena aperta scorri in fondo e premi «Generate token», poi copialo e incollalo qui. Openote ha chiesto solo il permesso «repo».';
+      'In fondo alla pagina, premi «Generate token», poi incolla qui il token. Chiede solo l’accesso «repo».';
 
   @override
-  String get syncGhPasteLabel => 'Incolla il token';
+  String get syncGhPasteLabel => 'Token';
 
   @override
   String get syncGhChecking => 'Verifica…';
@@ -3601,52 +3627,207 @@ class LIt extends L {
   String get syncGhRepoName => 'Nome del repository';
 
   @override
-  String get syncGhPrivate => 'Mantienilo privato';
+  String get syncGhPrivate => 'Privato';
 
   @override
   String get syncGhPrivateYes => 'Solo tu puoi vederlo';
 
   @override
   String get syncGhPublicWarn =>
-      'CHIUNQUE SU INTERNET POTRÀ LEGGERE QUESTE NOTE';
+      'Chiunque su internet può leggere queste note.';
 
   @override
-  String get syncGhCreate => 'Crea e invia';
+  String get syncGhCreate => 'Crea repository';
 
   @override
   String get syncGhSignOut => 'Esci';
 
   @override
-  String get syncNameSaveFailed =>
-      'Openote non è riuscito a salvare quel nome. Le note non sono state toccate.';
+  String get gitPasteToken => 'Incolla il tuo token GitHub.';
 
   @override
-  String get syncNameLabel =>
-      'Come devono chiamare gli altri questo dispositivo?';
+  String get gitTokenRejected =>
+      'GitHub non ha accettato il token. Controlla che sia completo e non scaduto.';
+
+  @override
+  String get gitTokenNotSaved =>
+      'Impossibile salvare il token nell’archivio password di questo dispositivo, quindi non hai eseguito l’accesso.';
+
+  @override
+  String get gitTokenNotSavedLinux =>
+      'Di solito basta installare «libsecret-tools».';
+
+  @override
+  String get gitTokenNoCreate =>
+      'Quel token non può creare repository. Serve l’accesso «repo».';
+
+  @override
+  String get gitConnectFirst => 'Collega prima GitHub.';
+
+  @override
+  String get gitOpenFirst => 'Apri prima un quaderno.';
+
+  @override
+  String get gitCreating => 'Creazione del repository…';
+
+  @override
+  String gitSending(String name) {
+    return 'Invio a $name…';
+  }
+
+  @override
+  String gitSent(String name) {
+    return 'Inviato a $name.';
+  }
+
+  @override
+  String gitCreatedNotSent(String name, String reason) {
+    return '$name è stato creato, ma non è stato possibile inviare le note. Premi Sincronizza ora. $reason';
+  }
+
+  @override
+  String gitCreateFailed(String reason) {
+    return 'Impossibile creare il repository. $reason';
+  }
+
+  @override
+  String get gitNameTaken => 'Quel nome è già in uso. Scegline un altro.';
+
+  @override
+  String gitUnreachable(String reason) {
+    return 'Impossibile raggiungere GitHub. $reason';
+  }
+
+  @override
+  String get gitBadReply => 'Impossibile leggere la risposta di GitHub.';
+
+  @override
+  String gitRefused(String reason) {
+    return 'GitHub ha rifiutato questi dati. $reason';
+  }
+
+  @override
+  String gitHubError(int code, String reason) {
+    return 'Errore GitHub $code. $reason';
+  }
+
+  @override
+  String gitSyncFailed(String reason) {
+    return 'Sincronizzazione non riuscita. $reason';
+  }
+
+  @override
+  String get gitTokenExpired =>
+      'GitHub ha rifiutato il token di questo dispositivo. Ricollega GitHub in Quaderni ▸ Avanzate.';
+
+  @override
+  String get gitNeedsToken =>
+      'Per inviare le modifiche, collega GitHub su questo dispositivo in Quaderni ▸ Avanzate.';
+
+  @override
+  String gitRepoDescription(String title) {
+    return 'Quaderno di Openote: $title';
+  }
+
+  @override
+  String get joinGitTitle => 'Apri da git';
+
+  @override
+  String get joinGitBody =>
+      'Incolla l’indirizzo del repository di un quaderno di Openote. Da quel momento resta sincronizzato.';
+
+  @override
+  String get joinGitAddress => 'Indirizzo del repository';
+
+  @override
+  String joinGitSignedIn(String login) {
+    return 'Accesso eseguito come $login.';
+  }
+
+  @override
+  String get joinGitNeedsAccount =>
+      'Per un repository privato, collega prima GitHub in Quaderni ▸ Avanzate.';
+
+  @override
+  String get joinGitDownloading => 'Download in corso…';
+
+  @override
+  String get joinGitPasteAddress => 'Incolla l’indirizzo di un repository.';
+
+  @override
+  String get joinGitNotNotebook =>
+      'Quel repository non è un quaderno di Openote.';
+
+  @override
+  String get joinGitNeedsSignIn =>
+      'Quel repository richiede l’accesso. Collega GitHub e riprova.';
+
+  @override
+  String get joinGitNotFound =>
+      'Repository non trovato. Controlla l’indirizzo e l’account con cui hai eseguito l’accesso.';
+
+  @override
+  String get joinGitUnreachable =>
+      'Impossibile raggiungere quell’indirizzo. Controlla la connessione.';
+
+  @override
+  String joinGitFetchFailed(String reason) {
+    return 'Impossibile scaricarlo. $reason';
+  }
+
+  @override
+  String get syncNameSaveFailed => 'Impossibile salvare il nome.';
+
+  @override
+  String get deviceWindows => 'Dispositivo Windows';
+
+  @override
+  String get deviceLinux => 'Dispositivo Linux';
+
+  @override
+  String get deviceAndroid => 'Dispositivo Android';
+
+  @override
+  String get deviceApple => 'iPhone o iPad';
+
+  @override
+  String get deviceOther => 'Altro dispositivo';
+
+  @override
+  String get syncNameLabel => 'Nome del dispositivo';
 
   @override
   String get syncNameNote =>
-      'Le modifiche che fai sono mostrate con questo nome, quindi chiunque condivida il quaderno può vederlo.';
+      'Chi condivide un quaderno vede questo nome accanto alle tue modifiche.';
 
   @override
   String get cloudCaveatGoogleDrive =>
-      'Google Drive scarica i file solo quando servono. Attiva «Disponibile offline» per la cartella del quaderno così le note funzionano anche senza connessione.';
+      'Fai clic destro sulla cartella del quaderno ▸ «Accesso offline» ▸ «Disponibile offline», così le note si aprono più velocemente e anche senza connessione.';
+
+  @override
+  String get cloudCaveatGoogleDriveMac =>
+      'Fai clic destro sulla cartella del quaderno ▸ «Disponibile offline», così le note si aprono più velocemente e anche senza connessione.';
 
   @override
   String get cloudCaveatOneDrive =>
-      'File su richiesta di OneDrive può lasciare i file come segnaposto. Clic destro sulla cartella del quaderno ▸ «Mantieni sempre su questo dispositivo».';
+      'Fai clic destro sulla cartella del quaderno ▸ «Conserva sempre su questo dispositivo», così le note si aprono più velocemente e anche senza connessione.';
+
+  @override
+  String get cloudCaveatOneDriveMac =>
+      'Fai clic destro sulla cartella del quaderno ▸ «Mantieni sempre su questo dispositivo», così le note si aprono più velocemente e anche senza connessione.';
 
   @override
   String get cloudCaveatICloud =>
-      'iCloud può rimuovere i file che ritiene inutilizzati. Se dopo un po’ un quaderno sembra vuoto, apri la sua cartella nel Finder per recuperarlo.';
+      'Tieni premuto Ctrl e fai clic sulla cartella del quaderno ▸ «Conserva scaricati», così le note si aprono più velocemente e anche senza connessione.';
 
   @override
   String get cloudCaveatDropbox =>
-      'Se usi Smart Sync di Dropbox, imposta la cartella del quaderno su «Locale».';
+      'Fai clic destro sulla cartella del quaderno ▸ «Rendi disponibile offline», così le note si aprono più velocemente e anche senza connessione.';
 
   @override
-  String get cloudCaveatSelfHosted =>
-      'Ottima scelta per l’hosting in proprio: tutto resta su dispositivi che controlli tu.';
+  String cloudCaveatOther(String service) {
+    return 'In $service, tieni la cartella del quaderno disponibile offline, così le note si aprono più velocemente e anche senza connessione.';
+  }
 
   @override
   String get nbdDifferentFolder => 'Altra cartella';
@@ -3860,15 +4041,14 @@ class LIt extends L {
 
   @override
   String nbdHalfSynced(String folder) {
-    return 'Solo una parte di questo quaderno è in $folder, quindi non si sincronizza. Spostalo in un’altra cartella per risolvere.';
+    return 'Solo una parte di questo quaderno è in $folder, quindi non si sincronizza. Spostalo in un’altra cartella.';
   }
 
   @override
   String get nbdTidyUp => 'Riordina';
 
   @override
-  String get nbdBackupsIntro =>
-      'Openote ci scrive soltanto e non le rilegge mai.';
+  String get nbdBackupsIntro => 'Openote non rilegge mai queste copie.';
 
   @override
   String get nbdServerHeading => 'Il tuo server';

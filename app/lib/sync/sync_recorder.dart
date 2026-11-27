@@ -84,6 +84,7 @@ class BlobProof {
   int get holes => missing.length + damaged.length;
 
   @override
+  // stays-english: a technical line for logs
   String toString() => 'checked $checked, missing ${missing.length}, '
       'wrong bytes repaired ${repaired.length} '
       '(${salvaged.length} from renamed files), '
@@ -1266,10 +1267,12 @@ class SyncRecorder {
     });
     if (fromLog == fromContainer) return null;
     if (fresh.skipped.isNotEmpty) {
+      // stays-english: a technical line
       return 'page $pageId differs, but the log contains '
           '${fresh.skipped.length} op(s) this version cannot apply — '
           'inconclusive rather than incomplete';
     }
+    // stays-english: a technical line
     return 'page $pageId: rebuild-from-log does not match the container';
   }
 }
