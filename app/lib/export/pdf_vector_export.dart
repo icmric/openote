@@ -20,13 +20,11 @@
 /// cut at the fold, which is what a printer does and what the reader expects.
 library;
 
-import 'save_where.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
@@ -46,7 +44,6 @@ import '../model/models.dart';
 import '../model/inline_atom.dart';
 import '../state/app_state.dart';
 import 'md_common.dart';
-import 'pdf_export.dart' show buildPageRasterPdf;
 import 'widget_raster.dart';
 
 /// A picture for the PDF, raster or vector.
@@ -110,61 +107,6 @@ double get _pxPerPoint => _basePxPerPoint / _fit;
 /// paginates into wide sheets. √2 is the ISO ratio, which is what makes an A4
 /// note print without scaling.
 double _sheetHeight(double widthPx) => widthPx * 1.41421356;
-
-/// Export the current page as a vector PDF. Returns the written path.
-Future<String?> exportPagePdfVector(AppState app) async {
-  final pageId = app.pageId;
-  if (pageId == null) return null;
-  final page = app.nodes.where((n) => n.id == pageId).firstOrNull;
-  if (page == null) return null;
-
-  final location = await chooseSaveLocation(
-    suggestedName: '${safeFilename(page.title, fallback: 'page')}.pdf',
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'PDF', extensions: ['pdf'])
-    ],
-  );
-  if (location == null) return null;
-
-  // If the vector build cannot be produced, still produce a PDF. A picture of
-  // the page is worse than real text — unsearchable, unselectable, bigger —
-  // but it is a document the user can hand in, and "the export failed" is not.
-  // The reasoning is theirs: "if we are able to render it on screen there must
-  // be a way to render it in the pdf too."
-  Uint8List bytes;
-  try {
-    bytes = await buildPagePdf(app, pageId, title: page.title);
-  } catch (_) {
-    final fallback = await buildPageRasterPdf(app);
-    if (fallback == null) rethrow;
-    bytes = fallback;
-  }
-  await File(location.path).writeAsBytes(bytes);
-  return finishSave(location.path);
-}
-
-/// Export a whole section — a lecture deck, a week's notes — as one PDF.
-///
-/// The unit a student shares is rarely one page. It is also the last piece of
-/// the PDF-annotation flagship (Phase B step 4): a deck imported one-slide-per-
-/// page comes back out as one document you can hand in.
-Future<String?> exportSectionPdfVector(AppState app, String sectionId) async {
-  final section = app.nodes.where((n) => n.id == sectionId).firstOrNull;
-  if (section == null) return null;
-  if (app.pagesOf(sectionId).isEmpty) return null;
-
-  final location = await chooseSaveLocation(
-    suggestedName: '${safeFilename(section.title, fallback: 'section')}.pdf',
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'PDF', extensions: ['pdf'])
-    ],
-  );
-  if (location == null) return null;
-
-  final bytes = await buildDeckPdf(app, sectionId, title: section.title);
-  await File(location.path).writeAsBytes(bytes);
-  return finishSave(location.path);
-}
 
 /// Build the PDF bytes for a page.
 ///
@@ -337,7 +279,6 @@ Future<void> _addPageSheets(
     ));
   }
 }
-
 
 /// Where each sheet of a free canvas starts, in page px from the top.
 ///

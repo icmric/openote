@@ -1,7 +1,5 @@
-import 'save_where.dart';
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 
 import '../markdown/md_cards.dart';
@@ -10,45 +8,6 @@ import '../model/models.dart';
 import '../state/app_state.dart';
 import '../store/media_store.dart';
 import 'md_common.dart';
-
-/// Page → Markdown export (OPEN-7 partial, MVP cut).
-///
-/// Freeform layout flattens to reading order (top-to-bottom, then
-/// left-to-right) per the File Format Spec §8 note that page.md is the
-/// convenience projection; page.json remains the fidelity path. Images are
-/// written into an assets/ folder next to the .md, content-addressed.
-Future<String?> exportPageMarkdown(AppState app) async {
-  if (app.pageId == null) return null;
-  final page = app.nodes.firstWhere((n) => n.id == app.pageId);
-  final location = await chooseSaveLocation(
-    suggestedName: '${safeFilename(page.title, fallback: 'page')}.md',
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'Markdown', extensions: ['md'])
-    ],
-  );
-  if (location == null) return null;
-
-  final assets = <String, String>{}; // hash -> filename
-  final media = <String, String>{}; // stored media name -> filename
-  final md = pageMarkdownOf(app, page.title, app.blocks,
-      assetsOut: assets, mediaOut: media);
-
-  final outPath = location.path;
-  await File(outPath).writeAsString(md);
-  // Write referenced image assets next to the file.
-  if (assets.isNotEmpty) {
-    final assetDir = Directory(p.join(p.dirname(outPath), 'assets'));
-    await assetDir.create(recursive: true);
-    for (final e in assets.entries) {
-      final bytes = app.blob(e.key);
-      if (bytes != null) {
-        await File(p.join(p.dirname(outPath), e.value)).writeAsBytes(bytes);
-      }
-    }
-  }
-  await writeExportedMedia(app, outPath, media);
-  return finishSave(outPath);
-}
 
 /// Copy the videos and recordings [md] links to into the export's `assets/`.
 ///

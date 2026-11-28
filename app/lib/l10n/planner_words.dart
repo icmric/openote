@@ -1,9 +1,7 @@
 /// The planner's dates and times in the reader's language.
 ///
-/// `relativeWhen`, `formatClock` (`lib/planner/agenda.dart`) and the helpers in
-/// `ui/planner_format.dart` stay as the English the agenda's tests read; these
-/// are what a screen says, and `planner_words_test` checks the English here
-/// matches them.
+/// `formatClock` in `lib/planner/agenda.dart` is the English clock these use.
+/// `planner_words_test` holds the English they must say, word for word.
 library;
 
 import '../planner/agenda.dart';
@@ -83,7 +81,7 @@ List<String> weekdayInitialsIn(L l) {
 }
 
 extension AgendaBucketWords on AgendaBucket {
-  /// The heading. [AgendaBucket.title] is the English the agenda's tests use.
+  /// The heading.
   String titleIn(L l) => switch (this) {
         AgendaBucket.overdue => l.agendaOverdue,
         AgendaBucket.today => l.agendaToday,

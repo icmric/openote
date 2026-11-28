@@ -169,9 +169,7 @@ class _KindRow extends StatelessWidget {
   }
 }
 
-/// [kind]'s name in the person's language. [EventKind.label] stays the English
-/// name the code knows it by; the planner panel still shows that one until it
-/// is translated as a whole.
+/// [kind]'s name in the person's language.
 String eventKindLabel(L l, EventKind kind) => switch (kind) {
       EventKind.lecture => l.eventKindLecture,
       EventKind.tutorial => l.eventKindTutorial,

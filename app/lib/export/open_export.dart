@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:path/path.dart' as p;
 
 import '../markdown/md_cards.dart';
 import '../math/substitute.dart';
@@ -14,14 +13,6 @@ import 'md_common.dart';
 
 /// Open-format exporters (OPEN-5/6/7): the "glass box" promise made real.
 ///
-/// * [materializeNotebook] writes the whole notebook as a plain folder tree of
-///   open files (File Format Spec §8): a top-level `notebook.json` structure
-///   tree, one folder per page under `pages/` (nested to mirror the section
-///   hierarchy), each page carried by a fidelity `page.json` (the mirror), a
-///   convenience `page.md`, a JSON Canvas `canvas.json`, a `page.inkml` when the
-///   page has ink, and a single top-level `assets/` of content-addressed blobs
-///   (shared across pages, so an image used twice is stored once). Nothing here
-///   needs Openote to read.
 /// * [exportPageJsonCanvas] exports the current page as a single
 ///   [JSON Canvas](https://jsoncanvas.org) file (Obsidian-compatible).
 /// * [exportPageInkML] exports the current page's ink as W3C InkML.
@@ -29,140 +20,6 @@ import 'md_common.dart';
 /// Freeform layout flattens to reading order (top→bottom, then left→right) for
 /// the Markdown projection; the JSON keeps exact coordinates (File Format Spec
 /// §8: page.json is the fidelity path, page.md the convenience one).
-
-// ── Whole-notebook materialize (OPEN-6) ───────────────────────────────────
-
-/// Export every page of the current notebook into [rootDir]/<notebook>/…, one
-/// folder per section and page. Returns the created root folder path, or null
-/// if the user cancelled the folder picker.
-/// [onProgress] is called with (page number, total) as each page is written,
-/// so the caller can put something on screen. This walks every page in the
-/// notebook and writes a folder for each: seconds of work on a term of notes,
-/// and there used to be nothing at all to say so.
-Future<String?> materializeNotebook(AppState app,
-    {void Function(int done, int total)? onProgress}) async {
-  if (app.notebookId == null) return null;
-  await app.flushSave(); // include the open page's latest edits
-
-  final dir = await chooseExportFolder(confirmButtonText: 'Export here');
-  if (dir == null) return null;
-
-  final nb = app.notebooks.firstWhere((n) => n.id == app.notebookId);
-  final root = _uniqueDir(dir, safeFilename(nb.title));
-  await Directory(root).create(recursive: true);
-  final assetsDir = p.join(root, 'assets');
-
-  final byId = {for (final n in app.nodes) n.id: n};
-  final manifestPages = <Map<String, dynamic>>[];
-  final usedDirs = <String>{};
-  // hash → "hash.ext"; collected across ALL pages then written once (dedup).
-  final sharedAssets = <String, String>{};
-
-  final pageNodes =
-      app.nodes.where((n) => n.kind == NodeKind.page).toList();
-  var pagesDone = 0;
-  for (final node in pageNodes) {
-    onProgress?.call(++pagesDone, pageNodes.length);
-    // Page folder = sanitized titles of every ancestor + this page (+ an id
-    // suffix to guarantee uniqueness), so the section/group/subpage hierarchy
-    // is mirrored as nested folders under pages/.
-    final segments = <String>[];
-    TreeNode? cur = node;
-    while (cur != null) {
-      segments.insert(0, safeFilename(cur.title));
-      cur = cur.parentId == null ? null : byId[cur.parentId];
-    }
-    var rel = p.joinAll(segments);
-    // De-collide sibling pages that sanitize to the same name.
-    var candidate = rel;
-    var i = 2;
-    while (usedDirs.contains(candidate.toLowerCase())) {
-      candidate = '$rel-$i';
-      i++;
-    }
-    usedDirs.add(candidate.toLowerCase());
-    rel = candidate;
-
-    final pageDir = p.join(root, 'pages', rel);
-    await Directory(pageDir).create(recursive: true);
-    // Relative path from this page's folder back to the shared assets/ dir,
-    // in POSIX form so the Markdown/canvas links are portable.
-    final assetPrefix =
-        p.relative(assetsDir, from: pageDir).replaceAll('\\', '/');
-
-    final data = app.readPage(node.id);
-    final blocks = data.blocks;
-
-    // 1) Fidelity mirror.
-    await File(p.join(pageDir, 'page.json')).writeAsString(
-        const JsonEncoder.withIndent('  ').convert(
-            _mirrorMap(node.id, data.props, blocks)));
-
-    // 2) Convenience Markdown + collected image assets.
-    final md = _pageMarkdown(node.title, blocks, assetPrefix);
-    await File(p.join(pageDir, 'page.md')).writeAsString(md.text);
-    sharedAssets.addAll(md.assets);
-
-    // 3) JSON Canvas.
-    await File(p.join(pageDir, 'canvas.json')).writeAsString(
-        const JsonEncoder.withIndent('  ').convert(
-            _jsonCanvas(blocks, assetPrefix)));
-
-    // 4) InkML when there's ink.
-    final inkml = _inkML(blocks);
-    if (inkml != null) {
-      await File(p.join(pageDir, 'page.inkml')).writeAsString(inkml);
-    }
-
-    manifestPages.add({
-      'id': node.id,
-      'title': node.title,
-      'path': 'pages/${rel.replaceAll('\\', '/')}',
-      'level': node.level,
-    });
-  }
-
-  // Write the shared, content-addressed asset store once.
-  if (sharedAssets.isNotEmpty) {
-    await Directory(assetsDir).create(recursive: true);
-    for (final e in sharedAssets.entries) {
-      final bytes = app.blob(e.key);
-      if (bytes != null) {
-        await File(p.join(assetsDir, e.value)).writeAsBytes(bytes);
-      }
-    }
-  }
-
-  // notebook.json: the full structure tree (groups/sections/pages, order,
-  // colours, timestamps) — the spec's §8 top-level structure file.
-  await File(p.join(root, 'notebook.json')).writeAsString(
-      const JsonEncoder.withIndent('  ').convert({
-    'format': 'openote-materialized/1',
-    'notebook': {'id': nb.id, 'title': nb.title},
-    'exportedAt': DateTime.now().toIso8601String(),
-    'nodes': [
-      for (final n in app.nodes)
-        {
-          'id': n.id,
-          'kind': switch (n.kind) {
-            NodeKind.sectionGroup => 'section_group',
-            NodeKind.section => 'section',
-            NodeKind.page => 'page',
-          },
-          'parentId': n.parentId,
-          'title': n.title,
-          'position': n.position,
-          if (n.color != null) 'color': n.color,
-          'level': n.level,
-          'createdAt': n.createdAt,
-          'updatedAt': n.updatedAt,
-        }
-    ],
-    'pages': manifestPages,
-  }));
-
-  return finishSave(root);
-}
 
 // ── Single-page JSON Canvas (OPEN-6) ──────────────────────────────────────
 
@@ -202,15 +59,6 @@ Future<String?> exportPageInkML(AppState app) async {
 }
 
 // ── Builders (pure; unit-testable) ────────────────────────────────────────
-
-Map<String, dynamic> _mirrorMap(
-        String pageId, PageProps props, List<Block> blocks) =>
-    {
-      'schema': 'onote-page/1',
-      'pageId': pageId,
-      'page': props.toJson(),
-      'blocks': [for (final b in blocks) b.toJson()],
-    };
 
 class _Markdown {
   _Markdown(this.text, this.assets);
@@ -481,12 +329,3 @@ String _xml(String s) => s
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
-String _uniqueDir(String parent, String name) {
-  var candidate = p.join(parent, name);
-  var i = 2;
-  while (Directory(candidate).existsSync() || File(candidate).existsSync()) {
-    candidate = p.join(parent, '$name-$i');
-    i++;
-  }
-  return candidate;
-}

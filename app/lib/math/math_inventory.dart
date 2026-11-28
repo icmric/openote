@@ -91,10 +91,6 @@ class MathItem {
   /// control word of its own would put a string nobody would guess into the
   /// autocorrect table, which is clutter rather than access.
   final String? variantOf;
-
-  /// Everything this should match on, lowercased.
-  Iterable<String> get searchTerms =>
-      [name, ...aliases, if (typeIt != null) typeIt!, id].map((s) => s.toLowerCase());
 }
 
 MSym _s(String tex, {MClass cls = MClass.other}) => MSym(tex, cls: cls);

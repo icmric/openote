@@ -32,23 +32,23 @@ import 'ics.dart';
 /// alert settings, and a settings screen with fourteen switches is one nobody
 /// configures — the [other] bucket is doing useful work by existing.
 enum EventKind {
-  lecture('lecture', 'Lecture'),
-  tutorial('tutorial', 'Tutorial'),
-  lab('lab', 'Lab / practical'),
-  workshop('workshop', 'Workshop'),
-  seminar('seminar', 'Seminar'),
-  exam('exam', 'Exam / test'),
-  meeting('meeting', 'Meeting'),
-  other('other', 'Everything else');
+  lecture('lecture'),
+  tutorial('tutorial'),
+  lab('lab'),
+  workshop('workshop'),
+  seminar('seminar'),
+  exam('exam'),
+  meeting('meeting'),
+  other('other');
 
-  const EventKind(this.key, this.label);
+  const EventKind(this.key);
 
   /// Stable across releases — it is a settings key. Never rename one of these
   /// without a migration; a renamed key silently resets the user's alerts.
   final String key;
 
-  /// What the settings row says.
-  final String label;
+  // What the settings row says is in `ui/event_alert_dialog.dart`, in the
+  // reader's language.
 
   static EventKind? parse(String? key) {
     for (final k in values) {
