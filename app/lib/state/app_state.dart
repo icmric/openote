@@ -152,21 +152,18 @@ const double kPanelSheetMax = 0.8;
 /// An enum rather than five booleans, so "which panel is open" has exactly one
 /// answer and cannot be five contradictory ones.
 enum SidePanelKind {
-  study('Study'),
-  planner('Planner'),
-  tags('Tags'),
-  outline('Outline'),
-  links('Links'),
+  study,
+  planner,
+  tags,
+  outline,
+  links,
   // Every spelling, grammar and punctuation suggestion on the page. Drawn as a
   // side panel on a wide window and as a sheet over the lower half of a narrow
-  // one; the name here is only the fallback, the words come from `L`.
-  review('Review writing');
+  // one.
+  review;
 
-  const SidePanelKind(this.label);
-
-  /// What the toggle's tooltip and the panel's header both say, so they cannot
-  /// drift apart.
-  final String label;
+  // The names, which the toggle's tooltip and the panel's header both say,
+  // are in `lib/l10n/labels.dart` as `SidePanelKindLabel.label(L)`.
 }
 
 /// One tagged line, as the rollup and the planner both need it.
@@ -13285,7 +13282,7 @@ class AppState extends ChangeNotifier
     final data = TableData(
       cells: cells ??
           [
-            ['Header', 'Header'],
+            [strings.tableHeader, strings.tableHeader],
             ['', ''],
           ],
       colWidths: const [],

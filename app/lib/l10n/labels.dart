@@ -20,7 +20,7 @@ import '../core/pen_buttons.dart' show PenButtonAction;
 import '../export/import_status.dart';
 import '../model/tags.dart';
 import '../canvas/ink_shapes.dart' show InkShape;
-import '../state/app_state.dart' show EraserMode, TouchDrawing;
+import '../state/app_state.dart' show EraserMode, SidePanelKind, TouchDrawing;
 import 'l10n.dart';
 
 extension TagKindLabel on TagKind {
@@ -55,6 +55,19 @@ extension TouchDrawingLabel on TouchDrawing {
 
   /// What the choice means, where the name alone does not say it.
   String? tip(L l) => this == TouchDrawing.auto ? l.touchDrawAutoTip : null;
+}
+
+/// A side panel's name: what its header and the button that opens it both
+/// say, so they cannot drift apart.
+extension SidePanelKindLabel on SidePanelKind {
+  String label(L l) => switch (this) {
+        SidePanelKind.study => l.barStudy,
+        SidePanelKind.planner => l.barPlanner,
+        SidePanelKind.tags => l.panelTags,
+        SidePanelKind.outline => l.panelOutline,
+        SidePanelKind.links => l.panelLinks,
+        SidePanelKind.review => l.reviewTitle,
+      };
 }
 
 extension EraserModeLabel on EraserMode {

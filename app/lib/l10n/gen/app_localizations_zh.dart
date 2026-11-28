@@ -481,7 +481,7 @@ class LZh extends L {
   String get insertPageLink => '页面链接';
 
   @override
-  String get insertPageWindow => '页面窗口';
+  String get insertPageWindow => '窗口';
 
   @override
   String get insertPdfAsCard => '作为卡片 — 在弹窗中打开';
@@ -542,9 +542,6 @@ class LZh extends L {
 
   @override
   String get insertVideoTip => '课堂录像，或任意网页链接';
-
-  @override
-  String get linkEdit => '编辑链接…';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -633,7 +630,7 @@ class LZh extends L {
   }
 
   @override
-  String get reviewTitle => '检查文字';
+  String get reviewTitle => '检查';
 
   @override
   String reviewChip(int count) {
@@ -641,10 +638,7 @@ class LZh extends L {
   }
 
   @override
-  String get reviewChipClear => '没有写作问题';
-
-  @override
-  String get reviewChecking => '正在检查文字…';
+  String get reviewChecking => '正在检查…';
 
   @override
   String fixNoticeRevert(String word) {
@@ -684,21 +678,21 @@ class LZh extends L {
   String get reviewRemove => '删除';
 
   @override
-  String get reviewAllClear => '本页没有需要检查的内容。';
+  String get reviewAllClear => '没有需要检查的内容。';
 
   @override
   String reviewFixedSpelling(int count) {
-    return '已修正 $count 处拼写错误';
+    return '已修正 $count 处拼写错误。';
   }
 
   @override
   String reviewFixedGrammar(int count) {
-    return '已修正 $count 处语法错误';
+    return '已修正 $count 处语法错误。';
   }
 
   @override
   String reviewFixedPunctuation(int count) {
-    return '已修正 $count 处标点错误';
+    return '已修正 $count 处标点错误。';
   }
 
   @override
@@ -1387,10 +1381,7 @@ class LZh extends L {
   String get shellEmptyTitle => '一页空白，等你来写';
 
   @override
-  String get shellFindOnThisPage => '在本页中查找…';
-
-  @override
-  String get shellHeadingsHint => '在行首输入 # 就能变成标题 — 大纲会在你书写时自动生成。';
+  String get shellHeadingsHint => '在行首输入 # 即可创建标题。';
 
   @override
   String get shellLinkedFrom => '被链接自';
@@ -1417,7 +1408,7 @@ class LZh extends L {
   String get shellNoTags => '这个笔记本里还没有标记。';
 
   @override
-  String get shellNothingReplaced => '没有替换任何内容';
+  String get shellNothingReplaced => '没有替换任何内容。';
 
   @override
   String get shellPreviousMatch => '上一个匹配 (Shift+Enter)';
@@ -1436,17 +1427,17 @@ class LZh extends L {
   String get shellReplace => '替换';
 
   @override
-  String get shellReplaceAll => '全部';
+  String get shellReplaceAll => '全部替换';
 
   @override
-  String get shellReplaceWith => '替换为…';
+  String get shellReplaceWith => '替换为';
 
   @override
   String shellReplaced(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已替换 $count 处',
+      other: '已替换 $count 处。',
     );
     return '$_temp0';
   }
@@ -1471,11 +1462,7 @@ class LZh extends L {
   }
 
   @override
-  String get shellTagTheLine => '标记当前所在的行';
-
-  @override
-  String get shellTagsHint =>
-      '标记用来标注某一行 — 待办、重要、问题、定义 — 方便你以后找回、复习，或者给它加个截止日期。';
+  String get shellTagsHint => '标记一行，方便再次找到、复习或设置截止日期。';
 
   @override
   String get shellUnlock => '解锁';
@@ -1803,7 +1790,7 @@ class LZh extends L {
   String get linkTextToShow => '显示的文字';
 
   @override
-  String get linkNothingSelected => '没有选中任何可以变成链接的内容';
+  String get linkNothingSelected => '没有选中任何内容。';
 
   @override
   String get linkAddress => '地址';
@@ -1824,26 +1811,25 @@ class LZh extends L {
   String get linkNeedWords => '请为链接填写要显示的文字。';
 
   @override
-  String get linkBadAddress =>
-      '这看起来不是 Openote 能打开的地址。可以试试 https://example.com 这样的地址';
+  String get linkBadAddress => 'Openote 无法打开这个地址。试试类似 https://example.com 的地址。';
 
   @override
-  String get linkNoCaret => '请先把光标放到链接要放的位置。';
+  String get linkNoCaret => '请先点击要放链接的位置。';
 
   @override
-  String get linkOneLine => '链接必须在同一行内。请选中同一行里的文字。';
+  String get linkOneLine => '请选择同一行中的文字。';
 
   @override
-  String get linkOnObject => '图片、表格或卡片不能加链接。请把链接加在文字上。';
+  String get linkOnObject => '链接只能加在文字上，不能加在图片、表格或记忆卡上。';
 
   @override
-  String get linkOnMaths => '公式不能加链接——方括号属于公式本身。';
+  String get linkOnMaths => '链接不能加在公式上。';
 
   @override
-  String get linkBrackets => '链接文字不能包含方括号。请选择不含方括号的内容。';
+  String get linkBrackets => '请选择不含方括号的文字。';
 
   @override
-  String get linkNested => '这段文字已经有格式或链接。请选择普通文字，或点进链接里编辑它。';
+  String get linkNested => '请选择无格式的文字，或点进链接里编辑它。';
 
   @override
   String get alertsTitle => '上课前提醒';
@@ -2894,7 +2880,7 @@ class LZh extends L {
   String get runWarningTitle => '运行这段代码？';
 
   @override
-  String get runWarningBody => '代码会在你的设备上运行，并没有被完全隔离。只运行你看得懂并且信任的代码。';
+  String get runWarningBody => '代码在你的设备上运行，Openote 无法完全隔离它。只运行你信任的代码。';
 
   @override
   String get runWarningRun => '运行';
@@ -4512,4 +4498,250 @@ class LZh extends L {
 
   @override
   String get barMore => '更多';
+
+  @override
+  String get menuPin => '固定';
+
+  @override
+  String get menuUnpin => '取消固定';
+
+  @override
+  String get menuPinAllPdf => '固定所有 PDF 页面';
+
+  @override
+  String get menuUnpinAllPdf => '取消固定所有 PDF 页面';
+
+  @override
+  String menuPinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已固定 $count 页。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuUnpinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已取消固定 $count 页。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuSavePicture => '图片另存为';
+
+  @override
+  String get menuOpenPdf => '打开 PDF';
+
+  @override
+  String get menuShowAsWindow => '显示为窗口';
+
+  @override
+  String get menuChangeToLink => '改为链接';
+
+  @override
+  String get menuBackgroundColour => '背景颜色';
+
+  @override
+  String get menuRemoveBackground => '移除背景';
+
+  @override
+  String get menuCut => '剪切';
+
+  @override
+  String get menuPaste => '粘贴';
+
+  @override
+  String get menuGroup => '组合';
+
+  @override
+  String get menuUngroup => '取消组合';
+
+  @override
+  String get menuBringToFront => '置于顶层';
+
+  @override
+  String get menuSendToBack => '置于底层';
+
+  @override
+  String get menuDelete => '删除';
+
+  @override
+  String get menuDeleteKey => 'Del';
+
+  @override
+  String get pageBackground => '页面背景';
+
+  @override
+  String get pictureNotHere => '这张图片还没同步过来。同步完成后再试。';
+
+  @override
+  String get pdfNotHere => '这个 PDF 还没同步过来。同步完成后再试。';
+
+  @override
+  String savedTo(String path) {
+    return '已保存到 $path';
+  }
+
+  @override
+  String saveCopyFailed(String error) {
+    return '无法保存副本：$error';
+  }
+
+  @override
+  String get dropToAdd => '松开即可添加';
+
+  @override
+  String dropAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已添加 $count 项。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dropNoFolders => '无法添加文件夹。请改为拖入文件。';
+
+  @override
+  String get dropFailed => '无法添加。';
+
+  @override
+  String linkCouldNotOpen(String address) {
+    return '无法打开 $address。';
+  }
+
+  @override
+  String get windowTitle => '窗口';
+
+  @override
+  String get windowExplain => '实时显示另一页面的一部分。';
+
+  @override
+  String get windowFindPage => '查找页面';
+
+  @override
+  String get windowNoMatch => '没有匹配的页面。';
+
+  @override
+  String get windowChangePage => '更换页面';
+
+  @override
+  String windowDragOver(String title) {
+    return '在“$title”上拖动，选择要显示的内容。';
+  }
+
+  @override
+  String windowThisPage(String title) {
+    return '$title（本页）';
+  }
+
+  @override
+  String get windowWholePage => '整个页面';
+
+  @override
+  String get windowDragArea => '拖动以选择区域';
+
+  @override
+  String get windowAreaChosen => '已选择区域';
+
+  @override
+  String get windowInsert => '插入窗口';
+
+  @override
+  String get windowNewer => '请更新 Openote 以查看此窗口。';
+
+  @override
+  String get windowPageDeleted => '此窗口的页面已被删除。';
+
+  @override
+  String get windowOwnPage => '窗口无法显示它所在的整个页面。';
+
+  @override
+  String get windowNothingYet => '暂无内容。';
+
+  @override
+  String get windowHasPasscode => '此页面设有密码。';
+
+  @override
+  String windowOpen(String title) {
+    return '打开“$title”';
+  }
+
+  @override
+  String get windowInBin => '此页面在回收站中';
+
+  @override
+  String windowDeletedTitle(String title) {
+    return '$title（已删除）';
+  }
+
+  @override
+  String get windowDeletedPage => '已删除的页面';
+
+  @override
+  String get panelTags => '标记';
+
+  @override
+  String get panelOutline => '大纲';
+
+  @override
+  String get panelLinks => '链接';
+
+  @override
+  String panelClose(String panel) {
+    return '关闭$panel';
+  }
+
+  @override
+  String a11yCodeBox(String code) {
+    return '代码框。$code';
+  }
+
+  @override
+  String a11yEquation(String equation) {
+    return '公式。$equation';
+  }
+
+  @override
+  String a11yFile(String name) {
+    return '文件：$name';
+  }
+
+  @override
+  String a11yFlashcard(String question) {
+    return '记忆卡：$question';
+  }
+
+  @override
+  String a11yGraph(String equation) {
+    return '$equation 的图像';
+  }
+
+  @override
+  String a11yEvaluate(String equation) {
+    return '计算 $equation';
+  }
+
+  @override
+  String get a11yUnknownBox => '未知框';
+
+  @override
+  String get pageTitleHint => '页面标题';
+
+  @override
+  String pageTitleA11y(String title) {
+    return '页面标题：$title';
+  }
+
+  @override
+  String get canvasDuplicate => '复制 (Ctrl+D)';
+
+  @override
+  String get tableHeader => '表头';
 }

@@ -227,7 +227,7 @@ class _StudyPanelState extends State<StudyPanel> {
     final inSession = session != null && _index < session.length;
 
     return SidePanel(
-      title: SidePanelKind.study.label,
+      title: SidePanelKind.study.label(L.of(context)),
       icon: Icons.school_outlined,
       onClose: app.closePanel,
       actions: _actions(inSession),

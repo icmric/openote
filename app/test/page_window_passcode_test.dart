@@ -316,7 +316,7 @@ void main() {
         await app.selectPage(hostId);
       });
       await settle(tester);
-      expect(find.text('The page this window pointed at was deleted.'),
+      expect(find.text('This window’s page was deleted.'),
           findsOneWidget);
       expect(find.textContaining('velocity'), findsNothing);
       app.cancelPendingSave();

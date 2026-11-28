@@ -1100,7 +1100,7 @@ class _InlineTableState extends State<InlineTable> {
         // is a menu row that does nothing.
         if (linkSiteAt(_ctls[r][c].text, _ctls[r][c].selection) case final site
             when site.ok && site.isEdit)
-          item(l.linkEdit, true, () => _onLink(r, c)),
+          item(l.linkTitleEdit, true, () => _onLink(r, c)),
         ...field.contextMenuButtonItems,
       ],
     );

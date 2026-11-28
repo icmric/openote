@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
 import 'package:flutter/services.dart';
 
 import '../markdown/md_render.dart';
@@ -2071,7 +2073,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
         // same rule, stated the same way as the caret is two lines up.
         if (inlineChildFocused) return const SizedBox.shrink();
         final items = [...editable.contextMenuButtonItems];
-        final extra = _spellMenuItems(editable);
+        final extra = _spellMenuItems(context, editable);
         final picture = _pictureMenuItems(context, editable);
         final link = _linkMenuItems(context, editable);
         // The block menu's clothes, so the two menus a right-click can
@@ -2105,7 +2107,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     if (ref == null) return const [];
     return [
       ContextMenuButtonItem(
-        label: 'Save image as…',
+        label: L.of(context).menuSavePicture,
         onPressed: () {
           editable.hideToolbar();
           // An in-flow reference records no mime — it is the hash and nothing
@@ -2113,7 +2115,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
           unawaited(savePictureBytes(
             context,
             app.blob(ref.hash),
-            notHereYet: "That picture isn't here yet — it may still be syncing.",
+            notHereYet: L.of(context).pictureNotHere,
           ));
         },
       ),
@@ -2167,7 +2169,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     if (!site.ok || !site.isEdit) return const [];
     return [
       ContextMenuButtonItem(
-        label: 'Edit link…',
+        label: L.of(context).linkTitleEdit,
         onPressed: () {
           editable.hideToolbar();
           unawaited(
@@ -2192,7 +2194,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
       // the card's words without the link they were written around.
       if (!part && site.wiki && (site.url?.isNotEmpty ?? false))
         ContextMenuButtonItem(
-          label: 'Show as a page window',
+          label: L.of(context).menuShowAsWindow,
           onPressed: () async {
             editable.hideToolbar();
             // A page with a passcode asks for it first (bug 33).
@@ -2245,7 +2247,8 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// Correction items for the word under the caret, plus "Add to dictionary".
   /// Empty when the click didn't land on a misspelling — the menu then looks
   /// exactly as it always did.
-  List<ContextMenuButtonItem> _spellMenuItems(EditableTextState editable) {
+  List<ContextMenuButtonItem> _spellMenuItems(
+      BuildContext context, EditableTextState editable) {
     _suggestionItems.clear();
     final text = controller.text;
     // **The word the pointer is on, not the one the caret was last left in.**
@@ -2297,14 +2300,14 @@ class _LiveMarkdownSession extends OnoteEditSession {
         for (final s in WritingChecker.suggestionsFor(word, fixes: fixes)
             .take(_kMenuSuggestions))
           ContextMenuButtonItem(
-              label: s.isEmpty ? 'Remove' : s,
+              label: s.isEmpty ? L.of(context).reviewRemove : s,
               onPressed: () => replaceRange(range, s)),
       ];
       _suggestionItems.addAll(picks);
       return [
         ...picks,
         ContextMenuButtonItem(
-          label: 'Add to dictionary',
+          label: L.of(context).reviewAddToDictionary,
           onPressed: () {
             learnWord(word);
             _scheduleSpellCheck(delay: const Duration(milliseconds: 10));
@@ -2335,7 +2338,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
             ContextMenuButtonItem(label: f.message, onPressed: null),
           for (final fix in f.fixes.toSet().take(_kMenuSuggestions))
             ContextMenuButtonItem(
-                label: fix.isEmpty ? 'Remove' : fix,
+                label: fix.isEmpty ? L.of(context).reviewRemove : fix,
                 onPressed: () => replaceRange(range, fix)),
         ]..forEach((i) {
             if (i.onPressed != null) _suggestionItems.add(i);

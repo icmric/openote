@@ -23,6 +23,7 @@ import 'touch_long_press.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart';
 import '../l10n/planner_words.dart';
 import '../model/models.dart';
 import '../core/platform_open.dart';
@@ -72,7 +73,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
     final sections = planner.sections(now: now);
 
     return SidePanel(
-      title: SidePanelKind.planner.label,
+      title: SidePanelKind.planner.label(L.of(context)),
       icon: Icons.event_note_outlined,
       onClose: app.closePanel,
       actions: [

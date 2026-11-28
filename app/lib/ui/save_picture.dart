@@ -25,6 +25,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 import '../store/repository.dart';
 import 'toast.dart';
 
@@ -81,15 +83,15 @@ Future<void> savePictureBytes(
   try {
     await File(loc.path).writeAsBytes(bytes);
   } catch (e) {
-    if (context.mounted) say("That copy didn't save: $e");
+    if (context.mounted) say(L.of(context).saveCopyFailed('$e'));
     return;
   }
   String? where;
   try {
     where = await finishSave(loc.path);
   } catch (e) {
-    if (context.mounted) say("That copy didn't save: $e");
+    if (context.mounted) say(L.of(context).saveCopyFailed('$e'));
     return;
   }
-  if (where != null && context.mounted) say('Saved to $where');
+  if (where != null && context.mounted) say(L.of(context).savedTo(where));
 }

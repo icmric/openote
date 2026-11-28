@@ -469,7 +469,7 @@ void main() {
       expect(textOf('a'), contains('receive'));
       expect(textOf('a'), contains('separated'));
       expect(textOf('b'), 'Done ,really.', reason: 'punctuation untouched');
-      expect(find.text('Fixed 2 spelling mistakes'), findsOneWidget);
+      expect(find.text('Fixed 2 spelling mistakes.'), findsOneWidget);
 
       await t.tap(find.text('Undo'));
       await t.pumpAndSettle();
@@ -570,7 +570,7 @@ void main() {
           reason: 'a tick: nothing needs attention');
       await t.tap(find.byType(ReviewChip));
       await t.pumpAndSettle();
-      expect(find.text('Nothing to review on this page.'), findsOneWidget);
+      expect(find.text('Nothing to review.'), findsOneWidget);
     });
   });
 

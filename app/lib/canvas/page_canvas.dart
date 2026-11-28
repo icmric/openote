@@ -2260,15 +2260,15 @@ class _PageCanvasState extends State<PageCanvas> {
         // told the student was not accepted.
         final messenger = ScaffoldMessenger.of(context);
         if (n > 0) {
-          messenger.showToast(SnackBar(
-              content: Text('Added $n item${n == 1 ? '' : 's'}')));
+          messenger.showToast(
+              SnackBar(content: Text(L.of(context).dropAdded(n))));
         } else {
           final droppedFolder = details.files.any(
               (f) => Directory(f.path).existsSync());
           messenger.showToast(SnackBar(
             content: Text(droppedFolder
-                ? "Folders can't be dropped in yet — only files."
-                : "That couldn't be added."),
+                ? L.of(context).dropNoFolders
+                : L.of(context).dropFailed),
           ));
         }
       },
@@ -2322,9 +2322,10 @@ class _PageCanvasState extends State<PageCanvas> {
                           color: Theme.of(context).colorScheme.primary,
                           width: 1.5),
                     ),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      child: Text('Drop to add to this page'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
+                      child: Text(L.of(context).dropToAdd),
                     ),
                   ),
                 ),

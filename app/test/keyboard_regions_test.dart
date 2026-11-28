@@ -373,7 +373,7 @@ void main() {
       await key(tester, LogicalKeyboardKey.keyF, ctrl: true);
       expect(app.findOpen, isTrue);
       await tester.enterText(
-          find.widgetWithText(TextField, 'Find on this page…'), 'note');
+          find.widgetWithText(TextField, 'Find on page'), 'note');
       await tester.pumpAndSettle();
       expect(app.findMatches.length, greaterThanOrEqualTo(3));
 

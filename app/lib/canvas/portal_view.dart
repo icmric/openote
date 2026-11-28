@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 import '../editor/board_block_view.dart';
 import '../editor/code_block_view.dart';
 import '../editor/block_atom_host.dart';
@@ -439,8 +441,8 @@ BoxDecoration _portalBorder(BuildContext context) {
 /// (EMBED-5); a title the tree no longer has means the recycle bin or a purge.
 String portalTitle(AppState app, String pageId) {
   final n = app.node(pageId);
-  if (n == null) return 'Deleted page';
-  return n.title.isEmpty ? 'Untitled page' : n.title;
+  if (n == null) return app.strings.windowDeletedPage;
+  return n.title.isEmpty ? app.strings.defaultPageName : n.title;
 }
 
 /// Is [pageId] still a live page in the tree?
@@ -486,8 +488,7 @@ class PortalBlockView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ref = PortalRef.parse(block.content);
     if (ref == null) {
-      return _fallback(context, Icons.crop_free,
-          'This window was made by a newer version of Openote.');
+      return _fallback(context, Icons.crop_free, L.of(context).windowNewer);
     }
     final live = portalSourceLive(app, ref.pageId);
     // **Before anything of the source is read** (v1.0.2 bug 33). A window
@@ -495,8 +496,8 @@ class PortalBlockView extends StatelessWidget {
     // and asks again on every visit to this page.
     if (!app.windowShows(ref.pageId)) {
       if (!live) {
-        return _fallback(context, Icons.link_off,
-            'The page this window pointed at was deleted.');
+        return _fallback(
+            context, Icons.link_off, L.of(context).windowPageDeleted);
       }
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -517,20 +518,21 @@ class PortalBlockView extends StatelessWidget {
     if (!live && src.blocks.isEmpty) {
       // Hard-gone: no tree node and no mirror. EMBED-6's tombstone, minus the
       // snapshot we deliberately do not keep.
-      return _fallback(context, Icons.link_off,
-          'The page this window pointed at was deleted.');
+      return _fallback(
+          context, Icons.link_off, L.of(context).windowPageDeleted);
     }
     // Self-embed and cycles: the host page is the root of the chain.
     final hostPage = app.pageId;
     if (hostPage != null && ref.pageId == hostPage && ref.wholePage) {
       // A whole-page window onto its own page recurses by construction —
       // its extent includes itself. A region of its own page is fine.
-      return _fallback(context, Icons.all_inclusive,
-          'A window cannot show the whole of its own page.');
+      return _fallback(
+          context, Icons.all_inclusive, L.of(context).windowOwnPage);
     }
     final rect = ref.wholePage ? portalExtentOf(app, src.blocks) : ref.rect!;
     if (rect.width < 8 || rect.height < 8) {
-      return _fallback(context, Icons.crop_free, 'Nothing to show yet.');
+      return _fallback(
+          context, Icons.crop_free, L.of(context).windowNothingYet);
     }
 
     final title = portalTitle(app, ref.pageId);
@@ -614,7 +616,7 @@ class _LockedWindow extends StatelessWidget {
           Icon(Icons.lock_outline,
               size: 22, color: context.surfaces.textDisabled),
           const SizedBox(height: 6),
-          Text('This page has a passcode.',
+          Text(L.of(context).windowHasPasscode,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
           if (onUnlock != null) ...[
@@ -622,7 +624,7 @@ class _LockedWindow extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onUnlock,
               icon: const Icon(Icons.lock_open_outlined, size: 15),
-              label: const Text('Unlock'),
+              label: Text(L.of(context).shellUnlock),
             ),
           ],
         ]),
@@ -644,7 +646,9 @@ class _Badge extends StatelessWidget {
         ? context.surfaces.textPrimary
         : context.surfaces.textDisabled;
     return Tooltip(
-      message: live ? 'Open "$title"' : 'This page is in the recycle bin',
+      message: live
+          ? L.of(context).windowOpen(title)
+          : L.of(context).windowInBin,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
         onTap: live ? onOpen : null,
@@ -655,7 +659,7 @@ class _Badge extends StatelessWidget {
             const SizedBox(width: 5),
             Expanded(
               child: Text(
-                live ? title : '$title — deleted',
+                live ? title : L.of(context).windowDeletedTitle(title),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

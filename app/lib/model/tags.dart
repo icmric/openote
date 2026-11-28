@@ -121,8 +121,6 @@ class NoteTag {
   /// is the planner's business.
   final String? due;
 
-  String get displayLabel => label ?? kind.englishLabel;
-
   /// [due] parsed, or null when unset or malformed. A garbage date must not
   /// cost the tag — same tolerance as [fromJson].
   DateTime? get dueDate => due == null ? null : parseDayKey(due!);

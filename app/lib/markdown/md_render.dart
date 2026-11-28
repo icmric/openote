@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 
 import '../core/picture_bytes.dart';
 import '../core/platform_open.dart';
+import '../l10n/dates.dart';
+import '../l10n/l10n.dart';
+import '../l10n/labels.dart';
 import '../model/tags.dart';
 import '../editor/inline_math_editor.dart';
 import '../math/math_view.dart';
@@ -369,7 +372,7 @@ class _MarkdownViewState extends State<MarkdownView> {
                 Padding(
                   padding: const EdgeInsets.only(right: 1),
                   child: Tooltip(
-                    message: t.displayLabel,
+                    message: t.label ?? t.kind.label(L.of(context)),
                     child: Icon(t.kind.icon, size: 14, color: t.kind.color),
                   ),
                 ),
@@ -404,17 +407,13 @@ class _MarkdownViewState extends State<MarkdownView> {
     final days = DateTime.utc(due.year, due.month, due.day)
         .difference(DateTime.utc(now.year, now.month, now.day))
         .inDays;
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
+    final l = L.of(context);
     final label = switch (days) {
-      0 => 'today',
-      1 => 'tomorrow',
-      -1 => 'yesterday',
-      > 1 && <= 6 => weekdays[due.weekday - 1],
-      _ => '${due.day} ${months[due.month - 1]}',
+      0 => l.countdownToday,
+      1 => l.countdownTomorrow,
+      -1 => l.countdownYesterday,
+      > 1 && <= 6 => weekdayShortIn(l, due),
+      _ => dayMonthShortIn(l, due),
     };
     return Padding(
       padding: const EdgeInsets.only(left: 3, right: 1),
@@ -1172,7 +1171,7 @@ class _ExternalLink extends StatelessWidget {
             final ok = await PlatformOpen.url(url);
             if (!ok && context.mounted) {
               ScaffoldMessenger.of(context).showToast(
-                  SnackBar(content: Text("Couldn't open $url")));
+                  SnackBar(content: Text(L.of(context).linkCouldNotOpen(url))));
             }
           },
           child: Text.rich(TextSpan(children: [

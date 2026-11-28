@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/pen_buttons.dart';
 import '../core/pointer_claims.dart';
+import '../l10n/l10n.dart';
 import '../editor/board_block_view.dart';
 import '../editor/code_block_view.dart';
 import '../editor/file_block_view.dart';
@@ -571,8 +572,10 @@ class _BlockViewState extends State<BlockView> {
                 const Spacer(),
                 if (primary) ...[
                   _barButton(context, Icons.copy_all_outlined,
-                      'Duplicate (Ctrl+D)', () => app.duplicateBlock(b.id), live),
-                  _barButton(context, Icons.close, 'Delete (Del)',
+                      L.of(context).canvasDuplicate,
+                      () => app.duplicateBlock(b.id), live),
+                  _barButton(context, Icons.close,
+                      L.of(context).canvasDeleteSelection,
                       () => app.removeSelected(), live),
                   const SizedBox(width: 2),
                 ],
@@ -602,25 +605,25 @@ class _BlockViewState extends State<BlockView> {
         ),
       );
 
-  String _a11yLabel() {
+  /// What a screen reader says for this box: its kind in the reader's
+  /// language, then what is in it.
+  String _a11yLabel(L l) {
+    String of(String key) => '${b.content[key] ?? ''}';
     final t = switch (b.type) {
-      BlockType.text => b.content['text'] as String? ?? '',
-      BlockType.code =>
-        'Code block. ${b.content['source'] as String? ?? ''}',
-      BlockType.math =>
-        'Equation. ${b.content['linearSource'] ?? b.content['latex'] ?? ''}',
-      BlockType.image => 'Image',
-      BlockType.file => 'Attachment: ${b.content['name'] ?? 'file'}',
-      BlockType.flashcard =>
-        'Flashcard: ${b.content['front'] ?? 'empty'}',
-      BlockType.embed => 'Window to another page',
-      BlockType.board => 'Task board',
-      BlockType.graph => 'Graph of ${b.content['latex'] ?? 'an equation'}',
-      BlockType.substitute =>
-        'Evaluate ${b.content['latex'] ?? 'an equation'}',
-      _ => '${b.type.name} block',
+      BlockType.text => of('text'),
+      BlockType.code => l.a11yCodeBox(of('source')),
+      BlockType.math => l.a11yEquation(
+          '${b.content['linearSource'] ?? b.content['latex'] ?? ''}'),
+      BlockType.image => l.insertPicture,
+      BlockType.file => l.a11yFile(of('name')),
+      BlockType.flashcard => l.a11yFlashcard(of('front')),
+      BlockType.embed => l.windowTitle,
+      BlockType.board => l.insertBoard,
+      BlockType.graph => l.a11yGraph(of('latex')),
+      BlockType.substitute => l.a11yEvaluate(of('latex')),
+      _ => l.a11yUnknownBox,
     };
-    return t.trim().isEmpty ? '${b.type.name} block' : t;
+    return t.trim().isEmpty ? l.a11yUnknownBox : t.trim();
   }
 
   bool get _locked => b.locked;
@@ -773,14 +776,14 @@ class _BlockViewState extends State<BlockView> {
       BlockType.substitute => SubstituteBlockView(block: b, app: app),
       _ => Padding(
           padding: EdgeInsets.all(8),
-          child: Text('Unsupported block: ${b.type.name}',
+          child: Text(L.of(context).a11yUnknownBox,
               style: TextStyle(color: context.surfaces.textDisabled)),
         ),
     };
     // Expose content to assistive tech (PLAT-5).
     final labelled = Semantics(
       container: true,
-      label: _a11yLabel(),
+      label: _a11yLabel(L.of(context)),
       selected: selected,
       child: content,
     );

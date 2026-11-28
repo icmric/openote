@@ -119,7 +119,7 @@ void main() {
 
     testWidgets('offers Save image as… on a picture', (t) async {
       await openMenuOn(t, image());
-      expect(find.text('Save image as…'), findsOneWidget);
+      expect(find.text('Save picture as'), findsOneWidget);
     });
 
     testWidgets('and does not offer it on a paragraph', (t) async {
@@ -131,7 +131,7 @@ void main() {
               y: 0,
               w: 40,
               content: {'text': 'hello'}));
-      expect(find.text('Save image as…'), findsNothing,
+      expect(find.text('Save picture as'), findsNothing,
           reason: 'there is no picture here to save');
       expect(find.text('Delete'), findsOneWidget,
           reason: 'but the menu itself is still the menu');
@@ -177,7 +177,7 @@ void main() {
       await t.tap(find.text('open'));
       await t.pumpAndSettle();
 
-      expect(find.text('Save image as…'), findsOneWidget);
+      expect(find.text('Save picture as'), findsOneWidget);
       // The same row widget the block menu uses, so the two cannot drift
       // apart visually — which is the other half of what was asked for.
       expect(find.byIcon(Icons.download_outlined), findsOneWidget);

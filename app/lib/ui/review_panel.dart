@@ -92,7 +92,7 @@ class ReviewChip extends StatelessWidget {
           label: !checked
               ? l.reviewChecking
               : clear
-                  ? l.reviewChipClear
+                  ? l.reviewAllClear
                   : l.reviewChip(n),
           button: true,
           excludeSemantics: true,

@@ -67,7 +67,7 @@ Widget onoteTextContextMenu(
     children: [
       for (final (index, item) in rows.indexed) ...[
         _ToolbarRow(
-          icon: _iconFor(item),
+          icon: _iconFor(item, L.of(context)),
           // **Not `item.label`**, which is null for every one of Flutter's own
           // items: a `ContextMenuButtonItem` carries a TYPE, and the toolbar
           // is what turns that into words in the reader's language. Falling
@@ -96,7 +96,7 @@ Widget onoteTextContextMenu(
 /// they are matched by label — which is fragile in general and safe here,
 /// because both ends of the match live in this repository and a miss costs a
 /// missing icon rather than a missing row.
-IconData _iconFor(ContextMenuButtonItem item) => switch (item.type) {
+IconData _iconFor(ContextMenuButtonItem item, L l) => switch (item.type) {
       ContextMenuButtonType.cut => Icons.cut_outlined,
       ContextMenuButtonType.copy => Icons.copy_outlined,
       ContextMenuButtonType.paste => Icons.content_paste_outlined,
@@ -107,10 +107,11 @@ IconData _iconFor(ContextMenuButtonItem item) => switch (item.type) {
       ContextMenuButtonType.share => Icons.share_outlined,
       ContextMenuButtonType.liveTextInput => Icons.text_fields,
       ContextMenuButtonType.custom => switch (item.label) {
-          'Save image as…' => Icons.download_outlined,
-          'Edit link…' => Icons.link,
-          'Show as a page window' => Icons.picture_in_picture_alt_outlined,
-          'Add to dictionary' => Icons.library_add_outlined,
+          final s when s == l.menuSavePicture => Icons.download_outlined,
+          final s when s == l.linkTitleEdit => Icons.link,
+          final s when s == l.menuShowAsWindow =>
+            Icons.picture_in_picture_alt_outlined,
+          final s when s == l.reviewAddToDictionary => Icons.library_add_outlined,
           _ => Icons.spellcheck, // a spelling suggestion: the word itself
         },
     };
@@ -254,7 +255,9 @@ Future<void> showPictureMenu(
     context: context,
     position: RelativeRect.fromLTRB(
         globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
-    items: [_item('save-image', Icons.download_outlined, 'Save image as…')],
+    items: [
+      _item('save-image', Icons.download_outlined, L.of(context).menuSavePicture)
+    ],
   );
   if (action != 'save-image' || !context.mounted) return;
   // An in-flow reference records no mime — it is the hash and nothing else —
@@ -262,13 +265,14 @@ Future<void> showPictureMenu(
   await savePictureBytes(
     context,
     app.blob(src),
-    notHereYet: "That picture isn't here yet — it may still be syncing.",
+    notHereYet: L.of(context).pictureNotHere,
   );
 }
 
 Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
     Offset globalPos) async {
   if (!app.selectedIds.contains(b.id)) app.select(b.id);
+  final l = L.of(context);
   final action = await showMenu<String>(
     context: context,
     position: RelativeRect.fromLTRB(
@@ -281,9 +285,9 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // the menu is a row everything else has to be read past. The same
       // reasoning already kept "Text box" off this menu and, later, off the
       // Insert ribbon.
-      _item('copy', Icons.copy_outlined, 'Copy', shortcut: 'Ctrl+C'),
-      _item('cut', Icons.cut_outlined, 'Cut', shortcut: 'Ctrl+X'),
-      _item('duplicate', Icons.copy_all_outlined, 'Duplicate',
+      _item('copy', Icons.copy_outlined, l.commonCopy, shortcut: 'Ctrl+C'),
+      _item('cut', Icons.cut_outlined, l.menuCut, shortcut: 'Ctrl+X'),
+      _item('duplicate', Icons.copy_all_outlined, l.navMenuDuplicate,
           shortcut: 'Ctrl+D'),
       // An imported PDF slide is locked so the pen can't shove it around.
       // Without a way back out, "won't move" reads as a broken control rather
@@ -291,7 +295,7 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       _item(
           'lock',
           b.locked ? Icons.lock_open_outlined : Icons.lock_outline,
-          b.locked ? 'Unlock' : 'Lock in place'),
+          b.locked ? l.menuUnpin : l.menuPin),
       // **And the other thirty-nine pages of it.** A deck imported a page at
       // a time is one object in the student's head, so unlocking it one slide
       // at a time is forty right-clicks: *"if they want to make changes to
@@ -302,20 +306,18 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
         _item(
             'lock-all',
             b.locked ? Icons.lock_open_outlined : Icons.lock_outline,
-            b.locked
-                ? 'Unlock every page of this PDF'
-                : 'Lock every page of this PDF'),
+            b.locked ? l.menuUnpinAllPdf : l.menuPinAllPdf),
       // The box itself gets attributes, starting with a fill. The picker
       // returns RRGGBBAA, so transparency comes with it — a translucent
       // highlight over a diagram is half of why anyone tints a box.
-      _item('bg', Icons.format_color_fill, 'Background colour…'),
+      _item('bg', Icons.format_color_fill, l.menuBackgroundColour),
       if (b.content['bg'] != null)
         _item('bg-clear', Icons.format_color_reset_outlined,
-            'Remove background'),
+            l.menuRemoveBackground),
       // A slide is a page of a stored PDF; the viewer is where its text is
       // selectable, which the raster on the canvas can never be.
       if (b.content['pdf'] is String)
-        _item('open-pdf', Icons.picture_as_pdf_outlined, 'Open the PDF…'),
+        _item('open-pdf', Icons.picture_as_pdf_outlined, l.menuOpenPdf),
       // **Get the picture back out.** Issue #10: *"There is the possibility
       // that you need an image you imported into the note. It would be REALLY
       // useful to have a save image button."* A note that can swallow a
@@ -326,7 +328,7 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // document editor puts "Save image as…", so it is the first place
       // anybody looks — and it costs the picture no chrome drawn over it.
       if (pictureIn(b) != null)
-        _item('save-image', Icons.download_outlined, 'Save image as…'),
+        _item('save-image', Icons.download_outlined, l.menuSavePicture),
       // **A window onto a page, or a line that points at one.** The owner
       // asked for the window to be draggable out of the navigator *"(and
       // right clicking this should provide the option to change this to a
@@ -334,7 +336,7 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // sizes, and which one you want is often clear only once you can see
       // the window taking up a third of the page.
       if (b.type == BlockType.embed && PortalRef.parse(b.content) != null)
-        _item('to-link', Icons.link, 'Change to a page link'),
+        _item('to-link', Icons.link, l.menuChangeToLink),
       const PopupMenuDivider(),
       // **Joining handwriting.** A stroke is its own block, so the lasso is
       // the only thing that gathers a written word — and until now that
@@ -342,14 +344,16 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // there is something to do: with one whole group selected the answer is
       // Ungroup, and neither row appears for a single loose block.
       if (app.canGroup)
-        _item('group', Icons.group_work_outlined, 'Group', shortcut: 'Ctrl+G'),
+        _item('group', Icons.group_work_outlined, l.menuGroup,
+            shortcut: 'Ctrl+G'),
       if (app.canUngroup)
-        _item('ungroup', Icons.scatter_plot_outlined, 'Ungroup',
+        _item('ungroup', Icons.scatter_plot_outlined, l.menuUngroup,
             shortcut: 'Ctrl+Shift+G'),
-      _item('front', Icons.flip_to_front, 'Bring to front'),
-      _item('back', Icons.flip_to_back, 'Send to back'),
+      _item('front', Icons.flip_to_front, l.menuBringToFront),
+      _item('back', Icons.flip_to_back, l.menuSendToBack),
       const PopupMenuDivider(),
-      _item('delete', Icons.delete_outline, 'Delete', shortcut: 'Del'),
+      _item('delete', Icons.delete_outline, l.menuDelete,
+          shortcut: l.menuDeleteKey),
     ],
   );
   switch (action) {
@@ -370,15 +374,14 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // [AppState.setPdfLocked]).
       if (context.mounted) {
         ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
-            content: Text(want
-                ? 'Locked $n ${n == 1 ? 'slide' : 'slides'} in place'
-                : 'Unlocked $n ${n == 1 ? 'slide' : 'slides'}')));
+            content: Text(
+                want ? l.menuPinnedPages(n) : l.menuUnpinnedPages(n))));
       }
     case 'bg':
       if (context.mounted) {
         final hex = await showOnoteColorPicker(context, app,
             initial: b.content['bg'] as String?,
-            title: 'Background colour');
+            title: l.menuBackgroundColour);
         if (hex != null) {
           app.pushUndo();
           b.content['bg'] = hex;
@@ -464,8 +467,8 @@ Future<void> _saveImage(BuildContext context, AppState app, Block b) async {
       mime: mime,
       base: base,
       notHereYet: pic.slide
-          ? "That PDF isn't here yet — it may still be syncing."
-          : "That picture isn't here yet — it may still be syncing.");
+          ? L.of(context).pdfNotHere
+          : L.of(context).pictureNotHere);
 }
 
 /// The canvas's own menu: paste, the ten things you can add, and the page's
@@ -500,7 +503,7 @@ Future<void> showCanvasMenu(BuildContext context, AppState app,
     items: [
       // First, because it is what people right-click for. Greyed rather than
       // hidden: a menu whose rows move about is a menu you cannot learn.
-      _item('paste', Icons.paste_outlined, 'Paste',
+      _item('paste', Icons.paste_outlined, L.of(context).menuPaste,
           enabled: app.canPasteBlocks, shortcut: 'Ctrl+V'),
       const PopupMenuDivider(height: 9),
       const _InsertGrid(),
@@ -534,11 +537,13 @@ Future<void> showCanvasMenu(BuildContext context, AppState app,
 
 /// The page's own backgrounds, with a tick on the one that is on.
 PopupMenuEntry<String> _bgSubmenu(BuildContext context, AppState app) {
-  const kinds = [
-    ('blank', Icons.crop_din, 'Blank'),
-    ('grid', Icons.grid_4x4, 'Grid'),
-    ('dotted', Icons.apps, 'Dotted'),
-    ('ruled', Icons.notes, 'Ruled'),
+  final l = L.of(context);
+  // The same four names as the Page tab.
+  final kinds = [
+    ('blank', Icons.crop_din, l.pageSheetBlank),
+    ('grid', Icons.grid_4x4, l.pageSheetGrid),
+    ('dotted', Icons.apps, l.pageSheetDots),
+    ('ruled', Icons.notes, l.pageSheetRuled),
   ];
   return PopupMenuItem<String>(
     height: 36,
@@ -567,9 +572,9 @@ PopupMenuEntry<String> _bgSubmenu(BuildContext context, AppState app) {
         child: Row(children: [
           const Icon(Icons.wallpaper_outlined, size: 16),
           const SizedBox(width: 10),
-          const Expanded(
-              child: Text('Page background',
-                  style: TextStyle(fontSize: 13))),
+          Expanded(
+              child: Text(l.pageBackground,
+                  style: const TextStyle(fontSize: 13))),
           Icon(Icons.chevron_right,
               size: 16, color: context.surfaces.textSecondary),
         ]),

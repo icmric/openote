@@ -71,8 +71,8 @@ void main() {
     return b;
   }
 
-  final warning = find.text('Code runs on your device and is not fully '
-      'sandboxed. Only run code you understand and trust.');
+  final warning = find.text('Code runs on your device, and Openote can’t fully contain '
+      'it. Only run code you trust.');
 
   Future<void> tapRun(WidgetTester tester) async {
     await tester.tap(find.byIcon(Icons.play_arrow));

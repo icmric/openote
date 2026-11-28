@@ -1804,7 +1804,7 @@ class _FindBarState extends State<_FindBar> {
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: L.of(context).shellFindOnThisPage,
+                  hintText: L.of(context).barFindOnPage,
                 ),
                 style: TextStyle(fontSize: 13),
                 onChanged: app.setFindQuery,
@@ -1906,9 +1906,9 @@ class _TagsPanel extends StatelessWidget {
       byKind.putIfAbsent(e.tag.kind, () => []).add(e);
     }
     return SidePanel(
-      title: SidePanelKind.tags.label,
+      title: SidePanelKind.tags.label(L.of(context)),
       icon: Icons.label_outline,
-      actions: _overviewSwitch(app),
+      actions: _overviewSwitch(app, L.of(context)),
       onClose: app.closePanel,
       child: all.isEmpty
           ? PanelEmpty(
@@ -1917,7 +1917,7 @@ class _TagsPanel extends StatelessWidget {
               actions: [
                 PanelAction(
                     icon: Icons.label_outline,
-                    label: L.of(context).shellTagTheLine,
+                    label: L.of(context).barTagLine,
                     onTap: () => app.toggleTagOnSelection(TagKind.todo)),
               ],
             )
@@ -1993,11 +1993,11 @@ class _TagsPanel extends StatelessWidget {
 /// segmented strip below it: the panel already has one row of chrome and a
 /// second would eat the height the content is short of, and three small icons
 /// beside a title is the same shape every other panel's actions already take.
-List<Widget> _overviewSwitch(AppState app) => [
+List<Widget> _overviewSwitch(AppState app, L l) => [
       for (final kind in AppState.pageOverviewKinds)
         IconButton(
           icon: Icon(_overviewIcon(kind), size: OnoteIcon.md),
-          tooltip: kind.label,
+          tooltip: kind.label(l),
           isSelected: app.openPanel == kind,
           visualDensity: VisualDensity.compact,
           onPressed: () => app.showPageOverviewAs(kind),
@@ -2023,9 +2023,9 @@ class _TocPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = app.pageOutline();
     return SidePanel(
-      title: SidePanelKind.outline.label,
+      title: SidePanelKind.outline.label(L.of(context)),
       icon: Icons.toc,
-      actions: _overviewSwitch(app),
+      actions: _overviewSwitch(app, L.of(context)),
       onClose: app.closePanel,
       child: items.isEmpty
           ? PanelEmpty(
@@ -2126,9 +2126,9 @@ class _LinksPanel extends StatelessWidget {
     }
 
     return SidePanel(
-      title: SidePanelKind.links.label,
+      title: SidePanelKind.links.label(L.of(context)),
       icon: Icons.account_tree_outlined,
-      actions: _overviewSwitch(app),
+      actions: _overviewSwitch(app, L.of(context)),
       onClose: app.closePanel,
       child: ListView(
         children: [

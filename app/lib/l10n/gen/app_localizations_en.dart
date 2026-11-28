@@ -499,7 +499,7 @@ class LEn extends L {
   String get insertPageLink => 'Link…';
 
   @override
-  String get insertPageWindow => 'Page window';
+  String get insertPageWindow => 'Window';
 
   @override
   String get insertPdfAsCard => 'As a card — open in a popup';
@@ -561,9 +561,6 @@ class LEn extends L {
 
   @override
   String get insertVideoTip => 'A lecture recording, or any web link';
-
-  @override
-  String get linkEdit => 'Edit link…';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -656,7 +653,7 @@ class LEn extends L {
   }
 
   @override
-  String get reviewTitle => 'Review writing';
+  String get reviewTitle => 'Review';
 
   @override
   String reviewChip(int count) {
@@ -664,10 +661,7 @@ class LEn extends L {
   }
 
   @override
-  String get reviewChipClear => 'No writing issues';
-
-  @override
-  String get reviewChecking => 'Checking your writing…';
+  String get reviewChecking => 'Checking…';
 
   @override
   String fixNoticeRevert(String word) {
@@ -707,15 +701,15 @@ class LEn extends L {
   String get reviewRemove => 'Remove';
 
   @override
-  String get reviewAllClear => 'Nothing to review on this page.';
+  String get reviewAllClear => 'Nothing to review.';
 
   @override
   String reviewFixedSpelling(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Fixed $count spelling mistakes',
-      one: 'Fixed 1 spelling mistake',
+      other: 'Fixed $count spelling mistakes.',
+      one: 'Fixed 1 spelling mistake.',
     );
     return '$_temp0';
   }
@@ -725,8 +719,8 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Fixed $count grammar mistakes',
-      one: 'Fixed 1 grammar mistake',
+      other: 'Fixed $count grammar mistakes.',
+      one: 'Fixed 1 grammar mistake.',
     );
     return '$_temp0';
   }
@@ -736,8 +730,8 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Fixed $count punctuation mistakes',
-      one: 'Fixed 1 punctuation mistake',
+      other: 'Fixed $count punctuation mistakes.',
+      one: 'Fixed 1 punctuation mistake.',
     );
     return '$_temp0';
   }
@@ -1450,11 +1444,7 @@ class LEn extends L {
   String get shellEmptyTitle => 'An open page awaits';
 
   @override
-  String get shellFindOnThisPage => 'Find on this page…';
-
-  @override
-  String get shellHeadingsHint =>
-      'Start a line with # to make a heading — the outline builds itself as you write.';
+  String get shellHeadingsHint => 'Start a line with # to make a heading.';
 
   @override
   String get shellLinkedFrom => 'Linked from';
@@ -1481,7 +1471,7 @@ class LEn extends L {
   String get shellNoTags => 'No tags in this notebook yet.';
 
   @override
-  String get shellNothingReplaced => 'Nothing replaced';
+  String get shellNothingReplaced => 'Nothing replaced.';
 
   @override
   String get shellPreviousMatch => 'Previous match (Shift+Enter)';
@@ -1501,18 +1491,18 @@ class LEn extends L {
   String get shellReplace => 'Replace';
 
   @override
-  String get shellReplaceAll => 'All';
+  String get shellReplaceAll => 'Replace all';
 
   @override
-  String get shellReplaceWith => 'Replace with…';
+  String get shellReplaceWith => 'Replace with';
 
   @override
   String shellReplaced(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Replaced $count occurrences',
-      one: 'Replaced 1 occurrence',
+      other: 'Replaced $count matches.',
+      one: 'Replaced 1 match.',
     );
     return '$_temp0';
   }
@@ -1538,11 +1528,8 @@ class LEn extends L {
   }
 
   @override
-  String get shellTagTheLine => 'Tag the line you are on';
-
-  @override
   String get shellTagsHint =>
-      'Tags mark a line — to do, important, question, definition — so you can find it again, revise from it, or give it a deadline.';
+      'Tag a line to find it again, study it or give it a due date.';
 
   @override
   String get shellUnlock => 'Unlock';
@@ -1590,7 +1577,7 @@ class LEn extends L {
   String get tagRemember => 'Remember';
 
   @override
-  String get tagTodo => 'To Do';
+  String get tagTodo => 'To-do';
 
   @override
   String get touchDrawAlways => 'Always';
@@ -1879,8 +1866,7 @@ class LEn extends L {
   String get linkTextToShow => 'Text to show';
 
   @override
-  String get linkNothingSelected =>
-      'There was nothing selected to turn into a link';
+  String get linkNothingSelected => 'Nothing was selected.';
 
   @override
   String get linkAddress => 'Address';
@@ -1902,30 +1888,27 @@ class LEn extends L {
 
   @override
   String get linkBadAddress =>
-      'That doesn\'t look like an address Openote can open. Try something like https://example.com';
+      'Openote can’t open that address. Try one like https://example.com.';
 
   @override
-  String get linkNoCaret => 'Put the cursor where the link should go first.';
+  String get linkNoCaret => 'Click where the link should go first.';
 
   @override
-  String get linkOneLine =>
-      'A link has to sit on one line. Select some words on a single line.';
+  String get linkOneLine => 'Select words on one line.';
 
   @override
   String get linkOnObject =>
-      'A picture, a table or a card can\'t carry a link. Put it on some words instead.';
+      'Links go on words, not pictures, tables or flashcards.';
 
   @override
-  String get linkOnMaths =>
-      'An equation can\'t carry a link — the brackets belong to the maths.';
+  String get linkOnMaths => 'Links can’t go on an equation.';
 
   @override
-  String get linkBrackets =>
-      'A link\'s words can\'t contain square brackets. Select something without them.';
+  String get linkBrackets => 'Select words without square brackets.';
 
   @override
   String get linkNested =>
-      'That text is already formatted or linked. Select some plain words, or click inside the link to edit it.';
+      'Select plain words, or click inside a link to edit it.';
 
   @override
   String get alertsTitle => 'Alerts before classes';
@@ -3011,7 +2994,7 @@ class LEn extends L {
 
   @override
   String get runWarningBody =>
-      'Code runs on your device and is not fully sandboxed. Only run code you understand and trust.';
+      'Code runs on your device, and Openote can’t fully contain it. Only run code you trust.';
 
   @override
   String get runWarningRun => 'Run';
@@ -4721,4 +4704,255 @@ class LEn extends L {
 
   @override
   String get barMore => 'More';
+
+  @override
+  String get menuPin => 'Pin';
+
+  @override
+  String get menuUnpin => 'Unpin';
+
+  @override
+  String get menuPinAllPdf => 'Pin all PDF pages';
+
+  @override
+  String get menuUnpinAllPdf => 'Unpin all PDF pages';
+
+  @override
+  String menuPinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pinned $count pages.',
+      one: 'Pinned 1 page.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuUnpinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Unpinned $count pages.',
+      one: 'Unpinned 1 page.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuSavePicture => 'Save picture as';
+
+  @override
+  String get menuOpenPdf => 'Open PDF';
+
+  @override
+  String get menuShowAsWindow => 'Show as window';
+
+  @override
+  String get menuChangeToLink => 'Change to link';
+
+  @override
+  String get menuBackgroundColour => 'Background colour';
+
+  @override
+  String get menuRemoveBackground => 'Remove background';
+
+  @override
+  String get menuCut => 'Cut';
+
+  @override
+  String get menuPaste => 'Paste';
+
+  @override
+  String get menuGroup => 'Group';
+
+  @override
+  String get menuUngroup => 'Ungroup';
+
+  @override
+  String get menuBringToFront => 'Bring to front';
+
+  @override
+  String get menuSendToBack => 'Send to back';
+
+  @override
+  String get menuDelete => 'Delete';
+
+  @override
+  String get menuDeleteKey => 'Del';
+
+  @override
+  String get pageBackground => 'Page background';
+
+  @override
+  String get pictureNotHere =>
+      'That picture hasn’t arrived yet. Try again after it syncs.';
+
+  @override
+  String get pdfNotHere =>
+      'That PDF hasn’t arrived yet. Try again after it syncs.';
+
+  @override
+  String savedTo(String path) {
+    return 'Saved to $path';
+  }
+
+  @override
+  String saveCopyFailed(String error) {
+    return 'Couldn’t save the copy: $error';
+  }
+
+  @override
+  String get dropToAdd => 'Drop to add';
+
+  @override
+  String dropAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count items.',
+      one: 'Added 1 item.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dropNoFolders => 'Folders can’t be added. Drop files instead.';
+
+  @override
+  String get dropFailed => 'Couldn’t add that.';
+
+  @override
+  String linkCouldNotOpen(String address) {
+    return 'Couldn’t open $address.';
+  }
+
+  @override
+  String get windowTitle => 'Window';
+
+  @override
+  String get windowExplain => 'A live view of part of another page.';
+
+  @override
+  String get windowFindPage => 'Find a page';
+
+  @override
+  String get windowNoMatch => 'No matching pages.';
+
+  @override
+  String get windowChangePage => 'Change page';
+
+  @override
+  String windowDragOver(String title) {
+    return 'Drag over “$title” to choose what to show.';
+  }
+
+  @override
+  String windowThisPage(String title) {
+    return '$title (this page)';
+  }
+
+  @override
+  String get windowWholePage => 'Whole page';
+
+  @override
+  String get windowDragArea => 'Drag to choose an area';
+
+  @override
+  String get windowAreaChosen => 'Area chosen';
+
+  @override
+  String get windowInsert => 'Insert window';
+
+  @override
+  String get windowNewer => 'Update Openote to see this window.';
+
+  @override
+  String get windowPageDeleted => 'This window’s page was deleted.';
+
+  @override
+  String get windowOwnPage => 'A window can’t show all of its own page.';
+
+  @override
+  String get windowNothingYet => 'Nothing to show yet.';
+
+  @override
+  String get windowHasPasscode => 'This page has a passcode.';
+
+  @override
+  String windowOpen(String title) {
+    return 'Open “$title”';
+  }
+
+  @override
+  String get windowInBin => 'This page is in the recycle bin';
+
+  @override
+  String windowDeletedTitle(String title) {
+    return '$title (deleted)';
+  }
+
+  @override
+  String get windowDeletedPage => 'Deleted page';
+
+  @override
+  String get panelTags => 'Tags';
+
+  @override
+  String get panelOutline => 'Outline';
+
+  @override
+  String get panelLinks => 'Links';
+
+  @override
+  String panelClose(String panel) {
+    return 'Close $panel';
+  }
+
+  @override
+  String a11yCodeBox(String code) {
+    return 'Code box. $code';
+  }
+
+  @override
+  String a11yEquation(String equation) {
+    return 'Equation. $equation';
+  }
+
+  @override
+  String a11yFile(String name) {
+    return 'File: $name';
+  }
+
+  @override
+  String a11yFlashcard(String question) {
+    return 'Flashcard: $question';
+  }
+
+  @override
+  String a11yGraph(String equation) {
+    return 'Graph of $equation';
+  }
+
+  @override
+  String a11yEvaluate(String equation) {
+    return 'Evaluate $equation';
+  }
+
+  @override
+  String get a11yUnknownBox => 'Unknown box';
+
+  @override
+  String get pageTitleHint => 'Page title';
+
+  @override
+  String pageTitleA11y(String title) {
+    return 'Page title: $title';
+  }
+
+  @override
+  String get canvasDuplicate => 'Duplicate (Ctrl+D)';
+
+  @override
+  String get tableHeader => 'Header';
 }

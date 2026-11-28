@@ -860,7 +860,7 @@ abstract class L {
   /// Insert item: a live window showing another page inside this one.
   ///
   /// In en, this message translates to:
-  /// **'Page window'**
+  /// **'Window'**
   String get insertPageWindow;
 
   /// Insert choice: a small card on the page that opens the PDF in a window when clicked.
@@ -964,12 +964,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A lecture recording, or any web link'**
   String get insertVideoTip;
-
-  /// Right-click menu item on text that is already a link: reopens the link dialog to change its address.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit link…'**
-  String get linkEdit;
 
   /// What a screen reader says for a rendered equation. {latex} is the equation's own LaTeX source — not translated, because it is what the student typed. Only the word before it is yours.
   ///
@@ -1130,7 +1124,7 @@ abstract class L {
   /// Title of the panel that lists every spelling, grammar and punctuation suggestion on the page.
   ///
   /// In en, this message translates to:
-  /// **'Review writing'**
+  /// **'Review'**
   String get reviewTitle;
 
   /// The entry in the status bar when there is something to review. {count} is how many suggestions.
@@ -1139,16 +1133,10 @@ abstract class L {
   /// **'{count} to review'**
   String reviewChip(int count);
 
-  /// The status bar entry when the page has nothing to review.
-  ///
-  /// In en, this message translates to:
-  /// **'No writing issues'**
-  String get reviewChipClear;
-
   /// Read out by a screen reader for the status bar entry while the page is still being checked. Not shown on screen.
   ///
   /// In en, this message translates to:
-  /// **'Checking your writing…'**
+  /// **'Checking…'**
   String get reviewChecking;
 
   /// Read out by a screen reader for the small marker that appears under a word the app corrected by itself; pressing it puts the word back as it was typed. {word} is the word as typed.
@@ -1220,25 +1208,25 @@ abstract class L {
   /// Shown in the panel when there is nothing to review.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to review on this page.'**
+  /// **'Nothing to review.'**
   String get reviewAllClear;
 
   /// Notice after Fix all on spelling. It carries an Undo.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Fixed 1 spelling mistake} other{Fixed {count} spelling mistakes}}'**
+  /// **'{count, plural, =1{Fixed 1 spelling mistake.} other{Fixed {count} spelling mistakes.}}'**
   String reviewFixedSpelling(int count);
 
   /// Notice after Fix all on grammar. It carries an Undo.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Fixed 1 grammar mistake} other{Fixed {count} grammar mistakes}}'**
+  /// **'{count, plural, =1{Fixed 1 grammar mistake.} other{Fixed {count} grammar mistakes.}}'**
   String reviewFixedGrammar(int count);
 
   /// Notice after Fix all on punctuation. It carries an Undo.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Fixed 1 punctuation mistake} other{Fixed {count} punctuation mistakes}}'**
+  /// **'{count, plural, =1{Fixed 1 punctuation mistake.} other{Fixed {count} punctuation mistakes.}}'**
   String reviewFixedPunctuation(int count);
 
   /// Tooltip on the button that folds the sections column away to give the page more room.
@@ -2423,16 +2411,10 @@ abstract class L {
   /// **'An open page awaits'**
   String get shellEmptyTitle;
 
-  /// Placeholder in the find box.
-  ///
-  /// In en, this message translates to:
-  /// **'Find on this page…'**
-  String get shellFindOnThisPage;
-
   /// Explains how to make a heading. The # is the Markdown character and must stay.
   ///
   /// In en, this message translates to:
-  /// **'Start a line with # to make a heading — the outline builds itself as you write.'**
+  /// **'Start a line with # to make a heading.'**
   String get shellHeadingsHint;
 
   /// Heading in the links panel: pages that point AT this one.
@@ -2486,7 +2468,7 @@ abstract class L {
   /// Result of Replace All when the search text was not on the page.
   ///
   /// In en, this message translates to:
-  /// **'Nothing replaced'**
+  /// **'Nothing replaced.'**
   String get shellNothingReplaced;
 
   /// Tooltip. Keep the keys as typed.
@@ -2510,19 +2492,19 @@ abstract class L {
   /// Button beside Replace: replace every match at once. Short, because it sits in a narrow bar.
   ///
   /// In en, this message translates to:
-  /// **'All'**
+  /// **'Replace all'**
   String get shellReplaceAll;
 
   /// Placeholder in the replacement box of the find bar.
   ///
   /// In en, this message translates to:
-  /// **'Replace with…'**
+  /// **'Replace with'**
   String get shellReplaceWith;
 
   /// Result of Replace All.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Replaced 1 occurrence} other{Replaced {count} occurrences}}'**
+  /// **'{count, plural, =1{Replaced 1 match.} other{Replaced {count} matches.}}'**
   String shellReplaced(int count);
 
   /// Tooltip on the engine indicator. 'onote-core' is a component name. {build} is a line naming when the native library was built, already assembled.
@@ -2555,16 +2537,10 @@ abstract class L {
   /// **'{tag}  ({count})'**
   String shellTagGroup(String tag, int count);
 
-  /// Button in the empty tags panel.
-  ///
-  /// In en, this message translates to:
-  /// **'Tag the line you are on'**
-  String get shellTagTheLine;
-
   /// Explains what tags are, under shellNoTags. The four words are tag names: keep them consistent with tagTodo, tagImportant, tagQuestion, tagDefinition.
   ///
   /// In en, this message translates to:
-  /// **'Tags mark a line — to do, important, question, definition — so you can find it again, revise from it, or give it a deadline.'**
+  /// **'Tag a line to find it again, study it or give it a due date.'**
   String get shellTagsHint;
 
   /// Button that asks for the passcode on a locked page.
@@ -2660,7 +2636,7 @@ abstract class L {
   /// Tag name: something that still has to be done. Title case as a proper label.
   ///
   /// In en, this message translates to:
-  /// **'To Do'**
+  /// **'To-do'**
   String get tagTodo;
 
   /// Setting: a finger always draws, even when a stylus is present. Shown in a small dropdown, so keep it to one word if the language allows.
@@ -3164,7 +3140,7 @@ abstract class L {
   /// Hint under the words field when nothing was selected before opening the dialog.
   ///
   /// In en, this message translates to:
-  /// **'There was nothing selected to turn into a link'**
+  /// **'Nothing was selected.'**
   String get linkNothingSelected;
 
   /// Label of the web address field.
@@ -3206,43 +3182,43 @@ abstract class L {
   /// Error when the address cannot be opened. Keep the example address as it is.
   ///
   /// In en, this message translates to:
-  /// **'That doesn\'t look like an address Openote can open. Try something like https://example.com'**
+  /// **'Openote can’t open that address. Try one like https://example.com.'**
   String get linkBadAddress;
 
   /// Why a link could not be made: no cursor in the text.
   ///
   /// In en, this message translates to:
-  /// **'Put the cursor where the link should go first.'**
+  /// **'Click where the link should go first.'**
   String get linkNoCaret;
 
   /// Why a link could not be made: the selection runs over more than one line.
   ///
   /// In en, this message translates to:
-  /// **'A link has to sit on one line. Select some words on a single line.'**
+  /// **'Select words on one line.'**
   String get linkOneLine;
 
   /// Why a link could not be made: the selection is a picture, table or flashcard.
   ///
   /// In en, this message translates to:
-  /// **'A picture, a table or a card can\'t carry a link. Put it on some words instead.'**
+  /// **'Links go on words, not pictures, tables or flashcards.'**
   String get linkOnObject;
 
   /// Why a link could not be made: the selection is an equation.
   ///
   /// In en, this message translates to:
-  /// **'An equation can\'t carry a link — the brackets belong to the maths.'**
+  /// **'Links can’t go on an equation.'**
   String get linkOnMaths;
 
   /// Why a link could not be made: the selected words contain square brackets.
   ///
   /// In en, this message translates to:
-  /// **'A link\'s words can\'t contain square brackets. Select something without them.'**
+  /// **'Select words without square brackets.'**
   String get linkBrackets;
 
   /// Why a link could not be made: the words are already formatted or a link.
   ///
   /// In en, this message translates to:
-  /// **'That text is already formatted or linked. Select some plain words, or click inside the link to edit it.'**
+  /// **'Select plain words, or click inside a link to edit it.'**
   String get linkNested;
 
   /// Title of the dialog that sets reminders before timetable events.
@@ -4814,7 +4790,7 @@ abstract class L {
   /// The warning before running code: it is not fully sandboxed, so only run code you trust.
   ///
   /// In en, this message translates to:
-  /// **'Code runs on your device and is not fully sandboxed. Only run code you understand and trust.'**
+  /// **'Code runs on your device, and Openote can’t fully contain it. Only run code you trust.'**
   String get runWarningBody;
 
   /// Button that goes ahead and runs the code.
@@ -7366,6 +7342,396 @@ abstract class L {
   /// In en, this message translates to:
   /// **'More'**
   String get barMore;
+
+  /// Right-click on a box: stop it moving when the pen or mouse brushes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get menuPin;
+
+  /// Right-click on a pinned box: let it move again.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get menuUnpin;
+
+  /// Right-click on a PDF page: pin every page of the same PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin all PDF pages'**
+  String get menuPinAllPdf;
+
+  /// Right-click on a pinned PDF page: unpin every page of the same PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin all PDF pages'**
+  String get menuUnpinAllPdf;
+
+  /// After Pin all PDF pages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Pinned 1 page.} other{Pinned {count} pages.}}'**
+  String menuPinnedPages(int count);
+
+  /// After Unpin all PDF pages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Unpinned 1 page.} other{Unpinned {count} pages.}}'**
+  String menuUnpinnedPages(int count);
+
+  /// Right-click on a picture: save a copy of it as a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save picture as'**
+  String get menuSavePicture;
+
+  /// Right-click on a PDF page: open the PDF in the viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open PDF'**
+  String get menuOpenPdf;
+
+  /// Right-click on a page link: turn it into a window onto that page.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as window'**
+  String get menuShowAsWindow;
+
+  /// Right-click on a window: turn it into a link to its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Change to link'**
+  String get menuChangeToLink;
+
+  /// Right-click on a box: its fill colour. Also the colour window’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'Background colour'**
+  String get menuBackgroundColour;
+
+  /// Right-click on a box with a fill: take the fill off.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove background'**
+  String get menuRemoveBackground;
+
+  /// Right-click: cut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get menuCut;
+
+  /// Right-click: paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get menuPaste;
+
+  /// Right-click: join the selected drawings into one.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get menuGroup;
+
+  /// Right-click: split a group back into its drawings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ungroup'**
+  String get menuUngroup;
+
+  /// Right-click: draw this box over the others.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring to front'**
+  String get menuBringToFront;
+
+  /// Right-click: draw this box under the others.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to back'**
+  String get menuSendToBack;
+
+  /// Right-click: delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get menuDelete;
+
+  /// The Delete key’s name as printed on keyboards, shown beside Delete in a menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Del'**
+  String get menuDeleteKey;
+
+  /// Right-click on the page: its background (blank, grid, dots, ruled).
+  ///
+  /// In en, this message translates to:
+  /// **'Page background'**
+  String get pageBackground;
+
+  /// Saving a picture that has not synced to this device yet.
+  ///
+  /// In en, this message translates to:
+  /// **'That picture hasn’t arrived yet. Try again after it syncs.'**
+  String get pictureNotHere;
+
+  /// Opening a PDF that has not synced to this device yet.
+  ///
+  /// In en, this message translates to:
+  /// **'That PDF hasn’t arrived yet. Try again after it syncs.'**
+  String get pdfNotHere;
+
+  /// After saving a copy of a picture. {path} is where it went.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {path}'**
+  String savedTo(String path);
+
+  /// Saving a copy of a picture failed. {error} is the system’s reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the copy: {error}'**
+  String saveCopyFailed(String error);
+
+  /// Shown while files are dragged over the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to add'**
+  String get dropToAdd;
+
+  /// After files were dropped on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 item.} other{Added {count} items.}}'**
+  String dropAdded(int count);
+
+  /// A folder was dropped on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders can’t be added. Drop files instead.'**
+  String get dropNoFolders;
+
+  /// Something dropped on the page could not be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t add that.'**
+  String get dropFailed;
+
+  /// Clicking a web link failed. {address} is the link.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open {address}.'**
+  String linkCouldNotOpen(String address);
+
+  /// A box showing part of another page, live. The Insert window dialog’s title, and what a screen reader calls the box.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get windowTitle;
+
+  /// Under the Window dialog’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'A live view of part of another page.'**
+  String get windowExplain;
+
+  /// Window dialog: the search box for a page.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a page'**
+  String get windowFindPage;
+
+  /// Window dialog: no page matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching pages.'**
+  String get windowNoMatch;
+
+  /// Window dialog: go back and pick another page.
+  ///
+  /// In en, this message translates to:
+  /// **'Change page'**
+  String get windowChangePage;
+
+  /// Window dialog: how to choose the part of the page to show.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag over “{title}” to choose what to show.'**
+  String windowDragOver(String title);
+
+  /// Window dialog: the page you are on, in the list of pages.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} (this page)'**
+  String windowThisPage(String title);
+
+  /// Window dialog: show the whole page rather than an area.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole page'**
+  String get windowWholePage;
+
+  /// Window dialog: no area chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to choose an area'**
+  String get windowDragArea;
+
+  /// Window dialog: an area has been chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Area chosen'**
+  String get windowAreaChosen;
+
+  /// Window dialog: the button that adds the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert window'**
+  String get windowInsert;
+
+  /// A window made by a newer Openote, which this one cannot draw.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote to see this window.'**
+  String get windowNewer;
+
+  /// The page a window shows has been deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This window’s page was deleted.'**
+  String get windowPageDeleted;
+
+  /// A window set to show the whole of the page it sits on.
+  ///
+  /// In en, this message translates to:
+  /// **'A window can’t show all of its own page.'**
+  String get windowOwnPage;
+
+  /// A window whose area is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to show yet.'**
+  String get windowNothingYet;
+
+  /// A window onto a page with a passcode, before it is given.
+  ///
+  /// In en, this message translates to:
+  /// **'This page has a passcode.'**
+  String get windowHasPasscode;
+
+  /// Tooltip on a window’s name: open the page it shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “{title}”'**
+  String windowOpen(String title);
+
+  /// Tooltip on a window’s name when its page is in the recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is in the recycle bin'**
+  String get windowInBin;
+
+  /// A window’s name when its page is in the recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} (deleted)'**
+  String windowDeletedTitle(String title);
+
+  /// A window’s name when its page no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted page'**
+  String get windowDeletedPage;
+
+  /// Side panel: every tagged line in the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get panelTags;
+
+  /// Side panel: the headings on this page.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get panelOutline;
+
+  /// Side panel: pages linking here and pages this one links to.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get panelLinks;
+
+  /// Tooltip on a side panel’s close button. {panel} is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {panel}'**
+  String panelClose(String panel);
+
+  /// Read aloud for a code box, then its code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code box. {code}'**
+  String a11yCodeBox(String code);
+
+  /// Read aloud for an equation, then the equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Equation. {equation}'**
+  String a11yEquation(String equation);
+
+  /// Read aloud for a file box. {name} is the file’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'File: {name}'**
+  String a11yFile(String name);
+
+  /// Read aloud for a flashcard. {question} is its question side.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcard: {question}'**
+  String a11yFlashcard(String question);
+
+  /// Read aloud for a graph.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph of {equation}'**
+  String a11yGraph(String equation);
+
+  /// Read aloud for a box that works out an equation’s value.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluate {equation}'**
+  String a11yEvaluate(String equation);
+
+  /// A box this version cannot show, on the page and read aloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown box'**
+  String get a11yUnknownBox;
+
+  /// The page title field, before anything is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Page title'**
+  String get pageTitleHint;
+
+  /// Read aloud for the page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Page title: {title}'**
+  String pageTitleA11y(String title);
+
+  /// Button on a selected box.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate (Ctrl+D)'**
+  String get canvasDuplicate;
+
+  /// What a new table’s top cells say until they are typed over.
+  ///
+  /// In en, this message translates to:
+  /// **'Header'**
+  String get tableHeader;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

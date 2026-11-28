@@ -647,7 +647,7 @@
   "@insertPageLink": {
     "description": "Insert item: attach an address to some words — a web address, or another page in this notebook."
   },
-  "insertPageWindow": "Page window",
+  "insertPageWindow": "Window",
   "@insertPageWindow": {
     "description": "Insert item: a live window showing another page inside this one."
   },
@@ -731,10 +731,6 @@
   "insertVideoTip": "A lecture recording, or any web link",
   "@insertVideoTip": {
     "description": "Tooltip: it takes a file from this computer or a link to one online."
-  },
-  "linkEdit": "Edit link…",
-  "@linkEdit": {
-    "description": "Right-click menu item on text that is already a link: reopens the link dialog to change its address."
   },
   "mathSemanticLabel": "Equation: {latex}",
   "@mathSemanticLabel": {
@@ -864,7 +860,7 @@
       }
     }
   },
-  "reviewTitle": "Review writing",
+  "reviewTitle": "Review",
   "@reviewTitle": {
     "description": "Title of the panel that lists every spelling, grammar and punctuation suggestion on the page."
   },
@@ -877,11 +873,7 @@
       }
     }
   },
-  "reviewChipClear": "No writing issues",
-  "@reviewChipClear": {
-    "description": "The status bar entry when the page has nothing to review."
-  },
-  "reviewChecking": "Checking your writing…",
+  "reviewChecking": "Checking…",
   "@reviewChecking": {
     "description": "Read out by a screen reader for the status bar entry while the page is still being checked. Not shown on screen."
   },
@@ -942,11 +934,11 @@
   "@reviewRemove": {
     "description": "Label of a suggestion that deletes the words."
   },
-  "reviewAllClear": "Nothing to review on this page.",
+  "reviewAllClear": "Nothing to review.",
   "@reviewAllClear": {
     "description": "Shown in the panel when there is nothing to review."
   },
-  "reviewFixedSpelling": "{count, plural, =1{Fixed 1 spelling mistake} other{Fixed {count} spelling mistakes}}",
+  "reviewFixedSpelling": "{count, plural, =1{Fixed 1 spelling mistake.} other{Fixed {count} spelling mistakes.}}",
   "@reviewFixedSpelling": {
     "description": "Notice after Fix all on spelling. It carries an Undo.",
     "placeholders": {
@@ -955,7 +947,7 @@
       }
     }
   },
-  "reviewFixedGrammar": "{count, plural, =1{Fixed 1 grammar mistake} other{Fixed {count} grammar mistakes}}",
+  "reviewFixedGrammar": "{count, plural, =1{Fixed 1 grammar mistake.} other{Fixed {count} grammar mistakes.}}",
   "@reviewFixedGrammar": {
     "description": "Notice after Fix all on grammar. It carries an Undo.",
     "placeholders": {
@@ -964,7 +956,7 @@
       }
     }
   },
-  "reviewFixedPunctuation": "{count, plural, =1{Fixed 1 punctuation mistake} other{Fixed {count} punctuation mistakes}}",
+  "reviewFixedPunctuation": "{count, plural, =1{Fixed 1 punctuation mistake.} other{Fixed {count} punctuation mistakes.}}",
   "@reviewFixedPunctuation": {
     "description": "Notice after Fix all on punctuation. It carries an Undo.",
     "placeholders": {
@@ -1951,11 +1943,7 @@
   "@shellEmptyTitle": {
     "description": "Heading shown when no page is open."
   },
-  "shellFindOnThisPage": "Find on this page…",
-  "@shellFindOnThisPage": {
-    "description": "Placeholder in the find box."
-  },
-  "shellHeadingsHint": "Start a line with # to make a heading — the outline builds itself as you write.",
+  "shellHeadingsHint": "Start a line with # to make a heading.",
   "@shellHeadingsHint": {
     "description": "Explains how to make a heading. The # is the Markdown character and must stay."
   },
@@ -1991,7 +1979,7 @@
   "@shellNoTags": {
     "description": "Empty state of the tags panel."
   },
-  "shellNothingReplaced": "Nothing replaced",
+  "shellNothingReplaced": "Nothing replaced.",
   "@shellNothingReplaced": {
     "description": "Result of Replace All when the search text was not on the page."
   },
@@ -2012,15 +2000,15 @@
   "@shellReplace": {
     "description": "Button: replace the match the caret is on."
   },
-  "shellReplaceAll": "All",
+  "shellReplaceAll": "Replace all",
   "@shellReplaceAll": {
     "description": "Button beside Replace: replace every match at once. Short, because it sits in a narrow bar."
   },
-  "shellReplaceWith": "Replace with…",
+  "shellReplaceWith": "Replace with",
   "@shellReplaceWith": {
     "description": "Placeholder in the replacement box of the find bar."
   },
-  "shellReplaced": "{count, plural, =1{Replaced 1 occurrence} other{Replaced {count} occurrences}}",
+  "shellReplaced": "{count, plural, =1{Replaced 1 match.} other{Replaced {count} matches.}}",
   "@shellReplaced": {
     "description": "Result of Replace All.",
     "placeholders": {
@@ -2063,11 +2051,7 @@
       }
     }
   },
-  "shellTagTheLine": "Tag the line you are on",
-  "@shellTagTheLine": {
-    "description": "Button in the empty tags panel."
-  },
-  "shellTagsHint": "Tags mark a line — to do, important, question, definition — so you can find it again, revise from it, or give it a deadline.",
+  "shellTagsHint": "Tag a line to find it again, study it or give it a due date.",
   "@shellTagsHint": {
     "description": "Explains what tags are, under shellNoTags. The four words are tag names: keep them consistent with tagTodo, tagImportant, tagQuestion, tagDefinition."
   },
@@ -2131,7 +2115,7 @@
   "@tagRemember": {
     "description": "Tag name: worth committing to memory."
   },
-  "tagTodo": "To Do",
+  "tagTodo": "To-do",
   "@tagTodo": {
     "description": "Tag name: something that still has to be done. Title case as a proper label."
   },
@@ -2527,7 +2511,7 @@
   "@linkTextToShow": {
     "description": "Label of the field for the words the link shows."
   },
-  "linkNothingSelected": "There was nothing selected to turn into a link",
+  "linkNothingSelected": "Nothing was selected.",
   "@linkNothingSelected": {
     "description": "Hint under the words field when nothing was selected before opening the dialog."
   },
@@ -2555,31 +2539,31 @@
   "@linkNeedWords": {
     "description": "Error when the words field is empty."
   },
-  "linkBadAddress": "That doesn't look like an address Openote can open. Try something like https://example.com",
+  "linkBadAddress": "Openote can’t open that address. Try one like https://example.com.",
   "@linkBadAddress": {
     "description": "Error when the address cannot be opened. Keep the example address as it is."
   },
-  "linkNoCaret": "Put the cursor where the link should go first.",
+  "linkNoCaret": "Click where the link should go first.",
   "@linkNoCaret": {
     "description": "Why a link could not be made: no cursor in the text."
   },
-  "linkOneLine": "A link has to sit on one line. Select some words on a single line.",
+  "linkOneLine": "Select words on one line.",
   "@linkOneLine": {
     "description": "Why a link could not be made: the selection runs over more than one line."
   },
-  "linkOnObject": "A picture, a table or a card can't carry a link. Put it on some words instead.",
+  "linkOnObject": "Links go on words, not pictures, tables or flashcards.",
   "@linkOnObject": {
     "description": "Why a link could not be made: the selection is a picture, table or flashcard."
   },
-  "linkOnMaths": "An equation can't carry a link — the brackets belong to the maths.",
+  "linkOnMaths": "Links can’t go on an equation.",
   "@linkOnMaths": {
     "description": "Why a link could not be made: the selection is an equation."
   },
-  "linkBrackets": "A link's words can't contain square brackets. Select something without them.",
+  "linkBrackets": "Select words without square brackets.",
   "@linkBrackets": {
     "description": "Why a link could not be made: the selected words contain square brackets."
   },
-  "linkNested": "That text is already formatted or linked. Select some plain words, or click inside the link to edit it.",
+  "linkNested": "Select plain words, or click inside a link to edit it.",
   "@linkNested": {
     "description": "Why a link could not be made: the words are already formatted or a link."
   },
@@ -4032,7 +4016,7 @@
   "@runWarningTitle": {
     "description": "Title of the question asked before any code block runs."
   },
-  "runWarningBody": "Code runs on your device and is not fully sandboxed. Only run code you understand and trust.",
+  "runWarningBody": "Code runs on your device, and Openote can’t fully contain it. Only run code you trust.",
   "@runWarningBody": {
     "description": "The warning before running code: it is not fully sandboxed, so only run code you trust."
   },
@@ -6258,5 +6242,355 @@
   "barMore": "More",
   "@barMore": {
     "description": "Toolbar: the menu holding the buttons that do not fit the window."
+  },
+  "menuPin": "Pin",
+  "@menuPin": {
+    "description": "Right-click on a box: stop it moving when the pen or mouse brushes it."
+  },
+  "menuUnpin": "Unpin",
+  "@menuUnpin": {
+    "description": "Right-click on a pinned box: let it move again."
+  },
+  "menuPinAllPdf": "Pin all PDF pages",
+  "@menuPinAllPdf": {
+    "description": "Right-click on a PDF page: pin every page of the same PDF."
+  },
+  "menuUnpinAllPdf": "Unpin all PDF pages",
+  "@menuUnpinAllPdf": {
+    "description": "Right-click on a pinned PDF page: unpin every page of the same PDF."
+  },
+  "menuPinnedPages": "{count, plural, =1{Pinned 1 page.} other{Pinned {count} pages.}}",
+  "@menuPinnedPages": {
+    "description": "After Pin all PDF pages.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuUnpinnedPages": "{count, plural, =1{Unpinned 1 page.} other{Unpinned {count} pages.}}",
+  "@menuUnpinnedPages": {
+    "description": "After Unpin all PDF pages.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuSavePicture": "Save picture as",
+  "@menuSavePicture": {
+    "description": "Right-click on a picture: save a copy of it as a file."
+  },
+  "menuOpenPdf": "Open PDF",
+  "@menuOpenPdf": {
+    "description": "Right-click on a PDF page: open the PDF in the viewer."
+  },
+  "menuShowAsWindow": "Show as window",
+  "@menuShowAsWindow": {
+    "description": "Right-click on a page link: turn it into a window onto that page."
+  },
+  "menuChangeToLink": "Change to link",
+  "@menuChangeToLink": {
+    "description": "Right-click on a window: turn it into a link to its page."
+  },
+  "menuBackgroundColour": "Background colour",
+  "@menuBackgroundColour": {
+    "description": "Right-click on a box: its fill colour. Also the colour window’s title."
+  },
+  "menuRemoveBackground": "Remove background",
+  "@menuRemoveBackground": {
+    "description": "Right-click on a box with a fill: take the fill off."
+  },
+  "menuCut": "Cut",
+  "@menuCut": {
+    "description": "Right-click: cut."
+  },
+  "menuPaste": "Paste",
+  "@menuPaste": {
+    "description": "Right-click: paste."
+  },
+  "menuGroup": "Group",
+  "@menuGroup": {
+    "description": "Right-click: join the selected drawings into one."
+  },
+  "menuUngroup": "Ungroup",
+  "@menuUngroup": {
+    "description": "Right-click: split a group back into its drawings."
+  },
+  "menuBringToFront": "Bring to front",
+  "@menuBringToFront": {
+    "description": "Right-click: draw this box over the others."
+  },
+  "menuSendToBack": "Send to back",
+  "@menuSendToBack": {
+    "description": "Right-click: draw this box under the others."
+  },
+  "menuDelete": "Delete",
+  "@menuDelete": {
+    "description": "Right-click: delete."
+  },
+  "menuDeleteKey": "Del",
+  "@menuDeleteKey": {
+    "description": "The Delete key’s name as printed on keyboards, shown beside Delete in a menu."
+  },
+  "pageBackground": "Page background",
+  "@pageBackground": {
+    "description": "Right-click on the page: its background (blank, grid, dots, ruled)."
+  },
+  "pictureNotHere": "That picture hasn’t arrived yet. Try again after it syncs.",
+  "@pictureNotHere": {
+    "description": "Saving a picture that has not synced to this device yet."
+  },
+  "pdfNotHere": "That PDF hasn’t arrived yet. Try again after it syncs.",
+  "@pdfNotHere": {
+    "description": "Opening a PDF that has not synced to this device yet."
+  },
+  "savedTo": "Saved to {path}",
+  "@savedTo": {
+    "description": "After saving a copy of a picture. {path} is where it went.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "saveCopyFailed": "Couldn’t save the copy: {error}",
+  "@saveCopyFailed": {
+    "description": "Saving a copy of a picture failed. {error} is the system’s reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "dropToAdd": "Drop to add",
+  "@dropToAdd": {
+    "description": "Shown while files are dragged over the page."
+  },
+  "dropAdded": "{count, plural, =1{Added 1 item.} other{Added {count} items.}}",
+  "@dropAdded": {
+    "description": "After files were dropped on the page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dropNoFolders": "Folders can’t be added. Drop files instead.",
+  "@dropNoFolders": {
+    "description": "A folder was dropped on the page."
+  },
+  "dropFailed": "Couldn’t add that.",
+  "@dropFailed": {
+    "description": "Something dropped on the page could not be added."
+  },
+  "linkCouldNotOpen": "Couldn’t open {address}.",
+  "@linkCouldNotOpen": {
+    "description": "Clicking a web link failed. {address} is the link.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "windowTitle": "Window",
+  "@windowTitle": {
+    "description": "A box showing part of another page, live. The Insert window dialog’s title, and what a screen reader calls the box."
+  },
+  "windowExplain": "A live view of part of another page.",
+  "@windowExplain": {
+    "description": "Under the Window dialog’s title."
+  },
+  "windowFindPage": "Find a page",
+  "@windowFindPage": {
+    "description": "Window dialog: the search box for a page."
+  },
+  "windowNoMatch": "No matching pages.",
+  "@windowNoMatch": {
+    "description": "Window dialog: no page matches the search."
+  },
+  "windowChangePage": "Change page",
+  "@windowChangePage": {
+    "description": "Window dialog: go back and pick another page."
+  },
+  "windowDragOver": "Drag over “{title}” to choose what to show.",
+  "@windowDragOver": {
+    "description": "Window dialog: how to choose the part of the page to show.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "windowThisPage": "{title} (this page)",
+  "@windowThisPage": {
+    "description": "Window dialog: the page you are on, in the list of pages.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "windowWholePage": "Whole page",
+  "@windowWholePage": {
+    "description": "Window dialog: show the whole page rather than an area."
+  },
+  "windowDragArea": "Drag to choose an area",
+  "@windowDragArea": {
+    "description": "Window dialog: no area chosen yet."
+  },
+  "windowAreaChosen": "Area chosen",
+  "@windowAreaChosen": {
+    "description": "Window dialog: an area has been chosen."
+  },
+  "windowInsert": "Insert window",
+  "@windowInsert": {
+    "description": "Window dialog: the button that adds the window."
+  },
+  "windowNewer": "Update Openote to see this window.",
+  "@windowNewer": {
+    "description": "A window made by a newer Openote, which this one cannot draw."
+  },
+  "windowPageDeleted": "This window’s page was deleted.",
+  "@windowPageDeleted": {
+    "description": "The page a window shows has been deleted."
+  },
+  "windowOwnPage": "A window can’t show all of its own page.",
+  "@windowOwnPage": {
+    "description": "A window set to show the whole of the page it sits on."
+  },
+  "windowNothingYet": "Nothing to show yet.",
+  "@windowNothingYet": {
+    "description": "A window whose area is empty."
+  },
+  "windowHasPasscode": "This page has a passcode.",
+  "@windowHasPasscode": {
+    "description": "A window onto a page with a passcode, before it is given."
+  },
+  "windowOpen": "Open “{title}”",
+  "@windowOpen": {
+    "description": "Tooltip on a window’s name: open the page it shows.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "windowInBin": "This page is in the recycle bin",
+  "@windowInBin": {
+    "description": "Tooltip on a window’s name when its page is in the recycle bin."
+  },
+  "windowDeletedTitle": "{title} (deleted)",
+  "@windowDeletedTitle": {
+    "description": "A window’s name when its page is in the recycle bin.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "windowDeletedPage": "Deleted page",
+  "@windowDeletedPage": {
+    "description": "A window’s name when its page no longer exists."
+  },
+  "panelTags": "Tags",
+  "@panelTags": {
+    "description": "Side panel: every tagged line in the notebook."
+  },
+  "panelOutline": "Outline",
+  "@panelOutline": {
+    "description": "Side panel: the headings on this page."
+  },
+  "panelLinks": "Links",
+  "@panelLinks": {
+    "description": "Side panel: pages linking here and pages this one links to."
+  },
+  "panelClose": "Close {panel}",
+  "@panelClose": {
+    "description": "Tooltip on a side panel’s close button. {panel} is its name.",
+    "placeholders": {
+      "panel": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yCodeBox": "Code box. {code}",
+  "@a11yCodeBox": {
+    "description": "Read aloud for a code box, then its code.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yEquation": "Equation. {equation}",
+  "@a11yEquation": {
+    "description": "Read aloud for an equation, then the equation.",
+    "placeholders": {
+      "equation": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFile": "File: {name}",
+  "@a11yFile": {
+    "description": "Read aloud for a file box. {name} is the file’s name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFlashcard": "Flashcard: {question}",
+  "@a11yFlashcard": {
+    "description": "Read aloud for a flashcard. {question} is its question side.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yGraph": "Graph of {equation}",
+  "@a11yGraph": {
+    "description": "Read aloud for a graph.",
+    "placeholders": {
+      "equation": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yEvaluate": "Evaluate {equation}",
+  "@a11yEvaluate": {
+    "description": "Read aloud for a box that works out an equation’s value.",
+    "placeholders": {
+      "equation": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yUnknownBox": "Unknown box",
+  "@a11yUnknownBox": {
+    "description": "A box this version cannot show, on the page and read aloud."
+  },
+  "pageTitleHint": "Page title",
+  "@pageTitleHint": {
+    "description": "The page title field, before anything is typed."
+  },
+  "pageTitleA11y": "Page title: {title}",
+  "@pageTitleA11y": {
+    "description": "Read aloud for the page title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "canvasDuplicate": "Duplicate (Ctrl+D)",
+  "@canvasDuplicate": {
+    "description": "Button on a selected box."
+  },
+  "tableHeader": "Header",
+  "@tableHeader": {
+    "description": "What a new table’s top cells say until they are typed over."
   }
 }

@@ -1,6 +1,23 @@
 # 6. Page: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 28 November 2026.** Every row as proposed; Q1 yes
+(**Pin** / **Unpin** throughout), Q2 yes (Letter, Legal and Tabloid keep their
+names).
+
+Notes from applying it:
+
+- Row 11: the "picture resize grip" name is only a debugging label inside the
+  code. No screen reader says it, so there was nothing to translate.
+- Row 18: the Insert menu's *Page window* is **Window** too, so the menu and
+  the dialog it opens agree.
+- Dates: page dates and due dates in a note come from `lib/l10n/dates.dart`,
+  which uses the month and day names Flutter's own date picker has for each
+  language (English the Australian way: *Monday 3 November 2026*, *3 Nov*). The
+  time beside a page's date uses the reader's clock, as the planner does.
+- Also translated, as they sit beside these: the "Saved to" and "Couldn't save
+  the copy" messages after *Save picture as*.
+- Left for their own sections: the messages inside picture and PDF boxes (*PDF
+  not here yet*, *Missing image*), which belong with 14.
 
 *merge* means two entries become one. *cut* means it goes. “English only” means
 it has no translation today.

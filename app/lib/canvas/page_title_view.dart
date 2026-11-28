@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../core/focus_claim.dart';
 import '../editor/wrap_selection.dart';
+import '../l10n/dates.dart';
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart' show clockIn;
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -152,7 +154,7 @@ class _PageTitleViewState extends State<PageTitleView> {
                           autoCloseFences: false)
                     ],
                     decoration: OnoteInput.bare.copyWith(
-                      hintText: 'Page title',
+                      hintText: L.of(context).pageTitleHint,
                     ),
                     onSubmitted: (_) {
                       _commit();
@@ -164,7 +166,7 @@ class _PageTitleViewState extends State<PageTitleView> {
                     },
                   )
                 : Semantics(
-                    label: 'Page title: ${page.title}',
+                    label: L.of(context).pageTitleA11y(page.title),
                     button: true,
                     // A click starts typing, so the pointer is the text
                     // cursor, as over any other text that can be edited.
@@ -189,7 +191,7 @@ class _PageTitleViewState extends State<PageTitleView> {
           ),
           const SizedBox(height: 2),
           Text(
-            _dateLine(page.createdAt),
+            _dateLine(L.of(context), page.createdAt),
             style:
                 TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
           ),
@@ -200,27 +202,9 @@ class _PageTitleViewState extends State<PageTitleView> {
     );
   }
 
-  static const _months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December'
-  ];
-  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-  String _dateLine(int ms) {
+  /// When the page was made, in the reader's language and their usual clock.
+  String _dateLine(L l, int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-    final ap = d.hour < 12 ? 'AM' : 'PM';
-    final mm = d.minute.toString().padLeft(2, '0');
-    return '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]} ${d.year}    $h:$mm $ap';
+    return '${longDateIn(l, d)}    ${clockIn(l, d)}';
   }
 }

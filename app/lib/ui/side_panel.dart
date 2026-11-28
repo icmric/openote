@@ -15,6 +15,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 import '../theme/tokens.dart';
 
 /// Where F6 should land when it cycles into the panel region.
@@ -295,7 +297,7 @@ class PanelHeader extends StatelessWidget {
         IconButton(
           icon: Icon(Icons.close, size: touch ? 18 : OnoteIcon.sm),
           visualDensity: touch ? VisualDensity.standard : VisualDensity.compact,
-          tooltip: 'Close $title',
+          tooltip: L.of(context).panelClose(title),
           onPressed: onClose,
         ),
       ]),

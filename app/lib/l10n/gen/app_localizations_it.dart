@@ -563,9 +563,6 @@ class LIt extends L {
       'La registrazione di una lezione, o un qualsiasi link';
 
   @override
-  String get linkEdit => 'Modifica collegamento…';
-
-  @override
   String mathSemanticLabel(String latex) {
     return 'Equazione: $latex';
   }
@@ -656,7 +653,7 @@ class LIt extends L {
   }
 
   @override
-  String get reviewTitle => 'Rivedi la scrittura';
+  String get reviewTitle => 'Rivedi';
 
   @override
   String reviewChip(int count) {
@@ -664,10 +661,7 @@ class LIt extends L {
   }
 
   @override
-  String get reviewChipClear => 'Nessun problema di scrittura';
-
-  @override
-  String get reviewChecking => 'Controllo della scrittura…';
+  String get reviewChecking => 'Controllo…';
 
   @override
   String fixNoticeRevert(String word) {
@@ -707,15 +701,15 @@ class LIt extends L {
   String get reviewRemove => 'Rimuovi';
 
   @override
-  String get reviewAllClear => 'Niente da rivedere in questa pagina.';
+  String get reviewAllClear => 'Niente da rivedere.';
 
   @override
   String reviewFixedSpelling(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count errori di ortografia corretti',
-      one: '1 errore di ortografia corretto',
+      other: '$count errori di ortografia corretti.',
+      one: '1 errore di ortografia corretto.',
     );
     return '$_temp0';
   }
@@ -725,8 +719,8 @@ class LIt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count errori di grammatica corretti',
-      one: '1 errore di grammatica corretto',
+      other: '$count errori di grammatica corretti.',
+      one: '1 errore di grammatica corretto.',
     );
     return '$_temp0';
   }
@@ -736,8 +730,8 @@ class LIt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count errori di punteggiatura corretti',
-      one: '1 errore di punteggiatura corretto',
+      other: '$count errori di punteggiatura corretti.',
+      one: '1 errore di punteggiatura corretto.',
     );
     return '$_temp0';
   }
@@ -1458,11 +1452,7 @@ class LIt extends L {
   String get shellEmptyTitle => 'Una pagina aperta ti aspetta';
 
   @override
-  String get shellFindOnThisPage => 'Cerca in questa pagina…';
-
-  @override
-  String get shellHeadingsHint =>
-      'Inizia una riga con # per farne un titolo — la struttura si costruisce da sola mentre scrivi.';
+  String get shellHeadingsHint => 'Inizia una riga con # per creare un titolo.';
 
   @override
   String get shellLinkedFrom => 'Collegata da';
@@ -1490,7 +1480,7 @@ class LIt extends L {
   String get shellNoTags => 'In questo quaderno non ci sono ancora etichette.';
 
   @override
-  String get shellNothingReplaced => 'Non è stato sostituito niente';
+  String get shellNothingReplaced => 'Non è stato sostituito niente.';
 
   @override
   String get shellPreviousMatch => 'Risultato precedente (Maiusc+Invio)';
@@ -1510,18 +1500,18 @@ class LIt extends L {
   String get shellReplace => 'Sostituisci';
 
   @override
-  String get shellReplaceAll => 'Tutte';
+  String get shellReplaceAll => 'Sostituisci tutto';
 
   @override
-  String get shellReplaceWith => 'Sostituisci con…';
+  String get shellReplaceWith => 'Sostituisci con';
 
   @override
   String shellReplaced(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count occorrenze sostituite',
-      one: '1 occorrenza sostituita',
+      other: '$count corrispondenze sostituite.',
+      one: '1 corrispondenza sostituita.',
     );
     return '$_temp0';
   }
@@ -1547,11 +1537,8 @@ class LIt extends L {
   }
 
   @override
-  String get shellTagTheLine => 'Etichetta la riga su cui sei';
-
-  @override
   String get shellTagsHint =>
-      'Le etichette segnano una riga — da fare, importante, domanda, definizione — così la ritrovi, ci ripassi sopra o le dai una scadenza.';
+      'Etichetta una riga per ritrovarla, studiarla o darle una scadenza.';
 
   @override
   String get shellUnlock => 'Sblocca';
@@ -1889,8 +1876,7 @@ class LIt extends L {
   String get linkTextToShow => 'Testo da mostrare';
 
   @override
-  String get linkNothingSelected =>
-      'Non c’era niente di selezionato da trasformare in link';
+  String get linkNothingSelected => 'Non era selezionato nulla.';
 
   @override
   String get linkAddress => 'Indirizzo';
@@ -1912,30 +1898,27 @@ class LIt extends L {
 
   @override
   String get linkBadAddress =>
-      'Non sembra un indirizzo che Openote possa aprire. Prova qualcosa come https://example.com';
+      'Openote non può aprire quell’indirizzo. Prova con uno come https://example.com.';
 
   @override
-  String get linkNoCaret => 'Metti prima il cursore dove deve andare il link.';
+  String get linkNoCaret => 'Fai prima clic dove deve andare il link.';
 
   @override
-  String get linkOneLine =>
-      'Un link deve stare su una sola riga. Seleziona parole su una sola riga.';
+  String get linkOneLine => 'Seleziona parole su una sola riga.';
 
   @override
   String get linkOnObject =>
-      'Un’immagine, una tabella o una scheda non può avere un link. Mettilo su delle parole.';
+      'I link vanno sulle parole, non su immagini, tabelle o schede.';
 
   @override
-  String get linkOnMaths =>
-      'Un’equazione non può avere un link: le parentesi appartengono alla matematica.';
+  String get linkOnMaths => 'I link non possono andare su un’equazione.';
 
   @override
-  String get linkBrackets =>
-      'Il testo di un link non può contenere parentesi quadre. Seleziona qualcosa senza.';
+  String get linkBrackets => 'Seleziona parole senza parentesi quadre.';
 
   @override
   String get linkNested =>
-      'Quel testo è già formattato o collegato. Seleziona parole semplici, oppure fai clic nel link per modificarlo.';
+      'Seleziona parole senza formattazione o fai clic in un link per modificarlo.';
 
   @override
   String get alertsTitle => 'Avvisi prima delle lezioni';
@@ -3029,7 +3012,7 @@ class LIt extends L {
 
   @override
   String get runWarningBody =>
-      'Il codice viene eseguito sul tuo dispositivo e non è completamente isolato. Esegui solo codice che capisci e di cui ti fidi.';
+      'Il codice viene eseguito sul tuo dispositivo e Openote non può isolarlo del tutto. Esegui solo codice di cui ti fidi.';
 
   @override
   String get runWarningRun => 'Esegui';
@@ -4759,4 +4742,259 @@ class LIt extends L {
 
   @override
   String get barMore => 'Altro';
+
+  @override
+  String get menuPin => 'Fissa';
+
+  @override
+  String get menuUnpin => 'Stacca';
+
+  @override
+  String get menuPinAllPdf => 'Fissa tutte le pagine del PDF';
+
+  @override
+  String get menuUnpinAllPdf => 'Stacca tutte le pagine del PDF';
+
+  @override
+  String menuPinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pagine fissate.',
+      one: '1 pagina fissata.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuUnpinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pagine staccate.',
+      one: '1 pagina staccata.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuSavePicture => 'Salva immagine come';
+
+  @override
+  String get menuOpenPdf => 'Apri PDF';
+
+  @override
+  String get menuShowAsWindow => 'Mostra come finestra';
+
+  @override
+  String get menuChangeToLink => 'Cambia in link';
+
+  @override
+  String get menuBackgroundColour => 'Colore di sfondo';
+
+  @override
+  String get menuRemoveBackground => 'Rimuovi lo sfondo';
+
+  @override
+  String get menuCut => 'Taglia';
+
+  @override
+  String get menuPaste => 'Incolla';
+
+  @override
+  String get menuGroup => 'Raggruppa';
+
+  @override
+  String get menuUngroup => 'Separa';
+
+  @override
+  String get menuBringToFront => 'Porta in primo piano';
+
+  @override
+  String get menuSendToBack => 'Porta in fondo';
+
+  @override
+  String get menuDelete => 'Elimina';
+
+  @override
+  String get menuDeleteKey => 'Canc';
+
+  @override
+  String get pageBackground => 'Sfondo della pagina';
+
+  @override
+  String get pictureNotHere =>
+      'L’immagine non è ancora arrivata. Riprova dopo la sincronizzazione.';
+
+  @override
+  String get pdfNotHere =>
+      'Il PDF non è ancora arrivato. Riprova dopo la sincronizzazione.';
+
+  @override
+  String savedTo(String path) {
+    return 'Salvato in $path';
+  }
+
+  @override
+  String saveCopyFailed(String error) {
+    return 'Impossibile salvare la copia: $error';
+  }
+
+  @override
+  String get dropToAdd => 'Rilascia per aggiungere';
+
+  @override
+  String dropAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementi aggiunti.',
+      one: '1 elemento aggiunto.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dropNoFolders =>
+      'Non si possono aggiungere cartelle. Rilascia dei file.';
+
+  @override
+  String get dropFailed => 'Impossibile aggiungerlo.';
+
+  @override
+  String linkCouldNotOpen(String address) {
+    return 'Impossibile aprire $address.';
+  }
+
+  @override
+  String get windowTitle => 'Finestra';
+
+  @override
+  String get windowExplain =>
+      'Una vista dal vivo di una parte di un’altra pagina.';
+
+  @override
+  String get windowFindPage => 'Cerca una pagina';
+
+  @override
+  String get windowNoMatch => 'Nessuna pagina corrispondente.';
+
+  @override
+  String get windowChangePage => 'Cambia pagina';
+
+  @override
+  String windowDragOver(String title) {
+    return 'Trascina su «$title» per scegliere cosa mostrare.';
+  }
+
+  @override
+  String windowThisPage(String title) {
+    return '$title (questa pagina)';
+  }
+
+  @override
+  String get windowWholePage => 'Pagina intera';
+
+  @override
+  String get windowDragArea => 'Trascina per scegliere un’area';
+
+  @override
+  String get windowAreaChosen => 'Area scelta';
+
+  @override
+  String get windowInsert => 'Inserisci finestra';
+
+  @override
+  String get windowNewer => 'Aggiorna Openote per vedere questa finestra.';
+
+  @override
+  String get windowPageDeleted =>
+      'La pagina di questa finestra è stata eliminata.';
+
+  @override
+  String get windowOwnPage =>
+      'Una finestra non può mostrare tutta la propria pagina.';
+
+  @override
+  String get windowNothingYet => 'Ancora niente da mostrare.';
+
+  @override
+  String get windowHasPasscode => 'Questa pagina ha un codice.';
+
+  @override
+  String windowOpen(String title) {
+    return 'Apri «$title»';
+  }
+
+  @override
+  String get windowInBin => 'Questa pagina è nel cestino';
+
+  @override
+  String windowDeletedTitle(String title) {
+    return '$title (eliminata)';
+  }
+
+  @override
+  String get windowDeletedPage => 'Pagina eliminata';
+
+  @override
+  String get panelTags => 'Etichette';
+
+  @override
+  String get panelOutline => 'Struttura';
+
+  @override
+  String get panelLinks => 'Link';
+
+  @override
+  String panelClose(String panel) {
+    return 'Chiudi $panel';
+  }
+
+  @override
+  String a11yCodeBox(String code) {
+    return 'Casella di codice. $code';
+  }
+
+  @override
+  String a11yEquation(String equation) {
+    return 'Equazione. $equation';
+  }
+
+  @override
+  String a11yFile(String name) {
+    return 'File: $name';
+  }
+
+  @override
+  String a11yFlashcard(String question) {
+    return 'Scheda: $question';
+  }
+
+  @override
+  String a11yGraph(String equation) {
+    return 'Grafico di $equation';
+  }
+
+  @override
+  String a11yEvaluate(String equation) {
+    return 'Valuta $equation';
+  }
+
+  @override
+  String get a11yUnknownBox => 'Casella sconosciuta';
+
+  @override
+  String get pageTitleHint => 'Titolo della pagina';
+
+  @override
+  String pageTitleA11y(String title) {
+    return 'Titolo della pagina: $title';
+  }
+
+  @override
+  String get canvasDuplicate => 'Duplica (Ctrl+D)';
+
+  @override
+  String get tableHeader => 'Intestazione';
 }

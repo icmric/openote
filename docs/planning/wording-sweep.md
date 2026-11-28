@@ -19,7 +19,7 @@ section, then translated. The names and writing rules are in the style guide,
 the code, per file (widened 26 November, when it counted 1121 messages in 105
 files where the first version saw 202; **1090 in 101 files** after section 1,
 **1060 in 99** after section 2, **967 in 90** after section 3, **857 in 89**
-after section 4, **825 in 84** after section 5). Text that stays in English is left out by file, by
+after section 4, **825 in 84** after section 5, **689 in 74** after section 6). Text that stays in English is left out by file, by
 name, or with `// stays-english: why` on the line.
 `ONOTE_RATCHET_PRINT=ui/sidebar.dart` lists what a file is counted for.
 
@@ -46,7 +46,7 @@ it is made.
 | 3 | Sync | Cloud folders, mirrors, backups, git, status dot | 175 | 0 | Done, 27 November |
 | 4 | Storage | Save failures, tidying and updating storage | 15 | 118 | Done, 28 November ([sheet](wording/04-storage.md)) |
 | 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 25 | Done, 28 November ([sheet](wording/05-toolbar.md)) |
-| 6 | Page | Right-click menus, links, tables, tags, spelling, drag and drop, windows | 74 | 167 | [Sheet drafted](wording/06-page.md) |
+| 6 | Page | Right-click menus, links, tables, tags, spelling, drag and drop, windows | 74 | 167 | Done, 28 November ([sheet](wording/06-page.md)) |
 | 7 | Study | Flashcards, exams | 81 | 17 | [Sheet drafted](wording/07-study.md) |
 | 8 | Planner | Calendar, events, alerts, dates | 129 | 60 | [Sheet drafted](wording/08-planner.md) |
 | 9 | Import and export | OneNote, files, progress, export dialog | 58 | 135 | [Sheet drafted](wording/09-import-export.md) |
@@ -84,11 +84,11 @@ server features go on the website when those features are built.
 - Headings typed in capitals: *SEEN*, *QUESTION*, *ANSWER* (7).
 - Save messages call the app's frame "the window" (4).
 - Buttons with counts: *Review {count}*, *Practice all {count}*, *Delete {count} videos* (3, 7).
-- *Page window* becomes *Window*; the PDF heading becomes *PDF* (6, 14).
+- The PDF heading becomes *PDF* (14). (*Page window* became *Window* in 6.)
 - The welcome tour's OneNote card describes signing in, but its button chooses a file (13).
-- Month and day names are written in English for page dates, the planner,
-  study figures, due dates and PDF export. They need the language's own
-  names from one shared place (6, 7, 8).
+- Month and day names are written in English for the planner, study figures
+  and PDF export. Page dates and due dates in a note now use the shared place,
+  `lib/l10n/dates.dart` (done in 6); the rest move to it in 7, 8 and 9.
 - Times are 12-hour in English and 24-hour in every other language
   (`clockIn`). A new language should get its own usual form from the same
   shared place (8).
