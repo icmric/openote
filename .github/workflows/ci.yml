@@ -274,7 +274,7 @@ jobs:
             | awk -v n=${{ matrix.shards }} -v i=${{ matrix.shard }} '(NR-1)%n==i' \
             | tr '\n' ' ')
           echo "$(wc -w <<< "$files") test files on this machine (${#files} characters)"
-          if [ ${#files} -gt 7000 ]; then
+          if [ "$RUNNER_OS" = Windows ] && [ ${#files} -gt 7000 ]; then
             echo "::error::The list of test files is ${#files} characters, near cmd.exe's limit of 8191. Add a test machine to this system in ci.yml."
             exit 1
           fi
