@@ -2038,54 +2038,62 @@ class LEs extends L {
   String get commonOk => 'Aceptar';
 
   @override
-  String get saveProblemNotAddedShort => 'No se ha añadido';
+  String get saveProblemNotAddedShort => 'No se pudo añadir';
 
   @override
   String get saveProblemNotAdded =>
-      'Openote no pudo guardar la imagen o el archivo que acabas de añadir, así que no está en tu cuaderno.\n\nComprueba que el disco no esté lleno y que la carpeta del cuaderno no sea de solo lectura, y vuelve a pegarlo o arrastrarlo.';
+      'No se pudo guardar esa imagen o archivo, así que no está en tu cuaderno. Comprueba que el disco no esté lleno ni sea de solo lectura y vuelve a añadirlo.';
 
   @override
   String get saveProblemNotOnDriveShort => 'Aún no está en Drive';
 
   @override
-  String get saveProblemNotRecordedShort => 'Guardado, pero no registrado';
+  String get saveProblemNotRecordedShort => 'Guardado, pero sin sincronizar';
 
   @override
   String get saveProblemNotRecorded =>
-      'Openote guardó tus notas en este dispositivo, pero no pudo añadir el cambio al historial de este cuaderno.\n\nEl historial es la copia que leen tus otros dispositivos, tus copias de seguridad y tus carpetas compartidas, así que pueden quedarse atrás hasta que esto vuelva a funcionar. No se ha perdido nada de lo que has escrito.\n\nComprueba que el disco no esté lleno, que la carpeta del cuaderno no sea de solo lectura y que una app en la nube como OneDrive o Google Drive haya terminado con ella. Openote lo vuelve a intentar cada vez que guardas.';
+      'Tus notas están guardadas, pero otros dispositivos y copias de seguridad pueden quedarse atrás. No se pierde nada.\n\nComprueba que el disco no esté lleno ni sea de solo lectura y que tu app de la nube haya terminado. Openote lo vuelve a intentar cada vez que guardas.';
 
   @override
-  String get saveProblemPageShort => 'No guardado: cambios en memoria';
+  String get saveProblemPageShort => 'No se guardó esta página';
 
   @override
   String get saveProblemPage =>
-      'Openote no pudo guardar esta página en tu dispositivo.\n\nTus cambios siguen en pantalla y Openote lo volverá a intentar la próxima vez que escribas o cierres la ventana. La primera vez que cierres la ventana, se quedará abierta para que puedas solucionarlo; si la vuelves a cerrar, Openote se cierra sin estos cambios.\n\nComprueba que el disco no esté lleno y que el cuaderno no esté abierto en otro programa.';
+      'Tus cambios siguen en pantalla. Comprueba que el disco no esté lleno y que ningún otro programa tenga abierto el cuaderno. Openote lo vuelve a intentar cuando escribes.\n\nSi cierras Openote, se queda abierto una vez. Si lo cierras de nuevo, estos cambios se pierden.';
 
   @override
   String get saveProblemPicturesShort => 'Puede que falten imágenes';
 
   @override
   String saveProblemPictures(int count) {
-    return 'Openote guarda una segunda copia de cada imagen y dibujo dentro de la propia carpeta de este cuaderno, para que tus otros dispositivos y tus copias de seguridad también puedan mostrarlos.\n\nPara $count de ellos, Openote no encontró datos válidos en ningún sitio de este dispositivo: ni en esa segunda copia ni en el archivo de trabajo del cuaderno. Hasta que aparezcan (desde otro dispositivo, una copia de seguridad o añadiendo la imagen de nuevo), se verán en blanco allí donde se usen, en este dispositivo y en cualquier otro.\n\nComprueba que el disco no esté lleno y que la carpeta no sea de solo lectura, y luego cierra el cuaderno y vuelve a abrirlo. Openote lo vuelve a intentar cada vez que lo abres.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'No se encuentran $count imágenes o dibujos en este dispositivo, así que aparecen en blanco. Vuelven si otro dispositivo los sincroniza o si los añades de nuevo.\n\nComprueba que el disco no esté lleno ni sea de solo lectura y vuelve a abrir el cuaderno.',
+      one:
+          'No se encuentra 1 imagen o dibujo en este dispositivo, así que aparece en blanco. Vuelve si otro dispositivo lo sincroniza o si lo añades de nuevo.\n\nComprueba que el disco no esté lleno ni sea de solo lectura y vuelve a abrir el cuaderno.',
+    );
+    return '$_temp0';
   }
 
   @override
   String get saveProblemListLockedShort =>
-      'Tu lista de cuadernos está bloqueada';
+      'La lista de cuadernos es de solo lectura';
 
   @override
-  String get saveProblemNewerShort => 'Solo lectura: de un Openote más nuevo';
+  String get saveProblemNewerShort => 'Solo lectura. Actualiza Openote';
 
   @override
   String get saveProblemNewer =>
-      'Este cuaderno tiene cambios hechos con una versión más nueva de Openote, y esta versión no puede leerlos.\n\nPor eso Openote te muestra el cuaderno sin modificarlo. Todo lo que contiene está a salvo y nada de lo que hagas aquí puede dañarlo, pero lo que escribas ahora no se guardará.\n\nSi actualizas Openote a la última versión, podrás volver a editarlo.';
+      'Un Openote más reciente cambió este cuaderno. Tus notas están a salvo, pero lo que escribas ahora no se guarda.\n\nActualiza Openote para editarlo.';
 
   @override
-  String get saveProblemListShort => 'No se guardó la lista de cuadernos';
+  String get saveProblemListShort => 'No se guardó tu lista de cuadernos';
 
   @override
   String get saveProblemList =>
-      'Openote no pudo guardar tu lista de cuadernos ni la configuración. La ventana seguirá abierta la primera vez que la cierres. Comprueba el disco y vuelve a intentarlo, o cierra la ventana otra vez para salir de todos modos.';
+      'Tu lista de cuadernos y tus ajustes no están guardados. Comprueba el disco. Si cierras Openote, se queda abierto una vez.';
 
   @override
   String get mcpTitle => 'Acceso de IA';
@@ -3408,44 +3416,40 @@ class LEs extends L {
   String get syncMeasuring => 'Midiendo…';
 
   @override
-  String get syncCouldNotTidy => 'No se pudo ordenar';
+  String get syncCouldNotTidy => 'No se pudo liberar espacio.';
 
   @override
-  String get syncStorageUndo => 'Deshacer la actualización…';
+  String get syncStorageUndo => 'Deshacer la actualización del almacenamiento';
 
   @override
-  String get syncStorageUpdate => 'Actualizar el almacenamiento…';
+  String get syncStorageUpdate => 'Actualizar el almacenamiento';
 
   @override
-  String get syncStorageUpdated =>
-      'Listo. Este cuaderno guarda ahora su archivo de trabajo apartado en este dispositivo, y tus notas siguen en la carpeta de al lado como antes.';
+  String get syncStorageUpdated => 'Almacenamiento actualizado.';
 
   @override
   String get syncStorageReverted =>
-      'Listo. Este cuaderno vuelve a guardarse de la forma antigua.';
+      'Se deshizo la actualización del almacenamiento.';
 
   @override
-  String get syncUpdateTitle => '¿Actualizar cómo se guarda este cuaderno?';
+  String get syncUpdateTitle => '¿Actualizar el almacenamiento?';
 
   @override
   String get syncUpdateBody =>
-      'Openote guarda dos cosas por cada cuaderno: tus notas, en la carpeta propia del cuaderno, y un archivo de trabajo que usa para abrirlas rápido.\n\nEsto aparta el archivo de trabajo a su sitio, oculto y solo en este dispositivo, y lo convierte en algo que Openote siempre puede volver a crear a partir de tus notas. Antes comprueba que tus notas describen de verdad todo lo que hay en este cuaderno, y se detiene sin cambiar nada si no es así.\n\nLo que no cambia: cada página, imagen, dibujo, archivo y grabación, tu papelera y el uso compartido con tus otros dispositivos.\n\nLo que pierdes: las copias automáticas de cada página que Openote hacía cada diez minutos. Deshacer, la papelera y tus copias de seguridad no se ven afectados.\n\nDespués puedes volver atrás desde este mismo panel, salvo esas copias automáticas, que desaparecen para siempre.';
-
-  @override
-  String get syncNotNow => 'Ahora no';
+      'El archivo de trabajo pasa a un lugar oculto de este dispositivo. Si la carpeta del cuaderno no lo contiene todo, no cambia nada.\n\nTus páginas, archivos, papelera, sincronización, copias de seguridad y versiones anteriores siguen igual.\n\nLas antiguas copias de cada página cada diez minutos se borran para siempre. El resto se puede deshacer aquí.';
 
   @override
   String get syncUpdateIt => 'Actualizar';
 
   @override
-  String get syncUndoTitle => '¿Volver a la forma antigua?';
+  String get syncUndoTitle => '¿Deshacer la actualización del almacenamiento?';
 
   @override
   String get syncUndoBody =>
-      'Esto devuelve el archivo de trabajo del cuaderno al sitio donde lo busca un Openote antiguo, y vuelve a meter en él su propia copia de cada imagen y dibujo.\n\nTus notas no cambian. Las copias automáticas de cada página que quitó la actualización no pueden volver: se borraron entonces, no ahora.';
+      'El archivo de trabajo vuelve adonde lo buscan las versiones antiguas de Openote. Tus notas no cambian.\n\nLas copias de página borradas no pueden volver.';
 
   @override
-  String get syncPutBack => 'Volver atrás';
+  String get syncPutBack => 'Deshacer la actualización';
 
   @override
   String get syncNotCreatedYet => 'Aún no creado';
@@ -3454,83 +3458,60 @@ class LEs extends L {
   String get syncThisComputer => 'este dispositivo';
 
   @override
-  String get syncLookingThroughNotes => 'Revisando tus notas…';
+  String get syncLookingThroughNotes => 'Comprobando vídeos…';
 
   @override
-  String get syncVideosAllUsed =>
-      'Todos los vídeos de este cuaderno se usan en algún sitio. Nada que liberar.';
+  String get syncVideosAllUsed => 'No hay vídeos sin usar.';
 
   @override
   String syncVideosUnused(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count vídeos a los que nada apunta',
-      one: '1 vídeo al que nada apunta',
+      other: '$count vídeos sin usar',
+      one: '1 vídeo sin usar',
     );
     return '$_temp0';
   }
 
   @override
   String get syncVideosCaveat =>
-      'No se tocan los vídeos que siguen en una página, en tus elementos eliminados, en una versión anterior de una página o en uso en otro de tus dispositivos. Tampoco los añadidos el último mes. Borrar estos no se puede deshacer.';
+      'Se conservan los vídeos que aún se usan en algún lugar y los añadidos el último mes. No se puede deshacer.';
 
   @override
   String syncFreed(String size) {
-    return '$size liberados';
+    return 'Se liberaron $size.';
   }
 
   @override
-  String syncDeleteVideos(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Borrar $count vídeos ($size)',
-      one: 'Borrar 1 vídeo ($size)',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteVideos => 'Borrar vídeos';
 
   @override
-  String get syncLooking => 'Buscando…';
+  String get syncLooking => 'Comprobando archivos…';
 
   @override
-  String get syncNoLeftovers =>
-      'No se encontraron archivos de cuaderno sobrantes.';
+  String get syncNoLeftovers => 'No hay archivos sin usar.';
 
   @override
   String syncLeftovers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count archivos sobrantes a los que nada apunta',
-      one: '1 archivo sobrante al que nada apunta',
+      other: '$count archivos sin usar',
+      one: '1 archivo sin usar',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncSharedFolder => 'carpeta compartida';
+  String get syncSharedFolder => 'carpeta en la nube';
 
   @override
   String get syncLeftoversCaveat =>
-      'Los archivos de una carpeta compartida no se tocan: pueden ser de otro dispositivo. Abre la carpeta para revisarlos tú.';
+      'Los archivos de una carpeta en la nube se conservan, porque otro dispositivo puede usarlos.';
 
   @override
-  String syncReclaimedToast(String size) {
-    return '$size recuperados';
-  }
-
-  @override
-  String syncDeleteLeftovers(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Borrar $count en este dispositivo ($size)',
-      one: 'Borrar 1 en este dispositivo ($size)',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteLeftovers => 'Borrar archivos';
 
   @override
   String get syncGitPublicKey =>
@@ -4183,15 +4164,10 @@ class LEs extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote hará más pequeño el archivo de trabajo de este cuaderno, reducirá la escritura a mano antigua y quitará la copia extra de cada imagen que se guarda dentro del archivo de trabajo.\n\nCada imagen y dibujo permanece en la carpeta propia del cuaderno, que es la copia que usan tus páginas, tus otros dispositivos y tus copias de seguridad. Nada cambia en tus páginas. Openote comprueba primero cada imagen y se detiene sin cambiar nada si alguna no está a salvo en esa carpeta.\n\nDespués busca vídeos y archivos que nada usa y los muestra para que elijas.';
+      'Esto reduce el archivo de trabajo. No cambia nada en tus páginas.\n\nOpenote comprueba primero que cada imagen esté a salvo en la carpeta del cuaderno.\n\nDespués muestra los vídeos y archivos sin usar para que elijas.';
 
   @override
-  String nbdFreeUpDone(String size) {
-    return 'Hecho. Se liberaron $size.';
-  }
-
-  @override
-  String get nbdFreeUpNothing => 'Hecho. No había nada que liberar.';
+  String get nbdFreeUpNothing => 'No hay nada que liberar.';
 
   @override
   String dropMoveToNotebook(String notebook) {
@@ -4612,4 +4588,123 @@ class LEs extends L {
 
   @override
   String get versionsRestoreBox => 'Restaurar cuadro';
+
+  @override
+  String get saveProblemListLocked =>
+      'Un Openote más reciente usó por última vez tu lista de cuadernos. Los cuadernos que añadas, renombres o borres ahora se olvidarán al próximo inicio.\n\nActualiza Openote para solucionarlo.';
+
+  @override
+  String get listRepaired => 'Tu lista de cuadernos se reparó automáticamente.';
+
+  @override
+  String get storageNeedsUpdate =>
+      'Actualiza Openote primero. No ha cambiado nada.';
+
+  @override
+  String get storageNoFolder =>
+      'No se pudo abrir la carpeta del cuaderno. No ha cambiado nada.';
+
+  @override
+  String storagePicturesNotSafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count imágenes o dibujos aún no están a salvo en la carpeta del cuaderno. Deja el cuaderno abierto un minuto y vuelve a intentarlo.',
+      one:
+          '1 imagen o dibujo aún no está a salvo en la carpeta del cuaderno. Deja el cuaderno abierto un minuto y vuelve a intentarlo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageReopen =>
+      'Cierra el cuaderno, ábrelo de nuevo y vuelve a intentarlo.';
+
+  @override
+  String get storageNotOpen => 'Abre primero el cuaderno.';
+
+  @override
+  String get storageBusy =>
+      'Openote está ocupado con un cuaderno. Vuelve a intentarlo cuando termine.';
+
+  @override
+  String get storageNoSpaceCheck =>
+      'No se pudo comprobar el espacio libre, así que no ha cambiado nada.';
+
+  @override
+  String storageNeedsSpace(String needed, String free) {
+    return 'Esto necesita $needed libres y el disco tiene $free. No ha cambiado nada.';
+  }
+
+  @override
+  String get storageInUse =>
+      'Otra cosa está usando este cuaderno. Ciérrala y vuelve a intentarlo.';
+
+  @override
+  String get storageFreeUpFailed =>
+      'No se pudo terminar de liberar espacio. Tus imágenes y dibujos están a salvo.';
+
+  @override
+  String get storageAlreadyUpdated => 'Ya está actualizado.';
+
+  @override
+  String get storageAlreadyUndone => 'Ya se deshizo.';
+
+  @override
+  String get storageHistoryUnreadable =>
+      'No se pudo leer el historial del cuaderno. No ha cambiado nada.';
+
+  @override
+  String get storageNoHistory =>
+      'Aún no hay historial. Cambia algo y vuelve a intentarlo.';
+
+  @override
+  String storageHistoryMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Al historial le faltan $count páginas o secciones, así que no ha cambiado nada.',
+      one:
+          'Al historial le falta 1 página o sección, así que no ha cambiado nada.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageUpdateFailed =>
+      'No se pudo actualizar el almacenamiento. Tus notas no han cambiado.';
+
+  @override
+  String get storageUndoFailed =>
+      'No se pudo deshacer la actualización. Tus notas no han cambiado.';
+
+  @override
+  String get storagePartUnreadable =>
+      'No se pudo leer parte de este cuaderno, así que no se quitó nada. Vuelve a intentarlo en un momento.';
+
+  @override
+  String get storageStillSaving =>
+      'Aún se está guardando. Vuelve a intentarlo en un momento.';
+
+  @override
+  String get storageChangesArriving =>
+      'Aún están llegando cambios. Vuelve a intentarlo en un momento.';
+
+  @override
+  String get storageDeletionsUnreadable =>
+      'No se pudieron comprobar los borrados recientes, así que no se quitó ningún vídeo.';
+
+  @override
+  String get storageShrinkFailed => 'No se pudo reducir la escritura a mano.';
+
+  @override
+  String get storageUpdatingTables => 'Actualizando tablas…';
+
+  @override
+  String get storageShrinkingHandwriting => 'Reduciendo la escritura a mano…';
+
+  @override
+  String get storageHandwritingShrunk => 'Escritura a mano reducida.';
 }

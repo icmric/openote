@@ -123,6 +123,11 @@ class _AppShellState extends State<AppShell> {
         maybeShowOnboarding(context, app);
       }
       _startUnfinishedImportWatch();
+      // Said once, never on a rebuild: the list was damaged and rebuilt.
+      if (app.takeListRepaired()) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showToast(SnackBar(content: Text(L.of(context).listRepaired)));
+      }
     });
   }
 

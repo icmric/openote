@@ -2045,53 +2045,63 @@ class LDe extends L {
   String get commonOk => 'OK';
 
   @override
-  String get saveProblemNotAddedShort => 'Das wurde nicht hinzugefügt';
+  String get saveProblemNotAddedShort => 'Hinzufügen nicht möglich';
 
   @override
   String get saveProblemNotAdded =>
-      'Openote konnte das Bild oder die Datei, die du gerade hinzugefügt hast, nicht speichern; es ist daher nicht in deinem Notizbuch.\n\nPrüfe, ob der Datenträger voll ist und ob der Ordner des Notizbuchs schreibgeschützt ist, und füge es dann erneut ein oder zieh es erneut hinein.';
+      'Das Bild oder die Datei ließ sich nicht speichern und ist daher nicht in deinem Notizbuch. Prüfe, ob der Datenträger voll oder schreibgeschützt ist, und füge es dann erneut hinzu.';
 
   @override
   String get saveProblemNotOnDriveShort => 'Noch nicht in Drive';
 
   @override
-  String get saveProblemNotRecordedShort => 'Gespeichert, aber nicht erfasst';
+  String get saveProblemNotRecordedShort =>
+      'Gespeichert, aber nicht synchronisiert';
 
   @override
   String get saveProblemNotRecorded =>
-      'Openote hat deine Notizen auf diesem Gerät gespeichert, konnte die Änderung aber nicht in den Verlauf dieses Notizbuchs aufnehmen.\n\nAus dem Verlauf lesen deine anderen Geräte, deine Sicherungen und deine geteilten Ordner. Sie können daher zurückfallen, bis das wieder funktioniert. Nichts, was du geschrieben hast, ist verloren.\n\nPrüfe, ob der Datenträger voll ist, ob der Ordner des Notizbuchs schreibgeschützt ist und ob eine Cloud-App wie OneDrive oder Google Drive damit fertig ist. Openote versucht es bei jedem Speichern erneut.';
+      'Deine Notizen sind gespeichert, aber andere Geräte und Sicherungen können zurückfallen. Nichts geht verloren.\n\nPrüfe, ob der Datenträger voll oder schreibgeschützt ist und ob deine Cloud-App fertig ist. Openote versucht es bei jedem Speichern erneut.';
 
   @override
-  String get saveProblemPageShort => 'Nicht gespeichert — noch im Speicher';
+  String get saveProblemPageShort => 'Seite nicht gespeichert';
 
   @override
   String get saveProblemPage =>
-      'Openote konnte diese Seite nicht auf deinem Gerät speichern.\n\nDeine Änderungen sind noch auf dem Bildschirm, und Openote versucht es erneut, wenn du das nächste Mal tippst oder das Fenster schließt. Beim ersten Schließen bleibt das Fenster offen, damit du das Problem beheben kannst; schließt du es erneut, beendet sich Openote ohne diese Änderungen.\n\nPrüfe, ob der Datenträger voll ist und ob das Notizbuch in einem anderen Programm geöffnet ist.';
+      'Deine Änderungen sind noch auf dem Bildschirm. Prüfe, ob der Datenträger voll ist und kein anderes Programm das Notizbuch geöffnet hat. Openote versucht es erneut, wenn du tippst.\n\nWenn du Openote schließt, bleibt es einmal geöffnet. Schließt du es erneut, gehen diese Änderungen verloren.';
 
   @override
   String get saveProblemPicturesShort => 'Einige Bilder fehlen möglicherweise';
 
   @override
   String saveProblemPictures(int count) {
-    return 'Openote bewahrt von jedem Bild und jeder Zeichnung eine zweite Kopie im eigenen Ordner dieses Notizbuchs auf, damit deine anderen Geräte und deine Sicherungen sie ebenfalls anzeigen können.\n\nFür $count davon konnte Openote nirgends auf diesem Gerät intakte Daten finden — weder in dieser zweiten Kopie noch in der Arbeitsdatei des Notizbuchs. Bis sie wieder auftauchen (von einem anderen Gerät, aus einer Sicherung oder indem du das Bild erneut hinzufügst), bleiben sie überall leer, wo sie verwendet werden, auf diesem Gerät wie auf jedem anderen.\n\nPrüfe, ob der Datenträger voll ist und ob der Ordner schreibgeschützt ist, und schließ das Notizbuch und öffne es dann erneut. Openote versucht es bei jedem Öffnen erneut.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Bilder oder Zeichnungen sind auf diesem Gerät nicht zu finden und werden daher leer angezeigt. Sie kommen zurück, wenn ein anderes Gerät sie synchronisiert oder du sie erneut hinzufügst.\n\nPrüfe, ob der Datenträger voll oder schreibgeschützt ist, und öffne das Notizbuch dann erneut.',
+      one:
+          '1 Bild oder Zeichnung ist auf diesem Gerät nicht zu finden und wird daher leer angezeigt. Es kommt zurück, wenn ein anderes Gerät es synchronisiert oder du es erneut hinzufügst.\n\nPrüfe, ob der Datenträger voll oder schreibgeschützt ist, und öffne das Notizbuch dann erneut.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get saveProblemListLockedShort => 'Deine Notizbuchliste ist gesperrt';
+  String get saveProblemListLockedShort =>
+      'Notizbuchliste ist schreibgeschützt';
 
   @override
-  String get saveProblemNewerShort => 'Schreibgeschützt — von neuerem Openote';
+  String get saveProblemNewerShort => 'Schreibgeschützt. Openote aktualisieren';
 
   @override
   String get saveProblemNewer =>
-      'Dieses Notizbuch enthält Änderungen, die mit einer neueren Version von Openote gemacht wurden, und diese Version kann sie nicht lesen.\n\nDeshalb zeigt Openote dir dieses Notizbuch, ohne es zu verändern. Alles darin ist sicher, und nichts, was du hier tust, kann es beschädigen — aber was du jetzt eingibst, wird nicht behalten.\n\nWenn du Openote auf die neueste Version aktualisierst, kannst du es wieder bearbeiten.';
+      'Ein neueres Openote hat dieses Notizbuch geändert. Deine Notizen sind sicher, aber was du jetzt tippst, wird nicht behalten.\n\nAktualisiere Openote, um es zu bearbeiten.';
 
   @override
   String get saveProblemListShort => 'Notizbuchliste nicht gespeichert';
 
   @override
   String get saveProblemList =>
-      'Openote konnte deine Notizbuchliste und Einstellungen nicht speichern. Beim ersten Schließen bleibt das Fenster offen. Prüfe den Datenträger und versuch es erneut, oder schließ das Fenster noch einmal, um trotzdem zu beenden.';
+      'Deine Notizbuchliste und Einstellungen sind nicht gespeichert. Prüfe den Datenträger. Wenn du Openote schließt, bleibt es einmal geöffnet.';
 
   @override
   String get mcpTitle => 'KI-Zugriff';
@@ -3414,45 +3424,40 @@ class LDe extends L {
   String get syncMeasuring => 'Wird gemessen…';
 
   @override
-  String get syncCouldNotTidy => 'Aufräumen nicht möglich';
+  String get syncCouldNotTidy => 'Speicher konnte nicht freigegeben werden.';
 
   @override
-  String get syncStorageUndo => 'Speicher-Update rückgängig…';
+  String get syncStorageUndo => 'Speicher-Aktualisierung rückgängig machen';
 
   @override
-  String get syncStorageUpdate => 'Speicherung aktualisieren…';
+  String get syncStorageUpdate => 'Speicherung aktualisieren';
 
   @override
-  String get syncStorageUpdated =>
-      'Fertig. Dieses Notizbuch bewahrt seine Arbeitsdatei jetzt versteckt auf diesem Gerät auf, und deine Notizen liegen wie bisher im Ordner daneben.';
+  String get syncStorageUpdated => 'Speicherung aktualisiert.';
 
   @override
   String get syncStorageReverted =>
-      'Fertig. Dieses Notizbuch wird wieder auf die alte Weise gespeichert.';
+      'Speicher-Aktualisierung rückgängig gemacht.';
 
   @override
-  String get syncUpdateTitle =>
-      'Speicherweise dieses Notizbuchs aktualisieren?';
+  String get syncUpdateTitle => 'Speicherung aktualisieren?';
 
   @override
   String get syncUpdateBody =>
-      'Openote bewahrt für jedes Notizbuch zwei Dinge auf: deine Notizen im eigenen Ordner des Notizbuchs und eine Arbeitsdatei, mit der es sie schnell öffnet.\n\nDies verstaut die Arbeitsdatei dort, wo sie hingehört – unsichtbar, nur auf diesem Gerät – und macht sie zu etwas, das Openote jederzeit aus deinen Notizen neu erstellen kann. Vorher wird geprüft, ob deine Notizen wirklich alles in diesem Notizbuch beschreiben; wenn nicht, wird ohne Änderung abgebrochen.\n\nGleich bleibt: jede Seite, jedes Bild, jede Zeichnung, Datei und Aufnahme, dein Papierkorb und das Teilen mit deinen anderen Geräten.\n\nDu verlierst: die automatischen Kopien jeder Seite, die Openote bisher alle zehn Minuten angelegt hat. Rückgängig, der Papierkorb und deine Sicherungen sind nicht betroffen.\n\nDu kannst das später in diesem Bereich zurücksetzen, außer diesen automatischen Kopien – die sind endgültig weg.';
-
-  @override
-  String get syncNotNow => 'Nicht jetzt';
+      'Die Arbeitsdatei wird an einen verborgenen Ort auf diesem Gerät verschoben. Enthält der Notizbuch-Ordner nicht alles, ändert sich nichts.\n\nDeine Seiten, Dateien, der Papierkorb, die Synchronisierung, Sicherungen und frühere Versionen bleiben, wie sie sind.\n\nDie alten Zehn-Minuten-Kopien jeder Seite werden endgültig gelöscht. Den Rest kannst du hier rückgängig machen.';
 
   @override
   String get syncUpdateIt => 'Aktualisieren';
 
   @override
-  String get syncUndoTitle => 'Zur alten Weise zurückkehren?';
+  String get syncUndoTitle => 'Speicher-Aktualisierung rückgängig machen?';
 
   @override
   String get syncUndoBody =>
-      'Damit kommt die Arbeitsdatei des Notizbuchs wieder dorthin, wo ein älteres Openote sie sucht, und erhält wieder ihre eigene Kopie jedes Bildes und jeder Zeichnung.\n\nDeine Notizen werden nicht verändert. Die automatischen Kopien jeder Seite, die das Update entfernt hat, kommen nicht zurück – sie wurden damals gelöscht, nicht jetzt.';
+      'Die Arbeitsdatei kommt dorthin zurück, wo ältere Openote-Versionen sie suchen. Deine Notizen ändern sich nicht.\n\nDie gelöschten Seitenkopien kommen nicht zurück.';
 
   @override
-  String get syncPutBack => 'Zurücksetzen';
+  String get syncPutBack => 'Aktualisierung rückgängig machen';
 
   @override
   String get syncNotCreatedYet => 'Noch nicht angelegt';
@@ -3461,83 +3466,60 @@ class LDe extends L {
   String get syncThisComputer => 'dieses Gerät';
 
   @override
-  String get syncLookingThroughNotes => 'Deine Notizen werden durchsucht…';
+  String get syncLookingThroughNotes => 'Videos werden geprüft…';
 
   @override
-  String get syncVideosAllUsed =>
-      'Jedes Video in diesem Notizbuch wird noch irgendwo verwendet. Nichts freizugeben.';
+  String get syncVideosAllUsed => 'Keine ungenutzten Videos.';
 
   @override
   String syncVideosUnused(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Videos, auf die nichts verweist',
-      one: '1 Video, auf das nichts verweist',
+      other: '$count ungenutzte Videos',
+      one: '1 ungenutztes Video',
     );
     return '$_temp0';
   }
 
   @override
   String get syncVideosCaveat =>
-      'Ein Video, das noch auf einer Seite, unter deinen gelöschten Elementen, in einer früheren Version einer Seite oder auf einem deiner anderen Geräte verwendet wird, bleibt unangetastet. Ebenso Videos aus dem letzten Monat. Das Löschen kann nicht rückgängig gemacht werden.';
+      'Videos, die irgendwo noch verwendet werden, bleiben erhalten, ebenso solche aus dem letzten Monat. Das lässt sich nicht rückgängig machen.';
 
   @override
   String syncFreed(String size) {
-    return '$size freigegeben';
+    return '$size freigegeben.';
   }
 
   @override
-  String syncDeleteVideos(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Videos löschen ($size)',
-      one: '1 Video löschen ($size)',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteVideos => 'Videos löschen';
 
   @override
-  String get syncLooking => 'Wird gesucht…';
+  String get syncLooking => 'Dateien werden geprüft…';
 
   @override
-  String get syncNoLeftovers =>
-      'Keine übrig gebliebenen Notizbuchdateien gefunden.';
+  String get syncNoLeftovers => 'Keine ungenutzten Dateien.';
 
   @override
   String syncLeftovers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count übrig gebliebene Dateien, auf die nichts verweist',
-      one: '1 übrig gebliebene Datei, auf die nichts verweist',
+      other: '$count ungenutzte Dateien',
+      one: '1 ungenutzte Datei',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncSharedFolder => 'geteilter Ordner';
+  String get syncSharedFolder => 'Cloud-Ordner';
 
   @override
   String get syncLeftoversCaveat =>
-      'Dateien in einem geteilten Ordner bleiben unangetastet – sie könnten zu einem anderen Gerät gehören. Öffne den Ordner, um sie selbst zu prüfen.';
+      'Dateien in einem Cloud-Ordner bleiben erhalten, da ein anderes Gerät sie verwenden könnte.';
 
   @override
-  String syncReclaimedToast(String size) {
-    return '$size freigegeben';
-  }
-
-  @override
-  String syncDeleteLeftovers(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count auf diesem Gerät löschen ($size)',
-      one: '1 auf diesem Gerät löschen ($size)',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteLeftovers => 'Dateien löschen';
 
   @override
   String get syncGitPublicKey =>
@@ -4191,15 +4173,10 @@ class LDe extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote verkleinert die Arbeitsdatei dieses Notizbuchs, verkleinert ältere Handschrift und entfernt die zusätzliche Kopie jedes Bildes, die in der Arbeitsdatei steckt.\n\nJedes Bild und jede Zeichnung bleibt im eigenen Ordner des Notizbuchs – das ist die Kopie, die deine Seiten, deine anderen Geräte und deine Sicherungen verwenden. An deinen Seiten ändert sich nichts. Openote prüft zuerst jedes Bild und bricht ab, ohne etwas zu ändern, wenn eines nicht sicher in diesem Ordner liegt.\n\nDanach sucht Openote nach Videos und Dateien, die nichts mehr verwendet, und listet sie auf, damit du entscheiden kannst.';
+      'Dadurch wird die Arbeitsdatei kleiner. Auf deinen Seiten ändert sich nichts.\n\nOpenote prüft zuerst, ob jedes Bild sicher im Notizbuch-Ordner liegt.\n\nDanach listet es ungenutzte Videos und Dateien zur Auswahl auf.';
 
   @override
-  String nbdFreeUpDone(String size) {
-    return 'Fertig. $size freigegeben.';
-  }
-
-  @override
-  String get nbdFreeUpNothing => 'Fertig. Es gab nichts freizugeben.';
+  String get nbdFreeUpNothing => 'Nichts freizugeben.';
 
   @override
   String dropMoveToNotebook(String notebook) {
@@ -4621,4 +4598,124 @@ class LDe extends L {
 
   @override
   String get versionsRestoreBox => 'Feld wiederherstellen';
+
+  @override
+  String get saveProblemListLocked =>
+      'Deine Notizbuchliste wurde zuletzt von einem neueren Openote verwendet. Notizbücher, die du jetzt hinzufügst, umbenennst oder löschst, sind beim nächsten Start vergessen.\n\nAktualisiere Openote, um das zu beheben.';
+
+  @override
+  String get listRepaired =>
+      'Deine Notizbuchliste wurde automatisch repariert.';
+
+  @override
+  String get storageNeedsUpdate =>
+      'Aktualisiere zuerst Openote. Nichts wurde geändert.';
+
+  @override
+  String get storageNoFolder =>
+      'Der Notizbuch-Ordner ließ sich nicht öffnen. Nichts wurde geändert.';
+
+  @override
+  String storagePicturesNotSafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Bilder oder Zeichnungen sind noch nicht sicher im Notizbuch-Ordner. Lass das Notizbuch eine Minute geöffnet und versuche es dann erneut.',
+      one:
+          '1 Bild oder Zeichnung ist noch nicht sicher im Notizbuch-Ordner. Lass das Notizbuch eine Minute geöffnet und versuche es dann erneut.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageReopen =>
+      'Schließe das Notizbuch, öffne es erneut und versuche es dann noch einmal.';
+
+  @override
+  String get storageNotOpen => 'Öffne zuerst das Notizbuch.';
+
+  @override
+  String get storageBusy =>
+      'Openote arbeitet gerade an einem Notizbuch. Versuche es erneut, wenn es fertig ist.';
+
+  @override
+  String get storageNoSpaceCheck =>
+      'Der freie Speicherplatz ließ sich nicht prüfen, daher wurde nichts geändert.';
+
+  @override
+  String storageNeedsSpace(String needed, String free) {
+    return 'Dafür werden $needed frei benötigt, der Datenträger hat $free. Nichts wurde geändert.';
+  }
+
+  @override
+  String get storageInUse =>
+      'Etwas anderes verwendet dieses Notizbuch. Schließe es und versuche es dann erneut.';
+
+  @override
+  String get storageFreeUpFailed =>
+      'Speicher konnte nicht vollständig freigegeben werden. Deine Bilder und Zeichnungen sind sicher.';
+
+  @override
+  String get storageAlreadyUpdated => 'Bereits aktualisiert.';
+
+  @override
+  String get storageAlreadyUndone => 'Bereits rückgängig gemacht.';
+
+  @override
+  String get storageHistoryUnreadable =>
+      'Der Verlauf des Notizbuchs ließ sich nicht lesen. Nichts wurde geändert.';
+
+  @override
+  String get storageNoHistory =>
+      'Es gibt noch keinen Verlauf. Ändere etwas und versuche es dann erneut.';
+
+  @override
+  String storageHistoryMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Im Verlauf fehlen $count Seiten oder Abschnitte, daher wurde nichts geändert.',
+      one:
+          'Im Verlauf fehlt 1 Seite oder Abschnitt, daher wurde nichts geändert.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageUpdateFailed =>
+      'Die Speicherung ließ sich nicht aktualisieren. Deine Notizen sind unverändert.';
+
+  @override
+  String get storageUndoFailed =>
+      'Die Aktualisierung ließ sich nicht rückgängig machen. Deine Notizen sind unverändert.';
+
+  @override
+  String get storagePartUnreadable =>
+      'Ein Teil dieses Notizbuchs ließ sich nicht lesen, daher wurde nichts entfernt. Versuche es gleich noch einmal.';
+
+  @override
+  String get storageStillSaving =>
+      'Wird noch gespeichert. Versuche es gleich noch einmal.';
+
+  @override
+  String get storageChangesArriving =>
+      'Änderungen kommen noch an. Versuche es gleich noch einmal.';
+
+  @override
+  String get storageDeletionsUnreadable =>
+      'Die letzten Löschungen ließen sich nicht prüfen, daher wurden keine Videos entfernt.';
+
+  @override
+  String get storageShrinkFailed => 'Handschrift ließ sich nicht verkleinern.';
+
+  @override
+  String get storageUpdatingTables => 'Tabellen werden aktualisiert…';
+
+  @override
+  String get storageShrinkingHandwriting => 'Handschrift wird verkleinert…';
+
+  @override
+  String get storageHandwritingShrunk => 'Handschrift verkleinert.';
 }

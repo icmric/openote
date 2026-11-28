@@ -474,7 +474,8 @@ void main() {
     });
     expect(repo2.notebooks, isNotEmpty,
         reason: 'a torn registry must never present as "no notebooks"');
-    expect(repo2.workspaceRecoveryNote, isNotNull);
+    expect(repo2.workspaceRepaired, isTrue,
+        reason: 'the app says once that the list was repaired');
   });
 
   // The registry's forward-compatibility guard (v0.17 plan, Step 1; CI matrix
@@ -553,12 +554,15 @@ void main() {
       // "A year 10 student wont know what an MCP is." The sentence has to say
       // what happened and what to do; the numbers belong behind Advanced.
       final lock = repo.registryReadOnly!;
+      final words = SaveProblem.of(SaveProblemKind.listLocked,
+              details: lock.details)
+          .message;
       for (final jargon in ['format', 'workspace.json', 'JSON', '99']) {
-        expect(lock.message, isNot(contains(jargon)),
+        expect(words, isNot(contains(jargon)),
             reason: 'the plain sentence must not contain "$jargon"');
       }
-      expect(lock.message, contains('newer version of Openote'));
-      expect(lock.message, contains('Updating Openote'));
+      expect(words, contains('newer Openote'));
+      expect(words, contains('Update Openote'));
       expect(lock.details, contains('99'),
           reason: 'the technical half still exists, folded away');
     });

@@ -34,6 +34,10 @@ import 'package:openote/store/repository.dart';
 
 import 'support/sqlite.dart';
 
+/// What the sweep says when part of the notebook could not be read: the app
+/// passes the words in the reader's language.
+const kCannotRead = 'part of the notebook could not be read';
+
 void main() {
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
@@ -131,6 +135,7 @@ void main() {
 
   Future<VideoSweep> sweep({Iterable<String> live = const []}) => MediaGc.sweep(
         ref: ref,
+        cannotRead: kCannotRead,
         containerText: () => repo.everyStoredPageText(nb),
         liveText: () => live,
       );
@@ -303,6 +308,7 @@ void main() {
       await video('orphan', 0xAA);
       final s = await MediaGc.sweep(
         ref: ref,
+        cannotRead: kCannotRead,
         containerText: () sync* {
           throw const FileSystemException('database is locked');
         },
@@ -310,7 +316,7 @@ void main() {
       );
       expect(s.unused, isEmpty);
       expect(s.refusal, isNotNull);
-      expect(s.refusal, contains('nothing was removed'));
+      expect(s.refusal, kCannotRead);
       expect(MediaGc.reclaim(s.unused), 0);
       expectSurvived('orphan', because: 'the scan could not finish');
     });
@@ -424,7 +430,7 @@ void main() {
 
       final s = await app.findUnusedVideos(nb);
       expect(s.unused, isEmpty);
-      expect(s.refusal, contains('still saving'));
+      expect(s.refusal, contains('Still saving'));
       expectSurvived('orphan', because: 'the notebook had unsaved edits');
     });
 
@@ -682,7 +688,7 @@ void main() {
       // on and this reports the pinned video as reclaimable.
       expect(s.unused, isEmpty);
       expect(s.refusal, isNotNull);
-      expect(s.refusal, contains('Nothing has been removed'));
+      expect(s.refusal, contains('no videos were removed'));
       expectSurvived('held',
           because: 'unknown pins are a refusal, not a verdict');
     });

@@ -876,7 +876,7 @@ void main() {
       expect(await app.findOrphanFiles(), isEmpty);
       final out = await app.rebuildContainerFromLog(nb);
       expect(out.done, isFalse);
-      expect(out.refusal, contains('already tidying'));
+      expect(out.refusal, contains('busy with a notebook'));
     });
   });
 

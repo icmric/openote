@@ -271,9 +271,9 @@ void main() {
         expect(problem.message, isNot(contains(jargon)),
             reason: 'the plain sentence must not contain "$jargon"');
       }
-      expect(problem.message, contains('saved your notes on this device'),
+      expect(problem.message, contains('Your notes are saved'),
           reason: 'it has to say what actually happened…');
-      expect(problem.message, contains('disk is not full'),
+      expect(problem.message, contains('Check the disk isn’t full'),
           reason: '…and what the reader can do about it');
       expect('$problem', problem.message,
           reason: 'interpolating a problem must not be able to leak the error, '

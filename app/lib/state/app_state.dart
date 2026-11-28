@@ -321,8 +321,7 @@ class SaveProblem {
         SaveProblemKind.picturesMissing => l.saveProblemPictures(count),
         SaveProblemKind.madeByNewer => l.saveProblemNewer,
         SaveProblemKind.listNotSaved => l.saveProblemList,
-        // Always built with the lock's own sentence; never reached.
-        SaveProblemKind.listLocked => '',
+        SaveProblemKind.listLocked => l.saveProblemListLocked,
       };
 
   @override
@@ -1948,6 +1947,7 @@ class AppState extends ChangeNotifier
       // the fall. After the demotion it does not, and every one of them becomes
       // permanent loss the user was never told about. So: still never throw,
       // but always say so.
+      // stays-english: a note for the log and Details, not a message
       _noteLogProblem('log unavailable for $nb', e);
       return null;
     }
@@ -2050,6 +2050,7 @@ class AppState extends ChangeNotifier
       // of them in practice: `flushSave` warms the recorder before it does
       // anything else, so this is where a log that cannot be opened is first
       // met on the save path.
+      // stays-english: a note for the log and Details, not a message
       _noteLogProblem('background log open for $nb failed', e);
       return null;
     } finally {
@@ -2212,6 +2213,7 @@ class AppState extends ChangeNotifier
       // 193 image blocks across 40 pages destroyed, `integrity_check` ok.
       // Returning 0 to a `debugPrint` made that indistinguishable from
       // "nothing to copy".
+      // stays-english: a note for the log and Details, not a message
       _noteLogProblem('blob backfill for $nb stopped', e);
       return 0;
     }).then((copied) async {
@@ -2251,6 +2253,7 @@ class AppState extends ChangeNotifier
         if (gone) {
           debugPrint('[openote/sync] blob proof for $nb stopped: $e');
         } else {
+          // stays-english: a note for the log and Details, not a message
           _noteLogProblem('blob proof for $nb stopped', e);
         }
       }
@@ -2320,12 +2323,15 @@ class AppState extends ChangeNotifier
       final fromContainer = proof.repaired.length - proof.salvaged.length;
       final where = [
         if (proof.salvaged.isNotEmpty)
+          // stays-english: a note for the log and Details, not a message
           '${proof.salvaged.length} from a copy a cloud client had renamed',
+        // stays-english: a note for the log, not a message
         if (fromContainer > 0) '$fromContainer from the notebook file',
       ].join(', ');
       debugPrint('[openote/sync] ${proof.repaired.length} blob file(s) in $nb '
           'were missing or held bytes that were not what their name said, '
           'and were rewritten${where.isEmpty ? '' : ' — $where'}'
+          // stays-english: a note for the log, not a message
           '${proof.tidied > 0 ? ', and ${proof.tidied} redundant '
               '${proof.tidied == 1 ? 'copy' : 'copies'} of them '
               '${proof.tidied == 1 ? 'was' : 'were'} removed' : ''}');
@@ -2625,7 +2631,7 @@ class AppState extends ChangeNotifier
       if (tablePages > 0 && !notebookIsReadOnly(nb)) {
         // Announced, like the ink job: a notebook quietly rewriting itself is
         // alarming if you happen to notice.
-        housekeepingNote = 'Updating tables on $tablePages pages…';
+        housekeepingNote = strings.storageUpdatingTables;
         notifyListeners();
         final t = await convertTablesToInline(nb, unattended: true);
         if (_disposed) return;
@@ -2650,7 +2656,7 @@ class AppState extends ChangeNotifier
       // same as "without telling them": a notebook quietly rewriting itself is
       // alarming if you notice, and this is a change the user might reasonably
       // want to know happened.
-      housekeepingNote = 'Making handwriting smaller on $pages pages…';
+      housekeepingNote = strings.storageShrinkingHandwriting;
       notifyListeners();
 
       final r = await convertInkToBinary(nb, unattended: true);
@@ -2671,7 +2677,7 @@ class AppState extends ChangeNotifier
       // and a user who switched notebooks mid-run should not read another
       // notebook's result under this one's pages.
       housekeepingNote = r.converted > 0 && notebookId == nb
-          ? 'Handwriting made smaller on ${r.converted} pages.'
+          ? strings.storageHandwritingShrunk
           : null;
       notifyListeners();
       // The note is information, not a task. It clears itself.
@@ -4511,6 +4517,7 @@ class AppState extends ChangeNotifier
         converted: 0,
         failed: 0,
         freed: 0,
+        // stays-english: technical detail, shown only under Details
         firstError: 'there are changes from another device still to fold in. '
             'Try again in a moment.',
         deferred: true,
@@ -4576,6 +4583,7 @@ class AppState extends ChangeNotifier
             // took 45 seconds and reported nothing — so it is counted, not
             // shrugged off.
             failed++;
+            // stays-english: a note for the log and Details, not a message
             firstError ??= 'a page matched the search but held no convertible '
                 'handwriting';
             continue;
@@ -4674,9 +4682,7 @@ class AppState extends ChangeNotifier
   Future<BlobReclaim> reclaimContainerBlobs(String nb) async {
     await flushSave();
     if (notebookIsReadOnly(nb)) {
-      return const BlobReclaim(
-          refusal: 'This notebook was written by a newer version of Openote, '
-              'so this one is only showing it to you. Nothing will be changed.');
+      return BlobReclaim(refusal: strings.storageNeedsUpdate);
     }
     // The backfill is what puts the bytes in `blobs/` in the first place;
     // reclaiming while it is still running would be measuring a hole it is in
@@ -4684,20 +4690,15 @@ class AppState extends ChangeNotifier
     await awaitBlobBackfill(nb);
     final r = await warmRecorder(nb);
     if (r == null) {
-      return const BlobReclaim(
-          refusal: "Openote could not open this notebook's own folder, so it "
-              'cannot check that your pictures are safely copied there. '
-              'Nothing has been changed.',
+      return BlobReclaim(
+          refusal: strings.storageNoFolder,
           details: 'no SyncRecorder for the notebook; see the save problem '
               'reported separately');
     }
     final proof = await proveBlobBytes(nb);
     if (!proof.ok) {
       return BlobReclaim(
-          refusal: 'Openote will not do this yet. ${proof.holes} of this '
-              "notebook's pictures and drawings are missing or damaged in the "
-              "notebook's own folder, and that is the copy this would leave "
-              'you with. Nothing has been changed.',
+          refusal: strings.storagePicturesNotSafe(proof.holes),
           details: '$proof\n'
               'missing: ${_someHashes(proof.missing)}\n'
               'unrepairable: ${_someHashes(proof.damaged)}');
@@ -4743,28 +4744,22 @@ class AppState extends ChangeNotifier
   Future<ContainerRebuild> rebuildContainerFromLog(String nb) async {
     await flushSave();
     if (notebookIsReadOnly(nb)) {
-      return const ContainerRebuild(
-          refusal: 'This notebook was written by a newer version of Openote, '
-              'so this one is only showing it to you. Nothing will be changed.');
+      return ContainerRebuild(refusal: strings.storageNeedsUpdate);
     }
     // The backfill is what puts the bytes in `blobs/`; rebuilding while it is
     // still running would measure a hole it is in the middle of filling.
     await awaitBlobBackfill(nb);
     final r = await warmRecorder(nb);
     if (r == null) {
-      return const ContainerRebuild(
-          refusal: "Openote could not open this notebook's own folder, so it "
-              'has no history to rebuild from. Nothing has been changed.',
+      return ContainerRebuild(
+          refusal: strings.storageNoFolder,
           details: 'no SyncRecorder for the notebook; see the save problem '
               'reported separately');
     }
     final proof = await proveBlobBytes(nb);
     if (!proof.ok) {
       return ContainerRebuild(
-          refusal: 'Openote will not do this yet. ${proof.holes} of this '
-              "notebook's pictures and drawings are missing or damaged in the "
-              "notebook's own folder, and that folder is what a rebuilt "
-              'notebook reads them from. Nothing has been changed.',
+          refusal: strings.storagePicturesNotSafe(proof.holes),
           details: '$proof\n'
               'missing: ${_someHashes(proof.missing)}\n'
               'unrepairable: ${_someHashes(proof.damaged)}');
@@ -4819,27 +4814,20 @@ class AppState extends ChangeNotifier
   Future<ContainerDemotion> demoteContainerToCache(String nb) async {
     await flushSave();
     if (notebookIsReadOnly(nb)) {
-      return const ContainerDemotion(
-          refusal: 'This notebook was written by a newer version of Openote, '
-              'so this one is only showing it to you. Nothing will be changed.');
+      return ContainerDemotion(refusal: strings.storageNeedsUpdate);
     }
     await awaitBlobBackfill(nb);
     final r = await warmRecorder(nb);
     if (r == null) {
-      return const ContainerDemotion(
-          refusal: "Openote could not open this notebook's own folder, so "
-              'there would be nothing left to rebuild it from. Nothing has '
-              'been changed.',
+      return ContainerDemotion(
+          refusal: strings.storageNoFolder,
           details: 'no SyncRecorder for the notebook; see the save problem '
               'reported separately');
     }
     final proof = await proveBlobBytes(nb);
     if (!proof.ok) {
       return ContainerDemotion(
-          refusal: 'Openote will not do this yet. ${proof.holes} of this '
-              "notebook's pictures and drawings are missing or damaged in the "
-              "notebook's own folder, and that folder is where they would be "
-              'read from. Nothing has been changed.',
+          refusal: strings.storagePicturesNotSafe(proof.holes),
           details: '$proof\n'
               'missing: ${_someHashes(proof.missing)}\n'
               'unrepairable: ${_someHashes(proof.damaged)}');
@@ -5070,14 +5058,11 @@ class AppState extends ChangeNotifier
     final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
     if (ref == null) return const VideoSweep();
     if (_dirty || _pulling || _importingNotebooks.contains(nb)) {
-      return const VideoSweep(
-          refusal: 'This notebook is still saving. Try again in a moment.');
+      return VideoSweep(refusal: strings.storageStillSaving);
     }
     final rec = await warmRecorder(nb);
     if (rec != null && rec.foreignPending) {
-      return const VideoSweep(
-          refusal: 'There are changes from another device still to fold in. '
-              'Try again in a moment.');
+      return VideoSweep(refusal: strings.storageChangesArriving);
     }
     // The ten notable deletions are a garbage-collection root (source 3 in
     // [_volatileMediaText]) and they are read out of `_histories[nb]` — which
@@ -5096,14 +5081,12 @@ class AppState extends ChangeNotifier
         history = null; // loading threw; refused below for the same reason
       }
       if (history == null) {
-        return const VideoSweep(
-            refusal: "Openote couldn't read this notebook's list of recent "
-                'deletions, so it cannot tell which videos "Put it back" '
-                'still needs. Nothing has been removed.');
+        return VideoSweep(refusal: strings.storageDeletionsUnreadable);
       }
     }
     return MediaGc.sweep(
       ref: ref,
+      cannotRead: strings.storagePartUnreadable,
       containerText: () => _repo.everyStoredPageText(nb),
       liveText: () => _volatileMediaText(nb),
       // Our own log is the history of how this container got here, not a set
@@ -9691,7 +9674,9 @@ class AppState extends ChangeNotifier
       try {
         final st = f.statSync();
         out.write(st.type == FileSystemEntityType.notFound
+            // stays-english: file diagnostics, under Details
             ? '\n  ${suffix.isEmpty ? '.onote' : suffix}: not there'
+            // stays-english: file diagnostics, under Details
             : '\n  ${suffix.isEmpty ? '.onote' : suffix}: ${st.size} B, '
                 'modified ${st.modified.toIso8601String()}, mode ${st.modeString()}');
       } catch (err) {
@@ -9700,9 +9685,20 @@ class AppState extends ChangeNotifier
     }
     final logs = Directory('${p.withoutExtension(file)}.onotebook');
     out.write(logs.existsSync()
+        // stays-english: file diagnostics, under Details
         ? '\n  .onotebook: present — the writing is here'
         : '\n  .onotebook: MISSING');
     return out.toString();
+  }
+
+  /// True once, the first time it is asked, when the list of notebooks was
+  /// damaged at start-up and rebuilt (`Repository.workspaceRepaired`). The
+  /// shell says so in a toast: "Your notebook list was automatically
+  /// repaired". Its four recovery notes were written and never shown.
+  bool takeListRepaired() {
+    if (!_repo.workspaceRepaired) return false;
+    _repo.workspaceRepaired = false;
+    return true;
   }
 
   OpenNotebookResult? pendingOpenNotice;
@@ -14053,7 +14049,7 @@ class AppState extends ChangeNotifier
         (locked == null
             ? null
             : SaveProblem.of(SaveProblemKind.listLocked,
-                message: locked.message, details: locked.details));
+                details: locked.details));
   }
 
   SaveProblem? _pageSaveError;
@@ -14227,6 +14223,7 @@ class AppState extends ChangeNotifier
         // for one second would keep saying "not recorded" all session.
         if (rec != null) _logError = null;
       } catch (e) {
+        // stays-english: a note for the log and Details, not a message
         _noteLogProblem('recording the save of $id failed', e);
       }
       // Fold the line that save just appended into the change list (v0.17
@@ -14572,28 +14569,10 @@ class InkConversionResult {
   /// as tidied.
   final bool deferred;
 
+  /// A run that tried and changed nothing: the one result Free up space
+  /// reports ("Couldn't shrink handwriting", with [firstError] under Details).
+  /// A deferral is not one: it steps aside and runs again later.
   bool get didNothing => converted == 0 && candidates > 0 && !deferred;
-
-  /// A sentence for the user. Never silent: a run that changed nothing says so
-  /// and says what it hit.
-  String describe(String Function(int) bytes) {
-    if (deferred && converted == 0) {
-      // Declining used to fall through to "Nothing left to shrink." — the
-      // opposite of the truth, beside a button still saying 113 pages.
-      return 'Skipped — ${firstError ?? 'the notebook was busy'}';
-    }
-    if (candidates == 0) return 'Nothing left to shrink.';
-    if (converted == 0) {
-      return 'Could not shrink any of the $candidates pages'
-          '${firstError == null ? '.' : ' — $firstError'}';
-    }
-    final tail = failed == 0
-        ? ''
-        : ' $failed could not be converted'
-            '${firstError == null ? '.' : ' — $firstError'}';
-    return 'Shrank $converted of $candidates pages, '
-        '${bytes(freed)} smaller.$tail';
-  }
 }
 
 /// One notebook inside a [DuplicateGroup].

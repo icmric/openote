@@ -2042,53 +2042,62 @@ class LIt extends L {
   String get commonOk => 'OK';
 
   @override
-  String get saveProblemNotAddedShort => 'Non è stato aggiunto';
+  String get saveProblemNotAddedShort => 'Impossibile aggiungere';
 
   @override
   String get saveProblemNotAdded =>
-      'Openote non è riuscito a salvare l’immagine o il file che hai appena aggiunto, quindi non è nel tuo quaderno.\n\nControlla che il disco non sia pieno e che la cartella del quaderno non sia di sola lettura, poi incollalo o trascinalo di nuovo.';
+      'Impossibile salvare l’immagine o il file, quindi non è nel tuo quaderno. Controlla che il disco non sia pieno o di sola lettura, poi aggiungilo di nuovo.';
 
   @override
   String get saveProblemNotOnDriveShort => 'Non ancora su Drive';
 
   @override
-  String get saveProblemNotRecordedShort => 'Salvato, ma non registrato';
+  String get saveProblemNotRecordedShort => 'Salvato, ma non sincronizzato';
 
   @override
   String get saveProblemNotRecorded =>
-      'Openote ha salvato le tue note su questo dispositivo, ma non è riuscito ad aggiungere la modifica alla cronologia di questo quaderno.\n\nLa cronologia è la copia da cui leggono gli altri tuoi dispositivi, i tuoi backup e le tue cartelle condivise, quindi potrebbero restare indietro finché il problema non si risolve. Niente di quello che hai scritto è andato perso.\n\nControlla che il disco non sia pieno, che la cartella del quaderno non sia di sola lettura e che un’app cloud come OneDrive o Google Drive abbia finito di usarla. Openote riprova ogni volta che salvi.';
+      'Le tue note sono salvate, ma gli altri dispositivi e i backup potrebbero restare indietro. Non si perde nulla.\n\nControlla che il disco non sia pieno o di sola lettura e che l’app cloud abbia finito. Openote riprova a ogni salvataggio.';
 
   @override
-  String get saveProblemPageShort => 'Non salvato: modifiche in memoria';
+  String get saveProblemPageShort => 'Pagina non salvata';
 
   @override
   String get saveProblemPage =>
-      'Openote non è riuscito a salvare questa pagina sul tuo dispositivo.\n\nLe tue modifiche sono ancora sullo schermo e Openote riproverà la prossima volta che scrivi o chiudi la finestra. La prima volta che chiudi la finestra resta aperta, così puoi risolvere il problema; se la chiudi di nuovo, Openote esce senza queste modifiche.\n\nControlla che il disco non sia pieno e che il quaderno non sia aperto in un altro programma.';
+      'Le modifiche sono ancora sullo schermo. Controlla che il disco non sia pieno e che nessun altro programma abbia aperto il quaderno. Openote riprova quando scrivi.\n\nSe chiudi Openote, resta aperto una volta. Se lo chiudi di nuovo, queste modifiche vanno perse.';
 
   @override
   String get saveProblemPicturesShort => 'Alcune immagini potrebbero mancare';
 
   @override
   String saveProblemPictures(int count) {
-    return 'Openote conserva una seconda copia di ogni immagine e disegno nella cartella di questo quaderno, così anche gli altri tuoi dispositivi e i tuoi backup possono mostrarli.\n\nPer $count di essi, Openote non ha trovato dati integri da nessuna parte su questo dispositivo: né in quella seconda copia, né nel file di lavoro del quaderno. Finché non ricompaiono (da un altro dispositivo, da un backup o aggiungendo di nuovo l’immagine), resteranno vuoti ovunque siano usati, su questo dispositivo come su qualsiasi altro.\n\nControlla che il disco non sia pieno e che la cartella non sia di sola lettura, poi chiudi il quaderno e riaprilo. Openote riprova ogni volta che lo apri.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count immagini o disegni non si trovano su questo dispositivo, quindi appaiono vuoti. Tornano se un altro dispositivo li sincronizza o se li aggiungi di nuovo.\n\nControlla che il disco non sia pieno o di sola lettura, poi riapri il quaderno.',
+      one:
+          '1 immagine o disegno non si trova su questo dispositivo, quindi appare vuoto. Torna se un altro dispositivo lo sincronizza o se lo aggiungi di nuovo.\n\nControlla che il disco non sia pieno o di sola lettura, poi riapri il quaderno.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get saveProblemListLockedShort => 'L’elenco dei quaderni è bloccato';
+  String get saveProblemListLockedShort =>
+      'L’elenco dei quaderni è di sola lettura';
 
   @override
-  String get saveProblemNewerShort => 'Sola lettura: da un Openote più recente';
+  String get saveProblemNewerShort => 'Sola lettura. Aggiorna Openote';
 
   @override
   String get saveProblemNewer =>
-      'Questo quaderno contiene modifiche fatte con una versione più recente di Openote, che questa versione non riesce a leggere.\n\nPer questo Openote ti mostra il quaderno senza modificarlo. Tutto il contenuto è al sicuro e niente di quello che fai qui può danneggiarlo, ma quello che scrivi adesso non verrà conservato.\n\nAggiornando Openote all’ultima versione potrai modificarlo di nuovo.';
+      'Un Openote più recente ha modificato questo quaderno. Le tue note sono al sicuro, ma ciò che scrivi ora non viene conservato.\n\nAggiorna Openote per modificarlo.';
 
   @override
   String get saveProblemListShort => 'Elenco dei quaderni non salvato';
 
   @override
   String get saveProblemList =>
-      'Openote non è riuscito a salvare l’elenco dei quaderni e le impostazioni. La prima volta che chiudi la finestra resterà aperta. Controlla il disco e riprova, oppure chiudi di nuovo la finestra per uscire comunque.';
+      'L’elenco dei quaderni e le impostazioni non sono salvati. Controlla il disco. Se chiudi Openote, resta aperto una volta.';
 
   @override
   String get mcpTitle => 'Accesso IA';
@@ -3414,45 +3423,40 @@ class LIt extends L {
   String get syncMeasuring => 'Misurazione…';
 
   @override
-  String get syncCouldNotTidy => 'Impossibile riordinare';
+  String get syncCouldNotTidy => 'Impossibile liberare spazio.';
 
   @override
-  String get syncStorageUndo => 'Annulla l’aggiornamento…';
+  String get syncStorageUndo => 'Annulla l’aggiornamento dell’archiviazione';
 
   @override
-  String get syncStorageUpdate => 'Aggiorna l’archiviazione…';
+  String get syncStorageUpdate => 'Aggiorna l’archiviazione';
 
   @override
-  String get syncStorageUpdated =>
-      'Fatto. Questo quaderno ora tiene il file di lavoro in disparte su questo dispositivo, e le note sono nella cartella accanto come prima.';
+  String get syncStorageUpdated => 'Archiviazione aggiornata.';
 
   @override
   String get syncStorageReverted =>
-      'Fatto. Questo quaderno è di nuovo archiviato nel vecchio modo.';
+      'Aggiornamento dell’archiviazione annullato.';
 
   @override
-  String get syncUpdateTitle =>
-      'Aggiornare il modo in cui è archiviato questo quaderno?';
+  String get syncUpdateTitle => 'Aggiornare l’archiviazione?';
 
   @override
   String get syncUpdateBody =>
-      'Openote tiene due cose per ogni quaderno: le tue note, nella cartella del quaderno, e un file di lavoro che usa per aprirle velocemente.\n\nQuesto mette il file di lavoro al suo posto, nascosto e solo su questo dispositivo, e lo rende qualcosa che Openote può sempre ricostruire dalle note. Prima controlla che le note descrivano davvero tutto ciò che c’è nel quaderno, e si ferma senza cambiare nulla in caso contrario.\n\nCosa resta uguale: ogni pagina, immagine, disegno, file e registrazione, il cestino e la condivisione con gli altri dispositivi.\n\nCosa perdi: le copie automatiche di ogni pagina che Openote faceva ogni dieci minuti. Annulla, il cestino e i backup non cambiano.\n\nPotrai tornare indietro da questo stesso pannello, tranne che per quelle copie automatiche, che spariscono per sempre.';
-
-  @override
-  String get syncNotNow => 'Non ora';
+      'Il file di lavoro viene spostato in un posto nascosto su questo dispositivo. Se la cartella del quaderno non contiene tutto, non cambia nulla.\n\nPagine, file, cestino, sincronizzazione, backup e versioni precedenti restano come sono.\n\nLe vecchie copie di ogni pagina ogni dieci minuti vengono eliminate per sempre. Il resto si può annullare qui.';
 
   @override
   String get syncUpdateIt => 'Aggiorna';
 
   @override
-  String get syncUndoTitle => 'Tornare al vecchio modo?';
+  String get syncUndoTitle => 'Annullare l’aggiornamento dell’archiviazione?';
 
   @override
   String get syncUndoBody =>
-      'Questo rimette il file di lavoro del quaderno dove lo cerca un Openote più vecchio, e vi rimette la sua copia di ogni immagine e disegno.\n\nLe note non cambiano. Le copie automatiche di ogni pagina tolte dall’aggiornamento non possono tornare: sono state eliminate allora, non adesso.';
+      'Il file di lavoro torna dove lo cercano le versioni precedenti di Openote. Le tue note non cambiano.\n\nLe copie delle pagine eliminate non possono tornare.';
 
   @override
-  String get syncPutBack => 'Ripristina';
+  String get syncPutBack => 'Annulla l’aggiornamento';
 
   @override
   String get syncNotCreatedYet => 'Non ancora creato';
@@ -3461,82 +3465,60 @@ class LIt extends L {
   String get syncThisComputer => 'questo dispositivo';
 
   @override
-  String get syncLookingThroughNotes => 'Controllo delle note…';
+  String get syncLookingThroughNotes => 'Controllo dei video…';
 
   @override
-  String get syncVideosAllUsed =>
-      'Ogni video di questo quaderno è ancora usato da qualche parte. Niente da liberare.';
+  String get syncVideosAllUsed => 'Nessun video inutilizzato.';
 
   @override
   String syncVideosUnused(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count video a cui nulla rimanda',
-      one: '1 video a cui nulla rimanda',
+      other: '$count video inutilizzati',
+      one: '1 video inutilizzato',
     );
     return '$_temp0';
   }
 
   @override
   String get syncVideosCaveat =>
-      'Un video ancora su una pagina, negli elementi eliminati, in una versione precedente di una pagina o in uso su un altro dei tuoi dispositivi non viene toccato. Lo stesso vale per i video aggiunti nell’ultimo mese. L’eliminazione non si può annullare.';
+      'I video ancora in uso da qualche parte vengono conservati, come quelli aggiunti nell’ultimo mese. Non si può annullare.';
 
   @override
   String syncFreed(String size) {
-    return '$size liberati';
+    return '$size liberati.';
   }
 
   @override
-  String syncDeleteVideos(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Elimina $count video ($size)',
-      one: 'Elimina 1 video ($size)',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteVideos => 'Elimina video';
 
   @override
-  String get syncLooking => 'Ricerca…';
+  String get syncLooking => 'Controllo dei file…';
 
   @override
-  String get syncNoLeftovers => 'Nessun file di quaderno avanzato trovato.';
+  String get syncNoLeftovers => 'Nessun file inutilizzato.';
 
   @override
   String syncLeftovers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count file avanzati a cui nulla rimanda',
-      one: '1 file avanzato a cui nulla rimanda',
+      other: '$count file inutilizzati',
+      one: '1 file inutilizzato',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncSharedFolder => 'cartella condivisa';
+  String get syncSharedFolder => 'cartella cloud';
 
   @override
   String get syncLeftoversCaveat =>
-      'I file in una cartella condivisa non vengono toccati: potrebbero appartenere a un altro dispositivo. Apri la cartella per controllarli tu.';
+      'I file in una cartella cloud vengono conservati, perché un altro dispositivo potrebbe usarli.';
 
   @override
-  String syncReclaimedToast(String size) {
-    return '$size recuperati';
-  }
-
-  @override
-  String syncDeleteLeftovers(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Eliminane $count su questo dispositivo ($size)',
-      one: 'Eliminane 1 su questo dispositivo ($size)',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteLeftovers => 'Elimina file';
 
   @override
   String get syncGitPublicKey =>
@@ -4188,15 +4170,10 @@ class LIt extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote rimpicciolirà il file di lavoro di questo quaderno, ridurrà la scrittura a mano più vecchia e toglierà la copia in più di ogni immagine tenuta dentro il file di lavoro.\n\nOgni immagine e disegno resta nella cartella del quaderno, che è la copia usata dalle tue pagine, dagli altri dispositivi e dai backup. Nelle tue pagine non cambia nulla. Openote controlla prima ogni immagine e si ferma senza cambiare nulla se una non è al sicuro in quella cartella.\n\nPoi cerca video e file che nessuno usa e li elenca, così scegli tu.';
+      'Questo rende più piccolo il file di lavoro. Sulle tue pagine non cambia nulla.\n\nOpenote controlla prima che ogni immagine sia al sicuro nella cartella del quaderno.\n\nPoi elenca i video e i file inutilizzati tra cui scegliere.';
 
   @override
-  String nbdFreeUpDone(String size) {
-    return 'Fatto. $size liberati.';
-  }
-
-  @override
-  String get nbdFreeUpNothing => 'Fatto. Non c’era niente da liberare.';
+  String get nbdFreeUpNothing => 'Niente da liberare.';
 
   @override
   String dropMoveToNotebook(String notebook) {
@@ -4614,4 +4591,122 @@ class LIt extends L {
 
   @override
   String get versionsRestoreBox => 'Ripristina riquadro';
+
+  @override
+  String get saveProblemListLocked =>
+      'Un Openote più recente ha usato per ultimo l’elenco dei quaderni. I quaderni che aggiungi, rinomini o elimini ora verranno dimenticati al prossimo avvio.\n\nAggiorna Openote per risolvere.';
+
+  @override
+  String get listRepaired =>
+      'L’elenco dei quaderni è stato riparato automaticamente.';
+
+  @override
+  String get storageNeedsUpdate =>
+      'Aggiorna prima Openote. Non è cambiato nulla.';
+
+  @override
+  String get storageNoFolder =>
+      'Impossibile aprire la cartella del quaderno. Non è cambiato nulla.';
+
+  @override
+  String storagePicturesNotSafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count immagini o disegni non sono ancora al sicuro nella cartella del quaderno. Tieni aperto il quaderno per un minuto, poi riprova.',
+      one:
+          '1 immagine o disegno non è ancora al sicuro nella cartella del quaderno. Tieni aperto il quaderno per un minuto, poi riprova.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageReopen => 'Chiudi il quaderno, riaprilo, poi riprova.';
+
+  @override
+  String get storageNotOpen => 'Apri prima il quaderno.';
+
+  @override
+  String get storageBusy =>
+      'Openote è impegnato con un quaderno. Riprova quando ha finito.';
+
+  @override
+  String get storageNoSpaceCheck =>
+      'Impossibile controllare lo spazio libero, quindi non è cambiato nulla.';
+
+  @override
+  String storageNeedsSpace(String needed, String free) {
+    return 'Servono $needed liberi e il disco ne ha $free. Non è cambiato nulla.';
+  }
+
+  @override
+  String get storageInUse =>
+      'Qualcos’altro sta usando questo quaderno. Chiudilo, poi riprova.';
+
+  @override
+  String get storageFreeUpFailed =>
+      'Impossibile finire di liberare spazio. Le tue immagini e i tuoi disegni sono al sicuro.';
+
+  @override
+  String get storageAlreadyUpdated => 'Già aggiornato.';
+
+  @override
+  String get storageAlreadyUndone => 'Già annullato.';
+
+  @override
+  String get storageHistoryUnreadable =>
+      'Impossibile leggere la cronologia del quaderno. Non è cambiato nulla.';
+
+  @override
+  String get storageNoHistory =>
+      'Non c’è ancora una cronologia. Modifica qualcosa, poi riprova.';
+
+  @override
+  String storageHistoryMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Nella cronologia mancano $count pagine o sezioni, quindi non è cambiato nulla.',
+      one:
+          'Nella cronologia manca 1 pagina o sezione, quindi non è cambiato nulla.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageUpdateFailed =>
+      'Impossibile aggiornare l’archiviazione. Le tue note non sono cambiate.';
+
+  @override
+  String get storageUndoFailed =>
+      'Impossibile annullare l’aggiornamento. Le tue note non sono cambiate.';
+
+  @override
+  String get storagePartUnreadable =>
+      'Impossibile leggere parte di questo quaderno, quindi non è stato rimosso nulla. Riprova tra poco.';
+
+  @override
+  String get storageStillSaving => 'Salvataggio in corso. Riprova tra poco.';
+
+  @override
+  String get storageChangesArriving =>
+      'Stanno ancora arrivando modifiche. Riprova tra poco.';
+
+  @override
+  String get storageDeletionsUnreadable =>
+      'Impossibile controllare le eliminazioni recenti, quindi non è stato rimosso nessun video.';
+
+  @override
+  String get storageShrinkFailed => 'Impossibile ridurre la scrittura a mano.';
+
+  @override
+  String get storageUpdatingTables => 'Aggiornamento delle tabelle…';
+
+  @override
+  String get storageShrinkingHandwriting => 'Riduzione della scrittura a mano…';
+
+  @override
+  String get storageHandwritingShrunk => 'Scrittura a mano ridotta.';
 }

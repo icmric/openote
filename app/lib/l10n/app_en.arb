@@ -2726,11 +2726,11 @@
   "@commonOk": {
     "description": "Button that closes a message after reading it."
   },
-  "saveProblemNotAddedShort": "That didn't get added",
+  "saveProblemNotAddedShort": "Couldn’t add that",
   "@saveProblemNotAddedShort": {
     "description": "Status bar: a pasted or dropped picture or file could not be saved. Keep it short."
   },
-  "saveProblemNotAdded": "Openote could not save the picture or file you just added, so it is not in your notebook.\n\nCheck that the disk is not full and that the notebook's folder is not set to read-only, then paste or drop it again.",
+  "saveProblemNotAdded": "Couldn’t save that picture or file, so it isn’t in your notebook. Check the disk isn’t full or read-only, then add it again.",
   "@saveProblemNotAdded": {
     "description": "Why a pasted or dropped picture or file is not in the notebook, and what to check."
   },
@@ -2738,19 +2738,19 @@
   "@saveProblemNotOnDriveShort": {
     "description": "Status bar on a phone: changes are not in the shared Drive folder yet. Keep it short."
   },
-  "saveProblemNotRecordedShort": "Saved, but not recorded",
+  "saveProblemNotRecordedShort": "Saved, but not synced",
   "@saveProblemNotRecordedShort": {
     "description": "Status bar: notes were saved but the notebook history was not updated. Keep it short."
   },
-  "saveProblemNotRecorded": "Openote saved your notes on this device, but it could not add the change to this notebook's history.\n\nThe history is the copy your other devices, your backups and your shared folders read from, so those may fall behind until this works again. Nothing you have written has been lost.\n\nCheck that the disk is not full, that the notebook's folder is not set to read-only, and that a cloud app such as OneDrive or Google Drive has finished with it. Openote tries again every time you save.",
+  "saveProblemNotRecorded": "Your notes are saved, but other devices and backups may fall behind. Nothing is lost.\n\nCheck the disk isn’t full or read-only, and that your cloud app has finished. Openote tries again each time you save.",
   "@saveProblemNotRecorded": {
     "description": "Notes were saved, but the history other devices and backups read from was not updated."
   },
-  "saveProblemPageShort": "Couldn't save — changes kept in memory",
+  "saveProblemPageShort": "Couldn’t save this page",
   "@saveProblemPageShort": {
     "description": "Status bar: a page could not be saved and the changes are only in memory. Keep it short."
   },
-  "saveProblemPage": "Openote could not save this page to your device.\n\nYour changes are still on screen and Openote will try again the next time you type or close the window. The first time you close the window it stays open so you can fix this; if you close the window again, Openote leaves without these changes.\n\nCheck that the disk is not full and that the notebook is not open in another program.",
+  "saveProblemPage": "Your changes are still on screen. Check the disk isn’t full and no other program has the notebook open. Openote tries again when you type.\n\nIf you close Openote, it stays open once. Close it again and these changes are lost.",
   "@saveProblemPage": {
     "description": "A page could not be saved; what happens when the window is closed, and what to check."
   },
@@ -2758,7 +2758,7 @@
   "@saveProblemPicturesShort": {
     "description": "Status bar: some pictures could not be found anywhere. Keep it short."
   },
-  "saveProblemPictures": "Openote keeps a second copy of every picture and drawing inside this notebook's own folder, so your other devices and your backups can show them too.\n\nFor {count} of them, Openote could not find good bytes anywhere on this device — not in that second copy, and not in the notebook's own working file either. Until they turn up (from another device, a backup, or by adding the picture again), it will show blank wherever it is used, on this device as well as any other.\n\nCheck that the disk is not full and that the folder is not set to read-only, then close the notebook and open it again. Openote tries again every time you open it.",
+  "saveProblemPictures": "{count, plural, =1{1 picture or drawing can’t be found on this device, so it shows blank. It returns if another device syncs it, or if you add it again.\n\nCheck the disk isn’t full or read-only, then reopen the notebook.} other{{count} pictures or drawings can’t be found on this device, so they show blank. They return if another device syncs them, or if you add them again.\n\nCheck the disk isn’t full or read-only, then reopen the notebook.}}",
   "@saveProblemPictures": {
     "description": "Some pictures could not be found on this computer; count is how many.",
     "placeholders": {
@@ -2767,23 +2767,23 @@
       }
     }
   },
-  "saveProblemListLockedShort": "Your notebook list is locked",
+  "saveProblemListLockedShort": "Notebook list is read-only",
   "@saveProblemListLockedShort": {
     "description": "Status bar: the list of notebooks is locked by something else. Keep it short."
   },
-  "saveProblemNewerShort": "Read-only — made by a newer Openote",
+  "saveProblemNewerShort": "Read-only. Update Openote",
   "@saveProblemNewerShort": {
     "description": "Status bar: the notebook is read-only because a newer version of the app changed it. Keep it short."
   },
-  "saveProblemNewer": "This notebook has changes in it that were made by a newer version of Openote, and this version cannot read them.\n\nSo Openote is showing you this notebook without changing it. Everything in it is safe, and nothing you do here can damage it — but anything you type now will not be kept.\n\nUpdating Openote to the latest version lets you edit it again.",
+  "saveProblemNewer": "A newer Openote changed this notebook. Your notes are safe, but anything you type now isn’t kept.\n\nUpdate Openote to edit it.",
   "@saveProblemNewer": {
     "description": "Explains why a notebook made by a newer version of the app can be read but not changed."
   },
-  "saveProblemListShort": "Couldn't save the notebook list",
+  "saveProblemListShort": "Couldn’t save your notebook list",
   "@saveProblemListShort": {
     "description": "Status bar: the list of notebooks and settings could not be saved. Keep it short."
   },
-  "saveProblemList": "Openote could not save your notebook list and settings. The window will stay open the first time you close it. Check the disk and try again, or close the window again to leave anyway.",
+  "saveProblemList": "Your notebook list and settings aren’t saved. Check the disk. If you close Openote, it stays open once.",
   "@saveProblemList": {
     "description": "The list of notebooks and settings could not be saved, and what to do."
   },
@@ -4571,51 +4571,47 @@
   "@syncMeasuring": {
     "description": "While file sizes are being measured."
   },
-  "syncCouldNotTidy": "Could not tidy up",
+  "syncCouldNotTidy": "Couldn’t free up space.",
   "@syncCouldNotTidy": {
     "description": "When shrinking the notebook file failed."
   },
-  "syncStorageUndo": "Undo storage update…",
+  "syncStorageUndo": "Undo storage update",
   "@syncStorageUndo": {
     "description": "Button: undo the storage update."
   },
-  "syncStorageUpdate": "Update storage…",
+  "syncStorageUpdate": "Update storage",
   "@syncStorageUpdate": {
     "description": "Button: update how the notebook is stored."
   },
-  "syncStorageUpdated": "Done. This notebook now keeps its working file tucked away on this device, and your notes are in the folder beside them as before.",
+  "syncStorageUpdated": "Storage updated.",
   "@syncStorageUpdated": {
     "description": "After the storage update."
   },
-  "syncStorageReverted": "Done. This notebook is stored the old way again.",
+  "syncStorageReverted": "Storage update undone.",
   "@syncStorageReverted": {
     "description": "After undoing the storage update."
   },
-  "syncUpdateTitle": "Update how this notebook is stored?",
+  "syncUpdateTitle": "Update storage?",
   "@syncUpdateTitle": {
     "description": "Title of the confirmation for the storage update."
   },
-  "syncUpdateBody": "Openote keeps two things for every notebook: your notes, in the notebook's own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this device only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other devices.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.",
+  "syncUpdateBody": "The working file moves to a hidden place on this device. If the notebook folder doesn’t hold everything, nothing changes.\n\nYour pages, files, recycle bin, sync, backups and earlier versions stay as they are.\n\nThe old ten-minute copies of each page are deleted for good. You can undo the rest here.",
   "@syncUpdateBody": {
     "description": "Text of the confirmation for the storage update."
   },
-  "syncNotNow": "Not now",
-  "@syncNotNow": {
-    "description": "Button declining a change."
-  },
-  "syncUpdateIt": "Update it",
+  "syncUpdateIt": "Update",
   "@syncUpdateIt": {
     "description": "Button confirming the storage update."
   },
-  "syncUndoTitle": "Go back to the old way?",
+  "syncUndoTitle": "Undo storage update?",
   "@syncUndoTitle": {
     "description": "Title of the confirmation for undoing the storage update."
   },
-  "syncUndoBody": "This puts the notebook's working file back where an older Openote looks for it, and puts its own copy of every picture and drawing back inside it.\n\nYour notes are not changed. The automatic copies of each page that the update removed cannot come back — they were deleted then, not now.",
+  "syncUndoBody": "The working file goes back where older versions of Openote look for it. Your notes don’t change.\n\nThe deleted page copies can’t come back.",
   "@syncUndoBody": {
     "description": "Text of that confirmation."
   },
-  "syncPutBack": "Put it back",
+  "syncPutBack": "Undo update",
   "@syncPutBack": {
     "description": "Button confirming undoing the storage update."
   },
@@ -4627,15 +4623,15 @@
   "@syncThisComputer": {
     "description": "In a file row: the file is on this computer (not in a cloud)."
   },
-  "syncLookingThroughNotes": "Looking through your notes…",
+  "syncLookingThroughNotes": "Checking videos…",
   "@syncLookingThroughNotes": {
     "description": "While looking for unused videos."
   },
-  "syncVideosAllUsed": "Every video in this notebook is still used somewhere. Nothing to free up.",
+  "syncVideosAllUsed": "No unused videos.",
   "@syncVideosAllUsed": {
     "description": "When no unused video was found."
   },
-  "syncVideosUnused": "{count, plural, =1{1 video nothing points at} other{{count} videos nothing points at}}",
+  "syncVideosUnused": "{count, plural, =1{1 unused video} other{{count} unused videos}}",
   "@syncVideosUnused": {
     "description": "Heading over the list of unused videos; a size follows it.",
     "placeholders": {
@@ -4644,11 +4640,11 @@
       }
     }
   },
-  "syncVideosCaveat": "A video still on a page, in your deleted items, in an earlier version of a page, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.",
+  "syncVideosCaveat": "Videos still in use anywhere are kept, as are ones added in the last month. You can’t undo this.",
   "@syncVideosCaveat": {
     "description": "Under the list of unused videos."
   },
-  "syncFreed": "Freed {size}",
+  "syncFreed": "Freed {size}.",
   "@syncFreed": {
     "description": "Notice after deleting unused videos.",
     "placeholders": {
@@ -4657,27 +4653,19 @@
       }
     }
   },
-  "syncDeleteVideos": "{count, plural, =1{Delete 1 video ({size})} other{Delete {count} videos ({size})}}",
+  "syncDeleteVideos": "Delete videos",
   "@syncDeleteVideos": {
-    "description": "Button deleting the unused videos.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "size": {
-        "type": "String"
-      }
-    }
+    "description": "Button: delete the unused videos listed above it (the line above counts them)."
   },
-  "syncLooking": "Looking…",
+  "syncLooking": "Checking files…",
   "@syncLooking": {
     "description": "While looking for leftover files."
   },
-  "syncNoLeftovers": "No leftover notebook files found.",
+  "syncNoLeftovers": "No unused files.",
   "@syncNoLeftovers": {
     "description": "When no leftover file was found."
   },
-  "syncLeftovers": "{count, plural, =1{1 leftover file nothing points at} other{{count} leftover files nothing points at}}",
+  "syncLeftovers": "{count, plural, =1{1 unused file} other{{count} unused files}}",
   "@syncLeftovers": {
     "description": "Heading over the list of leftover files.",
     "placeholders": {
@@ -4686,34 +4674,17 @@
       }
     }
   },
-  "syncSharedFolder": "shared folder",
+  "syncSharedFolder": "cloud folder",
   "@syncSharedFolder": {
     "description": "After a leftover file: it is in a shared folder, so it will not be deleted."
   },
-  "syncLeftoversCaveat": "Files in a shared folder are left alone — they may belong to another device. Open the folder to review those yourself.",
+  "syncLeftoversCaveat": "Files in a cloud folder are kept, as another device may use them.",
   "@syncLeftoversCaveat": {
     "description": "Under the list of leftover files."
   },
-  "syncReclaimedToast": "Reclaimed {size}",
-  "@syncReclaimedToast": {
-    "description": "Notice after deleting leftover files.",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "syncDeleteLeftovers": "{count, plural, =1{Delete 1 on this device ({size})} other{Delete {count} on this device ({size})}}",
+  "syncDeleteLeftovers": "Delete files",
   "@syncDeleteLeftovers": {
-    "description": "Button deleting leftover files on this computer.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "size": {
-        "type": "String"
-      }
-    }
+    "description": "Button: delete the unused files listed above it on this device (the line above counts them)."
   },
   "syncGitPublicKey": "That’s a public key. Choose the file without “.pub” at the end.",
   "@syncGitPublicKey": {
@@ -5589,20 +5560,11 @@
   "@nbdFreeUpTitle": {
     "description": "Title of the confirmation for that button."
   },
-  "nbdFreeUpBody": "Openote will pack this notebook's working file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the working file.\n\nEvery picture and drawing stays in the notebook's own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.",
+  "nbdFreeUpBody": "This makes the working file smaller. Nothing on your pages changes.\n\nOpenote first checks every picture is safe in the notebook folder.\n\nIt then lists unused videos and files for you to choose.",
   "@nbdFreeUpBody": {
     "description": "Text of that confirmation. Must make clear that nothing is lost: it is the second copy of pictures that goes, not the pictures."
   },
-  "nbdFreeUpDone": "Done. {size} freed.",
-  "@nbdFreeUpDone": {
-    "description": "After Free up space, when it made the notebook smaller. {size} is a size such as \"12 MB\".",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "nbdFreeUpNothing": "Done. There was nothing to free up.",
+  "nbdFreeUpNothing": "Nothing to free up.",
   "@nbdFreeUpNothing": {
     "description": "After Free up space, when the notebook was already as small as it gets."
   },
@@ -6116,5 +6078,131 @@
   "versionsRestoreBox": "Restore box",
   "@versionsRestoreBox": {
     "description": "Menu item on a box in an earlier version of a page: put just this box back as it was."
+  },
+  "saveProblemListLocked": "A newer Openote last used your notebook list. Notebooks you add, rename or delete now are forgotten at the next start.\n\nUpdate Openote to fix this.",
+  "@saveProblemListLocked": {
+    "description": "Under \"Notebook list is read-only\": a newer Openote wrote the list of notebooks, so this one only reads it."
+  },
+  "listRepaired": "Your notebook list was automatically repaired.",
+  "@listRepaired": {
+    "description": "Shown once after start-up when the list of notebooks was damaged and Openote rebuilt it."
+  },
+  "storageNeedsUpdate": "Update Openote first. Nothing has changed.",
+  "@storageNeedsUpdate": {
+    "description": "Free up space or Update storage could not run: a newer Openote wrote part of this notebook or the list of notebooks."
+  },
+  "storageNoFolder": "Couldn’t open the notebook folder. Nothing has changed.",
+  "@storageNoFolder": {
+    "description": "Free up space or Update storage could not run: the notebook folder could not be opened or found."
+  },
+  "storagePicturesNotSafe": "{count, plural, =1{1 picture or drawing isn’t safe in the notebook folder yet. Keep the notebook open for a minute, then try again.} other{{count} pictures or drawings aren’t safe in the notebook folder yet. Keep the notebook open for a minute, then try again.}}",
+  "@storagePicturesNotSafe": {
+    "description": "Free up space could not run: some pictures are not yet copied into the notebook folder.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storageReopen": "Close the notebook, open it again, then try again.",
+  "@storageReopen": {
+    "description": "Free up space could not run until the notebook is opened again by this version."
+  },
+  "storageNotOpen": "Open the notebook first.",
+  "@storageNotOpen": {
+    "description": "Free up space or Update storage could not run: the notebook is not open."
+  },
+  "storageBusy": "Openote is busy with a notebook. Try again when it finishes.",
+  "@storageBusy": {
+    "description": "Free up space or Update storage could not run: Openote is already doing this for a notebook."
+  },
+  "storageNoSpaceCheck": "Couldn’t check the free space, so nothing has changed.",
+  "@storageNoSpaceCheck": {
+    "description": "Free up space or Update storage could not run: the free space on the disk could not be measured."
+  },
+  "storageNeedsSpace": "This needs {needed} free, and the disk has {free}. Nothing has changed.",
+  "@storageNeedsSpace": {
+    "description": "Free up space or Update storage could not run: not enough free space. {needed} and {free} are sizes such as 120 MB.",
+    "placeholders": {
+      "needed": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "storageInUse": "Something else is using this notebook. Close it, then try again.",
+  "@storageInUse": {
+    "description": "Free up space could not run: another program or window has the notebook open."
+  },
+  "storageFreeUpFailed": "Couldn’t finish freeing up space. Your pictures and drawings are safe.",
+  "@storageFreeUpFailed": {
+    "description": "Free up space stopped partway. Nothing was lost."
+  },
+  "storageAlreadyUpdated": "Already updated.",
+  "@storageAlreadyUpdated": {
+    "description": "Update storage did nothing: it was already done."
+  },
+  "storageAlreadyUndone": "Already undone.",
+  "@storageAlreadyUndone": {
+    "description": "Undo storage update did nothing: it was already undone."
+  },
+  "storageHistoryUnreadable": "Couldn’t read the notebook’s history. Nothing has changed.",
+  "@storageHistoryUnreadable": {
+    "description": "Update storage could not run: the notebook’s history could not be read."
+  },
+  "storageNoHistory": "There’s no history yet. Change something, then try again.",
+  "@storageNoHistory": {
+    "description": "Update storage could not run: the notebook has no history yet."
+  },
+  "storageHistoryMissing": "{count, plural, =1{The history is missing 1 page or section, so nothing has changed.} other{The history is missing {count} pages or sections, so nothing has changed.}}",
+  "@storageHistoryMissing": {
+    "description": "Update storage could not run: the history does not describe some pages or sections.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storageUpdateFailed": "Couldn’t update storage. Your notes haven’t changed.",
+  "@storageUpdateFailed": {
+    "description": "Update storage failed partway and was rolled back."
+  },
+  "storageUndoFailed": "Couldn’t undo the update. Your notes haven’t changed.",
+  "@storageUndoFailed": {
+    "description": "Undo storage update failed partway and was rolled back."
+  },
+  "storagePartUnreadable": "Couldn’t read part of this notebook, so nothing was removed. Try again shortly.",
+  "@storagePartUnreadable": {
+    "description": "Looking for unused videos stopped: part of the notebook could not be read just then."
+  },
+  "storageStillSaving": "Still saving. Try again shortly.",
+  "@storageStillSaving": {
+    "description": "Looking for unused videos waits: the notebook is still saving."
+  },
+  "storageChangesArriving": "Changes are still arriving. Try again shortly.",
+  "@storageChangesArriving": {
+    "description": "Looking for unused videos waits: changes from another device are still being added."
+  },
+  "storageDeletionsUnreadable": "Couldn’t check recent deletions, so no videos were removed.",
+  "@storageDeletionsUnreadable": {
+    "description": "Looking for unused videos stopped: the list of recent deletions could not be read."
+  },
+  "storageShrinkFailed": "Couldn’t shrink handwriting.",
+  "@storageShrinkFailed": {
+    "description": "Free up space could not shrink any handwriting. The reason is under Details."
+  },
+  "storageUpdatingTables": "Updating tables…",
+  "@storageUpdatingTables": {
+    "description": "Status bar, while Openote updates old tables in this notebook by itself."
+  },
+  "storageShrinkingHandwriting": "Shrinking handwriting…",
+  "@storageShrinkingHandwriting": {
+    "description": "Status bar, while Openote stores old handwriting more compactly by itself."
+  },
+  "storageHandwritingShrunk": "Handwriting shrunk.",
+  "@storageHandwritingShrunk": {
+    "description": "Status bar, after Openote stored old handwriting more compactly by itself."
   }
 }

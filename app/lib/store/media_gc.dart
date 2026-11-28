@@ -118,6 +118,7 @@ class VideoSweep {
   ///
   /// Not on the list, having been checked: page embeds hold a page pointer and
   /// never copy block content; flashcards store text; board cards are strings.
+  // stays-english: a list for readers of this file, never shown
   static const sources = '''
 live pages · the recycle bin · the last ten deletions · every device's op log ·
 workspace templates · undo and redo · the block clipboard · unsaved blocks''';
@@ -170,10 +171,17 @@ abstract final class MediaGc {
   /// one file in the notebook that is HISTORY rather than a reference — see
   /// [_eliminateInFiles]. Passing null scans every log, which is safe and, on
   /// a notebook that has ever synced, reclaims nothing.
+  ///
+  /// [cannotRead] is the refusal, in the reader's language, when part of the
+  /// notebook could not be read just then. One sentence, no cause: the causes
+  /// are a locked database, a cloud placeholder that is not downloaded, a log
+  /// mid-write, none of which the reader can act on and all of which are
+  /// fixed by waiting.
   static Future<VideoSweep> sweep({
     required NotebookRef ref,
     required Iterable<String> Function() containerText,
     required Iterable<String> Function() liveText,
+    required String cannotRead,
     String? ownDevice,
     Duration minimumAge = kVideoReclaimMinimumAge,
     DateTime? now,
@@ -210,7 +218,7 @@ abstract final class MediaGc {
         candidates[name] = e;
       }
     } catch (e) {
-      return VideoSweep(refusal: _cannotRead(e));
+      return VideoSweep(refusal: cannotRead);
     }
     if (candidates.isEmpty) {
       return VideoSweep(keptFiles: keptFiles, keptBytes: keptBytes);
@@ -223,7 +231,7 @@ abstract final class MediaGc {
         await _eliminateInFiles(candidates, ref, ownDevice);
       }
     } catch (e) {
-      return VideoSweep(refusal: _cannotRead(e));
+      return VideoSweep(refusal: cannotRead);
     }
 
     final unused = <UnusedVideo>[];
@@ -392,10 +400,4 @@ abstract final class MediaGc {
     return false;
   }
 
-  /// One sentence, no cause. The causes are a locked database, a cloud
-  /// placeholder that is not downloaded, a log mid-write — none of which the
-  /// reader can act on, and all of which are fixed by waiting.
-  static String _cannotRead(Object _) =>
-      'Some of this notebook could not be read just now, so nothing was '
-      'removed. Try again in a moment.';
 }

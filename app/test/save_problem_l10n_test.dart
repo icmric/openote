@@ -36,7 +36,7 @@ void main() {
 
   test('the English is what the logs and older tests read', () {
     const p = SaveProblem.of(SaveProblemKind.picturesMissing, count: 2);
-    expect(p.message, contains('For 2 of them'));
+    expect(p.message, contains('2 pictures or drawings'));
     expect('$p', p.message);
     expect(p.short, 'Some pictures may be missing');
   });

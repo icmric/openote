@@ -18,7 +18,8 @@ section, then translated. The names and writing rules are in the style guide,
 `app/test/english_text_ratchet_test.dart` counts every message still written in
 the code, per file (widened 26 November, when it counted 1121 messages in 105
 files where the first version saw 202; **1090 in 101 files** after section 1,
-**1060 in 99** after section 2, **967 in 90** after section 3). Text that stays in English is left out by file, by
+**1060 in 99** after section 2, **967 in 90** after section 3, **857 in 89**
+after section 4). Text that stays in English is left out by file, by
 name, or with `// stays-english: why` on the line.
 `ONOTE_RATCHET_PRINT=ui/sidebar.dart` lists what a file is counted for.
 
@@ -38,7 +39,7 @@ win.
 | 1 | Sidebar | Notebooks, sections, pages, menus, passcodes | 138 | 0 | Done, 26 November |
 | 2 | Notebooks | Manager, details, opening problems | 80 | 0 | Done, 27 November |
 | 3 | Sync | Cloud folders, mirrors, backups, git, status dot | 175 | 0 | Done, 27 November |
-| 4 | Storage | Save failures, tidying and updating storage | 15 | 118 | [Sheet drafted](wording/04-storage.md) |
+| 4 | Storage | Save failures, tidying and updating storage | 15 | 118 | Done, 28 November ([sheet](wording/04-storage.md)) |
 | 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 25 | [Sheet drafted](wording/05-toolbar.md) |
 | 6 | Page | Right-click menus, links, tables, tags, spelling, drag and drop, windows | 74 | 167 | [Sheet drafted](wording/06-page.md) |
 | 7 | Study | Flashcards, exams | 81 | 17 | [Sheet drafted](wording/07-study.md) |

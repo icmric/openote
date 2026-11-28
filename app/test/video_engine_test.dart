@@ -35,6 +35,10 @@ import 'package:openote/update/app_update.dart';
 
 import 'support/sqlite.dart';
 
+/// What the sweep says when part of the notebook could not be read: the app
+/// passes the words in the reader's language.
+const kCannotRead = 'part of the notebook could not be read';
+
 void main() {
   late Directory tmp;
 
@@ -403,6 +407,7 @@ void main() {
 
       final referenced = await MediaGc.sweep(
         ref: ref,
+        cannotRead: kCannotRead,
         containerText: () => ['{"media":"$stored"}'],
         liveText: () => const [],
         minimumAge: Duration.zero,
@@ -417,6 +422,7 @@ void main() {
       // nothing at all, which is the shape a broken test takes.
       final orphaned = await MediaGc.sweep(
         ref: ref,
+        cannotRead: kCannotRead,
         containerText: () => const [],
         liveText: () => const [],
         minimumAge: Duration.zero,

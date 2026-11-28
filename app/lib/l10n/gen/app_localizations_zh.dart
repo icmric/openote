@@ -1943,53 +1943,58 @@ class LZh extends L {
   String get commonOk => '确定';
 
   @override
-  String get saveProblemNotAddedShort => '没有添加成功';
+  String get saveProblemNotAddedShort => '无法添加';
 
   @override
   String get saveProblemNotAdded =>
-      'Openote 无法保存你刚添加的图片或文件，所以它不在你的笔记本里。\n\n请检查磁盘是否已满、笔记本所在文件夹是否设为只读，然后重新粘贴或拖入。';
+      '无法保存这张图片或这个文件，所以它不在你的笔记本里。请检查磁盘是否已满或为只读，然后重新添加。';
 
   @override
   String get saveProblemNotOnDriveShort => '尚未发送到 Drive';
 
   @override
-  String get saveProblemNotRecordedShort => '已保存，但未记录';
+  String get saveProblemNotRecordedShort => '已保存，但未同步';
 
   @override
   String get saveProblemNotRecorded =>
-      'Openote 已把你的笔记保存在这台设备上，但无法把这次更改写入此笔记本的历史记录。\n\n你的其他设备、备份和共享文件夹都从历史记录读取，因此在恢复正常之前它们可能会落后。你写的内容没有丢失。\n\n请检查磁盘是否已满、笔记本所在文件夹是否设为只读，以及 OneDrive 或 Google Drive 等云应用是否已处理完它。每次保存时 Openote 都会重试。';
+      '你的笔记已保存，但其他设备和备份可能会落后。没有丢失任何内容。\n\n请检查磁盘是否已满或为只读，以及你的云应用是否已处理完毕。每次保存时 Openote 都会重试。';
 
   @override
-  String get saveProblemPageShort => '未能保存 — 更改仍在内存中';
+  String get saveProblemPageShort => '无法保存此页面';
 
   @override
   String get saveProblemPage =>
-      'Openote 无法把此页面保存到你的设备上。\n\n你的更改仍在屏幕上，下次你输入或关闭窗口时 Openote 会再试一次。第一次关闭窗口时，窗口会保持打开，方便你解决问题；如果再次关闭，Openote 将不保存这些更改直接退出。\n\n请检查磁盘是否已满，以及笔记本是否在其他程序中打开。';
+      '你的更改仍在屏幕上。请检查磁盘是否已满，以及是否有其他程序打开了这个笔记本。你输入时 Openote 会重试。\n\n如果你关闭 Openote，它会先保持打开一次。再次关闭，这些更改就会丢失。';
 
   @override
   String get saveProblemPicturesShort => '部分图片可能丢失';
 
   @override
   String saveProblemPictures(int count) {
-    return 'Openote 会在此笔记本自己的文件夹里为每张图片和绘图保留第二份副本，好让你的其他设备和备份也能显示它们。\n\n其中有 $count 个，Openote 在这台设备上的任何地方都找不到完好的数据——第二份副本里没有，笔记本自己的工作文件里也没有。在它们重新出现之前（来自其他设备、备份，或重新添加图片），凡是用到它们的地方都会显示为空白，这台设备和其他设备都一样。\n\n请检查磁盘是否已满、文件夹是否设为只读，然后关闭笔记本再重新打开。每次打开时 Openote 都会重试。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '这台设备上找不到 $count 张图片或绘图，所以它们显示为空白。如果其他设备同步了它们，或者你重新添加，它们就会恢复。\n\n请检查磁盘是否已满或为只读，然后重新打开笔记本。',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get saveProblemListLockedShort => '你的笔记本列表已锁定';
+  String get saveProblemListLockedShort => '笔记本列表为只读';
 
   @override
-  String get saveProblemNewerShort => '只读 — 由更新版 Openote 创建';
+  String get saveProblemNewerShort => '只读。请更新 Openote';
 
   @override
   String get saveProblemNewer =>
-      '此笔记本包含由更新版本的 Openote 做出的更改，当前版本无法读取。\n\n因此 Openote 会在不改动它的情况下显示此笔记本。其中的内容都很安全，你在这里的任何操作都不会损坏它——但你现在输入的内容不会被保留。\n\n把 Openote 更新到最新版本后即可再次编辑。';
+      '较新的 Openote 更改过这个笔记本。你的笔记是安全的，但你现在输入的内容不会被保留。\n\n请更新 Openote 后再编辑。';
 
   @override
-  String get saveProblemListShort => '无法保存笔记本列表';
+  String get saveProblemListShort => '无法保存你的笔记本列表';
 
   @override
-  String get saveProblemList =>
-      'Openote 无法保存你的笔记本列表和设置。第一次关闭窗口时，窗口会保持打开。请检查磁盘后重试，或再次关闭窗口直接退出。';
+  String get saveProblemList => '你的笔记本列表和设置未保存。请检查磁盘。如果你关闭 Openote，它会先保持打开一次。';
 
   @override
   String get mcpTitle => 'AI 访问';
@@ -3257,42 +3262,39 @@ class LZh extends L {
   String get syncMeasuring => '正在测量…';
 
   @override
-  String get syncCouldNotTidy => '无法整理';
+  String get syncCouldNotTidy => '无法释放空间。';
 
   @override
-  String get syncStorageUndo => '撤销存储更新…';
+  String get syncStorageUndo => '撤销存储更新';
 
   @override
-  String get syncStorageUpdate => '更新存储方式…';
+  String get syncStorageUpdate => '更新存储方式';
 
   @override
-  String get syncStorageUpdated => '完成。这个笔记本现在把工作文件收在这台设备上，你的笔记仍像以前一样在旁边的文件夹里。';
+  String get syncStorageUpdated => '存储方式已更新。';
 
   @override
-  String get syncStorageReverted => '完成。这个笔记本已改回旧的存储方式。';
+  String get syncStorageReverted => '存储更新已撤销。';
 
   @override
-  String get syncUpdateTitle => '要更新这个笔记本的存储方式吗？';
+  String get syncUpdateTitle => '要更新存储方式吗？';
 
   @override
   String get syncUpdateBody =>
-      'Openote 为每个笔记本保存两样东西：放在笔记本自己文件夹里的笔记，以及一个用来快速打开它们的工作文件。\n\n这一步会把工作文件收到它该在的地方——隐藏起来，只留在这台设备上——并让 Openote 随时可以从你的笔记重新生成它。它会先检查你的笔记是否确实描述了这个笔记本的全部内容，如果不是，就什么也不改并停止。\n\n不变的：每一页、每张图片、绘图、文件和录音，你的回收站，以及与其他设备的共享。\n\n你会失去：Openote 以前每十分钟为每页自动保存的副本。撤销、回收站和你的备份不受影响。\n\n之后你可以在同一个面板里改回来，但那些自动副本除外——它们会永久消失。';
-
-  @override
-  String get syncNotNow => '暂不';
+      '工作文件会移到这台设备上的隐藏位置。如果笔记本文件夹没有包含全部内容，则不会做任何更改。\n\n你的页面、文件、回收站、同步、备份和早期版本都保持不变。\n\n每页旧的十分钟副本会被永久删除。其余更改可以在这里撤销。';
 
   @override
   String get syncUpdateIt => '更新';
 
   @override
-  String get syncUndoTitle => '要改回旧方式吗？';
+  String get syncUndoTitle => '要撤销存储更新吗？';
 
   @override
   String get syncUndoBody =>
-      '这会把笔记本的工作文件放回旧版 Openote 查找它的位置，并把每张图片和绘图的副本放回其中。\n\n你的笔记不会改变。更新时删除的每页自动副本无法恢复——它们是当时删除的，不是现在。';
+      '工作文件会回到旧版 Openote 查找它的位置。你的笔记不会改变。\n\n已删除的页面副本无法恢复。';
 
   @override
-  String get syncPutBack => '改回去';
+  String get syncPutBack => '撤销更新';
 
   @override
   String get syncNotCreatedYet => '尚未创建';
@@ -3301,76 +3303,56 @@ class LZh extends L {
   String get syncThisComputer => '这台设备';
 
   @override
-  String get syncLookingThroughNotes => '正在查看你的笔记…';
+  String get syncLookingThroughNotes => '正在检查视频…';
 
   @override
-  String get syncVideosAllUsed => '这个笔记本里的每个视频都仍在某处使用。没有可释放的空间。';
+  String get syncVideosAllUsed => '没有未使用的视频。';
 
   @override
   String syncVideosUnused(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count 个没有任何地方引用的视频',
+      other: '$count 个未使用的视频',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncVideosCaveat =>
-      '仍在页面上、在已删除项目中、在页面的早期版本中，或正在你其他设备上使用的视频不会被动。最近一个月添加的视频也一样。删除后无法撤销。';
+  String get syncVideosCaveat => '仍在任何地方使用的视频会被保留，最近一个月添加的视频也会保留。此操作无法撤销。';
 
   @override
   String syncFreed(String size) {
-    return '已释放 $size';
+    return '已释放 $size。';
   }
 
   @override
-  String syncDeleteVideos(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '删除 $count 个视频（$size）',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteVideos => '删除视频';
 
   @override
-  String get syncLooking => '正在查找…';
+  String get syncLooking => '正在检查文件…';
 
   @override
-  String get syncNoLeftovers => '没有找到残留的笔记本文件。';
+  String get syncNoLeftovers => '没有未使用的文件。';
 
   @override
   String syncLeftovers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count 个没有任何地方引用的残留文件',
+      other: '$count 个未使用的文件',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncSharedFolder => '共享文件夹';
+  String get syncSharedFolder => '云端文件夹';
 
   @override
-  String get syncLeftoversCaveat => '共享文件夹中的文件不会动——它们可能属于另一台设备。请打开文件夹自行检查。';
+  String get syncLeftoversCaveat => '云端文件夹中的文件会被保留，因为其他设备可能在使用它们。';
 
   @override
-  String syncReclaimedToast(String size) {
-    return '已回收 $size';
-  }
-
-  @override
-  String syncDeleteLeftovers(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '在这台设备上删除 $count 个（$size）',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteLeftovers => '删除文件';
 
   @override
   String get syncGitPublicKey => '这是公钥。请选择末尾没有“.pub”的文件。';
@@ -3984,15 +3966,10 @@ class LZh extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote 会缩小此工作文件、压缩较早的手写内容，并删除保存在工作文件里的每张图片的多余副本。\n\n每张图片和绘图都会保留在笔记本自己的文件夹中，你的页面、其他设备和备份用的就是这一份。你的页面不会有任何变化。Openote 会先检查每张图片，只要有一张没有安全地保存在该文件夹里，就会停止，不做任何更改。\n\n之后它会查找没有被使用的视频和文件，并列出来供你选择。';
+      '这会让工作文件变小。你的页面不会有任何变化。\n\nOpenote 会先检查每张图片是否已安全保存在笔记本文件夹中。\n\n然后列出未使用的视频和文件供你选择。';
 
   @override
-  String nbdFreeUpDone(String size) {
-    return '完成。已释放 $size。';
-  }
-
-  @override
-  String get nbdFreeUpNothing => '完成。没有可释放的空间。';
+  String get nbdFreeUpNothing => '没有可释放的空间。';
 
   @override
   String dropMoveToNotebook(String notebook) {
@@ -4386,4 +4363,102 @@ class LZh extends L {
 
   @override
   String get versionsRestoreBox => '恢复此框';
+
+  @override
+  String get saveProblemListLocked =>
+      '较新的 Openote 最近使用过你的笔记本列表。你现在添加、重命名或删除的笔记本会在下次启动时被忘记。\n\n请更新 Openote 来解决这个问题。';
+
+  @override
+  String get listRepaired => '你的笔记本列表已自动修复。';
+
+  @override
+  String get storageNeedsUpdate => '请先更新 Openote。没有做任何更改。';
+
+  @override
+  String get storageNoFolder => '无法打开笔记本文件夹。没有做任何更改。';
+
+  @override
+  String storagePicturesNotSafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 张图片或绘图尚未安全保存在笔记本文件夹中。请让笔记本保持打开一分钟，然后重试。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageReopen => '请关闭笔记本，再次打开，然后重试。';
+
+  @override
+  String get storageNotOpen => '请先打开笔记本。';
+
+  @override
+  String get storageBusy => 'Openote 正在处理一个笔记本。请等它完成后重试。';
+
+  @override
+  String get storageNoSpaceCheck => '无法检查可用空间，因此没有做任何更改。';
+
+  @override
+  String storageNeedsSpace(String needed, String free) {
+    return '这需要 $needed 可用空间，而磁盘只有 $free。没有做任何更改。';
+  }
+
+  @override
+  String get storageInUse => '有其他程序正在使用这个笔记本。请关闭它，然后重试。';
+
+  @override
+  String get storageFreeUpFailed => '无法完成释放空间。你的图片和绘图是安全的。';
+
+  @override
+  String get storageAlreadyUpdated => '已经更新过了。';
+
+  @override
+  String get storageAlreadyUndone => '已经撤销过了。';
+
+  @override
+  String get storageHistoryUnreadable => '无法读取笔记本的历史记录。没有做任何更改。';
+
+  @override
+  String get storageNoHistory => '还没有历史记录。请先更改一些内容，然后重试。';
+
+  @override
+  String storageHistoryMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '历史记录缺少 $count 个页面或分区，因此没有做任何更改。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageUpdateFailed => '无法更新存储方式。你的笔记没有改变。';
+
+  @override
+  String get storageUndoFailed => '无法撤销更新。你的笔记没有改变。';
+
+  @override
+  String get storagePartUnreadable => '无法读取这个笔记本的部分内容，因此没有移除任何东西。请稍后重试。';
+
+  @override
+  String get storageStillSaving => '仍在保存。请稍后重试。';
+
+  @override
+  String get storageChangesArriving => '仍有更改正在传来。请稍后重试。';
+
+  @override
+  String get storageDeletionsUnreadable => '无法检查最近的删除记录，因此没有移除任何视频。';
+
+  @override
+  String get storageShrinkFailed => '无法压缩手写内容。';
+
+  @override
+  String get storageUpdatingTables => '正在更新表格…';
+
+  @override
+  String get storageShrinkingHandwriting => '正在压缩手写内容…';
+
+  @override
+  String get storageHandwritingShrunk => '手写内容已压缩。';
 }

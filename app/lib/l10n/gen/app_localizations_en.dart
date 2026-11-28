@@ -2029,53 +2029,61 @@ class LEn extends L {
   String get commonOk => 'OK';
 
   @override
-  String get saveProblemNotAddedShort => 'That didn\'t get added';
+  String get saveProblemNotAddedShort => 'Couldn’t add that';
 
   @override
   String get saveProblemNotAdded =>
-      'Openote could not save the picture or file you just added, so it is not in your notebook.\n\nCheck that the disk is not full and that the notebook\'s folder is not set to read-only, then paste or drop it again.';
+      'Couldn’t save that picture or file, so it isn’t in your notebook. Check the disk isn’t full or read-only, then add it again.';
 
   @override
   String get saveProblemNotOnDriveShort => 'Not on Drive yet';
 
   @override
-  String get saveProblemNotRecordedShort => 'Saved, but not recorded';
+  String get saveProblemNotRecordedShort => 'Saved, but not synced';
 
   @override
   String get saveProblemNotRecorded =>
-      'Openote saved your notes on this device, but it could not add the change to this notebook\'s history.\n\nThe history is the copy your other devices, your backups and your shared folders read from, so those may fall behind until this works again. Nothing you have written has been lost.\n\nCheck that the disk is not full, that the notebook\'s folder is not set to read-only, and that a cloud app such as OneDrive or Google Drive has finished with it. Openote tries again every time you save.';
+      'Your notes are saved, but other devices and backups may fall behind. Nothing is lost.\n\nCheck the disk isn’t full or read-only, and that your cloud app has finished. Openote tries again each time you save.';
 
   @override
-  String get saveProblemPageShort => 'Couldn\'t save — changes kept in memory';
+  String get saveProblemPageShort => 'Couldn’t save this page';
 
   @override
   String get saveProblemPage =>
-      'Openote could not save this page to your device.\n\nYour changes are still on screen and Openote will try again the next time you type or close the window. The first time you close the window it stays open so you can fix this; if you close the window again, Openote leaves without these changes.\n\nCheck that the disk is not full and that the notebook is not open in another program.';
+      'Your changes are still on screen. Check the disk isn’t full and no other program has the notebook open. Openote tries again when you type.\n\nIf you close Openote, it stays open once. Close it again and these changes are lost.';
 
   @override
   String get saveProblemPicturesShort => 'Some pictures may be missing';
 
   @override
   String saveProblemPictures(int count) {
-    return 'Openote keeps a second copy of every picture and drawing inside this notebook\'s own folder, so your other devices and your backups can show them too.\n\nFor $count of them, Openote could not find good bytes anywhere on this device — not in that second copy, and not in the notebook\'s own working file either. Until they turn up (from another device, a backup, or by adding the picture again), it will show blank wherever it is used, on this device as well as any other.\n\nCheck that the disk is not full and that the folder is not set to read-only, then close the notebook and open it again. Openote tries again every time you open it.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count pictures or drawings can’t be found on this device, so they show blank. They return if another device syncs them, or if you add them again.\n\nCheck the disk isn’t full or read-only, then reopen the notebook.',
+      one:
+          '1 picture or drawing can’t be found on this device, so it shows blank. It returns if another device syncs it, or if you add it again.\n\nCheck the disk isn’t full or read-only, then reopen the notebook.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get saveProblemListLockedShort => 'Your notebook list is locked';
+  String get saveProblemListLockedShort => 'Notebook list is read-only';
 
   @override
-  String get saveProblemNewerShort => 'Read-only — made by a newer Openote';
+  String get saveProblemNewerShort => 'Read-only. Update Openote';
 
   @override
   String get saveProblemNewer =>
-      'This notebook has changes in it that were made by a newer version of Openote, and this version cannot read them.\n\nSo Openote is showing you this notebook without changing it. Everything in it is safe, and nothing you do here can damage it — but anything you type now will not be kept.\n\nUpdating Openote to the latest version lets you edit it again.';
+      'A newer Openote changed this notebook. Your notes are safe, but anything you type now isn’t kept.\n\nUpdate Openote to edit it.';
 
   @override
-  String get saveProblemListShort => 'Couldn\'t save the notebook list';
+  String get saveProblemListShort => 'Couldn’t save your notebook list';
 
   @override
   String get saveProblemList =>
-      'Openote could not save your notebook list and settings. The window will stay open the first time you close it. Check the disk and try again, or close the window again to leave anyway.';
+      'Your notebook list and settings aren’t saved. Check the disk. If you close Openote, it stays open once.';
 
   @override
   String get mcpTitle => 'AI access';
@@ -3388,44 +3396,39 @@ class LEn extends L {
   String get syncMeasuring => 'Measuring…';
 
   @override
-  String get syncCouldNotTidy => 'Could not tidy up';
+  String get syncCouldNotTidy => 'Couldn’t free up space.';
 
   @override
-  String get syncStorageUndo => 'Undo storage update…';
+  String get syncStorageUndo => 'Undo storage update';
 
   @override
-  String get syncStorageUpdate => 'Update storage…';
+  String get syncStorageUpdate => 'Update storage';
 
   @override
-  String get syncStorageUpdated =>
-      'Done. This notebook now keeps its working file tucked away on this device, and your notes are in the folder beside them as before.';
+  String get syncStorageUpdated => 'Storage updated.';
 
   @override
-  String get syncStorageReverted =>
-      'Done. This notebook is stored the old way again.';
+  String get syncStorageReverted => 'Storage update undone.';
 
   @override
-  String get syncUpdateTitle => 'Update how this notebook is stored?';
+  String get syncUpdateTitle => 'Update storage?';
 
   @override
   String get syncUpdateBody =>
-      'Openote keeps two things for every notebook: your notes, in the notebook\'s own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this device only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other devices.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.';
+      'The working file moves to a hidden place on this device. If the notebook folder doesn’t hold everything, nothing changes.\n\nYour pages, files, recycle bin, sync, backups and earlier versions stay as they are.\n\nThe old ten-minute copies of each page are deleted for good. You can undo the rest here.';
 
   @override
-  String get syncNotNow => 'Not now';
+  String get syncUpdateIt => 'Update';
 
   @override
-  String get syncUpdateIt => 'Update it';
-
-  @override
-  String get syncUndoTitle => 'Go back to the old way?';
+  String get syncUndoTitle => 'Undo storage update?';
 
   @override
   String get syncUndoBody =>
-      'This puts the notebook\'s working file back where an older Openote looks for it, and puts its own copy of every picture and drawing back inside it.\n\nYour notes are not changed. The automatic copies of each page that the update removed cannot come back — they were deleted then, not now.';
+      'The working file goes back where older versions of Openote look for it. Your notes don’t change.\n\nThe deleted page copies can’t come back.';
 
   @override
-  String get syncPutBack => 'Put it back';
+  String get syncPutBack => 'Undo update';
 
   @override
   String get syncNotCreatedYet => 'Not created yet';
@@ -3434,82 +3437,60 @@ class LEn extends L {
   String get syncThisComputer => 'this device';
 
   @override
-  String get syncLookingThroughNotes => 'Looking through your notes…';
+  String get syncLookingThroughNotes => 'Checking videos…';
 
   @override
-  String get syncVideosAllUsed =>
-      'Every video in this notebook is still used somewhere. Nothing to free up.';
+  String get syncVideosAllUsed => 'No unused videos.';
 
   @override
   String syncVideosUnused(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count videos nothing points at',
-      one: '1 video nothing points at',
+      other: '$count unused videos',
+      one: '1 unused video',
     );
     return '$_temp0';
   }
 
   @override
   String get syncVideosCaveat =>
-      'A video still on a page, in your deleted items, in an earlier version of a page, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.';
+      'Videos still in use anywhere are kept, as are ones added in the last month. You can’t undo this.';
 
   @override
   String syncFreed(String size) {
-    return 'Freed $size';
+    return 'Freed $size.';
   }
 
   @override
-  String syncDeleteVideos(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Delete $count videos ($size)',
-      one: 'Delete 1 video ($size)',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteVideos => 'Delete videos';
 
   @override
-  String get syncLooking => 'Looking…';
+  String get syncLooking => 'Checking files…';
 
   @override
-  String get syncNoLeftovers => 'No leftover notebook files found.';
+  String get syncNoLeftovers => 'No unused files.';
 
   @override
   String syncLeftovers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count leftover files nothing points at',
-      one: '1 leftover file nothing points at',
+      other: '$count unused files',
+      one: '1 unused file',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncSharedFolder => 'shared folder';
+  String get syncSharedFolder => 'cloud folder';
 
   @override
   String get syncLeftoversCaveat =>
-      'Files in a shared folder are left alone — they may belong to another device. Open the folder to review those yourself.';
+      'Files in a cloud folder are kept, as another device may use them.';
 
   @override
-  String syncReclaimedToast(String size) {
-    return 'Reclaimed $size';
-  }
-
-  @override
-  String syncDeleteLeftovers(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Delete $count on this device ($size)',
-      one: 'Delete 1 on this device ($size)',
-    );
-    return '$_temp0';
-  }
+  String get syncDeleteLeftovers => 'Delete files';
 
   @override
   String get syncGitPublicKey =>
@@ -4158,15 +4139,10 @@ class LEn extends L {
 
   @override
   String get nbdFreeUpBody =>
-      'Openote will pack this notebook\'s working file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the working file.\n\nEvery picture and drawing stays in the notebook\'s own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.';
+      'This makes the working file smaller. Nothing on your pages changes.\n\nOpenote first checks every picture is safe in the notebook folder.\n\nIt then lists unused videos and files for you to choose.';
 
   @override
-  String nbdFreeUpDone(String size) {
-    return 'Done. $size freed.';
-  }
-
-  @override
-  String get nbdFreeUpNothing => 'Done. There was nothing to free up.';
+  String get nbdFreeUpNothing => 'Nothing to free up.';
 
   @override
   String dropMoveToNotebook(String notebook) {
@@ -4582,4 +4558,120 @@ class LEn extends L {
 
   @override
   String get versionsRestoreBox => 'Restore box';
+
+  @override
+  String get saveProblemListLocked =>
+      'A newer Openote last used your notebook list. Notebooks you add, rename or delete now are forgotten at the next start.\n\nUpdate Openote to fix this.';
+
+  @override
+  String get listRepaired => 'Your notebook list was automatically repaired.';
+
+  @override
+  String get storageNeedsUpdate => 'Update Openote first. Nothing has changed.';
+
+  @override
+  String get storageNoFolder =>
+      'Couldn’t open the notebook folder. Nothing has changed.';
+
+  @override
+  String storagePicturesNotSafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count pictures or drawings aren’t safe in the notebook folder yet. Keep the notebook open for a minute, then try again.',
+      one:
+          '1 picture or drawing isn’t safe in the notebook folder yet. Keep the notebook open for a minute, then try again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageReopen =>
+      'Close the notebook, open it again, then try again.';
+
+  @override
+  String get storageNotOpen => 'Open the notebook first.';
+
+  @override
+  String get storageBusy =>
+      'Openote is busy with a notebook. Try again when it finishes.';
+
+  @override
+  String get storageNoSpaceCheck =>
+      'Couldn’t check the free space, so nothing has changed.';
+
+  @override
+  String storageNeedsSpace(String needed, String free) {
+    return 'This needs $needed free, and the disk has $free. Nothing has changed.';
+  }
+
+  @override
+  String get storageInUse =>
+      'Something else is using this notebook. Close it, then try again.';
+
+  @override
+  String get storageFreeUpFailed =>
+      'Couldn’t finish freeing up space. Your pictures and drawings are safe.';
+
+  @override
+  String get storageAlreadyUpdated => 'Already updated.';
+
+  @override
+  String get storageAlreadyUndone => 'Already undone.';
+
+  @override
+  String get storageHistoryUnreadable =>
+      'Couldn’t read the notebook’s history. Nothing has changed.';
+
+  @override
+  String get storageNoHistory =>
+      'There’s no history yet. Change something, then try again.';
+
+  @override
+  String storageHistoryMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The history is missing $count pages or sections, so nothing has changed.',
+      one: 'The history is missing 1 page or section, so nothing has changed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageUpdateFailed =>
+      'Couldn’t update storage. Your notes haven’t changed.';
+
+  @override
+  String get storageUndoFailed =>
+      'Couldn’t undo the update. Your notes haven’t changed.';
+
+  @override
+  String get storagePartUnreadable =>
+      'Couldn’t read part of this notebook, so nothing was removed. Try again shortly.';
+
+  @override
+  String get storageStillSaving => 'Still saving. Try again shortly.';
+
+  @override
+  String get storageChangesArriving =>
+      'Changes are still arriving. Try again shortly.';
+
+  @override
+  String get storageDeletionsUnreadable =>
+      'Couldn’t check recent deletions, so no videos were removed.';
+
+  @override
+  String get storageShrinkFailed => 'Couldn’t shrink handwriting.';
+
+  @override
+  String get storageUpdatingTables => 'Updating tables…';
+
+  @override
+  String get storageShrinkingHandwriting => 'Shrinking handwriting…';
+
+  @override
+  String get storageHandwritingShrunk => 'Handwriting shrunk.';
 }

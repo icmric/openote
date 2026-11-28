@@ -3422,13 +3422,13 @@ abstract class L {
   /// Status bar: a pasted or dropped picture or file could not be saved. Keep it short.
   ///
   /// In en, this message translates to:
-  /// **'That didn\'t get added'**
+  /// **'Couldn’t add that'**
   String get saveProblemNotAddedShort;
 
   /// Why a pasted or dropped picture or file is not in the notebook, and what to check.
   ///
   /// In en, this message translates to:
-  /// **'Openote could not save the picture or file you just added, so it is not in your notebook.\n\nCheck that the disk is not full and that the notebook\'s folder is not set to read-only, then paste or drop it again.'**
+  /// **'Couldn’t save that picture or file, so it isn’t in your notebook. Check the disk isn’t full or read-only, then add it again.'**
   String get saveProblemNotAdded;
 
   /// Status bar on a phone: changes are not in the shared Drive folder yet. Keep it short.
@@ -3440,25 +3440,25 @@ abstract class L {
   /// Status bar: notes were saved but the notebook history was not updated. Keep it short.
   ///
   /// In en, this message translates to:
-  /// **'Saved, but not recorded'**
+  /// **'Saved, but not synced'**
   String get saveProblemNotRecordedShort;
 
   /// Notes were saved, but the history other devices and backups read from was not updated.
   ///
   /// In en, this message translates to:
-  /// **'Openote saved your notes on this device, but it could not add the change to this notebook\'s history.\n\nThe history is the copy your other devices, your backups and your shared folders read from, so those may fall behind until this works again. Nothing you have written has been lost.\n\nCheck that the disk is not full, that the notebook\'s folder is not set to read-only, and that a cloud app such as OneDrive or Google Drive has finished with it. Openote tries again every time you save.'**
+  /// **'Your notes are saved, but other devices and backups may fall behind. Nothing is lost.\n\nCheck the disk isn’t full or read-only, and that your cloud app has finished. Openote tries again each time you save.'**
   String get saveProblemNotRecorded;
 
   /// Status bar: a page could not be saved and the changes are only in memory. Keep it short.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t save — changes kept in memory'**
+  /// **'Couldn’t save this page'**
   String get saveProblemPageShort;
 
   /// A page could not be saved; what happens when the window is closed, and what to check.
   ///
   /// In en, this message translates to:
-  /// **'Openote could not save this page to your device.\n\nYour changes are still on screen and Openote will try again the next time you type or close the window. The first time you close the window it stays open so you can fix this; if you close the window again, Openote leaves without these changes.\n\nCheck that the disk is not full and that the notebook is not open in another program.'**
+  /// **'Your changes are still on screen. Check the disk isn’t full and no other program has the notebook open. Openote tries again when you type.\n\nIf you close Openote, it stays open once. Close it again and these changes are lost.'**
   String get saveProblemPage;
 
   /// Status bar: some pictures could not be found anywhere. Keep it short.
@@ -3470,37 +3470,37 @@ abstract class L {
   /// Some pictures could not be found on this computer; count is how many.
   ///
   /// In en, this message translates to:
-  /// **'Openote keeps a second copy of every picture and drawing inside this notebook\'s own folder, so your other devices and your backups can show them too.\n\nFor {count} of them, Openote could not find good bytes anywhere on this device — not in that second copy, and not in the notebook\'s own working file either. Until they turn up (from another device, a backup, or by adding the picture again), it will show blank wherever it is used, on this device as well as any other.\n\nCheck that the disk is not full and that the folder is not set to read-only, then close the notebook and open it again. Openote tries again every time you open it.'**
+  /// **'{count, plural, =1{1 picture or drawing can’t be found on this device, so it shows blank. It returns if another device syncs it, or if you add it again.\n\nCheck the disk isn’t full or read-only, then reopen the notebook.} other{{count} pictures or drawings can’t be found on this device, so they show blank. They return if another device syncs them, or if you add them again.\n\nCheck the disk isn’t full or read-only, then reopen the notebook.}}'**
   String saveProblemPictures(int count);
 
   /// Status bar: the list of notebooks is locked by something else. Keep it short.
   ///
   /// In en, this message translates to:
-  /// **'Your notebook list is locked'**
+  /// **'Notebook list is read-only'**
   String get saveProblemListLockedShort;
 
   /// Status bar: the notebook is read-only because a newer version of the app changed it. Keep it short.
   ///
   /// In en, this message translates to:
-  /// **'Read-only — made by a newer Openote'**
+  /// **'Read-only. Update Openote'**
   String get saveProblemNewerShort;
 
   /// Explains why a notebook made by a newer version of the app can be read but not changed.
   ///
   /// In en, this message translates to:
-  /// **'This notebook has changes in it that were made by a newer version of Openote, and this version cannot read them.\n\nSo Openote is showing you this notebook without changing it. Everything in it is safe, and nothing you do here can damage it — but anything you type now will not be kept.\n\nUpdating Openote to the latest version lets you edit it again.'**
+  /// **'A newer Openote changed this notebook. Your notes are safe, but anything you type now isn’t kept.\n\nUpdate Openote to edit it.'**
   String get saveProblemNewer;
 
   /// Status bar: the list of notebooks and settings could not be saved. Keep it short.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t save the notebook list'**
+  /// **'Couldn’t save your notebook list'**
   String get saveProblemListShort;
 
   /// The list of notebooks and settings could not be saved, and what to do.
   ///
   /// In en, this message translates to:
-  /// **'Openote could not save your notebook list and settings. The window will stay open the first time you close it. Check the disk and try again, or close the window again to leave anyway.'**
+  /// **'Your notebook list and settings aren’t saved. Check the disk. If you close Openote, it stays open once.'**
   String get saveProblemList;
 
   /// Title of the dialog that lets AI helpers reach the notes.
@@ -5396,73 +5396,67 @@ abstract class L {
   /// When shrinking the notebook file failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not tidy up'**
+  /// **'Couldn’t free up space.'**
   String get syncCouldNotTidy;
 
   /// Button: undo the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Undo storage update…'**
+  /// **'Undo storage update'**
   String get syncStorageUndo;
 
   /// Button: update how the notebook is stored.
   ///
   /// In en, this message translates to:
-  /// **'Update storage…'**
+  /// **'Update storage'**
   String get syncStorageUpdate;
 
   /// After the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Done. This notebook now keeps its working file tucked away on this device, and your notes are in the folder beside them as before.'**
+  /// **'Storage updated.'**
   String get syncStorageUpdated;
 
   /// After undoing the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Done. This notebook is stored the old way again.'**
+  /// **'Storage update undone.'**
   String get syncStorageReverted;
 
   /// Title of the confirmation for the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Update how this notebook is stored?'**
+  /// **'Update storage?'**
   String get syncUpdateTitle;
 
   /// Text of the confirmation for the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Openote keeps two things for every notebook: your notes, in the notebook\'s own folder, and a working file it uses to open them quickly.\n\nThis tucks the working file away where it belongs — out of sight, on this device only — and makes it something Openote can always build again from your notes. It checks first that your notes really do describe everything in this notebook, and stops without changing anything if they do not.\n\nWhat stays the same: every page, every picture, drawing, file and recording, your recycle bin, and sharing with your other devices.\n\nWhat you lose: the automatic copies of each page that Openote used to take every ten minutes. Undo, the recycle bin and your backups are unaffected.\n\nYou can put this back from this same panel afterwards, except for those automatic copies — those are gone for good.'**
+  /// **'The working file moves to a hidden place on this device. If the notebook folder doesn’t hold everything, nothing changes.\n\nYour pages, files, recycle bin, sync, backups and earlier versions stay as they are.\n\nThe old ten-minute copies of each page are deleted for good. You can undo the rest here.'**
   String get syncUpdateBody;
-
-  /// Button declining a change.
-  ///
-  /// In en, this message translates to:
-  /// **'Not now'**
-  String get syncNotNow;
 
   /// Button confirming the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Update it'**
+  /// **'Update'**
   String get syncUpdateIt;
 
   /// Title of the confirmation for undoing the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Go back to the old way?'**
+  /// **'Undo storage update?'**
   String get syncUndoTitle;
 
   /// Text of that confirmation.
   ///
   /// In en, this message translates to:
-  /// **'This puts the notebook\'s working file back where an older Openote looks for it, and puts its own copy of every picture and drawing back inside it.\n\nYour notes are not changed. The automatic copies of each page that the update removed cannot come back — they were deleted then, not now.'**
+  /// **'The working file goes back where older versions of Openote look for it. Your notes don’t change.\n\nThe deleted page copies can’t come back.'**
   String get syncUndoBody;
 
   /// Button confirming undoing the storage update.
   ///
   /// In en, this message translates to:
-  /// **'Put it back'**
+  /// **'Undo update'**
   String get syncPutBack;
 
   /// In a file row, when that file does not exist yet.
@@ -5480,80 +5474,74 @@ abstract class L {
   /// While looking for unused videos.
   ///
   /// In en, this message translates to:
-  /// **'Looking through your notes…'**
+  /// **'Checking videos…'**
   String get syncLookingThroughNotes;
 
   /// When no unused video was found.
   ///
   /// In en, this message translates to:
-  /// **'Every video in this notebook is still used somewhere. Nothing to free up.'**
+  /// **'No unused videos.'**
   String get syncVideosAllUsed;
 
   /// Heading over the list of unused videos; a size follows it.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 video nothing points at} other{{count} videos nothing points at}}'**
+  /// **'{count, plural, =1{1 unused video} other{{count} unused videos}}'**
   String syncVideosUnused(int count);
 
   /// Under the list of unused videos.
   ///
   /// In en, this message translates to:
-  /// **'A video still on a page, in your deleted items, in an earlier version of a page, or in use on another one of your devices is left alone. So are videos added in the last month. Deleting these cannot be undone.'**
+  /// **'Videos still in use anywhere are kept, as are ones added in the last month. You can’t undo this.'**
   String get syncVideosCaveat;
 
   /// Notice after deleting unused videos.
   ///
   /// In en, this message translates to:
-  /// **'Freed {size}'**
+  /// **'Freed {size}.'**
   String syncFreed(String size);
 
-  /// Button deleting the unused videos.
+  /// Button: delete the unused videos listed above it (the line above counts them).
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Delete 1 video ({size})} other{Delete {count} videos ({size})}}'**
-  String syncDeleteVideos(int count, String size);
+  /// **'Delete videos'**
+  String get syncDeleteVideos;
 
   /// While looking for leftover files.
   ///
   /// In en, this message translates to:
-  /// **'Looking…'**
+  /// **'Checking files…'**
   String get syncLooking;
 
   /// When no leftover file was found.
   ///
   /// In en, this message translates to:
-  /// **'No leftover notebook files found.'**
+  /// **'No unused files.'**
   String get syncNoLeftovers;
 
   /// Heading over the list of leftover files.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 leftover file nothing points at} other{{count} leftover files nothing points at}}'**
+  /// **'{count, plural, =1{1 unused file} other{{count} unused files}}'**
   String syncLeftovers(int count);
 
   /// After a leftover file: it is in a shared folder, so it will not be deleted.
   ///
   /// In en, this message translates to:
-  /// **'shared folder'**
+  /// **'cloud folder'**
   String get syncSharedFolder;
 
   /// Under the list of leftover files.
   ///
   /// In en, this message translates to:
-  /// **'Files in a shared folder are left alone — they may belong to another device. Open the folder to review those yourself.'**
+  /// **'Files in a cloud folder are kept, as another device may use them.'**
   String get syncLeftoversCaveat;
 
-  /// Notice after deleting leftover files.
+  /// Button: delete the unused files listed above it on this device (the line above counts them).
   ///
   /// In en, this message translates to:
-  /// **'Reclaimed {size}'**
-  String syncReclaimedToast(String size);
-
-  /// Button deleting leftover files on this computer.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Delete 1 on this device ({size})} other{Delete {count} on this device ({size})}}'**
-  String syncDeleteLeftovers(int count, String size);
+  /// **'Delete files'**
+  String get syncDeleteLeftovers;
 
   /// When the person picked the public half of an SSH key.
   ///
@@ -6626,19 +6614,13 @@ abstract class L {
   /// Text of that confirmation. Must make clear that nothing is lost: it is the second copy of pictures that goes, not the pictures.
   ///
   /// In en, this message translates to:
-  /// **'Openote will pack this notebook\'s working file smaller, shrink older handwriting, and remove the extra copy of each picture that is kept inside the working file.\n\nEvery picture and drawing stays in the notebook\'s own folder, which is the copy your pages, your other devices and your backups use. Nothing on your pages changes. Openote checks every picture first, and stops without changing anything if one is not safely in that folder.\n\nAfterwards it looks for videos and files nothing uses, and lists them so you can choose.'**
+  /// **'This makes the working file smaller. Nothing on your pages changes.\n\nOpenote first checks every picture is safe in the notebook folder.\n\nIt then lists unused videos and files for you to choose.'**
   String get nbdFreeUpBody;
-
-  /// After Free up space, when it made the notebook smaller. {size} is a size such as "12 MB".
-  ///
-  /// In en, this message translates to:
-  /// **'Done. {size} freed.'**
-  String nbdFreeUpDone(String size);
 
   /// After Free up space, when the notebook was already as small as it gets.
   ///
   /// In en, this message translates to:
-  /// **'Done. There was nothing to free up.'**
+  /// **'Nothing to free up.'**
   String get nbdFreeUpNothing;
 
   /// Small label that follows the pointer while a section is dragged over another notebook.
@@ -7108,6 +7090,168 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Restore box'**
   String get versionsRestoreBox;
+
+  /// Under "Notebook list is read-only": a newer Openote wrote the list of notebooks, so this one only reads it.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer Openote last used your notebook list. Notebooks you add, rename or delete now are forgotten at the next start.\n\nUpdate Openote to fix this.'**
+  String get saveProblemListLocked;
+
+  /// Shown once after start-up when the list of notebooks was damaged and Openote rebuilt it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebook list was automatically repaired.'**
+  String get listRepaired;
+
+  /// Free up space or Update storage could not run: a newer Openote wrote part of this notebook or the list of notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote first. Nothing has changed.'**
+  String get storageNeedsUpdate;
+
+  /// Free up space or Update storage could not run: the notebook folder could not be opened or found.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the notebook folder. Nothing has changed.'**
+  String get storageNoFolder;
+
+  /// Free up space could not run: some pictures are not yet copied into the notebook folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture or drawing isn’t safe in the notebook folder yet. Keep the notebook open for a minute, then try again.} other{{count} pictures or drawings aren’t safe in the notebook folder yet. Keep the notebook open for a minute, then try again.}}'**
+  String storagePicturesNotSafe(int count);
+
+  /// Free up space could not run until the notebook is opened again by this version.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the notebook, open it again, then try again.'**
+  String get storageReopen;
+
+  /// Free up space or Update storage could not run: the notebook is not open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the notebook first.'**
+  String get storageNotOpen;
+
+  /// Free up space or Update storage could not run: Openote is already doing this for a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote is busy with a notebook. Try again when it finishes.'**
+  String get storageBusy;
+
+  /// Free up space or Update storage could not run: the free space on the disk could not be measured.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check the free space, so nothing has changed.'**
+  String get storageNoSpaceCheck;
+
+  /// Free up space or Update storage could not run: not enough free space. {needed} and {free} are sizes such as 120 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs {needed} free, and the disk has {free}. Nothing has changed.'**
+  String storageNeedsSpace(String needed, String free);
+
+  /// Free up space could not run: another program or window has the notebook open.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else is using this notebook. Close it, then try again.'**
+  String get storageInUse;
+
+  /// Free up space stopped partway. Nothing was lost.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t finish freeing up space. Your pictures and drawings are safe.'**
+  String get storageFreeUpFailed;
+
+  /// Update storage did nothing: it was already done.
+  ///
+  /// In en, this message translates to:
+  /// **'Already updated.'**
+  String get storageAlreadyUpdated;
+
+  /// Undo storage update did nothing: it was already undone.
+  ///
+  /// In en, this message translates to:
+  /// **'Already undone.'**
+  String get storageAlreadyUndone;
+
+  /// Update storage could not run: the notebook’s history could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read the notebook’s history. Nothing has changed.'**
+  String get storageHistoryUnreadable;
+
+  /// Update storage could not run: the notebook has no history yet.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s no history yet. Change something, then try again.'**
+  String get storageNoHistory;
+
+  /// Update storage could not run: the history does not describe some pages or sections.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The history is missing 1 page or section, so nothing has changed.} other{The history is missing {count} pages or sections, so nothing has changed.}}'**
+  String storageHistoryMissing(int count);
+
+  /// Update storage failed partway and was rolled back.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update storage. Your notes haven’t changed.'**
+  String get storageUpdateFailed;
+
+  /// Undo storage update failed partway and was rolled back.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo the update. Your notes haven’t changed.'**
+  String get storageUndoFailed;
+
+  /// Looking for unused videos stopped: part of the notebook could not be read just then.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read part of this notebook, so nothing was removed. Try again shortly.'**
+  String get storagePartUnreadable;
+
+  /// Looking for unused videos waits: the notebook is still saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Still saving. Try again shortly.'**
+  String get storageStillSaving;
+
+  /// Looking for unused videos waits: changes from another device are still being added.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes are still arriving. Try again shortly.'**
+  String get storageChangesArriving;
+
+  /// Looking for unused videos stopped: the list of recent deletions could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check recent deletions, so no videos were removed.'**
+  String get storageDeletionsUnreadable;
+
+  /// Free up space could not shrink any handwriting. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t shrink handwriting.'**
+  String get storageShrinkFailed;
+
+  /// Status bar, while Openote updates old tables in this notebook by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating tables…'**
+  String get storageUpdatingTables;
+
+  /// Status bar, while Openote stores old handwriting more compactly by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Shrinking handwriting…'**
+  String get storageShrinkingHandwriting;
+
+  /// Status bar, after Openote stored old handwriting more compactly by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting shrunk.'**
+  String get storageHandwritingShrunk;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

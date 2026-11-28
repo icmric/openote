@@ -542,10 +542,11 @@ void main() {
           reason: 'the rest waits, durable exactly as it was');
     });
 
-    test('a deferred result says why instead of "nothing left"', () {
-      // The decline used to fall through to candidates == 0, which describe()
-      // rendered as "Nothing left to shrink." beside a button still counting
-      // 113 pages.
+    test('a deferred result is not reported as a run that did nothing', () {
+      // The decline used to fall through to candidates == 0, which was shown
+      // as "Nothing left to shrink." beside a button still counting 113
+      // pages. Free up space reports only [didNothing], so a deferral must
+      // never be one.
       const r = InkConversionResult(
           candidates: 0,
           converted: 0,
@@ -553,7 +554,6 @@ void main() {
           freed: 0,
           firstError: 'there are changes from another device still to fold in',
           deferred: true);
-      expect(r.describe((b) => '$b'), contains('another device'));
       expect(r.didNothing, isFalse,
           reason: 'deferral is not the silent-failure state');
     });

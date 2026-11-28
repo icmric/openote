@@ -492,7 +492,7 @@ void main() {
 
       // MUTATION: drop the `free < need` branch and this passes on a full disk.
       expect(out.done, isFalse);
-      expect(out.refusal, contains('not enough free space'));
+      expect(out.refusal, contains('This needs'));
       expect(blobRows(repo, nb), rows, reason: 'refused BEFORE the delete');
       expect(file.lengthSync(), before);
       expect(repo.reclaimInProgress, isFalse,
@@ -511,7 +511,7 @@ void main() {
       // own headline hazard one layer up — a check that quietly degrades to no
       // check, on the one step that deletes data.
       expect(out.done, isFalse);
-      expect(out.refusal, contains('could not check'));
+      expect(out.refusal, contains('Couldn’t check the free space'));
       expect(blobRows(repo, nb), 4);
     });
 
@@ -545,7 +545,7 @@ void main() {
 
       final out = await app.reclaimContainerBlobs(nb);
       expect(out.done, isFalse);
-      expect(out.refusal, contains('already tidying'));
+      expect(out.refusal, contains('busy with a notebook'));
       expect(blobRows(repo, nb), 3);
 
       // `findOrphanFiles` marks an unclaimed workspace `.onote`

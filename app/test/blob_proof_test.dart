@@ -595,13 +595,13 @@ void main() {
         expect(problem.short.toLowerCase(), isNot(contains(jargon.toLowerCase())));
       }
       expect(problem!.message, contains('picture'));
-      expect(problem.message, contains('could not find good bytes'),
+      expect(problem.message, contains('can’t be found on this device'),
           reason: 'it must say plainly that THIS device does not have '
               'good bytes either — a hash reaches here only once the '
               'container has already been tried and failed, so telling the '
               'reader the picture is "still fine on this device" would be '
               'false reassurance over an actually lost picture');
-      expect(problem.message, contains('disk is not full'),
+      expect(problem.message, contains('Check the disk isn’t full'),
           reason: 'and what the reader can actually do');
       expect('$problem', problem.message,
           reason: 'interpolating a problem must not leak the technical detail '

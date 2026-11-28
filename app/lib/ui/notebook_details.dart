@@ -1609,7 +1609,7 @@ class _StorageSectionState extends State<_StorageSection> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l.syncNotNow)),
+              child: Text(l.commonCancel)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(l.syncUpdateIt)),
@@ -1704,7 +1704,11 @@ class _StorageSectionState extends State<_StorageSection> {
       freed += ink.freed;
       // A run that changed nothing is not good news; say so.
       if (ink.didNothing) {
-        out.add((text: ink.describe(_bytes), bad: true, details: null));
+        out.add((
+          text: l.storageShrinkFailed,
+          bad: true,
+          details: ink.firstError
+        ));
       }
     }
     // Off the frame: VACUUM rewrites the whole database.
@@ -1724,7 +1728,7 @@ class _StorageSectionState extends State<_StorageSection> {
       _storage = storage;
       _freeResults = [
         (
-          text: freed > 0 ? l.nbdFreeUpDone(_bytes(freed)) : l.nbdFreeUpNothing,
+          text: freed > 0 ? l.syncFreed(_bytes(freed)) : l.nbdFreeUpNothing,
           bad: false,
           details: null
         ),
@@ -1874,8 +1878,7 @@ class _StorageSectionState extends State<_StorageSection> {
                         ScaffoldMessenger.of(context).showToast(
                             SnackBar(content: Text(l.syncFreed(_bytes(freed)))));
                       },
-                label: l.syncDeleteVideos(
-                    s.unused.length, _bytes(s.freeableBytes)),
+                label: l.syncDeleteVideos,
               ),
             ],
           );
@@ -1898,11 +1901,12 @@ class _StorageSectionState extends State<_StorageSection> {
                     TextStyle(fontSize: 12, color: context.surfaces.textSecondary));
           }
           final safe = list.where((o) => o.safeToDelete).toList();
-          final safeBytes = safe.fold<int>(0, (a, o) => a + o.bytes);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.syncLeftovers(list.length),
+              Text(
+                  '${l.syncLeftovers(list.length)}  ·  '
+                  '${_bytes(list.fold<int>(0, (a, o) => a + o.bytes))}',
                   style: const TextStyle(
                       fontSize: 12, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
@@ -1948,9 +1952,9 @@ class _StorageSectionState extends State<_StorageSection> {
                           });
                           ScaffoldMessenger.of(context).showToast(SnackBar(
                               content:
-                                  Text(l.syncReclaimedToast(_bytes(freed)))));
+                                  Text(l.syncFreed(_bytes(freed)))));
                         },
-                  label: l.syncDeleteLeftovers(safe.length, _bytes(safeBytes)),
+                  label: l.syncDeleteLeftovers,
                 ),
               ],
             ],

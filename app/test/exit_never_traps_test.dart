@@ -109,7 +109,7 @@ void main() {
       await failing();
       expect(await app.requestExit(), isFalse);
       expect(app.saveError, isNotNull);
-      expect(app.saveError!.message, contains('close the window again'),
+      expect(app.saveError!.message, contains('Close it again'),
           reason: 'the person must be told how to leave');
       expect(app.hasUnsavedChanges, isTrue, reason: 'nothing was thrown away');
     });

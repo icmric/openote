@@ -140,6 +140,7 @@ class BlobReclaim {
 
   @override
   String toString() => done
+      // stays-english: technical detail, for logs and Details
       ? 'removed $rowsRemoved row(s), checked $checked blob file(s), '
           '$beforeBytes → $afterBytes bytes'
       : 'refused: $refusal';
@@ -161,6 +162,7 @@ class BlobRefill {
   bool get ok => missing.isEmpty;
 
   @override
+  // stays-english: technical detail, for logs and Details
   String toString() => 'restored $restored, could not restore ${missing.length}';
 }
 
@@ -205,6 +207,7 @@ class ContainerRebuild {
 
   @override
   String toString() => done
+      // stays-english: technical detail, for logs and Details
       ? 'rebuilt from $ops op(s): $nodes node(s), $pages page(s), '
           '$blobsChecked blob file(s) checked, $droppedNodes node(s) dropped'
       : 'refused: $refusal';
@@ -518,10 +521,11 @@ class Repository {
 
   File get _workspaceFile => File(p.join(workspaceDir.path, 'workspace.json'));
 
-  /// True when the registry was unreadable and a backup had to be used (or
-  /// nothing could be recovered) — the UI warns rather than silently pretending
-  /// the workspace is empty.
-  String? workspaceRecoveryNote;
+  /// True when the registry was unreadable and was rebuilt, from its backup
+  /// or from the notebook files in the workspace. The app says so once
+  /// ("Your notebook list was automatically repaired") rather than silently
+  /// pretending nothing happened. How it was repaired goes to the log.
+  bool workspaceRepaired = false;
 
   /// Non-null when `workspace.json` was written by a newer Openote than this
   /// one, in which case this build reads the registry and **never rewrites
@@ -531,7 +535,7 @@ class Repository {
   /// Two fields for the same reason `OpenNotebookResult` has two: `message` is
   /// plain sentences safe to put in front of anybody, `details` is the version
   /// numbers, which belong behind an Advanced fold and nowhere else.
-  ({String message, String details})? registryReadOnly;
+  ({String details})? registryReadOnly;
 
   /// The registry's layout number, tolerant of every shape this file has had.
   ///
@@ -571,8 +575,9 @@ class Repository {
           // including every successful one. A recovery notice that appears
           // when nothing was recovered is worse than none.
           if (candidate.path != _workspaceFile.path) {
-            workspaceRecoveryNote =
-                'workspace.json was unreadable; recovered from the backup.';
+            workspaceRepaired = true;
+            debugPrint('[openote/store] workspace.json was unreadable; '
+                'recovered from the backup');
           }
           break;
         }
@@ -595,9 +600,9 @@ class Repository {
               file: f.path,
               title: p.basenameWithoutExtension(f.path)));
         }
-        workspaceRecoveryNote =
-            'workspace.json was missing or unreadable; recovered '
-            '${orphans.length} notebook${orphans.length == 1 ? '' : 's'} from disk.';
+        workspaceRepaired = true;
+        debugPrint('[openote/store] workspace.json was missing or unreadable; '
+            'recovered ${orphans.length} notebook(s) from disk');
         await _saveNow();
       }
       return;
@@ -607,13 +612,9 @@ class Repository {
       // Load everything below as usual — the entries this build CAN see are
       // still real notebooks and the user should be able to open them. What it
       // must not do is write the list back.
+      // The words are the app's (saveProblemListLocked, in the reader's
+      // language); only the technical half is kept here.
       registryReadOnly = (
-        message: 'This list of notebooks was last used by a newer version of '
-            'Openote, so Openote is only reading it, not changing it. '
-            'Notebooks you add, rename or delete now will be forgotten when '
-            'you next start up.\n\n'
-            'Updating Openote to the latest version fixes this. Nothing '
-            'already in the list can be lost in the meantime.',
         details: 'workspace.json is format $found; this build writes and '
             'understands format $workspaceFormat.',
       );
@@ -640,7 +641,7 @@ class Repository {
         notebooks.add(NotebookRef(
             id: id,
             file: file,
-            title: m['title'] as String? ?? 'Notebook',
+            title: m['title'] as String? ?? _strings.defaultNotebookName,
             logDir: logDir));
       }
     }
@@ -655,7 +656,7 @@ class Repository {
         trashedNotebooks.add(NotebookRef(
             id: id,
             file: file,
-            title: m['title'] as String? ?? 'Notebook',
+            title: m['title'] as String? ?? _strings.defaultNotebookName,
             logDir: logDir,
             deletedAt: (m['deletedAt'] as num?)?.toInt() ?? nowMs()));
       }
@@ -1610,9 +1611,7 @@ class Repository {
       debugPrint('[openote/store] could not compact $notebookId: $e');
       return SpaceReclaim(
           freed: 0,
-          problem: 'Openote could not tidy up this notebook just now. It is '
-              'usually because the file is open somewhere else, or the disk '
-              'is full. Nothing was lost — try again in a moment.',
+          problem: _strings.storageFreeUpFailed,
           details: '$e');
     }
     final after = file.existsSync() ? file.lengthSync() : 0;
@@ -1723,13 +1722,14 @@ class Repository {
 
     final ref = notebooks.where((n) => n.id == notebookId).firstOrNull;
     if (ref == null) {
-      return refuse('That notebook is not open, so there is nothing to tidy.');
+      return refuse(_strings.storageNotOpen);
     }
 
     // ── Gate 5, first half: nothing else is doing this right now. ──────
     if (reclaimInProgress) {
       return refuse(
-          'Openote is already tidying up a notebook. Let that finish first.',
+          _strings.storageBusy,
+          // stays-english: technical detail, under Details
           'marker: ${readReclaimMarker()}');
     }
 
@@ -1781,11 +1781,8 @@ class Repository {
     }
     if (absent.isNotEmpty || wrong.isNotEmpty) {
       return refuse(
-          "Openote will not do this yet. ${absent.length + wrong.length} of "
-          "this notebook's ${all.length} pictures and drawings do not have a "
-          "good copy in the notebook's own folder, and that copy is the one "
-          'that would be left. Open the notebook, leave it open for a minute '
-          'so Openote can finish copying, then try again.',
+          _strings.storagePicturesNotSafe(absent.length + wrong.length),
+          // stays-english: technical detail, under Details
           'no file: ${_fewHashes(absent)}\n'
           'wrong bytes: ${_fewHashes(wrong)}\n'
           'blobs rows ${tableHashes.length}, blob_refs hashes '
@@ -1801,9 +1798,8 @@ class Repository {
     final nowhere = blobsWithNoBytes(notebookId);
     if (served.isNotEmpty || nowhere.isNotEmpty) {
       return refuse(
-          'Openote is still reading some of this notebook’s pictures out '
-          'of the notes file rather than out of the folder beside it. Close '
-          'the notebook and open it again, then try this once more.',
+          _strings.storageReopen,
+          // stays-english: technical detail, under Details
           'served from the container: ${_fewHashes(served.toList())}\n'
           'no bytes anywhere: ${_fewHashes(nowhere.toList())}');
     }
@@ -1817,17 +1813,14 @@ class Repository {
     final free = FreeSpace.bytesFor(ref.file);
     if (free == null) {
       return refuse(
-          'Openote could not check how much room is left on this disk, and it '
-          'will not delete anything without knowing. Nothing has been changed.',
+          _strings.storageNoSpaceCheck,
+          // stays-english: technical detail, under Details
           'FreeSpace.bytesFor returned null for ${p.dirname(ref.file)}; '
           'needed ${_mb(need)}');
     }
     if (free < need) {
       return refuse(
-          'There is not enough free space to do this safely. Tidying up needs '
-          '${_mb(need)} free for a moment while it works, and this disk has '
-          '${_mb(free)}. Nothing has been changed — free up some room and '
-          'try again.',
+          _strings.storageNeedsSpace(_mbUp(need), _mb(free)),
           'need ${need}B (2.0 × (${before}B container + ${walBefore}B '
           'write-ahead log)), free ${free}B');
     }
@@ -1847,8 +1840,8 @@ class Repository {
       // is not in WAL mode answers -1, which is not a refusal.
       if ((cp['busy'] as int? ?? 0) == 1) {
         return refuse(
-            'Something else is using this notebook at the moment. Close any '
-            'other Openote window and try again.',
+            _strings.storageInUse,
+            // stays-english: technical detail, under Details
             'wal_checkpoint(TRUNCATE) busy=${cp['busy']}');
       }
       // Step 6 rewrote `blob_refs` to drop `REFERENCES blobs(hash)`, and this
@@ -1861,8 +1854,8 @@ class Repository {
           "AND name='blob_refs'").first['sql'] as String;
       if (ddl.contains('REFERENCES blobs')) {
         return refuse(
-            'This notebook needs to be opened once by this version of Openote '
-            'before it can be tidied up. Close it and open it again.',
+            _strings.storageReopen,
+            // stays-english: technical detail, under Details
             'blob_refs still declares REFERENCES blobs(hash); '
             '_dropBlobRefsBlobsFk has not run');
       }
@@ -1905,9 +1898,7 @@ class Repository {
       );
     } catch (e) {
       return refuse(
-          'Openote could not finish tidying up this notebook. Your pictures '
-          'and drawings are safe — they are all in the folder beside the '
-          'notebook, and nothing was removed from there.',
+          _strings.storageFreeUpFailed,
           '$e');
     } finally {
       _clearReclaimMarker();
@@ -2087,12 +2078,14 @@ class Repository {
 
     final ref = notebooks.where((n) => n.id == notebookId).firstOrNull;
     if (ref == null) {
+      // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
       return refuse('That notebook is not open, so there is nothing to '
           'rebuild.');
     }
     if (reclaimInProgress) {
       return refuse(
-          'Openote is already tidying up a notebook. Let that finish first.',
+          _strings.storageBusy,
+          // stays-english: technical detail, under Details
           'marker: ${readReclaimMarker()}');
     }
 
@@ -2100,8 +2093,10 @@ class Repository {
     final store = OpLogStore.forNotebook(ref.file, logDir: ref.logDir);
     if (!store.opsDir.existsSync()) {
       return refuse(
+          // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           "Openote could not find this notebook's own folder, so there is no "
           'history to rebuild it from. Nothing has been changed.',
+          // stays-english: technical detail, for logs and Details
           'no ops directory at ${store.opsDir.path}');
     }
     final List<Op> ops;
@@ -2109,14 +2104,17 @@ class Repository {
       ops = store.readAll();
     } catch (e) {
       return refuse(
+          // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           "Openote could not read this notebook's history. Nothing has been "
           'changed.',
           '$e');
     }
     if (ops.isEmpty) {
       return refuse(
+          // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           "This notebook's folder has no history in it, so rebuilding would "
           'produce an empty notebook. Nothing has been changed.',
+          // stays-english: technical detail, for logs and Details
           'readAll() over ${store.opsDir.path} returned no ops');
     }
 
@@ -2125,9 +2123,11 @@ class Repository {
     // ── Gate 2: nothing in the log is beyond this build. ───────────────
     if (state.unsupported.isNotEmpty) {
       return refuse(
+          // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           'Part of this notebook was written by a newer version of Openote, so '
           'this one cannot rebuild it without leaving that part out. Update '
           'Openote and try again. Nothing has been changed.',
+          // stays-english: technical detail, for logs and Details
           '${state.unsupported.length} op(s) with an envelope this build '
           'cannot read; first: ${state.unsupported.first.kind}');
     }
@@ -2151,6 +2151,7 @@ class Repository {
     final differences = _rebuildDifferences(db, state);
     if (differences.isNotEmpty) {
       return refuse(
+          // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           'Openote will not do this. Rebuilding this notebook from its saved '
           'history would not give back what is in it now — '
           '${differences.length} page(s) or section(s) would come back '
@@ -2169,9 +2170,11 @@ class Repository {
     final free = FreeSpace.bytesFor(ref.file);
     if (free == null) {
       return refuse(
+          // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           'Openote could not check how much room is left on this disk, and it '
           'will not rebuild a notebook without knowing. Nothing has been '
           'changed.',
+          // stays-english: technical detail, for logs and Details
           'FreeSpace.bytesFor returned null for ${p.dirname(ref.file)}; '
           'needed ${_mb(need)}');
     }
@@ -2181,6 +2184,7 @@ class Repository {
       // this disk has 60.5 MB", which reads as a contradiction — observed
       // exactly that way on the owner's 31.7 MB notebook.
       return refuse(
+          // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           'There is not enough free space to do this safely. Rebuilding needs '
           '${_mbUp(need)} free for a moment while it works, and this disk has '
           '${_mb(free)}. Nothing has been changed — free up some room and try '
@@ -2346,6 +2350,7 @@ class Repository {
         fresh = null;
         _deleteContainerFiles(tmpPath);
         return refuse(
+            // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
             'Openote will not do this yet. ${absent.length + wrong.length} of '
             "this notebook's ${wanted.length} pictures and drawings do not "
             "have a good copy in the notebook's own folder, and rebuilding "
@@ -2366,9 +2371,11 @@ class Repository {
       if (integrity != 'ok') {
         _deleteContainerFiles(tmpPath);
         return refuse(
+            // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
             'Openote built a replacement for this notebook and then found it '
             'was not sound, so it has thrown it away. Nothing has been '
             'changed.',
+            // stays-english: technical detail, for logs and Details
             'integrity_check on $tmpPath said "$integrity"');
       }
       if (builtNodes < containerNodes || builtPages < containerPages) {
@@ -2378,9 +2385,11 @@ class Repository {
         // not reach the swap.
         _deleteContainerFiles(tmpPath);
         return refuse(
+            // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
             'Openote built a replacement for this notebook and it came out '
             'smaller than the one you have, so it has thrown it away. Nothing '
             'has been changed.',
+            // stays-english: technical detail, for logs and Details
             'rebuilt $builtNodes node(s) / $builtPages page(s) against '
             '$containerNodes / $containerPages in the container');
       }
@@ -2411,6 +2420,7 @@ class Repository {
         droppedNodes: droppedNodes,
         details: unknownKinds == 0
             ? null
+            // stays-english: technical detail, for logs and Details
             : '$unknownKinds node(s) left out — their kind was written by a '
                 'newer version of Openote',
       );
@@ -2424,6 +2434,7 @@ class Repository {
       // point. One recovery path, exercised by every failure.
       _settleInterruptedRebuild(ref.file);
       return refuse(
+          // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           'Openote could not rebuild this notebook. Your notes have not been '
           'changed — everything is still where it was.',
           '$e');
@@ -2574,31 +2585,29 @@ class Repository {
 
     final ref = notebooks.where((n) => n.id == notebookId).firstOrNull;
     if (ref == null) {
-      return refuse('That notebook is not open, so there is nothing to change.');
+      return refuse(_strings.storageNotOpen);
     }
     if (isDemoted(ref)) {
-      return refuse('This notebook is already stored the new way. Nothing has '
-          'been changed.', 'already at ${ref.file}');
+      return refuse(_strings.storageAlreadyUpdated,
+          'already at ${ref.file}'); // stays-english: technical detail, under Details
     }
     if (reclaimInProgress) {
       return refuse(
-          'Openote is already tidying up a notebook. Let that finish first.',
+          _strings.storageBusy,
+          // stays-english: technical detail, under Details
           'marker: ${readReclaimMarker()}');
     }
     // ── Gate 1: this build is allowed to write the list of notebooks. ──
     if (registryReadOnly != null) {
       return refuse(
-          'Your list of notebooks was last used by a newer version of Openote, '
-          'so this one is only reading it. Update Openote first — moving this '
-          'notebook now would lose track of where it went.',
+          _strings.storageNeedsUpdate,
           registryReadOnly!.details);
     }
     final file = File(ref.file);
     if (!file.existsSync()) {
       return refuse(
-          'Openote cannot find this notebook at the moment, so it has not '
-          'changed anything.',
-          'no file at ${ref.file}');
+          _strings.storageNoFolder,
+          'no file at ${ref.file}'); // stays-english: technical detail, under Details
     }
 
     // ── Gate 2: there is a notes folder, and it is not inside the cache. ──
@@ -2606,39 +2615,33 @@ class Repository {
     if (p.isWithin(cacheDirFor(notebookId).path, logs) ||
         p.equals(p.basename(logs), workingCopyFileName)) {
       return refuse(
-          "Openote cannot tell where this notebook's own folder is, so it has "
-          'not changed anything.',
+          _strings.storageNoFolder,
+          // stays-english: technical detail, under Details
           'refusing to record a log directory inside the cache: $logs');
     }
     final store = OpLogStore.forNotebook(ref.file, logDir: ref.logDir);
     if (!store.opsDir.existsSync()) {
       return refuse(
-          "Openote could not find this notebook's own folder, so there would be "
-          'nothing left to rebuild it from. Nothing has been changed.',
-          'no ops directory at ${store.opsDir.path}');
+          _strings.storageNoFolder,
+          'no ops directory at ${store.opsDir.path}'); // stays-english: technical detail, under Details
     }
     final List<Op> ops;
     try {
       ops = store.readAll();
     } catch (e) {
-      return refuse(
-          "Openote could not read this notebook's history. Nothing has been "
-          'changed.',
-          '$e');
+      return refuse(_strings.storageHistoryUnreadable, '$e');
     }
     if (ops.isEmpty) {
       return refuse(
-          "This notebook's folder has no history in it yet, so the notes file "
-          'is still the only copy. Open the notebook, make a change, and try '
-          'again. Nothing has been changed.',
+          _strings.storageNoHistory,
+          // stays-english: technical detail, under Details
           'readAll() over ${store.opsDir.path} returned no ops');
     }
     final state = Materializer()..applyAll(ops);
     if (state.unsupported.isNotEmpty) {
       return refuse(
-          'Part of this notebook was written by a newer version of Openote, so '
-          'this one cannot read all of it. Update Openote and try again. '
-          'Nothing has been changed.',
+          _strings.storageNeedsUpdate,
+          // stays-english: technical detail, under Details
           '${state.unsupported.length} op(s) with an envelope this build '
           'cannot read; first: ${state.unsupported.first.kind}');
     }
@@ -2648,11 +2651,8 @@ class Repository {
     final differences = _rebuildDifferences(db, state);
     if (differences.isNotEmpty) {
       return refuse(
-          'Openote will not do this. This notebook has things in it that its '
-          'saved history does not describe — ${differences.length} page(s) or '
-          'section(s) — so the notes file is still the only copy of them and '
-          'must not be treated as one Openote can throw away. Nothing has been '
-          'changed.',
+          _strings.storageHistoryMissing(differences.length),
+          // stays-english: technical detail, under Details
           '${differences.length} difference(s), first few:\n'
           '${differences.take(5).join('\n')}\n'
           '${ops.length} op(s) replayed');
@@ -2666,17 +2666,15 @@ class Repository {
     final free = FreeSpace.bytesFor(ref.file);
     if (free == null) {
       return refuse(
-          'Openote could not check how much room is left on this disk, and it '
-          'will not move a notebook without knowing. Nothing has been changed.',
+          _strings.storageNoSpaceCheck,
+          // stays-english: technical detail, under Details
           'FreeSpace.bytesFor returned null for ${p.dirname(ref.file)}; '
           'needed ${_mb(need)}');
     }
     if (free < need) {
       return refuse(
-          'There is not enough free space to do this safely. It needs '
-          '${_mbUp(need)} free for a moment while it works, and this disk has '
-          '${_mb(free)}. Nothing has been changed — free up some room and try '
-          'again.',
+          _strings.storageNeedsSpace(_mbUp(need), _mb(free)),
+          // stays-english: technical detail, under Details
           'need ${need}B (2.0 × (${before}B container + ${walBefore}B '
           'write-ahead log)), free ${free}B');
     }
@@ -2779,8 +2777,7 @@ class Repository {
         } catch (_) {/* [_settleDemotion] drops it at the next start */}
       }
       return refuse(
-          'Openote could not change how this notebook is stored. Your notes '
-          'have not been changed — everything is still where it was.',
+          _strings.storageUpdateFailed,
           '$e');
     } finally {
       _clearReclaimMarker();
@@ -2815,41 +2812,41 @@ class Repository {
 
     final ref = notebooks.where((n) => n.id == notebookId).firstOrNull;
     if (ref == null) {
-      return refuse('That notebook is not open, so there is nothing to change.');
+      return refuse(_strings.storageNotOpen);
     }
     if (!isDemoted(ref)) {
-      return refuse('This notebook is already stored the old way. Nothing has '
-          'been changed.', 'not a working copy: ${ref.file}');
+      return refuse(_strings.storageAlreadyUndone,
+          'not a working copy: ${ref.file}'); // stays-english: technical detail, under Details
     }
     if (reclaimInProgress) {
       return refuse(
-          'Openote is already tidying up a notebook. Let that finish first.',
+          _strings.storageBusy,
+          // stays-english: technical detail, under Details
           'marker: ${readReclaimMarker()}');
     }
     if (registryReadOnly != null) {
       return refuse(
-          'Your list of notebooks was last used by a newer version of Openote, '
-          'so this one is only reading it. Nothing has been changed.',
+          _strings.storageNeedsUpdate,
           registryReadOnly!.details);
     }
     final file = File(ref.file);
     if (!file.existsSync()) {
       return refuse(
-          'Openote cannot find this notebook at the moment, so it has not '
-          'changed anything.',
-          'no file at ${ref.file}');
+          _strings.storageNoFolder,
+          'no file at ${ref.file}'); // stays-english: technical detail, under Details
     }
     final wal = File('${ref.file}-wal');
     final before = file.lengthSync();
     final walBefore = wal.existsSync() ? wal.lengthSync() : 0;
     final need = (before + walBefore) * 2;
     final free = FreeSpace.bytesFor(ref.file);
-    if (free == null || free < need) {
-      return refuse(
-          'There is not enough free space to do this safely. It needs '
-          '${_mbUp(need)} free for a moment while it works. Nothing has been '
-          'changed.',
-          'need ${need}B, free ${free ?? -1}B');
+    if (free == null) {
+      return refuse(_strings.storageNoSpaceCheck,
+          'FreeSpace.bytesFor returned null; need ${need}B'); // stays-english: technical detail, under Details
+    }
+    if (free < need) {
+      return refuse(_strings.storageNeedsSpace(_mbUp(need), _mb(free)),
+          'need ${need}B, free ${free}B'); // stays-english: technical detail, under Details
     }
 
     final oldFile = ref.file;
@@ -2902,6 +2899,7 @@ class Repository {
         bytes: File(dest).existsSync() ? File(dest).lengthSync() : 0,
         details: back.missing.isEmpty
             ? null
+            // stays-english: technical detail, for logs and Details
             : '${back.missing.length} picture(s) had no good copy in the '
                 "notebook's folder: ${_fewHashes(back.missing.toList())}",
       );
@@ -2913,8 +2911,7 @@ class Repository {
         } catch (_) {/* the leftovers scan reports it */}
       }
       return refuse(
-          'Openote could not put this notebook back the old way. Your notes '
-          'have not been changed — everything is still where it was.',
+          _strings.storageUndoFailed,
           '$e');
     } finally {
       _clearReclaimMarker();
@@ -2963,6 +2960,7 @@ class Repository {
       final id = r['id'] as String;
       final n = state.nodes[id];
       if (n == null) {
+        // stays-english: technical detail, for logs and Details
         out.add('$id: in the notebook, absent from its history');
         if (out.length >= _rebuildDiffCap) return out;
         continue;
@@ -3024,11 +3022,13 @@ class Repository {
         // Unreadable stored JSON is a difference, not a pass. A page this
         // cannot decode is one nothing can prove the replay reproduces, and
         // waving it through is how a corrupt page becomes an empty one.
+        // stays-english: technical detail, for logs and Details
         out.add('$pid: the stored page could not be read ($e)');
         if (out.length >= _rebuildDiffCap) return out;
         continue;
       }
       if (canonicalJson(state.pageMirror(pid)) != fromContainer) {
+        // stays-english: technical detail, for logs and Details
         out.add('$pid: rebuild-from-log does not match the stored page');
         if (out.length >= _rebuildDiffCap) return out;
       }
@@ -3115,6 +3115,7 @@ class Repository {
   /// arriving as logs rather than as a container.
   String freeLogDirPath(String title) {
     var base = title.replaceAll(RegExp(r'[^\w\- ]'), '').trim();
+    // stays-english: a name on disk, ASCII after the cleaning above
     if (base.isEmpty) base = 'Notebook';
     var dir = p.join(workspaceDir.path, '$base.onotebook');
     var i = 2;
@@ -3129,6 +3130,7 @@ class Repository {
   /// needed). Shared by create and duplicate so both name files the same way.
   String _freeNotebookPath(String title) {
     var base = title.replaceAll(RegExp(r'[^\w\- ]'), '').trim();
+    // stays-english: a name on disk, ASCII after the cleaning above
     if (base.isEmpty) base = 'Notebook';
     var file = p.join(workspaceDir.path, '$base.onote');
     var i = 2;
