@@ -54,7 +54,7 @@ jobs:
   # three cores after a 13-minute universal release build: 43 minutes, with
   # every other job long finished. Now each system's RELEASE build (the one
   # that ships, and on the Mac the older-Mac relink) is a job of its own with
-  # no tests, and the tests are shared between machines (`--total-shards`)
+  # no tests, and the test FILES are shared between machines (see Test)
   # that each make a quick debug build, which is all the tests need from a
   # build: SQLite beside the runner (test/support/sqlite.dart looks in Debug
   # and Release alike). The Rust parts are built `--release` whatever the
@@ -87,8 +87,9 @@ jobs:
           - { os: macos-latest, part: ', tests 2/3', build: debug, shards: '3', shard: '1' }
           - { os: macos-latest, part: ', tests 3/3', build: debug, shards: '3', shard: '2' }
           - { os: windows-latest, part: ', release build', build: release, shards: '', shard: '' }
-          - { os: windows-latest, part: ', tests 1/2', build: debug, shards: '2', shard: '0' }
-          - { os: windows-latest, part: ', tests 2/2', build: debug, shards: '2', shard: '1' }
+          - { os: windows-latest, part: ', tests 1/3', build: debug, shards: '3', shard: '0' }
+          - { os: windows-latest, part: ', tests 2/3', build: debug, shards: '3', shard: '1' }
+          - { os: windows-latest, part: ', tests 3/3', build: debug, shards: '3', shard: '2' }
     defaults:
       run:
         working-directory: app
@@ -251,13 +252,33 @@ jobs:
       # The github reporter annotates failures in the PR view and stays
       # quiet on success — `expanded` streamed a line per test (1,000+) into
       # the log websocket, which is not free on a Windows runner.
-      # Each test job runs its share of the files (`--shard-index` of
-      # `--total-shards`); the release-build jobs run none.
+      # Each test job runs its share of the FILES: every third file, say,
+      # sorted by name. Not `flutter test --total-shards`, which shares out
+      # the TESTS: every machine then compiled and loaded every one of the 396
+      # files to run a third of what was in them, and compiling is most of
+      # the time (first try, 28 November: 350 files ran on all three Macs,
+      # and two machines saved Windows under two minutes). The release-build
+      # jobs run none. Linux runs them all (`shards: 1`).
+      #
+      # The list goes on the command line, and on Windows `flutter` is a
+      # batch file, which cmd.exe limits to 8191 characters. A third of the
+      # files is about 4,100 today; this stops, saying why, well before the
+      # limit rather than letting Windows cut the list short.
       - name: Test
         if: matrix.shards != ''
+        shell: bash
         env:
           CI: 'true'
-        run: flutter test --total-shards ${{ matrix.shards }} --shard-index ${{ matrix.shard }} --reporter github --file-reporter json:test-results.json
+        run: |
+          files=$(find test -name '*_test.dart' | sort \
+            | awk -v n=${{ matrix.shards }} -v i=${{ matrix.shard }} '(NR-1)%n==i' \
+            | tr '\n' ' ')
+          echo "$(wc -w <<< "$files") test files on this machine (${#files} characters)"
+          if [ ${#files} -gt 7000 ]; then
+            echo "::error::The list of test files is ${#files} characters, near cmd.exe's limit of 8191. Add a test machine to this system in ci.yml."
+            exit 1
+          fi
+          flutter test $files --reporter github --file-reporter json:test-results.json
 
       # The browser compiles Dart differently enough to break working code,
       # and until now nothing here ever compiled for one: the demo shipped
