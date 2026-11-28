@@ -302,18 +302,17 @@ enum StudyMode {
 
 /// How well a card was recalled.
 enum Grade {
-  again(0, 'Again'),
-  hard(3, 'Hard'),
-  good(4, 'Good'),
-  easy(5, 'Easy');
+  again(0),
+  hard(3),
+  good(4),
+  easy(5);
 
-  const Grade(this.quality, this.label);
+  const Grade(this.quality);
 
   /// SM-2's 0-5 quality scale, collapsed to the four buttons every modern
   /// spaced-repetition UI uses — six choices is more introspection than anyone
   /// wants mid-review.
   final int quality;
-  final String label;
 }
 
 /// Per-card scheduling state. Small and JSON-shaped: it persists in workspace
@@ -415,31 +414,12 @@ CardState applyGrade(CardState s, Grade g, int now) {
   return s;
 }
 
-/// What each button would do, for the label under it.
-///
-/// Runs the real scheduler on a copy — a preview that drifts from the algorithm
-/// is worse than no preview, because the student plans around it.
-String previewInterval(CardState s, Grade g, int now) =>
-    formatDelay(previewDelayMs(s, g, now));
-
-/// How long [g] would put the card away for, in milliseconds — the number
-/// behind [previewInterval], for a screen that says it in another language.
+/// How long [g] would put the card away for, in milliseconds: what the
+/// label under each grade button says, through `delayIn`. It runs the real
+/// scheduler on a copy, because a preview that drifts from the algorithm is
+/// worse than none: the student plans around it.
 int previewDelayMs(CardState s, Grade g, int now) =>
     applyGrade(s.copy(), g, now).dueAt - now;
-
-/// A duration as a student would say it: `10m`, `3d`, `2mo`.
-String formatDelay(int ms) {
-  if (ms <= 0) return 'now';
-  final mins = ms ~/ 60000;
-  if (mins < 60) return '${mins.clamp(1, 59)}m';
-  final hours = ms ~/ 3600000;
-  if (hours < 36) return '${hours}h';
-  final days = (ms / _dayMs).round();
-  if (days < 31) return '${days}d';
-  if (days < 365) return '${(days / 30).round()}mo';
-  final years = days / 365;
-  return years < 10 ? '${years.toStringAsFixed(1)}y' : '${years.round()}y';
-}
 
 // ── Anki export ─────────────────────────────────────────────────────────────
 

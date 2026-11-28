@@ -592,15 +592,3 @@ class NotebookHistory {
   }
 }
 
-/// What the interface calls a device.
-///
-/// **Never a raw device id.** Attribution that says *"last changed by
-/// 019fdff4-8c31-7a2e-…"* is worse than no attribution: it is jargon, it is
-/// unreadable, and it is the thing a student would screenshot to ask what went
-/// wrong. When the notebook's manifest has no name for a device, the line reads
-/// *"another computer"*, which is true and is not jargon.
-String deviceDisplayName(String? label, {bool isThisComputer = false}) {
-  final l = label?.trim();
-  if (l != null && l.isNotEmpty) return l;
-  return isThisComputer ? 'this device' : 'another device';
-}

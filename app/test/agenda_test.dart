@@ -269,7 +269,7 @@ void main() {
       expect(relativeWhen(item(DateTime(2026, 8, 2)), now), '2 days ago');
     });
 
-    // formatCountdown collapses anything older than a fortnight to "passed",
+    // countdownIn collapses anything older than a fortnight to "passed",
     // which it can afford because the exam date is printed beside it. An
     // overdue planner row has no date beside it, and "26 days ago" versus
     // "yesterday" is the difference between abandoning a task and doing it

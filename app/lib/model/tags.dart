@@ -28,27 +28,20 @@ import '../study/study_stats.dart' show dayKey, parseDayKey;
 /// notebook keeps its meaning. Anything unrecognised becomes [custom] rather
 /// than being dropped.
 enum TagKind {
-  todo('todo', 'To Do', Icons.check_box_outline_blank, Color(0xFF3B6FD2)),
-  important('important', 'Important', Icons.star, Color(0xFFE0A32E)),
-  question('question', 'Question', Icons.help_outline, Color(0xFF7A4FD2)),
-  remember('remember', 'Remember', Icons.push_pin_outlined, Color(0xFFD23B7A)),
-  definition('definition', 'Definition', Icons.menu_book_outlined, Color(0xFF2E8B72)),
-  idea('idea', 'Idea', Icons.lightbulb_outline, Color(0xFFE07A2E)),
-  critical('critical', 'Critical', Icons.priority_high, Color(0xFFD23B3B)),
-  contact('contact', 'Contact', Icons.person_outline, Color(0xFF4F7A8B)),
-  custom('custom', 'Tag', Icons.label_outline, Color(0xFF6B7280));
+  todo('todo', Icons.check_box_outline_blank, Color(0xFF3B6FD2)),
+  important('important', Icons.star, Color(0xFFE0A32E)),
+  question('question', Icons.help_outline, Color(0xFF7A4FD2)),
+  remember('remember', Icons.push_pin_outlined, Color(0xFFD23B7A)),
+  definition('definition', Icons.menu_book_outlined, Color(0xFF2E8B72)),
+  idea('idea', Icons.lightbulb_outline, Color(0xFFE07A2E)),
+  critical('critical', Icons.priority_high, Color(0xFFD23B3B)),
+  contact('contact', Icons.person_outline, Color(0xFF4F7A8B)),
+  custom('custom', Icons.label_outline, Color(0xFF6B7280));
 
-  const TagKind(this.key, this.englishLabel, this.icon, this.color);
+  const TagKind(this.key, this.icon, this.color);
 
   final String key;
-  /// The English name, and ONLY the English name.
-  ///
-  /// Named so, because a `const` cannot take a `BuildContext` and therefore
-  /// cannot be translated. Anything drawing this on screen should use
-  /// `TagKindLabel.label(L)` in `lib/l10n/labels.dart` instead; what is left
-  /// here is for the places that genuinely want English — export formats, and
-  /// the surfaces not yet converted, which are listed in v0.24 §1.
-  final String englishLabel;
+  // Its name on screen is `TagKindLabel.label(L)` in `lib/l10n/labels.dart`.
   final IconData icon;
   final Color color;
 

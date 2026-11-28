@@ -25,7 +25,7 @@ String monthName(int month) => _months[month - 1];
 
 /// `12 Aug`, or `12 Aug 2027` when it isn't the year we're in.
 ///
-/// Matches `formatExamDate` in `study_stats.dart`, so the countdown in the
+/// Matches `shortDateIn` in `study_words.dart`, so the countdown in the
 /// study panel and the row in the planner say the date the same way.
 String formatDayCompact(DateTime d, DateTime now) {
   final base = '${d.day} ${_months[d.month - 1]}';

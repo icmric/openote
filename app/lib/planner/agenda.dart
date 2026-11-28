@@ -293,7 +293,7 @@ int _compareTitles(String a, String b) {
 /// 'today', 'tomorrow', 'in 3 days', '2 days ago', or the clock time for
 /// something timed today ('4:30pm').
 ///
-/// Same tone as `formatCountdown`, with two deliberate differences:
+/// Same tone as `countdownIn`, with two deliberate differences:
 ///
 /// * **A timed item today shows its time instead of the word "today".** Under a
 ///   heading that already says TODAY, "today" is the one thing the row does not
@@ -307,7 +307,7 @@ int _compareTitles(String a, String b) {
 ///   day is never ambiguous, because only same-day items reach this branch —
 ///   under OVERDUE the clock time is precisely what says *which* of today's
 ///   items was missed, where "today" would say nothing at all.
-/// * **Nothing is clamped to "passed".** `formatCountdown` gives up past a
+/// * **Nothing is clamped to "passed".** `countdownIn` gives up past a
 ///   fortnight, which it can afford because the exam date is printed beside it.
 ///   An overdue row has no such date, and "3 weeks ago" versus "yesterday" is
 ///   the difference between a task to abandon and one to do this evening.

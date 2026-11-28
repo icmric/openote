@@ -30,8 +30,8 @@ import 'op_log.dart';
 
 abstract final class DeviceLabels {
   /// Every device this notebook has heard of, with the name it goes by. A
-  /// device with no name is absent rather than mapped to null, so callers fall
-  /// through to `deviceDisplayName`'s *"another computer"*.
+  /// device with no name is absent rather than mapped to null, so a caller can
+  /// say *another device* in the reader's language rather than guess a name.
   static Map<String, String> read(OpLogStore store) {
     final devices = (store.readManifest()['devices'] as Map?) ?? const {};
     final out = <String, String>{};

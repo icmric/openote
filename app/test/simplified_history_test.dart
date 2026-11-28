@@ -261,13 +261,6 @@ void main() {
   // ── Nobody ever sees a device id ─────────────────────────────────────
 
   group('names, never ids', () {
-    test('an unnamed device reads as "another device"', () {
-      expect(deviceDisplayName(null), 'another device');
-      expect(deviceDisplayName('   '), 'another device');
-      expect(deviceDisplayName(null, isThisComputer: true), 'this device');
-      expect(deviceDisplayName('Eric laptop'), 'Eric laptop');
-    });
-
     test('the default name is not a hostname and not a uuid', () {
       final d = DeviceLabels.defaultLabel();
       expect(d, isNot(contains('DESKTOP-')));

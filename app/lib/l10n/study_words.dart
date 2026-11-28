@@ -1,17 +1,14 @@
 /// The study side's small phrases — an interval, a countdown, a date, a
 /// grade — in the reader's language.
 ///
-/// `formatDelay`, `formatCountdown` and `formatExamDate` in `lib/study` stay as
-/// they are: that layer knows nothing about widgets or languages, its tests
-/// read their English, and `study_words_test` checks that the English here
-/// says exactly what they say. A screen uses these.
+/// `lib/study` knows nothing about widgets or languages, so the words live
+/// here. `study_words_test` holds the English they must say, word for word.
 library;
 
 import '../study/flashcards.dart' show Grade;
 import 'l10n.dart';
 
 /// A duration as a student would say it: `10m`, `3d`, `2mo` in English.
-/// The same cut-offs as `formatDelay`.
 String delayIn(L l, int ms) {
   if (ms <= 0) return l.timeNow;
   final mins = ms ~/ 60000;
@@ -26,8 +23,7 @@ String delayIn(L l, int ms) {
       years < 10 ? years.toStringAsFixed(1) : '${years.round()}');
 }
 
-/// The exam countdown as a student would say it out loud. The same cut-offs
-/// as `formatCountdown`.
+/// The exam countdown as a student would say it out loud.
 String countdownIn(L l, int daysLeft) {
   if (daysLeft < 0) {
     final ago = -daysLeft;
@@ -52,8 +48,7 @@ String shortDateIn(L l, DateTime d, DateTime today) {
 }
 
 extension GradeWords on Grade {
-  /// The button's name. [Grade.label] is the English the scheduler's tests
-  /// use.
+  /// The button's name.
   String labelIn(L l) => switch (this) {
         Grade.again => l.gradeAgain,
         Grade.hard => l.gradeHard,
