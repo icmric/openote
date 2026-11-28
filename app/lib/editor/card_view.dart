@@ -177,7 +177,8 @@ class _CardFlipState extends State<CardFlip>
     final surfaces = context.surfaces;
     final accent = back ? _inkOf(dark) : _brassOf(dark);
     final l = L.of(context);
-    final label = back ? l.cardAnswer : l.cardQuestion;
+    // Stored as words, shown in capitals by the style of the label.
+    final label = (back ? l.cardAnswer : l.cardQuestion).toUpperCase();
     final live = _hover || widget.selected || widget.pencilAlways;
     const pad = kCardSideInset;
     final style = cardSideStyle(dark);
@@ -721,8 +722,8 @@ class _Switch extends StatelessWidget {
         borderRadius: BorderRadius.circular(13),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        seg(L.of(context).cardQuestion, false),
-        seg(L.of(context).cardAnswer, true),
+        seg(L.of(context).cardQuestion.toUpperCase(), false),
+        seg(L.of(context).cardAnswer.toUpperCase(), true),
       ]),
     );
   }

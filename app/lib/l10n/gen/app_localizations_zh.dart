@@ -2181,36 +2181,36 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已导出 $count 张卡片——在 Anki 中用“文件 ▸ 导入”导入',
+      other: '已导出 $count 张记忆卡。在 Anki 中选择“文件 ▸ 导入”。',
     );
     return '$_temp0';
   }
 
   @override
-  String get studyForgetTitle => '忘记这个卡组的复习计划？';
+  String get studyForgetTitle => '要重置复习计划吗？';
 
   @override
   String studyForgetBody(String scope) {
     String _temp0 = intl.Intl.selectLogic(
       scope,
       {
-        'page': '本页的所有卡片都会重新变成新卡片。你的笔记不会被改动。',
-        'section': '本分区的所有卡片都会重新变成新卡片。你的笔记不会被改动。',
-        'other': '整个笔记本的所有卡片都会重新变成新卡片。你的笔记不会被改动。',
+        'page': '本页的所有记忆卡都会重新变成新卡。你的笔记不会改变。',
+        'section': '本分区的所有记忆卡都会重新变成新卡。你的笔记不会改变。',
+        'other': '整个笔记本的所有记忆卡都会重新变成新卡。你的笔记不会改变。',
       },
     );
     return '$_temp0';
   }
 
   @override
-  String get studyForget => '忘记';
+  String get studyForget => '重置';
 
   @override
   String studyResetCards(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已重置 $count 张卡片',
+      other: '已重置 $count 张记忆卡。',
     );
     return '$_temp0';
   }
@@ -2219,22 +2219,22 @@ class LZh extends L {
   String get studyEnd => '结束';
 
   @override
-  String get studyDeckActions => '卡组操作';
+  String get studyDeckActions => '更多';
 
   @override
-  String get studyExportAnki => '导出到 Anki…';
+  String get studyExportAnki => '导出到 Anki';
 
   @override
-  String get studySetExam => '设置考试日期…';
+  String get studySetExam => '设置考试日期';
 
   @override
-  String get studyChangeExam => '更改考试日期…';
+  String get studyChangeExam => '修改考试日期';
 
   @override
   String get studyRemoveExam => '移除考试日期';
 
   @override
-  String get studyForgetSchedule => '忘记复习计划…';
+  String get studyForgetSchedule => '重置复习计划';
 
   @override
   String get studyDue => '张待复习';
@@ -2244,7 +2244,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count 张卡片',
+      other: '$count 张记忆卡',
     );
     return '$_temp0';
   }
@@ -2260,22 +2260,18 @@ class LZh extends L {
   }
 
   @override
-  String studyReview(String count) {
-    return '复习 $count 张';
-  }
+  String get studyReview => '复习';
 
   @override
   String get studyAllCaughtUp => '全部完成。';
 
   @override
   String studyAllCaughtUpNext(String delay) {
-    return '全部完成——下一张卡片 $delay后到期。';
+    return '全部完成。下一张记忆卡 $delay后到期。';
   }
 
   @override
-  String studyPracticeAll(String count) {
-    return '练习全部 $count 张';
-  }
+  String get studyPracticeAll => '全部练习';
 
   @override
   String get studyPracticeNote => '练习不会改变你的复习计划。';
@@ -2289,10 +2285,10 @@ class LZh extends L {
   }
 
   @override
-  String get studyKeepSchedule => '这些卡片会保留复习计划。';
+  String get studyKeepSchedule => '这些记忆卡保持原有的复习计划。';
 
   @override
-  String get studyExamGoodLuck => '每张卡片都看过了。祝你好运！';
+  String get studyExamGoodLuck => '所有记忆卡都看过了。祝你好运。';
 
   @override
   String studyExamUnseenToday(int count) {
@@ -2306,12 +2302,12 @@ class LZh extends L {
 
   @override
   String studyAllSeen(String count) {
-    return '全部 $count 张都看过了——继续保持复习。';
+    return '$count 张都看过了。继续复习。';
   }
 
   @override
   String studyToLearn(String count, String perDay) {
-    return '还要学 $count 张 · 每天 $perDay 张就能按时学完';
+    return '还要学 $count 张。每天 $perDay 张就能学完。';
   }
 
   @override
@@ -2343,7 +2339,7 @@ class LZh extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return '连续 $days 天——今天继续保持';
+    return '连续 $days 天。今天复习就能保持。';
   }
 
   @override
@@ -2353,33 +2349,33 @@ class LZh extends L {
 
   @override
   String studyActivityTip(String days) {
-    return '最近 $days 天的复习';
+    return '最近 $days 天复习的记忆卡';
   }
 
   @override
   String get studyDeck => '卡组';
 
   @override
-  String get studyNoCards => '这里还没有卡片。';
+  String get studyNoCards => '还没有记忆卡。';
 
   @override
-  String get studyRecipeQuestion => '给问题加上标记。下面缩进的一行就是答案。';
+  String get studyRecipeQuestion => '把一行标记为“问题”。在下面缩进写答案。';
 
   @override
-  String get studyRecipeDefinition => '给按“术语 — 含义”写的定义加上标记。';
+  String get studyRecipeDefinition => '把一行标记为“定义”，写成“术语 — 含义”。';
 
   @override
-  String get studyRecipeCloze => '高亮已标记行的一部分，就会改为把这部分挖空。';
+  String get studyRecipeCloze => '或者高亮已标记行中的一部分，把它变成填空。';
 
   @override
-  String get studyCardsAreNotes => '卡片就是你笔记的一种视图，所以编辑笔记就是编辑卡片——不需要另外维护。';
+  String get studyCardsAreNotes => '修改笔记，它的记忆卡也会随之改变。';
 
   @override
   String studyReviewedCards(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '复习了 $count 张卡片',
+      other: '复习了 $count 张记忆卡。',
     );
     return '$_temp0';
   }
@@ -2425,15 +2421,13 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '再复习这 $count 张',
+      other: '再复习这些',
     );
     return '$_temp0';
   }
 
   @override
-  String studyKeepGoing(String count) {
-    return '继续——$count 张待复习';
-  }
+  String get studyKeepGoing => '继续';
 
   @override
   String get studyPracticeBadge => '练习';
@@ -2484,12 +2478,12 @@ class LZh extends L {
 
   @override
   String examTitleFor(String section) {
-    return '考试 — $section';
+    return '考试：$section';
   }
 
   @override
   String examRemoved(String date) {
-    return '已移除考试日期（$date）。你的卡片没有变化。';
+    return '已移除考试日期（$date）。';
   }
 
   @override
@@ -2508,13 +2502,13 @@ class LZh extends L {
   String get examStarts => '开始';
 
   @override
-  String get examNoTime => '不指定时间';
+  String get examNoTime => '不设时间';
 
   @override
-  String get examTimeOptional => '倒计时和复习计划都以整天计算，所以时间是可选的。';
+  String get examTimeOptional => '可选。';
 
   @override
-  String get examShownOnDay => '会在当天显示。倒计时仍以整天计算。';
+  String get examShownOnDay => '当天显示。';
 
   @override
   String get examSet => '设置';
@@ -2892,10 +2886,10 @@ class LZh extends L {
   String get runWarningDontShow => '不再显示';
 
   @override
-  String get studyGettingReady => '正在准备你的卡片……';
+  String get studyGettingReady => '正在准备记忆卡…';
 
   @override
-  String get studyGettingReadyNote => '每个笔记本只需要这样做一次，只需片刻。';
+  String get studyGettingReadyNote => '只需一次，片刻即好。';
 
   @override
   String get agoJustNow => '刚刚';
@@ -4744,4 +4738,22 @@ class LZh extends L {
 
   @override
   String get tableHeader => '表头';
+
+  @override
+  String get cardMakeEmptyLine => '请先点击一行有文字的地方。';
+
+  @override
+  String get cardMade => '已制作记忆卡。';
+
+  @override
+  String get cardTaggedQuestion => '已标记为“问题”。在下一行缩进写答案。';
+
+  @override
+  String get cardTaggedDefinition => '已标记为“定义”。写成“术语 — 含义”即可制作记忆卡。';
+
+  @override
+  String dateDayFullYear(
+      String weekday, String day, String month, String year) {
+    return '$year年$month$day日 $weekday';
+  }
 }

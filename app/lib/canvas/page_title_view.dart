@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/focus_claim.dart';
 import '../editor/wrap_selection.dart';
-import '../l10n/dates.dart';
 import '../l10n/l10n.dart';
-import '../l10n/planner_words.dart' show clockIn;
+import '../l10n/planner_words.dart' show clockIn, dayFullYearIn;
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -205,6 +204,6 @@ class _PageTitleViewState extends State<PageTitleView> {
   /// When the page was made, in the reader's language and their usual clock.
   String _dateLine(L l, int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    return '${longDateIn(l, d)}    ${clockIn(l, d)}';
+    return '${dayFullYearIn(l, d)}    ${clockIn(l, d)}';
   }
 }

@@ -2284,14 +2284,14 @@ class LFr extends L {
       count,
       locale: localeName,
       other:
-          '$count cartes exportées — importez-les dans Anki avec Fichier ▸ Importer',
-      one: '1 carte exportée — importez-la dans Anki avec Fichier ▸ Importer',
+          '$count fiches exportées. Dans Anki, choisissez Fichier ▸ Importer.',
+      one: '1 fiche exportée. Dans Anki, choisissez Fichier ▸ Importer.',
     );
     return '$_temp0';
   }
 
   @override
-  String get studyForgetTitle => 'Oublier le planning de ce paquet ?';
+  String get studyForgetTitle => 'Réinitialiser le planning ?';
 
   @override
   String studyForgetBody(String scope) {
@@ -2299,26 +2299,26 @@ class LFr extends L {
       scope,
       {
         'page':
-            'Chaque carte de cette page redevient nouvelle. Vos notes ne sont pas modifiées.',
+            'Chaque fiche de cette page redevient nouvelle. Vos notes ne changent pas.',
         'section':
-            'Chaque carte de cette section redevient nouvelle. Vos notes ne sont pas modifiées.',
+            'Chaque fiche de cette section redevient nouvelle. Vos notes ne changent pas.',
         'other':
-            'Chaque carte du carnet entier redevient nouvelle. Vos notes ne sont pas modifiées.',
+            'Chaque fiche du carnet entier redevient nouvelle. Vos notes ne changent pas.',
       },
     );
     return '$_temp0';
   }
 
   @override
-  String get studyForget => 'Oublier';
+  String get studyForget => 'Réinitialiser';
 
   @override
   String studyResetCards(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cartes réinitialisées',
-      one: '1 carte réinitialisée',
+      other: '$count fiches réinitialisées.',
+      one: '1 fiche réinitialisée.',
     );
     return '$_temp0';
   }
@@ -2327,22 +2327,22 @@ class LFr extends L {
   String get studyEnd => 'Terminer';
 
   @override
-  String get studyDeckActions => 'Actions du paquet';
+  String get studyDeckActions => 'Plus';
 
   @override
-  String get studyExportAnki => 'Exporter vers Anki…';
+  String get studyExportAnki => 'Exporter vers Anki';
 
   @override
-  String get studySetExam => 'Définir la date d’examen…';
+  String get studySetExam => 'Définir la date d’examen';
 
   @override
-  String get studyChangeExam => 'Changer la date d’examen…';
+  String get studyChangeExam => 'Changer la date d’examen';
 
   @override
   String get studyRemoveExam => 'Supprimer la date d’examen';
 
   @override
-  String get studyForgetSchedule => 'Oublier le planning…';
+  String get studyForgetSchedule => 'Réinitialiser le planning';
 
   @override
   String get studyDue => 'à revoir';
@@ -2352,8 +2352,8 @@ class LFr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cartes',
-      one: '1 carte',
+      other: '$count fiches',
+      one: '1 fiche',
     );
     return '$_temp0';
   }
@@ -2370,22 +2370,18 @@ class LFr extends L {
   }
 
   @override
-  String studyReview(String count) {
-    return 'Réviser $count';
-  }
+  String get studyReview => 'Réviser';
 
   @override
   String get studyAllCaughtUp => 'Tout est à jour.';
 
   @override
   String studyAllCaughtUpNext(String delay) {
-    return 'Tout est à jour — prochaine carte dans $delay.';
+    return 'Tout est à jour. Prochaine fiche dans $delay.';
   }
 
   @override
-  String studyPracticeAll(String count) {
-    return 'S’entraîner sur les $count';
-  }
+  String get studyPracticeAll => 'S’entraîner sur tout';
 
   @override
   String get studyPracticeNote =>
@@ -2400,10 +2396,10 @@ class LFr extends L {
   }
 
   @override
-  String get studyKeepSchedule => 'Ces cartes gardent leur planning.';
+  String get studyKeepSchedule => 'Ces fiches gardent leur planning.';
 
   @override
-  String get studyExamGoodLuck => 'Toutes les cartes vues. Bonne chance !';
+  String get studyExamGoodLuck => 'Toutes les fiches vues. Bonne chance.';
 
   @override
   String studyExamUnseenToday(int count) {
@@ -2418,19 +2414,19 @@ class LFr extends L {
 
   @override
   String studyAllSeen(String count) {
-    return 'Les $count vues — continuez les révisions.';
+    return 'Les $count vues. Continuez à réviser.';
   }
 
   @override
   String studyToLearn(String count, String perDay) {
-    return '$count à apprendre · $perDay par jour suffisent d’ici là';
+    return '$count à apprendre. $perDay par jour suffisent.';
   }
 
   @override
   String get studyExamToday => 'Examen aujourd’hui';
 
   @override
-  String get studySeen => 'VUES';
+  String get studySeen => 'Vues';
 
   @override
   String studyNOfM(String n, String total) {
@@ -2456,7 +2452,7 @@ class LFr extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return 'Série de $days jours — continuez aujourd’hui';
+    return 'Série de $days jours. Révisez aujourd’hui pour la garder.';
   }
 
   @override
@@ -2466,38 +2462,37 @@ class LFr extends L {
 
   @override
   String studyActivityTip(String days) {
-    return 'Révisions des $days derniers jours';
+    return 'Fiches révisées ces $days derniers jours';
   }
 
   @override
   String get studyDeck => 'Paquet';
 
   @override
-  String get studyNoCards => 'Pas encore de cartes ici.';
+  String get studyNoCards => 'Pas encore de fiches.';
 
   @override
   String get studyRecipeQuestion =>
-      'Étiquetez une question. La ligne en retrait en dessous est la réponse.';
+      'Étiquetez une ligne Question. Mettez la réponse en retrait en dessous.';
 
   @override
   String get studyRecipeDefinition =>
-      'Étiquetez une définition écrite sous la forme « terme — sens ».';
+      'Étiquetez une ligne Définition, écrite « terme — sens ».';
 
   @override
   String get studyRecipeCloze =>
-      'Surlignez une partie d’une ligne étiquetée pour la masquer à la place.';
+      'Ou surlignez une partie d’une ligne étiquetée pour la masquer.';
 
   @override
-  String get studyCardsAreNotes =>
-      'Les cartes sont une vue de vos notes : modifier la note modifie la carte — il n’y a rien d’autre à entretenir.';
+  String get studyCardsAreNotes => 'Modifiez la note et sa fiche change aussi.';
 
   @override
   String studyReviewedCards(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cartes révisées',
-      one: '1 carte révisée',
+      other: '$count fiches révisées.',
+      one: '1 fiche révisée.',
     );
     return '$_temp0';
   }
@@ -2544,19 +2539,17 @@ class LFr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Revoir ces $count',
-      one: 'Revoir celle-ci',
+      other: 'Réviser celles-ci à nouveau',
+      one: 'Réviser celle-ci à nouveau',
     );
     return '$_temp0';
   }
 
   @override
-  String studyKeepGoing(String count) {
-    return 'Continuer — $count à revoir';
-  }
+  String get studyKeepGoing => 'Continuer';
 
   @override
-  String get studyPracticeBadge => 'ENTRAÎNEMENT';
+  String get studyPracticeBadge => 'Entraînement';
 
   @override
   String get studyShowAnswer => 'Afficher la réponse';
@@ -2568,13 +2561,13 @@ class LFr extends L {
   String get studyAnswerHidden => 'Réponse masquée';
 
   @override
-  String get studyAnswer => 'RÉPONSE';
+  String get studyAnswer => 'Réponse';
 
   @override
-  String get cardQuestion => 'QUESTION';
+  String get cardQuestion => 'Question';
 
   @override
-  String get cardAnswer => 'RÉPONSE';
+  String get cardAnswer => 'Réponse';
 
   @override
   String get cardNoQuestion => 'Pas encore de question';
@@ -2592,7 +2585,7 @@ class LFr extends L {
   String get cardEditSide => 'Modifier ce côté';
 
   @override
-  String get studyFillBlank => 'TEXTE À TROUS';
+  String get studyFillBlank => 'Texte à trous';
 
   @override
   String studyExamMenu(String when, String countdown) {
@@ -2604,12 +2597,12 @@ class LFr extends L {
 
   @override
   String examTitleFor(String section) {
-    return 'Examen — $section';
+    return 'Examen : $section';
   }
 
   @override
   String examRemoved(String date) {
-    return 'Date d’examen supprimée ($date). Vos cartes sont inchangées.';
+    return 'Date d’examen retirée ($date).';
   }
 
   @override
@@ -2628,15 +2621,13 @@ class LFr extends L {
   String get examStarts => 'Début';
 
   @override
-  String get examNoTime => 'Pas d’heure précise';
+  String get examNoTime => 'Pas d’heure';
 
   @override
-  String get examTimeOptional =>
-      'Le compte à rebours et le plan de révision fonctionnent en jours entiers, l’heure est donc facultative.';
+  String get examTimeOptional => 'Facultatif.';
 
   @override
-  String get examShownOnDay =>
-      'Affichée le jour même. Le compte à rebours fonctionne toujours en jours entiers.';
+  String get examShownOnDay => 'Affiché le jour même.';
 
   @override
   String get examSet => 'Définir';
@@ -3024,11 +3015,11 @@ class LFr extends L {
   String get runWarningDontShow => 'Ne plus afficher';
 
   @override
-  String get studyGettingReady => 'Préparation de vos cartes…';
+  String get studyGettingReady => 'Préparation des fiches…';
 
   @override
   String get studyGettingReadyNote =>
-      'Cela n’arrive qu’une fois par carnet et ne prend qu’un instant.';
+      'Cela n’arrive qu’une fois et ne prend qu’un instant.';
 
   @override
   String get agoJustNow => 'à l’instant';
@@ -5001,4 +4992,25 @@ class LFr extends L {
 
   @override
   String get tableHeader => 'En-tête';
+
+  @override
+  String get cardMakeEmptyLine =>
+      'Cliquez d’abord sur une ligne avec du texte.';
+
+  @override
+  String get cardMade => 'Fiche créée.';
+
+  @override
+  String get cardTaggedQuestion =>
+      'Étiquetée Question. Mettez la réponse en retrait à la ligne suivante.';
+
+  @override
+  String get cardTaggedDefinition =>
+      'Étiquetée Définition. Écrivez-la « terme — sens » pour créer une fiche.';
+
+  @override
+  String dateDayFullYear(
+      String weekday, String day, String month, String year) {
+    return '$weekday $day $month $year';
+  }
 }

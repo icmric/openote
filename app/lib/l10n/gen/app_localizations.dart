@@ -3746,31 +3746,31 @@ abstract class L {
   /// Toast after exporting flashcards for the Anki app.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Exported 1 card — import into Anki with File ▸ Import} other{Exported {count} cards — import into Anki with File ▸ Import}}'**
+  /// **'{count, plural, =1{Exported 1 flashcard. In Anki, choose File ▸ Import.} other{Exported {count} flashcards. In Anki, choose File ▸ Import.}}'**
   String studyExported(int count);
 
   /// Title of the dialog that resets the review schedule.
   ///
   /// In en, this message translates to:
-  /// **'Forget this deck’s schedule?'**
+  /// **'Reset schedule?'**
   String get studyForgetTitle;
 
   /// What resetting does; scope is page, section or notebook.
   ///
   /// In en, this message translates to:
-  /// **'{scope, select, page{Every card on this page becomes new again. Your notes are not touched.} section{Every card in this section becomes new again. Your notes are not touched.} other{Every card in the whole notebook becomes new again. Your notes are not touched.}}'**
+  /// **'{scope, select, page{Every flashcard on this page becomes new again. Your notes don’t change.} section{Every flashcard in this section becomes new again. Your notes don’t change.} other{Every flashcard in the whole notebook becomes new again. Your notes don’t change.}}'**
   String studyForgetBody(String scope);
 
   /// Button that resets the review schedule.
   ///
   /// In en, this message translates to:
-  /// **'Forget'**
+  /// **'Reset'**
   String get studyForget;
 
   /// Toast after resetting cards.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Reset 1 card} other{Reset {count} cards}}'**
+  /// **'{count, plural, =1{Reset 1 flashcard.} other{Reset {count} flashcards.}}'**
   String studyResetCards(int count);
 
   /// Button that ends a review session.
@@ -3782,25 +3782,25 @@ abstract class L {
   /// Tooltip of the study panel menu.
   ///
   /// In en, this message translates to:
-  /// **'Deck actions'**
+  /// **'More'**
   String get studyDeckActions;
 
   /// Menu item: export cards for Anki.
   ///
   /// In en, this message translates to:
-  /// **'Export to Anki…'**
+  /// **'Export to Anki'**
   String get studyExportAnki;
 
   /// Menu item: set the exam date.
   ///
   /// In en, this message translates to:
-  /// **'Set exam date…'**
+  /// **'Set exam date'**
   String get studySetExam;
 
   /// Menu item: change the exam date.
   ///
   /// In en, this message translates to:
-  /// **'Change exam date…'**
+  /// **'Change exam date'**
   String get studyChangeExam;
 
   /// Menu item and tooltip: remove the exam date.
@@ -3812,7 +3812,7 @@ abstract class L {
   /// Menu item: reset the review schedule.
   ///
   /// In en, this message translates to:
-  /// **'Forget schedule…'**
+  /// **'Reset schedule'**
   String get studyForgetSchedule;
 
   /// Shown after a large number: how many cards are due.
@@ -3824,7 +3824,7 @@ abstract class L {
   /// How many cards a deck has.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 card} other{{count} cards}}'**
+  /// **'{count, plural, =1{1 flashcard} other{{count} flashcards}}'**
   String studyCards(int count);
 
   /// How many cards have never been seen.
@@ -3833,11 +3833,11 @@ abstract class L {
   /// **'{count, plural, other{{count} new}}'**
   String studyNew(int count);
 
-  /// Button: review the due cards.
+  /// Study panel button: study the flashcards that are due (the count is shown above it).
   ///
   /// In en, this message translates to:
-  /// **'Review {count}'**
-  String studyReview(String count);
+  /// **'Study'**
+  String get studyReview;
 
   /// Nothing is due.
   ///
@@ -3848,14 +3848,14 @@ abstract class L {
   /// Nothing is due; delay is when the next card is, e.g. 3h.
   ///
   /// In en, this message translates to:
-  /// **'All caught up — next card in {delay}.'**
+  /// **'All caught up. Next flashcard in {delay}.'**
   String studyAllCaughtUpNext(String delay);
 
-  /// Button: go through every card without changing the schedule.
+  /// Study panel button: go through every flashcard without changing the schedule.
   ///
   /// In en, this message translates to:
-  /// **'Practice all {count}'**
-  String studyPracticeAll(String count);
+  /// **'Practise all'**
+  String get studyPracticeAll;
 
   /// Under the practice button.
   ///
@@ -3878,13 +3878,13 @@ abstract class L {
   /// After the exam has passed.
   ///
   /// In en, this message translates to:
-  /// **'These cards keep their schedule.'**
+  /// **'These flashcards keep their schedule.'**
   String get studyKeepSchedule;
 
   /// Exam is today and every card has been seen.
   ///
   /// In en, this message translates to:
-  /// **'Every card seen. Good luck.'**
+  /// **'All flashcards seen. Good luck.'**
   String get studyExamGoodLuck;
 
   /// Exam is today; how many cards were never seen.
@@ -3896,13 +3896,13 @@ abstract class L {
   /// Every card has been seen before the exam.
   ///
   /// In en, this message translates to:
-  /// **'All {count} seen — keep the reviews up.'**
+  /// **'All {count} seen. Keep studying.'**
   String studyAllSeen(String count);
 
   /// How many new cards to learn per day to finish before the exam.
   ///
   /// In en, this message translates to:
-  /// **'{count} to learn · {perDay} a day covers them by then'**
+  /// **'{count} to learn. {perDay} a day gets through them.'**
   String studyToLearn(String count, String perDay);
 
   /// Banner title: the exam is today.
@@ -3911,10 +3911,10 @@ abstract class L {
   /// **'Exam today'**
   String get studyExamToday;
 
-  /// Small capitals heading over the progress bar.
+  /// Study panel heading, shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'SEEN'**
+  /// **'Seen'**
   String get studySeen;
 
   /// Progress: n of total.
@@ -3926,25 +3926,25 @@ abstract class L {
   /// Button: add an exam date.
   ///
   /// In en, this message translates to:
-  /// **'Add an exam date'**
+  /// **'Add exam date'**
   String get studyAddExam;
 
   /// How many cards were reviewed today.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, other{{count} reviewed today}}'**
+  /// **'{count, plural, other{{count} studied today}}'**
   String studyReviewedToday(int count);
 
   /// No cards reviewed today.
   ///
   /// In en, this message translates to:
-  /// **'Nothing reviewed today'**
+  /// **'Nothing studied today'**
   String get studyNothingToday;
 
   /// A run of days with reviews that ends unless the person reviews today.
   ///
   /// In en, this message translates to:
-  /// **'{days}-day streak — keep it going today'**
+  /// **'{days}-day streak. Study today to keep it.'**
   String studyStreakAtRisk(String days);
 
   /// A run of days with reviews, and how many today.
@@ -3956,7 +3956,7 @@ abstract class L {
   /// Tooltip of the activity bars.
   ///
   /// In en, this message translates to:
-  /// **'Reviews in the last {days} days'**
+  /// **'Flashcards studied in the last {days} days'**
   String studyActivityTip(String days);
 
   /// Label of the deck picker.
@@ -3968,37 +3968,37 @@ abstract class L {
   /// The deck has no cards.
   ///
   /// In en, this message translates to:
-  /// **'No cards here yet.'**
+  /// **'No flashcards yet.'**
   String get studyNoCards;
 
   /// How to make a question card.
   ///
   /// In en, this message translates to:
-  /// **'Tag a question. The indented line below it is the answer.'**
+  /// **'Tag a line Question. Indent the answer below it.'**
   String get studyRecipeQuestion;
 
   /// How to make a definition card.
   ///
   /// In en, this message translates to:
-  /// **'Tag a definition written as “term — meaning”.'**
+  /// **'Tag a line Definition, written as “term — meaning”.'**
   String get studyRecipeDefinition;
 
   /// How to make a fill-in-the-blank card.
   ///
   /// In en, this message translates to:
-  /// **'Highlight part of a tagged line to blank it out instead.'**
+  /// **'Or highlight part of a tagged line to blank it out.'**
   String get studyRecipeCloze;
 
   /// Explains that cards come from the notes.
   ///
   /// In en, this message translates to:
-  /// **'Cards are a view of your notes, so editing the note edits the card — there is nothing separate to maintain.'**
+  /// **'Edit the note and its flashcard changes too.'**
   String get studyCardsAreNotes;
 
   /// Session summary title.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Reviewed 1 card} other{Reviewed {count} cards}}'**
+  /// **'{count, plural, =1{Studied 1 flashcard.} other{Studied {count} flashcards.}}'**
   String studyReviewedCards(int count);
 
   /// Session summary: cards still due.
@@ -4046,19 +4046,19 @@ abstract class L {
   /// Button: review the cards graded Again.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Review that one again} other{Review those {count} again}}'**
+  /// **'{count, plural, =1{Study that one again} other{Study those again}}'**
   String studyReviewAgain(int count);
 
-  /// Button: keep reviewing the due cards.
+  /// End of a round: carry on with the flashcards still due.
   ///
   /// In en, this message translates to:
-  /// **'Keep going — {count} due'**
-  String studyKeepGoing(String count);
+  /// **'Keep going'**
+  String get studyKeepGoing;
 
-  /// Small capitals badge during a practice session.
+  /// Badge while practising (the schedule does not change), shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'PRACTICE'**
+  /// **'Practice'**
   String get studyPracticeBadge;
 
   /// Button that reveals the answer.
@@ -4070,7 +4070,7 @@ abstract class L {
   /// Tooltip: open the note the card came from.
   ///
   /// In en, this message translates to:
-  /// **'Open the note'**
+  /// **'Open note'**
   String get studyOpenNote;
 
   /// Placeholder where the answer will appear.
@@ -4079,22 +4079,22 @@ abstract class L {
   /// **'Answer hidden'**
   String get studyAnswerHidden;
 
-  /// Small capitals heading over the answer.
+  /// Heading over a flashcard’s answer while studying, shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'ANSWER'**
+  /// **'Answer'**
   String get studyAnswer;
 
-  /// A flashcard's front, named on the card itself. In capitals.
+  /// A flashcard’s question side, shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'QUESTION'**
+  /// **'Question'**
   String get cardQuestion;
 
-  /// A flashcard's back, named on the card itself. In capitals.
+  /// A flashcard’s answer side, shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'ANSWER'**
+  /// **'Answer'**
   String get cardAnswer;
 
   /// Shown on a flashcard whose question has not been written.
@@ -4127,10 +4127,10 @@ abstract class L {
   /// **'Edit this side'**
   String get cardEditSide;
 
-  /// Small capitals label of a fill-in-the-blank card.
+  /// Heading over a fill-in-the-blank flashcard, shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'FILL IN THE BLANK'**
+  /// **'Fill in the blank'**
   String get studyFillBlank;
 
   /// Section menu row: the exam date and countdown.
@@ -4148,13 +4148,13 @@ abstract class L {
   /// Title of the exam date dialog for a named section.
   ///
   /// In en, this message translates to:
-  /// **'Exam — {section}'**
+  /// **'Exam: {section}'**
   String examTitleFor(String section);
 
   /// Toast after removing an exam date.
   ///
   /// In en, this message translates to:
-  /// **'Exam date removed ({date}). Your cards are unchanged.'**
+  /// **'Removed the exam date ({date}).'**
   String examRemoved(String date);
 
   /// Date picker confirm button.
@@ -4190,19 +4190,19 @@ abstract class L {
   /// Tooltip: remove the start time.
   ///
   /// In en, this message translates to:
-  /// **'No particular time'**
+  /// **'No time'**
   String get examNoTime;
 
   /// Why a start time is optional.
   ///
   /// In en, this message translates to:
-  /// **'The countdown and the revision plan work in whole days, so a time is optional.'**
+  /// **'Optional.'**
   String get examTimeOptional;
 
   /// What a start time is used for.
   ///
   /// In en, this message translates to:
-  /// **'Shown on the day. The countdown still works in whole days.'**
+  /// **'Shown on the day.'**
   String get examShownOnDay;
 
   /// Button that saves the exam date.
@@ -4814,13 +4814,13 @@ abstract class L {
   /// Shown in the study panel while the notebook's cards are being brought up to date.
   ///
   /// In en, this message translates to:
-  /// **'Getting your cards ready…'**
+  /// **'Getting flashcards ready…'**
   String get studyGettingReady;
 
   /// Why the wait is short and happens once.
   ///
   /// In en, this message translates to:
-  /// **'This only happens once for this notebook, and only takes a moment.'**
+  /// **'This happens once and takes a moment.'**
   String get studyGettingReadyNote;
 
   /// A time that has only just passed, used inside sentences such as "Checked {when}."
@@ -7732,6 +7732,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Header'**
   String get tableHeader;
+
+  /// Make flashcard pressed on an empty line.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a line with words first.'**
+  String get cardMakeEmptyLine;
+
+  /// Make flashcard worked.
+  ///
+  /// In en, this message translates to:
+  /// **'Made a flashcard.'**
+  String get cardMade;
+
+  /// Make flashcard tagged the line, but it has no answer yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged Question. Indent the answer on the next line.'**
+  String get cardTaggedQuestion;
+
+  /// Make flashcard tagged the line, but it is not written as term and meaning yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged Definition. Write it as “term — meaning” to make a flashcard.'**
+  String get cardTaggedDefinition;
+
+  /// A full date with its weekday, as under a page title: Mon 3 Nov 2026. The names come from weekdaysShort and monthsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {day} {month} {year}'**
+  String dateDayFullYear(String weekday, String day, String month, String year);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -110,7 +110,7 @@ const _baseline = <String, int>{
   'planner/agenda.dart': 6,
   'planner/calendar_fetch.dart': 16,
   'planner/event_kinds.dart': 7,
-  'state/app_state.dart': 5,
+  'state/app_state.dart': 1,
   'state/planner_state.dart': 12,
   'store/database.dart': 1,
   'store/demo_notebook.dart': 1,

@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 
 import '../core/picture_bytes.dart';
 import '../core/platform_open.dart';
-import '../l10n/dates.dart';
+import '../l10n/planner_words.dart' show weekdayShortIn;
+import '../l10n/study_words.dart' show shortDateIn;
 import '../l10n/l10n.dart';
 import '../l10n/labels.dart';
 import '../model/tags.dart';
@@ -413,7 +414,7 @@ class _MarkdownViewState extends State<MarkdownView> {
       1 => l.countdownTomorrow,
       -1 => l.countdownYesterday,
       > 1 && <= 6 => weekdayShortIn(l, due),
-      _ => dayMonthShortIn(l, due),
+      _ => shortDateIn(l, due, now),
     };
     return Padding(
       padding: const EdgeInsets.only(left: 3, right: 1),

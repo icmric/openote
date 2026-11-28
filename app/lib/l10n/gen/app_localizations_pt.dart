@@ -2280,15 +2280,14 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count cartões exportados — importe no Anki com Arquivo ▸ Importar',
-      one: '1 cartão exportado — importe no Anki com Arquivo ▸ Importar',
+      other: '$count cartões exportados. No Anki, escolha Arquivo ▸ Importar.',
+      one: '1 cartão exportado. No Anki, escolha Arquivo ▸ Importar.',
     );
     return '$_temp0';
   }
 
   @override
-  String get studyForgetTitle => 'Esquecer o agendamento deste baralho?';
+  String get studyForgetTitle => 'Redefinir a programação?';
 
   @override
   String studyForgetBody(String scope) {
@@ -2296,26 +2295,26 @@ class LPt extends L {
       scope,
       {
         'page':
-            'Todos os cartões desta página voltam a ser novos. Suas notas não são alteradas.',
+            'Todos os cartões desta página voltam a ser novos. Suas notas não mudam.',
         'section':
-            'Todos os cartões desta seção voltam a ser novos. Suas notas não são alteradas.',
+            'Todos os cartões desta seção voltam a ser novos. Suas notas não mudam.',
         'other':
-            'Todos os cartões do caderno inteiro voltam a ser novos. Suas notas não são alteradas.',
+            'Todos os cartões do caderno inteiro voltam a ser novos. Suas notas não mudam.',
       },
     );
     return '$_temp0';
   }
 
   @override
-  String get studyForget => 'Esquecer';
+  String get studyForget => 'Redefinir';
 
   @override
   String studyResetCards(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cartões redefinidos',
-      one: '1 cartão redefinido',
+      other: '$count cartões redefinidos.',
+      one: '1 cartão redefinido.',
     );
     return '$_temp0';
   }
@@ -2324,22 +2323,22 @@ class LPt extends L {
   String get studyEnd => 'Encerrar';
 
   @override
-  String get studyDeckActions => 'Ações do baralho';
+  String get studyDeckActions => 'Mais';
 
   @override
-  String get studyExportAnki => 'Exportar para o Anki…';
+  String get studyExportAnki => 'Exportar para o Anki';
 
   @override
-  String get studySetExam => 'Definir data da prova…';
+  String get studySetExam => 'Definir a data da prova';
 
   @override
-  String get studyChangeExam => 'Alterar data da prova…';
+  String get studyChangeExam => 'Mudar a data da prova';
 
   @override
   String get studyRemoveExam => 'Remover data da prova';
 
   @override
-  String get studyForgetSchedule => 'Esquecer agendamento…';
+  String get studyForgetSchedule => 'Redefinir a programação';
 
   @override
   String get studyDue => 'para revisar';
@@ -2367,22 +2366,18 @@ class LPt extends L {
   }
 
   @override
-  String studyReview(String count) {
-    return 'Revisar $count';
-  }
+  String get studyReview => 'Estudar';
 
   @override
   String get studyAllCaughtUp => 'Tudo em dia.';
 
   @override
   String studyAllCaughtUpNext(String delay) {
-    return 'Tudo em dia — próximo cartão em $delay.';
+    return 'Tudo em dia. Próximo cartão em $delay.';
   }
 
   @override
-  String studyPracticeAll(String count) {
-    return 'Praticar todos os $count';
-  }
+  String get studyPracticeAll => 'Praticar todos';
 
   @override
   String get studyPracticeNote => 'Praticar não muda seu agendamento.';
@@ -2396,10 +2391,10 @@ class LPt extends L {
   }
 
   @override
-  String get studyKeepSchedule => 'Estes cartões mantêm o agendamento.';
+  String get studyKeepSchedule => 'Estes cartões mantêm a programação.';
 
   @override
-  String get studyExamGoodLuck => 'Todos os cartões vistos. Boa sorte!';
+  String get studyExamGoodLuck => 'Todos os cartões vistos. Boa sorte.';
 
   @override
   String studyExamUnseenToday(int count) {
@@ -2413,19 +2408,19 @@ class LPt extends L {
 
   @override
   String studyAllSeen(String count) {
-    return 'Todos os $count vistos — continue revisando.';
+    return 'Todos os $count vistos. Continue estudando.';
   }
 
   @override
   String studyToLearn(String count, String perDay) {
-    return '$count para aprender · $perDay por dia dão conta até lá';
+    return '$count para aprender. $perDay por dia dão conta.';
   }
 
   @override
   String get studyExamToday => 'Prova hoje';
 
   @override
-  String get studySeen => 'VISTOS';
+  String get studySeen => 'Vistos';
 
   @override
   String studyNOfM(String n, String total) {
@@ -2440,18 +2435,18 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count revisados hoje',
-      one: '1 revisado hoje',
+      other: '$count estudados hoje',
+      one: '1 estudado hoje',
     );
     return '$_temp0';
   }
 
   @override
-  String get studyNothingToday => 'Nada revisado hoje';
+  String get studyNothingToday => 'Nada estudado hoje';
 
   @override
   String studyStreakAtRisk(String days) {
-    return 'Sequência de $days dias — mantenha hoje';
+    return 'Sequência de $days dias. Estude hoje para mantê-la.';
   }
 
   @override
@@ -2461,38 +2456,37 @@ class LPt extends L {
 
   @override
   String studyActivityTip(String days) {
-    return 'Revisões dos últimos $days dias';
+    return 'Cartões estudados nos últimos $days dias';
   }
 
   @override
   String get studyDeck => 'Baralho';
 
   @override
-  String get studyNoCards => 'Ainda não há cartões aqui.';
+  String get studyNoCards => 'Ainda não há cartões.';
 
   @override
   String get studyRecipeQuestion =>
-      'Marque uma pergunta. A linha recuada abaixo dela é a resposta.';
+      'Marque uma linha como Pergunta. Recue a resposta abaixo dela.';
 
   @override
   String get studyRecipeDefinition =>
-      'Marque uma definição escrita como “termo — significado”.';
+      'Marque uma linha como Definição, escrita como “termo — significado”.';
 
   @override
   String get studyRecipeCloze =>
-      'Destaque parte de uma linha marcada para ocultá-la no lugar.';
+      'Ou realce parte de uma linha marcada para escondê-la.';
 
   @override
-  String get studyCardsAreNotes =>
-      'Os cartões são uma visão das suas notas, então editar a nota edita o cartão — não há nada separado para manter.';
+  String get studyCardsAreNotes => 'Edite a nota e o cartão dela muda também.';
 
   @override
   String studyReviewedCards(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cartões revisados',
-      one: '1 cartão revisado',
+      other: '$count cartões estudados.',
+      one: '1 cartão estudado.',
     );
     return '$_temp0';
   }
@@ -2539,37 +2533,35 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Revisar esses $count de novo',
-      one: 'Revisar esse de novo',
+      other: 'Estudar esses de novo',
+      one: 'Estudar esse de novo',
     );
     return '$_temp0';
   }
 
   @override
-  String studyKeepGoing(String count) {
-    return 'Continuar — $count para revisar';
-  }
+  String get studyKeepGoing => 'Continuar';
 
   @override
-  String get studyPracticeBadge => 'PRÁTICA';
+  String get studyPracticeBadge => 'Prática';
 
   @override
   String get studyShowAnswer => 'Mostrar resposta';
 
   @override
-  String get studyOpenNote => 'Abrir a nota';
+  String get studyOpenNote => 'Abrir nota';
 
   @override
   String get studyAnswerHidden => 'Resposta oculta';
 
   @override
-  String get studyAnswer => 'RESPOSTA';
+  String get studyAnswer => 'Resposta';
 
   @override
-  String get cardQuestion => 'PERGUNTA';
+  String get cardQuestion => 'Pergunta';
 
   @override
-  String get cardAnswer => 'RESPOSTA';
+  String get cardAnswer => 'Resposta';
 
   @override
   String get cardNoQuestion => 'Ainda sem pergunta';
@@ -2587,7 +2579,7 @@ class LPt extends L {
   String get cardEditSide => 'Editar este lado';
 
   @override
-  String get studyFillBlank => 'PREENCHA A LACUNA';
+  String get studyFillBlank => 'Preencha a lacuna';
 
   @override
   String studyExamMenu(String when, String countdown) {
@@ -2599,12 +2591,12 @@ class LPt extends L {
 
   @override
   String examTitleFor(String section) {
-    return 'Prova — $section';
+    return 'Prova: $section';
   }
 
   @override
   String examRemoved(String date) {
-    return 'Data da prova removida ($date). Seus cartões não mudaram.';
+    return 'Data da prova removida ($date).';
   }
 
   @override
@@ -2623,15 +2615,13 @@ class LPt extends L {
   String get examStarts => 'Começa';
 
   @override
-  String get examNoTime => 'Sem horário definido';
+  String get examNoTime => 'Sem horário';
 
   @override
-  String get examTimeOptional =>
-      'A contagem regressiva e o plano de revisão funcionam em dias inteiros, então o horário é opcional.';
+  String get examTimeOptional => 'Opcional.';
 
   @override
-  String get examShownOnDay =>
-      'Mostrado no dia. A contagem regressiva continua em dias inteiros.';
+  String get examShownOnDay => 'Aparece no dia.';
 
   @override
   String get examSet => 'Definir';
@@ -3019,11 +3009,11 @@ class LPt extends L {
   String get runWarningDontShow => 'Não mostrar novamente';
 
   @override
-  String get studyGettingReady => 'Preparando seus cartões…';
+  String get studyGettingReady => 'Preparando os cartões…';
 
   @override
   String get studyGettingReadyNote =>
-      'Isso acontece só uma vez por caderno e leva só um momento.';
+      'Isso acontece uma vez e leva um instante.';
 
   @override
   String get agoJustNow => 'agora mesmo';
@@ -4987,4 +4977,24 @@ class LPt extends L {
 
   @override
   String get tableHeader => 'Cabeçalho';
+
+  @override
+  String get cardMakeEmptyLine => 'Clique primeiro numa linha com palavras.';
+
+  @override
+  String get cardMade => 'Cartão criado.';
+
+  @override
+  String get cardTaggedQuestion =>
+      'Marcada como Pergunta. Recue a resposta na linha seguinte.';
+
+  @override
+  String get cardTaggedDefinition =>
+      'Marcada como Definição. Escreva como “termo — significado” para criar um cartão.';
+
+  @override
+  String dateDayFullYear(
+      String weekday, String day, String month, String year) {
+    return '$weekday, $day de $month de $year';
+  }
 }

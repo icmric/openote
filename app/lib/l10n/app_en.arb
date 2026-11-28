@@ -3034,7 +3034,7 @@
   "@studyAnkiText": {
     "description": "File type name in the save dialog."
   },
-  "studyExported": "{count, plural, =1{Exported 1 card — import into Anki with File ▸ Import} other{Exported {count} cards — import into Anki with File ▸ Import}}",
+  "studyExported": "{count, plural, =1{Exported 1 flashcard. In Anki, choose File ▸ Import.} other{Exported {count} flashcards. In Anki, choose File ▸ Import.}}",
   "@studyExported": {
     "description": "Toast after exporting flashcards for the Anki app.",
     "placeholders": {
@@ -3043,11 +3043,11 @@
       }
     }
   },
-  "studyForgetTitle": "Forget this deck’s schedule?",
+  "studyForgetTitle": "Reset schedule?",
   "@studyForgetTitle": {
     "description": "Title of the dialog that resets the review schedule."
   },
-  "studyForgetBody": "{scope, select, page{Every card on this page becomes new again. Your notes are not touched.} section{Every card in this section becomes new again. Your notes are not touched.} other{Every card in the whole notebook becomes new again. Your notes are not touched.}}",
+  "studyForgetBody": "{scope, select, page{Every flashcard on this page becomes new again. Your notes don’t change.} section{Every flashcard in this section becomes new again. Your notes don’t change.} other{Every flashcard in the whole notebook becomes new again. Your notes don’t change.}}",
   "@studyForgetBody": {
     "description": "What resetting does; scope is page, section or notebook.",
     "placeholders": {
@@ -3056,11 +3056,11 @@
       }
     }
   },
-  "studyForget": "Forget",
+  "studyForget": "Reset",
   "@studyForget": {
     "description": "Button that resets the review schedule."
   },
-  "studyResetCards": "{count, plural, =1{Reset 1 card} other{Reset {count} cards}}",
+  "studyResetCards": "{count, plural, =1{Reset 1 flashcard.} other{Reset {count} flashcards.}}",
   "@studyResetCards": {
     "description": "Toast after resetting cards.",
     "placeholders": {
@@ -3073,19 +3073,19 @@
   "@studyEnd": {
     "description": "Button that ends a review session."
   },
-  "studyDeckActions": "Deck actions",
+  "studyDeckActions": "More",
   "@studyDeckActions": {
     "description": "Tooltip of the study panel menu."
   },
-  "studyExportAnki": "Export to Anki…",
+  "studyExportAnki": "Export to Anki",
   "@studyExportAnki": {
     "description": "Menu item: export cards for Anki."
   },
-  "studySetExam": "Set exam date…",
+  "studySetExam": "Set exam date",
   "@studySetExam": {
     "description": "Menu item: set the exam date."
   },
-  "studyChangeExam": "Change exam date…",
+  "studyChangeExam": "Change exam date",
   "@studyChangeExam": {
     "description": "Menu item: change the exam date."
   },
@@ -3093,7 +3093,7 @@
   "@studyRemoveExam": {
     "description": "Menu item and tooltip: remove the exam date."
   },
-  "studyForgetSchedule": "Forget schedule…",
+  "studyForgetSchedule": "Reset schedule",
   "@studyForgetSchedule": {
     "description": "Menu item: reset the review schedule."
   },
@@ -3101,7 +3101,7 @@
   "@studyDue": {
     "description": "Shown after a large number: how many cards are due."
   },
-  "studyCards": "{count, plural, =1{1 card} other{{count} cards}}",
+  "studyCards": "{count, plural, =1{1 flashcard} other{{count} flashcards}}",
   "@studyCards": {
     "description": "How many cards a deck has.",
     "placeholders": {
@@ -3119,20 +3119,15 @@
       }
     }
   },
-  "studyReview": "Review {count}",
+  "studyReview": "Study",
   "@studyReview": {
-    "description": "Button: review the due cards.",
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
+    "description": "Study panel button: study the flashcards that are due (the count is shown above it)."
   },
   "studyAllCaughtUp": "All caught up.",
   "@studyAllCaughtUp": {
     "description": "Nothing is due."
   },
-  "studyAllCaughtUpNext": "All caught up — next card in {delay}.",
+  "studyAllCaughtUpNext": "All caught up. Next flashcard in {delay}.",
   "@studyAllCaughtUpNext": {
     "description": "Nothing is due; delay is when the next card is, e.g. 3h.",
     "placeholders": {
@@ -3141,14 +3136,9 @@
       }
     }
   },
-  "studyPracticeAll": "Practice all {count}",
+  "studyPracticeAll": "Practise all",
   "@studyPracticeAll": {
-    "description": "Button: go through every card without changing the schedule.",
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
+    "description": "Study panel button: go through every flashcard without changing the schedule."
   },
   "studyPracticeNote": "Practice doesn't change your schedule.",
   "@studyPracticeNote": {
@@ -3167,11 +3157,11 @@
       }
     }
   },
-  "studyKeepSchedule": "These cards keep their schedule.",
+  "studyKeepSchedule": "These flashcards keep their schedule.",
   "@studyKeepSchedule": {
     "description": "After the exam has passed."
   },
-  "studyExamGoodLuck": "Every card seen. Good luck.",
+  "studyExamGoodLuck": "All flashcards seen. Good luck.",
   "@studyExamGoodLuck": {
     "description": "Exam is today and every card has been seen."
   },
@@ -3184,7 +3174,7 @@
       }
     }
   },
-  "studyAllSeen": "All {count} seen — keep the reviews up.",
+  "studyAllSeen": "All {count} seen. Keep studying.",
   "@studyAllSeen": {
     "description": "Every card has been seen before the exam.",
     "placeholders": {
@@ -3193,7 +3183,7 @@
       }
     }
   },
-  "studyToLearn": "{count} to learn · {perDay} a day covers them by then",
+  "studyToLearn": "{count} to learn. {perDay} a day gets through them.",
   "@studyToLearn": {
     "description": "How many new cards to learn per day to finish before the exam.",
     "placeholders": {
@@ -3209,9 +3199,9 @@
   "@studyExamToday": {
     "description": "Banner title: the exam is today."
   },
-  "studySeen": "SEEN",
+  "studySeen": "Seen",
   "@studySeen": {
-    "description": "Small capitals heading over the progress bar."
+    "description": "Study panel heading, shown in capitals."
   },
   "studyNOfM": "{n} of {total}",
   "@studyNOfM": {
@@ -3225,11 +3215,11 @@
       }
     }
   },
-  "studyAddExam": "Add an exam date",
+  "studyAddExam": "Add exam date",
   "@studyAddExam": {
     "description": "Button: add an exam date."
   },
-  "studyReviewedToday": "{count, plural, other{{count} reviewed today}}",
+  "studyReviewedToday": "{count, plural, other{{count} studied today}}",
   "@studyReviewedToday": {
     "description": "How many cards were reviewed today.",
     "placeholders": {
@@ -3238,11 +3228,11 @@
       }
     }
   },
-  "studyNothingToday": "Nothing reviewed today",
+  "studyNothingToday": "Nothing studied today",
   "@studyNothingToday": {
     "description": "No cards reviewed today."
   },
-  "studyStreakAtRisk": "{days}-day streak — keep it going today",
+  "studyStreakAtRisk": "{days}-day streak. Study today to keep it.",
   "@studyStreakAtRisk": {
     "description": "A run of days with reviews that ends unless the person reviews today.",
     "placeholders": {
@@ -3263,7 +3253,7 @@
       }
     }
   },
-  "studyActivityTip": "Reviews in the last {days} days",
+  "studyActivityTip": "Flashcards studied in the last {days} days",
   "@studyActivityTip": {
     "description": "Tooltip of the activity bars.",
     "placeholders": {
@@ -3276,27 +3266,27 @@
   "@studyDeck": {
     "description": "Label of the deck picker."
   },
-  "studyNoCards": "No cards here yet.",
+  "studyNoCards": "No flashcards yet.",
   "@studyNoCards": {
     "description": "The deck has no cards."
   },
-  "studyRecipeQuestion": "Tag a question. The indented line below it is the answer.",
+  "studyRecipeQuestion": "Tag a line Question. Indent the answer below it.",
   "@studyRecipeQuestion": {
     "description": "How to make a question card."
   },
-  "studyRecipeDefinition": "Tag a definition written as “term — meaning”.",
+  "studyRecipeDefinition": "Tag a line Definition, written as “term — meaning”.",
   "@studyRecipeDefinition": {
     "description": "How to make a definition card."
   },
-  "studyRecipeCloze": "Highlight part of a tagged line to blank it out instead.",
+  "studyRecipeCloze": "Or highlight part of a tagged line to blank it out.",
   "@studyRecipeCloze": {
     "description": "How to make a fill-in-the-blank card."
   },
-  "studyCardsAreNotes": "Cards are a view of your notes, so editing the note edits the card — there is nothing separate to maintain.",
+  "studyCardsAreNotes": "Edit the note and its flashcard changes too.",
   "@studyCardsAreNotes": {
     "description": "Explains that cards come from the notes."
   },
-  "studyReviewedCards": "{count, plural, =1{Reviewed 1 card} other{Reviewed {count} cards}}",
+  "studyReviewedCards": "{count, plural, =1{Studied 1 flashcard.} other{Studied {count} flashcards.}}",
   "@studyReviewedCards": {
     "description": "Session summary title.",
     "placeholders": {
@@ -3361,7 +3351,7 @@
       }
     }
   },
-  "studyReviewAgain": "{count, plural, =1{Review that one again} other{Review those {count} again}}",
+  "studyReviewAgain": "{count, plural, =1{Study that one again} other{Study those again}}",
   "@studyReviewAgain": {
     "description": "Button: review the cards graded Again.",
     "placeholders": {
@@ -3370,24 +3360,19 @@
       }
     }
   },
-  "studyKeepGoing": "Keep going — {count} due",
+  "studyKeepGoing": "Keep going",
   "@studyKeepGoing": {
-    "description": "Button: keep reviewing the due cards.",
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
+    "description": "End of a round: carry on with the flashcards still due."
   },
-  "studyPracticeBadge": "PRACTICE",
+  "studyPracticeBadge": "Practice",
   "@studyPracticeBadge": {
-    "description": "Small capitals badge during a practice session."
+    "description": "Badge while practising (the schedule does not change), shown in capitals."
   },
   "studyShowAnswer": "Show answer",
   "@studyShowAnswer": {
     "description": "Button that reveals the answer."
   },
-  "studyOpenNote": "Open the note",
+  "studyOpenNote": "Open note",
   "@studyOpenNote": {
     "description": "Tooltip: open the note the card came from."
   },
@@ -3395,17 +3380,17 @@
   "@studyAnswerHidden": {
     "description": "Placeholder where the answer will appear."
   },
-  "studyAnswer": "ANSWER",
+  "studyAnswer": "Answer",
   "@studyAnswer": {
-    "description": "Small capitals heading over the answer."
+    "description": "Heading over a flashcard’s answer while studying, shown in capitals."
   },
-  "cardQuestion": "QUESTION",
+  "cardQuestion": "Question",
   "@cardQuestion": {
-    "description": "A flashcard's front, named on the card itself. In capitals."
+    "description": "A flashcard’s question side, shown in capitals."
   },
-  "cardAnswer": "ANSWER",
+  "cardAnswer": "Answer",
   "@cardAnswer": {
-    "description": "A flashcard's back, named on the card itself. In capitals."
+    "description": "A flashcard’s answer side, shown in capitals."
   },
   "cardNoQuestion": "No question yet",
   "@cardNoQuestion": {
@@ -3427,9 +3412,9 @@
   "@cardEditSide": {
     "description": "Screen-reader name of the pencil on a flashcard that opens the side showing for writing."
   },
-  "studyFillBlank": "FILL IN THE BLANK",
+  "studyFillBlank": "Fill in the blank",
   "@studyFillBlank": {
-    "description": "Small capitals label of a fill-in-the-blank card."
+    "description": "Heading over a fill-in-the-blank flashcard, shown in capitals."
   },
   "studyExamMenu": "Exam {when} · {countdown}",
   "@studyExamMenu": {
@@ -3447,7 +3432,7 @@
   "@examDateTitle": {
     "description": "Title of the exam date dialog and the date picker."
   },
-  "examTitleFor": "Exam — {section}",
+  "examTitleFor": "Exam: {section}",
   "@examTitleFor": {
     "description": "Title of the exam date dialog for a named section.",
     "placeholders": {
@@ -3456,7 +3441,7 @@
       }
     }
   },
-  "examRemoved": "Exam date removed ({date}). Your cards are unchanged.",
+  "examRemoved": "Removed the exam date ({date}).",
   "@examRemoved": {
     "description": "Toast after removing an exam date.",
     "placeholders": {
@@ -3485,15 +3470,15 @@
   "@examStarts": {
     "description": "Label of the start time field."
   },
-  "examNoTime": "No particular time",
+  "examNoTime": "No time",
   "@examNoTime": {
     "description": "Tooltip: remove the start time."
   },
-  "examTimeOptional": "The countdown and the revision plan work in whole days, so a time is optional.",
+  "examTimeOptional": "Optional.",
   "@examTimeOptional": {
     "description": "Why a start time is optional."
   },
-  "examShownOnDay": "Shown on the day. The countdown still works in whole days.",
+  "examShownOnDay": "Shown on the day.",
   "@examShownOnDay": {
     "description": "What a start time is used for."
   },
@@ -4032,11 +4017,11 @@
   "@runWarningDontShow": {
     "description": "Tick box: stop asking before every run."
   },
-  "studyGettingReady": "Getting your cards ready…",
+  "studyGettingReady": "Getting flashcards ready…",
   "@studyGettingReady": {
     "description": "Shown in the study panel while the notebook's cards are being brought up to date."
   },
-  "studyGettingReadyNote": "This only happens once for this notebook, and only takes a moment.",
+  "studyGettingReadyNote": "This happens once and takes a moment.",
   "@studyGettingReadyNote": {
     "description": "Why the wait is short and happens once."
   },
@@ -6592,5 +6577,39 @@
   "tableHeader": "Header",
   "@tableHeader": {
     "description": "What a new table’s top cells say until they are typed over."
+  },
+  "cardMakeEmptyLine": "Click a line with words first.",
+  "@cardMakeEmptyLine": {
+    "description": "Make flashcard pressed on an empty line."
+  },
+  "cardMade": "Made a flashcard.",
+  "@cardMade": {
+    "description": "Make flashcard worked."
+  },
+  "cardTaggedQuestion": "Tagged Question. Indent the answer on the next line.",
+  "@cardTaggedQuestion": {
+    "description": "Make flashcard tagged the line, but it has no answer yet."
+  },
+  "cardTaggedDefinition": "Tagged Definition. Write it as “term — meaning” to make a flashcard.",
+  "@cardTaggedDefinition": {
+    "description": "Make flashcard tagged the line, but it is not written as term and meaning yet."
+  },
+  "dateDayFullYear": "{weekday} {day} {month} {year}",
+  "@dateDayFullYear": {
+    "description": "A full date with its weekday, as under a page title: Mon 3 Nov 2026. The names come from weekdaysShort and monthsShort.",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
   }
 }

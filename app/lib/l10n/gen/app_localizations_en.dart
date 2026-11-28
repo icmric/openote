@@ -2270,14 +2270,14 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Exported $count cards — import into Anki with File ▸ Import',
-      one: 'Exported 1 card — import into Anki with File ▸ Import',
+      other: 'Exported $count flashcards. In Anki, choose File ▸ Import.',
+      one: 'Exported 1 flashcard. In Anki, choose File ▸ Import.',
     );
     return '$_temp0';
   }
 
   @override
-  String get studyForgetTitle => 'Forget this deck’s schedule?';
+  String get studyForgetTitle => 'Reset schedule?';
 
   @override
   String studyForgetBody(String scope) {
@@ -2285,26 +2285,26 @@ class LEn extends L {
       scope,
       {
         'page':
-            'Every card on this page becomes new again. Your notes are not touched.',
+            'Every flashcard on this page becomes new again. Your notes don’t change.',
         'section':
-            'Every card in this section becomes new again. Your notes are not touched.',
+            'Every flashcard in this section becomes new again. Your notes don’t change.',
         'other':
-            'Every card in the whole notebook becomes new again. Your notes are not touched.',
+            'Every flashcard in the whole notebook becomes new again. Your notes don’t change.',
       },
     );
     return '$_temp0';
   }
 
   @override
-  String get studyForget => 'Forget';
+  String get studyForget => 'Reset';
 
   @override
   String studyResetCards(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Reset $count cards',
-      one: 'Reset 1 card',
+      other: 'Reset $count flashcards.',
+      one: 'Reset 1 flashcard.',
     );
     return '$_temp0';
   }
@@ -2313,22 +2313,22 @@ class LEn extends L {
   String get studyEnd => 'End';
 
   @override
-  String get studyDeckActions => 'Deck actions';
+  String get studyDeckActions => 'More';
 
   @override
-  String get studyExportAnki => 'Export to Anki…';
+  String get studyExportAnki => 'Export to Anki';
 
   @override
-  String get studySetExam => 'Set exam date…';
+  String get studySetExam => 'Set exam date';
 
   @override
-  String get studyChangeExam => 'Change exam date…';
+  String get studyChangeExam => 'Change exam date';
 
   @override
   String get studyRemoveExam => 'Remove exam date';
 
   @override
-  String get studyForgetSchedule => 'Forget schedule…';
+  String get studyForgetSchedule => 'Reset schedule';
 
   @override
   String get studyDue => 'due';
@@ -2338,8 +2338,8 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cards',
-      one: '1 card',
+      other: '$count flashcards',
+      one: '1 flashcard',
     );
     return '$_temp0';
   }
@@ -2355,22 +2355,18 @@ class LEn extends L {
   }
 
   @override
-  String studyReview(String count) {
-    return 'Review $count';
-  }
+  String get studyReview => 'Study';
 
   @override
   String get studyAllCaughtUp => 'All caught up.';
 
   @override
   String studyAllCaughtUpNext(String delay) {
-    return 'All caught up — next card in $delay.';
+    return 'All caught up. Next flashcard in $delay.';
   }
 
   @override
-  String studyPracticeAll(String count) {
-    return 'Practice all $count';
-  }
+  String get studyPracticeAll => 'Practise all';
 
   @override
   String get studyPracticeNote => 'Practice doesn\'t change your schedule.';
@@ -2384,10 +2380,10 @@ class LEn extends L {
   }
 
   @override
-  String get studyKeepSchedule => 'These cards keep their schedule.';
+  String get studyKeepSchedule => 'These flashcards keep their schedule.';
 
   @override
-  String get studyExamGoodLuck => 'Every card seen. Good luck.';
+  String get studyExamGoodLuck => 'All flashcards seen. Good luck.';
 
   @override
   String studyExamUnseenToday(int count) {
@@ -2401,19 +2397,19 @@ class LEn extends L {
 
   @override
   String studyAllSeen(String count) {
-    return 'All $count seen — keep the reviews up.';
+    return 'All $count seen. Keep studying.';
   }
 
   @override
   String studyToLearn(String count, String perDay) {
-    return '$count to learn · $perDay a day covers them by then';
+    return '$count to learn. $perDay a day gets through them.';
   }
 
   @override
   String get studyExamToday => 'Exam today';
 
   @override
-  String get studySeen => 'SEEN';
+  String get studySeen => 'Seen';
 
   @override
   String studyNOfM(String n, String total) {
@@ -2421,24 +2417,24 @@ class LEn extends L {
   }
 
   @override
-  String get studyAddExam => 'Add an exam date';
+  String get studyAddExam => 'Add exam date';
 
   @override
   String studyReviewedToday(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count reviewed today',
+      other: '$count studied today',
     );
     return '$_temp0';
   }
 
   @override
-  String get studyNothingToday => 'Nothing reviewed today';
+  String get studyNothingToday => 'Nothing studied today';
 
   @override
   String studyStreakAtRisk(String days) {
-    return '$days-day streak — keep it going today';
+    return '$days-day streak. Study today to keep it.';
   }
 
   @override
@@ -2448,38 +2444,38 @@ class LEn extends L {
 
   @override
   String studyActivityTip(String days) {
-    return 'Reviews in the last $days days';
+    return 'Flashcards studied in the last $days days';
   }
 
   @override
   String get studyDeck => 'Deck';
 
   @override
-  String get studyNoCards => 'No cards here yet.';
+  String get studyNoCards => 'No flashcards yet.';
 
   @override
   String get studyRecipeQuestion =>
-      'Tag a question. The indented line below it is the answer.';
+      'Tag a line Question. Indent the answer below it.';
 
   @override
   String get studyRecipeDefinition =>
-      'Tag a definition written as “term — meaning”.';
+      'Tag a line Definition, written as “term — meaning”.';
 
   @override
   String get studyRecipeCloze =>
-      'Highlight part of a tagged line to blank it out instead.';
+      'Or highlight part of a tagged line to blank it out.';
 
   @override
   String get studyCardsAreNotes =>
-      'Cards are a view of your notes, so editing the note edits the card — there is nothing separate to maintain.';
+      'Edit the note and its flashcard changes too.';
 
   @override
   String studyReviewedCards(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Reviewed $count cards',
-      one: 'Reviewed 1 card',
+      other: 'Studied $count flashcards.',
+      one: 'Studied 1 flashcard.',
     );
     return '$_temp0';
   }
@@ -2526,37 +2522,35 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Review those $count again',
-      one: 'Review that one again',
+      other: 'Study those again',
+      one: 'Study that one again',
     );
     return '$_temp0';
   }
 
   @override
-  String studyKeepGoing(String count) {
-    return 'Keep going — $count due';
-  }
+  String get studyKeepGoing => 'Keep going';
 
   @override
-  String get studyPracticeBadge => 'PRACTICE';
+  String get studyPracticeBadge => 'Practice';
 
   @override
   String get studyShowAnswer => 'Show answer';
 
   @override
-  String get studyOpenNote => 'Open the note';
+  String get studyOpenNote => 'Open note';
 
   @override
   String get studyAnswerHidden => 'Answer hidden';
 
   @override
-  String get studyAnswer => 'ANSWER';
+  String get studyAnswer => 'Answer';
 
   @override
-  String get cardQuestion => 'QUESTION';
+  String get cardQuestion => 'Question';
 
   @override
-  String get cardAnswer => 'ANSWER';
+  String get cardAnswer => 'Answer';
 
   @override
   String get cardNoQuestion => 'No question yet';
@@ -2574,7 +2568,7 @@ class LEn extends L {
   String get cardEditSide => 'Edit this side';
 
   @override
-  String get studyFillBlank => 'FILL IN THE BLANK';
+  String get studyFillBlank => 'Fill in the blank';
 
   @override
   String studyExamMenu(String when, String countdown) {
@@ -2586,12 +2580,12 @@ class LEn extends L {
 
   @override
   String examTitleFor(String section) {
-    return 'Exam — $section';
+    return 'Exam: $section';
   }
 
   @override
   String examRemoved(String date) {
-    return 'Exam date removed ($date). Your cards are unchanged.';
+    return 'Removed the exam date ($date).';
   }
 
   @override
@@ -2610,15 +2604,13 @@ class LEn extends L {
   String get examStarts => 'Starts';
 
   @override
-  String get examNoTime => 'No particular time';
+  String get examNoTime => 'No time';
 
   @override
-  String get examTimeOptional =>
-      'The countdown and the revision plan work in whole days, so a time is optional.';
+  String get examTimeOptional => 'Optional.';
 
   @override
-  String get examShownOnDay =>
-      'Shown on the day. The countdown still works in whole days.';
+  String get examShownOnDay => 'Shown on the day.';
 
   @override
   String get examSet => 'Set';
@@ -3006,11 +2998,10 @@ class LEn extends L {
   String get runWarningDontShow => 'Don\'t show this again';
 
   @override
-  String get studyGettingReady => 'Getting your cards ready…';
+  String get studyGettingReady => 'Getting flashcards ready…';
 
   @override
-  String get studyGettingReadyNote =>
-      'This only happens once for this notebook, and only takes a moment.';
+  String get studyGettingReadyNote => 'This happens once and takes a moment.';
 
   @override
   String get agoJustNow => 'just now';
@@ -4955,4 +4946,24 @@ class LEn extends L {
 
   @override
   String get tableHeader => 'Header';
+
+  @override
+  String get cardMakeEmptyLine => 'Click a line with words first.';
+
+  @override
+  String get cardMade => 'Made a flashcard.';
+
+  @override
+  String get cardTaggedQuestion =>
+      'Tagged Question. Indent the answer on the next line.';
+
+  @override
+  String get cardTaggedDefinition =>
+      'Tagged Definition. Write it as “term — meaning” to make a flashcard.';
+
+  @override
+  String dateDayFullYear(
+      String weekday, String day, String month, String year) {
+    return '$weekday $day $month $year';
+  }
 }

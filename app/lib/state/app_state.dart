@@ -878,7 +878,7 @@ class AppState extends ChangeNotifier
   String windowLockTitle(String sourcePageId) {
     final root = governingNode(sourcePageId) ?? sourcePageId;
     final t = nodes.where((n) => n.id == root).firstOrNull?.title.trim() ?? '';
-    return t.isEmpty ? 'This page' : t;
+    return t.isEmpty ? strings.deckThisPage : t;
   }
 
   // ── Git as a sync transport (PLANNING: "git/github integration") ──────
@@ -6097,7 +6097,7 @@ class AppState extends ChangeNotifier
     final idx = _caretLine(b);
     if (idx >= lines.length) return null;
     final line = lines[idx].trim();
-    if (line.isEmpty) return 'Put the caret on a line with something on it.';
+    if (line.isEmpty) return strings.cardMakeEmptyLine;
 
     final kind = line.endsWith('?') ? TagKind.question : TagKind.definition;
     if (!tagsAtCaret().contains(kind)) toggleTagOnSelection(kind);
@@ -6107,10 +6107,10 @@ class AppState extends ChangeNotifier
     final made = cardsFromBlock(b, pageId ?? '', '')
         .where((c) => c.line == idx)
         .isNotEmpty;
-    if (made) return '${kind.englishLabel} card created.';
+    if (made) return strings.cardMade;
     return kind == TagKind.question
-        ? 'Tagged as a Question — now indent the answer on the line below.'
-        : 'Tagged as a Definition — write it as “term — meaning” to make a card.';
+        ? strings.cardTaggedQuestion
+        : strings.cardTaggedDefinition;
   }
 
   /// Blank out the selected words on a tagged line, making it a fill-in-the-

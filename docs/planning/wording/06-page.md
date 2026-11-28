@@ -10,9 +10,9 @@ Notes from applying it:
   code. No screen reader says it, so there was nothing to translate.
 - Row 18: the Insert menu's *Page window* is **Window** too, so the menu and
   the dialog it opens agree.
-- Dates: page dates and due dates in a note come from `lib/l10n/dates.dart`,
-  which uses the month and day names Flutter's own date picker has for each
-  language (English the Australian way: *Monday 3 November 2026*, *3 Nov*). The
+- Dates: page dates and due dates in a note use the translated month and day
+  names the planner and Study already share (`monthsShort`, `weekdaysShort`,
+  with `dayFullYearIn` in `planner_words.dart`): *Mon 3 Nov 2026*, *3 Nov*. The
   time beside a page's date uses the reader's clock, as the planner does.
 - Also translated, as they sit beside these: the "Saved to" and "Couldn't save
   the copy" messages after *Save picture as*.

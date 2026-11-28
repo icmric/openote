@@ -386,7 +386,7 @@ class _StudyPanelState extends State<StudyPanel> {
                 FilledButton.icon(
                   onPressed: () => _start(StudyMode.due),
                   icon: const Icon(Icons.play_arrow, size: 18),
-                  label: Text(L.of(context).studyReview('${s.due}')),
+                  label: Text(L.of(context).studyReview),
                 )
               else
                 Container(
@@ -414,7 +414,7 @@ class _StudyPanelState extends State<StudyPanel> {
               OutlinedButton.icon(
                 onPressed: () => _start(StudyMode.cram),
                 icon: const Icon(Icons.refresh, size: 16),
-                label: Text(L.of(context).studyPracticeAll('${s.total}'),
+                label: Text(L.of(context).studyPracticeAll,
                     style: const TextStyle(fontSize: 13)),
               ),
               const SizedBox(height: 4),
@@ -608,7 +608,7 @@ class _StudyPanelState extends State<StudyPanel> {
         const SizedBox(height: 12),
         Row(children: [
           Expanded(
-            child: Text(L.of(context).studySeen,
+            child: Text(L.of(context).studySeen.toUpperCase(),
                 style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -886,7 +886,7 @@ class _StudyPanelState extends State<StudyPanel> {
               FilledButton.icon(
                 onPressed: () => _start(StudyMode.due),
                 icon: const Icon(Icons.play_arrow, size: 18),
-                label: Text(l.studyKeepGoing('${stats.due}')),
+                label: Text(l.studyKeepGoing),
               ),
             const SizedBox(height: 8),
             OutlinedButton(
@@ -933,7 +933,7 @@ class _StudyPanelState extends State<StudyPanel> {
                       fontSize: 11, color: context.surfaces.textSecondary)),
             ),
             if (_mode == StudyMode.cram)
-              Text(L.of(context).studyPracticeBadge,
+              Text(L.of(context).studyPracticeBadge.toUpperCase(),
                   style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -1017,7 +1017,7 @@ class _StudyPanelState extends State<StudyPanel> {
     final kind = c.kind;
     final l = L.of(context);
     final label =
-        c.isCloze ? l.studyFillBlank : kind.label(l).toUpperCase();
+        (c.isCloze ? l.studyFillBlank : kind.label(l)).toUpperCase();
     return Container(
       decoration: BoxDecoration(
         color: context.surfaces.raised,
@@ -1146,7 +1146,7 @@ class _StudyPanelState extends State<StudyPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(L.of(context).studyAnswer,
+          Text(L.of(context).studyAnswer.toUpperCase(),
               style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,

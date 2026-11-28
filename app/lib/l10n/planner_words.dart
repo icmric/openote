@@ -50,6 +50,25 @@ String dayFullIn(L l, DateTime d) {
   );
 }
 
+/// `Mon 3 Nov 2026`: the date under a page's title, which keeps its year
+/// because a page outlives the year it was written in.
+String dayFullYearIn(L l, DateTime d) {
+  final days = l.weekdaysShort.split(',');
+  final months = l.monthsShort.split(',');
+  return l.dateDayFullYear(
+    days.length == 7 ? days[d.weekday - 1] : '',
+    '${d.day}',
+    months.length == 12 ? months[d.month - 1] : '${d.month}',
+    '${d.year}',
+  );
+}
+
+/// The weekday alone, `Thu`, for something within the coming week.
+String weekdayShortIn(L l, DateTime d) {
+  final days = l.weekdaysShort.split(',');
+  return days.length == 7 ? days[d.weekday - 1] : '';
+}
+
 /// The month grid's heading: `Aug 2026`.
 String monthYearIn(L l, int month, int year) {
   final months = l.monthsShort.split(',');

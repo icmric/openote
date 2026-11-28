@@ -153,7 +153,7 @@ void main() {
       await tester.pumpWidget(host(app));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Review 1'));
+      await tester.tap(find.text('Study'));
       await tester.pumpAndSettle();
 
       expect(find.byType(OnoteMath), findsOneWidget,
@@ -173,7 +173,7 @@ void main() {
       await tester.pumpWidget(host(app));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Review 1'));
+      await tester.tap(find.text('Study'));
       await tester.pumpAndSettle();
       // Both sides are built (so the card is as tall as the taller one), but
       // only the question is showing and named until the card is turned.
@@ -204,7 +204,7 @@ void main() {
       await tester.pumpWidget(host(app));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Review 1'));
+      await tester.tap(find.text('Study'));
       await tester.pumpAndSettle();
 
       expect(find.byType(OnoteMath), findsOneWidget,

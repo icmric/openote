@@ -86,9 +86,9 @@ void main() {
       expect(app.study.deck().map((c) => c.front), ['What is osmosis?']);
       app.showPanel(SidePanelKind.study);
       await settle(t, frames: 10);
-      // "Review 1", in whatever language the app is in.
+      // "Study", in whatever language the app is in.
       final l = L.of(t.element(find.byType(StudyPanel)));
-      await t.tap(inStudy(find.text(l.studyReview('1'))));
+      await t.tap(inStudy(find.text(l.studyReview)));
       await settle(t, frames: 10);
       expect(inStudy(find.text('What is osmosis?')), findsWidgets,
           reason: 'the card is there to study');

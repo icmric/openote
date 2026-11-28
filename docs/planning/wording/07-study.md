@@ -1,6 +1,17 @@
 # 7. Study: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 28 November 2026.** Every row as proposed, and Q1 as
+recommended: **Practise all** on the button, **Practice** as the heading.
+
+Notes from applying it:
+
+- Headings shown in capitals (*Seen*, *Answer*, *Question*, *Practice*, *Fill in
+  the blank*) are stored as ordinary words and put in capitals on screen, so
+  Chinese is not asked for capitals it does not have.
+- *Study those again* says *Study that one again* when there is only one.
+- *Again, Hard, Good, Easy* and the exam-date month names already have
+  translated forms the screens use (`study_words.dart`); the English copies stay
+  for the scheduler's tests.
 
 *merge* means two entries become one. *cut* means it goes. “English only” means
 it has no translation today.
