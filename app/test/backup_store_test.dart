@@ -209,8 +209,10 @@ void main() {
     test('every notebook backs up on this device without being set up',
         () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      // The save in boot() ran the backups on its own; nothing is forced here.
+      // (A forced run would add a second copy whenever the clock ticked over
+      // a second in between, which is right for the app and flaky for a count.)
       final nb = await boot();
-      await app.runMirrors(nb, force: true);
       expect(app.mirrorTroubleFor(nb), isEmpty);
 
       final t = app.mirrorsFor(nb).single;
