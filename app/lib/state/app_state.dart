@@ -47,6 +47,7 @@ import '../store/database.dart'
     show NotebookFileMissing, NotebookFileProblem, notebookFileProblem;
 import '../store/notebook_writer.dart' show sha256Hex;
 import '../store/history_store.dart';
+import '../sync/default_backup_switch.dart';
 import '../sync/device_label.dart';
 import '../store/media_gc.dart';
 import '../store/media_store.dart';
@@ -3394,13 +3395,8 @@ class AppState extends ChangeNotifier
     return cloudFolderContaining(dir, also: _syncRoots) == null ? dir : null;
   }
 
-  /// Off for the test suite as a whole (`test/flutter_test_config.dart`), so
-  /// the thousands of tests that save a notebook don't each write a backup;
-  /// the tests of backups turn it on.
-  @visibleForTesting
-  static bool defaultBackupsOn = true;
-
-  /// Give [nb] its default backup, unless it has one or the person removed it.
+  /// Give [nb] its default backup, unless it has one or the person removed it
+  /// (or the tests turned default backups off: `default_backup_switch.dart`).
   void _ensureDefaultBackup(String nb) {
     if (!defaultBackupsOn) return;
     if (_repo.getSetting(_noDefaultKey(nb)) == true) return;

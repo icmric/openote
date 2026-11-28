@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/sync/default_backup_switch.dart';
 import 'package:openote/sync/mirrors.dart';
 
 import 'support/sqlite.dart';
@@ -178,9 +179,9 @@ void main() {
     late Repository repo;
     late AppState app;
 
-    setUp(() => AppState.defaultBackupsOn = true);
+    setUp(() => defaultBackupsOn = true);
     tearDown(() {
-      AppState.defaultBackupsOn = false;
+      defaultBackupsOn = false;
       app.dispose();
       repo.dispose();
       try {
