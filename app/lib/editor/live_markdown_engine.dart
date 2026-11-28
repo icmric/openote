@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -1902,6 +1903,32 @@ class _LiveMarkdownSession extends OnoteEditSession {
     );
   }
 
+  /// **On a Mac (and the web), `readOnly` would take the keyboard, not give it
+  /// away.**
+  ///
+  /// Everywhere else a read-only field drops its keyboard connection, which is
+  /// what [_field] relies on to hand the keyboard to a card, a cell or an
+  /// equation inside this paragraph. On macOS and the web Flutter keeps a
+  /// read-only field connected, so its text can be selected through the
+  /// system (`EditableTextState._shouldCreateInputConnection`), and on those
+  /// two it also RECONNECTS a read-only field that has focus every time it is
+  /// rebuilt (`didUpdateWidget`: `oldWidget.readOnly && _hasFocus`, with no
+  /// look at the new value). This paragraph "has focus" while anything inside
+  /// it does, and it is rebuilt whenever the card in it changes. So: the first
+  /// letter reached the card, the paragraph was rebuilt, took the keyboard,
+  /// and every letter after that went to a read-only field and vanished, while
+  /// Arrows and Backspace (key events, which follow the focus) still worked.
+  /// *"i can only type one character at a time ... it doesnt register any key
+  /// presses"*, on a 2014 MacBook Air, 28 November 2026.
+  ///
+  /// There, read-only is not set at all. It never closed the connection there
+  /// in the first place, so nothing is lost; the caret and the keys are still
+  /// switched off by [inlineChildFocused] (`showCursor`, `_onKey`), and the
+  /// paragraph's own connection only comes back when it asks for the focus
+  /// itself.
+  static bool get _readOnlyKeepsKeyboard =>
+      kIsWeb || defaultTargetPlatform == TargetPlatform.macOS;
+
   Widget _field(BuildContext context, TextSurface s) => ListenableBuilder(
       // The host keeps focus while an inline equation is edited (the field is
       // its focus DESCENDANT), so without this the paragraph blinks a second
@@ -1911,7 +1938,13 @@ class _LiveMarkdownSession extends OnoteEditSession {
       // becomes it again, which is precisely when this field's caret, its key
       // handling and its keyboard have to change hands.
       listenable: Listenable.merge([_focus, _mathFocus, _atomFocus]),
-      builder: (context, _) => TextField(
+      builder: (context, _) {
+        return _textField(
+            context, s, inlineChildFocused && !_readOnlyKeepsKeyboard);
+      });
+
+  Widget _textField(BuildContext context, TextSurface s, bool readOnly) =>
+      TextField(
       controller: controller,
       focusNode: _focus,
       // Fires ONCE, after the caret has been placed, and never for a tap
@@ -1949,7 +1982,9 @@ class _LiveMarkdownSession extends OnoteEditSession {
       // This is the third gate, after the key handler and the caret: the
       // first two decide who ACTS on a keystroke, and this one decides who
       // receives it at all.
-      readOnly: inlineChildFocused,
+      // Not on a Mac or the web, where it does the opposite: see
+      // [_readOnlyKeepsKeyboard].
+      readOnly: readOnly,
       maxLines: null,
       style: s.baseStyle,
       // NON-FORCED strut, explicitly. TextField's default when none is
@@ -2050,7 +2085,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
         onChanged(v);
         _typed = true;
         _scheduleSpellCheck();
-      }));
+      });
 
   /// **"Save image as…" for a picture sitting IN the sentence.**
   ///

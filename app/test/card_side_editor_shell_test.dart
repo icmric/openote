@@ -27,6 +27,7 @@ import 'package:openote/ui/app_shell.dart';
 
 import 'support/app.dart';
 import 'support/sqlite.dart';
+import 'support/typing.dart';
 
 Future<void> settle(WidgetTester t, {int frames = 6}) async {
   for (var i = 0; i < frames; i++) {
@@ -211,6 +212,26 @@ void main() {
     expect(front(), 'Area: πr²', reason: 'the question kept the insert');
     app.cancelPendingSave();
   });
+
+  // **On a Mac, letters after the first one vanished.** The owner, on a 2014
+  // MacBook Air: *"i can only type one character at a time. I then have to
+  // click the mouse inside the box, type the next char, and do it again"*,
+  // with Arrows and Backspace still working and Windows fine. Flutter keeps a
+  // read-only field connected to the keyboard on macOS and reconnects it on
+  // every rebuild, and the text box around the card was made read-only while
+  // the card was written. See `_readOnlyKeepsKeyboard`.
+  testWidgets('every letter reaches the card, on a Mac as everywhere',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t);
+    final keys = SystemTyping(t)..start();
+    await keys.type('cell', () => settle(t));
+    expect(front(), 'cell');
+    expect(keys.reconnects, 0,
+        reason: 'the card keeps the keyboard while it is typed into');
+    app.cancelPendingSave();
+  }, variant: const TargetPlatformVariant(
+      {TargetPlatform.macOS, TargetPlatform.windows}));
 
   testWidgets('the Home buttons act on the side, and say what is there',
       (t) async {
