@@ -152,7 +152,7 @@ abstract class L {
   /// Tooltip on the bold button. Keep the shortcut as typed.
   ///
   /// In en, this message translates to:
-  /// **'Bold  (Ctrl+B)'**
+  /// **'Bold (Ctrl+B)'**
   String get barBold;
 
   /// Tooltip.
@@ -167,28 +167,28 @@ abstract class L {
   /// **'Checkbox'**
   String get barCheckbox;
 
-  /// Shown in place of the formatting controls when nothing is being written, to say why they are greyed out. **Keep it short** — it sits at the end of a row that scrolls sideways, so a long translation simply ends up off the edge of the window where nobody reads it. The English is 31 characters; treat that as the budget.
+  /// Home row: why the text buttons are greyed out (no text box has the caret).
   ///
   /// In en, this message translates to:
-  /// **'Click into a text box to format'**
+  /// **'Click in a text box first'**
   String get barClickIntoTextBox;
 
   /// Menu item: a card whose front is a term to define.
   ///
   /// In en, this message translates to:
-  /// **'Definition card'**
+  /// **'Definition flashcard'**
   String get barDefinitionCard;
 
   /// Menu item: alter the deadline this line already has.
   ///
   /// In en, this message translates to:
-  /// **'Change due date…'**
+  /// **'Change due date'**
   String get barDueDateChange;
 
   /// Menu item: remove the deadline.
   ///
   /// In en, this message translates to:
-  /// **'Clear the due date'**
+  /// **'Clear due date'**
   String get barDueDateClear;
 
   /// Button that confirms the picked deadline.
@@ -206,7 +206,7 @@ abstract class L {
   /// Menu item: give this line a deadline.
   ///
   /// In en, this message translates to:
-  /// **'Due date…'**
+  /// **'Due date'**
   String get barDueDateSet;
 
   /// Appears in the tab row while an equation is being written, to say what the command row below is about. Pressable: after tapping another tab it brings the equation's controls back.
@@ -218,19 +218,19 @@ abstract class L {
   /// Tooltip: the eraser takes out only the part of a pen stroke it touches.
   ///
   /// In en, this message translates to:
-  /// **'Splits strokes where you rub'**
+  /// **'Erases only where you rub'**
   String get barEraserSplit;
 
   /// Tooltip: the eraser removes a whole pen stroke at once.
   ///
   /// In en, this message translates to:
-  /// **'Removes any stroke you touch'**
+  /// **'Erases whole strokes'**
   String get barEraserWhole;
 
   /// Tooltip on the badge shown while an equation is open and its own controls are on the row. 'Esc' is the Escape key.
   ///
   /// In en, this message translates to:
-  /// **'Esc when you are done'**
+  /// **'Press Esc when done'**
   String get barEscWhenDone;
 
   /// Opens the menu of ways to save a copy elsewhere.
@@ -278,7 +278,7 @@ abstract class L {
   /// Tooltip. Keep the shortcut in brackets as typed; the two spaces separate it from the words.
   ///
   /// In en, this message translates to:
-  /// **'Find on page  (Ctrl+F)'**
+  /// **'Find on page (Ctrl+F)'**
   String get barFindOnPageTip;
 
   /// Menu item: go back to whatever size the page normally uses.
@@ -311,12 +311,6 @@ abstract class L {
   /// **'Pen colour'**
   String get barInkColourTitle;
 
-  /// Tooltip on the first pen swatch, the one that adapts to a light or dark page.
-  ///
-  /// In en, this message translates to:
-  /// **'Default ink — follows the page'**
-  String get barInkDefaultColour;
-
   /// Heading of the colour picker when it was opened from the highlighter swatches.
   ///
   /// In en, this message translates to:
@@ -326,19 +320,19 @@ abstract class L {
   /// Tooltip on the button that opens the full colour picker for the pen.
   ///
   /// In en, this message translates to:
-  /// **'More colours…'**
+  /// **'More colours'**
   String get barInkMoreColours;
 
   /// Tooltip on the eyedropper button.
   ///
   /// In en, this message translates to:
-  /// **'Pick a colour off the page'**
+  /// **'Pick a colour from the page'**
   String get barInkPickColour;
 
   /// Shown while the eyedropper is armed, in place of the pen size slider.
   ///
   /// In en, this message translates to:
-  /// **'Click anything on the page to use its colour'**
+  /// **'Click the page to pick its colour.'**
   String get barInkPickingHint;
 
   /// Tooltip: format the selected words as computer code, in a monospaced face.
@@ -350,13 +344,13 @@ abstract class L {
   /// Tooltip. Keep the shortcut as typed.
   ///
   /// In en, this message translates to:
-  /// **'Italic  (Ctrl+I)'**
+  /// **'Italic (Ctrl+I)'**
   String get barItalic;
 
   /// Hint shown in the Draw row while the lasso tool is picked.
   ///
   /// In en, this message translates to:
-  /// **'Draw a loop around ink to select it — then drag or delete'**
+  /// **'Draw around a drawing to select it'**
   String get barLassoHint;
 
   /// Tooltip: turn the line the caret is on into a revision card.
@@ -380,7 +374,7 @@ abstract class L {
   /// Menu item.
   ///
   /// In en, this message translates to:
-  /// **'Open study panel'**
+  /// **'Open Study'**
   String get barOpenStudyPanel;
 
   /// Tooltip on the one button that opens the outline, tags and links views of the current page.
@@ -398,7 +392,7 @@ abstract class L {
   /// Tooltip on the button that opens a slider for a thickness none of the presets cover.
   ///
   /// In en, this message translates to:
-  /// **'Exact size…'**
+  /// **'Exact size'**
   String get barPenSizeExact;
 
   /// Opens the panel listing every date in the notebook.
@@ -407,28 +401,22 @@ abstract class L {
   /// **'Planner'**
   String get barPlanner;
 
-  /// Tooltip on the planner badge when nothing is due.
-  ///
-  /// In en, this message translates to:
-  /// **'Planner — every date you have, in one place'**
-  String get barPlannerEmpty;
-
   /// Tooltip on the planner badge when some of the count is already late.
   ///
   /// In en, this message translates to:
-  /// **'Planner — {count} today or overdue'**
+  /// **'Planner: {count} today or overdue'**
   String barPlannerOverdue(int count);
 
   /// Tooltip on the planner badge.
   ///
   /// In en, this message translates to:
-  /// **'Planner — {count} today'**
+  /// **'Planner: {count} today'**
   String barPlannerToday(int count);
 
   /// Menu item: a card whose front is a question.
   ///
   /// In en, this message translates to:
-  /// **'Question card'**
+  /// **'Question flashcard'**
   String get barQuestionCard;
 
   /// Tooltip: set the line off as a quotation.
@@ -440,7 +428,7 @@ abstract class L {
   /// Tooltip. Keep the shortcut in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Redo  (Ctrl+Y)'**
+  /// **'Redo (Ctrl+Y)'**
   String get barRedo;
 
   /// Tooltip on the planner badge when reminders have fired and not been dealt with.
@@ -461,12 +449,6 @@ abstract class L {
   /// **'Settings'**
   String get barSettings;
 
-  /// Tooltip on the settings button.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings…'**
-  String get barSettingsTip;
-
   /// Tooltip: a line drawn through the words.
   ///
   /// In en, this message translates to:
@@ -482,13 +464,13 @@ abstract class L {
   /// Tooltip on the study badge. {countdown} is either empty or barStudyExamCountdown.
   ///
   /// In en, this message translates to:
-  /// **'{due} of {total, plural, =1{1 card} other{{total} cards}} due in this section{countdown}'**
+  /// **'{due} of {total, plural, =1{1 flashcard} other{{total} flashcards}} due in this section{countdown}'**
   String barStudyDue(int due, int total, String countdown);
 
   /// Tooltip on the study badge when the section has no cards. 'Question' and 'Definition' are the names of two tags and should match barQuestionCard/barDefinitionCard.
   ///
   /// In en, this message translates to:
-  /// **'Study — tag a line Question or Definition to make a card'**
+  /// **'Tag a line Question or Definition to make flashcards'**
   String get barStudyEmpty;
 
   /// Appended to barStudyDue when the section has an exam date. Keep the leading space and the separator.
@@ -524,7 +506,7 @@ abstract class L {
   /// Tooltip on the tag button when the line carries no tag yet. The three words in brackets are examples of tags.
   ///
   /// In en, this message translates to:
-  /// **'Tag this line (To Do, Important, Question…)'**
+  /// **'Tag this line'**
   String get barTagLine;
 
   /// Tooltip on the tag button when the line is already tagged. {tags} is a comma-separated list of tag names.
@@ -536,97 +518,85 @@ abstract class L {
   /// Tooltip on the button that colours the selected words.
   ///
   /// In en, this message translates to:
-  /// **'Apply text colour'**
+  /// **'Text colour'**
   String get barTextColour;
 
   /// Tooltip on the button that opens the font picker.
   ///
   /// In en, this message translates to:
-  /// **'Text font…'**
+  /// **'Font'**
   String get barTextFont;
 
   /// Tooltip on the font-size field. Points are the printer's unit type is measured in.
   ///
   /// In en, this message translates to:
-  /// **'Text size (points)'**
+  /// **'Text size'**
   String get barTextSize;
-
-  /// Tooltip on the font-size field when nothing is being written.
-  ///
-  /// In en, this message translates to:
-  /// **'Click into a text box to change its size'**
-  String get barTextSizeDisabled;
 
   /// Tooltip. Keep the key in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Eraser  (E)'**
+  /// **'Eraser (E)'**
   String get barToolEraser;
 
   /// Tooltip. Keep the key in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Highlighter  (H)'**
+  /// **'Highlighter (H)'**
   String get barToolHighlighter;
 
   /// Tooltip: draw a loop around handwriting to select it.
   ///
   /// In en, this message translates to:
-  /// **'Lasso-select ink'**
+  /// **'Lasso'**
   String get barToolLasso;
 
   /// Tooltip. Keep the key in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Pen  (P)'**
+  /// **'Pen (P)'**
   String get barToolPen;
 
   /// Tooltip. The letter in brackets is the key that picks this tool — keep it as typed unless the shortcut itself differs in this language.
   ///
   /// In en, this message translates to:
-  /// **'Select / move  (V)'**
+  /// **'Select (V)'**
   String get barToolSelect;
 
   /// Tooltip. Keep the key in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Text  (T)'**
+  /// **'Text (T)'**
   String get barToolText;
 
   /// Tooltip. Keep the shortcut as typed.
   ///
   /// In en, this message translates to:
-  /// **'Underline  (Ctrl+U)'**
+  /// **'Underline (Ctrl+U)'**
   String get barUnderline;
 
   /// Tooltip. Keep the shortcut in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Undo  (Ctrl+Z)'**
+  /// **'Undo (Ctrl+Z)'**
   String get barUndo;
-
-  /// Button and tooltip shown only when a newer release of Openote exists.
-  ///
-  /// In en, this message translates to:
-  /// **'Update to {version}…'**
-  String barUpdateTo(String version);
 
   /// Tooltip on the button that appears above a selection. Keep the key name in brackets as the local keyboard spells it.
   ///
   /// In en, this message translates to:
-  /// **'Delete  (Del)'**
+  /// **'Delete (Del)'**
   String get canvasDeleteSelection;
 
   /// Tooltip on the Group button above a selection. Keep the shortcut in brackets as the local keyboard spells it.
   ///
   /// In en, this message translates to:
-  /// **'Group  (Ctrl+G)'**
+  /// **'Group (Ctrl+G)'**
   String get canvasGroupSelection;
 
   /// Tooltip on the Ungroup button above a selection. Keep the shortcut in brackets as the local keyboard spells it.
   ///
   /// In en, this message translates to:
-  /// **'Ungroup  (Ctrl+Shift+G)'**
+  /// **'Ungroup (Ctrl+Shift+G)'**
   String get canvasUngroupSelection;
 
   /// Hover text on a toolbar or menu item the web demo cannot run. Short on purpose: the control is greyed, and the only thing it has to say is that the app can do this and this build cannot.
@@ -1787,42 +1757,6 @@ abstract class L {
   /// **'Notebooks'**
   String get nbTitle;
 
-  /// Tooltip on the four page-background buttons in the object row. {kind} is one of objectRowBackgroundBlank/Grid/Dotted/Ruled.
-  ///
-  /// In en, this message translates to:
-  /// **'Background: {kind}'**
-  String objectRowBackground(String kind);
-
-  /// A page with no printed background at all. Lower case: it is substituted into objectRowBackground.
-  ///
-  /// In en, this message translates to:
-  /// **'blank'**
-  String get objectRowBackgroundBlank;
-
-  /// A page printed with a grid of dots. Lower case: substituted into objectRowBackground.
-  ///
-  /// In en, this message translates to:
-  /// **'dotted'**
-  String get objectRowBackgroundDotted;
-
-  /// A page printed with squared paper. Lower case: substituted into objectRowBackground.
-  ///
-  /// In en, this message translates to:
-  /// **'grid'**
-  String get objectRowBackgroundGrid;
-
-  /// A page printed with horizontal lines to write on. Lower case: substituted into objectRowBackground.
-  ///
-  /// In en, this message translates to:
-  /// **'ruled'**
-  String get objectRowBackgroundRuled;
-
-  /// Tooltip when the page has no fixed size and simply extends in every direction.
-  ///
-  /// In en, this message translates to:
-  /// **'Canvas mode: boundless — click for pages'**
-  String get objectRowCanvasMode;
-
   /// Row label in the word-count menu: every character including spaces.
   ///
   /// In en, this message translates to:
@@ -1841,23 +1775,11 @@ abstract class L {
   /// **'Landscape'**
   String get objectRowLandscape;
 
-  /// Appended to the paper name when the page is rotated. Keep the leading space — it follows the paper name inside objectRowPageMode.
-  ///
-  /// In en, this message translates to:
-  /// **' landscape'**
-  String get objectRowLandscapeSuffix;
-
   /// A duration in minutes, abbreviated. Shown beside objectRowReadingTime.
   ///
   /// In en, this message translates to:
   /// **'{n} min'**
   String objectRowMinutes(int n);
-
-  /// Tooltip when the page is set to a fixed paper size. {paper} is a paper name like A4 or Letter; {landscape} is either empty or objectRowLandscapeSuffix.
-  ///
-  /// In en, this message translates to:
-  /// **'Page mode: {paper}{landscape} — click for canvas'**
-  String objectRowPageMode(String paper, String landscape);
 
   /// Tooltip on the menu that picks A4, Letter and so on.
   ///
@@ -1874,19 +1796,19 @@ abstract class L {
   /// Tooltip when boxes can be dropped anywhere.
   ///
   /// In en, this message translates to:
-  /// **'Snap to grid: OFF — free placement'**
+  /// **'Snap to grid: off'**
   String get objectRowSnapOff;
 
   /// Tooltip when dragged boxes line up to an invisible grid.
   ///
   /// In en, this message translates to:
-  /// **'Snap to grid: ON (grid shows while dragging)'**
+  /// **'Snap to grid: on'**
   String get objectRowSnapOn;
 
   /// Tooltip on the word count.
   ///
   /// In en, this message translates to:
-  /// **'Words on this page — click for characters and reading time'**
+  /// **'Word count'**
   String get objectRowWordCount;
 
   /// The word count shown in the object row itself. {formatted} is the same number already grouped for this language (1,234 in English) — use it rather than {count} wherever the number is printed; {count} is only there to choose the plural form.
@@ -1904,19 +1826,19 @@ abstract class L {
   /// Tooltip: choose the zoom that puts everything written on the page on screen at once.
   ///
   /// In en, this message translates to:
-  /// **'Zoom to fit content'**
+  /// **'Zoom to fit'**
   String get objectRowZoomFit;
 
   /// Tooltip. Keep the shortcut in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Zoom in  (Ctrl+=)'**
+  /// **'Zoom in (Ctrl+=)'**
   String get objectRowZoomIn;
 
   /// Tooltip. Keep the shortcut in brackets as typed; the two spaces before it separate it from the words.
   ///
   /// In en, this message translates to:
-  /// **'Zoom out  (Ctrl+-)'**
+  /// **'Zoom out (Ctrl+-)'**
   String get objectRowZoomOut;
 
   /// The zoom level, shown on a button between the zoom-out and zoom-in controls. Some languages put a space before the percent sign, or the sign first.
@@ -1928,7 +1850,7 @@ abstract class L {
   /// Tooltip on the zoom percentage, which is itself a button.
   ///
   /// In en, this message translates to:
-  /// **'Back to 100% and the top of the page  (Ctrl+0)'**
+  /// **'Reset zoom (Ctrl+0)'**
   String get objectRowZoomReset;
 
   /// Button starting the Microsoft sign-in.
@@ -2750,7 +2672,7 @@ abstract class L {
   /// Setting: a finger draws until a stylus is used, then touch moves the page instead so a resting palm cannot mark it.
   ///
   /// In en, this message translates to:
-  /// **'Auto (pen takes over)'**
+  /// **'Automatic'**
   String get touchDrawAuto;
 
   /// Setting: fingers only move and zoom the page; drawing needs a stylus or the mouse. Shown in a small dropdown — one word if the language allows.
@@ -2906,7 +2828,7 @@ abstract class L {
   /// Spoken label (not shown) of the button on the phone that puts the on-screen keyboard away.
   ///
   /// In en, this message translates to:
-  /// **'Put the keyboard away'**
+  /// **'Hide keyboard'**
   String get barHideKeyboard;
 
   /// Short name of a tile in the phone's Page sheet (under its icon). One word.
@@ -7252,6 +7174,198 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Handwriting shrunk.'**
   String get storageHandwritingShrunk;
+
+  /// Tooltip on the H2 button.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 2'**
+  String get barHeading2;
+
+  /// Tooltip on the H3 button.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 3'**
+  String get barHeading3;
+
+  /// Eraser kind: rubs out only where it touches.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get eraserArea;
+
+  /// Eraser kind: removes every stroke it touches, whole.
+  ///
+  /// In en, this message translates to:
+  /// **'Stroke'**
+  String get eraserStroke;
+
+  /// Draw row: the pen follows the hand (no shape).
+  ///
+  /// In en, this message translates to:
+  /// **'Freehand'**
+  String get inkShapeFreehand;
+
+  /// Draw row shape button. Shift is the key name on the keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Line (hold Shift to keep it straight)'**
+  String get inkShapeLine;
+
+  /// Draw row shape button.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow (hold Shift to keep it straight)'**
+  String get inkShapeArrow;
+
+  /// Draw row shape button.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle (hold Shift for a square)'**
+  String get inkShapeRectangle;
+
+  /// Draw row shape button.
+  ///
+  /// In en, this message translates to:
+  /// **'Ellipse (hold Shift for a circle)'**
+  String get inkShapeEllipse;
+
+  /// Draw row shape button.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangle'**
+  String get inkShapeTriangle;
+
+  /// A colour choice: dark on a light page, light on a dark one.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get colourAutomatic;
+
+  /// Tooltip on Automatic in the colour window.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark on light pages, light on dark pages'**
+  String get colourAutomaticTip;
+
+  /// Name of a pen or highlighter colour (tooltip on its swatch).
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get colourBlue;
+
+  /// Name of a pen colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get colourRed;
+
+  /// Name of a pen or highlighter colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get colourGreen;
+
+  /// Name of a pen colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get colourPurple;
+
+  /// Name of a pen colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get colourGold;
+
+  /// Name of a highlighter colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get colourYellow;
+
+  /// Name of a highlighter colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get colourPink;
+
+  /// Tooltip on Automatic under Draw with your finger.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingers stop drawing once you use a pen'**
+  String get touchDrawAutoTip;
+
+  /// Colour window: heading over colours used recently (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get colourRecent;
+
+  /// Colour window: opens the mixer for any colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom colour'**
+  String get colourCustom;
+
+  /// Title of the colour window when choosing a highlight colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight colour'**
+  String get colourHighlightTitle;
+
+  /// Button: use the colour or setting chosen in this window.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get commonApply;
+
+  /// Font window: the search box.
+  ///
+  /// In en, this message translates to:
+  /// **'Search fonts'**
+  String get fontSearch;
+
+  /// Font window: nothing matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching fonts.'**
+  String get fontNoMatch;
+
+  /// Font window: the app’s own font, the first entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get fontDefault;
+
+  /// Font window: a sample line shown in each font. A short sentence using as many letters of the language as possible.
+  ///
+  /// In en, this message translates to:
+  /// **'The quick brown fox jumps over the lazy dog'**
+  String get fontSample;
+
+  /// Page row: the page is in pages; this switches it to an endless canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to canvas'**
+  String get objectRowSwitchToCanvas;
+
+  /// Page row: the page is an endless canvas; this switches it to pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to pages'**
+  String get objectRowSwitchToPages;
+
+  /// Toolbar icon, shown when a newer Openote is out. The window it opens gives the version.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote'**
+  String get barUpdateOpenote;
+
+  /// Toolbar: the menu holding the buttons that do not fit the window.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get barMore;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

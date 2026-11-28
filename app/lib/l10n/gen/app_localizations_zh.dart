@@ -34,7 +34,7 @@ class LZh extends L {
   String get barBlankOutNeedsSelection => '请先选中要挖空的文字。';
 
   @override
-  String get barBold => '加粗  (Ctrl+B)';
+  String get barBold => '加粗 (Ctrl+B)';
 
   @override
   String get barBulletList => '项目符号列表';
@@ -43,13 +43,13 @@ class LZh extends L {
   String get barCheckbox => '复选框';
 
   @override
-  String get barClickIntoTextBox => '点进文本框才能设置格式';
+  String get barClickIntoTextBox => '请先点进文本框';
 
   @override
-  String get barDefinitionCard => '定义卡';
+  String get barDefinitionCard => '定义记忆卡';
 
   @override
-  String get barDueDateChange => '修改截止日期…';
+  String get barDueDateChange => '修改截止日期';
 
   @override
   String get barDueDateClear => '清除截止日期';
@@ -61,16 +61,16 @@ class LZh extends L {
   String get barDueDatePickerTitle => '截止日期';
 
   @override
-  String get barDueDateSet => '截止日期…';
+  String get barDueDateSet => '截止日期';
 
   @override
   String get barEquationBadge => '公式';
 
   @override
-  String get barEraserSplit => '从擦过的地方把笔画断开';
+  String get barEraserSplit => '只擦掉擦过的地方';
 
   @override
-  String get barEraserWhole => '碰到哪一笔就整笔擦掉';
+  String get barEraserWhole => '整笔擦除';
 
   @override
   String get barEscWhenDone => '完成后按 Esc';
@@ -99,7 +99,7 @@ class LZh extends L {
   String get barFindOnPage => '在页面中查找';
 
   @override
-  String get barFindOnPageTip => '在页面中查找  (Ctrl+F)';
+  String get barFindOnPageTip => '在页面中查找 (Ctrl+F)';
 
   @override
   String get barFontSizeDefault => '默认';
@@ -119,28 +119,25 @@ class LZh extends L {
   String get barInkColourTitle => '笔的颜色';
 
   @override
-  String get barInkDefaultColour => '默认墨迹 — 跟随页面';
-
-  @override
   String get barInkHighlighterColourTitle => '荧光笔的颜色';
 
   @override
-  String get barInkMoreColours => '更多颜色…';
+  String get barInkMoreColours => '更多颜色';
 
   @override
   String get barInkPickColour => '从页面上拾取颜色';
 
   @override
-  String get barInkPickingHint => '点击页面上的任意内容以使用它的颜色';
+  String get barInkPickingHint => '点击页面即可拾取颜色。';
 
   @override
   String get barInlineCode => '行内代码';
 
   @override
-  String get barItalic => '斜体  (Ctrl+I)';
+  String get barItalic => '斜体 (Ctrl+I)';
 
   @override
-  String get barLassoHint => '圈住手写内容即可选中 — 然后拖动或删除';
+  String get barLassoHint => '圈住绘图即可选中';
 
   @override
   String get barMakeCardFromLine => '把这一行做成记忆卡';
@@ -152,7 +149,7 @@ class LZh extends L {
   String get barNumberedList => '编号列表';
 
   @override
-  String get barOpenStudyPanel => '打开复习面板';
+  String get barOpenStudyPanel => '打开复习';
 
   @override
   String get barPageOverview => '页面总览';
@@ -163,32 +160,29 @@ class LZh extends L {
   }
 
   @override
-  String get barPenSizeExact => '精确大小…';
+  String get barPenSizeExact => '精确大小';
 
   @override
   String get barPlanner => '日程';
 
   @override
-  String get barPlannerEmpty => '日程 — 所有日期集中在一处';
-
-  @override
   String barPlannerOverdue(int count) {
-    return '日程 — 今天或已逾期 $count 项';
+    return '日程：今天或已逾期 $count 项';
   }
 
   @override
   String barPlannerToday(int count) {
-    return '日程 — 今天 $count 项';
+    return '日程：今天 $count 项';
   }
 
   @override
-  String get barQuestionCard => '问题卡';
+  String get barQuestionCard => '问题记忆卡';
 
   @override
   String get barQuote => '引用';
 
   @override
-  String get barRedo => '重做  (Ctrl+Y)';
+  String get barRedo => '重做 (Ctrl+Y)';
 
   @override
   String barRemindersWaiting(int count) {
@@ -209,9 +203,6 @@ class LZh extends L {
   String get barSettings => '设置';
 
   @override
-  String get barSettingsTip => '设置…';
-
-  @override
   String get barStrikethrough => '删除线';
 
   @override
@@ -222,13 +213,13 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: '$total 张卡片',
+      other: '$total 张记忆卡',
     );
     return '本节共 $_temp0，其中 $due 张待复习$countdown';
   }
 
   @override
-  String get barStudyEmpty => '复习 — 把某一行标记为问题或定义，就能做成卡片';
+  String get barStudyEmpty => '把一行标记为“问题”或“定义”即可制作记忆卡';
 
   @override
   String barStudyExamCountdown(String when) {
@@ -248,7 +239,7 @@ class LZh extends L {
   String get barTabPage => '页面';
 
   @override
-  String get barTagLine => '标记这一行（待办、重要、问题…）';
+  String get barTagLine => '标记这一行';
 
   @override
   String barTagged(String tags) {
@@ -256,54 +247,46 @@ class LZh extends L {
   }
 
   @override
-  String get barTextColour => '设置文字颜色';
+  String get barTextColour => '文字颜色';
 
   @override
-  String get barTextFont => '文字字体…';
+  String get barTextFont => '字体';
 
   @override
-  String get barTextSize => '文字大小（磅）';
+  String get barTextSize => '文字大小';
 
   @override
-  String get barTextSizeDisabled => '点进文本框才能改字号';
+  String get barToolEraser => '橡皮擦 (E)';
 
   @override
-  String get barToolEraser => '橡皮擦  (E)';
+  String get barToolHighlighter => '荧光笔 (H)';
 
   @override
-  String get barToolHighlighter => '荧光笔  (H)';
+  String get barToolLasso => '套索';
 
   @override
-  String get barToolLasso => '套索选择手写内容';
+  String get barToolPen => '钢笔 (P)';
 
   @override
-  String get barToolPen => '钢笔  (P)';
+  String get barToolSelect => '选择 (V)';
 
   @override
-  String get barToolSelect => '选择／移动  (V)';
+  String get barToolText => '文字 (T)';
 
   @override
-  String get barToolText => '文字  (T)';
+  String get barUnderline => '下划线 (Ctrl+U)';
 
   @override
-  String get barUnderline => '下划线  (Ctrl+U)';
+  String get barUndo => '撤销 (Ctrl+Z)';
 
   @override
-  String get barUndo => '撤销  (Ctrl+Z)';
+  String get canvasDeleteSelection => '删除 (Del)';
 
   @override
-  String barUpdateTo(String version) {
-    return '更新到 $version…';
-  }
+  String get canvasGroupSelection => '组合 (Ctrl+G)';
 
   @override
-  String get canvasDeleteSelection => '删除  (Del)';
-
-  @override
-  String get canvasGroupSelection => '组合  (Ctrl+G)';
-
-  @override
-  String get canvasUngroupSelection => '取消组合  (Ctrl+Shift+G)';
+  String get canvasUngroupSelection => '取消组合 (Ctrl+Shift+G)';
 
   @override
   String get commandNotInDemo => '网页演示版中不可用';
@@ -1040,26 +1023,6 @@ class LZh extends L {
   String get nbTitle => '笔记本';
 
   @override
-  String objectRowBackground(String kind) {
-    return '背景：$kind';
-  }
-
-  @override
-  String get objectRowBackgroundBlank => '空白';
-
-  @override
-  String get objectRowBackgroundDotted => '点阵';
-
-  @override
-  String get objectRowBackgroundGrid => '方格';
-
-  @override
-  String get objectRowBackgroundRuled => '横线';
-
-  @override
-  String get objectRowCanvasMode => '画布模式：无边界 — 点击切换到分页';
-
-  @override
   String get objectRowCharacters => '字符';
 
   @override
@@ -1069,16 +1032,8 @@ class LZh extends L {
   String get objectRowLandscape => '横向';
 
   @override
-  String get objectRowLandscapeSuffix => ' 横向';
-
-  @override
   String objectRowMinutes(int n) {
     return '$n 分钟';
-  }
-
-  @override
-  String objectRowPageMode(String paper, String landscape) {
-    return '分页模式：$paper$landscape — 点击切换到画布';
   }
 
   @override
@@ -1088,13 +1043,13 @@ class LZh extends L {
   String get objectRowReadingTime => '阅读时间';
 
   @override
-  String get objectRowSnapOff => '对齐网格：关 — 自由摆放';
+  String get objectRowSnapOff => '对齐网格：关';
 
   @override
-  String get objectRowSnapOn => '对齐网格：开（拖动时显示网格）';
+  String get objectRowSnapOn => '对齐网格：开';
 
   @override
-  String get objectRowWordCount => '本页字数 — 点击查看字符数和阅读时间';
+  String get objectRowWordCount => '字数统计';
 
   @override
   String objectRowWordTally(int count, String formatted) {
@@ -1111,13 +1066,13 @@ class LZh extends L {
   String get objectRowWords => '字数';
 
   @override
-  String get objectRowZoomFit => '缩放以显示全部内容';
+  String get objectRowZoomFit => '缩放至合适大小';
 
   @override
-  String get objectRowZoomIn => '放大  (Ctrl+=)';
+  String get objectRowZoomIn => '放大 (Ctrl+=)';
 
   @override
-  String get objectRowZoomOut => '缩小  (Ctrl+-)';
+  String get objectRowZoomOut => '缩小 (Ctrl+-)';
 
   @override
   String objectRowZoomPercent(int percent) {
@@ -1125,7 +1080,7 @@ class LZh extends L {
   }
 
   @override
-  String get objectRowZoomReset => '回到 100% 并回到页首  (Ctrl+0)';
+  String get objectRowZoomReset => '重置缩放 (Ctrl+0)';
 
   @override
   String get onboardingCloudAction => '登录';
@@ -1574,7 +1529,7 @@ class LZh extends L {
   String get touchDrawAlways => '总是';
 
   @override
-  String get touchDrawAuto => '自动（以笔为准）';
+  String get touchDrawAuto => '自动';
 
   @override
   String get touchDrawNever => '从不';
@@ -4461,4 +4416,100 @@ class LZh extends L {
 
   @override
   String get storageHandwritingShrunk => '手写内容已压缩。';
+
+  @override
+  String get barHeading2 => '标题 2';
+
+  @override
+  String get barHeading3 => '标题 3';
+
+  @override
+  String get eraserArea => '区域';
+
+  @override
+  String get eraserStroke => '笔画';
+
+  @override
+  String get inkShapeFreehand => '手绘';
+
+  @override
+  String get inkShapeLine => '直线（按住 Shift 保持笔直）';
+
+  @override
+  String get inkShapeArrow => '箭头（按住 Shift 保持笔直）';
+
+  @override
+  String get inkShapeRectangle => '矩形（按住 Shift 画正方形）';
+
+  @override
+  String get inkShapeEllipse => '椭圆（按住 Shift 画圆）';
+
+  @override
+  String get inkShapeTriangle => '三角形';
+
+  @override
+  String get colourAutomatic => '自动';
+
+  @override
+  String get colourAutomaticTip => '浅色页面上用深色，深色页面上用浅色';
+
+  @override
+  String get colourBlue => '蓝色';
+
+  @override
+  String get colourRed => '红色';
+
+  @override
+  String get colourGreen => '绿色';
+
+  @override
+  String get colourPurple => '紫色';
+
+  @override
+  String get colourGold => '金色';
+
+  @override
+  String get colourYellow => '黄色';
+
+  @override
+  String get colourPink => '粉色';
+
+  @override
+  String get touchDrawAutoTip => '用过笔之后，手指就不再绘图';
+
+  @override
+  String get colourRecent => '最近使用';
+
+  @override
+  String get colourCustom => '自定义颜色';
+
+  @override
+  String get colourHighlightTitle => '高亮颜色';
+
+  @override
+  String get commonApply => '应用';
+
+  @override
+  String get fontSearch => '搜索字体';
+
+  @override
+  String get fontNoMatch => '没有匹配的字体。';
+
+  @override
+  String get fontDefault => '默认';
+
+  @override
+  String get fontSample => '天地玄黄，宇宙洪荒。日月盈昃，辰宿列张。';
+
+  @override
+  String get objectRowSwitchToCanvas => '切换到画布';
+
+  @override
+  String get objectRowSwitchToPages => '切换到分页';
+
+  @override
+  String get barUpdateOpenote => '更新 Openote';
+
+  @override
+  String get barMore => '更多';
 }

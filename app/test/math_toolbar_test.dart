@@ -154,7 +154,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final badge = find.ancestor(
-        of: find.byTooltip('Esc when you are done'),
+        of: find.byTooltip('Press Esc when done'),
         matching: find.byType(ExcludeFocus));
     expect(badge, findsOneWidget, reason: 'the badge is up');
     expect(

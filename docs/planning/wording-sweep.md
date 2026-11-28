@@ -19,7 +19,7 @@ section, then translated. The names and writing rules are in the style guide,
 the code, per file (widened 26 November, when it counted 1121 messages in 105
 files where the first version saw 202; **1090 in 101 files** after section 1,
 **1060 in 99** after section 2, **967 in 90** after section 3, **857 in 89**
-after section 4). Text that stays in English is left out by file, by
+after section 4, **825 in 84** after section 5). Text that stays in English is left out by file, by
 name, or with `// stays-english: why` on the line.
 `ONOTE_RATCHET_PRINT=ui/sidebar.dart` lists what a file is counted for.
 
@@ -34,13 +34,18 @@ Review sheets for sections 4 to 13 were drafted together on 27 November, in
 time. Where two sheets change the same words, the earlier section's agreed words
 win.
 
+**All fifteen sections go in this release** (owner, 28 November). Insert and
+Maths no longer wait for those bars to be reworked: they get sheets like the
+rest, and any later change to either bar is written in all seven languages when
+it is made.
+
 | # | Section | What's in it | Translated | In code | Status |
 |---|---|---|---|---|---|
 | 1 | Sidebar | Notebooks, sections, pages, menus, passcodes | 138 | 0 | Done, 26 November |
 | 2 | Notebooks | Manager, details, opening problems | 80 | 0 | Done, 27 November |
 | 3 | Sync | Cloud folders, mirrors, backups, git, status dot | 175 | 0 | Done, 27 November |
 | 4 | Storage | Save failures, tidying and updating storage | 15 | 118 | Done, 28 November ([sheet](wording/04-storage.md)) |
-| 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 25 | [Sheet drafted](wording/05-toolbar.md) |
+| 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 25 | Done, 28 November ([sheet](wording/05-toolbar.md)) |
 | 6 | Page | Right-click menus, links, tables, tags, spelling, drag and drop, windows | 74 | 167 | [Sheet drafted](wording/06-page.md) |
 | 7 | Study | Flashcards, exams | 81 | 17 | [Sheet drafted](wording/07-study.md) |
 | 8 | Planner | Calendar, events, alerts, dates | 129 | 60 | [Sheet drafted](wording/08-planner.md) |
@@ -49,8 +54,8 @@ win.
 | 11 | Shortcuts | Keyboard shortcuts list | 0 | 105 | [Sheet drafted](wording/11-shortcuts.md) |
 | 12 | AI helpers | Connection dialog | 34 | 2 | [Sheet drafted](wording/12-ai-helpers.md) |
 | 13 | First run | Welcome screens, startup failures | 32 | 12 | [Sheet drafted](wording/13-first-run.md) |
-| 14 | Insert | Insert menu, code, files, video, boards | 67 | 117 | waits for the bar rework |
-| 15 | Maths | Maths bar and equation messages | 1 | 184 | waits for the bar rework |
+| 14 | Insert | Insert menu, code, files, video, boards | 67 | 117 | This release, sheet to draft |
+| 15 | Maths | Maths bar and equation messages | 1 | 184 | This release, sheet to draft |
 
 ## Adding a language
 

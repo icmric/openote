@@ -1,6 +1,12 @@
 # 5. Toolbar: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 28 November 2026.** Every row as proposed, Q1 as
+recommended (**Update Openote**), and rows 49 to 53 below, which a check of
+every toolbar control for a missing tooltip turned up.
+
+Applied alongside, as small fixes: the highlight colour window was headed *Text
+colour*, and now says **Highlight colour**. In the colour window, *Automatic*'s
+explanation moved to a tooltip (row 33), so nothing beside it is clipped.
 
 *merge* means two entries become one. *cut* means it goes.
 
@@ -103,6 +109,20 @@ All written only in English today.
 | 46 | Settings… | **Settings** (*merge*) |
 | 47 | Put the keyboard away | **Hide keyboard** |
 | 48 | Esc when you are done | **Press Esc when done** |
+
+## Missing tooltips (added after the check)
+
+The owner's rule still holds: no tooltip on a control everyone knows (undo,
+redo, zoom in and out, the ▾ on a split button) or on one that shows its own
+words. These were the ones that did something you could not guess.
+
+| # | Control | Was | Now |
+|---|---|---|---|
+| 49 | The zoom percentage (it resets the zoom) | Nothing on hover | **Reset zoom (Ctrl+0)** |
+| 50 | Zoom to fit | Nothing on hover | **Zoom to fit** |
+| 51 | H1 · H2 · H3 | H1 was an icon with *Heading 1*; H2 and H3 had nothing | All three are **H1 · H2 · H3**, with **Heading 1 / 2 / 3** on hover |
+| 52 | Pen and highlighter colours | The hex code (*#2F6FB3*) | The colour's name: **Automatic · Blue · Red · Green · Purple · Gold**, and **Yellow · Green · Pink · Blue** for the highlighter. A colour you mixed keeps its code |
+| 53 | The menu for buttons that don't fit | **More**, in English whatever the language | **More**, in your language |
 
 ## Staying as they are
 

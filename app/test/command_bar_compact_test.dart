@@ -82,7 +82,7 @@ void main() {
       // them. See `page_overview_test.dart`.
       'Page overview',
       'Export',
-      'Settings…',
+      'Settings',
     ]) {
       expect(find.byTooltip(tip), findsOneWidget, reason: tip);
     }
@@ -124,7 +124,7 @@ void main() {
     // test is "if it folds, it still works", not pinning the exact pixel
     // threshold a font substitution could nudge.
     if (settings.evaluate().isEmpty) {
-      expect(find.byTooltip('Settings…'), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
       return;
     }
     final onPressed = tester.widget<MenuItemButton>(settings).onPressed;

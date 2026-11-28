@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
@@ -31,11 +32,14 @@ Color? onoteColorFromHex(String? hex) {
 /// is drawn on". Only for callers that have a default to go back to: a box's
 /// background has "Remove background" in its own menu instead.
 Future<String?> showOnoteColorPicker(BuildContext context, AppState app,
-    {String? initial, String title = 'Text colour', bool allowAuto = false}) {
+    {String? initial, String? title, bool allowAuto = false}) {
   return showOnoteDialog<String>(
     context: context,
     builder: (ctx) => _ColorPickerDialog(
-        app: app, initial: initial, title: title, allowAuto: allowAuto),
+        app: app,
+        initial: initial,
+        title: title ?? L.of(context).barTextColour,
+        allowAuto: allowAuto),
   );
 }
 
@@ -204,16 +208,13 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text('Automatic'),
-                      const SizedBox(width: 6),
+                      // What Automatic means is a tooltip: the line beside it
+                      // was clipped in every language longer than English.
                       Expanded(
-                        child: Text(
-                            'dark on a light page, light on a dark one',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 11,
-                                color: context.surfaces.textSecondary)),
+                        child: Tooltip(
+                          message: L.of(context).colourAutomaticTip,
+                          child: Text(L.of(context).colourAutomatic),
+                        ),
                       ),
                     ]),
                   ),
@@ -241,7 +242,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                 ),
               if (widget.app.customColors.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text('RECENT',
+                Text(L.of(context).colourRecent.toUpperCase(),
                     style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -283,9 +284,9 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                     // is the toolbar button next door and a different act.
                     const Icon(Icons.gradient, size: 16),
                     const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text('Mix your own colour',
-                          style: TextStyle(fontWeight: FontWeight.w600)),
+                    Expanded(
+                      child: Text(L.of(context).colourCustom,
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
                     ),
                     Container(
                       width: 22,
@@ -337,6 +338,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                 _slider('A', _color.a * 255, 255,
                     (v) => _setColor(_color.withValues(alpha: v / 255))),
                 Row(children: [
+                  // stays-english: a hex code is written the same in every language
                   const Text('Hex  #', style: TextStyle(fontSize: 12)),
                   SizedBox(
                     width: 110,
@@ -369,12 +371,13 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
+            child: Text(L.of(context).commonCancel)),
         // Still here with the mixer shut, where every swatch applies on the
         // click: it is the way to keep the colour you arrived with, and a
         // button that appears and disappears is worse than one that is
         // sometimes redundant.
-        FilledButton(onPressed: _done, child: const Text('Apply')),
+        FilledButton(
+            onPressed: _done, child: Text(L.of(context).commonApply)),
       ],
     );
   }

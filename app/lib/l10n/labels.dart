@@ -19,7 +19,8 @@ library;
 import '../core/pen_buttons.dart' show PenButtonAction;
 import '../export/import_status.dart';
 import '../model/tags.dart';
-import '../state/app_state.dart' show TouchDrawing;
+import '../canvas/ink_shapes.dart' show InkShape;
+import '../state/app_state.dart' show EraserMode, TouchDrawing;
 import 'l10n.dart';
 
 extension TagKindLabel on TagKind {
@@ -50,6 +51,29 @@ extension TouchDrawingLabel on TouchDrawing {
         TouchDrawing.auto => l.touchDrawAuto,
         TouchDrawing.always => l.touchDrawAlways,
         TouchDrawing.never => l.touchDrawNever,
+      };
+
+  /// What the choice means, where the name alone does not say it.
+  String? tip(L l) => this == TouchDrawing.auto ? l.touchDrawAutoTip : null;
+}
+
+extension EraserModeLabel on EraserMode {
+  String label(L l) => switch (this) {
+        EraserMode.area => l.eraserArea,
+        EraserMode.stroke => l.eraserStroke,
+      };
+}
+
+/// The name, plus what Shift does to THIS shape: on the button's tooltip,
+/// because nobody discovers a modifier key on their own and a tooltip is where
+/// they look when they wonder.
+extension InkShapeLabel on InkShape {
+  String tooltip(L l) => switch (this) {
+        InkShape.line => l.inkShapeLine,
+        InkShape.arrow => l.inkShapeArrow,
+        InkShape.rectangle => l.inkShapeRectangle,
+        InkShape.ellipse => l.inkShapeEllipse,
+        InkShape.triangle => l.inkShapeTriangle,
       };
 }
 

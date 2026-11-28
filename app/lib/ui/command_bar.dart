@@ -424,13 +424,12 @@ class _CommandBarState extends State<CommandBar>
                         ToolbarControl(
                           width: 40,
                           icon: Icons.system_update_alt,
-                          label: l.barUpdateTo(app.updateAvailable!.version),
+                          label: l.barUpdateOpenote,
                           onPressed: () => showUpdateDialog(context, app),
                           inline: IconButton(
                             icon: Icon(Icons.system_update_alt,
                                 size: 18, color: scheme.primary),
-                            tooltip:
-                                l.barUpdateTo(app.updateAvailable!.version),
+                            tooltip: l.barUpdateOpenote,
                             visualDensity: VisualDensity.compact,
                             onPressed: () => showUpdateDialog(context, app),
                           ),
@@ -557,7 +556,7 @@ class _CommandBarState extends State<CommandBar>
                         onPressed: () => showSettingsDialog(context, app),
                         inline: IconButton(
                           icon: const Icon(Icons.settings_outlined, size: 18),
-                          tooltip: l.barSettingsTip,
+                          tooltip: l.barSettings,
                           visualDensity: VisualDensity.compact,
                           onPressed: () => showSettingsDialog(context, app),
                         ),
@@ -1054,7 +1053,9 @@ class _CommandBarState extends State<CommandBar>
                     onTap: can
                         ? () async {
                             final hex = await showOnoteColorPicker(context, app,
-                                initial: app.lastHighlight, allowAuto: false);
+                                initial: app.lastHighlight,
+                                allowAuto: false,
+                                title: l.colourHighlightTitle);
                             if (hex != null) app.applyHighlightColor(hex);
                           }
                         : null,
@@ -1244,7 +1245,9 @@ class _CommandBarState extends State<CommandBar>
                 // with the page" answer — it IS the thing behind the text.
                 // Taking one off is the button beside this one.
                 final hex = await showOnoteColorPicker(context, app,
-                    initial: app.lastHighlight, allowAuto: false);
+                    initial: app.lastHighlight,
+                    allowAuto: false,
+                    title: l.colourHighlightTitle);
                 if (hex != null) app.applyHighlightColor(hex);
               }
             : null,
@@ -1252,9 +1255,10 @@ class _CommandBarState extends State<CommandBar>
             size: 18, color: canFormat ? null : context.surfaces.textSecondary),
       ),
       const _Div(),
-      fmt(Icons.title, l.barHeading1, () => app.toggleLinePrefix('# ')),
-      _TextBtn('H2', canFormat, () => app.toggleLinePrefix('## ')),
-      _TextBtn('H3', canFormat, () => app.toggleLinePrefix('### ')),
+      _TextBtn('H1', l.barHeading1, canFormat, () => app.toggleLinePrefix('# ')),
+      _TextBtn('H2', l.barHeading2, canFormat, () => app.toggleLinePrefix('## ')),
+      _TextBtn('H3', l.barHeading3, canFormat,
+          () => app.toggleLinePrefix('### ')),
       const _Div(),
       fmt(Icons.format_list_bulleted, l.barBulletList,
           () => app.toggleList(ListKind.bullet)),
@@ -1616,20 +1620,20 @@ class _CommandBarState extends State<CommandBar>
       const _Div(),
       // Freehand first, and selected by default: it is what the pen does
       // almost all of the time, and it is the way back.
-      shapeButton(null, Icons.draw_outlined, 'Freehand'),
-      shapeButton(InkShape.line, Icons.horizontal_rule, InkShape.line.tooltip),
+      shapeButton(null, Icons.draw_outlined, l.inkShapeFreehand),
+      shapeButton(InkShape.line, Icons.horizontal_rule, InkShape.line.tooltip(l)),
       shapeButton(
-          InkShape.arrow, Icons.arrow_right_alt, InkShape.arrow.tooltip),
+          InkShape.arrow, Icons.arrow_right_alt, InkShape.arrow.tooltip(l)),
       shapeButton(
-          InkShape.rectangle, Icons.crop_square, InkShape.rectangle.tooltip),
+          InkShape.rectangle, Icons.crop_square, InkShape.rectangle.tooltip(l)),
       shapeButton(
-          InkShape.ellipse, Icons.circle_outlined, InkShape.ellipse.tooltip),
+          InkShape.ellipse, Icons.circle_outlined, InkShape.ellipse.tooltip(l)),
       shapeButton(
-          InkShape.triangle, Icons.change_history, InkShape.triangle.tooltip),
+          InkShape.triangle, Icons.change_history, InkShape.triangle.tooltip(l)),
       const _Div(),
       for (final (i, c) in colors.indexed)
         swatch(inkOf(i, c), swatchColor(c),
-            (!highlighting && i == 0) ? l.barInkDefaultColour : inkOf(i, c)),
+            (highlighting ? _highlighterNames : _penNames)(l)[i]),
       for (final hex in recents)
         swatch('#${hex.replaceFirst('#', '')}', onoteColorFromHex(hex) ?? scheme.onSurface, '#$hex'),
       // The full picker - a palette grid, a hue/saturation field and a hex
@@ -1686,7 +1690,8 @@ class _CommandBarState extends State<CommandBar>
             for (final m in EraserMode.values)
               ButtonSegment(
                   value: m,
-                  label: Text(m.label, style: const TextStyle(fontSize: 11))),
+                  label:
+                      Text(m.label(l), style: const TextStyle(fontSize: 11))),
           ],
           selected: {app.eraserMode},
           onSelectionChanged: (s) => app.setEraserMode(s.first),
@@ -1728,6 +1733,21 @@ class _CommandBarState extends State<CommandBar>
 
 }
 
+/// The swatches' names, in [OnoteColors.penColors] order. A colour is never
+/// told only by its colour: hovering one says which it is.
+List<String> _penNames(L l) => [
+      l.colourAutomatic,
+      l.colourBlue,
+      l.colourRed,
+      l.colourGreen,
+      l.colourPurple,
+      l.colourGold,
+    ];
+
+/// The same, in [OnoteColors.highlighterColors] order.
+List<String> _highlighterNames(L l) =>
+    [l.colourYellow, l.colourGreen, l.colourPink, l.colourBlue];
+
 /// An icon button that fits the 32 px tab row.
 ///
 /// `IconButton` reserves a 40 px hit target, which is right everywhere else in
@@ -1747,21 +1767,23 @@ class _MiniIcon extends StatelessWidget {
       IconTap(icon: icon, label: tooltip, onPressed: onPressed);
 }
 
-/// `H2` / `H3` on the Home row.
+/// `H1` / `H2` / `H3` on the Home row.
 ///
 /// Thin wrapper over [CommandTextButton] so the call sites keep their
 /// positional shorthand; the colours and metrics come from the shared control,
 /// which is what stops the two heading buttons rendering in the accent while
 /// the bold/italic icons beside them render in ink.
 class _TextBtn extends StatelessWidget {
-  const _TextBtn(this.label, this.enabled, this.onTap);
+  const _TextBtn(this.label, this.tooltip, this.enabled, this.onTap);
   final String label;
+  final String tooltip;
   final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => CommandTextButton(
-        label: label,
+        label: label, // stays-english: H1 H2 H3 are the same in every language
+        tooltip: tooltip,
         onPressed: enabled ? onTap : null,
       );
 }
@@ -1824,7 +1846,7 @@ class _FontSizeField extends StatelessWidget {
     return Tooltip(
       message: enabled
           ? l.barTextSize
-          : l.barTextSizeDisabled,
+          : l.barClickIntoTextBox,
       child: MenuAnchor(
         builder: (context, controller, _) => InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
@@ -2239,7 +2261,7 @@ class _PlannerButton extends StatelessWidget {
       message: alerts > 0
           ? l.barRemindersWaiting(alerts)
           : count == 0
-              ? l.barPlannerEmpty
+              ? l.barPlanner
               : overdue
                   ? l.barPlannerOverdue(count)
                   : l.barPlannerToday(count),

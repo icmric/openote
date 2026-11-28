@@ -105,7 +105,7 @@ class PageFace extends StatelessWidget {
     final l = L.of(context);
     Widget bg(String v, IconData icon, String tip) => IconButton(
           icon: Icon(icon, size: OnoteIcon.md),
-          tooltip: l.objectRowBackground(tip),
+          tooltip: tip,
           isSelected: app.pageProps.background == v,
           visualDensity: VisualDensity.compact,
           color: app.pageProps.background == v ? scheme.primary : null,
@@ -113,10 +113,11 @@ class PageFace extends StatelessWidget {
         );
     final paged = app.pageProps.isPaged;
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      bg('blank', Icons.crop_din, l.objectRowBackgroundBlank),
-      bg('grid', Icons.grid_4x4, l.objectRowBackgroundGrid),
-      bg('dotted', Icons.apps, l.objectRowBackgroundDotted),
-      bg('ruled', Icons.notes, l.objectRowBackgroundRuled),
+      // The same four names the phone's Page sheet uses.
+      bg('blank', Icons.crop_din, l.pageSheetBlank),
+      bg('grid', Icons.grid_4x4, l.pageSheetGrid),
+      bg('dotted', Icons.apps, l.pageSheetDots),
+      bg('ruled', Icons.notes, l.pageSheetRuled),
       const _Sep(),
       // Canvas or paper. Per page, not per notebook: one notebook holds the
       // lecture you scribble on and the essay you hand in, and making you
@@ -124,10 +125,9 @@ class PageFace extends StatelessWidget {
       IconButton(
         icon: Icon(paged ? Icons.description : Icons.dashboard_customize,
             size: OnoteIcon.md),
-        tooltip: paged
-            ? l.objectRowPageMode(app.pageProps.paper.name,
-                app.pageProps.landscape ? l.objectRowLandscapeSuffix : '')
-            : l.objectRowCanvasMode,
+        // What pressing does. The paper button beside it shows the size.
+        tooltip:
+            paged ? l.objectRowSwitchToCanvas : l.objectRowSwitchToPages,
         isSelected: paged,
         visualDensity: VisualDensity.compact,
         color: paged ? scheme.primary : null,
@@ -167,8 +167,9 @@ class PageFace extends StatelessWidget {
         onPressed: app.toggleSnap,
       ),
       const _Sep(),
-      // Zoom: a minus, the percentage and a plus need no bubble to say what
-      // they do, so none of them has one (the words are for a screen reader).
+      // Zoom: a minus and a plus need no bubble to say what they do (the
+      // words are for a screen reader). The percentage and Fit do: nothing on
+      // screen says that the number resets the zoom, or what the icon fits.
       IconTap(
         icon: Icons.remove,
         label: l.objectRowZoomOut,
@@ -181,15 +182,19 @@ class PageFace extends StatelessWidget {
       // page), and it reads as one by being the number the two beside it change.
       AnimatedBuilder(
         animation: app.canvas,
-        builder: (context, _) => Semantics(
-          label: l.objectRowZoomReset,
-          button: true,
-          excludeSemantics: true,
-          child: TextButton(
-            onPressed: app.canvas.reset,
-            child: Text(
-                l.objectRowZoomPercent((app.canvas.scale * 100).round()),
-                style: OnoteType.small),
+        builder: (context, _) => Tooltip(
+          message: l.objectRowZoomReset,
+          excludeFromSemantics: true,
+          child: Semantics(
+            label: l.objectRowZoomReset,
+            button: true,
+            excludeSemantics: true,
+            child: TextButton(
+              onPressed: app.canvas.reset,
+              child: Text(
+                  l.objectRowZoomPercent((app.canvas.scale * 100).round()),
+                  style: OnoteType.small),
+            ),
           ),
         ),
       ),
@@ -201,13 +206,17 @@ class PageFace extends StatelessWidget {
         height: 32,
         onPressed: () => app.canvas.setZoom(app.canvas.scale * 1.2),
       ),
-      IconTap(
-        icon: Icons.fit_screen_outlined,
-        label: l.objectRowZoomFit,
-        size: OnoteIcon.md,
-        width: 32,
-        height: 32,
-        onPressed: () => app.canvas.fitTo(app.contentBounds().inflate(24)),
+      Tooltip(
+        message: l.objectRowZoomFit,
+        excludeFromSemantics: true,
+        child: IconTap(
+          icon: Icons.fit_screen_outlined,
+          label: l.objectRowZoomFit,
+          size: OnoteIcon.md,
+          width: 32,
+          height: 32,
+          onPressed: () => app.canvas.fitTo(app.contentBounds().inflate(24)),
+        ),
       ),
       const SizedBox(width: 4),
     ]);

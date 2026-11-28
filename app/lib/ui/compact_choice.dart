@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 /// [current] is shown even when it is not in [values] (a value saved by an
 /// older or newer Openote), so the menu never claims something else is set.
 Widget compactChoice<T>(BuildContext context, List<T> values, T current,
-    void Function(T) set, String Function(T) label) {
+    void Function(T) set, String Function(T) label,
+    {String? Function(T)? tip}) {
   final all = values.contains(current) ? values : [...values, current];
   return DropdownButtonHideUnderline(
     child: DropdownButton<T>(
@@ -18,7 +19,14 @@ Widget compactChoice<T>(BuildContext context, List<T> values, T current,
       style: Theme.of(context).textTheme.bodyMedium!.copyWith(
           fontSize: 12, color: Theme.of(context).colorScheme.onSurface),
       items: [
-        for (final v in all) DropdownMenuItem(value: v, child: Text(label(v))),
+        for (final v in all)
+          DropdownMenuItem(
+            value: v,
+            child: switch (tip?.call(v)) {
+              final t? => Tooltip(message: t, child: Text(label(v))),
+              _ => Text(label(v)),
+            },
+          ),
       ],
       onChanged: (v) => v == null ? null : set(v),
     ),

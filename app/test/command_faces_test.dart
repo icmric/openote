@@ -431,17 +431,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PageFace), findsOneWidget);
       for (final tip in [
-        'Background: blank',
-        'Background: grid',
+        'Blank',
+        'Grid',
       ]) {
         expect(find.byTooltip(tip), findsOneWidget, reason: tip);
       }
-      // Zoom has no bubble (it is as obvious as undo), but a screen reader
-      // still reads what each one does.
+      // Zoom in and out have no bubble (they are as obvious as undo), but a
+      // screen reader still reads what each one does.
       for (final label in [
-        'Zoom in  (Ctrl+=)',
-        'Zoom out  (Ctrl+-)',
-        'Zoom to fit content',
+        'Zoom in (Ctrl+=)',
+        'Zoom out (Ctrl+-)',
       ]) {
         expect(find.byTooltip(label), findsNothing, reason: label);
         expect(
@@ -449,8 +448,12 @@ void main() {
             findsOneWidget,
             reason: label);
       }
+      // Fit and the percentage DO: nothing on screen says what the icon fits,
+      // or that the number resets the zoom (wording sheet 5, rows 49 and 50).
+      expect(find.byTooltip('Zoom to fit'), findsOneWidget);
+      expect(find.byTooltip('Reset zoom (Ctrl+0)'), findsOneWidget);
       // And it acts on the page.
-      await tester.tap(find.byTooltip('Background: grid'));
+      await tester.tap(find.byTooltip('Grid'));
       await tester.pumpAndSettle();
       expect(app.pageProps.background, 'grid');
       app.cancelPendingSave();

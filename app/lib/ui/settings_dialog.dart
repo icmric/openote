@@ -168,8 +168,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
 
   /// A settings row's dropdown: [compactChoice].
   Widget _choice<T>(List<T> values, T current, void Function(T) set,
-          String Function(T) label) =>
-      compactChoice(context, values, current, set, label);
+          String Function(T) label, {String? Function(T)? tip}) =>
+      compactChoice(context, values, current, set, label, tip: tip);
 
   /// A settings row that opens something else.
   ///
@@ -468,6 +468,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                   app.touchDrawing,
                   app.setTouchDrawing,
                   (v) => v.label(l),
+                  tip: (v) => v.tip(l),
                 ),
                 hint: l.settingsTouchDrawingHint),
           ],

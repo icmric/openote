@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 /// **A row of controls that compacts before it scrolls.**
 ///
 /// Reported: *"it doesnt handle resizing well (menus should either compact
@@ -168,7 +170,7 @@ class _MoreMenu extends StatelessWidget {
     return MenuAnchor(
       builder: (context, controller, _) => IconButton(
         icon: const Icon(Icons.more_horiz, size: 18),
-        tooltip: 'More',
+        tooltip: L.of(context).barMore,
         visualDensity: VisualDensity.compact,
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),

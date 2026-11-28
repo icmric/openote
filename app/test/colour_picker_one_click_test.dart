@@ -17,6 +17,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/l10n/l10n.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
@@ -69,6 +70,7 @@ void main() {
     final out = <String?>[];
     var opened = false;
     await t.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
       theme: onoteTheme(Brightness.light),
       home: Builder(builder: (context) {
         if (!opened) {
@@ -100,7 +102,7 @@ void main() {
     await t.pumpAndSettle();
 
     expect(out, [hexOf(grid)], reason: 'no Apply needed');
-    expect(find.text('Mix your own colour'), findsNothing, reason: 'closed');
+    expect(find.text('Custom colour'), findsNothing, reason: 'closed');
     expect(app.customColors, contains(hexOf(grid)),
         reason: 'and it is a recent colour now');
     app.cancelPendingSave(); // remembering it armed the workspace debounce
@@ -109,7 +111,7 @@ void main() {
   testWidgets('with the mixer open, a swatch only loads it', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final out = await open(t);
-    await t.tap(find.text('Mix your own colour'));
+    await t.tap(find.text('Custom colour'));
     await t.pumpAndSettle();
     expect(find.text('Hex  #'), findsOneWidget, reason: 'the mixer is open');
 
@@ -131,7 +133,7 @@ void main() {
   testWidgets('and clicking the same one again applies it', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final out = await open(t);
-    await t.tap(find.text('Mix your own colour'));
+    await t.tap(find.text('Custom colour'));
     await t.pumpAndSettle();
 
     await t.tap(swatchOf(grid));
@@ -148,7 +150,7 @@ void main() {
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final out = await open(t);
-    await t.tap(find.text('Mix your own colour'));
+    await t.tap(find.text('Custom colour'));
     await t.pumpAndSettle();
 
     await t.tap(swatchOf(grid));
@@ -178,7 +180,7 @@ void main() {
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final out = await open(t);
-    await t.tap(find.text('Mix your own colour'));
+    await t.tap(find.text('Custom colour'));
     await t.pumpAndSettle();
     await t.tap(find.text('Automatic'));
     await t.pumpAndSettle();

@@ -41,7 +41,7 @@
   "@barBlankOutNeedsSelection": {
     "description": "Message when that is pressed with nothing selected."
   },
-  "barBold": "Bold  (Ctrl+B)",
+  "barBold": "Bold (Ctrl+B)",
   "@barBold": {
     "description": "Tooltip on the bold button. Keep the shortcut as typed."
   },
@@ -53,19 +53,19 @@
   "@barCheckbox": {
     "description": "Tooltip: a list where each line can be ticked off."
   },
-  "barClickIntoTextBox": "Click into a text box to format",
+  "barClickIntoTextBox": "Click in a text box first",
   "@barClickIntoTextBox": {
-    "description": "Shown in place of the formatting controls when nothing is being written, to say why they are greyed out. **Keep it short** — it sits at the end of a row that scrolls sideways, so a long translation simply ends up off the edge of the window where nobody reads it. The English is 31 characters; treat that as the budget."
+    "description": "Home row: why the text buttons are greyed out (no text box has the caret)."
   },
-  "barDefinitionCard": "Definition card",
+  "barDefinitionCard": "Definition flashcard",
   "@barDefinitionCard": {
     "description": "Menu item: a card whose front is a term to define."
   },
-  "barDueDateChange": "Change due date…",
+  "barDueDateChange": "Change due date",
   "@barDueDateChange": {
     "description": "Menu item: alter the deadline this line already has."
   },
-  "barDueDateClear": "Clear the due date",
+  "barDueDateClear": "Clear due date",
   "@barDueDateClear": {
     "description": "Menu item: remove the deadline."
   },
@@ -77,7 +77,7 @@
   "@barDueDatePickerTitle": {
     "description": "Heading of the calendar that picks a deadline."
   },
-  "barDueDateSet": "Due date…",
+  "barDueDateSet": "Due date",
   "@barDueDateSet": {
     "description": "Menu item: give this line a deadline."
   },
@@ -85,15 +85,15 @@
   "@barEquationBadge": {
     "description": "Appears in the tab row while an equation is being written, to say what the command row below is about. Pressable: after tapping another tab it brings the equation's controls back."
   },
-  "barEraserSplit": "Splits strokes where you rub",
+  "barEraserSplit": "Erases only where you rub",
   "@barEraserSplit": {
     "description": "Tooltip: the eraser takes out only the part of a pen stroke it touches."
   },
-  "barEraserWhole": "Removes any stroke you touch",
+  "barEraserWhole": "Erases whole strokes",
   "@barEraserWhole": {
     "description": "Tooltip: the eraser removes a whole pen stroke at once."
   },
-  "barEscWhenDone": "Esc when you are done",
+  "barEscWhenDone": "Press Esc when done",
   "@barEscWhenDone": {
     "description": "Tooltip on the badge shown while an equation is open and its own controls are on the row. 'Esc' is the Escape key."
   },
@@ -131,7 +131,7 @@
   "@barFindOnPage": {
     "description": "Opens the search bar for the open page."
   },
-  "barFindOnPageTip": "Find on page  (Ctrl+F)",
+  "barFindOnPageTip": "Find on page (Ctrl+F)",
   "@barFindOnPageTip": {
     "description": "Tooltip. Keep the shortcut in brackets as typed; the two spaces separate it from the words."
   },
@@ -161,23 +161,19 @@
   "@barInkColourTitle": {
     "description": "Heading of the colour picker when it was opened from the pen swatches."
   },
-  "barInkDefaultColour": "Default ink — follows the page",
-  "@barInkDefaultColour": {
-    "description": "Tooltip on the first pen swatch, the one that adapts to a light or dark page."
-  },
   "barInkHighlighterColourTitle": "Highlighter colour",
   "@barInkHighlighterColourTitle": {
     "description": "Heading of the colour picker when it was opened from the highlighter swatches."
   },
-  "barInkMoreColours": "More colours…",
+  "barInkMoreColours": "More colours",
   "@barInkMoreColours": {
     "description": "Tooltip on the button that opens the full colour picker for the pen."
   },
-  "barInkPickColour": "Pick a colour off the page",
+  "barInkPickColour": "Pick a colour from the page",
   "@barInkPickColour": {
     "description": "Tooltip on the eyedropper button."
   },
-  "barInkPickingHint": "Click anything on the page to use its colour",
+  "barInkPickingHint": "Click the page to pick its colour.",
   "@barInkPickingHint": {
     "description": "Shown while the eyedropper is armed, in place of the pen size slider."
   },
@@ -185,11 +181,11 @@
   "@barInlineCode": {
     "description": "Tooltip: format the selected words as computer code, in a monospaced face."
   },
-  "barItalic": "Italic  (Ctrl+I)",
+  "barItalic": "Italic (Ctrl+I)",
   "@barItalic": {
     "description": "Tooltip. Keep the shortcut as typed."
   },
-  "barLassoHint": "Draw a loop around ink to select it — then drag or delete",
+  "barLassoHint": "Draw around a drawing to select it",
   "@barLassoHint": {
     "description": "Hint shown in the Draw row while the lasso tool is picked."
   },
@@ -205,7 +201,7 @@
   "@barNumberedList": {
     "description": "Tooltip."
   },
-  "barOpenStudyPanel": "Open study panel",
+  "barOpenStudyPanel": "Open Study",
   "@barOpenStudyPanel": {
     "description": "Menu item."
   },
@@ -223,7 +219,7 @@
       }
     }
   },
-  "barPenSizeExact": "Exact size…",
+  "barPenSizeExact": "Exact size",
   "@barPenSizeExact": {
     "description": "Tooltip on the button that opens a slider for a thickness none of the presets cover."
   },
@@ -231,11 +227,7 @@
   "@barPlanner": {
     "description": "Opens the panel listing every date in the notebook."
   },
-  "barPlannerEmpty": "Planner — every date you have, in one place",
-  "@barPlannerEmpty": {
-    "description": "Tooltip on the planner badge when nothing is due."
-  },
-  "barPlannerOverdue": "Planner — {count} today or overdue",
+  "barPlannerOverdue": "Planner: {count} today or overdue",
   "@barPlannerOverdue": {
     "description": "Tooltip on the planner badge when some of the count is already late.",
     "placeholders": {
@@ -244,7 +236,7 @@
       }
     }
   },
-  "barPlannerToday": "Planner — {count} today",
+  "barPlannerToday": "Planner: {count} today",
   "@barPlannerToday": {
     "description": "Tooltip on the planner badge.",
     "placeholders": {
@@ -253,7 +245,7 @@
       }
     }
   },
-  "barQuestionCard": "Question card",
+  "barQuestionCard": "Question flashcard",
   "@barQuestionCard": {
     "description": "Menu item: a card whose front is a question."
   },
@@ -261,7 +253,7 @@
   "@barQuote": {
     "description": "Tooltip: set the line off as a quotation."
   },
-  "barRedo": "Redo  (Ctrl+Y)",
+  "barRedo": "Redo (Ctrl+Y)",
   "@barRedo": {
     "description": "Tooltip. Keep the shortcut in brackets as typed."
   },
@@ -288,10 +280,6 @@
   "@barSettings": {
     "description": "Opens the settings dialog."
   },
-  "barSettingsTip": "Settings…",
-  "@barSettingsTip": {
-    "description": "Tooltip on the settings button."
-  },
   "barStrikethrough": "Strikethrough",
   "@barStrikethrough": {
     "description": "Tooltip: a line drawn through the words."
@@ -300,7 +288,7 @@
   "@barStudy": {
     "description": "Opens the flashcard revision panel."
   },
-  "barStudyDue": "{due} of {total, plural, =1{1 card} other{{total} cards}} due in this section{countdown}",
+  "barStudyDue": "{due} of {total, plural, =1{1 flashcard} other{{total} flashcards}} due in this section{countdown}",
   "@barStudyDue": {
     "description": "Tooltip on the study badge. {countdown} is either empty or barStudyExamCountdown.",
     "placeholders": {
@@ -316,7 +304,7 @@
       }
     }
   },
-  "barStudyEmpty": "Study — tag a line Question or Definition to make a card",
+  "barStudyEmpty": "Tag a line Question or Definition to make flashcards",
   "@barStudyEmpty": {
     "description": "Tooltip on the study badge when the section has no cards. 'Question' and 'Definition' are the names of two tags and should match barQuestionCard/barDefinitionCard."
   },
@@ -346,7 +334,7 @@
   "@barTabPage": {
     "description": "Name of the fourth command-bar tab: ruling, sheet size, snap and zoom."
   },
-  "barTagLine": "Tag this line (To Do, Important, Question…)",
+  "barTagLine": "Tag this line",
   "@barTagLine": {
     "description": "Tooltip on the tag button when the line carries no tag yet. The three words in brackets are examples of tags."
   },
@@ -360,73 +348,59 @@
       }
     }
   },
-  "barTextColour": "Apply text colour",
+  "barTextColour": "Text colour",
   "@barTextColour": {
     "description": "Tooltip on the button that colours the selected words."
   },
-  "barTextFont": "Text font…",
+  "barTextFont": "Font",
   "@barTextFont": {
     "description": "Tooltip on the button that opens the font picker."
   },
-  "barTextSize": "Text size (points)",
+  "barTextSize": "Text size",
   "@barTextSize": {
     "description": "Tooltip on the font-size field. Points are the printer's unit type is measured in."
   },
-  "barTextSizeDisabled": "Click into a text box to change its size",
-  "@barTextSizeDisabled": {
-    "description": "Tooltip on the font-size field when nothing is being written."
-  },
-  "barToolEraser": "Eraser  (E)",
+  "barToolEraser": "Eraser (E)",
   "@barToolEraser": {
     "description": "Tooltip. Keep the key in brackets as typed."
   },
-  "barToolHighlighter": "Highlighter  (H)",
+  "barToolHighlighter": "Highlighter (H)",
   "@barToolHighlighter": {
     "description": "Tooltip. Keep the key in brackets as typed."
   },
-  "barToolLasso": "Lasso-select ink",
+  "barToolLasso": "Lasso",
   "@barToolLasso": {
     "description": "Tooltip: draw a loop around handwriting to select it."
   },
-  "barToolPen": "Pen  (P)",
+  "barToolPen": "Pen (P)",
   "@barToolPen": {
     "description": "Tooltip. Keep the key in brackets as typed."
   },
-  "barToolSelect": "Select / move  (V)",
+  "barToolSelect": "Select (V)",
   "@barToolSelect": {
     "description": "Tooltip. The letter in brackets is the key that picks this tool — keep it as typed unless the shortcut itself differs in this language."
   },
-  "barToolText": "Text  (T)",
+  "barToolText": "Text (T)",
   "@barToolText": {
     "description": "Tooltip. Keep the key in brackets as typed."
   },
-  "barUnderline": "Underline  (Ctrl+U)",
+  "barUnderline": "Underline (Ctrl+U)",
   "@barUnderline": {
     "description": "Tooltip. Keep the shortcut as typed."
   },
-  "barUndo": "Undo  (Ctrl+Z)",
+  "barUndo": "Undo (Ctrl+Z)",
   "@barUndo": {
     "description": "Tooltip. Keep the shortcut in brackets as typed."
   },
-  "barUpdateTo": "Update to {version}…",
-  "@barUpdateTo": {
-    "description": "Button and tooltip shown only when a newer release of Openote exists.",
-    "placeholders": {
-      "version": {
-        "type": "String",
-        "example": "0.9.0"
-      }
-    }
-  },
-  "canvasDeleteSelection": "Delete  (Del)",
+  "canvasDeleteSelection": "Delete (Del)",
   "@canvasDeleteSelection": {
     "description": "Tooltip on the button that appears above a selection. Keep the key name in brackets as the local keyboard spells it."
   },
-  "canvasGroupSelection": "Group  (Ctrl+G)",
+  "canvasGroupSelection": "Group (Ctrl+G)",
   "@canvasGroupSelection": {
     "description": "Tooltip on the Group button above a selection. Keep the shortcut in brackets as the local keyboard spells it."
   },
-  "canvasUngroupSelection": "Ungroup  (Ctrl+Shift+G)",
+  "canvasUngroupSelection": "Ungroup (Ctrl+Shift+G)",
   "@canvasUngroupSelection": {
     "description": "Tooltip on the Ungroup button above a selection. Keep the shortcut in brackets as the local keyboard spells it."
   },
@@ -1471,36 +1445,6 @@
   "@nbTitle": {
     "description": "Title of the notebook manager."
   },
-  "objectRowBackground": "Background: {kind}",
-  "@objectRowBackground": {
-    "description": "Tooltip on the four page-background buttons in the object row. {kind} is one of objectRowBackgroundBlank/Grid/Dotted/Ruled.",
-    "placeholders": {
-      "kind": {
-        "type": "String",
-        "example": "grid"
-      }
-    }
-  },
-  "objectRowBackgroundBlank": "blank",
-  "@objectRowBackgroundBlank": {
-    "description": "A page with no printed background at all. Lower case: it is substituted into objectRowBackground."
-  },
-  "objectRowBackgroundDotted": "dotted",
-  "@objectRowBackgroundDotted": {
-    "description": "A page printed with a grid of dots. Lower case: substituted into objectRowBackground."
-  },
-  "objectRowBackgroundGrid": "grid",
-  "@objectRowBackgroundGrid": {
-    "description": "A page printed with squared paper. Lower case: substituted into objectRowBackground."
-  },
-  "objectRowBackgroundRuled": "ruled",
-  "@objectRowBackgroundRuled": {
-    "description": "A page printed with horizontal lines to write on. Lower case: substituted into objectRowBackground."
-  },
-  "objectRowCanvasMode": "Canvas mode: boundless — click for pages",
-  "@objectRowCanvasMode": {
-    "description": "Tooltip when the page has no fixed size and simply extends in every direction."
-  },
   "objectRowCharacters": "Characters",
   "@objectRowCharacters": {
     "description": "Row label in the word-count menu: every character including spaces."
@@ -1513,10 +1457,6 @@
   "@objectRowLandscape": {
     "description": "Menu item: rotate the page so it is wider than it is tall."
   },
-  "objectRowLandscapeSuffix": " landscape",
-  "@objectRowLandscapeSuffix": {
-    "description": "Appended to the paper name when the page is rotated. Keep the leading space — it follows the paper name inside objectRowPageMode."
-  },
   "objectRowMinutes": "{n} min",
   "@objectRowMinutes": {
     "description": "A duration in minutes, abbreviated. Shown beside objectRowReadingTime.",
@@ -1524,20 +1464,6 @@
       "n": {
         "type": "int",
         "example": "4"
-      }
-    }
-  },
-  "objectRowPageMode": "Page mode: {paper}{landscape} — click for canvas",
-  "@objectRowPageMode": {
-    "description": "Tooltip when the page is set to a fixed paper size. {paper} is a paper name like A4 or Letter; {landscape} is either empty or objectRowLandscapeSuffix.",
-    "placeholders": {
-      "paper": {
-        "type": "String",
-        "example": "A4"
-      },
-      "landscape": {
-        "type": "String",
-        "example": " landscape"
       }
     }
   },
@@ -1549,15 +1475,15 @@
   "@objectRowReadingTime": {
     "description": "Row label in the word-count menu: roughly how long the page takes to read."
   },
-  "objectRowSnapOff": "Snap to grid: OFF — free placement",
+  "objectRowSnapOff": "Snap to grid: off",
   "@objectRowSnapOff": {
     "description": "Tooltip when boxes can be dropped anywhere."
   },
-  "objectRowSnapOn": "Snap to grid: ON (grid shows while dragging)",
+  "objectRowSnapOn": "Snap to grid: on",
   "@objectRowSnapOn": {
     "description": "Tooltip when dragged boxes line up to an invisible grid."
   },
-  "objectRowWordCount": "Words on this page — click for characters and reading time",
+  "objectRowWordCount": "Word count",
   "@objectRowWordCount": {
     "description": "Tooltip on the word count."
   },
@@ -1579,15 +1505,15 @@
   "@objectRowWords": {
     "description": "Row label in the word-count menu."
   },
-  "objectRowZoomFit": "Zoom to fit content",
+  "objectRowZoomFit": "Zoom to fit",
   "@objectRowZoomFit": {
     "description": "Tooltip: choose the zoom that puts everything written on the page on screen at once."
   },
-  "objectRowZoomIn": "Zoom in  (Ctrl+=)",
+  "objectRowZoomIn": "Zoom in (Ctrl+=)",
   "@objectRowZoomIn": {
     "description": "Tooltip. Keep the shortcut in brackets as typed."
   },
-  "objectRowZoomOut": "Zoom out  (Ctrl+-)",
+  "objectRowZoomOut": "Zoom out (Ctrl+-)",
   "@objectRowZoomOut": {
     "description": "Tooltip. Keep the shortcut in brackets as typed; the two spaces before it separate it from the words."
   },
@@ -1601,7 +1527,7 @@
       }
     }
   },
-  "objectRowZoomReset": "Back to 100% and the top of the page  (Ctrl+0)",
+  "objectRowZoomReset": "Reset zoom (Ctrl+0)",
   "@objectRowZoomReset": {
     "description": "Tooltip on the zoom percentage, which is itself a button."
   },
@@ -2213,7 +2139,7 @@
   "@touchDrawAlways": {
     "description": "Setting: a finger always draws, even when a stylus is present. Shown in a small dropdown, so keep it to one word if the language allows."
   },
-  "touchDrawAuto": "Auto (pen takes over)",
+  "touchDrawAuto": "Automatic",
   "@touchDrawAuto": {
     "description": "Setting: a finger draws until a stylus is used, then touch moves the page instead so a resting palm cannot mark it."
   },
@@ -2332,7 +2258,7 @@
   "@insertNotYet": {
     "description": "Small word under a greyed-out item that this device cannot do yet. Keep it very short."
   },
-  "barHideKeyboard": "Put the keyboard away",
+  "barHideKeyboard": "Hide keyboard",
   "@barHideKeyboard": {
     "description": "Spoken label (not shown) of the button on the phone that puts the on-screen keyboard away."
   },
@@ -6204,5 +6130,133 @@
   "storageHandwritingShrunk": "Handwriting shrunk.",
   "@storageHandwritingShrunk": {
     "description": "Status bar, after Openote stored old handwriting more compactly by itself."
+  },
+  "barHeading2": "Heading 2",
+  "@barHeading2": {
+    "description": "Tooltip on the H2 button."
+  },
+  "barHeading3": "Heading 3",
+  "@barHeading3": {
+    "description": "Tooltip on the H3 button."
+  },
+  "eraserArea": "Area",
+  "@eraserArea": {
+    "description": "Eraser kind: rubs out only where it touches."
+  },
+  "eraserStroke": "Stroke",
+  "@eraserStroke": {
+    "description": "Eraser kind: removes every stroke it touches, whole."
+  },
+  "inkShapeFreehand": "Freehand",
+  "@inkShapeFreehand": {
+    "description": "Draw row: the pen follows the hand (no shape)."
+  },
+  "inkShapeLine": "Line (hold Shift to keep it straight)",
+  "@inkShapeLine": {
+    "description": "Draw row shape button. Shift is the key name on the keyboard."
+  },
+  "inkShapeArrow": "Arrow (hold Shift to keep it straight)",
+  "@inkShapeArrow": {
+    "description": "Draw row shape button."
+  },
+  "inkShapeRectangle": "Rectangle (hold Shift for a square)",
+  "@inkShapeRectangle": {
+    "description": "Draw row shape button."
+  },
+  "inkShapeEllipse": "Ellipse (hold Shift for a circle)",
+  "@inkShapeEllipse": {
+    "description": "Draw row shape button."
+  },
+  "inkShapeTriangle": "Triangle",
+  "@inkShapeTriangle": {
+    "description": "Draw row shape button."
+  },
+  "colourAutomatic": "Automatic",
+  "@colourAutomatic": {
+    "description": "A colour choice: dark on a light page, light on a dark one."
+  },
+  "colourAutomaticTip": "Dark on light pages, light on dark pages",
+  "@colourAutomaticTip": {
+    "description": "Tooltip on Automatic in the colour window."
+  },
+  "colourBlue": "Blue",
+  "@colourBlue": {
+    "description": "Name of a pen or highlighter colour (tooltip on its swatch)."
+  },
+  "colourRed": "Red",
+  "@colourRed": {
+    "description": "Name of a pen colour."
+  },
+  "colourGreen": "Green",
+  "@colourGreen": {
+    "description": "Name of a pen or highlighter colour."
+  },
+  "colourPurple": "Purple",
+  "@colourPurple": {
+    "description": "Name of a pen colour."
+  },
+  "colourGold": "Gold",
+  "@colourGold": {
+    "description": "Name of a pen colour."
+  },
+  "colourYellow": "Yellow",
+  "@colourYellow": {
+    "description": "Name of a highlighter colour."
+  },
+  "colourPink": "Pink",
+  "@colourPink": {
+    "description": "Name of a highlighter colour."
+  },
+  "touchDrawAutoTip": "Fingers stop drawing once you use a pen",
+  "@touchDrawAutoTip": {
+    "description": "Tooltip on Automatic under Draw with your finger."
+  },
+  "colourRecent": "Recent",
+  "@colourRecent": {
+    "description": "Colour window: heading over colours used recently (shown in capitals)."
+  },
+  "colourCustom": "Custom colour",
+  "@colourCustom": {
+    "description": "Colour window: opens the mixer for any colour."
+  },
+  "colourHighlightTitle": "Highlight colour",
+  "@colourHighlightTitle": {
+    "description": "Title of the colour window when choosing a highlight colour."
+  },
+  "commonApply": "Apply",
+  "@commonApply": {
+    "description": "Button: use the colour or setting chosen in this window."
+  },
+  "fontSearch": "Search fonts",
+  "@fontSearch": {
+    "description": "Font window: the search box."
+  },
+  "fontNoMatch": "No matching fonts.",
+  "@fontNoMatch": {
+    "description": "Font window: nothing matches the search."
+  },
+  "fontDefault": "Default",
+  "@fontDefault": {
+    "description": "Font window: the app’s own font, the first entry."
+  },
+  "fontSample": "The quick brown fox jumps over the lazy dog",
+  "@fontSample": {
+    "description": "Font window: a sample line shown in each font. A short sentence using as many letters of the language as possible."
+  },
+  "objectRowSwitchToCanvas": "Switch to canvas",
+  "@objectRowSwitchToCanvas": {
+    "description": "Page row: the page is in pages; this switches it to an endless canvas."
+  },
+  "objectRowSwitchToPages": "Switch to pages",
+  "@objectRowSwitchToPages": {
+    "description": "Page row: the page is an endless canvas; this switches it to pages."
+  },
+  "barUpdateOpenote": "Update Openote",
+  "@barUpdateOpenote": {
+    "description": "Toolbar icon, shown when a newer Openote is out. The window it opens gives the version."
+  },
+  "barMore": "More",
+  "@barMore": {
+    "description": "Toolbar: the menu holding the buttons that do not fit the window."
   }
 }

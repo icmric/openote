@@ -36,7 +36,7 @@ class LIt extends L {
       'Seleziona prima le parole da nascondere.';
 
   @override
-  String get barBold => 'Grassetto  (Ctrl+B)';
+  String get barBold => 'Grassetto (Ctrl+B)';
 
   @override
   String get barBulletList => 'Elenco puntato';
@@ -45,13 +45,13 @@ class LIt extends L {
   String get barCheckbox => 'Casella';
 
   @override
-  String get barClickIntoTextBox => 'Clicca in una casella di testo';
+  String get barClickIntoTextBox => 'Clicca prima in una casella di testo';
 
   @override
   String get barDefinitionCard => 'Scheda definizione';
 
   @override
-  String get barDueDateChange => 'Cambia la scadenza…';
+  String get barDueDateChange => 'Cambia la scadenza';
 
   @override
   String get barDueDateClear => 'Togli la scadenza';
@@ -63,16 +63,16 @@ class LIt extends L {
   String get barDueDatePickerTitle => 'Scadenza';
 
   @override
-  String get barDueDateSet => 'Scadenza…';
+  String get barDueDateSet => 'Scadenza';
 
   @override
   String get barEquationBadge => 'Equazione';
 
   @override
-  String get barEraserSplit => 'Spezza i tratti dove strofini';
+  String get barEraserSplit => 'Cancella solo dove strofini';
 
   @override
-  String get barEraserWhole => 'Toglie tutto il tratto che tocchi';
+  String get barEraserWhole => 'Cancella tratti interi';
 
   @override
   String get barEscWhenDone => 'Premi Esc quando hai finito';
@@ -101,7 +101,7 @@ class LIt extends L {
   String get barFindOnPage => 'Cerca nella pagina';
 
   @override
-  String get barFindOnPageTip => 'Cerca nella pagina  (Ctrl+F)';
+  String get barFindOnPageTip => 'Cerca nella pagina (Ctrl+F)';
 
   @override
   String get barFontSizeDefault => 'Predefinito';
@@ -121,30 +121,26 @@ class LIt extends L {
   String get barInkColourTitle => 'Colore della penna';
 
   @override
-  String get barInkDefaultColour => 'Inchiostro predefinito — segue la pagina';
-
-  @override
   String get barInkHighlighterColourTitle => 'Colore dell’evidenziatore';
 
   @override
-  String get barInkMoreColours => 'Altri colori…';
+  String get barInkMoreColours => 'Altri colori';
 
   @override
   String get barInkPickColour => 'Preleva un colore dalla pagina';
 
   @override
   String get barInkPickingHint =>
-      'Fai clic su qualcosa nella pagina per usarne il colore';
+      'Fai clic sulla pagina per prelevarne il colore.';
 
   @override
   String get barInlineCode => 'Codice nel testo';
 
   @override
-  String get barItalic => 'Corsivo  (Ctrl+I)';
+  String get barItalic => 'Corsivo (Ctrl+I)';
 
   @override
-  String get barLassoHint =>
-      'Cerchia l\'inchiostro per selezionarlo — poi trascinalo o cancellalo';
+  String get barLassoHint => 'Cerchia un disegno per selezionarlo';
 
   @override
   String get barMakeCardFromLine => 'Trasforma questa riga in una scheda';
@@ -156,7 +152,7 @@ class LIt extends L {
   String get barNumberedList => 'Elenco numerato';
 
   @override
-  String get barOpenStudyPanel => 'Apri il pannello di studio';
+  String get barOpenStudyPanel => 'Apri Studio';
 
   @override
   String get barPageOverview => 'Panoramica della pagina';
@@ -167,22 +163,19 @@ class LIt extends L {
   }
 
   @override
-  String get barPenSizeExact => 'Dimensione esatta…';
+  String get barPenSizeExact => 'Dimensione esatta';
 
   @override
   String get barPlanner => 'Agenda';
 
   @override
-  String get barPlannerEmpty => 'Agenda — tutte le tue date in un posto solo';
-
-  @override
   String barPlannerOverdue(int count) {
-    return 'Agenda — $count per oggi o in ritardo';
+    return 'Agenda: $count per oggi o in ritardo';
   }
 
   @override
   String barPlannerToday(int count) {
-    return 'Agenda — $count per oggi';
+    return 'Agenda: $count per oggi';
   }
 
   @override
@@ -192,7 +185,7 @@ class LIt extends L {
   String get barQuote => 'Citazione';
 
   @override
-  String get barRedo => 'Ripeti  (Ctrl+Y)';
+  String get barRedo => 'Ripeti (Ctrl+Y)';
 
   @override
   String barRemindersWaiting(int count) {
@@ -214,9 +207,6 @@ class LIt extends L {
   String get barSettings => 'Impostazioni';
 
   @override
-  String get barSettingsTip => 'Impostazioni…';
-
-  @override
   String get barStrikethrough => 'Barrato';
 
   @override
@@ -235,7 +225,7 @@ class LIt extends L {
 
   @override
   String get barStudyEmpty =>
-      'Studio — etichetta una riga come Domanda o Definizione per farne una scheda';
+      'Etichetta una riga come Domanda o Definizione per creare schede';
 
   @override
   String barStudyExamCountdown(String when) {
@@ -255,8 +245,7 @@ class LIt extends L {
   String get barTabPage => 'Pagina';
 
   @override
-  String get barTagLine =>
-      'Etichetta questa riga (Da fare, Importante, Domanda…)';
+  String get barTagLine => 'Etichetta questa riga';
 
   @override
   String barTagged(String tags) {
@@ -264,55 +253,46 @@ class LIt extends L {
   }
 
   @override
-  String get barTextColour => 'Colora il testo';
+  String get barTextColour => 'Colore del testo';
 
   @override
-  String get barTextFont => 'Carattere del testo…';
+  String get barTextFont => 'Carattere';
 
   @override
-  String get barTextSize => 'Dimensione del testo (punti)';
+  String get barTextSize => 'Dimensione del testo';
 
   @override
-  String get barTextSizeDisabled =>
-      'Clicca in una casella di testo per cambiarne la dimensione';
+  String get barToolEraser => 'Gomma (E)';
 
   @override
-  String get barToolEraser => 'Gomma  (E)';
+  String get barToolHighlighter => 'Evidenziatore (H)';
 
   @override
-  String get barToolHighlighter => 'Evidenziatore  (H)';
+  String get barToolLasso => 'Lazo';
 
   @override
-  String get barToolLasso => 'Seleziona l\'inchiostro con il lazo';
+  String get barToolPen => 'Penna (P)';
 
   @override
-  String get barToolPen => 'Penna  (P)';
+  String get barToolSelect => 'Seleziona (V)';
 
   @override
-  String get barToolSelect => 'Seleziona / sposta  (V)';
+  String get barToolText => 'Testo (T)';
 
   @override
-  String get barToolText => 'Testo  (T)';
+  String get barUnderline => 'Sottolineato (Ctrl+U)';
 
   @override
-  String get barUnderline => 'Sottolineato  (Ctrl+U)';
+  String get barUndo => 'Annulla (Ctrl+Z)';
 
   @override
-  String get barUndo => 'Annulla  (Ctrl+Z)';
+  String get canvasDeleteSelection => 'Elimina (Canc)';
 
   @override
-  String barUpdateTo(String version) {
-    return 'Aggiorna alla $version…';
-  }
+  String get canvasGroupSelection => 'Raggruppa (Ctrl+G)';
 
   @override
-  String get canvasDeleteSelection => 'Elimina  (Canc)';
-
-  @override
-  String get canvasGroupSelection => 'Raggruppa  (Ctrl+G)';
-
-  @override
-  String get canvasUngroupSelection => 'Separa  (Ctrl+Maiusc+G)';
+  String get canvasUngroupSelection => 'Separa (Ctrl+Maiusc+G)';
 
   @override
   String get commandNotInDemo => 'Non disponibile nella demo web';
@@ -1095,27 +1075,6 @@ class LIt extends L {
   String get nbTitle => 'Quaderni';
 
   @override
-  String objectRowBackground(String kind) {
-    return 'Sfondo: $kind';
-  }
-
-  @override
-  String get objectRowBackgroundBlank => 'bianco';
-
-  @override
-  String get objectRowBackgroundDotted => 'puntinato';
-
-  @override
-  String get objectRowBackgroundGrid => 'quadretti';
-
-  @override
-  String get objectRowBackgroundRuled => 'righe';
-
-  @override
-  String get objectRowCanvasMode =>
-      'Modalità tela: senza confini — clicca per le pagine';
-
-  @override
   String get objectRowCharacters => 'Caratteri';
 
   @override
@@ -1125,16 +1084,8 @@ class LIt extends L {
   String get objectRowLandscape => 'Orizzontale';
 
   @override
-  String get objectRowLandscapeSuffix => ' orizzontale';
-
-  @override
   String objectRowMinutes(int n) {
     return '$n min';
-  }
-
-  @override
-  String objectRowPageMode(String paper, String landscape) {
-    return 'Modalità pagina: $paper$landscape — clicca per la tela';
   }
 
   @override
@@ -1144,15 +1095,13 @@ class LIt extends L {
   String get objectRowReadingTime => 'Tempo di lettura';
 
   @override
-  String get objectRowSnapOff => 'Aggancia alla griglia: NO — posizione libera';
+  String get objectRowSnapOff => 'Aggancia alla griglia: no';
 
   @override
-  String get objectRowSnapOn =>
-      'Aggancia alla griglia: SÌ (si vede mentre trascini)';
+  String get objectRowSnapOn => 'Aggancia alla griglia: sì';
 
   @override
-  String get objectRowWordCount =>
-      'Parole in questa pagina — clicca per caratteri e tempo di lettura';
+  String get objectRowWordCount => 'Conteggio parole';
 
   @override
   String objectRowWordTally(int count, String formatted) {
@@ -1170,13 +1119,13 @@ class LIt extends L {
   String get objectRowWords => 'Parole';
 
   @override
-  String get objectRowZoomFit => 'Adatta lo zoom al contenuto';
+  String get objectRowZoomFit => 'Adatta allo schermo';
 
   @override
-  String get objectRowZoomIn => 'Ingrandisci  (Ctrl+=)';
+  String get objectRowZoomIn => 'Ingrandisci (Ctrl+=)';
 
   @override
-  String get objectRowZoomOut => 'Riduci  (Ctrl+-)';
+  String get objectRowZoomOut => 'Riduci (Ctrl+-)';
 
   @override
   String objectRowZoomPercent(int percent) {
@@ -1184,8 +1133,7 @@ class LIt extends L {
   }
 
   @override
-  String get objectRowZoomReset =>
-      'Torna al 100% e all\'inizio della pagina  (Ctrl+0)';
+  String get objectRowZoomReset => 'Reimposta lo zoom (Ctrl+0)';
 
   @override
   String get onboardingCloudAction => 'Accedi';
@@ -1657,7 +1605,7 @@ class LIt extends L {
   String get touchDrawAlways => 'Sempre';
 
   @override
-  String get touchDrawAuto => 'Auto (comanda la penna)';
+  String get touchDrawAuto => 'Automatico';
 
   @override
   String get touchDrawNever => 'Mai';
@@ -4709,4 +4657,106 @@ class LIt extends L {
 
   @override
   String get storageHandwritingShrunk => 'Scrittura a mano ridotta.';
+
+  @override
+  String get barHeading2 => 'Titolo 2';
+
+  @override
+  String get barHeading3 => 'Titolo 3';
+
+  @override
+  String get eraserArea => 'Area';
+
+  @override
+  String get eraserStroke => 'Tratto';
+
+  @override
+  String get inkShapeFreehand => 'Mano libera';
+
+  @override
+  String get inkShapeLine =>
+      'Linea (tieni premuto Maiusc per mantenerla dritta)';
+
+  @override
+  String get inkShapeArrow =>
+      'Freccia (tieni premuto Maiusc per mantenerla dritta)';
+
+  @override
+  String get inkShapeRectangle =>
+      'Rettangolo (tieni premuto Maiusc per un quadrato)';
+
+  @override
+  String get inkShapeEllipse => 'Ellisse (tieni premuto Maiusc per un cerchio)';
+
+  @override
+  String get inkShapeTriangle => 'Triangolo';
+
+  @override
+  String get colourAutomatic => 'Automatico';
+
+  @override
+  String get colourAutomaticTip =>
+      'Scuro sulle pagine chiare, chiaro su quelle scure';
+
+  @override
+  String get colourBlue => 'Blu';
+
+  @override
+  String get colourRed => 'Rosso';
+
+  @override
+  String get colourGreen => 'Verde';
+
+  @override
+  String get colourPurple => 'Viola';
+
+  @override
+  String get colourGold => 'Oro';
+
+  @override
+  String get colourYellow => 'Giallo';
+
+  @override
+  String get colourPink => 'Rosa';
+
+  @override
+  String get touchDrawAutoTip =>
+      'Le dita smettono di disegnare quando usi una penna';
+
+  @override
+  String get colourRecent => 'Recenti';
+
+  @override
+  String get colourCustom => 'Colore personalizzato';
+
+  @override
+  String get colourHighlightTitle => 'Colore dell’evidenziazione';
+
+  @override
+  String get commonApply => 'Applica';
+
+  @override
+  String get fontSearch => 'Cerca caratteri';
+
+  @override
+  String get fontNoMatch => 'Nessun carattere corrispondente.';
+
+  @override
+  String get fontDefault => 'Predefinito';
+
+  @override
+  String get fontSample =>
+      'Quel vituperabile xenofobo zelante assaggia il whisky ed esclama alleluja';
+
+  @override
+  String get objectRowSwitchToCanvas => 'Passa alla tela';
+
+  @override
+  String get objectRowSwitchToPages => 'Passa alle pagine';
+
+  @override
+  String get barUpdateOpenote => 'Aggiorna Openote';
+
+  @override
+  String get barMore => 'Altro';
 }

@@ -35,7 +35,7 @@ class LEn extends L {
       'Select the words to blank out first.';
 
   @override
-  String get barBold => 'Bold  (Ctrl+B)';
+  String get barBold => 'Bold (Ctrl+B)';
 
   @override
   String get barBulletList => 'Bullet list';
@@ -44,16 +44,16 @@ class LEn extends L {
   String get barCheckbox => 'Checkbox';
 
   @override
-  String get barClickIntoTextBox => 'Click into a text box to format';
+  String get barClickIntoTextBox => 'Click in a text box first';
 
   @override
-  String get barDefinitionCard => 'Definition card';
+  String get barDefinitionCard => 'Definition flashcard';
 
   @override
-  String get barDueDateChange => 'Change due date…';
+  String get barDueDateChange => 'Change due date';
 
   @override
-  String get barDueDateClear => 'Clear the due date';
+  String get barDueDateClear => 'Clear due date';
 
   @override
   String get barDueDatePickerConfirm => 'Set';
@@ -62,19 +62,19 @@ class LEn extends L {
   String get barDueDatePickerTitle => 'Due date';
 
   @override
-  String get barDueDateSet => 'Due date…';
+  String get barDueDateSet => 'Due date';
 
   @override
   String get barEquationBadge => 'Equation';
 
   @override
-  String get barEraserSplit => 'Splits strokes where you rub';
+  String get barEraserSplit => 'Erases only where you rub';
 
   @override
-  String get barEraserWhole => 'Removes any stroke you touch';
+  String get barEraserWhole => 'Erases whole strokes';
 
   @override
-  String get barEscWhenDone => 'Esc when you are done';
+  String get barEscWhenDone => 'Press Esc when done';
 
   @override
   String get barExport => 'Export';
@@ -100,7 +100,7 @@ class LEn extends L {
   String get barFindOnPage => 'Find on page';
 
   @override
-  String get barFindOnPageTip => 'Find on page  (Ctrl+F)';
+  String get barFindOnPageTip => 'Find on page (Ctrl+F)';
 
   @override
   String get barFontSizeDefault => 'Default';
@@ -120,30 +120,25 @@ class LEn extends L {
   String get barInkColourTitle => 'Pen colour';
 
   @override
-  String get barInkDefaultColour => 'Default ink — follows the page';
-
-  @override
   String get barInkHighlighterColourTitle => 'Highlighter colour';
 
   @override
-  String get barInkMoreColours => 'More colours…';
+  String get barInkMoreColours => 'More colours';
 
   @override
-  String get barInkPickColour => 'Pick a colour off the page';
+  String get barInkPickColour => 'Pick a colour from the page';
 
   @override
-  String get barInkPickingHint =>
-      'Click anything on the page to use its colour';
+  String get barInkPickingHint => 'Click the page to pick its colour.';
 
   @override
   String get barInlineCode => 'Inline code';
 
   @override
-  String get barItalic => 'Italic  (Ctrl+I)';
+  String get barItalic => 'Italic (Ctrl+I)';
 
   @override
-  String get barLassoHint =>
-      'Draw a loop around ink to select it — then drag or delete';
+  String get barLassoHint => 'Draw around a drawing to select it';
 
   @override
   String get barMakeCardFromLine => 'Make this line a flashcard';
@@ -155,7 +150,7 @@ class LEn extends L {
   String get barNumberedList => 'Numbered list';
 
   @override
-  String get barOpenStudyPanel => 'Open study panel';
+  String get barOpenStudyPanel => 'Open Study';
 
   @override
   String get barPageOverview => 'Page overview';
@@ -166,32 +161,29 @@ class LEn extends L {
   }
 
   @override
-  String get barPenSizeExact => 'Exact size…';
+  String get barPenSizeExact => 'Exact size';
 
   @override
   String get barPlanner => 'Planner';
 
   @override
-  String get barPlannerEmpty => 'Planner — every date you have, in one place';
-
-  @override
   String barPlannerOverdue(int count) {
-    return 'Planner — $count today or overdue';
+    return 'Planner: $count today or overdue';
   }
 
   @override
   String barPlannerToday(int count) {
-    return 'Planner — $count today';
+    return 'Planner: $count today';
   }
 
   @override
-  String get barQuestionCard => 'Question card';
+  String get barQuestionCard => 'Question flashcard';
 
   @override
   String get barQuote => 'Quote';
 
   @override
-  String get barRedo => 'Redo  (Ctrl+Y)';
+  String get barRedo => 'Redo (Ctrl+Y)';
 
   @override
   String barRemindersWaiting(int count) {
@@ -213,9 +205,6 @@ class LEn extends L {
   String get barSettings => 'Settings';
 
   @override
-  String get barSettingsTip => 'Settings…';
-
-  @override
   String get barStrikethrough => 'Strikethrough';
 
   @override
@@ -226,15 +215,15 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: '$total cards',
-      one: '1 card',
+      other: '$total flashcards',
+      one: '1 flashcard',
     );
     return '$due of $_temp0 due in this section$countdown';
   }
 
   @override
   String get barStudyEmpty =>
-      'Study — tag a line Question or Definition to make a card';
+      'Tag a line Question or Definition to make flashcards';
 
   @override
   String barStudyExamCountdown(String when) {
@@ -254,7 +243,7 @@ class LEn extends L {
   String get barTabPage => 'Page';
 
   @override
-  String get barTagLine => 'Tag this line (To Do, Important, Question…)';
+  String get barTagLine => 'Tag this line';
 
   @override
   String barTagged(String tags) {
@@ -262,54 +251,46 @@ class LEn extends L {
   }
 
   @override
-  String get barTextColour => 'Apply text colour';
+  String get barTextColour => 'Text colour';
 
   @override
-  String get barTextFont => 'Text font…';
+  String get barTextFont => 'Font';
 
   @override
-  String get barTextSize => 'Text size (points)';
+  String get barTextSize => 'Text size';
 
   @override
-  String get barTextSizeDisabled => 'Click into a text box to change its size';
+  String get barToolEraser => 'Eraser (E)';
 
   @override
-  String get barToolEraser => 'Eraser  (E)';
+  String get barToolHighlighter => 'Highlighter (H)';
 
   @override
-  String get barToolHighlighter => 'Highlighter  (H)';
+  String get barToolLasso => 'Lasso';
 
   @override
-  String get barToolLasso => 'Lasso-select ink';
+  String get barToolPen => 'Pen (P)';
 
   @override
-  String get barToolPen => 'Pen  (P)';
+  String get barToolSelect => 'Select (V)';
 
   @override
-  String get barToolSelect => 'Select / move  (V)';
+  String get barToolText => 'Text (T)';
 
   @override
-  String get barToolText => 'Text  (T)';
+  String get barUnderline => 'Underline (Ctrl+U)';
 
   @override
-  String get barUnderline => 'Underline  (Ctrl+U)';
+  String get barUndo => 'Undo (Ctrl+Z)';
 
   @override
-  String get barUndo => 'Undo  (Ctrl+Z)';
+  String get canvasDeleteSelection => 'Delete (Del)';
 
   @override
-  String barUpdateTo(String version) {
-    return 'Update to $version…';
-  }
+  String get canvasGroupSelection => 'Group (Ctrl+G)';
 
   @override
-  String get canvasDeleteSelection => 'Delete  (Del)';
-
-  @override
-  String get canvasGroupSelection => 'Group  (Ctrl+G)';
-
-  @override
-  String get canvasUngroupSelection => 'Ungroup  (Ctrl+Shift+G)';
+  String get canvasUngroupSelection => 'Ungroup (Ctrl+Shift+G)';
 
   @override
   String get commandNotInDemo => 'Not in the web demo';
@@ -1092,26 +1073,6 @@ class LEn extends L {
   String get nbTitle => 'Notebooks';
 
   @override
-  String objectRowBackground(String kind) {
-    return 'Background: $kind';
-  }
-
-  @override
-  String get objectRowBackgroundBlank => 'blank';
-
-  @override
-  String get objectRowBackgroundDotted => 'dotted';
-
-  @override
-  String get objectRowBackgroundGrid => 'grid';
-
-  @override
-  String get objectRowBackgroundRuled => 'ruled';
-
-  @override
-  String get objectRowCanvasMode => 'Canvas mode: boundless — click for pages';
-
-  @override
   String get objectRowCharacters => 'Characters';
 
   @override
@@ -1121,16 +1082,8 @@ class LEn extends L {
   String get objectRowLandscape => 'Landscape';
 
   @override
-  String get objectRowLandscapeSuffix => ' landscape';
-
-  @override
   String objectRowMinutes(int n) {
     return '$n min';
-  }
-
-  @override
-  String objectRowPageMode(String paper, String landscape) {
-    return 'Page mode: $paper$landscape — click for canvas';
   }
 
   @override
@@ -1140,14 +1093,13 @@ class LEn extends L {
   String get objectRowReadingTime => 'Reading time';
 
   @override
-  String get objectRowSnapOff => 'Snap to grid: OFF — free placement';
+  String get objectRowSnapOff => 'Snap to grid: off';
 
   @override
-  String get objectRowSnapOn => 'Snap to grid: ON (grid shows while dragging)';
+  String get objectRowSnapOn => 'Snap to grid: on';
 
   @override
-  String get objectRowWordCount =>
-      'Words on this page — click for characters and reading time';
+  String get objectRowWordCount => 'Word count';
 
   @override
   String objectRowWordTally(int count, String formatted) {
@@ -1165,13 +1117,13 @@ class LEn extends L {
   String get objectRowWords => 'Words';
 
   @override
-  String get objectRowZoomFit => 'Zoom to fit content';
+  String get objectRowZoomFit => 'Zoom to fit';
 
   @override
-  String get objectRowZoomIn => 'Zoom in  (Ctrl+=)';
+  String get objectRowZoomIn => 'Zoom in (Ctrl+=)';
 
   @override
-  String get objectRowZoomOut => 'Zoom out  (Ctrl+-)';
+  String get objectRowZoomOut => 'Zoom out (Ctrl+-)';
 
   @override
   String objectRowZoomPercent(int percent) {
@@ -1179,8 +1131,7 @@ class LEn extends L {
   }
 
   @override
-  String get objectRowZoomReset =>
-      'Back to 100% and the top of the page  (Ctrl+0)';
+  String get objectRowZoomReset => 'Reset zoom (Ctrl+0)';
 
   @override
   String get onboardingCloudAction => 'Sign in';
@@ -1645,7 +1596,7 @@ class LEn extends L {
   String get touchDrawAlways => 'Always';
 
   @override
-  String get touchDrawAuto => 'Auto (pen takes over)';
+  String get touchDrawAuto => 'Automatic';
 
   @override
   String get touchDrawNever => 'Never';
@@ -1733,7 +1684,7 @@ class LEn extends L {
   String get insertNotYet => 'Not yet';
 
   @override
-  String get barHideKeyboard => 'Put the keyboard away';
+  String get barHideKeyboard => 'Hide keyboard';
 
   @override
   String get pageSheetBlank => 'Blank';
@@ -4674,4 +4625,100 @@ class LEn extends L {
 
   @override
   String get storageHandwritingShrunk => 'Handwriting shrunk.';
+
+  @override
+  String get barHeading2 => 'Heading 2';
+
+  @override
+  String get barHeading3 => 'Heading 3';
+
+  @override
+  String get eraserArea => 'Area';
+
+  @override
+  String get eraserStroke => 'Stroke';
+
+  @override
+  String get inkShapeFreehand => 'Freehand';
+
+  @override
+  String get inkShapeLine => 'Line (hold Shift to keep it straight)';
+
+  @override
+  String get inkShapeArrow => 'Arrow (hold Shift to keep it straight)';
+
+  @override
+  String get inkShapeRectangle => 'Rectangle (hold Shift for a square)';
+
+  @override
+  String get inkShapeEllipse => 'Ellipse (hold Shift for a circle)';
+
+  @override
+  String get inkShapeTriangle => 'Triangle';
+
+  @override
+  String get colourAutomatic => 'Automatic';
+
+  @override
+  String get colourAutomaticTip => 'Dark on light pages, light on dark pages';
+
+  @override
+  String get colourBlue => 'Blue';
+
+  @override
+  String get colourRed => 'Red';
+
+  @override
+  String get colourGreen => 'Green';
+
+  @override
+  String get colourPurple => 'Purple';
+
+  @override
+  String get colourGold => 'Gold';
+
+  @override
+  String get colourYellow => 'Yellow';
+
+  @override
+  String get colourPink => 'Pink';
+
+  @override
+  String get touchDrawAutoTip => 'Fingers stop drawing once you use a pen';
+
+  @override
+  String get colourRecent => 'Recent';
+
+  @override
+  String get colourCustom => 'Custom colour';
+
+  @override
+  String get colourHighlightTitle => 'Highlight colour';
+
+  @override
+  String get commonApply => 'Apply';
+
+  @override
+  String get fontSearch => 'Search fonts';
+
+  @override
+  String get fontNoMatch => 'No matching fonts.';
+
+  @override
+  String get fontDefault => 'Default';
+
+  @override
+  String get fontSample => 'The quick brown fox jumps over the lazy dog';
+
+  @override
+  String get objectRowSwitchToCanvas => 'Switch to canvas';
+
+  @override
+  String get objectRowSwitchToPages => 'Switch to pages';
+
+  @override
+  String get barUpdateOpenote => 'Update Openote';
+
+  @override
+  String get barMore => 'More';
 }

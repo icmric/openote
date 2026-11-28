@@ -106,10 +106,7 @@ enum EraserMode {
   /// to delete a scribbled-out word.
   stroke;
 
-  String get label => switch (this) {
-        EraserMode.area => 'Area',
-        EraserMode.stroke => 'Whole stroke',
-      };
+  // The names live in `lib/l10n/labels.dart` as `EraserModeLabel.label(L)`.
 }
 
 /// Whether a finger draws when an ink tool is selected (INK-1 / INK-4).
