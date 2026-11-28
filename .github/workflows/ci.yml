@@ -11,8 +11,30 @@ on:
   # The cost is runner minutes on feature branches; the concurrency group below
   # already cancels superseded runs, and a wasted build is much cheaper than
   # discovering a break once it is on master.
+  #
+  # Not for a push that only changes WORDS: the docs, the website and the
+  # Markdown notes beside the code. No test reads any of them, and a full run
+  # is three systems and about twenty minutes. `app/assets/` is code whatever
+  # it is written in (the demo notebook's README is bundled and tested), so it
+  # is counted back in. Later patterns win.
   push:
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!site/**'
+      - '!**.md'
+      - 'app/assets/**'
+  # Only for a pull request from someone else's copy of the repository. One
+  # from a branch here was already run by its push, and running it twice
+  # only doubles the wait for the same answer (see `if:` on each job).
+  # The same list as above, written out (not shared through a YAML anchor).
   pull_request:
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!site/**'
+      - '!**.md'
+      - 'app/assets/**'
   workflow_dispatch:
 
 # A newer push to the same branch supersedes an in-flight run; three-OS desktop
@@ -27,9 +49,22 @@ jobs:
   # test/support/sqlite.dart skips every storage test when it can't find one.
   # Under CI that helper throws instead of skipping, so a broken build can't
   # masquerade as a green test run.
+  #
+  # SPLIT so the run is not as slow as one Mac. The Mac ran the whole suite on
+  # three cores after a 13-minute universal release build: 43 minutes, with
+  # every other job long finished. Now each system's RELEASE build (the one
+  # that ships, and on the Mac the older-Mac relink) is a job of its own with
+  # no tests, and the tests are shared between machines (`--total-shards`)
+  # that each make a quick debug build, which is all the tests need from a
+  # build: SQLite beside the runner (test/support/sqlite.dart looks in Debug
+  # and Release alike). The Rust parts are built `--release` whatever the
+  # build type, so every job on one system shares the same Rust cache.
+  # Linux is quick enough as one job and keeps analyze and the browser test.
   app:
-    name: app (${{ matrix.os }})
+    name: app (${{ matrix.os }}${{ matrix.part }})
     runs-on: ${{ matrix.os }}
+    # A pull request from a branch here was already run by its push.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
@@ -42,7 +77,18 @@ jobs:
         # pin keeps testing the release host, which is the promise this
         # matrix exists to keep. (24.04 rather than 22.04 for the libmpv
         # soname — see the comment on release.yml's linux job.)
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        #
+        # `build` is the flutter build mode; `shards` empty means no tests,
+        # and `shard` is which share of the test files this job runs.
+        include:
+          - { os: ubuntu-24.04, part: '', build: release, shards: '1', shard: '0' }
+          - { os: macos-latest, part: ', release build', build: release, shards: '', shard: '' }
+          - { os: macos-latest, part: ', tests 1/3', build: debug, shards: '3', shard: '0' }
+          - { os: macos-latest, part: ', tests 2/3', build: debug, shards: '3', shard: '1' }
+          - { os: macos-latest, part: ', tests 3/3', build: debug, shards: '3', shard: '2' }
+          - { os: windows-latest, part: ', release build', build: release, shards: '', shard: '' }
+          - { os: windows-latest, part: ', tests 1/2', build: debug, shards: '2', shard: '0' }
+          - { os: windows-latest, part: ', tests 2/2', build: debug, shards: '2', shard: '1' }
     defaults:
       run:
         working-directory: app
@@ -103,7 +149,7 @@ jobs:
       # their CMake hook, which builds without `--target`. macOS cannot: it
       # must name a target per architecture to produce a universal dylib.
       - name: Build Rust core for the tests (host-native)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.shards != ''
         working-directory: rust/onote_core
         run: cargo build --release
 
@@ -113,7 +159,7 @@ jobs:
       # they would skip on macOS and pass everywhere else, and nobody would
       # see the difference.
       - name: Build the writing checker for the tests (host-native)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.shards != ''
         working-directory: rust/onote_text
         run: cargo build --release
 
@@ -170,21 +216,22 @@ jobs:
 
       - name: Build (Linux)
         if: runner.os == 'Linux'
-        run: flutter build linux --release
+        run: flutter build linux --${{ matrix.build }}
 
       - name: Build (macOS)
         if: runner.os == 'macOS'
-        run: flutter build macos --release
+        run: flutter build macos --${{ matrix.build }}
 
       # The same relink the release does (see app/macos/relink_app_framework.sh),
-      # here so every push proves it still works, not only a tag.
+      # here so every push proves it still works, not only a tag. On the
+      # release build only: it reads the release build's app.o.
       - name: Relink App.framework for older macOS
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.build == 'release'
         run: bash macos/relink_app_framework.sh
 
       - name: Build (Windows)
         if: runner.os == 'Windows'
-        run: flutter build windows --release
+        run: flutter build windows --${{ matrix.build }}
 
       # Flutter's desktop build never subsets the Material icon font, because
       # `tool_backend.dart` passes `-dTreeShakeIcons="true"` WITH the quotes
@@ -204,10 +251,13 @@ jobs:
       # The github reporter annotates failures in the PR view and stays
       # quiet on success — `expanded` streamed a line per test (1,000+) into
       # the log websocket, which is not free on a Windows runner.
+      # Each test job runs its share of the files (`--shard-index` of
+      # `--total-shards`); the release-build jobs run none.
       - name: Test
+        if: matrix.shards != ''
         env:
           CI: 'true'
-        run: flutter test --reporter github --file-reporter json:test-results.json
+        run: flutter test --total-shards ${{ matrix.shards }} --shard-index ${{ matrix.shard }} --reporter github --file-reporter json:test-results.json
 
       # The browser compiles Dart differently enough to break working code,
       # and until now nothing here ever compiled for one: the demo shipped
@@ -246,6 +296,8 @@ jobs:
   core:
     name: core (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # A pull request from a branch here was already run by its push.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
@@ -279,6 +331,8 @@ jobs:
   text:
     name: writing checker (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # A pull request from a branch here was already run by its push.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
@@ -300,6 +354,8 @@ jobs:
   licence-invariant:
     name: core stays permissive
     runs-on: ubuntu-latest
+    # A pull request from a branch here was already run by its push.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
