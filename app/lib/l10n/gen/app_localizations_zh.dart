@@ -1832,11 +1832,10 @@ class LZh extends L {
   String get linkNested => '请选择无格式的文字，或点进链接里编辑它。';
 
   @override
-  String get alertsTitle => '上课前提醒';
+  String get alertsTitle => '事件提醒';
 
   @override
-  String get alertsIntro =>
-      'Openote 可以在课表中的事项开始前弹出提醒。它会根据名称判断每个日程的类型，所以请只选你真正想被打断的类型。';
+  String get alertsIntro => 'Openote 可以在事件开始前提醒你。选择要提醒的类型。它会根据事件名称判断类型。';
 
   @override
   String get alertsPreset => '上课前 10 分钟提醒我';
@@ -1845,8 +1844,7 @@ class LZh extends L {
   String get alertsAllOff => '全部关闭';
 
   @override
-  String get alertsWhileRunning =>
-      '提醒只在 Openote 里显示，所以只有在它运行时才会提醒你。错过的提醒会在你下次打开时留在这个面板里。';
+  String get alertsWhileRunning => '只有 Openote 打开时才会显示提醒。错过的会在这里等你。';
 
   @override
   String get alertsAtStart => '开始时';
@@ -1878,7 +1876,7 @@ class LZh extends L {
   String get eventKindMeeting => '会议';
 
   @override
-  String get eventKindOther => '其他所有';
+  String get eventKindOther => '其他';
 
   @override
   String get commonOk => '确定';
@@ -2561,7 +2559,7 @@ class LZh extends L {
   String get planShowList => '显示列表';
 
   @override
-  String get planShowMonth => '显示月历';
+  String get planShowMonth => '显示月份';
 
   @override
   String planRemindersAway(int count) {
@@ -2585,11 +2583,11 @@ class LZh extends L {
   }
 
   @override
-  String get planDoneAll => '全部完成';
+  String get planDoneAll => '全部标为完成';
 
   @override
   String planTimetableError(String error) {
-    return '课表：$error。显示的是上一份副本。';
+    return '无法更新日历，因此显示上一份副本。$error';
   }
 
   @override
@@ -2597,7 +2595,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '关于此日历的 $count 条说明',
+      other: '$count 个日历问题',
     );
     return '$_temp0';
   }
@@ -2609,62 +2607,47 @@ class LZh extends L {
   String get planNothingOnDay => '这一天没有安排。';
 
   @override
-  String get planDoneReminder => '完成此提醒';
+  String get planDoneReminder => '标为完成';
 
   @override
   String get planEmptyHeadline => '还没有带日期的内容。';
 
   @override
-  String get planEmptyBody => '所有带日期的内容都会显示在这里——考试日期、有截止日期的待办、提醒，以及你订阅的课表。';
-
-  @override
-  String get planSetExam => '设置考试日期';
+  String get planEmptyBody => '考试日期、截止日期、提醒和日历事件都显示在这里。';
 
   @override
   String get planAddReminder => '添加提醒';
 
   @override
-  String get planSubscribe => '订阅课表';
+  String get planSubscribe => '添加日历';
 
   @override
   String get planAddDate => '添加日期';
 
   @override
-  String get planAddDateMenu => '添加日期…';
+  String get planMenuReminder => '提醒';
 
   @override
-  String get planMenuReminder => '提醒…';
+  String get planMenuExam => '考试日期';
 
   @override
-  String get planMenuExam => '考试日期…';
-
-  @override
-  String get planMenuTask => '本页的截止日期…';
-
-  @override
-  String get planMenuSubscribe => '订阅课表…';
+  String get planMenuTask => '本页的截止日期';
 
   @override
   String get planSettings => '计划设置';
 
   @override
-  String get planChangeTimetable => '更换课表…';
+  String get planChangeTimetable => '更换日历';
 
   @override
-  String get planAlerts => '上课前提醒…';
+  String get planRemoveTimetable => '移除日历';
 
   @override
-  String get planRemoveTimetable => '移除课表';
-
-  @override
-  String get planCalendarNotesMenu => '关于此日历的说明…';
-
-  @override
-  String get planTimetable => '课表';
+  String get planTimetable => '日历';
 
   @override
   String planRefreshError(String name, String error) {
-    return '$name — $error。刷新';
+    return '$name：$error。刷新';
   }
 
   @override
@@ -2678,9 +2661,6 @@ class LZh extends L {
   }
 
   @override
-  String get planGoToNote => '转到笔记';
-
-  @override
   String get planMoveToday => '移到今天';
 
   @override
@@ -2690,51 +2670,47 @@ class LZh extends L {
   String get planMoveWeek => '推迟一周';
 
   @override
-  String get planPickDateMenu => '选择日期…';
-
-  @override
   String get planDeleteReminder => '删除提醒';
 
   @override
   String get planClearDate => '清除日期';
 
   @override
-  String get planReadOnly => '来自你的日历——只读';
+  String get planReadOnly => '来自你的日历。只读。';
 
   @override
   String get planWhichSection => '哪个分区？';
 
   @override
-  String get planTagFirst => '请先在本页标记一行——之后它才能有截止日期。';
+  String get planTagFirst => '请先标记本页的一行。';
 
   @override
   String get planWhichLine => '哪一行设置截止日期？';
 
   @override
-  String get planEmptyLine => '（空行）';
+  String get planEmptyLine => '空行';
 
   @override
   String get planDueDate => '截止日期';
 
   @override
   String planReminderSet(String time, String when) {
-    return '已设置 $when $time 的提醒。Openote 打开时会提醒你——没打开的话也会告诉你。';
+    return '已设置 $when $time 的提醒。';
   }
 
   @override
-  String get planTimetableAdded => '已添加课表。每次打开 Openote 时都会刷新。';
+  String get planTimetableAdded => '已添加日历。';
 
   @override
   String planCouldNotLoad(String error) {
-    return '无法加载该日历：$error';
+    return '无法加载该日历。$error';
   }
 
   @override
-  String get planAboutCalendar => '关于此日历';
+  String get planAboutCalendar => '日历问题';
 
   @override
-  String get planAboutCalendarBody =>
-      'Openote 会读取日历文件的常见部分。无法读取或无法准确读取的内容会列在这里，而不是悄悄丢掉。时间按你设备的时区显示。';
+  String get planAboutCalendarBody => '这些部分无法准确读取。时间以此设备的时区显示。';
 
   @override
   String get planPickDate => '选择日期';
@@ -2746,10 +2722,10 @@ class LZh extends L {
   String get planSnooze10 => '10 分钟';
 
   @override
-  String get planSnoozeHour => '一小时';
+  String get planSnoozeHour => '1 小时';
 
   @override
-  String get planSnoozeEvening => '今晚（3 小时）';
+  String get planSnoozeEvening => '3 小时';
 
   @override
   String get planSnoozeTomorrow => '明天';
@@ -2764,7 +2740,7 @@ class LZh extends L {
   String get planIn30 => '30 分钟后';
 
   @override
-  String get planInHour => '一小时后';
+  String get planInHour => '1 小时后';
 
   @override
   String get planThisEvening => '今晚';
@@ -2773,20 +2749,17 @@ class LZh extends L {
   String get planTomorrowMorning => '明天早上';
 
   @override
-  String get planNudgeNote => 'Openote 打开时会提醒你。如果到时它是关着的，提醒会在你下次打开时等着你。';
-
-  @override
-  String get planSubscribeTitle => '订阅日历';
+  String get planNudgeNote => 'Openote 打开时会显示提醒。错过的提醒会等你。';
 
   @override
   String get planSubscribeBody =>
-      '粘贴你的大学课表、Google 日历、Outlook 或 Apple 日历中的日历地址。它通常以 .ics 结尾，也是 Openote 唯一能看到的东西——无需登录，也不会访问你的账户。';
+      '粘贴你日历的私密地址，可来自课表、Google 日历、Outlook 或 Apple 日历。通常以 .ics 结尾。无需登录。';
 
   @override
-  String get planReadOnlyNote => '只读、单向：Openote 在你的笔记旁显示课表，从不向它写入任何内容。';
+  String get planReadOnlyNote => 'Openote 只读取你的日历，从不更改它。';
 
   @override
-  String get planSubscribeButton => '订阅';
+  String get planSubscribeButton => '添加';
 
   @override
   String get planNow => '现在';
@@ -2798,7 +2771,7 @@ class LZh extends L {
   String get planThen => '然后';
 
   @override
-  String get planUntitledEvent => '（无标题日程）';
+  String get planUntitledEvent => '无标题事件';
 
   @override
   String planJoin(String provider) {
@@ -4756,4 +4729,86 @@ class LZh extends L {
       String weekday, String day, String month, String year) {
     return '$year年$month$day日 $weekday';
   }
+
+  @override
+  String get exportPageFailed => '此页面无法导出。请在 Openote 中打开它并单独导出。';
+
+  @override
+  String expPagesPictured(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 个页面无法正常绘制，已作为图片导出。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expPagesNotExported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 个页面无法导出。请逐个打开并单独导出。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planUntitledSection => '无标题分区';
+
+  @override
+  String get planRepeats => '重复事件。之后的日期未显示。';
+
+  @override
+  String get planOnline => '在线';
+
+  @override
+  String get calNoAddress => '请粘贴日历地址。';
+
+  @override
+  String get calUnreadableFile => '无法读取该文件。';
+
+  @override
+  String get calNotAddress => '这不是网址。';
+
+  @override
+  String calTooBig(String size) {
+    return '该日历太大。上限为 $size MB。';
+  }
+
+  @override
+  String get calNotCalendar => '该地址不是日历。';
+
+  @override
+  String get calNeedsPassword =>
+      '该日历需要密码。请改用它的私密地址。在 Google 日历中：设置 ▸ 你的日历 ▸“iCal 格式的私密地址”。';
+
+  @override
+  String get calNotFound => '该地址没有内容。请检查它是否已过期。';
+
+  @override
+  String get calBusy => '日历服务器繁忙。请几分钟后重试。';
+
+  @override
+  String get calServerProblem => '日历服务器出现问题。请稍后重试。';
+
+  @override
+  String calStatus(String code) {
+    return '无法加载日历（错误 $code）。';
+  }
+
+  @override
+  String get calUnreachable => '无法访问该地址。请检查地址和网络连接。';
+
+  @override
+  String get calInsecure => '无法安全连接到该服务器。';
+
+  @override
+  String get calTimeout => '服务器响应超时。';
+
+  @override
+  String get calUnfinished => '日历未下载完成。请下载 .ics 文件，并在此粘贴其位置。';
+
+  @override
+  String get calUnknown => '无法加载日历。';
 }

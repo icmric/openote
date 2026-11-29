@@ -5,6 +5,7 @@
 library;
 
 import '../planner/agenda.dart';
+import '../planner/calendar_fetch.dart' show CalendarProblem;
 import '../study/study_stats.dart' show daysBetween;
 import 'l10n.dart';
 import 'study_words.dart' show shortDateIn;
@@ -90,4 +91,34 @@ extension AgendaBucketWords on AgendaBucket {
         AgendaBucket.later => l.agendaLater,
         AgendaBucket.done => l.agendaDone,
       };
+}
+
+/// Why a calendar would not load, in the reader's language.
+///
+/// [stored] is what the subscription keeps: a [CalendarProblem] code, with
+/// its number after a colon. A sentence stored by an older Openote, before
+/// the codes, is shown as it is rather than guessed at.
+String calendarProblemIn(L l, String stored) {
+  final colon = stored.indexOf(':');
+  final name = colon < 0 ? stored : stored.substring(0, colon);
+  final n = colon < 0 ? null : int.tryParse(stored.substring(colon + 1));
+  final problem = CalendarProblem.values.asNameMap()[name];
+  if (problem == null) return stored;
+  return switch (problem) {
+    CalendarProblem.noAddress => l.calNoAddress,
+    CalendarProblem.unreadableFile => l.calUnreadableFile,
+    CalendarProblem.notAddress => l.calNotAddress,
+    CalendarProblem.tooBig => l.calTooBig('${n ?? 16}'),
+    CalendarProblem.notCalendar => l.calNotCalendar,
+    CalendarProblem.needsPassword => l.calNeedsPassword,
+    CalendarProblem.notFound => l.calNotFound,
+    CalendarProblem.busy => l.calBusy,
+    CalendarProblem.serverProblem => l.calServerProblem,
+    CalendarProblem.status => n == null ? l.calUnknown : l.calStatus('$n'),
+    CalendarProblem.unreachable => l.calUnreachable,
+    CalendarProblem.insecure => l.calInsecure,
+    CalendarProblem.timeout => l.calTimeout,
+    CalendarProblem.unfinished => l.calUnfinished,
+    CalendarProblem.unknown => l.calUnknown,
+  };
 }

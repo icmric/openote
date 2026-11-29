@@ -9,6 +9,7 @@ import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/export/export_request.dart';
+import 'package:openote/export/pdf_vector_export.dart' show debugUndrawablePages;
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -201,6 +202,52 @@ void main() {
     expect(latin1.decode(File(out).readAsBytesSync()), contains('/Outlines'));
     expect(
         latin1.decode(File(one).readAsBytesSync()), isNot(contains('/Outlines')));
+  });
+
+  // "it would be nice if even just the single page causing issues could be
+  // done that way and the rest normally": a page the PDF cannot draw costs
+  // that page, never the export.
+  testWidgets('a page the PDF cannot draw does not sink the rest', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await seed(tester);
+    addTearDown(debugUndrawablePages.clear);
+    int sheets(String path) => RegExp(r'/Type\s*/Page[^s]')
+        .allMatches(latin1.decode(File(path).readAsBytesSync()))
+        .length;
+    final whole = p(tmp, 'Whole.pdf');
+    final out = p(tmp, 'Biology.pdf');
+    late ExportOutcome done;
+    await tester.runAsync(() async {
+      await runExport(app, planExport(app, ExportScope.notebook, null),
+          ExportFormat.pdf, whole);
+      debugUndrawablePages.add(other); // "Leaves", one sheet when it draws
+      done = await runExport(app, planExport(app, ExportScope.notebook, null),
+          ExportFormat.pdf, out);
+    });
+    expect(done.path, out, reason: 'the export still happened');
+    // Not the page on screen, so it cannot be photographed: it is reported,
+    // and holds a sheet saying so rather than vanishing.
+    expect(done.notExported, 1);
+    expect(done.pictured, 0);
+    expect(latin1.decode(File(out).readAsBytesSync()).substring(0, 5), '%PDF-');
+    expect(sheets(out), sheets(whole),
+        reason: 'every other page is in it as before, and the one that failed '
+            'has its placeholder sheet');
+  });
+
+  testWidgets('cancelling during the fallback still cancels', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await seed(tester);
+    debugUndrawablePages.add(top);
+    addTearDown(debugUndrawablePages.clear);
+    final out = p(tmp, 'Biology.pdf');
+    late ExportOutcome done;
+    await tester.runAsync(() async {
+      done = await runExport(app, planExport(app, ExportScope.notebook, null),
+          ExportFormat.pdf, out, isCancelled: () => true);
+    });
+    expect(done.cancelled, isTrue);
+    expect(File(out).existsSync(), isFalse);
   });
 
   testWidgets('Markdown as a folder: the same files, written whole or not at '

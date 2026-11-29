@@ -251,6 +251,8 @@ class _ExportDialogState extends State<_ExportDialog> {
         l.barExportedTo(shown),
         if (out.locked > 0) l.expLockedOut(out.locked),
         if (out.missingFiles > 0) l.expMissing,
+        if (out.pictured > 0) l.expPagesPictured(out.pictured),
+        if (out.notExported > 0) l.expPagesNotExported(out.notExported),
       ];
       messenger?.showToast(SnackBar(
         content: Text(lines.join('\n')),

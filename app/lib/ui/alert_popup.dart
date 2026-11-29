@@ -235,7 +235,7 @@ class _AlertCard extends StatelessWidget {
                   child: FilledButton.icon(
                     icon: const Icon(Icons.videocam_outlined,
                         size: OnoteIcon.sm),
-                    label: Text(L.of(context).planJoin(join.provider)),
+                    label: Text(L.of(context).planJoin(join.provider ?? L.of(context).planOnline)),
                     onPressed: () => _join(context, join),
                   ),
                 ),
@@ -247,7 +247,7 @@ class _AlertCard extends StatelessWidget {
                       app.selectPage(alert.pageId!);
                       app.planner.dismissAlert(alert.id);
                     },
-                    child: Text(L.of(context).planGoToNote),
+                    child: Text(L.of(context).studyOpenNote),
                   ),
                 ),
               const Spacer(),

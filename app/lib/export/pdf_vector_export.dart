@@ -138,18 +138,102 @@ Future<Uint8List> buildDeckPdf(AppState app, String sectionId,
 /// [bookmarks] gives, for a page id, the bookmarks to place where that page
 /// starts (see `planBookmarks`): a section, then its pages, so a reader's
 /// outline pane shows the notebook's own shape.
+///
+/// **One page that cannot be drawn does not sink the rest.** The sheets are
+/// laid out lazily, so a page the vector path cannot draw may only fail when
+/// the whole document is saved. When that happens, the document is built
+/// again page by page, each one first tried on its own: those that work go in
+/// as they would have, and each one that does not is handed to
+/// [fallbackSheet] (a picture of it, when it is the page on screen). When that
+/// has nothing either, the page gets a sheet saying it could not be exported,
+/// rather than vanishing from the document unannounced. [onFallback] hears of
+/// each such page.
 Future<Uint8List> buildPagesPdf(AppState app, List<String> pageIds,
     {required String title,
     void Function(int done)? onPage,
-    Map<String, List<PdfBookmark>> bookmarks = const {}}) async {
-  final doc = pw.Document(title: title, creator: 'Openote');
+    Map<String, List<PdfBookmark>> bookmarks = const {},
+    Future<pw.Page?> Function(String pageId, List<pw.Widget> marks)?
+        fallbackSheet,
+    void Function(String pageId, {required bool pictured})? onFallback}) async {
+  // The caller's progress hook may throw to cancel; that must never be
+  // mistaken for a page that failed to draw.
+  void tick(int done) {
+    try {
+      onPage?.call(done);
+    } catch (e, st) {
+      throw _FromCaller(e, st);
+    }
+  }
+
   final theme = await _theme();
+  try {
+    final doc = pw.Document(title: title, creator: 'Openote');
+    for (var i = 0; i < pageIds.length; i++) {
+      await _addPageSheets(doc, app, pageIds[i], theme,
+          marks: bookmarks[pageIds[i]] ?? const []);
+      tick(i + 1);
+    }
+    return await doc.save();
+  } on _FromCaller catch (c) {
+    Error.throwWithStackTrace(c.error, c.stack);
+  } catch (_) {
+    if (fallbackSheet == null && onFallback == null) rethrow;
+  }
+
+  // The slow road, taken only after the fast one failed.
+  final doc = pw.Document(title: title, creator: 'Openote');
   for (var i = 0; i < pageIds.length; i++) {
-    await _addPageSheets(doc, app, pageIds[i], theme,
-        marks: bookmarks[pageIds[i]] ?? const []);
+    final id = pageIds[i];
+    final marks = bookmarks[id] ?? const <PdfBookmark>[];
+    var drawable = false;
+    try {
+      final probe = pw.Document();
+      await _addPageSheets(probe, app, id, theme);
+      await probe.save();
+      drawable = true;
+    } catch (_) {}
+    if (drawable) {
+      await _addPageSheets(doc, app, id, theme, marks: marks);
+    } else {
+      final widgets = _bookmarkWidgets(id, marks);
+      final picture = await fallbackSheet?.call(id, widgets);
+      doc.addPage(picture ?? _notExportedSheet(app, id, theme, widgets));
+      onFallback?.call(id, pictured: picture != null);
+    }
     onPage?.call(i + 1);
   }
   return doc.save();
+}
+
+/// The cancel (or any error) from the caller's progress hook, carried past the
+/// catch that looks for pages that failed to draw.
+class _FromCaller {
+  _FromCaller(this.error, this.stack);
+  final Object error;
+  final StackTrace stack;
+}
+
+/// A sheet standing in for a page that could not be drawn or photographed:
+/// its title, and what to do about it.
+pw.Page _notExportedSheet(AppState app, String pageId, pw.ThemeData? theme,
+    List<pw.Widget> marks) {
+  final node = app.nodes.where((n) => n.id == pageId).firstOrNull;
+  final title = (node?.title.trim().isNotEmpty ?? false)
+      ? node!.title
+      : app.strings.defaultPageName;
+  return pw.Page(
+    pageFormat: PdfPageFormat.a4,
+    theme: theme,
+    build: (_) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        ...marks,
+        pw.Text(title, style: pw.TextStyle(fontSize: 20)),
+        pw.SizedBox(height: 12),
+        pw.Text(app.strings.exportPageFailed),
+      ],
+    ),
+  );
 }
 
 /// One bookmark in a PDF's outline: its text, and how deep it sits (0 is the
@@ -174,9 +258,16 @@ List<pw.Widget> _bookmarkWidgets(String pageId, List<PdfBookmark> marks) => [
 /// Reads the page's **own** properties rather than the open page's — exporting
 /// a section means most of these pages are closed, and borrowing the open
 /// page's width would have laid every one of them out at the wrong size.
+/// Pages a test wants the vector path to fail on, to prove the fallback.
+@visibleForTesting
+final Set<String> debugUndrawablePages = {};
+
 Future<void> _addPageSheets(
     pw.Document doc, AppState app, String pageId, pw.ThemeData? theme,
     {List<PdfBookmark> marks = const []}) async {
+  if (debugUndrawablePages.contains(pageId)) {
+    throw StateError('this page cannot be drawn (test)');
+  }
   final data = app.pageId == pageId ? null : app.readPage(pageId);
   final blocks = data?.blocks ?? app.blocks;
   final props = data?.props ?? app.pageProps;

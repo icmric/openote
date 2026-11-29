@@ -17,7 +17,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/export/markdown_export.dart';
-import 'package:openote/export/open_export.dart';
 import 'package:openote/export/pdf_vector_export.dart';
 import 'package:openote/export/md_common.dart';
 import 'package:openote/model/inline_atom.dart';
@@ -249,23 +248,6 @@ void main() {
       expect(bytes.length, greaterThan(1000),
           reason: 'a table that threw would take the whole export with it, '
               'and the words on the page with that');
-    });
-
-    test('the open-folder export carries it too', () {
-      if (!haveSqlite) return;
-      // A second exporter, a second switch, and the same hole if it were
-      // missed: page.md is what somebody reads when they open the folder
-      // outside Openote.
-      final md = openPageMarkdownOf('Chemistry', [
-        Block(
-            type: BlockType.text,
-            x: 0,
-            y: 0,
-            w: 400,
-            content: paragraphWithTable()),
-      ]);
-      expect(md, contains('| Element | Symbol |'));
-      expect(md, isNot(contains('onote://atom')));
     });
 
     test('a table block still exports exactly as it always did', () {

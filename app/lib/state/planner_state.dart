@@ -33,6 +33,7 @@ import 'package:flutter/foundation.dart';
 
 import '../model/models.dart';
 import '../model/tags.dart';
+import '../l10n/l10n.dart';
 import '../planner/agenda.dart';
 import '../planner/alerts.dart';
 import '../planner/calendar_fetch.dart';
@@ -75,6 +76,10 @@ abstract interface class PlannerDocument {
   /// every row except the ones you happen to be looking at.
   bool setTagDue(String blockId, int line, TagKind kind, DateTime? day,
       {String? pageId});
+
+  /// The reader's language, for the words a row carries when the note has
+  /// none of its own (an untitled section, an empty line).
+  L get strings;
 }
 
 /// What [PlannerDocument.allTags] returns. Structurally identical to
@@ -256,7 +261,13 @@ class PlannerState extends ChangeNotifier {
   /// of its own is out of scope. A student has one timetable; when someone has
   /// two, that is the trigger to revisit.
   Future<void> subscribeCalendar(String url) async {
-    final trimmed = url.trim();
+    var trimmed = url.trim();
+    // Windows' "Copy as path" puts quotes around a file's location.
+    if (trimmed.length >= 2 &&
+        trimmed.startsWith('"') &&
+        trimmed.endsWith('"')) {
+      trimmed = trimmed.substring(1, trimmed.length - 1).trim();
+    }
     if (trimmed.isEmpty) return;
     _calendar = CalendarSubscription(url: trimmed);
     _calendarBody = '';
@@ -294,11 +305,11 @@ class PlannerState extends ChangeNotifier {
     try {
       final body = await fetchCalendar(sub.url);
       if (body.length > plannerCalendarCacheMax) {
-        throw Exception('Calendar is larger than '
-            '${plannerCalendarCacheMax ~/ (1024 * 1024)} MB');
+        throw const CalendarFetchException(CalendarProblem.tooBig,
+            sizeMb: plannerCalendarCacheMax ~/ (1024 * 1024));
       }
       if (!_looksLikeIcs(body)) {
-        throw Exception('That URL did not return a calendar file');
+        throw const CalendarFetchException(CalendarProblem.notCalendar);
       }
       _calendarBody = body;
       _calendarRevision++;
@@ -353,13 +364,13 @@ class PlannerState extends ChangeNotifier {
     // `fetchCalendar` has already done this work, and done it with more
     // context than is available here — it knows which rung of the retry ladder
     // failed and whether the server answered at all.
-    if (e is CalendarFetchException) return e.message;
-    if (e is SocketException) return 'Could not reach that address';
-    if (e is TimeoutException) return 'The server took too long to answer';
-    if (e is FormatException) return 'That address is not a valid URL';
-    if (e is FileSystemException) return 'Could not read that file';
-    final s = e.toString();
-    return s.startsWith('Exception: ') ? s.substring(11) : s;
+    // Stored as a code; the panel says it in the reader's language.
+    if (e is CalendarFetchException) return e.code;
+    if (e is SocketException) return CalendarProblem.unreachable.code();
+    if (e is TimeoutException) return CalendarProblem.timeout.code();
+    if (e is FormatException) return CalendarProblem.notAddress.code();
+    if (e is FileSystemException) return CalendarProblem.unreadableFile.code();
+    return CalendarProblem.unknown.code();
   }
 
   // ── The agenda ───────────────────────────────────────────────────────
@@ -378,7 +389,8 @@ class PlannerState extends ChangeNotifier {
   /// still being shown after it.
   List<DatedItem> agenda({DateTime? now}) {
     final today = now ?? DateTime.now();
-    final key = '${_doc.notebookId}#${_doc.docRevision}#${_doc.nodesRevision}'
+    final key = '${_doc.strings.localeName}#'
+        '${_doc.notebookId}#${_doc.docRevision}#${_doc.nodesRevision}'
         '#${_study.studyRevision}#$_reminderRevision'
         '#$_calendarRevision#${dayKey(today)}';
     final cached = _agendaCache;
@@ -435,9 +447,10 @@ class PlannerState extends ChangeNotifier {
         final plan = soonest.plan;
         if (plan.total > 0) {
           final rate = plan.newPerDay;
+          final l = _doc.strings;
           subtitle = rate > 0
-              ? '${plan.unseen} to learn · $rate a day covers it'
-              : '${plan.total} cards · all seen';
+              ? l.studyToLearn('${plan.unseen}', '$rate')
+              : l.studyAllSeen('${plan.total}');
         }
       }
       // An exam with a stated start time is not an all-day row: "9am" is the
@@ -448,7 +461,7 @@ class PlannerState extends ChangeNotifier {
       out.add(DatedItem(
         id: examItemId(n.id),
         kind: DatedKind.exam,
-        title: n.title.isEmpty ? 'Untitled section' : n.title,
+        title: n.title.isEmpty ? _doc.strings.planUntitledSection : n.title,
         when: at,
         allDay: !timed,
         notebookId: _doc.notebookId,
@@ -466,7 +479,7 @@ class PlannerState extends ChangeNotifier {
       out.add(DatedItem(
         id: taskItemId(e.blockId, e.tag.line, e.tag.kind),
         kind: DatedKind.task,
-        title: e.text.isEmpty ? '(empty line)' : e.text,
+        title: e.text.isEmpty ? _doc.strings.planEmptyLine : e.text,
         when: day,
         allDay: true,
         notebookId: _doc.notebookId,
@@ -493,7 +506,7 @@ class PlannerState extends ChangeNotifier {
             DatedItem(
               id: reminderItemId(r.id),
               kind: DatedKind.reminder,
-              title: r.text.isEmpty ? 'Reminder' : r.text,
+              title: r.text.isEmpty ? _doc.strings.planMenuReminder : r.text,
               when: r.at,
               allDay: false,
               notebookId: r.notebookId,
@@ -511,7 +524,7 @@ class PlannerState extends ChangeNotifier {
     if (pageId == null) return null;
     final n = _doc.nodes.where((n) => n.id == pageId).firstOrNull;
     if (n == null) return null;
-    return n.title.isEmpty ? 'Untitled' : n.title;
+    return n.title.isEmpty ? _doc.strings.defaultPageName : n.title;
   }
 
   /// The subscribed calendar, parsed and cached for the current window.
@@ -574,13 +587,13 @@ class PlannerState extends ChangeNotifier {
     ];
   }
 
-  static String? _eventSubtitle(IcsEvent e) {
+  String? _eventSubtitle(IcsEvent e) {
     final parts = <String>[];
     if (!e.allDay && e.end != null && e.end!.isAfter(e.start)) {
       parts.add('${formatClock(e.start)}–${formatClock(e.end!)}');
     }
     if (e.location.isNotEmpty) parts.add(e.location);
-    if (e.recurrenceUnsupported) parts.add('repeats — later dates not shown');
+    if (e.recurrenceUnsupported) parts.add(_doc.strings.planRepeats);
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
@@ -872,7 +885,7 @@ class PlannerState extends ChangeNotifier {
   PlannerAlert _alertForReminder(Reminder r) => PlannerAlert(
         id: r.id,
         source: AlertSource.reminder,
-        title: r.text.isEmpty ? 'Reminder' : r.text,
+        title: r.text.isEmpty ? _doc.strings.planMenuReminder : r.text,
         at: r.at,
         subtitle: _pageTitle(r.pageId),
         notebookId: r.notebookId,

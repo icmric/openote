@@ -1915,11 +1915,11 @@ class LEs extends L {
       'Selecciona palabras sin formato o haz clic dentro de un enlace para editarlo.';
 
   @override
-  String get alertsTitle => 'Avisos antes de clase';
+  String get alertsTitle => 'Avisos de eventos';
 
   @override
   String get alertsIntro =>
-      'Openote puede avisarte antes de que empiece algo de tu horario. Deduce qué es cada evento por su nombre, así que elige los tipos por los que de verdad quieres que te interrumpa.';
+      'Openote puede avisarte antes de un evento. Elige de qué tipos. Adivina el tipo por el nombre del evento.';
 
   @override
   String get alertsPreset => 'Avisarme 10 minutos antes de clase';
@@ -1929,7 +1929,7 @@ class LEs extends L {
 
   @override
   String get alertsWhileRunning =>
-      'Los avisos aparecen dentro de Openote, así que solo te llegan mientras está abierto. Lo que te hayas perdido te espera en este panel la próxima vez que lo abras.';
+      'Los avisos solo aparecen mientras Openote está abierto. Los perdidos esperan aquí.';
 
   @override
   String get alertsAtStart => 'Al empezar';
@@ -1961,7 +1961,7 @@ class LEs extends L {
   String get eventKindMeeting => 'Reunión';
 
   @override
-  String get eventKindOther => 'Todo lo demás';
+  String get eventKindOther => 'Otros';
 
   @override
   String get commonOk => 'Aceptar';
@@ -2669,10 +2669,10 @@ class LEs extends L {
   String get agendaDone => 'Hecho';
 
   @override
-  String get planShowList => 'Mostrar la lista';
+  String get planShowList => 'Mostrar lista';
 
   @override
-  String get planShowMonth => 'Mostrar el mes';
+  String get planShowMonth => 'Mostrar mes';
 
   @override
   String planRemindersAway(int count) {
@@ -2697,11 +2697,11 @@ class LEs extends L {
   }
 
   @override
-  String get planDoneAll => 'Hecho con todos';
+  String get planDoneAll => 'Marcar todo como hecho';
 
   @override
   String planTimetableError(String error) {
-    return 'Horario: $error. Se muestra la última copia.';
+    return 'No se pudo actualizar el calendario, así que se muestra la última copia. $error';
   }
 
   @override
@@ -2709,8 +2709,8 @@ class LEs extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count notas sobre este calendario',
-      one: '1 nota sobre este calendario',
+      other: '$count problemas del calendario',
+      one: '1 problema del calendario',
     );
     return '$_temp0';
   }
@@ -2722,59 +2722,44 @@ class LEs extends L {
   String get planNothingOnDay => 'Nada este día.';
 
   @override
-  String get planDoneReminder => 'Hecho con este recordatorio';
+  String get planDoneReminder => 'Marcar como hecho';
 
   @override
   String get planEmptyHeadline => 'Aún no hay nada con fecha.';
 
   @override
   String get planEmptyBody =>
-      'Todo lo que tiene fecha aparece aquí: fechas de examen, tareas con plazo, recordatorios y tu horario si te suscribes a uno.';
+      'Aquí aparecen fechas de examen, fechas límite, recordatorios y eventos del calendario.';
 
   @override
-  String get planSetExam => 'Fijar una fecha de examen';
+  String get planAddReminder => 'Añadir recordatorio';
 
   @override
-  String get planAddReminder => 'Añadir un recordatorio';
+  String get planSubscribe => 'Añadir calendario';
 
   @override
-  String get planSubscribe => 'Suscribirse a un horario';
+  String get planAddDate => 'Añadir fecha';
 
   @override
-  String get planAddDate => 'Añadir una fecha';
+  String get planMenuReminder => 'Recordatorio';
 
   @override
-  String get planAddDateMenu => 'Añadir una fecha…';
+  String get planMenuExam => 'Fecha de examen';
 
   @override
-  String get planMenuReminder => 'Recordatorio…';
-
-  @override
-  String get planMenuExam => 'Fecha de examen…';
-
-  @override
-  String get planMenuTask => 'Plazo en esta página…';
-
-  @override
-  String get planMenuSubscribe => 'Suscribirse a un horario…';
+  String get planMenuTask => 'Fecha límite en esta página';
 
   @override
   String get planSettings => 'Ajustes del planificador';
 
   @override
-  String get planChangeTimetable => 'Cambiar el horario…';
+  String get planChangeTimetable => 'Cambiar calendario';
 
   @override
-  String get planAlerts => 'Avisos antes de clase…';
+  String get planRemoveTimetable => 'Quitar calendario';
 
   @override
-  String get planRemoveTimetable => 'Quitar el horario';
-
-  @override
-  String get planCalendarNotesMenu => 'Notas sobre este calendario…';
-
-  @override
-  String get planTimetable => 'Horario';
+  String get planTimetable => 'Calendario';
 
   @override
   String planRefreshError(String name, String error) {
@@ -2792,68 +2777,60 @@ class LEs extends L {
   }
 
   @override
-  String get planGoToNote => 'Ir a la nota';
-
-  @override
   String get planMoveToday => 'Pasar a hoy';
 
   @override
   String get planMoveTomorrow => 'Pasar a mañana';
 
   @override
-  String get planMoveWeek => 'Retrasar una semana';
-
-  @override
-  String get planPickDateMenu => 'Elegir una fecha…';
+  String get planMoveWeek => 'Mover una semana después';
 
   @override
   String get planDeleteReminder => 'Eliminar recordatorio';
 
   @override
-  String get planClearDate => 'Quitar la fecha';
+  String get planClearDate => 'Quitar fecha';
 
   @override
-  String get planReadOnly => 'De tu calendario: solo lectura';
+  String get planReadOnly => 'De tu calendario. Solo lectura.';
 
   @override
   String get planWhichSection => '¿Qué sección?';
 
   @override
-  String get planTagFirst =>
-      'Primero etiqueta una línea de esta página; después podrá tener un plazo.';
+  String get planTagFirst => 'Etiqueta primero una línea de esta página.';
 
   @override
   String get planWhichLine => '¿Qué línea recibe el plazo?';
 
   @override
-  String get planEmptyLine => '(línea vacía)';
+  String get planEmptyLine => 'Línea vacía';
 
   @override
   String get planDueDate => 'Plazo';
 
   @override
   String planReminderSet(String time, String when) {
-    return 'Recordatorio para las $time $when. Openote te avisará si está abierto, y te lo dirá si no lo estaba.';
+    return 'Recordatorio para las $time $when.';
   }
 
   @override
-  String get planTimetableAdded =>
-      'Horario añadido. Se actualiza al abrir Openote.';
+  String get planTimetableAdded => 'Calendario añadido.';
 
   @override
   String planCouldNotLoad(String error) {
-    return 'No se pudo cargar ese calendario: $error';
+    return 'No se pudo cargar ese calendario. $error';
   }
 
   @override
-  String get planAboutCalendar => 'Sobre este calendario';
+  String get planAboutCalendar => 'Problemas del calendario';
 
   @override
   String get planAboutCalendarBody =>
-      'Openote lee las partes habituales de un archivo de calendario. Lo que no pudo leer, o no exactamente, aparece aquí en lugar de descartarse sin avisar. Las horas se muestran en la zona horaria de tu dispositivo.';
+      'Estas partes no se pudieron leer con exactitud. Las horas están en la zona horaria de este dispositivo.';
 
   @override
-  String get planPickDate => 'Elegir una fecha';
+  String get planPickDate => 'Elegir fecha';
 
   @override
   String get planSnooze => 'Posponer';
@@ -2862,10 +2839,10 @@ class LEs extends L {
   String get planSnooze10 => '10 minutos';
 
   @override
-  String get planSnoozeHour => 'Una hora';
+  String get planSnoozeHour => '1 hora';
 
   @override
-  String get planSnoozeEvening => 'Esta tarde (3 horas)';
+  String get planSnoozeEvening => '3 horas';
 
   @override
   String get planSnoozeTomorrow => 'Mañana';
@@ -2880,7 +2857,7 @@ class LEs extends L {
   String get planIn30 => 'En 30 min';
 
   @override
-  String get planInHour => 'En una hora';
+  String get planInHour => 'En 1 hora';
 
   @override
   String get planThisEvening => 'Esta tarde';
@@ -2890,21 +2867,18 @@ class LEs extends L {
 
   @override
   String get planNudgeNote =>
-      'Openote te avisa mientras está abierto. Si estaba cerrado a esa hora, el recordatorio te espera la próxima vez que lo abras.';
-
-  @override
-  String get planSubscribeTitle => 'Suscribirse a un calendario';
+      'Los recordatorios aparecen mientras Openote está abierto. Uno perdido te espera.';
 
   @override
   String get planSubscribeBody =>
-      'Pega la dirección del calendario de tu horario universitario, Google Calendar, Outlook o Calendario de Apple. Suele terminar en .ics, y es lo único que Openote ve: sin inicio de sesión ni acceso a tu cuenta.';
+      'Pega la dirección privada de tu calendario, de tu horario, Google Calendar, Outlook o Calendario de Apple. Suele acabar en .ics. No hace falta iniciar sesión.';
 
   @override
   String get planReadOnlyNote =>
-      'Solo lectura, en un sentido: Openote muestra tu horario junto a tus notas y nunca escribe nada en él.';
+      'Openote solo lee tu calendario. Nunca lo cambia.';
 
   @override
-  String get planSubscribeButton => 'Suscribirse';
+  String get planSubscribeButton => 'Añadir';
 
   @override
   String get planNow => 'Ahora';
@@ -2916,7 +2890,7 @@ class LEs extends L {
   String get planThen => 'Después';
 
   @override
-  String get planUntitledEvent => '(evento sin título)';
+  String get planUntitledEvent => 'Evento sin título';
 
   @override
   String planJoin(String provider) {
@@ -4996,4 +4970,97 @@ class LEs extends L {
       String weekday, String day, String month, String year) {
     return '$weekday $day $month $year';
   }
+
+  @override
+  String get exportPageFailed =>
+      'Esta página no se pudo exportar. Ábrela en Openote y expórtala sola.';
+
+  @override
+  String expPagesPictured(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count páginas van como imágenes, porque no se pudieron dibujar con normalidad.',
+      one: '1 página va como imagen, porque no se pudo dibujar con normalidad.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expPagesNotExported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count páginas no se pudieron exportar. Abre cada una y expórtala sola.',
+      one: '1 página no se pudo exportar. Ábrela y expórtala sola.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planUntitledSection => 'Sección sin título';
+
+  @override
+  String get planRepeats => 'Se repite. No se muestran las fechas posteriores.';
+
+  @override
+  String get planOnline => 'en línea';
+
+  @override
+  String get calNoAddress => 'Pega una dirección de calendario.';
+
+  @override
+  String get calUnreadableFile => 'No se pudo leer ese archivo.';
+
+  @override
+  String get calNotAddress => 'Eso no es una dirección web.';
+
+  @override
+  String calTooBig(String size) {
+    return 'Ese calendario es demasiado grande. El límite es de $size MB.';
+  }
+
+  @override
+  String get calNotCalendar => 'Esa dirección no es un calendario.';
+
+  @override
+  String get calNeedsPassword =>
+      'Ese calendario necesita contraseña. Usa su dirección privada. En Google Calendar: Configuración ▸ tu calendario ▸ «Dirección secreta en formato iCal».';
+
+  @override
+  String get calNotFound =>
+      'No hay nada en esa dirección. Comprueba que no haya caducado.';
+
+  @override
+  String get calBusy =>
+      'El servidor del calendario está ocupado. Vuelve a intentarlo en unos minutos.';
+
+  @override
+  String get calServerProblem =>
+      'El servidor del calendario tiene un problema. Vuelve a intentarlo más tarde.';
+
+  @override
+  String calStatus(String code) {
+    return 'No se pudo cargar el calendario (error $code).';
+  }
+
+  @override
+  String get calUnreachable =>
+      'No se pudo llegar a esa dirección. Compruébala y revisa tu conexión.';
+
+  @override
+  String get calInsecure =>
+      'No se pudo conectar de forma segura con ese servidor.';
+
+  @override
+  String get calTimeout => 'El servidor tardó demasiado en responder.';
+
+  @override
+  String get calUnfinished =>
+      'El calendario no terminó de descargarse. Descarga el archivo .ics y pega aquí su ubicación.';
+
+  @override
+  String get calUnknown => 'No se pudo cargar el calendario.';
 }

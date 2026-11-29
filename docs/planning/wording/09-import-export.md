@@ -2,6 +2,43 @@
 
 Draft for the owner to mark up. Nothing is applied.
 
+## Changed since this sheet was drafted (checked 29 November)
+
+- **Row 11** (*Saved to {path}*): section 6 already made **Saved to {path}**
+  for *Save picture as*. The merge folds *Exported to {path}* into it and adds
+  the full stop, so both say the same.
+- **Row 12** (*Couldn’t save the file*): section 6 made *Couldn’t save the
+  copy: {error}* for pictures. The merge makes all three one message.
+- **Row 14**: *Export here* is gone. The folder export that used it was dead
+  code and was removed. Only *Import this folder* is left to translate.
+- **Row 65** (*That PDF hasn’t arrived yet*): already exists from section 6,
+  so this just reuses it.
+- **The date on an exported PDF page** is still English and 12-hour, and now
+  differs from the screen, which since section 6 says *Mon 3 Nov 2026* in the
+  reader's language and clock. This change makes it use the same helper as the
+  screen.
+
+## New rows
+
+| # | Now | Proposed |
+|---|---|---|
+| 67 | Window onto: {title} / another page (a window, in a PDF, English only) | **Window: {title}** / **Window** |
+| 68 | some pages are still to come (unfinished import, English only) | **Some pages are still to come.** |
+| 69 | This page couldn’t be exported. Open it in Openote and export it on its own. (new on 29 November: the PDF’s stand-in for a page it could not draw) | Same |
+| 70 | 1 page is in as a picture, as it couldn’t be drawn normally. (new, after an export) | Same |
+| 71 | 1 page couldn’t be exported. Open it and export it on its own. (new, after an export) | Same |
+
+**Q1 in detail.** The lines written into exported files today, all English:
+
+| # | Now | Proposed |
+|---|---|---|
+| 72 | Column (a table's header in Markdown) | **Column**, in your language |
+| 73 | Graph of {equation} (Markdown, and Obsidian Canvas) | Same, in your language |
+| 74 | Window onto a page with a passcode (Markdown) | **Window onto a locked page** |
+| 75 | Window onto [{title}] (Markdown) | **Window: [{title}]** |
+| 76 | Markdown can't show the drawing on this page ({count} strokes). Export it as a PDF to see it. | **Markdown can’t show this page’s drawing. Export it as a PDF to see it.** |
+| 77 | ~~This page also contains {count} ink strokes (see page.inkml …)~~ | *Gone: it was in a second Markdown builder that only the removed folder export used. Removed with it.* |
+
 *merge* means two entries become one. *cut* means it goes. “English only” means
 it has no translation today.
 

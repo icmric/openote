@@ -2567,15 +2567,15 @@
   "@linkNested": {
     "description": "Why a link could not be made: the words are already formatted or a link."
   },
-  "alertsTitle": "Alerts before classes",
+  "alertsTitle": "Event alerts",
   "@alertsTitle": {
-    "description": "Title of the dialog that sets reminders before timetable events."
+    "description": "Alerts before calendar events: the menu item and the window’s title."
   },
-  "alertsIntro": "Openote can pop up before something in your timetable starts. It works out what each event is from its name, so pick the kinds you actually want interrupting for.",
+  "alertsIntro": "Openote can alert you before an event. Choose which kinds. It guesses the kind from the event’s name.",
   "@alertsIntro": {
     "description": "Explains that event types are guessed from event names."
   },
-  "alertsPreset": "Remind me 10 minutes before classes",
+  "alertsPreset": "Alert me 10 minutes before classes",
   "@alertsPreset": {
     "description": "Button that turns on a reminder 10 minutes before classes."
   },
@@ -2583,7 +2583,7 @@
   "@alertsAllOff": {
     "description": "Button that turns every reminder off."
   },
-  "alertsWhileRunning": "Alerts appear inside Openote, so they only reach you while it is running. Anything you missed is waiting in this panel next time you open it.",
+  "alertsWhileRunning": "Alerts only show while Openote is open. Missed ones wait here.",
   "@alertsWhileRunning": {
     "description": "Says reminders only appear while the app is running."
   },
@@ -2628,7 +2628,7 @@
   "@eventKindMeeting": {
     "description": "A kind of timetable event."
   },
-  "eventKindOther": "Everything else",
+  "eventKindOther": "Other",
   "@eventKindOther": {
     "description": "Every timetable event that is none of the other kinds."
   },
@@ -3554,11 +3554,11 @@
   "@agendaDone": {
     "description": "Planner heading: finished items."
   },
-  "planShowList": "Show the list",
+  "planShowList": "Show list",
   "@planShowList": {
     "description": "Tooltip: switch from the month grid to the list."
   },
-  "planShowMonth": "Show the month",
+  "planShowMonth": "Show month",
   "@planShowMonth": {
     "description": "Tooltip: show the month grid."
   },
@@ -3580,11 +3580,11 @@
       }
     }
   },
-  "planDoneAll": "Done with all of these",
+  "planDoneAll": "Mark all done",
   "@planDoneAll": {
     "description": "Tooltip: dismiss every reminder in the banner."
   },
-  "planTimetableError": "Timetable: {error}. Showing the last copy.",
+  "planTimetableError": "Couldn’t update the calendar, so the last copy is shown. {error}",
   "@planTimetableError": {
     "description": "The timetable could not be refreshed; error is technical.",
     "placeholders": {
@@ -3593,7 +3593,7 @@
       }
     }
   },
-  "planCalendarNotes": "{count, plural, =1{1 note about this calendar} other{{count} notes about this calendar}}",
+  "planCalendarNotes": "{count, plural, =1{1 calendar problem} other{{count} calendar problems}}",
   "@planCalendarNotes": {
     "description": "Link to notes about what could not be read from the calendar.",
     "placeholders": {
@@ -3610,7 +3610,7 @@
   "@planNothingOnDay": {
     "description": "Nothing on the picked day."
   },
-  "planDoneReminder": "Done with this reminder",
+  "planDoneReminder": "Mark done",
   "@planDoneReminder": {
     "description": "Tooltip: dismiss this reminder."
   },
@@ -3618,71 +3618,51 @@
   "@planEmptyHeadline": {
     "description": "The planner has nothing in it."
   },
-  "planEmptyBody": "Everything with a date shows up here — exam dates, to-dos you give a deadline, reminders, and your timetable if you subscribe to one.",
+  "planEmptyBody": "Exam dates, due dates, reminders and calendar events show here.",
   "@planEmptyBody": {
     "description": "What shows up in the planner."
   },
-  "planSetExam": "Set an exam date",
-  "@planSetExam": {
-    "description": "Action: set an exam date."
-  },
-  "planAddReminder": "Add a reminder",
+  "planAddReminder": "Add reminder",
   "@planAddReminder": {
     "description": "Action: add a reminder."
   },
-  "planSubscribe": "Subscribe to a timetable",
+  "planSubscribe": "Add calendar",
   "@planSubscribe": {
-    "description": "Action: subscribe to a timetable."
+    "description": "Add a calendar to the planner: the button, the menu item and the window’s title."
   },
-  "planAddDate": "Add a date",
+  "planAddDate": "Add date",
   "@planAddDate": {
     "description": "Tooltip of the add menu."
   },
-  "planAddDateMenu": "Add a date…",
-  "@planAddDateMenu": {
-    "description": "The add button."
-  },
-  "planMenuReminder": "Reminder…",
+  "planMenuReminder": "Reminder",
   "@planMenuReminder": {
-    "description": "Add menu item."
+    "description": "A reminder: the menu item, and a reminder row’s name when it has no words."
   },
-  "planMenuExam": "Exam date…",
+  "planMenuExam": "Exam date",
   "@planMenuExam": {
     "description": "Add menu item."
   },
-  "planMenuTask": "Due date on this page…",
+  "planMenuTask": "Due date on this page",
   "@planMenuTask": {
     "description": "Add menu item: give a tagged line on this page a due date."
-  },
-  "planMenuSubscribe": "Subscribe to a timetable…",
-  "@planMenuSubscribe": {
-    "description": "Add and settings menu item."
   },
   "planSettings": "Planner settings",
   "@planSettings": {
     "description": "Tooltip of the settings menu."
   },
-  "planChangeTimetable": "Change the timetable…",
+  "planChangeTimetable": "Change calendar",
   "@planChangeTimetable": {
     "description": "Settings menu item."
   },
-  "planAlerts": "Alerts before classes…",
-  "@planAlerts": {
-    "description": "Settings menu item."
-  },
-  "planRemoveTimetable": "Remove the timetable",
+  "planRemoveTimetable": "Remove calendar",
   "@planRemoveTimetable": {
     "description": "Settings menu item."
   },
-  "planCalendarNotesMenu": "Notes about this calendar…",
-  "@planCalendarNotesMenu": {
-    "description": "Settings menu item."
-  },
-  "planTimetable": "Timetable",
+  "planTimetable": "Calendar",
   "@planTimetable": {
     "description": "Name for a timetable that has none of its own."
   },
-  "planRefreshError": "{name} — {error}. Refresh",
+  "planRefreshError": "{name}: {error}. Refresh",
   "@planRefreshError": {
     "description": "Tooltip: the timetable failed to refresh; click to try again.",
     "placeholders": {
@@ -3715,10 +3695,6 @@
       }
     }
   },
-  "planGoToNote": "Go to the note",
-  "@planGoToNote": {
-    "description": "Row menu item."
-  },
   "planMoveToday": "Move to today",
   "@planMoveToday": {
     "description": "Row menu item."
@@ -3727,23 +3703,19 @@
   "@planMoveTomorrow": {
     "description": "Row menu item."
   },
-  "planMoveWeek": "Move on a week",
+  "planMoveWeek": "Move a week later",
   "@planMoveWeek": {
     "description": "Row menu item: move the date a week later."
-  },
-  "planPickDateMenu": "Pick a date…",
-  "@planPickDateMenu": {
-    "description": "Row menu item."
   },
   "planDeleteReminder": "Delete reminder",
   "@planDeleteReminder": {
     "description": "Row menu item."
   },
-  "planClearDate": "Clear the date",
+  "planClearDate": "Clear date",
   "@planClearDate": {
     "description": "Row menu item."
   },
-  "planReadOnly": "From your calendar — read-only",
+  "planReadOnly": "From your calendar. Read-only.",
   "@planReadOnly": {
     "description": "Row menu: a calendar row cannot be changed."
   },
@@ -3751,7 +3723,7 @@
   "@planWhichSection": {
     "description": "Dialog title: choose the section for an exam date."
   },
-  "planTagFirst": "Tag a line on this page first — then it can have a due date.",
+  "planTagFirst": "Tag a line on this page first.",
   "@planTagFirst": {
     "description": "Toast: no tagged line to give a due date to."
   },
@@ -3759,7 +3731,7 @@
   "@planWhichLine": {
     "description": "Dialog title: choose the tagged line to date."
   },
-  "planEmptyLine": "(empty line)",
+  "planEmptyLine": "Empty line",
   "@planEmptyLine": {
     "description": "A tagged line with no text."
   },
@@ -3767,7 +3739,7 @@
   "@planDueDate": {
     "description": "Date picker heading."
   },
-  "planReminderSet": "Reminder set for {time} {when}. Openote will nudge you if it is open — and tell you if it wasn’t.",
+  "planReminderSet": "Reminder set for {time} {when}.",
   "@planReminderSet": {
     "description": "Toast after setting a reminder: time is a clock time, when is today, tomorrow or in N days.",
     "placeholders": {
@@ -3779,11 +3751,11 @@
       }
     }
   },
-  "planTimetableAdded": "Timetable added. It refreshes when Openote opens.",
+  "planTimetableAdded": "Calendar added.",
   "@planTimetableAdded": {
     "description": "Toast after subscribing."
   },
-  "planCouldNotLoad": "Could not load that calendar: {error}",
+  "planCouldNotLoad": "Couldn’t load that calendar. {error}",
   "@planCouldNotLoad": {
     "description": "Toast: the calendar address did not work.",
     "placeholders": {
@@ -3792,15 +3764,15 @@
       }
     }
   },
-  "planAboutCalendar": "About this calendar",
+  "planAboutCalendar": "Calendar problems",
   "@planAboutCalendar": {
-    "description": "Dialog title."
+    "description": "Parts of a calendar file that could not be read exactly: the menu item and the window’s title."
   },
-  "planAboutCalendarBody": "Openote reads the common parts of a calendar file. Anything it could not read — or could not read exactly — is listed here rather than dropped silently. Times are shown in your device’s time zone.",
+  "planAboutCalendarBody": "These parts couldn’t be read exactly. Times are in this device’s time zone.",
   "@planAboutCalendarBody": {
     "description": "Explains the notes about a calendar."
   },
-  "planPickDate": "Pick a date",
+  "planPickDate": "Pick date",
   "@planPickDate": {
     "description": "Date picker heading."
   },
@@ -3812,11 +3784,11 @@
   "@planSnooze10": {
     "description": "Snooze choice."
   },
-  "planSnoozeHour": "An hour",
+  "planSnoozeHour": "1 hour",
   "@planSnoozeHour": {
     "description": "Snooze choice."
   },
-  "planSnoozeEvening": "This evening (3 hours)",
+  "planSnoozeEvening": "3 hours",
   "@planSnoozeEvening": {
     "description": "Snooze choice."
   },
@@ -3836,7 +3808,7 @@
   "@planIn30": {
     "description": "Reminder preset."
   },
-  "planInHour": "In an hour",
+  "planInHour": "In 1 hour",
   "@planInHour": {
     "description": "Reminder preset."
   },
@@ -3848,23 +3820,19 @@
   "@planTomorrowMorning": {
     "description": "Reminder preset."
   },
-  "planNudgeNote": "Openote nudges you while it is open. If it was closed when the time came, the reminder is waiting when you next open it.",
+  "planNudgeNote": "Reminders show while Openote is open. A missed one waits for you.",
   "@planNudgeNote": {
     "description": "Reminders only interrupt while the app is open."
   },
-  "planSubscribeTitle": "Subscribe to a calendar",
-  "@planSubscribeTitle": {
-    "description": "Dialog title."
-  },
-  "planSubscribeBody": "Paste the calendar address from your university timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics, and it is the only thing Openote ever sees — there is no sign-in and no access to your account.",
+  "planSubscribeBody": "Paste your calendar’s private address, from your timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics. No sign-in needed.",
   "@planSubscribeBody": {
     "description": "Where to find a calendar address."
   },
-  "planReadOnlyNote": "Read-only, one direction: Openote shows your timetable beside your notes and never writes anything back to it.",
+  "planReadOnlyNote": "Openote only reads your calendar. It never changes it.",
   "@planReadOnlyNote": {
     "description": "The timetable is never written to."
   },
-  "planSubscribeButton": "Subscribe",
+  "planSubscribeButton": "Add",
   "@planSubscribeButton": {
     "description": "Button."
   },
@@ -3880,7 +3848,7 @@
   "@planThen": {
     "description": "Small label: the event after the current one. Keep it very short."
   },
-  "planUntitledEvent": "(untitled event)",
+  "planUntitledEvent": "Untitled event",
   "@planUntitledEvent": {
     "description": "An event with no name."
   },
@@ -6611,5 +6579,109 @@
         "type": "String"
       }
     }
+  },
+  "exportPageFailed": "This page couldn’t be exported. Open it in Openote and export it on its own.",
+  "@exportPageFailed": {
+    "description": "Written in a PDF, in place of a page the export could not draw."
+  },
+  "expPagesPictured": "{count, plural, =1{1 page is in as a picture, as it couldn’t be drawn normally.} other{{count} pages are in as pictures, as they couldn’t be drawn normally.}}",
+  "@expPagesPictured": {
+    "description": "After a PDF export: pages that could not be drawn normally went in as a picture of the page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expPagesNotExported": "{count, plural, =1{1 page couldn’t be exported. Open it and export it on its own.} other{{count} pages couldn’t be exported. Open each one and export it on its own.}}",
+  "@expPagesNotExported": {
+    "description": "After a PDF export: pages that could not be exported at all; each has a sheet saying so.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planUntitledSection": "Untitled section",
+  "@planUntitledSection": {
+    "description": "A planner row for an exam in a section with no name."
+  },
+  "planRepeats": "Repeats. Later dates aren’t shown.",
+  "@planRepeats": {
+    "description": "Under a calendar event that repeats in a way Openote cannot follow."
+  },
+  "planOnline": "Online",
+  "@planOnline": {
+    "description": "A meeting link from an app Openote has no name for: Join Online."
+  },
+  "calNoAddress": "Paste a calendar address.",
+  "@calNoAddress": {
+    "description": "Adding a calendar: nothing was pasted."
+  },
+  "calUnreadableFile": "Couldn’t read that file.",
+  "@calUnreadableFile": {
+    "description": "Adding a calendar from a file that could not be read."
+  },
+  "calNotAddress": "That isn’t a web address.",
+  "@calNotAddress": {
+    "description": "What was pasted is not a web address."
+  },
+  "calTooBig": "That calendar is too big. The limit is {size} MB.",
+  "@calTooBig": {
+    "description": "The calendar file is bigger than Openote takes. {size} is in MB.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "calNotCalendar": "That address isn’t a calendar.",
+  "@calNotCalendar": {
+    "description": "The address answered, but not with a calendar (often a sign-in page)."
+  },
+  "calNeedsPassword": "That calendar needs a password. Use its private address instead. In Google Calendar: Settings ▸ your calendar ▸ “Secret address in iCal format”.",
+  "@calNeedsPassword": {
+    "description": "The calendar asks for a password. Google’s own menu words in each language."
+  },
+  "calNotFound": "Nothing is at that address. Check it hasn’t expired.",
+  "@calNotFound": {
+    "description": "Nothing at the calendar’s address (404)."
+  },
+  "calBusy": "The calendar server is busy. Try again in a few minutes.",
+  "@calBusy": {
+    "description": "The calendar server asked Openote to slow down (429)."
+  },
+  "calServerProblem": "The calendar server has a problem. Try again later.",
+  "@calServerProblem": {
+    "description": "The calendar server failed (5xx)."
+  },
+  "calStatus": "Couldn’t load the calendar (error {code}).",
+  "@calStatus": {
+    "description": "Any other HTTP status from the calendar server. {code} is the number.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "calUnreachable": "Couldn’t reach that address. Check it and your connection.",
+  "@calUnreachable": {
+    "description": "The calendar’s address could not be reached."
+  },
+  "calInsecure": "Couldn’t connect securely to that server.",
+  "@calInsecure": {
+    "description": "A secure connection to the calendar server could not be made."
+  },
+  "calTimeout": "The server took too long to answer.",
+  "@calTimeout": {
+    "description": "The calendar server did not answer in time."
+  },
+  "calUnfinished": "The calendar didn’t finish downloading. Download the .ics file and paste its location here.",
+  "@calUnfinished": {
+    "description": "The server hung up before the whole calendar arrived."
+  },
+  "calUnknown": "Couldn’t load the calendar.",
+  "@calUnknown": {
+    "description": "A calendar could not be loaded for a reason Openote cannot name."
   }
 }

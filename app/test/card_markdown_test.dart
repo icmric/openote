@@ -154,7 +154,6 @@ Paris
           x: 0,
           y: 0,
           content: {'front': 'Q?', 'back': 'A'});
-      expect(openPageMarkdownOf('Cards', [b]), contains('<summary>Q?</summary>'));
       final canvas = openJsonCanvasOf([b]);
       expect(canvas.toString(), contains('onote-card'));
     });

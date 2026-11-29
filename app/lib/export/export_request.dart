@@ -35,6 +35,7 @@ import '../store/media_store.dart';
 import 'import_sink.dart';
 import 'markdown_export.dart';
 import 'md_common.dart';
+import 'pdf_export.dart' show captureOpenPage, pictureSheet;
 import 'pdf_vector_export.dart';
 
 /// What is exported, from the node it starts at.
@@ -302,6 +303,8 @@ class ExportOutcome {
     required this.pages,
     this.locked = 0,
     this.missingFiles = 0,
+    this.pictured = 0,
+    this.notExported = 0,
     this.cancelled = false,
   });
 
@@ -315,6 +318,13 @@ class ExportOutcome {
   /// Pictures or files the pages use whose bytes are not on this device yet
   /// (a notebook still arriving from a cloud folder), so the copy lacks them.
   final int missingFiles;
+
+  /// Pages the PDF could not draw, put in as a picture of the page instead.
+  final int pictured;
+
+  /// Pages the PDF could neither draw nor photograph: each has a sheet in
+  /// their place saying so.
+  final int notExported;
   final bool cancelled;
 }
 
@@ -343,7 +353,7 @@ Future<ExportOutcome> runExport(
     return _runFolderExport(app, plan, destination, onProgress, isCancelled);
   }
   final part = File('$destination.part');
-  var missing = 0;
+  var missing = 0, picturedCount = 0, notExported = 0;
   void step(int done) {
     if (isCancelled?.call() ?? false) throw const ExportCancelled();
     onProgress?.call(done, plan.pages.length);
@@ -357,7 +367,17 @@ Future<ExportOutcome> runExport(
             app, [for (final pg in plan.pages) pg.id],
             title: plan.title,
             onPage: step,
-            bookmarks: planBookmarks(plan));
+            bookmarks: planBookmarks(plan),
+            // A page the PDF cannot draw goes in as a picture when it is the
+            // one on screen; only that one can be photographed without
+            // opening another page, which would undo its passcode's unlock.
+            fallbackSheet: (id, marks) async {
+              if (app.pageId != id) return null;
+              final pic = await captureOpenPage(app);
+              return pic == null ? null : pictureSheet(pic, marks: marks);
+            },
+            onFallback: (_, {required pictured}) =>
+                pictured ? picturedCount++ : notExported++);
         await part.writeAsBytes(bytes, flush: true);
       case ExportFormat.markdown:
         missing = await _writeMarkdownZip(app, plan, part.path, step);
@@ -372,7 +392,9 @@ Future<ExportOutcome> runExport(
         path: destination,
         pages: plan.pages.length,
         locked: plan.locked,
-        missingFiles: missing);
+        missingFiles: missing,
+        pictured: picturedCount,
+        notExported: notExported);
   } on ExportCancelled {
     await _remove(part);
     return ExportOutcome(

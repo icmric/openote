@@ -142,9 +142,10 @@ class JoinLink {
 
   final String url;
 
-  /// A display name — 'Zoom', 'Teams', 'Meet' — or 'Online' when the link is
-  /// clearly a meeting but from a system we do not have a name for.
-  final String provider;
+  /// A display name — 'Zoom', 'Teams', 'Meet' — or null when the link is
+  /// clearly a meeting but from a system we do not have a name for, which the
+  /// screen calls *Online* in the reader's language.
+  final String? provider;
 }
 
 /// Hosts that mean "this is a meeting link", and what to call them.
@@ -195,7 +196,7 @@ JoinLink? joinLink(IcsEvent e) {
       final provider = _providerFor(url);
       if (provider != null) return JoinLink(url, provider);
       if (fallback == null && (trustBareLinks || locationIsOnlyAUrl)) {
-        fallback = JoinLink(url, 'Online');
+        fallback = JoinLink(url, null);
       }
     }
   }

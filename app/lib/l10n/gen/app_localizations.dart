@@ -3221,22 +3221,22 @@ abstract class L {
   /// **'Select plain words, or click inside a link to edit it.'**
   String get linkNested;
 
-  /// Title of the dialog that sets reminders before timetable events.
+  /// Alerts before calendar events: the menu item and the window’s title.
   ///
   /// In en, this message translates to:
-  /// **'Alerts before classes'**
+  /// **'Event alerts'**
   String get alertsTitle;
 
   /// Explains that event types are guessed from event names.
   ///
   /// In en, this message translates to:
-  /// **'Openote can pop up before something in your timetable starts. It works out what each event is from its name, so pick the kinds you actually want interrupting for.'**
+  /// **'Openote can alert you before an event. Choose which kinds. It guesses the kind from the event’s name.'**
   String get alertsIntro;
 
   /// Button that turns on a reminder 10 minutes before classes.
   ///
   /// In en, this message translates to:
-  /// **'Remind me 10 minutes before classes'**
+  /// **'Alert me 10 minutes before classes'**
   String get alertsPreset;
 
   /// Button that turns every reminder off.
@@ -3248,7 +3248,7 @@ abstract class L {
   /// Says reminders only appear while the app is running.
   ///
   /// In en, this message translates to:
-  /// **'Alerts appear inside Openote, so they only reach you while it is running. Anything you missed is waiting in this panel next time you open it.'**
+  /// **'Alerts only show while Openote is open. Missed ones wait here.'**
   String get alertsWhileRunning;
 
   /// Reminder choice: when the event starts.
@@ -3308,7 +3308,7 @@ abstract class L {
   /// Every timetable event that is none of the other kinds.
   ///
   /// In en, this message translates to:
-  /// **'Everything else'**
+  /// **'Other'**
   String get eventKindOther;
 
   /// Button that closes a message after reading it.
@@ -4280,13 +4280,13 @@ abstract class L {
   /// Tooltip: switch from the month grid to the list.
   ///
   /// In en, this message translates to:
-  /// **'Show the list'**
+  /// **'Show list'**
   String get planShowList;
 
   /// Tooltip: show the month grid.
   ///
   /// In en, this message translates to:
-  /// **'Show the month'**
+  /// **'Show month'**
   String get planShowMonth;
 
   /// Banner: reminders that came due while the app was closed.
@@ -4304,19 +4304,19 @@ abstract class L {
   /// Tooltip: dismiss every reminder in the banner.
   ///
   /// In en, this message translates to:
-  /// **'Done with all of these'**
+  /// **'Mark all done'**
   String get planDoneAll;
 
   /// The timetable could not be refreshed; error is technical.
   ///
   /// In en, this message translates to:
-  /// **'Timetable: {error}. Showing the last copy.'**
+  /// **'Couldn’t update the calendar, so the last copy is shown. {error}'**
   String planTimetableError(String error);
 
   /// Link to notes about what could not be read from the calendar.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 note about this calendar} other{{count} notes about this calendar}}'**
+  /// **'{count, plural, =1{1 calendar problem} other{{count} calendar problems}}'**
   String planCalendarNotes(int count);
 
   /// Link: leave the picked day and show everything.
@@ -4334,7 +4334,7 @@ abstract class L {
   /// Tooltip: dismiss this reminder.
   ///
   /// In en, this message translates to:
-  /// **'Done with this reminder'**
+  /// **'Mark done'**
   String get planDoneReminder;
 
   /// The planner has nothing in it.
@@ -4346,62 +4346,44 @@ abstract class L {
   /// What shows up in the planner.
   ///
   /// In en, this message translates to:
-  /// **'Everything with a date shows up here — exam dates, to-dos you give a deadline, reminders, and your timetable if you subscribe to one.'**
+  /// **'Exam dates, due dates, reminders and calendar events show here.'**
   String get planEmptyBody;
-
-  /// Action: set an exam date.
-  ///
-  /// In en, this message translates to:
-  /// **'Set an exam date'**
-  String get planSetExam;
 
   /// Action: add a reminder.
   ///
   /// In en, this message translates to:
-  /// **'Add a reminder'**
+  /// **'Add reminder'**
   String get planAddReminder;
 
-  /// Action: subscribe to a timetable.
+  /// Add a calendar to the planner: the button, the menu item and the window’s title.
   ///
   /// In en, this message translates to:
-  /// **'Subscribe to a timetable'**
+  /// **'Add calendar'**
   String get planSubscribe;
 
   /// Tooltip of the add menu.
   ///
   /// In en, this message translates to:
-  /// **'Add a date'**
+  /// **'Add date'**
   String get planAddDate;
 
-  /// The add button.
+  /// A reminder: the menu item, and a reminder row’s name when it has no words.
   ///
   /// In en, this message translates to:
-  /// **'Add a date…'**
-  String get planAddDateMenu;
-
-  /// Add menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Reminder…'**
+  /// **'Reminder'**
   String get planMenuReminder;
 
   /// Add menu item.
   ///
   /// In en, this message translates to:
-  /// **'Exam date…'**
+  /// **'Exam date'**
   String get planMenuExam;
 
   /// Add menu item: give a tagged line on this page a due date.
   ///
   /// In en, this message translates to:
-  /// **'Due date on this page…'**
+  /// **'Due date on this page'**
   String get planMenuTask;
-
-  /// Add and settings menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe to a timetable…'**
-  String get planMenuSubscribe;
 
   /// Tooltip of the settings menu.
   ///
@@ -4412,37 +4394,25 @@ abstract class L {
   /// Settings menu item.
   ///
   /// In en, this message translates to:
-  /// **'Change the timetable…'**
+  /// **'Change calendar'**
   String get planChangeTimetable;
 
   /// Settings menu item.
   ///
   /// In en, this message translates to:
-  /// **'Alerts before classes…'**
-  String get planAlerts;
-
-  /// Settings menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove the timetable'**
+  /// **'Remove calendar'**
   String get planRemoveTimetable;
-
-  /// Settings menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Notes about this calendar…'**
-  String get planCalendarNotesMenu;
 
   /// Name for a timetable that has none of its own.
   ///
   /// In en, this message translates to:
-  /// **'Timetable'**
+  /// **'Calendar'**
   String get planTimetable;
 
   /// Tooltip: the timetable failed to refresh; click to try again.
   ///
   /// In en, this message translates to:
-  /// **'{name} — {error}. Refresh'**
+  /// **'{name}: {error}. Refresh'**
   String planRefreshError(String name, String error);
 
   /// Tooltip: refresh the timetable.
@@ -4460,12 +4430,6 @@ abstract class L {
   /// Row menu item.
   ///
   /// In en, this message translates to:
-  /// **'Go to the note'**
-  String get planGoToNote;
-
-  /// Row menu item.
-  ///
-  /// In en, this message translates to:
   /// **'Move to today'**
   String get planMoveToday;
 
@@ -4478,14 +4442,8 @@ abstract class L {
   /// Row menu item: move the date a week later.
   ///
   /// In en, this message translates to:
-  /// **'Move on a week'**
+  /// **'Move a week later'**
   String get planMoveWeek;
-
-  /// Row menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a date…'**
-  String get planPickDateMenu;
 
   /// Row menu item.
   ///
@@ -4496,13 +4454,13 @@ abstract class L {
   /// Row menu item.
   ///
   /// In en, this message translates to:
-  /// **'Clear the date'**
+  /// **'Clear date'**
   String get planClearDate;
 
   /// Row menu: a calendar row cannot be changed.
   ///
   /// In en, this message translates to:
-  /// **'From your calendar — read-only'**
+  /// **'From your calendar. Read-only.'**
   String get planReadOnly;
 
   /// Dialog title: choose the section for an exam date.
@@ -4514,7 +4472,7 @@ abstract class L {
   /// Toast: no tagged line to give a due date to.
   ///
   /// In en, this message translates to:
-  /// **'Tag a line on this page first — then it can have a due date.'**
+  /// **'Tag a line on this page first.'**
   String get planTagFirst;
 
   /// Dialog title: choose the tagged line to date.
@@ -4526,7 +4484,7 @@ abstract class L {
   /// A tagged line with no text.
   ///
   /// In en, this message translates to:
-  /// **'(empty line)'**
+  /// **'Empty line'**
   String get planEmptyLine;
 
   /// Date picker heading.
@@ -4538,37 +4496,37 @@ abstract class L {
   /// Toast after setting a reminder: time is a clock time, when is today, tomorrow or in N days.
   ///
   /// In en, this message translates to:
-  /// **'Reminder set for {time} {when}. Openote will nudge you if it is open — and tell you if it wasn’t.'**
+  /// **'Reminder set for {time} {when}.'**
   String planReminderSet(String time, String when);
 
   /// Toast after subscribing.
   ///
   /// In en, this message translates to:
-  /// **'Timetable added. It refreshes when Openote opens.'**
+  /// **'Calendar added.'**
   String get planTimetableAdded;
 
   /// Toast: the calendar address did not work.
   ///
   /// In en, this message translates to:
-  /// **'Could not load that calendar: {error}'**
+  /// **'Couldn’t load that calendar. {error}'**
   String planCouldNotLoad(String error);
 
-  /// Dialog title.
+  /// Parts of a calendar file that could not be read exactly: the menu item and the window’s title.
   ///
   /// In en, this message translates to:
-  /// **'About this calendar'**
+  /// **'Calendar problems'**
   String get planAboutCalendar;
 
   /// Explains the notes about a calendar.
   ///
   /// In en, this message translates to:
-  /// **'Openote reads the common parts of a calendar file. Anything it could not read — or could not read exactly — is listed here rather than dropped silently. Times are shown in your device’s time zone.'**
+  /// **'These parts couldn’t be read exactly. Times are in this device’s time zone.'**
   String get planAboutCalendarBody;
 
   /// Date picker heading.
   ///
   /// In en, this message translates to:
-  /// **'Pick a date'**
+  /// **'Pick date'**
   String get planPickDate;
 
   /// Tooltip of the snooze menu.
@@ -4586,13 +4544,13 @@ abstract class L {
   /// Snooze choice.
   ///
   /// In en, this message translates to:
-  /// **'An hour'**
+  /// **'1 hour'**
   String get planSnoozeHour;
 
   /// Snooze choice.
   ///
   /// In en, this message translates to:
-  /// **'This evening (3 hours)'**
+  /// **'3 hours'**
   String get planSnoozeEvening;
 
   /// Snooze choice.
@@ -4622,7 +4580,7 @@ abstract class L {
   /// Reminder preset.
   ///
   /// In en, this message translates to:
-  /// **'In an hour'**
+  /// **'In 1 hour'**
   String get planInHour;
 
   /// Reminder preset.
@@ -4640,31 +4598,25 @@ abstract class L {
   /// Reminders only interrupt while the app is open.
   ///
   /// In en, this message translates to:
-  /// **'Openote nudges you while it is open. If it was closed when the time came, the reminder is waiting when you next open it.'**
+  /// **'Reminders show while Openote is open. A missed one waits for you.'**
   String get planNudgeNote;
-
-  /// Dialog title.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe to a calendar'**
-  String get planSubscribeTitle;
 
   /// Where to find a calendar address.
   ///
   /// In en, this message translates to:
-  /// **'Paste the calendar address from your university timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics, and it is the only thing Openote ever sees — there is no sign-in and no access to your account.'**
+  /// **'Paste your calendar’s private address, from your timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics. No sign-in needed.'**
   String get planSubscribeBody;
 
   /// The timetable is never written to.
   ///
   /// In en, this message translates to:
-  /// **'Read-only, one direction: Openote shows your timetable beside your notes and never writes anything back to it.'**
+  /// **'Openote only reads your calendar. It never changes it.'**
   String get planReadOnlyNote;
 
   /// Button.
   ///
   /// In en, this message translates to:
-  /// **'Subscribe'**
+  /// **'Add'**
   String get planSubscribeButton;
 
   /// Small label: the event happening now. Keep it very short.
@@ -4688,7 +4640,7 @@ abstract class L {
   /// An event with no name.
   ///
   /// In en, this message translates to:
-  /// **'(untitled event)'**
+  /// **'Untitled event'**
   String get planUntitledEvent;
 
   /// Button: join an online class; provider is e.g. Zoom.
@@ -7762,6 +7714,132 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{weekday} {day} {month} {year}'**
   String dateDayFullYear(String weekday, String day, String month, String year);
+
+  /// Written in a PDF, in place of a page the export could not draw.
+  ///
+  /// In en, this message translates to:
+  /// **'This page couldn’t be exported. Open it in Openote and export it on its own.'**
+  String get exportPageFailed;
+
+  /// After a PDF export: pages that could not be drawn normally went in as a picture of the page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page is in as a picture, as it couldn’t be drawn normally.} other{{count} pages are in as pictures, as they couldn’t be drawn normally.}}'**
+  String expPagesPictured(int count);
+
+  /// After a PDF export: pages that could not be exported at all; each has a sheet saying so.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page couldn’t be exported. Open it and export it on its own.} other{{count} pages couldn’t be exported. Open each one and export it on its own.}}'**
+  String expPagesNotExported(int count);
+
+  /// A planner row for an exam in a section with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled section'**
+  String get planUntitledSection;
+
+  /// Under a calendar event that repeats in a way Openote cannot follow.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats. Later dates aren’t shown.'**
+  String get planRepeats;
+
+  /// A meeting link from an app Openote has no name for: Join Online.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get planOnline;
+
+  /// Adding a calendar: nothing was pasted.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a calendar address.'**
+  String get calNoAddress;
+
+  /// Adding a calendar from a file that could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that file.'**
+  String get calUnreadableFile;
+
+  /// What was pasted is not a web address.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t a web address.'**
+  String get calNotAddress;
+
+  /// The calendar file is bigger than Openote takes. {size} is in MB.
+  ///
+  /// In en, this message translates to:
+  /// **'That calendar is too big. The limit is {size} MB.'**
+  String calTooBig(String size);
+
+  /// The address answered, but not with a calendar (often a sign-in page).
+  ///
+  /// In en, this message translates to:
+  /// **'That address isn’t a calendar.'**
+  String get calNotCalendar;
+
+  /// The calendar asks for a password. Google’s own menu words in each language.
+  ///
+  /// In en, this message translates to:
+  /// **'That calendar needs a password. Use its private address instead. In Google Calendar: Settings ▸ your calendar ▸ “Secret address in iCal format”.'**
+  String get calNeedsPassword;
+
+  /// Nothing at the calendar’s address (404).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is at that address. Check it hasn’t expired.'**
+  String get calNotFound;
+
+  /// The calendar server asked Openote to slow down (429).
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar server is busy. Try again in a few minutes.'**
+  String get calBusy;
+
+  /// The calendar server failed (5xx).
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar server has a problem. Try again later.'**
+  String get calServerProblem;
+
+  /// Any other HTTP status from the calendar server. {code} is the number.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the calendar (error {code}).'**
+  String calStatus(String code);
+
+  /// The calendar’s address could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach that address. Check it and your connection.'**
+  String get calUnreachable;
+
+  /// A secure connection to the calendar server could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t connect securely to that server.'**
+  String get calInsecure;
+
+  /// The calendar server did not answer in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took too long to answer.'**
+  String get calTimeout;
+
+  /// The server hung up before the whole calendar arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar didn’t finish downloading. Download the .ics file and paste its location here.'**
+  String get calUnfinished;
+
+  /// A calendar could not be loaded for a reason Openote cannot name.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the calendar.'**
+  String get calUnknown;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

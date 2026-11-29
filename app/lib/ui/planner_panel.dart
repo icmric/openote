@@ -221,7 +221,9 @@ class _PlannerPanelState extends State<PlannerPanel> {
         if (planner.calendar?.lastError case final err?)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: Text(L.of(context).planTimetableError(err),
+            child: Text(
+                L.of(context).planTimetableError(
+                    calendarProblemIn(L.of(context), err)),
                 style: TextStyle(
                     fontSize: 11, color: context.surfaces.textSecondary)),
           ),
@@ -429,7 +431,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
         actions: [
           PanelAction(
               icon: Icons.flag_outlined,
-              label: L.of(context).planSetExam,
+              label: L.of(context).studyAddExam,
               onTap: _addExam),
           PanelAction(
               icon: Icons.notifications_none,
@@ -462,7 +464,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
             PopupMenuItem(value: 'exam', child: Text(l.planMenuExam)),
             PopupMenuItem(value: 'task', child: Text(l.planMenuTask)),
             const PopupMenuDivider(),
-            PopupMenuItem(value: 'ics', child: Text(l.planMenuSubscribe)),
+            PopupMenuItem(value: 'ics', child: Text(l.planSubscribe)),
           ],
           child: ClickCursor(
            child: Padding(
@@ -470,7 +472,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.add, size: 16),
               const SizedBox(width: 5),
-              Text(l.planAddDateMenu, style: const TextStyle(fontSize: 12)),
+              Text(l.planAddDate, style: const TextStyle(fontSize: 12)),
             ]),
            ),
           ),
@@ -499,15 +501,15 @@ class _PlannerPanelState extends State<PlannerPanel> {
             PopupMenuItem(
                 value: 'ics',
                 child: Text(planner.calendar == null
-                    ? l.planMenuSubscribe
+                    ? l.planSubscribe
                     : l.planChangeTimetable)),
             if (planner.calendar != null) ...[
-              PopupMenuItem(value: 'alerts', child: Text(l.planAlerts)),
+              PopupMenuItem(value: 'alerts', child: Text(l.alertsTitle)),
               PopupMenuItem(value: 'unsub', child: Text(l.planRemoveTimetable)),
             ],
             if (planner.calendarWarnings.isNotEmpty)
               PopupMenuItem(
-                  value: 'warnings', child: Text(l.planCalendarNotesMenu)),
+                  value: 'warnings', child: Text(l.planAboutCalendar)),
           ],
         ),
       ]),
@@ -517,7 +519,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
   String _calendarTooltip(L l, CalendarSubscription sub, DateTime now) {
     final name = sub.name.isEmpty ? l.planTimetable : sub.name;
     if (sub.lastError != null) {
-      return l.planRefreshError(name, '${sub.lastError}');
+      return l.planRefreshError(name, calendarProblemIn(l, sub.lastError!));
     }
     final at = sub.fetchedAt;
     if (at == null) return l.planRefresh(name);
@@ -562,12 +564,12 @@ class _PlannerPanelState extends State<PlannerPanel> {
           at & const Size(1, 1), Offset.zero & overlay.size),
       items: [
         if (it.pageId != null)
-          PopupMenuItem(value: 'open', child: Text(l.planGoToNote)),
+          PopupMenuItem(value: 'open', child: Text(l.studyOpenNote)),
         if (planner.canRedate(it)) ...[
           PopupMenuItem(value: 'today', child: Text(l.planMoveToday)),
           PopupMenuItem(value: 'tomorrow', child: Text(l.planMoveTomorrow)),
           PopupMenuItem(value: 'week', child: Text(l.planMoveWeek)),
-          PopupMenuItem(value: 'pick', child: Text(l.planPickDateMenu)),
+          PopupMenuItem(value: 'pick', child: Text(l.planPickDate)),
           const PopupMenuDivider(),
           PopupMenuItem(
               value: 'clear',
@@ -763,7 +765,8 @@ class _PlannerPanelState extends State<PlannerPanel> {
     ScaffoldMessenger.of(context).showToast(SnackBar(
         content: Text(err == null
             ? L.of(context).planTimetableAdded
-            : L.of(context).planCouldNotLoad(err))));
+            : L.of(context)
+                .planCouldNotLoad(calendarProblemIn(L.of(context), err)))));
   }
 
   Future<void> _showWarnings() => showOnoteDialog<void>(
@@ -1024,7 +1027,7 @@ class _CalendarDialogState extends State<_CalendarDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(L.of(context).planSubscribeTitle,
+        title: Text(L.of(context).planSubscribe,
             style: const TextStyle(fontSize: 15)),
         content: SizedBox(
           width: 520,
@@ -1194,7 +1197,7 @@ class _EventLine extends StatelessWidget {
                 textStyle: OnoteType.small,
               ),
               onPressed: () => _join(context, join),
-              child: Text(L.of(context).planJoin(join.provider)),
+              child: Text(L.of(context).planJoin(join.provider ?? L.of(context).planOnline)),
             ),
           ),
         ),

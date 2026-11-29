@@ -19,7 +19,7 @@ section, then translated. The names and writing rules are in the style guide,
 the code, per file (widened 26 November, when it counted 1121 messages in 105
 files where the first version saw 202; **1090 in 101 files** after section 1,
 **1060 in 99** after section 2, **967 in 90** after section 3, **857 in 89**
-after section 4, **825 in 84** after section 5, **689 in 74** after section 6, **685 in 74** after section 7). Text that stays in English is left out by file, by
+after section 4, **825 in 84** after section 5, **689 in 74** after section 6, **685 in 74** after section 7, **628 in 68** after the first dead-wording pass, **599 in 65** after section 8). Text that stays in English is left out by file, by
 name, or with `// stays-english: why` on the line.
 `ONOTE_RATCHET_PRINT=ui/sidebar.dart` lists what a file is counted for.
 
@@ -48,7 +48,7 @@ it is made.
 | 5 | Toolbar | Toolbar, colours, fonts, pens | 101 | 25 | Done, 28 November ([sheet](wording/05-toolbar.md)) |
 | 6 | Page | Right-click menus, links, tables, tags, spelling, drag and drop, windows | 74 | 167 | Done, 28 November ([sheet](wording/06-page.md)) |
 | 7 | Study | Flashcards, exams | 81 | 17 | Done, 28 November ([sheet](wording/07-study.md)) |
-| 8 | Planner | Calendar, events, alerts, dates | 129 | 60 | [Sheet drafted](wording/08-planner.md) |
+| 8 | Planner | Calendar, events, alerts, dates | 129 | 60 | Done, 29 November ([sheet](wording/08-planner.md)) |
 | 9 | Import and export | OneNote, files, progress, export dialog | 58 | 135 | [Sheet drafted](wording/09-import-export.md) |
 | 10 | Settings | Settings, themes, updates, app frame, phone layout | 118 | 29 | [Sheet drafted](wording/10-settings.md) |
 | 11 | Shortcuts | Keyboard shortcuts list | 0 | 105 | [Sheet drafted](wording/11-shortcuts.md) |

@@ -1,6 +1,20 @@
 # 8. Planner: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 29 November 2026.** Every row as proposed.
+
+Notes from applying it:
+
+- Rows 35–49: the calendar's problems are stored as a kind (`CalendarProblem`)
+  and said in the reader's language where they are shown, so changing the
+  language changes them too. A sentence saved by an older Openote is shown as
+  it was.
+- Row 40: Google Calendar's menu words in each language are a close rendering
+  and have not been checked against Google's own screens.
+- Row 36: the planner's exam line now says the same as Study: **{count} to
+  learn. {perDay} a day gets through them.**, and **All {count} seen. Keep
+  studying.** once there is nothing new.
+- Merged keys: *Go to the note* uses Study's **Open note**, and *Set an exam
+  date* uses Study's **Add exam date**.
 
 *merge* means two entries become one. *cut* means it goes. “English only” means
 it has no translation today.
