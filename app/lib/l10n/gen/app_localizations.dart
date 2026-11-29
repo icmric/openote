@@ -8254,6 +8254,624 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Draw and hover here'**
   String get penTestDrawHere;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl'**
+  String get keyCtrl;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get keyShift;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter'**
+  String get keyEnter;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Esc'**
+  String get keyEsc;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get keySpace;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Backspace'**
+  String get keyBackspace;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'PgUp'**
+  String get keyPageUp;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'PgDn'**
+  String get keyPageDown;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get keyHome;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get keyEnd;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu key'**
+  String get keyMenu;
+
+  /// The right mouse button, in the keyboard shortcuts list.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click'**
+  String get keyRightClick;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Anywhere'**
+  String get kmAnywhere;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get kmWriting;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get kmPage;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Equations'**
+  String get kmEquations;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables'**
+  String get kmTables;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Code boxes'**
+  String get kmCodeBoxes;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Boards'**
+  String get kmBoards;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF viewer'**
+  String get kmPdf;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get kmFind;
+
+  /// Keyboard shortcuts list: the keys column, written in words.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab, after a word'**
+  String get kmKeysAfterWord;
+
+  /// Keyboard shortcuts list: the keys column, written in words.
+  ///
+  /// In en, this message translates to:
+  /// **'Just start typing'**
+  String get kmKeysJustType;
+
+  /// Keyboard shortcuts list: the keys column, written in words.
+  ///
+  /// In en, this message translates to:
+  /// **'( \" * … with text selected'**
+  String get kmKeysWrap;
+
+  /// Keyboard shortcuts list: the keys column, written in words. {space} is the Space key name.
+  ///
+  /// In en, this message translates to:
+  /// **'A backslash, a name, then {space}'**
+  String kmKeysSymbol(String space);
+
+  /// Keyboard shortcuts list: the keys column, written in words.
+  ///
+  /// In en, this message translates to:
+  /// **'/ then a number'**
+  String get kmKeysSlash;
+
+  /// Keyboard shortcuts list: the keys column, written in words. {space} is the Space key name.
+  ///
+  /// In en, this message translates to:
+  /// **'= then {space}'**
+  String kmKeysEqualsSpace(String space);
+
+  /// Keyboard shortcuts list: the keys column, written in words. {esc} is the Escape key name.
+  ///
+  /// In en, this message translates to:
+  /// **'{esc}, or ↓ from the last row'**
+  String kmKeysLeaveTable(String esc);
+
+  /// Keyboard shortcuts list: the keys column, written in words. {enter} is the Enter key name; {label} is the line at the foot of a board column.
+  ///
+  /// In en, this message translates to:
+  /// **'{enter} on “{label}”'**
+  String kmKeysAddCard(String enter, String label);
+
+  /// The line at the foot of a board column that adds a card.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a card'**
+  String get boardAddCard;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'This list'**
+  String get kmThisList;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous page'**
+  String get kmNextPrevPage;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous section'**
+  String get kmNextPrevSection;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New page after this one'**
+  String get kmNewPage;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New subpage'**
+  String get kmNewSubpage;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide or show the sidebar'**
+  String get kmSidebar;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New equation, or turn the selected words into one'**
+  String get kmNewEquation;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New equation on its own line'**
+  String get kmNewEquationLine;
+
+  /// Keyboard shortcuts list: what the keys do. Pop-ups are reminders and calendar alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between the sidebar, toolbar, page, panel and pop-ups'**
+  String get kmMoveAround;
+
+  /// Keyboard shortcuts list: what the keys do. {review} is the name of the Review list; {enter} and {del} are key names.
+  ///
+  /// In en, this message translates to:
+  /// **'{review} (English only). ↑ and ↓ move, {enter} accepts, {del} ignores'**
+  String kmReview(String review, String enter, String del);
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu here, or the selected box’s menu'**
+  String get kmMenu;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back one step'**
+  String get kmBack;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold / italic / underline'**
+  String get kmBoldItalicUnderline;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a table. At the start of a line, indent'**
+  String get kmTableOrIndent;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic. Again for bold, then both'**
+  String get kmItalicLadder;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Code / subscript, then strikethrough / superscript / italic, then bold / equation'**
+  String get kmMarkdownLadders;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscript / superscript (H₂O, x²)'**
+  String get kmSubSuper;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour the selection. Again to remove'**
+  String get kmColour;
+
+  /// Keyboard shortcuts list: what the keys do. {tags} is the five tag names, in order.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag the line: {tags}'**
+  String kmTagLine(String tags);
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get kmPaste;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap a character and its U+ code'**
+  String get kmUnicode;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Put them around the selection'**
+  String get kmWrap;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the next / previous box'**
+  String get kmSelectNextBox;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the nearest box that way'**
+  String get kmSelectNearest;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the selected box'**
+  String get kmEditBox;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Write in the selected box'**
+  String get kmWriteInBox;
+
+  /// Keyboard shortcuts list: what the keys do. {shift} is the Shift key name.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the box (add {shift} for 1 px)'**
+  String kmMoveBox(String shift);
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Select, Text, Pen, Highlighter, Eraser'**
+  String get kmTools;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy / cut / paste boxes'**
+  String get kmCopyBoxes;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate the box'**
+  String get kmDuplicateBox;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Group / ungroup'**
+  String get kmGroup;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the selection'**
+  String get kmDelete;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get kmRedo;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the page'**
+  String get kmPrint;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in / out'**
+  String get kmZoom;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset zoom'**
+  String get kmResetZoom;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New equation'**
+  String get kmEqStart;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish and keep writing'**
+  String get kmEqFinish;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous empty box'**
+  String get kmEqNextEmpty;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move along, into fractions and roots'**
+  String get kmEqLeftRight;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between top and bottom, or rows'**
+  String get kmEqUpDown;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbols by name, such as \\alpha or \\sqrt'**
+  String get kmEqSymbols;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'A fraction, such as 1/2'**
+  String get kmEqFraction;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Become ≤ ≥ ≠ →'**
+  String get kmEqBecome;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'A space, or finish a symbol name'**
+  String get kmEqSpace;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Step into a fraction or root before deleting'**
+  String get kmEqBackspace;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscript / superscript'**
+  String get kmSubSuperShort;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy, cut or paste as LaTeX'**
+  String get kmEqClipboard;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New row'**
+  String get kmNewRow;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New column'**
+  String get kmNewColumn;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the answer'**
+  String get kmEqAnswer;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous cell. The last one adds a row'**
+  String get kmTableTab;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between cells'**
+  String get kmTableArrows;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Cell below. The last one adds a row'**
+  String get kmTableEnter;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New line in the cell'**
+  String get kmTableNewLine;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the table'**
+  String get kmTableLeave;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert or delete a row or column'**
+  String get kmTableMenu;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Indent'**
+  String get kmIndent;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the board. Again to edit a card'**
+  String get kmBoardOpen;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between cards and columns'**
+  String get kmBoardArrows;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the card'**
+  String get kmBoardMove;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New card'**
+  String get kmBoardNew;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the card'**
+  String get kmBoardDelete;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the board'**
+  String get kmBoardLeave;
+
+  /// Keyboard shortcuts list: what the keys do. {good} is the Good grade.
+  ///
+  /// In en, this message translates to:
+  /// **'Show answer. Again for {good}'**
+  String kmStudyShow(String good);
+
+  /// Keyboard shortcuts list: what the keys do. {grades} is the four grade names, in order.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade: {grades}'**
+  String kmStudyGrade(String grades);
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the flashcard'**
+  String get kmStudySave;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous / next page'**
+  String get kmPdfPage;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'First / last page'**
+  String get kmFirstLast;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get kmScroll;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all / copy'**
+  String get kmSelectAllCopy;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the find bar'**
+  String get kmFindOpen;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous match'**
+  String get kmFindMatch;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

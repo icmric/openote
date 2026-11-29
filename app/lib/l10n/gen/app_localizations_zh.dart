@@ -5114,4 +5114,331 @@ class LZh extends L {
 
   @override
   String get penTestDrawHere => '在此绘图和悬停';
+
+  @override
+  String get keyCtrl => 'Ctrl';
+
+  @override
+  String get keyShift => 'Shift';
+
+  @override
+  String get keyEnter => 'Enter';
+
+  @override
+  String get keyEsc => 'Esc';
+
+  @override
+  String get keySpace => '空格键';
+
+  @override
+  String get keyBackspace => '退格键';
+
+  @override
+  String get keyPageUp => 'PgUp';
+
+  @override
+  String get keyPageDown => 'PgDn';
+
+  @override
+  String get keyHome => 'Home';
+
+  @override
+  String get keyEnd => 'End';
+
+  @override
+  String get keyMenu => '菜单键';
+
+  @override
+  String get keyRightClick => '右键单击';
+
+  @override
+  String get kmAnywhere => '任意位置';
+
+  @override
+  String get kmWriting => '书写';
+
+  @override
+  String get kmPage => '页面';
+
+  @override
+  String get kmEquations => '公式';
+
+  @override
+  String get kmTables => '表格';
+
+  @override
+  String get kmCodeBoxes => '代码框';
+
+  @override
+  String get kmBoards => '看板';
+
+  @override
+  String get kmPdf => 'PDF 查看器';
+
+  @override
+  String get kmFind => '查找';
+
+  @override
+  String get kmKeysAfterWord => '输入单词后按 Tab';
+
+  @override
+  String get kmKeysJustType => '直接开始输入';
+
+  @override
+  String get kmKeysWrap => '选中文本后按 ( \" * …';
+
+  @override
+  String kmKeysSymbol(String space) {
+    return '反斜杠、名称，然后按$space';
+  }
+
+  @override
+  String get kmKeysSlash => '/ 后接数字';
+
+  @override
+  String kmKeysEqualsSpace(String space) {
+    return '= 后按$space';
+  }
+
+  @override
+  String kmKeysLeaveTable(String esc) {
+    return '$esc，或在最后一行按 ↓';
+  }
+
+  @override
+  String kmKeysAddCard(String enter, String label) {
+    return '在“$label”上按 $enter';
+  }
+
+  @override
+  String get boardAddCard => '添加卡片';
+
+  @override
+  String get kmThisList => '此列表';
+
+  @override
+  String get kmNextPrevPage => '下一页 / 上一页';
+
+  @override
+  String get kmNextPrevSection => '下一个 / 上一个分区';
+
+  @override
+  String get kmNewPage => '在此页后新建页面';
+
+  @override
+  String get kmNewSubpage => '新建子页面';
+
+  @override
+  String get kmSidebar => '隐藏或显示侧边栏';
+
+  @override
+  String get kmNewEquation => '新建公式，或把选中的文字变成公式';
+
+  @override
+  String get kmNewEquationLine => '在单独一行新建公式';
+
+  @override
+  String get kmMoveAround => '在侧边栏、工具栏、页面、面板和弹出窗口之间切换';
+
+  @override
+  String kmReview(String review, String enter, String del) {
+    return '$review（仅限英语）。↑ 和 ↓ 移动，$enter 接受，$del 忽略';
+  }
+
+  @override
+  String get kmMenu => '在此处打开菜单，或打开所选框的菜单';
+
+  @override
+  String get kmBack => '返回一步';
+
+  @override
+  String get kmBoldItalicUnderline => '加粗 / 斜体 / 下划线';
+
+  @override
+  String get kmTableOrIndent => '开始表格。在行首则缩进';
+
+  @override
+  String get kmItalicLadder => '斜体。再按为加粗，然后两者兼有';
+
+  @override
+  String get kmMarkdownLadders => '代码 / 下标，然后删除线 / 上标 / 斜体，然后加粗 / 公式';
+
+  @override
+  String get kmSubSuper => '下标 / 上标（H₂O、x²）';
+
+  @override
+  String get kmColour => '为选中内容着色。再按一次移除';
+
+  @override
+  String kmTagLine(String tags) {
+    return '标记这一行：$tags';
+  }
+
+  @override
+  String get kmPaste => '粘贴';
+
+  @override
+  String get kmUnicode => '在字符与其 U+ 代码之间切换';
+
+  @override
+  String get kmWrap => '将它们加在所选内容两侧';
+
+  @override
+  String get kmSelectNextBox => '选择下一个 / 上一个框';
+
+  @override
+  String get kmSelectNearest => '选择该方向上最近的框';
+
+  @override
+  String get kmEditBox => '编辑所选框';
+
+  @override
+  String get kmWriteInBox => '在所选框中书写';
+
+  @override
+  String kmMoveBox(String shift) {
+    return '移动框（加按 $shift 每次 1 像素）';
+  }
+
+  @override
+  String get kmTools => '选择、文字、钢笔、荧光笔、橡皮擦';
+
+  @override
+  String get kmCopyBoxes => '复制 / 剪切 / 粘贴框';
+
+  @override
+  String get kmDuplicateBox => '复制此框';
+
+  @override
+  String get kmGroup => '组合 / 取消组合';
+
+  @override
+  String get kmDelete => '删除所选内容';
+
+  @override
+  String get kmRedo => '重做';
+
+  @override
+  String get kmPrint => '打印页面';
+
+  @override
+  String get kmZoom => '放大 / 缩小';
+
+  @override
+  String get kmResetZoom => '重置缩放';
+
+  @override
+  String get kmEqStart => '新建公式';
+
+  @override
+  String get kmEqFinish => '完成并继续书写';
+
+  @override
+  String get kmEqNextEmpty => '下一个 / 上一个空位';
+
+  @override
+  String get kmEqLeftRight => '逐步移动，可进入分数和根号';
+
+  @override
+  String get kmEqUpDown => '在上下部分或各行之间移动';
+
+  @override
+  String get kmEqSymbols => '按名称输入符号，如 \\alpha 或 \\sqrt';
+
+  @override
+  String get kmEqFraction => '分数，如 1/2';
+
+  @override
+  String get kmEqBecome => '变为 ≤ ≥ ≠ →';
+
+  @override
+  String get kmEqSpace => '空格，或结束符号名称';
+
+  @override
+  String get kmEqBackspace => '删除前先进入分数或根号内部';
+
+  @override
+  String get kmSubSuperShort => '下标 / 上标';
+
+  @override
+  String get kmEqClipboard => '以 LaTeX 复制、剪切或粘贴';
+
+  @override
+  String get kmNewRow => '新建行';
+
+  @override
+  String get kmNewColumn => '新建列';
+
+  @override
+  String get kmEqAnswer => '填入答案';
+
+  @override
+  String get kmTableTab => '下一个 / 上一个单元格。在最后一个会添加一行';
+
+  @override
+  String get kmTableArrows => '在单元格之间移动';
+
+  @override
+  String get kmTableEnter => '下方单元格。在最后一行会添加一行';
+
+  @override
+  String get kmTableNewLine => '在单元格内换行';
+
+  @override
+  String get kmTableLeave => '离开表格';
+
+  @override
+  String get kmTableMenu => '插入或删除行或列';
+
+  @override
+  String get kmIndent => '缩进';
+
+  @override
+  String get kmBoardOpen => '打开看板。再按一次编辑卡片';
+
+  @override
+  String get kmBoardArrows => '在卡片和列之间移动';
+
+  @override
+  String get kmBoardMove => '移动卡片';
+
+  @override
+  String get kmBoardNew => '新建卡片';
+
+  @override
+  String get kmBoardDelete => '删除卡片';
+
+  @override
+  String get kmBoardLeave => '离开看板';
+
+  @override
+  String kmStudyShow(String good) {
+    return '显示答案。再按一次为“$good”';
+  }
+
+  @override
+  String kmStudyGrade(String grades) {
+    return '评分：$grades';
+  }
+
+  @override
+  String get kmStudySave => '保存记忆卡';
+
+  @override
+  String get kmPdfPage => '上一页 / 下一页';
+
+  @override
+  String get kmFirstLast => '第一页 / 最后一页';
+
+  @override
+  String get kmScroll => '滚动';
+
+  @override
+  String get kmSelectAllCopy => '全选 / 复制';
+
+  @override
+  String get kmFindOpen => '打开查找栏';
+
+  @override
+  String get kmFindMatch => '下一个 / 上一个匹配';
 }

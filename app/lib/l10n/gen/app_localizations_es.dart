@@ -1453,7 +1453,7 @@ class LEs extends L {
   String get shellLinksTo => 'Enlaza a';
 
   @override
-  String get shellNextMatch => 'Coincidencia siguiente (Enter)';
+  String get shellNextMatch => 'Coincidencia siguiente (Intro)';
 
   @override
   String get shellNoBacklinks => 'Todavía no hay páginas que enlacen aquí.';
@@ -1474,7 +1474,7 @@ class LEs extends L {
   String get shellNothingReplaced => 'No se ha reemplazado nada.';
 
   @override
-  String get shellPreviousMatch => 'Coincidencia anterior (Shift+Enter)';
+  String get shellPreviousMatch => 'Coincidencia anterior (Mayús+Intro)';
 
   @override
   String shellPulled(int count) {
@@ -5397,4 +5397,338 @@ class LEs extends L {
 
   @override
   String get penTestDrawHere => 'Dibuja y acerca el lápiz aquí';
+
+  @override
+  String get keyCtrl => 'Ctrl';
+
+  @override
+  String get keyShift => 'Mayús';
+
+  @override
+  String get keyEnter => 'Intro';
+
+  @override
+  String get keyEsc => 'Esc';
+
+  @override
+  String get keySpace => 'Espacio';
+
+  @override
+  String get keyBackspace => 'Retroceso';
+
+  @override
+  String get keyPageUp => 'RePág';
+
+  @override
+  String get keyPageDown => 'AvPág';
+
+  @override
+  String get keyHome => 'Inicio';
+
+  @override
+  String get keyEnd => 'Fin';
+
+  @override
+  String get keyMenu => 'Tecla de menú';
+
+  @override
+  String get keyRightClick => 'Clic derecho';
+
+  @override
+  String get kmAnywhere => 'En cualquier lugar';
+
+  @override
+  String get kmWriting => 'Escritura';
+
+  @override
+  String get kmPage => 'Página';
+
+  @override
+  String get kmEquations => 'Ecuaciones';
+
+  @override
+  String get kmTables => 'Tablas';
+
+  @override
+  String get kmCodeBoxes => 'Cuadros de código';
+
+  @override
+  String get kmBoards => 'Tableros';
+
+  @override
+  String get kmPdf => 'Visor de PDF';
+
+  @override
+  String get kmFind => 'Buscar';
+
+  @override
+  String get kmKeysAfterWord => 'Tab tras una palabra';
+
+  @override
+  String get kmKeysJustType => 'Empieza a escribir';
+
+  @override
+  String get kmKeysWrap => '( \" * … con texto seleccionado';
+
+  @override
+  String kmKeysSymbol(String space) {
+    return 'Barra invertida, un nombre y $space';
+  }
+
+  @override
+  String get kmKeysSlash => '/ y un número';
+
+  @override
+  String kmKeysEqualsSpace(String space) {
+    return '= y $space';
+  }
+
+  @override
+  String kmKeysLeaveTable(String esc) {
+    return '$esc, o ↓ desde la última fila';
+  }
+
+  @override
+  String kmKeysAddCard(String enter, String label) {
+    return '$enter en «$label»';
+  }
+
+  @override
+  String get boardAddCard => 'Añadir una tarjeta';
+
+  @override
+  String get kmThisList => 'Esta lista';
+
+  @override
+  String get kmNextPrevPage => 'Página siguiente / anterior';
+
+  @override
+  String get kmNextPrevSection => 'Sección siguiente / anterior';
+
+  @override
+  String get kmNewPage => 'Nueva página después de esta';
+
+  @override
+  String get kmNewSubpage => 'Nueva subpágina';
+
+  @override
+  String get kmSidebar => 'Ocultar o mostrar la barra lateral';
+
+  @override
+  String get kmNewEquation =>
+      'Nueva ecuación, o convertir las palabras seleccionadas en una';
+
+  @override
+  String get kmNewEquationLine => 'Nueva ecuación en su propia línea';
+
+  @override
+  String get kmMoveAround =>
+      'Moverse entre la barra lateral, la barra de herramientas, la página, el panel y las ventanas emergentes';
+
+  @override
+  String kmReview(String review, String enter, String del) {
+    return '$review (solo en inglés). ↑ y ↓ para moverse, $enter acepta, $del omite';
+  }
+
+  @override
+  String get kmMenu => 'Abrir el menú aquí, o el del cuadro seleccionado';
+
+  @override
+  String get kmBack => 'Retroceder un paso';
+
+  @override
+  String get kmBoldItalicUnderline => 'Negrita / cursiva / subrayado';
+
+  @override
+  String get kmTableOrIndent =>
+      'Empezar una tabla. Al principio de una línea, sangrar';
+
+  @override
+  String get kmItalicLadder => 'Cursiva. Otra vez para negrita, luego ambas';
+
+  @override
+  String get kmMarkdownLadders =>
+      'Código / subíndice, luego tachado / superíndice / cursiva, luego negrita / ecuación';
+
+  @override
+  String get kmSubSuper => 'Subíndice / superíndice (H₂O, x²)';
+
+  @override
+  String get kmColour => 'Colorear la selección. Otra vez para quitar';
+
+  @override
+  String kmTagLine(String tags) {
+    return 'Etiquetar la línea: $tags';
+  }
+
+  @override
+  String get kmPaste => 'Pegar';
+
+  @override
+  String get kmUnicode => 'Cambiar entre un carácter y su código U+';
+
+  @override
+  String get kmWrap => 'Rodear la selección con ellos';
+
+  @override
+  String get kmSelectNextBox => 'Seleccionar el cuadro siguiente / anterior';
+
+  @override
+  String get kmSelectNearest =>
+      'Seleccionar el cuadro más cercano en esa dirección';
+
+  @override
+  String get kmEditBox => 'Editar el cuadro seleccionado';
+
+  @override
+  String get kmWriteInBox => 'Escribir en el cuadro seleccionado';
+
+  @override
+  String kmMoveBox(String shift) {
+    return 'Mover el cuadro (añade $shift para 1 px)';
+  }
+
+  @override
+  String get kmTools => 'Seleccionar, Texto, Bolígrafo, Marcador, Borrador';
+
+  @override
+  String get kmCopyBoxes => 'Copiar / cortar / pegar cuadros';
+
+  @override
+  String get kmDuplicateBox => 'Duplicar el cuadro';
+
+  @override
+  String get kmGroup => 'Agrupar / desagrupar';
+
+  @override
+  String get kmDelete => 'Eliminar la selección';
+
+  @override
+  String get kmRedo => 'Rehacer';
+
+  @override
+  String get kmPrint => 'Imprimir la página';
+
+  @override
+  String get kmZoom => 'Acercar / alejar';
+
+  @override
+  String get kmResetZoom => 'Restablecer el zoom';
+
+  @override
+  String get kmEqStart => 'Nueva ecuación';
+
+  @override
+  String get kmEqFinish => 'Terminar y seguir escribiendo';
+
+  @override
+  String get kmEqNextEmpty => 'Casilla vacía siguiente / anterior';
+
+  @override
+  String get kmEqLeftRight => 'Avanzar, entrando en fracciones y raíces';
+
+  @override
+  String get kmEqUpDown => 'Moverse entre arriba y abajo, o entre filas';
+
+  @override
+  String get kmEqSymbols => 'Símbolos por nombre, como \\alpha o \\sqrt';
+
+  @override
+  String get kmEqFraction => 'Una fracción, como 1/2';
+
+  @override
+  String get kmEqBecome => 'Se convierten en ≤ ≥ ≠ →';
+
+  @override
+  String get kmEqSpace => 'Un espacio, o terminar el nombre de un símbolo';
+
+  @override
+  String get kmEqBackspace => 'Entrar en una fracción o raíz antes de borrar';
+
+  @override
+  String get kmSubSuperShort => 'Subíndice / superíndice';
+
+  @override
+  String get kmEqClipboard => 'Copiar, cortar o pegar como LaTeX';
+
+  @override
+  String get kmNewRow => 'Nueva fila';
+
+  @override
+  String get kmNewColumn => 'Nueva columna';
+
+  @override
+  String get kmEqAnswer => 'Añadir el resultado';
+
+  @override
+  String get kmTableTab =>
+      'Celda siguiente / anterior. En la última se añade una fila';
+
+  @override
+  String get kmTableArrows => 'Moverse entre celdas';
+
+  @override
+  String get kmTableEnter => 'Celda de abajo. En la última se añade una fila';
+
+  @override
+  String get kmTableNewLine => 'Nueva línea en la celda';
+
+  @override
+  String get kmTableLeave => 'Salir de la tabla';
+
+  @override
+  String get kmTableMenu => 'Insertar o eliminar una fila o columna';
+
+  @override
+  String get kmIndent => 'Sangrar';
+
+  @override
+  String get kmBoardOpen =>
+      'Abrir el tablero. Otra vez para editar una tarjeta';
+
+  @override
+  String get kmBoardArrows => 'Moverse entre tarjetas y columnas';
+
+  @override
+  String get kmBoardMove => 'Mover la tarjeta';
+
+  @override
+  String get kmBoardNew => 'Nueva tarjeta';
+
+  @override
+  String get kmBoardDelete => 'Eliminar la tarjeta';
+
+  @override
+  String get kmBoardLeave => 'Salir del tablero';
+
+  @override
+  String kmStudyShow(String good) {
+    return 'Mostrar respuesta. Otra vez para $good';
+  }
+
+  @override
+  String kmStudyGrade(String grades) {
+    return 'Calificar: $grades';
+  }
+
+  @override
+  String get kmStudySave => 'Guardar la ficha';
+
+  @override
+  String get kmPdfPage => 'Página anterior / siguiente';
+
+  @override
+  String get kmFirstLast => 'Primera / última página';
+
+  @override
+  String get kmScroll => 'Desplazarse';
+
+  @override
+  String get kmSelectAllCopy => 'Seleccionar todo / copiar';
+
+  @override
+  String get kmFindOpen => 'Abrir la barra de búsqueda';
+
+  @override
+  String get kmFindMatch => 'Coincidencia siguiente / anterior';
 }

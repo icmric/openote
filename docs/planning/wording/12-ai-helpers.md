@@ -2,6 +2,26 @@
 
 Draft for the owner to mark up. Nothing is applied.
 
+## Checked 29 November, against the window as it is now
+
+The window matches this sheet row for row. Every message in it is used; rows 8
+and 11 are the two places where two messages say the same thing. Found while
+checking:
+
+**Q2. Rows 3 and 13 show the raw error.** *Couldn't start* and *Couldn't save
+the connection* put the system's own error text after them, in English (for
+example a port already in use, or a permission refused). Section 10 did the
+same for an update that wouldn't install: a plain sentence, with the technical
+reason under **Details (advanced)**. Recommendation: the same here.
+**Couldn't start AI access.** and **Couldn't save the connection.**, each with
+the reason folded away.
+
+**Fix. The helper's name in English.** After pressing *Claude-App einrichten*
+the message says *Wenn Claude app bereits geöffnet ist…*: the button uses the
+translated name and the message after it the English one. The set-up messages
+(rows 11, 16, 17) will use the same translated name as the button. *Claude
+Code* and *Gemini CLI* are product names and stay.
+
 ## Questions
 
 **Q1.** The window says a passcode doesn’t protect the notebook’s files, so an

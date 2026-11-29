@@ -56,6 +56,10 @@ const _names = <String>{
   // File formats, fonts and programming languages.
   'PDF', 'InkML', 'Markdown', 'JSON Canvas', 'Inter', 'Georgia', 'Python',
   'Java', 'Kotlin', 'Dart', 'Rust', 'Bash',
+  // Key names that are never ordinary words. The shortcuts list swaps each
+  // for its own language's (keysIn in ui/keyboard_map.dart).
+  'Ctrl', 'Shift', 'Del', 'Esc', 'Backspace', 'PgUp', 'PgDn', 'Menu key',
+  'Right-click',
 };
 
 /// Messages per file, as of the last pass.
@@ -63,7 +67,7 @@ const _baseline = <String, int>{
   'api/mcp_connect.dart': 1,
   'code/code_runner.dart': 10,
   'core/open_target.dart': 1,
-  'editor/board_block_view.dart': 10,
+  'editor/board_block_view.dart': 9,
   'editor/code_cell.dart': 6,
   'editor/code_languages.dart': 8,
   'editor/file_block_view.dart': 19,
@@ -101,13 +105,11 @@ const _baseline = <String, int>{
   'store/repository.dart': 4,
   'ui/app_shell.dart': 1,
   'ui/insert_catalog.dart': 6,
-  'ui/keyboard_map.dart': 103,
   'ui/math_bar.dart': 40,
   'ui/mcp_dialog.dart': 1,
   'ui/media_link_dialog.dart': 13,
   'ui/notebook_manager.dart': 1,
   'ui/pen_test_dialog.dart': 10,
-  'ui/shortcut_overlay.dart': 2,
 };
 
 Map<String, List<ScannedText>> _scan() {

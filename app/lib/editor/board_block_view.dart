@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
+import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -525,7 +526,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                           Icon(Icons.add,
                               size: 13, color: context.surfaces.textDisabled),
                           SizedBox(width: 4),
-                          Text('Add a card',
+                          Text(L.of(context).boardAddCard,
                               style: TextStyle(
                                   fontSize: 11,
                                   color: context.surfaces.textDisabled)),

@@ -1,6 +1,13 @@
 # 11. Keyboard shortcuts: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 29 November.** Q1 yes: key names come from one place
+(`keysIn`, with `keyCtrl`, `keyShift` and the rest), and a test holds the
+toolbar's tooltips to the same spelling in every language. That test found
+the Spanish find bar saying *Shift+Enter* where everything else says *Mayús*;
+it now says *Mayús+Intro*. Q2 yes: row 5 says **pop-ups**. Small changes in
+applying: row 6 says *↑ and ↓* rather than *Up and Down*, so no key name is
+spelled out in words; the find bar's *Close it* is **Close**, as in the PDF
+viewer; the board's *Add a card* line is translated too, so row 54 can name it.
 
 The whole list is English only today. It would be translated, including key
 descriptions written in words (*Menu key*, *Right-click*, *Just start typing*).

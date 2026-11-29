@@ -7076,5 +7076,471 @@
   "penTestDrawHere": "Draw and hover here",
   "@penTestDrawHere": {
     "description": "Pen and touch test: inside the box."
+  },
+  "keyCtrl": "Ctrl",
+  "@keyCtrl": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyShift": "Shift",
+  "@keyShift": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyEnter": "Enter",
+  "@keyEnter": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyEsc": "Esc",
+  "@keyEsc": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keySpace": "Space",
+  "@keySpace": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyBackspace": "Backspace",
+  "@keyBackspace": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyPageUp": "PgUp",
+  "@keyPageUp": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyPageDown": "PgDn",
+  "@keyPageDown": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyHome": "Home",
+  "@keyHome": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyEnd": "End",
+  "@keyEnd": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyMenu": "Menu key",
+  "@keyMenu": {
+    "description": "A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way."
+  },
+  "keyRightClick": "Right-click",
+  "@keyRightClick": {
+    "description": "The right mouse button, in the keyboard shortcuts list."
+  },
+  "kmAnywhere": "Anywhere",
+  "@kmAnywhere": {
+    "description": "Keyboard shortcuts list: a group heading, for where these keys work."
+  },
+  "kmWriting": "Writing",
+  "@kmWriting": {
+    "description": "Keyboard shortcuts list: a group heading, for where these keys work."
+  },
+  "kmPage": "Page",
+  "@kmPage": {
+    "description": "Keyboard shortcuts list: a group heading, for where these keys work."
+  },
+  "kmEquations": "Equations",
+  "@kmEquations": {
+    "description": "Keyboard shortcuts list: a group heading, for where these keys work."
+  },
+  "kmTables": "Tables",
+  "@kmTables": {
+    "description": "Keyboard shortcuts list: a group heading, for where these keys work."
+  },
+  "kmCodeBoxes": "Code boxes",
+  "@kmCodeBoxes": {
+    "description": "Keyboard shortcuts list: a group heading, for where these keys work."
+  },
+  "kmBoards": "Boards",
+  "@kmBoards": {
+    "description": "Keyboard shortcuts list: a group heading, for where these keys work."
+  },
+  "kmPdf": "PDF viewer",
+  "@kmPdf": {
+    "description": "Keyboard shortcuts list: a group heading, for where these keys work."
+  },
+  "kmFind": "Find",
+  "@kmFind": {
+    "description": "Keyboard shortcuts list: a group heading, for where these keys work."
+  },
+  "kmKeysAfterWord": "Tab, after a word",
+  "@kmKeysAfterWord": {
+    "description": "Keyboard shortcuts list: the keys column, written in words."
+  },
+  "kmKeysJustType": "Just start typing",
+  "@kmKeysJustType": {
+    "description": "Keyboard shortcuts list: the keys column, written in words."
+  },
+  "kmKeysWrap": "( \" * … with text selected",
+  "@kmKeysWrap": {
+    "description": "Keyboard shortcuts list: the keys column, written in words."
+  },
+  "kmKeysSymbol": "A backslash, a name, then {space}",
+  "@kmKeysSymbol": {
+    "description": "Keyboard shortcuts list: the keys column, written in words. {space} is the Space key name.",
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
+  "kmKeysSlash": "/ then a number",
+  "@kmKeysSlash": {
+    "description": "Keyboard shortcuts list: the keys column, written in words."
+  },
+  "kmKeysEqualsSpace": "= then {space}",
+  "@kmKeysEqualsSpace": {
+    "description": "Keyboard shortcuts list: the keys column, written in words. {space} is the Space key name.",
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
+  "kmKeysLeaveTable": "{esc}, or ↓ from the last row",
+  "@kmKeysLeaveTable": {
+    "description": "Keyboard shortcuts list: the keys column, written in words. {esc} is the Escape key name.",
+    "placeholders": {
+      "esc": {
+        "type": "String"
+      }
+    }
+  },
+  "kmKeysAddCard": "{enter} on “{label}”",
+  "@kmKeysAddCard": {
+    "description": "Keyboard shortcuts list: the keys column, written in words. {enter} is the Enter key name; {label} is the line at the foot of a board column.",
+    "placeholders": {
+      "enter": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "boardAddCard": "Add a card",
+  "@boardAddCard": {
+    "description": "The line at the foot of a board column that adds a card."
+  },
+  "kmThisList": "This list",
+  "@kmThisList": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmNextPrevPage": "Next / previous page",
+  "@kmNextPrevPage": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmNextPrevSection": "Next / previous section",
+  "@kmNextPrevSection": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmNewPage": "New page after this one",
+  "@kmNewPage": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmNewSubpage": "New subpage",
+  "@kmNewSubpage": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmSidebar": "Hide or show the sidebar",
+  "@kmSidebar": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmNewEquation": "New equation, or turn the selected words into one",
+  "@kmNewEquation": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmNewEquationLine": "New equation on its own line",
+  "@kmNewEquationLine": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmMoveAround": "Move between the sidebar, toolbar, page, panel and pop-ups",
+  "@kmMoveAround": {
+    "description": "Keyboard shortcuts list: what the keys do. Pop-ups are reminders and calendar alerts."
+  },
+  "kmReview": "{review} (English only). ↑ and ↓ move, {enter} accepts, {del} ignores",
+  "@kmReview": {
+    "description": "Keyboard shortcuts list: what the keys do. {review} is the name of the Review list; {enter} and {del} are key names.",
+    "placeholders": {
+      "review": {
+        "type": "String"
+      },
+      "enter": {
+        "type": "String"
+      },
+      "del": {
+        "type": "String"
+      }
+    }
+  },
+  "kmMenu": "Open the menu here, or the selected box’s menu",
+  "@kmMenu": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmBack": "Go back one step",
+  "@kmBack": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmBoldItalicUnderline": "Bold / italic / underline",
+  "@kmBoldItalicUnderline": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmTableOrIndent": "Start a table. At the start of a line, indent",
+  "@kmTableOrIndent": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmItalicLadder": "Italic. Again for bold, then both",
+  "@kmItalicLadder": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmMarkdownLadders": "Code / subscript, then strikethrough / superscript / italic, then bold / equation",
+  "@kmMarkdownLadders": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmSubSuper": "Subscript / superscript (H₂O, x²)",
+  "@kmSubSuper": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmColour": "Colour the selection. Again to remove",
+  "@kmColour": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmTagLine": "Tag the line: {tags}",
+  "@kmTagLine": {
+    "description": "Keyboard shortcuts list: what the keys do. {tags} is the five tag names, in order.",
+    "placeholders": {
+      "tags": {
+        "type": "String"
+      }
+    }
+  },
+  "kmPaste": "Paste",
+  "@kmPaste": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmUnicode": "Swap a character and its U+ code",
+  "@kmUnicode": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmWrap": "Put them around the selection",
+  "@kmWrap": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmSelectNextBox": "Select the next / previous box",
+  "@kmSelectNextBox": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmSelectNearest": "Select the nearest box that way",
+  "@kmSelectNearest": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEditBox": "Edit the selected box",
+  "@kmEditBox": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmWriteInBox": "Write in the selected box",
+  "@kmWriteInBox": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmMoveBox": "Move the box (add {shift} for 1 px)",
+  "@kmMoveBox": {
+    "description": "Keyboard shortcuts list: what the keys do. {shift} is the Shift key name.",
+    "placeholders": {
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "kmTools": "Select, Text, Pen, Highlighter, Eraser",
+  "@kmTools": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmCopyBoxes": "Copy / cut / paste boxes",
+  "@kmCopyBoxes": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmDuplicateBox": "Duplicate the box",
+  "@kmDuplicateBox": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmGroup": "Group / ungroup",
+  "@kmGroup": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmDelete": "Delete the selection",
+  "@kmDelete": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmRedo": "Redo",
+  "@kmRedo": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmPrint": "Print the page",
+  "@kmPrint": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmZoom": "Zoom in / out",
+  "@kmZoom": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmResetZoom": "Reset zoom",
+  "@kmResetZoom": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqStart": "New equation",
+  "@kmEqStart": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqFinish": "Finish and keep writing",
+  "@kmEqFinish": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqNextEmpty": "Next / previous empty box",
+  "@kmEqNextEmpty": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqLeftRight": "Move along, into fractions and roots",
+  "@kmEqLeftRight": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqUpDown": "Move between top and bottom, or rows",
+  "@kmEqUpDown": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqSymbols": "Symbols by name, such as \\alpha or \\sqrt",
+  "@kmEqSymbols": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqFraction": "A fraction, such as 1/2",
+  "@kmEqFraction": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqBecome": "Become ≤ ≥ ≠ →",
+  "@kmEqBecome": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqSpace": "A space, or finish a symbol name",
+  "@kmEqSpace": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqBackspace": "Step into a fraction or root before deleting",
+  "@kmEqBackspace": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmSubSuperShort": "Subscript / superscript",
+  "@kmSubSuperShort": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqClipboard": "Copy, cut or paste as LaTeX",
+  "@kmEqClipboard": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmNewRow": "New row",
+  "@kmNewRow": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmNewColumn": "New column",
+  "@kmNewColumn": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmEqAnswer": "Add the answer",
+  "@kmEqAnswer": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmTableTab": "Next / previous cell. The last one adds a row",
+  "@kmTableTab": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmTableArrows": "Move between cells",
+  "@kmTableArrows": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmTableEnter": "Cell below. The last one adds a row",
+  "@kmTableEnter": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmTableNewLine": "New line in the cell",
+  "@kmTableNewLine": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmTableLeave": "Leave the table",
+  "@kmTableLeave": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmTableMenu": "Insert or delete a row or column",
+  "@kmTableMenu": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmIndent": "Indent",
+  "@kmIndent": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmBoardOpen": "Open the board. Again to edit a card",
+  "@kmBoardOpen": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmBoardArrows": "Move between cards and columns",
+  "@kmBoardArrows": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmBoardMove": "Move the card",
+  "@kmBoardMove": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmBoardNew": "New card",
+  "@kmBoardNew": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmBoardDelete": "Delete the card",
+  "@kmBoardDelete": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmBoardLeave": "Leave the board",
+  "@kmBoardLeave": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmStudyShow": "Show answer. Again for {good}",
+  "@kmStudyShow": {
+    "description": "Keyboard shortcuts list: what the keys do. {good} is the Good grade.",
+    "placeholders": {
+      "good": {
+        "type": "String"
+      }
+    }
+  },
+  "kmStudyGrade": "Grade: {grades}",
+  "@kmStudyGrade": {
+    "description": "Keyboard shortcuts list: what the keys do. {grades} is the four grade names, in order.",
+    "placeholders": {
+      "grades": {
+        "type": "String"
+      }
+    }
+  },
+  "kmStudySave": "Save the flashcard",
+  "@kmStudySave": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmPdfPage": "Previous / next page",
+  "@kmPdfPage": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmFirstLast": "First / last page",
+  "@kmFirstLast": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmScroll": "Scroll",
+  "@kmScroll": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmSelectAllCopy": "Select all / copy",
+  "@kmSelectAllCopy": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmFindOpen": "Open the find bar",
+  "@kmFindOpen": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "kmFindMatch": "Next / previous match",
+  "@kmFindMatch": {
+    "description": "Keyboard shortcuts list: what the keys do."
   }
 }

@@ -786,7 +786,7 @@ void main() {
     test('Ctrl+/ can show them, or they do not exist as far as anyone knows',
         () {
       final all = [
-        for (final s in keyboardMap)
+        for (final s in keyboardMapIn(lookupL(const Locale('en'))))
           for (final b in s.bindings) b.keys
       ];
       expect(all, contains('Ctrl+= / Ctrl+Shift+='));
