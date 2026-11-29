@@ -33,6 +33,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
 import '../state/app_state.dart';
@@ -57,7 +58,8 @@ class _OneNoteDialog extends StatefulWidget {
 }
 
 class _OneNoteDialogState extends State<_OneNoteDialog> {
-  final _auth = GraphAuth();
+  // The page the browser shows after signing in speaks the reader's language.
+  late final _auth = GraphAuth(words: L.of(context));
   bool _busy = false;
   String? _error;
   String? _errorDetail;
@@ -91,12 +93,14 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     }
   }
 
+
   Future<void> _load() async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    final client = GraphClient(token: _auth.accessToken);
+    final client =
+        GraphClient(token: _auth.accessToken, words: L.of(context));
     try {
       final found = await client.notebooks();
       if (mounted) {
@@ -114,11 +118,12 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     }
   }
 
-  void _fail(String message, String? detail) {
+  /// [problem] is a `GraphProblem`'s name; the sentence is the reader's.
+  void _fail(String problem, String? detail) {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _error = message;
+      _error = graphProblemIn(L.of(context), problem, details: detail);
       _errorDetail = detail;
     });
   }
@@ -233,6 +238,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
             // Untranslated on purpose: "BETA" is not a word anybody
             // translates, and a made-up local equivalent would be less clear
             // than the English one everybody already knows.
+            // stays-english: BETA is the same tag in every language
             title: '${_auth.hasStoredSignIn ? l.oneNoteCloudContinue : l.oneNoteCloudSignIn} (BETA)',
             body: l.oneNoteSignInBody,
             // The reassurance belongs on the card you press, at the moment

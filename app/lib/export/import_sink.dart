@@ -29,6 +29,7 @@ import 'dart:typed_data';
 
 import '../ink/ink_codec.dart';
 import '../ink/ink_storage.dart';
+import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 
@@ -54,6 +55,10 @@ abstract class ImportSink {
   /// Hard-delete a node. Used only to clear the seeded starter section, never
   /// on user data.
   void purgeNode(String id);
+
+  /// The reader's language, for the names given to things that arrive with
+  /// none (an untitled section, a file with no name).
+  L get words;
 }
 
 /// The in-app sink: everything goes through `AppState`'s storage facade, so
@@ -63,6 +68,9 @@ class AppStateImportSink implements ImportSink {
 
   final AppState app;
   final String notebookId;
+
+  @override
+  L get words => app.strings;
 
   @override
   List<TreeNode> nodes() => app.importNodes(notebookId);

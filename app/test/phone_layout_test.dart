@@ -224,7 +224,7 @@ void main() {
     await t.tap(find.byIcon(Icons.ios_share));
     await t.pumpAndSettle();
     // The one export dialog (v1.0.3 S12), laid out at phone width.
-    expect(find.text('Choose where to save…'), findsOneWidget);
+    expect(find.text('Save as'), findsOneWidget);
     expect(find.text('PDF'), findsOneWidget);
     expect(find.text('Openote file'), findsOneWidget);
     expect(t.takeException(), isNull);

@@ -11,6 +11,7 @@ import '../export/md_import.dart';
 import '../export/onenote_import.dart';
 import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show importArrivalIn;
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../sync/cloud_folders.dart';
@@ -967,8 +968,12 @@ Future<void> importOneNoteSectionWithFeedback(BuildContext context, AppState app
         count == 0
             ? l.nbOneFileEmpty
             : l.nbImportedFromOneNote(
-                importArrivalNote(count, lastImportedImages,
-                    lastImportedStrokes, lastImportedTags),
+                importArrivalIn(l, (
+                  pages: count,
+                  images: lastImportedImages,
+                  strokes: lastImportedStrokes,
+                  tags: lastImportedTags,
+                )),
                 _strokeNote()));
   } on OneNoteUnavailable {
     _say(m, l.nbCoreMissing, seconds: 8);

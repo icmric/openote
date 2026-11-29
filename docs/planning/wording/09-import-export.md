@@ -1,6 +1,31 @@
 # 9. Import and export: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 29 November 2026.** Every row as proposed, Q1 yes
+(lines written into exported files are in the reader's language), and row 1
+as **This page and its {count} subpages** (owner: "is there a reason we repeat
+pages?" — no; the count is now of the subpages alone, so it cannot be read as
+pages plus subpages).
+
+Notes from applying it:
+
+- The OneNote problems (rows 49–64) are stored as a kind (`GraphProblem`) and
+  said where they are shown, like the calendar's. Microsoft's own words, when
+  it gives them, are carried through as **Microsoft said: {reason}**.
+- The import card no longer keeps an English copy of what it says
+  (`ImportJob.message` is gone); everything it reports is a stage, worded in
+  the reader's language, and the welcome screen shows the same words. A
+  failed file import keeps its technical reason under **Details (advanced)**
+  on the card.
+- The page the browser shows after signing in to Microsoft is in the
+  reader's language too.
+- What a file import brought (*332 pages, 40 pictures and 12 tags*) uses the
+  reader's thousands separator and "and"; "ink strokes" became
+  **handwriting strokes**.
+- Names given to things that arrive with none (*Untitled notebook*,
+  *Section*, *Imported page*, *File*) come from the reader's language, inside
+  the import's own isolate too.
+- Left in English, knowingly: the import writer's two technical lines (shown
+  only under Details), and *(BETA)*.
 
 ## Changed since this sheet was drafted (checked 29 November)
 

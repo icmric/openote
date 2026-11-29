@@ -67,14 +67,8 @@ class ImportJob extends ChangeNotifier {
 
   ImportJobState state = ImportJobState.parsing;
 
-  /// One human sentence about where the job is, **in English**.
-  ///
-  /// Kept as the fallback and as what tests read. The card prefers [status],
-  /// which it can render in the reader's own language; this is what anything
-  /// without a `BuildContext` gets.
-  String message = 'Reading the notebook…';
-
-  /// The same thing as data, so a surface with a context can translate it.
+  /// Where the job is, as data, so the card can say it in the reader's
+  /// language (`ImportStatusLabel.describe`).
   ///
   /// The import card was the last English-only surface in an app that ships
   /// in seven languages, and the reason was structural: a `ChangeNotifier`
@@ -83,11 +77,7 @@ class ImportJob extends ChangeNotifier {
   /// wording to where the language is — see `l10n/labels.dart`.
   ImportStatus status = const ImportStatus(ImportStage.reading);
 
-  /// Set both at once, so they can never disagree.
-  void _say(ImportStatus s, String english) {
-    status = s;
-    message = english;
-  }
+  void _say(ImportStatus s) => status = s;
 
   /// Pages written so far / total to write. 0/0 during the parse phase.
   int pagesDone = 0;
@@ -275,8 +265,7 @@ class ImportJob extends ChangeNotifier {
     try {
       resetImportReport();
       state = ImportJobState.writing;
-      _say(const ImportStatus(ImportStage.signingIn),
-          'Signing in to OneNote…');
+      _say(const ImportStatus(ImportStage.signingIn));
       notifyListeners();
 
       // Finishing an earlier attempt writes into the notebook that already
@@ -317,21 +306,12 @@ class ImportJob extends ChangeNotifier {
             // know is that something is happening and roughly how big this is
             // going to be.
             if (p.sectionsTotal == 0) {
-              _say(const ImportStatus(ImportStage.lookingAround),
-                  'Looking through your notebook…');
+              _say(const ImportStatus(ImportStage.lookingAround));
             } else if (p.pagesTotal == 0) {
-              _say(
-                  ImportStatus(ImportStage.foundSections,
-                      count: p.sectionsTotal),
-                  'Found ${p.sectionsTotal} section'
-                      '${p.sectionsTotal == 1 ? '' : 's'} — seeing what is '
-                      'in them…');
+              _say(ImportStatus(ImportStage.foundSections,
+                  count: p.sectionsTotal));
             } else {
-              _say(
-                  ImportStatus(ImportStage.foundPages, count: p.pagesTotal),
-                  '${p.pagesTotal} page'
-                      '${p.pagesTotal == 1 ? '' : 's'} to bring over. '
-                      'Starting now…');
+              _say(ImportStatus(ImportStage.foundPages, count: p.pagesTotal));
             }
           } else if (waiting != null) {
             // **Say that it is waiting.** OneNote throttles by request count,
@@ -342,20 +322,12 @@ class ImportJob extends ChangeNotifier {
             // student's next move would be to kill the app halfway through
             // their own notebook.
             final secs = waiting.inSeconds;
-            _say(
-                ImportStatus(ImportStage.throttled, count: secs),
-                'Microsoft has asked Openote to slow down — carrying on '
-                    'in ${secs < 1 ? 'a moment' : '${secs}s'}. '
-                    'Nothing already brought in is lost.');
+            _say(ImportStatus(ImportStage.throttled, count: secs));
           } else {
-            _say(
-                ImportStatus(ImportStage.bringingIn,
-                    name: p.sectionName,
-                    count: p.pagesDone,
-                    total: p.pagesTotal),
-                'Bringing in "${p.sectionName}" — ${p.pagesDone}'
-                    '${p.pagesTotal > 0 ? ' of ${p.pagesTotal}' : ''} '
-                    'page${p.pagesDone == 1 ? '' : 's'}…');
+            _say(ImportStatus(ImportStage.bringingIn,
+                name: p.sectionName,
+                count: p.pagesDone,
+                total: p.pagesTotal));
           }
           notifyListeners();
           app.reloadNodes();
@@ -392,15 +364,11 @@ class ImportJob extends ChangeNotifier {
         _rememberUnfinished(nb, UnfinishedReason.stopped, pagesTotal);
         return _finish(ImportJobState.done,
             status:
-                ImportStatus(ImportStage.stoppedKept, count: result.pages),
-            message: 'Stopped — kept the ${result.pages} '
-                'page${result.pages == 1 ? '' : 's'} already brought in. '
-                'You can finish it whenever you like.');
+                ImportStatus(ImportStage.stoppedKept, count: result.pages));
       }
       if (result.pages == 0) {
         return _finish(ImportJobState.failed,
-            status: const ImportStatus(ImportStage.emptyNotebook),
-            message: 'That notebook had no pages in it.');
+            status: const ImportStatus(ImportStage.emptyNotebook));
       }
       // **Finished, so the reminder goes** — unless a page could not be
       // read, in which case it did not finish.
@@ -418,45 +386,36 @@ class ImportJob extends ChangeNotifier {
       }
 
       final lost = result.loss;
-      final note = 'Imported ${result.pages} page'
-          '${result.pages == 1 ? '' : 's'}';
       // Ink and attachments DO come across now, so the old blanket apology
       // would be a lie. Only real losses are named, and named specifically.
-      final gone = <String>[
-        if (lost.sections > 0)
-          '${lost.sections} section${lost.sections == 1 ? '' : 's'} '
-              '(Openote will go back for '
-              '${lost.sections == 1 ? 'it' : 'them'})',
-        if (lost.pages > 0)
-          '${lost.pages} page${lost.pages == 1 ? '' : 's'} '
-              '(Openote will go back for '
-              '${lost.pages == 1 ? 'it' : 'them'})',
-        if (lost.inkPages > 0)
-          'handwriting on ${lost.inkPages} page'
-              '${lost.inkPages == 1 ? '' : 's'}',
-        if (lost.images > 0) '${lost.images} picture'
-            '${lost.images == 1 ? '' : 's'}',
-        if (lost.attachments > 0) '${lost.attachments} attachment'
-            '${lost.attachments == 1 ? '' : 's'}',
-      ];
+      final anyLost = lost.sections > 0 ||
+          lost.pages > 0 ||
+          lost.inkPages > 0 ||
+          lost.images > 0 ||
+          lost.attachments > 0;
       // The apology that used to live here — "subpages arrive as ordinary
       // pages" — was true and is not any more: the nesting comes over now.
       // A completion message that names a loss the import did not suffer is
       // as misleading as one that hides a loss it did.
       _finish(ImportJobState.done,
-          status: gone.isEmpty
+          status: !anyLost
               ? ImportStatus(ImportStage.imported, count: result.pages)
               : ImportStatus(ImportStage.importedButLost,
-                  count: result.pages, detail: gone.join(', ')),
-          message: gone.isEmpty
-              ? '$note.'
-              : '$note, but could not bring ${gone.join(', ')}.');
+                  count: result.pages,
+                  lost: (
+                    sections: lost.sections,
+                    pages: lost.pages,
+                    inkPages: lost.inkPages,
+                    images: lost.images,
+                    files: lost.attachments,
+                  )));
     } on GraphAuthException catch (e) {
-      error = e.message;
+      error = '$e';
       if (nb.isNotEmpty) await _teardown();
-      _finish(ImportJobState.failed, message: e.message);
+      _finish(ImportJobState.failed,
+          status: ImportStatus(ImportStage.graphFailed, detail: e.message));
     } on GraphException catch (e) {
-      error = e.message;
+      error = '$e';
       // Kept rather than torn down when pages already landed: see above.
       if (nb.isNotEmpty && importedPages == 0) {
         await _teardown();
@@ -477,14 +436,10 @@ class ImportJob extends ChangeNotifier {
       if (importedPages > 0) {
         return _finish(ImportJobState.done,
             status: ImportStatus(ImportStage.partialThrottled,
-                count: importedPages, detail: e.message),
-            message: '${e.message} The $importedPages page'
-                '${importedPages == 1 ? '' : 's'} already brought over '
-                '${importedPages == 1 ? 'is' : 'are'} here. Openote will '
-                'finish the rest on its own later, or you can start it again '
-                'whenever you like.');
+                count: importedPages, detail: e.message));
       }
-      _finish(ImportJobState.failed, message: e.message);
+      _finish(ImportJobState.failed,
+          status: ImportStatus(ImportStage.graphFailed, detail: e.message));
     } catch (e) {
       error = '$e';
       // Same rule as the branch above, and for the same reason: an unexpected
@@ -502,15 +457,10 @@ class ImportJob extends ChangeNotifier {
       if (importedPages > 0) {
         return _finish(ImportJobState.done,
             status: ImportStatus(ImportStage.partialBroke,
-                count: importedPages),
-            message: 'Something went wrong partway through, but the '
-                '$importedPages page${importedPages == 1 ? '' : 's'} already '
-                'brought over ${importedPages == 1 ? 'is' : 'are'} here. '
-                'Openote will finish the rest on its own later.');
+                count: importedPages));
       }
       _finish(ImportJobState.failed,
-          status: const ImportStatus(ImportStage.failed),
-          message: 'That notebook could not be brought over.');
+          status: const ImportStatus(ImportStage.failed));
     }
   }
 
@@ -526,7 +476,7 @@ class ImportJob extends ChangeNotifier {
   void cancel() {
     if (isFinished) return;
     _cancelRequested = true;
-    _say(const ImportStatus(ImportStage.stopping), 'Stopping…');
+    _say(const ImportStatus(ImportStage.stopping));
     // The writer finishes the batch it is in — a few pages — then shuts down
     // cleanly. Killing the isolate outright would leave its SQLite handle open,
     // and on Windows an open handle is exactly why the teardown's delete would
@@ -576,7 +526,7 @@ class ImportJob extends ChangeNotifier {
     try {
       if (sourcePath.isEmpty) {
         return _finish(ImportJobState.failed,
-            message: "Couldn't read that file — it has no location on disk.");
+            status: const ImportStatus(ImportStage.noLocation));
       }
       // The arrival counters are process globals accumulated during the page
       // writes; without this, a second import would report the first one's
@@ -617,19 +567,18 @@ class ImportJob extends ChangeNotifier {
           syncLogEnabled: AppState.syncLogEnabled,
           sqliteLibrary: o?.sqliteLibrary,
           preparsedJson: o?.preparsedJson,
+          localeName: app.strings.localeName,
         ),
         frameYield: o?.frameYield ?? appFrameYield,
         onParsed: (pages) {
           state = ImportJobState.writing;
           pagesTotal = pages;
-          _say(ImportStatus(ImportStage.writingPages, count: pages),
-              'Importing $pages pages…');
+          _say(ImportStatus(ImportStage.writingPages, count: pages));
           notifyListeners();
         },
         onProgress: (sectionName, done, total) {
           pagesDone = done;
-          _say(ImportStatus(ImportStage.writingSection, name: sectionName),
-              'Importing "$sectionName"…');
+          _say(ImportStatus(ImportStage.writingSection, name: sectionName));
           notifyListeners();
         },
       );
@@ -660,23 +609,24 @@ class ImportJob extends ChangeNotifier {
       firstPageId = result.firstPageId;
       droppedStrokes = result.droppedStrokes;
       skippedSections = result.skippedSections;
-      final note = importArrivalNote(
-          result.pages, result.images, result.strokes, result.tags);
       _finish(ImportJobState.done,
-          message: skippedSections.isEmpty
-              ? 'Imported $note.'
-              : 'Imported $note — ${skippedSections.length} '
-                  'section${skippedSections.length == 1 ? '' : 's'} could not '
-                  'be read.');
+          status: ImportStatus(ImportStage.fileImported,
+              count: skippedSections.length,
+              arrival: (
+                pages: result.pages,
+                images: result.images,
+                strokes: result.strokes,
+                tags: result.tags,
+              )));
     } on ImportWriterException catch (e) {
       if (nb.isNotEmpty) app.abandonExclusiveImport(nb);
       skippedSections = e.skippedSections;
       error = e.message;
       await _teardown();
       _finish(ImportJobState.failed,
-          message: e.message == null
-              ? "Couldn't read any sections from that file."
-              : "Couldn't import: ${e.message}");
+          status: ImportStatus(e.message == null
+              ? ImportStage.nothingReadable
+              : ImportStage.fileFailed));
     } catch (e) {
       // A crashed isolate, an OOM, a native fault. Never silent: the user
       // handed us five years of notes and must not have to guess what
@@ -684,7 +634,8 @@ class ImportJob extends ChangeNotifier {
       if (nb.isNotEmpty) app.abandonExclusiveImport(nb);
       error = '$e';
       await _teardown();
-      _finish(ImportJobState.failed, message: "The import failed: $e");
+      _finish(ImportJobState.failed,
+          status: const ImportStatus(ImportStage.fileFailed));
     }
   }
 
@@ -733,33 +684,23 @@ class ImportJob extends ChangeNotifier {
     } catch (_) {/* a leftover notebook beats a crash during cleanup */}
   }
 
-  void _finish(ImportJobState s, {String? message, ImportStatus? status}) {
+  /// **Never finish in a stage that has stopped being true.** The card
+  /// renders `status`, so a finish that left it alone once showed "Import
+  /// failed" over a body still reading "Found 25 sections…". Every finish but
+  /// a cancel names its status, and a cancel's is fixed.
+  void _finish(ImportJobState s, {ImportStatus? status}) {
+    assert(status != null || s == ImportJobState.cancelled);
     state = s;
-    if (message != null) this.message = message;
-    if (status != null) {
-      this.status = status;
-    } else if (message != null) {
-      // **Never finish in a stage that has stopped being true.**
-      //
-      // The card renders `status`, so a terminal state that set only
-      // `message` left the last PROGRESS line on screen: "Import failed" over
-      // a body still reading "Found 25 sections…", with the actual reason
-      // sitting in a field nothing displayed. Carrying the sentence through
-      // as [ImportStage.raw] means a new failure path cannot reintroduce
-      // that by forgetting an argument.
-      this.status = ImportStatus(ImportStage.raw, detail: message);
-    }
-    if (s == ImportJobState.cancelled) {
-      this.message = 'Import cancelled.';
-      this.status = const ImportStatus(ImportStage.cancelled);
-    }
+    this.status = s == ImportJobState.cancelled
+        ? const ImportStatus(ImportStage.cancelled)
+        : status ?? const ImportStatus(ImportStage.failed);
     // **Said out loud when it goes wrong.** An import that fails leaves one
     // line on a card, which is the right amount for the person and nowhere
     // near enough for whoever has to work out why. `error` carries the
     // service's own words and, for a `GraphException`, the status code behind
     // them.
     if (s == ImportJobState.failed) {
-      debugPrint('[openote/import] failed: ${error ?? message}');
+      debugPrint('[openote/import] failed: ${error ?? this.status.stage.name}');
     }
     notifyListeners();
     // The card is watching this job, not AppState — but whether a card should

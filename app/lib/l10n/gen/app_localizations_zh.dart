@@ -79,21 +79,16 @@ class LZh extends L {
   String get barExport => '导出';
 
   @override
-  String get barExportCanvas => '用于 Obsidian Canvas (.canvas)';
+  String get barExportCanvas => 'Obsidian Canvas (.canvas)';
 
   @override
-  String get barExportInk => '只导出手写 (.inkml)';
+  String get barExportInk => '仅绘图 (.inkml)';
 
   @override
-  String get barExportPdfPicture => 'PDF — 页面图像';
+  String get barExportPdfPicture => 'PDF（图片）';
 
   @override
-  String get barExportPrint => '打印…';
-
-  @override
-  String barExportedTo(String path) {
-    return '已导出到 $path';
-  }
+  String get barExportPrint => '打印';
 
   @override
   String get barFindOnPage => '在页面中查找';
@@ -196,7 +191,7 @@ class LZh extends L {
 
   @override
   String barSaveFailed(String reason) {
-    return '无法保存：$reason';
+    return '无法保存文件。$reason';
   }
 
   @override
@@ -326,7 +321,7 @@ class LZh extends L {
 
   @override
   String importBringingIn(String name, int done, int total) {
-    return '正在导入“$name” — $total 页中的第 $done 页…';
+    return '正在导入“$name”：$done / $total 页…';
   }
 
   @override
@@ -347,13 +342,13 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已导入 $count 页，但无法导入 $detail。',
+      other: '已导入 $count 个页面。未导入：$detail。',
     );
     return '$_temp0';
   }
 
   @override
-  String get importEmptyNotebook => '该笔记本中没有页面。';
+  String get importEmptyNotebook => '该笔记本没有页面。';
 
   @override
   String get importFailedGeneric => '无法导入该笔记本。';
@@ -363,7 +358,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '共 $count 页要导入。开始…',
+      other: '要导入 $count 个页面。正在开始…',
     );
     return '$_temp0';
   }
@@ -373,20 +368,20 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '找到 $count 个分区 — 正在查看内容…',
+      other: '找到 $count 个分区。正在检查…',
     );
     return '$_temp0';
   }
 
   @override
-  String get importLookingAround => '正在查看您的笔记本…';
+  String get importLookingAround => '正在检查笔记本…';
 
   @override
   String importPartialBroke(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '中途出了点问题，但已导入的 $count 页在这里。Openote 稍后会自行完成其余部分。',
+      other: '出了点问题。已有 $count 个页面，Openote 稍后会完成其余部分。',
     );
     return '$_temp0';
   }
@@ -396,7 +391,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$detail 已导入的 $count 页在这里。Openote 稍后会自行完成其余部分，您也可以随时重新开始。',
+      other: '$detail 已有 $count 个页面。Openote 稍后会完成其余部分。',
     );
     return '$_temp0';
   }
@@ -412,7 +407,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已停止 — 保留了已导入的 $count 页。您可以随时完成。',
+      other: '已停止。已导入 $count 个页面。你可以稍后继续完成。',
     );
     return '$_temp0';
   }
@@ -422,12 +417,11 @@ class LZh extends L {
 
   @override
   String importThrottled(int seconds) {
-    return 'Microsoft 要求 Openote 放慢速度 — $seconds 秒后继续。已导入的内容不会丢失。';
+    return 'Microsoft 要求 Openote 放慢速度。$seconds 秒后继续。';
   }
 
   @override
-  String get importThrottledSoon =>
-      'Microsoft 要求 Openote 放慢速度 — 稍后继续。已导入的内容不会丢失。';
+  String get importThrottledSoon => 'Microsoft 要求 Openote 放慢速度。即将继续。';
 
   @override
   String importWritingPages(int count) {
@@ -1163,16 +1157,16 @@ class LZh extends L {
   String get oneNoteCloudContinue => '继续使用 Microsoft';
 
   @override
-  String get oneNoteCloudEmpty => '此账户下未找到任何笔记本。';
+  String get oneNoteCloudEmpty => '此账户中没有笔记本。';
 
   @override
-  String get oneNoteCloudIntro => 'Openote 将读取你在 OneNote 中的笔记本，不会修改它们。';
+  String get oneNoteCloudIntro => 'Openote 只读取你的笔记本，无法更改它们。';
 
   @override
   String get oneNoteCloudLoading => '正在查找你的笔记本…';
 
   @override
-  String get oneNoteCloudNoInk => '表格会适应页面宽度，而不是保留原有宽度；文字颜色和字体也不会导入。';
+  String get oneNoteCloudNoInk => '表格宽度、文字颜色和字体可能会改变。';
 
   @override
   String get oneNoteCloudOther => '使用其他账户';
@@ -1187,8 +1181,7 @@ class LZh extends L {
   String get oneNoteCloudTitle => '从 OneNote 导入笔记本';
 
   @override
-  String get oneNoteFileBody =>
-      '无需登录，且最为完整：表格会保留原有宽度。需要先在 Windows 版 OneNote 中导出笔记本。';
+  String get oneNoteFileBody => '最接近原样的副本，无需登录。请先在 Windows 上用 OneNote 导出。';
 
   @override
   String get oneNoteFileTitle => '使用导出的文件';
@@ -1197,7 +1190,7 @@ class LZh extends L {
   String get oneNotePickTitle => '选择哪个笔记本？';
 
   @override
-  String get oneNoteSignInBody => '选择一个笔记本即可直接导入，无需事先导出。任何设备都能用。';
+  String get oneNoteSignInBody => '选择一个笔记本。无需先导出。';
 
   @override
   String get penButtonEraser => '橡皮擦';
@@ -3779,7 +3772,12 @@ class LZh extends L {
 
   @override
   String expWholePageGroup(int count) {
-    return '整个页面组，共 $count 页';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '此页面及其 $count 个子页面',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3817,27 +3815,27 @@ class LZh extends L {
   String get expMore => '单页的更多格式';
 
   @override
-  String get expSave => '选择保存位置…';
+  String get expSave => '另存为';
 
   @override
-  String get expNothing => '这里没有可导出的内容。';
+  String get expNothing => '没有可导出的内容。';
 
   @override
   String expLockedOut(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count 个设有密码的页面因已锁定而未包含在内。',
+      other: '已排除 $count 个锁定的页面。',
     );
     return '$_temp0';
   }
 
   @override
-  String get expMissing => '部分图片或文件仍在从云端传输，因此副本中没有它们。';
+  String get expMissing => '有些文件尚未从云端同步过来，因此副本中没有它们。';
 
   @override
   String expWorking(int done, int total) {
-    return '正在导出… 第 $done 页，共 $total 页';
+    return '正在导出第 $done 页，共 $total 页…';
   }
 
   @override
@@ -3861,7 +3859,7 @@ class LZh extends L {
   String get copyNewer => '该文件由较新版本的 Openote 创建。请更新 Openote 后再打开。';
 
   @override
-  String get copyEmpty => '该文件中没有页面。未添加任何内容。';
+  String get copyEmpty => '该文件没有页面。未添加任何内容。';
 
   @override
   String get nbdFreeUp => '释放空间';
@@ -4551,12 +4549,7 @@ class LZh extends L {
 
   @override
   String savedTo(String path) {
-    return '已保存到 $path';
-  }
-
-  @override
-  String saveCopyFailed(String error) {
-    return '无法保存副本：$error';
+    return '已保存到 $path。';
   }
 
   @override
@@ -4811,4 +4804,300 @@ class LZh extends L {
 
   @override
   String get calUnknown => '无法加载日历。';
+
+  @override
+  String get exportFolderExists => '该文件夹已存在。';
+
+  @override
+  String get importThisFolder => '导入此文件夹';
+
+  @override
+  String get exportColumn => '列';
+
+  @override
+  String get exportWindowLocked => '指向锁定页面的窗口';
+
+  @override
+  String exportWindowOnto(String title) {
+    return '窗口：$title';
+  }
+
+  @override
+  String get exportMdNoDrawing => 'Markdown 无法显示此页面的绘图。请导出为 PDF 查看。';
+
+  @override
+  String get importTitle => '正在导入笔记';
+
+  @override
+  String get importArriveNote => '页面一到就会出现在侧边栏中，可以立即使用。';
+
+  @override
+  String get importHide => '隐藏';
+
+  @override
+  String get importStop => '停止导入';
+
+  @override
+  String importPagesOf(int done, int total) {
+    return '$done / $total 页';
+  }
+
+  @override
+  String get importFailedTitle => '导入失败';
+
+  @override
+  String get importCancelledTitle => '导入已取消';
+
+  @override
+  String get importReadyTitle => '笔记本已就绪';
+
+  @override
+  String get importOpenNotebook => '打开笔记本';
+
+  @override
+  String get importNoLocation => '无法读取该文件。';
+
+  @override
+  String importFileDone(String what) {
+    return '已导入 $what。';
+  }
+
+  @override
+  String importFileDoneSkipped(String what, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导入 $what。有 $count 个分区无法读取。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importNothingReadable => '该文件中没有可读取的内容。';
+
+  @override
+  String get importFileFailed => '无法导入该文件。';
+
+  @override
+  String importLostSections(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个分区（将重试）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个页面（将重试）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostInk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个页面上的手写内容',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostPictures(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 张图片',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalPages(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n 个页面',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalPictures(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n 张图片',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalStrokes(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n 笔手写',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalTags(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n 个标记',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listAnd(String first, String last) {
+    return '$first和$last';
+  }
+
+  @override
+  String importCsvCapped(int count, int total, int rows, int columns) {
+    return '已导入 $total 行中的 $count 行。表格最多容纳 $rows × $columns。';
+  }
+
+  @override
+  String get importUntitledNotebook => '无标题笔记本';
+
+  @override
+  String get importUnnamedSection => '分区';
+
+  @override
+  String get importUnnamedPage => '导入的页面';
+
+  @override
+  String get importUnnamedFile => '文件';
+
+  @override
+  String get importOneNoteSection => 'OneNote 分区';
+
+  @override
+  String get importReadingSection => '正在读取分区…';
+
+  @override
+  String importPageOf(int done, int total) {
+    return '正在导入第 $done 页，共 $total 页…';
+  }
+
+  @override
+  String unfinishedStopped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '导入已停止，还有 $count 个页面。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unfinishedStoppedSome => '导入已停止，还有一些页面。';
+
+  @override
+  String unfinishedArriving(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '仍在导入：还有 $count 个页面。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unfinishedArrivingSome => '还有一些页面未到。';
+
+  @override
+  String get unfinishedFinishNow => '立即完成';
+
+  @override
+  String get unfinishedLeave => '不完成';
+
+  @override
+  String get graphSignedOut => '你的 Microsoft 登录已过期。请重新登录。';
+
+  @override
+  String get graphNoSignInSetUp => '此版本的 Openote 无法登录 Microsoft。';
+
+  @override
+  String get graphNoBrowser => '无法打开浏览器进行登录。';
+
+  @override
+  String get graphSignInUnfinished => '登录未完成，因此没有导入任何内容。';
+
+  @override
+  String get graphSignInMismatch => '该登录不匹配，已被拒绝。';
+
+  @override
+  String get graphUnreachable => '无法连接 Microsoft。请检查网络。已导入的页面是安全的。';
+
+  @override
+  String get graphUnreadableReply => '无法读取 Microsoft 的回复。';
+
+  @override
+  String get graphNotApproved => '你的组织尚未批准 Openote。可能需要管理员允许。';
+
+  @override
+  String get graphAppRefused => 'Microsoft 拒绝了此版本的 Openote。这不是你账户的问题。请报告此问题。';
+
+  @override
+  String get graphNeedsPermission => 'Openote 需要你的许可才能读取你的笔记本。';
+
+  @override
+  String get graphSignInRefused => 'Microsoft 未完成登录。';
+
+  @override
+  String get graphBusy => 'Microsoft 繁忙。请稍后重试。';
+
+  @override
+  String get graphReadFailed => '无法从 OneNote 读取。';
+
+  @override
+  String get graphNotebookRefused => 'Microsoft 不允许 Openote 读取该笔记本。';
+
+  @override
+  String get graphNotebookGone => '该笔记本已不在 OneNote 中。';
+
+  @override
+  String get graphStopped => '已停止。';
+
+  @override
+  String get graphPageFailed => '登录失败';
+
+  @override
+  String get graphPageSignedIn => '已登录';
+
+  @override
+  String get graphPageClose => '你可以关闭此标签页。';
+
+  @override
+  String get graphPageBack => '你可以关闭此标签页并返回 Openote。';
+
+  @override
+  String graphMicrosoftSaid(String reason) {
+    return 'Microsoft 回复：$reason';
+  }
+
+  @override
+  String get pdfViewerKeys => 'Page Up 和 Page Down 翻页。拖动以选择，Ctrl+C 复制。';
 }

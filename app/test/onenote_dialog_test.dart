@@ -87,7 +87,7 @@ void main() {
     // will not sign in must be able to see, without hunting, that they do not
     // have to.
     expect(find.textContaining('Sign in to Microsoft'), findsOneWidget);
-    expect(find.text('Use a file you exported'), findsOneWidget);
+    expect(find.text('Use an exported file'), findsOneWidget);
   });
 
   testWidgets('each route says what it costs, not how it works',
@@ -105,7 +105,7 @@ void main() {
     // colour and font are deliberately dropped. Against that the file route
     // needs Windows and an export. Both caveats have to be on screen for the
     // choice to be an honest one.
-    expect(find.textContaining('exact widths'), findsWidgets);
+    expect(find.textContaining('Table widths'), findsWidgets);
     expect(find.textContaining('OneNote on Windows'), findsOneWidget);
     // And the claim that is now FALSE must be gone, in every language: it
     // was in all seven .arb files, telling six sets of users something
@@ -113,7 +113,7 @@ void main() {
     expect(find.textContaining('arrive as ordinary pages'), findsNothing);
     // And the reassurance that matters most to a hesitant person is on the
     // card they are deciding about.
-    expect(find.textContaining('cannot change them'), findsOneWidget);
+    expect(find.textContaining('can’t change them'), findsOneWidget);
   });
 
   testWidgets('signing in leads to a list of notebooks and nothing else',
@@ -136,7 +136,7 @@ void main() {
     expect(find.text('History'), findsOneWidget);
     // The second screen replaces the first rather than stacking under it —
     // the whole of "I dont want it cluttered".
-    expect(find.text('Use a file you exported'), findsNothing);
+    expect(find.text('Use an exported file'), findsNothing);
     expect(find.textContaining('Sign in to Microsoft'), findsNothing);
   });
 
@@ -155,7 +155,7 @@ void main() {
 
     // Openote never learns who is signed in — it asks for no identity scope
     // at all — so this button is what stands in for showing an email address.
-    expect(find.text('Use a different account'), findsOneWidget);
+    expect(find.text('Use another account'), findsOneWidget);
   });
 
   testWidgets('a remembered sign-in still shows the other way in',
@@ -167,8 +167,8 @@ void main() {
     // The regression: it used to jump straight to the notebook list, which
     // took the file route and the change-account button off screen entirely.
     // "brings up my notebook list rather than letting me manually import".
-    expect(find.text('Use a file you exported'), findsOneWidget);
-    expect(find.text('Use a different account'), findsOneWidget);
+    expect(find.text('Use an exported file'), findsOneWidget);
+    expect(find.text('Use another account'), findsOneWidget);
     // And the sign-in card says it needs no browser this time.
     expect(find.textContaining('Continue with Microsoft'), findsOneWidget);
   });
@@ -190,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
     // Somebody who signed in and then thought better of it can still take the
     // file route without closing the dialog.
-    expect(find.text('Use a file you exported'), findsOneWidget);
+    expect(find.text('Use an exported file'), findsOneWidget);
   });
 
   testWidgets('an account with no notebooks says so plainly', (tester) async {
@@ -204,7 +204,7 @@ void main() {
     await open(tester);
     await goToList(tester);
 
-    expect(find.textContaining('No notebooks were found'), findsOneWidget);
+    expect(find.textContaining('No notebooks on this account'), findsOneWidget);
   });
 
   testWidgets('a failure is a sentence, with the technical half underneath',
@@ -218,7 +218,7 @@ void main() {
     await open(tester);
     await goToList(tester);
 
-    expect(find.textContaining('would not allow Openote'), findsOneWidget);
+    expect(find.textContaining('won’t let Openote'), findsOneWidget);
     // The status code is present but subordinate — never the headline.
     expect(find.textContaining('403'), findsOneWidget);
   });

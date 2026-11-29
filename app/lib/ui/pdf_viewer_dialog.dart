@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../media/pdf_open.dart';
@@ -26,8 +27,8 @@ Future<void> showPdfViewerDialog(
 }) {
   final bytes = app.blob(hash);
   if (bytes == null) {
-    ScaffoldMessenger.of(context).showToast(const SnackBar(
-        content: Text("The PDF isn't on this device yet — still syncing?")));
+    ScaffoldMessenger.of(context)
+        .showToast(SnackBar(content: Text(L.of(context).pdfNotHere)));
     return Future.value();
   }
   final controller = PdfViewerController();
@@ -56,14 +57,13 @@ Future<void> showPdfViewerDialog(
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall),
                 ),
-                Text(
-                    'PgUp / PgDn turns pages · drag to select, Ctrl+C copies',
+                Text(L.of(context).pdfViewerKeys,
                     style: TextStyle(
                         fontSize: 11, color: context.surfaces.textDisabled)),
                 const SizedBox(width: 8),
                 IconButton(
                   icon: const Icon(Icons.close, size: 18),
-                  tooltip: 'Close',
+                  tooltip: L.of(context).commonClose,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ]),

@@ -483,8 +483,8 @@ Future<int?> importOneNoteFile(AppState app,
   final core = OnoteCore.instance;
   if (core == null) throw OneNoteUnavailable();
 
-  final file = await openFile(acceptedTypeGroups: const [
-    XTypeGroup(label: 'OneNote section', extensions: ['one'])
+  final file = await openFile(acceptedTypeGroups: [
+    XTypeGroup(label: app.strings.importOneNoteSection, extensions: ['one'])
   ]);
   if (file == null) return null;
 
@@ -504,7 +504,7 @@ Future<int?> importOneNoteFile(AppState app,
   // never yielded, so no frame could paint between its first page and its last.
   var imported = 0;
   String? firstPageId;
-  final message = ValueNotifier<String>('Reading the section…');
+  final message = ValueNotifier<String>(app.strings.importReadingSection);
   await _withBusyDialog(progressContext, message, () async {
     Map<String, dynamic> result;
     try {
@@ -527,7 +527,7 @@ Future<int?> importOneNoteFile(AppState app,
         // Plain words, and a count the user can watch move. "Page 12 of 80"
         // is the whole story: how far in, and how far to go.
         onProgress: (done, total) =>
-            message.value = 'Importing page $done of $total…');
+            message.value = app.strings.importPageOf(done, total));
     imported = count;
     firstPageId = first;
   });
@@ -634,7 +634,8 @@ Future<int> buildNotebookFromPackage(ImportSink sink, List<dynamic> sections,
     final s = (sections[si] as Map).cast<String, dynamic>();
     final pages = ((s['section'] as Map?)?['pages'] as List?) ?? const [];
     if (pages.isEmpty) continue;
-    final name = importTitleFromName(s['name'] as String? ?? 'Section');
+    final name = importTitleFromName(
+        s['name'] as String? ?? sink.words.importUnnamedSection);
     if (onSection != null) await onSection(si, name);
     // Section group from the package's folder path (single level in the UI;
     // nested paths keep their full name).
@@ -709,7 +710,8 @@ Future<({int pages, String? firstPageId})> writePackageInBatches(
     final s = (sRaw as Map).cast<String, dynamic>();
     final pages = ((s['section'] as Map?)?['pages'] as List?) ?? const [];
     if (pages.isEmpty) continue;
-    final name = importTitleFromName(s['name'] as String? ?? 'Section');
+    final name = importTitleFromName(
+        s['name'] as String? ?? sink.words.importUnnamedSection);
 
     String? groupId;
     final group = (s['group'] as String?)?.trim();
@@ -936,7 +938,9 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     final node = sink.node(TreeNode(
       kind: NodeKind.page,
       parentId: sectionId,
-      title: (title == null || title.isEmpty) ? 'Imported page' : title,
+      title: (title == null || title.isEmpty)
+          ? sink.words.importUnnamedPage
+          : title,
       position: next(),
       createdAt: createdMs,
       // Subpage indent straight from OneNote's page level (ORG-6).
@@ -1132,7 +1136,7 @@ String importOneParsedPage(ImportSink sink, String sectionId,
         w: 300,
         content: {
           'blob': 'sha256:$hash',
-          'name': f['name'] as String? ?? 'Attachment',
+          'name': f['name'] as String? ?? sink.words.importUnnamedFile,
           'mime': mime,
         },
       ));
@@ -1214,40 +1218,6 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     sink.page(node.id, blocks, PageProps());
     return node.id;
   }
-}
-
-///
-/// "324 pages, 372 images, 64,616 strokes" is the sentence that converts
-/// someone who has just handed over five years of notes. Until now the import
-/// said only what it could not read, so a clean import was reported as a bare
-/// page count and a silence — and silence, after a migration, reads as "it
-/// probably lost something".
-///
-/// Each clause appears only if it is non-zero: a notebook with no ink should
-/// not be told it imported no ink.
-String importArrivalNote(int pages, int images, int strokes, [int tags = 0]) {
-  String n(int v, String one, [String? many]) =>
-      '${_grouped(v)} ${v == 1 ? one : (many ?? '${one}s')}';
-  final parts = <String>[
-    n(pages, 'page'),
-    if (images > 0) n(images, 'image'),
-    if (strokes > 0) n(strokes, 'ink stroke'),
-    if (tags > 0) n(tags, 'tag'),
-  ];
-  if (parts.length == 1) return parts.first;
-  return '${parts.take(parts.length - 1).join(', ')} and ${parts.last}';
-}
-
-/// Thousands separators, because 64616 is a number you have to count digits on
-/// and 64,616 is one you read.
-String _grouped(int v) {
-  final digits = v.toString();
-  final out = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
-    out.write(digits[i]);
-  }
-  return out.toString();
 }
 
 /// A section/notebook title from a file or folder name. Public because the

@@ -153,7 +153,7 @@ void main() {
       final r = insertCsvTable(
           app, Uint8List.fromList(utf8.encode(big)), const Offset(0, 0));
       expect(r.placed, isTrue);
-      expect(r.note, contains('8 more rows'));
+      expect(r.note, contains('of 508 rows'));
     });
   });
 }

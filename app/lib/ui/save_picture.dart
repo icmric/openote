@@ -83,14 +83,14 @@ Future<void> savePictureBytes(
   try {
     await File(loc.path).writeAsBytes(bytes);
   } catch (e) {
-    if (context.mounted) say(L.of(context).saveCopyFailed('$e'));
+    if (context.mounted) say(L.of(context).barSaveFailed('$e'));
     return;
   }
   String? where;
   try {
     where = await finishSave(loc.path);
   } catch (e) {
-    if (context.mounted) say(L.of(context).saveCopyFailed('$e'));
+    if (context.mounted) say(L.of(context).barSaveFailed('$e'));
     return;
   }
   if (where != null && context.mounted) say(L.of(context).savedTo(where));

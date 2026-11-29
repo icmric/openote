@@ -22,8 +22,13 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/widgets.dart' show Locale;
+
+import '../l10n/l10n.dart';
 import 'dart:typed_data';
 
+import 'graph_problem.dart';
+export 'graph_problem.dart';
 import 'package:flutter/foundation.dart';
 
 /// One notebook, as the picker shows it.
@@ -79,12 +84,15 @@ String? oneNotePageIdIn(String url) {
   return m == null ? null : m.group(1)!.toLowerCase();
 }
 
-/// Something went wrong talking to Graph. Always a sentence: these reach a
-/// person.
+/// Something went wrong talking to Graph: a kind, which the screen says in
+/// the reader's language, and the technical detail.
 class GraphException implements Exception {
-  GraphException(this.message, {this.details});
-  final String message;
+  GraphException(this.problem, {this.details});
+  final GraphProblem problem;
   final String? details;
+
+  /// What is stored and logged: the kind's name.
+  String get message => problem.name;
   @override
   String toString() => details == null ? message : '$message ($details)';
 }
@@ -96,7 +104,7 @@ class GraphException implements Exception {
 /// page" — which is right for one bad page and catastrophic for this one,
 /// where the answer would be a notebook of hundreds of empty pages, silently.
 class GraphGaveUp extends GraphException {
-  GraphGaveUp(super.message, {super.details});
+  GraphGaveUp(super.problem, {super.details});
 }
 
 /// The person pressed Stop.
@@ -108,7 +116,7 @@ class GraphGaveUp extends GraphException {
 /// reaches for Stop — nothing ever read it again. The card said "Stopping…"
 /// and stayed there.
 class GraphCancelled extends GraphException {
-  GraphCancelled() : super('Stopped.');
+  GraphCancelled() : super(GraphProblem.stopped);
 }
 
 /// How many requests are allowed to be in flight at once.
@@ -151,8 +159,12 @@ const int kGraphBatchRequests = 20;
 
 /// Talks to Graph on behalf of a signed-in student.
 class GraphClient {
-  GraphClient({required this.token, HttpClient? client})
-      : _client = client ?? HttpClient() {
+  /// The reader's language, for the names given to things with none.
+  final L words;
+
+  GraphClient({required this.token, HttpClient? client, L? words})
+      : _client = client ?? HttpClient(),
+        words = words ?? lookupL(const Locale('en')) {
     // Dart pools connections per host, but only six by default. Every request
     // here goes to one host, so six is also the ceiling on how much good
     // [kGraphConcurrency] can do — and a seventh request would queue behind a
@@ -227,9 +239,7 @@ class GraphClient {
     // Two sentences, and neither of them mentions what was kept — the job
     // adds that, because only the job knows the number. Saying it in both
     // places produced "…has been kept — try again… (152 pages so far.)".
-    throw GraphGaveUp(
-        'Microsoft is limiting how fast Openote can read this account, and '
-        'has been for several minutes. Try again in a little while.',
+    throw GraphGaveUp(GraphProblem.busy,
         details: 'throttled continuously for ${refusedFor.inSeconds}s');
   }
 
@@ -418,7 +428,7 @@ class GraphClient {
           id: r['id'] as String,
           name: (r['displayName'] as String?)?.trim().isNotEmpty == true
               ? (r['displayName'] as String).trim()
-              : 'Untitled notebook',
+              : words.importUntitledNotebook,
           lastModified: DateTime.tryParse(
               (r['lastModifiedDateTime'] as String?) ?? ''),
         ),
@@ -457,7 +467,7 @@ class GraphClient {
           id: r['id'] as String,
           name: (r['displayName'] as String?)?.trim().isNotEmpty == true
               ? (r['displayName'] as String).trim()
-              : 'Untitled section',
+              : words.planUntitledSection,
           groupPath: groupPath,
         ),
     ];
@@ -561,7 +571,7 @@ class GraphClient {
           id: r['id'] as String,
           title: (r['title'] as String?)?.trim().isNotEmpty == true
               ? (r['title'] as String).trim()
-              : 'Untitled page',
+              : words.defaultPageName,
           // Filled in from [pageLevels]; the field is never in the row.
           level: (r['level'] as num?)?.toInt() ?? 0,
           createdIso: r['createdDateTime'] as String?,
@@ -589,8 +599,7 @@ class GraphClient {
     final (status, body, _) = await _fetch(
         '$_base/pages/$pageId/content?includeIDs=true&includeinkML=true');
     if (status != 200) {
-      throw GraphException('A page could not be read from OneNote.',
-          details: 'HTTP $status');
+      throw GraphException(GraphProblem.readFailed, details: 'HTTP $status');
     }
     return body;
   }
@@ -998,9 +1007,7 @@ class GraphClient {
               Duration(milliseconds: 400 * (1 << attempt)));
           continue;
         }
-        throw GraphException(
-            'Openote lost its connection to Microsoft. Check your internet '
-            'and try again — nothing already imported has been lost.',
+        throw GraphException(GraphProblem.unreachable,
             details: _lastNetworkError);
       }
       if ((status == 429 || status == 503) && attempt < _maxRetries) {
@@ -1076,15 +1083,12 @@ class GraphClient {
     }
   }
 
-  static String _friendly(int status) => switch (status) {
-        _timedOut => 'Microsoft stopped responding partway through. Check your '
-            'internet and try again — nothing already imported has been lost.',
-        401 => 'Your Microsoft sign-in has expired. Sign in again to carry on.',
-        403 => 'Microsoft would not allow Openote to read that notebook.',
-        404 => 'That notebook is no longer in OneNote.',
-        429 => 'Microsoft is asking Openote to slow down. Try again shortly.',
-        >= 500 => 'Microsoft is having trouble at the moment. Try again '
-            'shortly — nothing already imported has been lost.',
-        _ => 'OneNote could not be read just now.',
+  static GraphProblem _friendly(int status) => switch (status) {
+        _timedOut => GraphProblem.unreachable,
+        401 => GraphProblem.signedOut,
+        403 => GraphProblem.notebookRefused,
+        404 => GraphProblem.notebookGone,
+        429 || >= 500 => GraphProblem.busy,
+        _ => GraphProblem.readFailed,
       };
 }

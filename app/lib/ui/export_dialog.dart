@@ -248,7 +248,7 @@ class _ExportDialogState extends State<_ExportDialog> {
       if (mounted) Navigator.of(context).pop();
       if (shown == null) return;
       final lines = [
-        l.barExportedTo(shown),
+        l.savedTo(shown),
         if (out.locked > 0) l.expLockedOut(out.locked),
         if (out.missingFiles > 0) l.expMissing,
         if (out.pictured > 0) l.expPagesPictured(out.pictured),
@@ -280,7 +280,7 @@ class _ExportDialogState extends State<_ExportDialog> {
       if (app.pageId != page.id) await app.selectPage(page.id);
       final path = await run(app);
       if (path != null) {
-        messenger?.showToast(SnackBar(content: Text(l.barExportedTo(path))));
+        messenger?.showToast(SnackBar(content: Text(l.savedTo(path))));
       }
     } catch (e) {
       messenger?.showToast(SnackBar(
@@ -390,7 +390,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                   onChanged: busy
                       ? null
                       : (v) => setState(() => _wholeGroup = v ?? false),
-                  title: Text(l.expWholePageGroup(group.length),
+                  title: Text(l.expWholePageGroup(group.length - 1),
                       style: const TextStyle(fontSize: 13)),
                 ),
               const SizedBox(height: 8),

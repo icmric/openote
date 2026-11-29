@@ -33,6 +33,7 @@ import 'package:path/path.dart' as p;
 import '../export/import_job.dart';
 import '../export/onenote_import.dart' show OneNoteUnavailable;
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart';
 import '../math/math_view.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -535,7 +536,7 @@ class _OnboardingState extends State<_Onboarding>
                               .copyWith(color: s.textPrimary)),
                       Text(
                           job.isFinished
-                              ? job.message
+                              ? job.status.describe(l)
                               : l.onboardingImportRunning,
                           style: OnoteType.caption
                               .copyWith(color: s.textSecondary)),

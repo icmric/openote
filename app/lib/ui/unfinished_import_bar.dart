@@ -89,12 +89,12 @@ class UnfinishedImportBar extends StatelessWidget {
               // first question is "is something wrong with my notes" and the
               // answer is no.
               u.stoppedByUser
-                  ? 'You stopped this import with '
-                      '${left > 0 ? '$left page${left == 1 ? '' : 's'}' : 'some pages'} '
-                      'still to come.'
-                  : 'This notebook is still arriving — '
-                      '${left > 0 ? '$left page${left == 1 ? '' : 's'} to go' : 'some pages are still to come'}. '
-                      'Microsoft asked Openote to slow down.',
+                  ? (left > 0
+                      ? L.of(context).unfinishedStopped(left)
+                      : L.of(context).unfinishedStoppedSome)
+                  : (left > 0
+                      ? L.of(context).unfinishedArriving(left)
+                      : L.of(context).unfinishedArrivingSome),
               style: OnoteType.small.copyWith(color: s.textSecondary),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -103,13 +103,13 @@ class UnfinishedImportBar extends StatelessWidget {
           const SizedBox(width: OnoteSpace.x3),
           TextButton(
             onPressed: () => _finishNow(context, nb),
-            child: const Text('Finish now'),
+            child: Text(L.of(context).unfinishedFinishNow),
           ),
           TextButton(
             onPressed: () => app.clearUnfinishedImport(nb),
             // The honest opposite of "finish": not "dismiss", which would
             // suggest it comes back.
-            child: const Text('Leave it'),
+            child: Text(L.of(context).unfinishedLeave),
           ),
         ]),
       ),
@@ -117,7 +117,7 @@ class UnfinishedImportBar extends StatelessWidget {
   }
 
   Future<void> _finishNow(BuildContext context, String nb) async {
-    final auth = GraphAuth();
+    final auth = GraphAuth(words: L.of(context));
     await app.resumeOneNoteImport(auth: auth, nb: nb);
   }
 }

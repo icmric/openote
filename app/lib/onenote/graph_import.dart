@@ -484,6 +484,7 @@ Future<List<ReadyPage>> _readSection(
           title: slice[i].title,
           level: slice[i].level,
           createdIso: slice[i].createdIso,
+          words: client.words,
         ));
         ids.add(slice[i].oneNoteId);
         graphIds.add(slice[i].id);

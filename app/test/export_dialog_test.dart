@@ -89,7 +89,7 @@ void main() {
     expect(find.text('Openote file'), findsOneWidget);
 
     // The whole page group: Acids and pH, as one.
-    expect(find.text('The whole page group, 2 pages'), findsOneWidget);
+    expect(find.text('This page and its subpage'), findsOneWidget);
     expect(find.text('1 page · Chemistry'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('export-whole-group')));
     await tester.pumpAndSettle();
@@ -99,12 +99,12 @@ void main() {
     // The old Export menu, item by item.
     await tester.tap(find.text('More formats for one page'));
     await tester.pumpAndSettle();
-    for (final old in ['PDF — picture of the page',
-        'For Obsidian Canvas (.canvas)', 'Just the drawing (.inkml)',
-        'Print…']) {
+    for (final old in ['PDF (as a picture)',
+        'Obsidian Canvas (.canvas)', 'Drawing only (.inkml)',
+        'Print']) {
       expect(find.text(old), findsOneWidget, reason: '"$old" is reachable');
     }
-    expect(find.text('Choose where to save…'), findsOneWidget);
+    expect(find.text('Save as'), findsOneWidget);
   });
 
   testWidgets('on a section: Section chosen, and Notebook takes every page',
@@ -118,7 +118,7 @@ void main() {
     await tester.tap(find.text('Notebook'));
     await tester.pumpAndSettle();
     expect(find.textContaining('pages'), findsWidgets);
-    expect(find.text('Print…'), findsNothing,
+    expect(find.text('Print'), findsNothing,
         reason: 'print is for a page or a section');
   });
 

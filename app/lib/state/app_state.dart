@@ -5333,7 +5333,7 @@ class AppState extends ChangeNotifier
   }) async {
     ImportJob.startFromCloud(this, notebook.name,
         (sink, onProgress, shouldCancel) async {
-      final client = GraphClient(token: auth.accessToken);
+      final client = GraphClient(token: auth.accessToken, words: strings);
       try {
         return await importNotebookFromGraph(
           client: client,
@@ -5405,7 +5405,7 @@ class AppState extends ChangeNotifier
     final at = now ?? DateTime.now();
     for (final (nb, u) in unfinishedImports()) {
       if (!u.mayRetryAt(at)) continue;
-      final auth = GraphAuth();
+      final auth = GraphAuth(words: strings);
       if (!auth.hasStoredSignIn) continue;
       await resumeOneNoteImport(auth: auth, nb: nb);
       return nb;
@@ -5426,7 +5426,7 @@ class AppState extends ChangeNotifier
     if (u == null) return;
     ImportJob.startFromCloud(this, u.notebookName,
         (sink, onProgress, shouldCancel) async {
-      final client = GraphClient(token: auth.accessToken);
+      final client = GraphClient(token: auth.accessToken, words: strings);
       try {
         return await importNotebookFromGraph(
           client: client,

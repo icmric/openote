@@ -37,6 +37,7 @@ import '../editor/code_highlight.dart' show highlightCode;
 import '../editor/code_languages.dart' show languageFor;
 import '../core/picture_bytes.dart' show looksLikeSvg;
 import '../math/latex_compat.dart';
+import '../l10n/planner_words.dart' show clockIn, dayFullYearIn;
 import '../media/pdf_pages.dart';
 import '../math/graph_plot.dart';
 import '../math/substitute.dart';
@@ -541,7 +542,7 @@ pw.Widget? _flowTitle(AppState app, String pageId, double widthPt) {
           style: pw.TextStyle(
               fontSize: 26 / ppp, fontWeight: pw.FontWeight.bold)),
       pw.SizedBox(height: 6 / ppp),
-      pw.Text(_dateLine(node?.createdAt ?? 0),
+      pw.Text(_dateLine(app, node?.createdAt ?? 0),
           style: pw.TextStyle(fontSize: 12 / ppp, color: PdfColors.grey600)),
     ],
   );
@@ -772,7 +773,9 @@ pw.Widget _embedWidget(AppState app, Block b, double h) {
     decoration: pw.BoxDecoration(
         border: pw.Border.all(color: PdfColors.grey400, width: .5)),
     child: pw.Text(
-      'Window onto: ${title.isEmpty ? 'another page' : title}',
+      title.isEmpty
+          ? app.strings.windowTitle
+          : app.strings.exportWindowOnto(title),
       style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600),
     ),
   );
@@ -802,7 +805,7 @@ List<pw.Widget> _titleBand(AppState app, String pageId, double widthPx) {
                     fontSize: 26 / _pxPerPoint,
                     fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 6 / _pxPerPoint),
-            pw.Text(_dateLine(node?.createdAt ?? 0),
+            pw.Text(_dateLine(app, node?.createdAt ?? 0),
                 style: const pw.TextStyle(
                     fontSize: 12 * 72 / 120,
                     color: PdfColors.grey600)),
@@ -813,21 +816,11 @@ List<pw.Widget> _titleBand(AppState app, String pageId, double widthPx) {
   ];
 }
 
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-/// Kept textually in step with `PageTitleView._dateLine` — the exported page
-/// saying a different date to the screen would be its own small betrayal.
-String _dateLine(int ms) {
+/// The same date line as under the page's title on screen
+/// (`PageTitleView._dateLine`), in the reader's language and clock.
+String _dateLine(AppState app, int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  final ap = d.hour < 12 ? 'AM' : 'PM';
-  final mm = d.minute.toString().padLeft(2, '0');
-  return '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]} ${d.year}'
-      '    $h:$mm $ap';
+  return '${dayFullYearIn(app.strings, d)}    ${clockIn(app.strings, d)}';
 }
 
 /// Text as real text — the whole point of this exporter.

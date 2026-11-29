@@ -116,7 +116,9 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
         // something with. Silently writing nothing is what a missing case
         // does, and it is why this one is here.
         final latex = b.content['latex'] as String? ?? '';
-        if (latex.isNotEmpty) buf.writeln('Graph of \$$latex\$\n');
+        if (latex.isNotEmpty) {
+          buf.writeln('${app.strings.a11yGraph('\$$latex\$')}\n');
+        }
       case BlockType.substitute:
         // Same reasoning as a graph: Markdown has no live input box, so this
         // carries the equation and the value last typed into it, which is
@@ -137,7 +139,7 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
         final columns = b.content['columns'];
         if (columns is List) {
           for (final col in columns.whereType<Map>()) {
-            buf.writeln('## ${col['title'] ?? 'Column'}\n');
+            buf.writeln('## ${col['title'] ?? app.strings.exportColumn}\n');
             for (final card in (col['cards'] as List? ?? const [])) {
               buf.writeln('- $card');
             }
@@ -151,7 +153,7 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
         final ref = (b.content['ref'] as Map?)?.cast<String, dynamic>();
         final dst = ref?['pageId'] as String?;
         if (dst != null && (withheld?.call(dst) ?? false)) {
-          buf.writeln('> Window onto a page with a passcode\n');
+          buf.writeln('> ${app.strings.exportWindowLocked}\n');
         } else if (dst != null) {
           final title = app.nodes
                   .where((n) => n.id == dst)
@@ -159,8 +161,8 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
                   ?.title
                   .trim() ??
               '';
-          buf.writeln('> Window onto '
-              '[${title.isEmpty ? 'another page' : title}](onote://page/$dst)'
+          final shown = title.isEmpty ? app.strings.windowTitle : title;
+          buf.writeln('> ${app.strings.exportWindowOnto('[$shown](onote://page/$dst)')}'
               '\n');
         }
       case BlockType.file:
@@ -199,8 +201,7 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
     }
   }
   if (inkCount > 0) {
-    buf.writeln('> _Markdown can\'t show the drawing on this page '
-        '($inkCount strokes). Export it as a PDF to see it._');
+    buf.writeln('> _${app.strings.exportMdNoDrawing}_');
   }
   return buf.toString();
 }

@@ -19,7 +19,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/l10n/labels.dart';
 import 'package:openote/export/import_job.dart';
+import 'package:openote/export/import_status.dart';
 import 'package:openote/export/import_sink.dart';
 import 'package:openote/export/onenote_import.dart';
 import 'package:openote/model/models.dart';
@@ -63,6 +67,11 @@ Map<String, dynamic> section(String name, List<Map<String, dynamic>> pages,
       if (group != null) 'group': group,
       'section': {'pages': pages},
     };
+
+
+/// What the import card says, in English.
+final _en = lookupL(const Locale('en'));
+String _said(ImportJob job) => job.status.describe(_en);
 
 void main() {
   var haveSqlite = false;
@@ -337,7 +346,7 @@ void main() {
       expect(job.state, ImportJobState.done);
       expect(job.importedPages, 2);
       expect(job.firstPageId, isNotNull);
-      expect(job.message, contains('Imported'));
+      expect(_said(job), contains('Imported'));
       // The notebook is named after the file, and it is really there.
       final imported =
           repo.notebooks.firstWhere((n) => n.title == 'Discrete Maths');
@@ -401,7 +410,7 @@ void main() {
 
       expect(job.state, ImportJobState.done);
       expect(job.skippedSections, ['Broken.one']);
-      expect(job.message, contains('1 section could not be read'));
+      expect(_said(job), contains('Couldn’t read 1 section'));
     });
 
     test('an unreadable package fails, and the half-built notebook is gone',
@@ -416,7 +425,8 @@ void main() {
       await settle(job!);
 
       expect(job.state, ImportJobState.failed);
-      expect(job.message, contains('not a package'));
+      expect(job.status.stage, ImportStage.fileFailed);
+      expect(job.error, contains('not a package'));
       // Everything or nothing. The notes still exist in OneNote, so a half
       // notebook in the list would be worse than none — and it must not be in
       // the recycle bin either, offering to restore half of something.
@@ -432,7 +442,7 @@ void main() {
       await settle(job!);
 
       expect(job.state, ImportJobState.failed);
-      expect(job.message, contains('no location on disk'));
+      expect(_said(job), 'Couldn’t read that file.');
     });
 
     test('one at a time', () async {

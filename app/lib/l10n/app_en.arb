@@ -101,31 +101,21 @@
   "@barExport": {
     "description": "Opens the menu of ways to save a copy elsewhere."
   },
-  "barExportCanvas": "For Obsidian Canvas (.canvas)",
+  "barExportCanvas": "Obsidian Canvas (.canvas)",
   "@barExportCanvas": {
     "description": "Menu item. Obsidian is another notes app and .canvas its file extension; neither is translated."
   },
-  "barExportInk": "Just the drawing (.inkml)",
+  "barExportInk": "Drawing only (.inkml)",
   "@barExportInk": {
     "description": "Menu item: only the handwriting, as an InkML file. The extension is not translated."
   },
-  "barExportPdfPicture": "PDF — picture of the page",
+  "barExportPdfPicture": "PDF (as a picture)",
   "@barExportPdfPicture": {
     "description": "Menu item: a PDF that is an image of the page rather than selectable text."
   },
-  "barExportPrint": "Print…",
+  "barExportPrint": "Print",
   "@barExportPrint": {
     "description": "Menu item: send the page to a printer."
-  },
-  "barExportedTo": "Exported to {path}",
-  "@barExportedTo": {
-    "description": "Confirmation after an export, naming where the file landed.",
-    "placeholders": {
-      "path": {
-        "type": "String",
-        "example": "/home/you/notes.md"
-      }
-    }
   },
   "barFindOnPage": "Find on page",
   "@barFindOnPage": {
@@ -266,9 +256,9 @@
       }
     }
   },
-  "barSaveFailed": "That couldn't be saved: {reason}",
+  "barSaveFailed": "Couldn’t save the file. {reason}",
   "@barSaveFailed": {
-    "description": "Message after an export or print that did not work. {reason} is the underlying error, in English, from the operating system.",
+    "description": "Saving a file failed. {reason} is the system’s own reason.",
     "placeholders": {
       "reason": {
         "type": "String",
@@ -452,7 +442,7 @@
   "@commonSkip": {
     "description": "Button: leave a flow without completing it."
   },
-  "importBringingIn": "Bringing in \"{name}\" — {done} of {total} pages…",
+  "importBringingIn": "Importing “{name}”: {done} of {total} pages…",
   "@importBringingIn": {
     "description": "Import card while a section is being written. {name} is a section name.",
     "placeholders": {
@@ -481,7 +471,7 @@
       }
     }
   },
-  "importDoneButLost": "{count, plural, =1{Imported 1 page, but could not bring {detail}.} other{Imported {count} pages, but could not bring {detail}.}}",
+  "importDoneButLost": "{count, plural, =1{Imported 1 page. Not imported: {detail}.} other{Imported {count} pages. Not imported: {detail}.}}",
   "@importDoneButLost": {
     "description": "Import card when the import finished but something specific did not come over. {detail} is an English list such as \"3 pictures\".",
     "placeholders": {
@@ -494,15 +484,15 @@
       }
     }
   },
-  "importEmptyNotebook": "That notebook had no pages in it.",
+  "importEmptyNotebook": "That notebook has no pages.",
   "@importEmptyNotebook": {
     "description": "Import card when the chosen notebook had no pages at all."
   },
-  "importFailedGeneric": "That notebook could not be brought over.",
+  "importFailedGeneric": "Couldn’t import that notebook.",
   "@importFailedGeneric": {
     "description": "Import card when nothing at all came over."
   },
-  "importFoundPages": "{count, plural, =1{1 page to bring over. Starting now…} other{{count} pages to bring over. Starting now…}}",
+  "importFoundPages": "{count, plural, =1{1 page to import. Starting…} other{{count} pages to import. Starting…}}",
   "@importFoundPages": {
     "description": "Import card the moment the page total is known and pages start arriving. {count} is a number of pages.",
     "placeholders": {
@@ -511,7 +501,7 @@
       }
     }
   },
-  "importFoundSections": "{count, plural, =1{Found 1 section — seeing what is in it…} other{Found {count} sections — seeing what is in them…}}",
+  "importFoundSections": "{count, plural, =1{Found 1 section. Checking it…} other{Found {count} sections. Checking them…}}",
   "@importFoundSections": {
     "description": "Import card once the sections are counted but their pages are not. {count} is a number of sections.",
     "placeholders": {
@@ -520,11 +510,11 @@
       }
     }
   },
-  "importLookingAround": "Looking through your notebook…",
+  "importLookingAround": "Checking notebook…",
   "@importLookingAround": {
     "description": "Import card during the wait before any page can arrive, when nothing is known yet."
   },
-  "importPartialBroke": "{count, plural, =1{Something went wrong partway through, but the 1 page already brought over is here. Openote will finish the rest on its own later.} other{Something went wrong partway through, but the {count} pages already brought over are here. Openote will finish the rest on its own later.}}",
+  "importPartialBroke": "{count, plural, =1{Something went wrong. 1 page is here, and Openote will finish the rest later.} other{Something went wrong. {count} pages are here, and Openote will finish the rest later.}}",
   "@importPartialBroke": {
     "description": "Import card when something unexpected stopped the import but pages had already arrived. {count} is a number of pages.",
     "placeholders": {
@@ -533,7 +523,7 @@
       }
     }
   },
-  "importPartialThrottled": "{count, plural, =1{{detail} The 1 page already brought over is here. Openote will finish the rest on its own later, or you can start it again whenever you like.} other{{detail} The {count} pages already brought over are here. Openote will finish the rest on its own later, or you can start it again whenever you like.}}",
+  "importPartialThrottled": "{count, plural, =1{{detail} 1 page is here. Openote will finish the rest later.} other{{detail} {count} pages are here. Openote will finish the rest later.}}",
   "@importPartialThrottled": {
     "description": "Import card when Microsoft throttled the import to a stop but pages had already arrived. {detail} is Microsoft's own explanation, in English.",
     "placeholders": {
@@ -554,7 +544,7 @@
   "@importSigningIn": {
     "description": "Import card while getting permission from Microsoft."
   },
-  "importStoppedKept": "{count, plural, =1{Stopped — kept the 1 page already brought in. You can finish it whenever you like.} other{Stopped — kept the {count} pages already brought in. You can finish it whenever you like.}}",
+  "importStoppedKept": "{count, plural, =1{Stopped. 1 page was imported. You can finish later.} other{Stopped. {count} pages were imported. You can finish later.}}",
   "@importStoppedKept": {
     "description": "Import card after the user stopped an import that had already brought pages over. {count} is a number of pages.",
     "placeholders": {
@@ -567,7 +557,7 @@
   "@importStopping": {
     "description": "Import card after Stop is pressed."
   },
-  "importThrottled": "Microsoft has asked Openote to slow down — carrying on in {seconds}s. Nothing already brought in is lost.",
+  "importThrottled": "Microsoft asked Openote to slow down. Continuing in {seconds}s.",
   "@importThrottled": {
     "description": "Import card while Microsoft has asked the app to slow down. {seconds} counts down.",
     "placeholders": {
@@ -576,7 +566,7 @@
       }
     }
   },
-  "importThrottledSoon": "Microsoft has asked Openote to slow down — carrying on in a moment. Nothing already brought in is lost.",
+  "importThrottledSoon": "Microsoft asked Openote to slow down. Continuing soon.",
   "@importThrottledSoon": {
     "description": "Import card while waiting less than a second for Microsoft."
   },
@@ -1639,11 +1629,11 @@
   "@oneNoteCloudContinue": {
     "description": "Button reusing a remembered Microsoft sign-in, so no browser is needed."
   },
-  "oneNoteCloudEmpty": "No notebooks were found on this account.",
+  "oneNoteCloudEmpty": "No notebooks on this account.",
   "@oneNoteCloudEmpty": {
     "description": "Shown when the signed-in account has no OneNote notebooks."
   },
-  "oneNoteCloudIntro": "Openote will read your notebooks from OneNote. It cannot change them.",
+  "oneNoteCloudIntro": "Openote only reads your notebooks. It can’t change them.",
   "@oneNoteCloudIntro": {
     "description": "Reassurance shown before signing in: the import is read-only."
   },
@@ -1651,11 +1641,11 @@
   "@oneNoteCloudLoading": {
     "description": "Shown while the notebook list is being fetched."
   },
-  "oneNoteCloudNoInk": "Tables are fitted to the page rather than kept at their exact widths, and text colour and font are not carried over.",
+  "oneNoteCloudNoInk": "Table widths, text colour and fonts may change.",
   "@oneNoteCloudNoInk": {
     "description": "Honest note that page nesting is not available over the internet import. Handwriting IS imported."
   },
-  "oneNoteCloudOther": "Use a different account",
+  "oneNoteCloudOther": "Use another account",
   "@oneNoteCloudOther": {
     "description": "Button signing out and starting the sign-in again."
   },
@@ -1671,11 +1661,11 @@
   "@oneNoteCloudTitle": {
     "description": "Dialog title for importing from OneNote over the internet."
   },
-  "oneNoteFileBody": "No signing in, and the closest copy: tables keep their exact widths. You will need OneNote on Windows to export the notebook first.",
+  "oneNoteFileBody": "The closest copy, with no sign-in. First export it with OneNote on Windows.",
   "@oneNoteFileBody": {
     "description": "Body for the file import route. 'OneNote' is a product name."
   },
-  "oneNoteFileTitle": "Use a file you exported",
+  "oneNoteFileTitle": "Use an exported file",
   "@oneNoteFileTitle": {
     "description": "Import route that needs no Microsoft sign-in, using an exported .onepkg file."
   },
@@ -1683,7 +1673,7 @@
   "@oneNotePickTitle": {
     "description": "Heading above the list of notebooks found in the signed-in account."
   },
-  "oneNoteSignInBody": "Pick a notebook and it comes straight over, with nothing to export first. Works on any device.",
+  "oneNoteSignInBody": "Choose a notebook. There’s nothing to export first.",
   "@oneNoteSignInBody": {
     "description": "Body for the Microsoft sign-in import route."
   },
@@ -5295,9 +5285,9 @@
   "@expScopeNotebook": {
     "description": "Choice in the export dialog: export the whole notebook."
   },
-  "expWholePageGroup": "The whole page group, {count} pages",
+  "expWholePageGroup": "{count, plural, =1{This page and its subpage} other{This page and its {count} subpages}}",
   "@expWholePageGroup": {
-    "description": "Tick box in the export dialog when the page has subpages or is one: export the page with the other pages of its group, as one.",
+    "description": "Export: also take the page’s subpages. {count} is how many subpages.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -5345,15 +5335,15 @@
   "@expMore": {
     "description": "Fold in the export dialog, for a single page, with the less common formats."
   },
-  "expSave": "Choose where to save…",
+  "expSave": "Save as",
   "@expSave": {
     "description": "Main button of the export dialog: opens the Save dialog."
   },
-  "expNothing": "There is nothing to export here.",
+  "expNothing": "Nothing to export.",
   "@expNothing": {
     "description": "In the export dialog when the chosen part has no pages that can be exported."
   },
-  "expLockedOut": "{count, plural, =1{1 page with a passcode is left out, because it is locked.} other{{count} pages with a passcode are left out, because they are locked.}}",
+  "expLockedOut": "{count, plural, =1{1 locked page is left out.} other{{count} locked pages are left out.}}",
   "@expLockedOut": {
     "description": "In the export dialog and after an export: locked pages are never exported.",
     "placeholders": {
@@ -5362,11 +5352,11 @@
       }
     }
   },
-  "expMissing": "Some pictures or files are still arriving from the cloud, so the copy does not have them.",
+  "expMissing": "Some files haven’t arrived from the cloud, so the copy doesn’t have them.",
   "@expMissing": {
     "description": "After an export: some files the pages use were not on this device yet."
   },
-  "expWorking": "Exporting… page {done} of {total}",
+  "expWorking": "Exporting page {done} of {total}…",
   "@expWorking": {
     "description": "Progress line in the export dialog.",
     "placeholders": {
@@ -5407,7 +5397,7 @@
   "@copyNewer": {
     "description": "When an Openote file is from a newer version."
   },
-  "copyEmpty": "That file has no pages in it. Nothing was added.",
+  "copyEmpty": "That file has no pages. Nothing was added.",
   "@copyEmpty": {
     "description": "When an Openote file holds no pages."
   },
@@ -6298,20 +6288,11 @@
   "@pdfNotHere": {
     "description": "Opening a PDF that has not synced to this device yet."
   },
-  "savedTo": "Saved to {path}",
+  "savedTo": "Saved to {path}.",
   "@savedTo": {
     "description": "After saving a copy of a picture. {path} is where it went.",
     "placeholders": {
       "path": {
-        "type": "String"
-      }
-    }
-  },
-  "saveCopyFailed": "Couldn’t save the copy: {error}",
-  "@saveCopyFailed": {
-    "description": "Saving a copy of a picture failed. {error} is the system’s reason.",
-    "placeholders": {
-      "error": {
         "type": "String"
       }
     }
@@ -6683,5 +6664,397 @@
   "calUnknown": "Couldn’t load the calendar.",
   "@calUnknown": {
     "description": "A calendar could not be loaded for a reason Openote cannot name."
+  },
+  "exportFolderExists": "That folder already exists.",
+  "@exportFolderExists": {
+    "description": "Exporting as a folder, where a folder of that name is already."
+  },
+  "importThisFolder": "Import this folder",
+  "@importThisFolder": {
+    "description": "The folder chooser’s button when importing a folder of Markdown."
+  },
+  "exportColumn": "Column",
+  "@exportColumn": {
+    "description": "A board column’s heading in an exported Markdown file, when it has no name."
+  },
+  "exportWindowLocked": "Window onto a locked page",
+  "@exportWindowLocked": {
+    "description": "In an exported file, in place of a window onto a page with a passcode."
+  },
+  "exportWindowOnto": "Window: {title}",
+  "@exportWindowOnto": {
+    "description": "In an exported file, in place of a window. {title} is its page.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "exportMdNoDrawing": "Markdown can’t show this page’s drawing. Export it as a PDF to see it.",
+  "@exportMdNoDrawing": {
+    "description": "At the foot of an exported Markdown page that has a drawing."
+  },
+  "importTitle": "Importing notes",
+  "@importTitle": {
+    "description": "The import card’s heading while a OneNote import runs."
+  },
+  "importArriveNote": "Pages appear in the sidebar as they arrive. You can use them straight away.",
+  "@importArriveNote": {
+    "description": "On the import card, so nobody waits for it."
+  },
+  "importHide": "Hide",
+  "@importHide": {
+    "description": "Hide the import card; the import carries on."
+  },
+  "importStop": "Stop import",
+  "@importStop": {
+    "description": "Stop the import, keeping what has arrived."
+  },
+  "importPagesOf": "{done} of {total} pages",
+  "@importPagesOf": {
+    "description": "Under the import’s progress bar.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailedTitle": "Import failed",
+  "importCancelledTitle": "Import cancelled",
+  "importReadyTitle": "Notebook ready",
+  "importOpenNotebook": "Open notebook",
+  "importNoLocation": "Couldn’t read that file.",
+  "@importNoLocation": {
+    "description": "The chosen file could not be read from disk."
+  },
+  "importFileDone": "Imported {what}.",
+  "@importFileDone": {
+    "description": "A file import finished. {what} lists what came, such as “332 pages and 40 pictures”.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "importFileDoneSkipped": "{count, plural, =1{Imported {what}. Couldn’t read 1 section.} other{Imported {what}. Couldn’t read {count} sections.}}",
+  "@importFileDoneSkipped": {
+    "description": "A file import finished, but some sections could not be read.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importNothingReadable": "Couldn’t read anything in that file.",
+  "@importNothingReadable": {
+    "description": "A file import found nothing it could read."
+  },
+  "importFileFailed": "Couldn’t import the file.",
+  "@importFileFailed": {
+    "description": "A file import failed. The technical reason is under Details (advanced)."
+  },
+  "importLostSections": "{count, plural, =1{1 section, to be retried} other{{count} sections, to be retried}}",
+  "@importLostSections": {
+    "description": "Part of “Not imported: …”.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLostPages": "{count, plural, =1{1 page, to be retried} other{{count} pages, to be retried}}",
+  "@importLostPages": {
+    "description": "Part of “Not imported: …”.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLostInk": "{count, plural, =1{handwriting on 1 page} other{handwriting on {count} pages}}",
+  "@importLostInk": {
+    "description": "Part of “Not imported: …”.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLostPictures": "{count, plural, =1{1 picture} other{{count} pictures}}",
+  "@importLostPictures": {
+    "description": "Part of “Not imported: …”.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLostFiles": "{count, plural, =1{1 file} other{{count} files}}",
+  "@importLostFiles": {
+    "description": "Part of “Not imported: …”.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "arrivalPages": "{count, plural, =1{1 page} other{{n} pages}}",
+  "@arrivalPages": {
+    "description": "What a file import brought. {n} is {count} with the reader’s thousands separator.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivalPictures": "{count, plural, =1{1 picture} other{{n} pictures}}",
+  "@arrivalPictures": {
+    "description": "What a file import brought.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivalStrokes": "{count, plural, =1{1 handwriting stroke} other{{n} handwriting strokes}}",
+  "@arrivalStrokes": {
+    "description": "What a file import brought: strokes of handwriting.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivalTags": "{count, plural, =1{1 tag} other{{n} tags}}",
+  "@arrivalTags": {
+    "description": "What a file import brought.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "listAnd": "{first} and {last}",
+  "@listAnd": {
+    "description": "The last two of a list: “332 pages, 40 pictures and 12 tags”.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "importCsvCapped": "Imported {count} of {total} rows. A table holds up to {rows} × {columns}.",
+  "@importCsvCapped": {
+    "description": "A spreadsheet was bigger than a table holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  },
+  "importUntitledNotebook": "Untitled notebook",
+  "@importUntitledNotebook": {
+    "description": "A OneNote notebook with no name."
+  },
+  "importUnnamedSection": "Section",
+  "@importUnnamedSection": {
+    "description": "An imported section with no name."
+  },
+  "importUnnamedPage": "Imported page",
+  "@importUnnamedPage": {
+    "description": "An imported page with no title."
+  },
+  "importUnnamedFile": "File",
+  "@importUnnamedFile": {
+    "description": "An imported file with no name."
+  },
+  "importOneNoteSection": "OneNote section",
+  "@importOneNoteSection": {
+    "description": "The file chooser’s kind for a .one file."
+  },
+  "importReadingSection": "Reading the section…",
+  "@importReadingSection": {
+    "description": "While a .one file is read."
+  },
+  "importPageOf": "Importing page {done} of {total}…",
+  "@importPageOf": {
+    "description": "While a .one file’s pages are written.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "unfinishedStopped": "{count, plural, =1{Import stopped with 1 page to go.} other{Import stopped with {count} pages to go.}}",
+  "@unfinishedStopped": {
+    "description": "Strip over a notebook whose import was stopped.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unfinishedStoppedSome": "Import stopped with some pages to go.",
+  "@unfinishedStoppedSome": {
+    "description": "As above, when the count is not known."
+  },
+  "unfinishedArriving": "{count, plural, =1{Still importing: 1 page to go.} other{Still importing: {count} pages to go.}}",
+  "@unfinishedArriving": {
+    "description": "Strip over a notebook still being imported.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unfinishedArrivingSome": "Some pages are still to come.",
+  "@unfinishedArrivingSome": {
+    "description": "As above, when the count is not known."
+  },
+  "unfinishedFinishNow": "Finish now",
+  "unfinishedLeave": "Don’t finish",
+  "@unfinishedLeave": {
+    "description": "Stop offering to finish an unfinished import."
+  },
+  "graphSignedOut": "Your Microsoft sign-in expired. Sign in again.",
+  "@graphSignedOut": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphNoSignInSetUp": "This copy of Openote can’t sign in to Microsoft.",
+  "@graphNoSignInSetUp": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphNoBrowser": "Couldn’t open your browser to sign in.",
+  "@graphNoBrowser": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphSignInUnfinished": "Sign-in wasn’t finished, so nothing was imported.",
+  "@graphSignInUnfinished": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphSignInMismatch": "That sign-in didn’t match, so it was refused.",
+  "@graphSignInMismatch": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphUnreachable": "Couldn’t reach Microsoft. Check your internet. Imported pages are safe.",
+  "@graphUnreachable": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphUnreadableReply": "Couldn’t read Microsoft’s reply.",
+  "@graphUnreadableReply": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphNotApproved": "Your organisation hasn’t approved Openote. An administrator may need to allow it.",
+  "@graphNotApproved": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphAppRefused": "Microsoft refused this copy of Openote. It isn’t your account. Report this problem.",
+  "@graphAppRefused": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphNeedsPermission": "Openote needs your permission to read your notebooks.",
+  "@graphNeedsPermission": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphSignInRefused": "Microsoft didn’t finish the sign-in.",
+  "@graphSignInRefused": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphBusy": "Microsoft is busy. Try again later.",
+  "@graphBusy": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphReadFailed": "Couldn’t read from OneNote.",
+  "@graphReadFailed": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphNotebookRefused": "Microsoft won’t let Openote read that notebook.",
+  "@graphNotebookRefused": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphNotebookGone": "That notebook is no longer in OneNote.",
+  "@graphNotebookGone": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphStopped": "Stopped.",
+  "@graphStopped": {
+    "description": "A reason a OneNote sign-in or import did not work."
+  },
+  "graphPageFailed": "Sign-in failed",
+  "@graphPageFailed": {
+    "description": "Heading of the browser page after a failed Microsoft sign-in."
+  },
+  "graphPageSignedIn": "Signed in",
+  "@graphPageSignedIn": {
+    "description": "Heading of the browser page after signing in."
+  },
+  "graphPageClose": "You can close this tab.",
+  "@graphPageClose": {
+    "description": "The browser page after a failed sign-in."
+  },
+  "graphPageBack": "You can close this tab and go back to Openote.",
+  "@graphPageBack": {
+    "description": "The browser page after signing in."
+  },
+  "graphMicrosoftSaid": "Microsoft said: {reason}",
+  "@graphMicrosoftSaid": {
+    "description": "A failed Microsoft sign-in, in Microsoft’s own words.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfViewerKeys": "Page Up and Page Down turn pages. Drag to select, Ctrl+C to copy.",
+  "@pdfViewerKeys": {
+    "description": "The PDF viewer’s hint at the top."
+  },
+  "@importFailedTitle": {
+    "description": "Heading of the import card when the import failed."
+  },
+  "@importCancelledTitle": {
+    "description": "Heading of the import card when the import was cancelled."
+  },
+  "@importReadyTitle": {
+    "description": "Heading of the import card when the notebook is ready."
+  },
+  "@importOpenNotebook": {
+    "description": "Button on the import card: open the imported notebook."
+  },
+  "@unfinishedFinishNow": {
+    "description": "Button: carry on with an unfinished import now."
   }
 }

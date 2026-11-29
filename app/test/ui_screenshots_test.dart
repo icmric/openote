@@ -35,6 +35,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/model/tags.dart';
 import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/export/import_job.dart';
+import 'package:openote/export/import_status.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/earlier_versions.dart';
@@ -279,7 +280,8 @@ void main() {
     final app = await seed(t);
     final job = ImportJob.debugCreate(app, 'Discrete Maths.onepkg')
       ..state = ImportJobState.writing
-      ..message = 'Importing "Week 6 — Graphs"…'
+      ..status = const ImportStatus(ImportStage.writingSection,
+          name: 'Week 6 — Graphs')
       ..pagesDone = 118
       ..pagesTotal = 324;
     ImportJob.current = job;
@@ -306,7 +308,8 @@ void main() {
 
     job
       ..state = ImportJobState.done
-      ..message = 'Imported 324 pages, 372 images and 64,616 ink strokes.';
+      ..status = const ImportStatus(ImportStage.fileImported,
+          arrival: (pages: 324, images: 372, strokes: 64616, tags: 0));
     job.debugNotify();
     await t.pump(const Duration(milliseconds: 400));
     await t.pumpAndSettle();

@@ -242,32 +242,26 @@ abstract class L {
   /// Menu item. Obsidian is another notes app and .canvas its file extension; neither is translated.
   ///
   /// In en, this message translates to:
-  /// **'For Obsidian Canvas (.canvas)'**
+  /// **'Obsidian Canvas (.canvas)'**
   String get barExportCanvas;
 
   /// Menu item: only the handwriting, as an InkML file. The extension is not translated.
   ///
   /// In en, this message translates to:
-  /// **'Just the drawing (.inkml)'**
+  /// **'Drawing only (.inkml)'**
   String get barExportInk;
 
   /// Menu item: a PDF that is an image of the page rather than selectable text.
   ///
   /// In en, this message translates to:
-  /// **'PDF — picture of the page'**
+  /// **'PDF (as a picture)'**
   String get barExportPdfPicture;
 
   /// Menu item: send the page to a printer.
   ///
   /// In en, this message translates to:
-  /// **'Print…'**
+  /// **'Print'**
   String get barExportPrint;
-
-  /// Confirmation after an export, naming where the file landed.
-  ///
-  /// In en, this message translates to:
-  /// **'Exported to {path}'**
-  String barExportedTo(String path);
 
   /// Opens the search bar for the open page.
   ///
@@ -437,10 +431,10 @@ abstract class L {
   /// **'{count, plural, =1{1 reminder} other{{count} reminders}} waiting'**
   String barRemindersWaiting(int count);
 
-  /// Message after an export or print that did not work. {reason} is the underlying error, in English, from the operating system.
+  /// Saving a file failed. {reason} is the system’s own reason.
   ///
   /// In en, this message translates to:
-  /// **'That couldn\'t be saved: {reason}'**
+  /// **'Couldn’t save the file. {reason}'**
   String barSaveFailed(String reason);
 
   /// Opens the settings dialog.
@@ -674,7 +668,7 @@ abstract class L {
   /// Import card while a section is being written. {name} is a section name.
   ///
   /// In en, this message translates to:
-  /// **'Bringing in \"{name}\" — {done} of {total} pages…'**
+  /// **'Importing “{name}”: {done} of {total} pages…'**
   String importBringingIn(String name, int done, int total);
 
   /// Import card when an import was cancelled.
@@ -692,49 +686,49 @@ abstract class L {
   /// Import card when the import finished but something specific did not come over. {detail} is an English list such as "3 pictures".
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Imported 1 page, but could not bring {detail}.} other{Imported {count} pages, but could not bring {detail}.}}'**
+  /// **'{count, plural, =1{Imported 1 page. Not imported: {detail}.} other{Imported {count} pages. Not imported: {detail}.}}'**
   String importDoneButLost(int count, String detail);
 
   /// Import card when the chosen notebook had no pages at all.
   ///
   /// In en, this message translates to:
-  /// **'That notebook had no pages in it.'**
+  /// **'That notebook has no pages.'**
   String get importEmptyNotebook;
 
   /// Import card when nothing at all came over.
   ///
   /// In en, this message translates to:
-  /// **'That notebook could not be brought over.'**
+  /// **'Couldn’t import that notebook.'**
   String get importFailedGeneric;
 
   /// Import card the moment the page total is known and pages start arriving. {count} is a number of pages.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 page to bring over. Starting now…} other{{count} pages to bring over. Starting now…}}'**
+  /// **'{count, plural, =1{1 page to import. Starting…} other{{count} pages to import. Starting…}}'**
   String importFoundPages(int count);
 
   /// Import card once the sections are counted but their pages are not. {count} is a number of sections.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Found 1 section — seeing what is in it…} other{Found {count} sections — seeing what is in them…}}'**
+  /// **'{count, plural, =1{Found 1 section. Checking it…} other{Found {count} sections. Checking them…}}'**
   String importFoundSections(int count);
 
   /// Import card during the wait before any page can arrive, when nothing is known yet.
   ///
   /// In en, this message translates to:
-  /// **'Looking through your notebook…'**
+  /// **'Checking notebook…'**
   String get importLookingAround;
 
   /// Import card when something unexpected stopped the import but pages had already arrived. {count} is a number of pages.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Something went wrong partway through, but the 1 page already brought over is here. Openote will finish the rest on its own later.} other{Something went wrong partway through, but the {count} pages already brought over are here. Openote will finish the rest on its own later.}}'**
+  /// **'{count, plural, =1{Something went wrong. 1 page is here, and Openote will finish the rest later.} other{Something went wrong. {count} pages are here, and Openote will finish the rest later.}}'**
   String importPartialBroke(int count);
 
   /// Import card when Microsoft throttled the import to a stop but pages had already arrived. {detail} is Microsoft's own explanation, in English.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{{detail} The 1 page already brought over is here. Openote will finish the rest on its own later, or you can start it again whenever you like.} other{{detail} The {count} pages already brought over are here. Openote will finish the rest on its own later, or you can start it again whenever you like.}}'**
+  /// **'{count, plural, =1{{detail} 1 page is here. Openote will finish the rest later.} other{{detail} {count} pages are here. Openote will finish the rest later.}}'**
   String importPartialThrottled(String detail, int count);
 
   /// Import card while a OneNote package file is being read.
@@ -752,7 +746,7 @@ abstract class L {
   /// Import card after the user stopped an import that had already brought pages over. {count} is a number of pages.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Stopped — kept the 1 page already brought in. You can finish it whenever you like.} other{Stopped — kept the {count} pages already brought in. You can finish it whenever you like.}}'**
+  /// **'{count, plural, =1{Stopped. 1 page was imported. You can finish later.} other{Stopped. {count} pages were imported. You can finish later.}}'**
   String importStoppedKept(int count);
 
   /// Import card after Stop is pressed.
@@ -764,13 +758,13 @@ abstract class L {
   /// Import card while Microsoft has asked the app to slow down. {seconds} counts down.
   ///
   /// In en, this message translates to:
-  /// **'Microsoft has asked Openote to slow down — carrying on in {seconds}s. Nothing already brought in is lost.'**
+  /// **'Microsoft asked Openote to slow down. Continuing in {seconds}s.'**
   String importThrottled(int seconds);
 
   /// Import card while waiting less than a second for Microsoft.
   ///
   /// In en, this message translates to:
-  /// **'Microsoft has asked Openote to slow down — carrying on in a moment. Nothing already brought in is lost.'**
+  /// **'Microsoft asked Openote to slow down. Continuing soon.'**
   String get importThrottledSoon;
 
   /// Import card while a OneNote package file is being written out. {count} is a number of pages.
@@ -2000,13 +1994,13 @@ abstract class L {
   /// Shown when the signed-in account has no OneNote notebooks.
   ///
   /// In en, this message translates to:
-  /// **'No notebooks were found on this account.'**
+  /// **'No notebooks on this account.'**
   String get oneNoteCloudEmpty;
 
   /// Reassurance shown before signing in: the import is read-only.
   ///
   /// In en, this message translates to:
-  /// **'Openote will read your notebooks from OneNote. It cannot change them.'**
+  /// **'Openote only reads your notebooks. It can’t change them.'**
   String get oneNoteCloudIntro;
 
   /// Shown while the notebook list is being fetched.
@@ -2018,13 +2012,13 @@ abstract class L {
   /// Honest note that page nesting is not available over the internet import. Handwriting IS imported.
   ///
   /// In en, this message translates to:
-  /// **'Tables are fitted to the page rather than kept at their exact widths, and text colour and font are not carried over.'**
+  /// **'Table widths, text colour and fonts may change.'**
   String get oneNoteCloudNoInk;
 
   /// Button signing out and starting the sign-in again.
   ///
   /// In en, this message translates to:
-  /// **'Use a different account'**
+  /// **'Use another account'**
   String get oneNoteCloudOther;
 
   /// Button opening the browser to sign in.
@@ -2048,13 +2042,13 @@ abstract class L {
   /// Body for the file import route. 'OneNote' is a product name.
   ///
   /// In en, this message translates to:
-  /// **'No signing in, and the closest copy: tables keep their exact widths. You will need OneNote on Windows to export the notebook first.'**
+  /// **'The closest copy, with no sign-in. First export it with OneNote on Windows.'**
   String get oneNoteFileBody;
 
   /// Import route that needs no Microsoft sign-in, using an exported .onepkg file.
   ///
   /// In en, this message translates to:
-  /// **'Use a file you exported'**
+  /// **'Use an exported file'**
   String get oneNoteFileTitle;
 
   /// Heading above the list of notebooks found in the signed-in account.
@@ -2066,7 +2060,7 @@ abstract class L {
   /// Body for the Microsoft sign-in import route.
   ///
   /// In en, this message translates to:
-  /// **'Pick a notebook and it comes straight over, with nothing to export first. Works on any device.'**
+  /// **'Choose a notebook. There’s nothing to export first.'**
   String get oneNoteSignInBody;
 
   /// Option: the pen side button acts as the eraser.
@@ -6311,10 +6305,10 @@ abstract class L {
   /// **'Notebook'**
   String get expScopeNotebook;
 
-  /// Tick box in the export dialog when the page has subpages or is one: export the page with the other pages of its group, as one.
+  /// Export: also take the page’s subpages. {count} is how many subpages.
   ///
   /// In en, this message translates to:
-  /// **'The whole page group, {count} pages'**
+  /// **'{count, plural, =1{This page and its subpage} other{This page and its {count} subpages}}'**
   String expWholePageGroup(int count);
 
   /// How many pages an export holds, under its name in the export dialog.
@@ -6374,31 +6368,31 @@ abstract class L {
   /// Main button of the export dialog: opens the Save dialog.
   ///
   /// In en, this message translates to:
-  /// **'Choose where to save…'**
+  /// **'Save as'**
   String get expSave;
 
   /// In the export dialog when the chosen part has no pages that can be exported.
   ///
   /// In en, this message translates to:
-  /// **'There is nothing to export here.'**
+  /// **'Nothing to export.'**
   String get expNothing;
 
   /// In the export dialog and after an export: locked pages are never exported.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 page with a passcode is left out, because it is locked.} other{{count} pages with a passcode are left out, because they are locked.}}'**
+  /// **'{count, plural, =1{1 locked page is left out.} other{{count} locked pages are left out.}}'**
   String expLockedOut(int count);
 
   /// After an export: some files the pages use were not on this device yet.
   ///
   /// In en, this message translates to:
-  /// **'Some pictures or files are still arriving from the cloud, so the copy does not have them.'**
+  /// **'Some files haven’t arrived from the cloud, so the copy doesn’t have them.'**
   String get expMissing;
 
   /// Progress line in the export dialog.
   ///
   /// In en, this message translates to:
-  /// **'Exporting… page {done} of {total}'**
+  /// **'Exporting page {done} of {total}…'**
   String expWorking(int done, int total);
 
   /// Right-click menu item on a page, section, group or notebook: opens the export dialog on it.
@@ -6440,7 +6434,7 @@ abstract class L {
   /// When an Openote file holds no pages.
   ///
   /// In en, this message translates to:
-  /// **'That file has no pages in it. Nothing was added.'**
+  /// **'That file has no pages. Nothing was added.'**
   String get copyEmpty;
 
   /// Button (and its confirmation button) in a notebook's Files and space: shrink the notebook's files in one go.
@@ -7436,14 +7430,8 @@ abstract class L {
   /// After saving a copy of a picture. {path} is where it went.
   ///
   /// In en, this message translates to:
-  /// **'Saved to {path}'**
+  /// **'Saved to {path}.'**
   String savedTo(String path);
-
-  /// Saving a copy of a picture failed. {error} is the system’s reason.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn’t save the copy: {error}'**
-  String saveCopyFailed(String error);
 
   /// Shown while files are dragged over the page.
   ///
@@ -7840,6 +7828,402 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn’t load the calendar.'**
   String get calUnknown;
+
+  /// Exporting as a folder, where a folder of that name is already.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder already exists.'**
+  String get exportFolderExists;
+
+  /// The folder chooser’s button when importing a folder of Markdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Import this folder'**
+  String get importThisFolder;
+
+  /// A board column’s heading in an exported Markdown file, when it has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Column'**
+  String get exportColumn;
+
+  /// In an exported file, in place of a window onto a page with a passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Window onto a locked page'**
+  String get exportWindowLocked;
+
+  /// In an exported file, in place of a window. {title} is its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Window: {title}'**
+  String exportWindowOnto(String title);
+
+  /// At the foot of an exported Markdown page that has a drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown can’t show this page’s drawing. Export it as a PDF to see it.'**
+  String get exportMdNoDrawing;
+
+  /// The import card’s heading while a OneNote import runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing notes'**
+  String get importTitle;
+
+  /// On the import card, so nobody waits for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages appear in the sidebar as they arrive. You can use them straight away.'**
+  String get importArriveNote;
+
+  /// Hide the import card; the import carries on.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get importHide;
+
+  /// Stop the import, keeping what has arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop import'**
+  String get importStop;
+
+  /// Under the import’s progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} pages'**
+  String importPagesOf(int done, int total);
+
+  /// Heading of the import card when the import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed'**
+  String get importFailedTitle;
+
+  /// Heading of the import card when the import was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Import cancelled'**
+  String get importCancelledTitle;
+
+  /// Heading of the import card when the notebook is ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook ready'**
+  String get importReadyTitle;
+
+  /// Button on the import card: open the imported notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open notebook'**
+  String get importOpenNotebook;
+
+  /// The chosen file could not be read from disk.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that file.'**
+  String get importNoLocation;
+
+  /// A file import finished. {what} lists what came, such as “332 pages and 40 pictures”.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {what}.'**
+  String importFileDone(String what);
+
+  /// A file import finished, but some sections could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Imported {what}. Couldn’t read 1 section.} other{Imported {what}. Couldn’t read {count} sections.}}'**
+  String importFileDoneSkipped(String what, int count);
+
+  /// A file import found nothing it could read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read anything in that file.'**
+  String get importNothingReadable;
+
+  /// A file import failed. The technical reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t import the file.'**
+  String get importFileFailed;
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 section, to be retried} other{{count} sections, to be retried}}'**
+  String importLostSections(int count);
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page, to be retried} other{{count} pages, to be retried}}'**
+  String importLostPages(int count);
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{handwriting on 1 page} other{handwriting on {count} pages}}'**
+  String importLostInk(int count);
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture} other{{count} pictures}}'**
+  String importLostPictures(int count);
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String importLostFiles(int count);
+
+  /// What a file import brought. {n} is {count} with the reader’s thousands separator.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{n} pages}}'**
+  String arrivalPages(int count, String n);
+
+  /// What a file import brought.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture} other{{n} pictures}}'**
+  String arrivalPictures(int count, String n);
+
+  /// What a file import brought: strokes of handwriting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 handwriting stroke} other{{n} handwriting strokes}}'**
+  String arrivalStrokes(int count, String n);
+
+  /// What a file import brought.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 tag} other{{n} tags}}'**
+  String arrivalTags(int count, String n);
+
+  /// The last two of a list: “332 pages, 40 pictures and 12 tags”.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {last}'**
+  String listAnd(String first, String last);
+
+  /// A spreadsheet was bigger than a table holds.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} of {total} rows. A table holds up to {rows} × {columns}.'**
+  String importCsvCapped(int count, int total, int rows, int columns);
+
+  /// A OneNote notebook with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled notebook'**
+  String get importUntitledNotebook;
+
+  /// An imported section with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get importUnnamedSection;
+
+  /// An imported page with no title.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported page'**
+  String get importUnnamedPage;
+
+  /// An imported file with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get importUnnamedFile;
+
+  /// The file chooser’s kind for a .one file.
+  ///
+  /// In en, this message translates to:
+  /// **'OneNote section'**
+  String get importOneNoteSection;
+
+  /// While a .one file is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the section…'**
+  String get importReadingSection;
+
+  /// While a .one file’s pages are written.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing page {done} of {total}…'**
+  String importPageOf(int done, int total);
+
+  /// Strip over a notebook whose import was stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Import stopped with 1 page to go.} other{Import stopped with {count} pages to go.}}'**
+  String unfinishedStopped(int count);
+
+  /// As above, when the count is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Import stopped with some pages to go.'**
+  String get unfinishedStoppedSome;
+
+  /// Strip over a notebook still being imported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Still importing: 1 page to go.} other{Still importing: {count} pages to go.}}'**
+  String unfinishedArriving(int count);
+
+  /// As above, when the count is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Some pages are still to come.'**
+  String get unfinishedArrivingSome;
+
+  /// Button: carry on with an unfinished import now.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish now'**
+  String get unfinishedFinishNow;
+
+  /// Stop offering to finish an unfinished import.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t finish'**
+  String get unfinishedLeave;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Microsoft sign-in expired. Sign in again.'**
+  String get graphSignedOut;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy of Openote can’t sign in to Microsoft.'**
+  String get graphNoSignInSetUp;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open your browser to sign in.'**
+  String get graphNoBrowser;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in wasn’t finished, so nothing was imported.'**
+  String get graphSignInUnfinished;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That sign-in didn’t match, so it was refused.'**
+  String get graphSignInMismatch;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach Microsoft. Check your internet. Imported pages are safe.'**
+  String get graphUnreachable;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read Microsoft’s reply.'**
+  String get graphUnreadableReply;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Your organisation hasn’t approved Openote. An administrator may need to allow it.'**
+  String get graphNotApproved;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft refused this copy of Openote. It isn’t your account. Report this problem.'**
+  String get graphAppRefused;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote needs your permission to read your notebooks.'**
+  String get graphNeedsPermission;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft didn’t finish the sign-in.'**
+  String get graphSignInRefused;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft is busy. Try again later.'**
+  String get graphBusy;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read from OneNote.'**
+  String get graphReadFailed;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft won’t let Openote read that notebook.'**
+  String get graphNotebookRefused;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That notebook is no longer in OneNote.'**
+  String get graphNotebookGone;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped.'**
+  String get graphStopped;
+
+  /// Heading of the browser page after a failed Microsoft sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in failed'**
+  String get graphPageFailed;
+
+  /// Heading of the browser page after signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get graphPageSignedIn;
+
+  /// The browser page after a failed sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this tab.'**
+  String get graphPageClose;
+
+  /// The browser page after signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this tab and go back to Openote.'**
+  String get graphPageBack;
+
+  /// A failed Microsoft sign-in, in Microsoft’s own words.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft said: {reason}'**
+  String graphMicrosoftSaid(String reason);
+
+  /// The PDF viewer’s hint at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Page Up and Page Down turn pages. Drag to select, Ctrl+C to copy.'**
+  String get pdfViewerKeys;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

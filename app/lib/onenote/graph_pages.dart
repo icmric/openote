@@ -33,6 +33,9 @@
 library;
 
 import 'dart:convert';
+import 'package:flutter/widgets.dart' show Locale;
+
+import '../l10n/l10n.dart';
 import 'dart:typed_data';
 
 import 'package:html/dom.dart' as dom;
@@ -203,7 +206,9 @@ GraphPage readGraphPage(
   required String title,
   int level = 0,
   String? createdIso,
+  L? words,
 }) {
+  final w = words ?? lookupL(const Locale('en'));
   // **Equations first, before the HTML parser sees them.** MathML is XML and
   // uses self-closing tags; HTML has no such concept, so an HTML parser reads
   // `<mrow />` as an opening tag that swallows everything after it. Measured
@@ -258,6 +263,7 @@ GraphPage readGraphPage(
         files: files,
         fileMaps: fileMaps,
         loss: loss,
+        words: w,
       );
     }
   }
@@ -304,6 +310,7 @@ void _readContainer(
   required List<GraphFileRef> files,
   required List<Map<String, dynamic>> fileMaps,
   required GraphPageLoss loss,
+  required L words,
 }) {
   final markdown = StringBuffer();
 
@@ -427,7 +434,7 @@ void _readContainer(
         flushText();
         files.add(GraphFileRef(
           url: url,
-          name: name.isEmpty ? 'Attachment' : name,
+          name: name.isEmpty ? words.importUnnamedFile : name,
           mime: node.attributes['type']?.trim() ?? 'application/octet-stream',
           index: files.length,
         ));
@@ -452,6 +459,7 @@ void _readContainer(
           files: files,
           fileMaps: fileMaps,
           loss: loss,
+        words: words,
         );
       case 'br':
         // **A blank line the writer typed.** Reported as paragraphs running

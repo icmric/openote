@@ -31,7 +31,8 @@ import '../update/app_update.dart' show kAppVersion;
 Future<int?> importMarkdownFolder(AppState app,
     {void Function(int done)? onProgress}) async {
   if (app.notebookId == null) return null;
-  final dir = await getDirectoryPath(confirmButtonText: 'Import this folder');
+  final dir = await getDirectoryPath(
+      confirmButtonText: app.strings.importThisFolder);
   if (dir == null) return null;
 
   final root = Directory(dir);
@@ -45,7 +46,7 @@ Future<int?> importMarkdownFolder(AppState app,
       nbId,
       TreeNode(
         kind: NodeKind.section,
-        title: _titleFromName(p.basename(dir)),
+        title: _titleFromName(p.basename(dir), app.strings.importUnnamedSection),
         position: order.next(),
       ));
 
@@ -78,7 +79,7 @@ Future<int?> importMarkdownFolder(AppState app,
               kind: NodeKind.page,
               parentId: section.id,
               level: level.clamp(0, 2),
-              title: _titleFromName(name),
+              title: _titleFromName(name, app.strings.defaultPageName),
               position: order.next(),
             ));
         app.importPage(nbId, folderPage.id, const [], PageProps());
@@ -95,7 +96,7 @@ Future<int?> importMarkdownFolder(AppState app,
           continue; // unreadable / invalid-UTF-8 file — skip, don't abort
         }
         final body = _stripFrontMatter(raw);
-        final title = _titleFromName(p.basenameWithoutExtension(e.path));
+        final title = _titleFromName(p.basenameWithoutExtension(e.path), app.strings.defaultPageName);
         final page = app.importNode(
             nbId,
             TreeNode(
@@ -166,9 +167,9 @@ class _PosCounter {
   String next() => 'a${(_base + _i++).toString().padLeft(15, '0')}';
 }
 
-String _titleFromName(String name) {
+String _titleFromName(String name, String untitled) {
   final t = name.replaceAll('_', ' ').trim();
-  return t.isEmpty ? 'Untitled' : t;
+  return t.isEmpty ? untitled : t;
 }
 
 /// Remove a leading YAML front-matter block if present. The opening AND closing

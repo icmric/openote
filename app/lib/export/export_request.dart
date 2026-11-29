@@ -432,7 +432,7 @@ Future<ExportOutcome> _runFolderExport(
     final missing = await _writeMarkdown(app, plan, _FolderOut(part), step);
     if (isCancelled?.call() ?? false) throw const ExportCancelled();
     if (await Directory(destination).exists()) {
-      throw FileSystemException('That folder already exists', destination);
+      throw FileSystemException(app.strings.exportFolderExists, destination);
     }
     await part.rename(destination);
     return ExportOutcome(

@@ -9,9 +9,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/l10n/labels.dart' show graphProblemIn;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/core/secret_store.dart';
 import 'package:openote/onenote/graph_auth.dart';
+import 'package:openote/onenote/graph_problem.dart';
 
 /// Answer the loopback redirect the way a browser would.
 Future<void> hitRedirect(String authorizeUrl,
@@ -136,8 +140,8 @@ void main() {
       GraphAuth.debugOpenBrowser = (url) async => false;
       await expectLater(
           auth.signIn(),
-          throwsA(isA<GraphAuthException>().having((e) => e.message, 'message',
-              contains('could not open your browser'))));
+          throwsA(isA<GraphAuthException>()
+              .having((e) => e.problem, 'problem', GraphProblem.noBrowser)));
     });
 
     test('the redirect is loopback, and asks which account', () async {
@@ -241,11 +245,11 @@ void main() {
   group('what a person is told', () {
     test('the failures that matter each get their own sentence', () {
       expect(GraphAuth.friendlyTokenError('invalid_grant', null),
-          contains('sign in again'));
+          GraphProblem.signedOut);
       expect(GraphAuth.friendlyTokenError('access_denied', null),
-          contains('not given permission'));
+          GraphProblem.needsPermission);
       expect(GraphAuth.friendlyTokenError('invalid_client', null),
-          contains('problem with the app'));
+          GraphProblem.appRefused);
     });
 
     test('a university tenant that has not approved the app says so', () {
@@ -254,12 +258,13 @@ void main() {
       final msg = GraphAuth.friendlyTokenError(
           'invalid_grant', 'AADSTS65001: The user or administrator has not '
               'consented to use the application');
-      expect(msg, contains('administrator'));
+      expect(msg, GraphProblem.notApproved);
     });
 
     test('no message is a bare error code', () {
+      final en = lookupL(const Locale('en'));
       for (final code in ['invalid_grant', 'access_denied', 'mystery_error']) {
-        final msg = GraphAuth.friendlyTokenError(code, null);
+        final msg = graphProblemIn(en, GraphAuth.friendlyTokenError(code, null).name);
         expect(msg, isNot(contains(code)));
         expect(msg.endsWith('.'), isTrue, reason: '"$msg" should be a sentence');
       }

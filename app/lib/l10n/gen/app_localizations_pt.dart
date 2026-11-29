@@ -81,21 +81,16 @@ class LPt extends L {
   String get barExport => 'Exportar';
 
   @override
-  String get barExportCanvas => 'Para o Obsidian Canvas (.canvas)';
+  String get barExportCanvas => 'Obsidian Canvas (.canvas)';
 
   @override
   String get barExportInk => 'Só o desenho (.inkml)';
 
   @override
-  String get barExportPdfPicture => 'PDF — imagem da página';
+  String get barExportPdfPicture => 'PDF (como imagem)';
 
   @override
-  String get barExportPrint => 'Imprimir…';
-
-  @override
-  String barExportedTo(String path) {
-    return 'Exportado para $path';
-  }
+  String get barExportPrint => 'Imprimir';
 
   @override
   String get barFindOnPage => 'Procurar na página';
@@ -199,7 +194,7 @@ class LPt extends L {
 
   @override
   String barSaveFailed(String reason) {
-    return 'Não deu para salvar: $reason';
+    return 'Não foi possível salvar o arquivo. $reason';
   }
 
   @override
@@ -331,7 +326,7 @@ class LPt extends L {
 
   @override
   String importBringingIn(String name, int done, int total) {
-    return 'A trazer «$name» — $done de $total páginas…';
+    return 'Importando “$name”: $done de $total páginas…';
   }
 
   @override
@@ -353,26 +348,25 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count páginas importadas, mas não foi possível trazer $detail.',
-      one: '1 página importada, mas não foi possível trazer $detail.',
+      other: '$count páginas importadas. Não importado: $detail.',
+      one: '1 página importada. Não importado: $detail.',
     );
     return '$_temp0';
   }
 
   @override
-  String get importEmptyNotebook => 'Esse bloco de notas não tinha páginas.';
+  String get importEmptyNotebook => 'Esse caderno não tem páginas.';
 
   @override
-  String get importFailedGeneric =>
-      'Não foi possível trazer esse bloco de notas.';
+  String get importFailedGeneric => 'Não foi possível importar esse caderno.';
 
   @override
   String importFoundPages(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count páginas para trazer. A começar…',
-      one: '1 página para trazer. A começar…',
+      other: '$count páginas para importar. Começando…',
+      one: '1 página para importar. Começando…',
     );
     return '$_temp0';
   }
@@ -382,14 +376,14 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count secções encontradas — a ver o que contêm…',
-      one: '1 secção encontrada — a ver o que contém…',
+      other: '$count seções encontradas. Verificando…',
+      one: '1 seção encontrada. Verificando…',
     );
     return '$_temp0';
   }
 
   @override
-  String get importLookingAround => 'A examinar o seu bloco de notas…';
+  String get importLookingAround => 'Verificando o caderno…';
 
   @override
   String importPartialBroke(int count) {
@@ -397,7 +391,9 @@ class LPt extends L {
       count,
       locale: localeName,
       other:
-          'Algo correu mal a meio, mas as $count páginas já trazidas estão aqui. O Openote termina o resto sozinho mais tarde.',
+          'Algo deu errado. $count páginas já estão aqui, e o Openote termina o resto depois.',
+      one:
+          'Algo deu errado. 1 página já está aqui, e o Openote termina o resto depois.',
     );
     return '$_temp0';
   }
@@ -408,7 +404,8 @@ class LPt extends L {
       count,
       locale: localeName,
       other:
-          '$detail As $count páginas já trazidas estão aqui. O Openote termina o resto sozinho mais tarde, ou pode começar de novo quando quiser.',
+          '$detail $count páginas já estão aqui. O Openote termina o resto depois.',
+      one: '$detail 1 página já está aqui. O Openote termina o resto depois.',
     );
     return '$_temp0';
   }
@@ -425,8 +422,8 @@ class LPt extends L {
       count,
       locale: localeName,
       other:
-          'Parado — as $count páginas já trazidas ficam. Pode terminar quando quiser.',
-      one: 'Parado — a página já trazida fica. Pode terminar quando quiser.',
+          'Parado. $count páginas foram importadas. Você pode terminar depois.',
+      one: 'Parado. 1 página foi importada. Você pode terminar depois.',
     );
     return '$_temp0';
   }
@@ -436,12 +433,12 @@ class LPt extends L {
 
   @override
   String importThrottled(int seconds) {
-    return 'A Microsoft pediu ao Openote para abrandar — continua em ${seconds}s. Nada do que já chegou se perde.';
+    return 'A Microsoft pediu ao Openote para ir mais devagar. Continuando em $seconds s.';
   }
 
   @override
   String get importThrottledSoon =>
-      'A Microsoft pediu ao Openote para abrandar — continua num momento. Nada do que já chegou se perde.';
+      'A Microsoft pediu ao Openote para ir mais devagar. Continuando em breve.';
 
   @override
   String importWritingPages(int count) {
@@ -1217,19 +1214,18 @@ class LPt extends L {
   String get oneNoteCloudContinue => 'Continuar com a Microsoft';
 
   @override
-  String get oneNoteCloudEmpty =>
-      'Não foram encontrados blocos de notas nesta conta.';
+  String get oneNoteCloudEmpty => 'Nenhum caderno nesta conta.';
 
   @override
   String get oneNoteCloudIntro =>
-      'O Openote vai ler os seus blocos de notas do OneNote. Não os pode alterar.';
+      'O Openote só lê seus cadernos. Não pode alterá-los.';
 
   @override
   String get oneNoteCloudLoading => 'A procurar os seus blocos de notas…';
 
   @override
   String get oneNoteCloudNoInk =>
-      'As tabelas são ajustadas à página em vez de manterem a largura exacta, e a cor e o tipo de letra do texto não são mantidos.';
+      'A largura das tabelas, a cor do texto e as fontes podem mudar.';
 
   @override
   String get oneNoteCloudOther => 'Usar outra conta';
@@ -1245,17 +1241,17 @@ class LPt extends L {
 
   @override
   String get oneNoteFileBody =>
-      'Sem iniciar sessão, e a cópia mais fiel: as tabelas mantêm a largura exacta. Vai precisar do OneNote no Windows para exportar o bloco de notas primeiro.';
+      'A cópia mais fiel, sem entrar. Primeiro exporte com o OneNote no Windows.';
 
   @override
-  String get oneNoteFileTitle => 'Usar um ficheiro exportado';
+  String get oneNoteFileTitle => 'Usar um arquivo exportado';
 
   @override
   String get oneNotePickTitle => 'Qual bloco de notas?';
 
   @override
   String get oneNoteSignInBody =>
-      'Escolha um bloco de notas e vem directamente, sem exportar nada antes. Funciona em qualquer dispositivo.';
+      'Escolha um caderno. Não precisa exportar nada antes.';
 
   @override
   String get penButtonEraser => 'Borracha';
@@ -3955,7 +3951,13 @@ class LPt extends L {
 
   @override
   String expWholePageGroup(int count) {
-    return 'Todo o grupo de páginas, $count páginas';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Esta página e suas $count subpáginas',
+      one: 'Esta página e sua subpágina',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3997,29 +3999,29 @@ class LPt extends L {
   String get expMore => 'Mais formatos para uma página';
 
   @override
-  String get expSave => 'Escolher onde guardar…';
+  String get expSave => 'Salvar como';
 
   @override
-  String get expNothing => 'Aqui não há nada para exportar.';
+  String get expNothing => 'Nada para exportar.';
 
   @override
   String expLockedOut(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count páginas com código ficam de fora porque estão bloqueadas.',
-      one: '1 página com código fica de fora porque está bloqueada.',
+      other: '$count páginas bloqueadas ficaram de fora.',
+      one: '1 página bloqueada ficou de fora.',
     );
     return '$_temp0';
   }
 
   @override
   String get expMissing =>
-      'Algumas imagens ou ficheiros ainda estão a chegar da nuvem, por isso a cópia não os tem.';
+      'Alguns arquivos ainda não chegaram da nuvem, então a cópia não os tem.';
 
   @override
   String expWorking(int done, int total) {
-    return 'A exportar… página $done de $total';
+    return 'Exportando a página $done de $total…';
   }
 
   @override
@@ -4045,8 +4047,7 @@ class LPt extends L {
       'Esse ficheiro foi criado por um Openote mais recente. Atualize o Openote para o abrir.';
 
   @override
-  String get copyEmpty =>
-      'Esse ficheiro não tem páginas. Não foi adicionado nada.';
+  String get copyEmpty => 'Esse arquivo não tem páginas. Nada foi adicionado.';
 
   @override
   String get nbdFreeUp => 'Liberar espaço';
@@ -4788,12 +4789,7 @@ class LPt extends L {
 
   @override
   String savedTo(String path) {
-    return 'Salvo em $path';
-  }
-
-  @override
-  String saveCopyFailed(String error) {
-    return 'Não foi possível salvar a cópia: $error';
+    return 'Salvo em $path.';
   }
 
   @override
@@ -5065,4 +5061,328 @@ class LPt extends L {
 
   @override
   String get calUnknown => 'Não foi possível carregar o calendário.';
+
+  @override
+  String get exportFolderExists => 'Essa pasta já existe.';
+
+  @override
+  String get importThisFolder => 'Importar esta pasta';
+
+  @override
+  String get exportColumn => 'Coluna';
+
+  @override
+  String get exportWindowLocked => 'Janela para uma página bloqueada';
+
+  @override
+  String exportWindowOnto(String title) {
+    return 'Janela: $title';
+  }
+
+  @override
+  String get exportMdNoDrawing =>
+      'O Markdown não consegue mostrar o desenho desta página. Exporte-a como PDF para vê-lo.';
+
+  @override
+  String get importTitle => 'Importando notas';
+
+  @override
+  String get importArriveNote =>
+      'As páginas aparecem na barra lateral conforme chegam. Você já pode usá-las.';
+
+  @override
+  String get importHide => 'Ocultar';
+
+  @override
+  String get importStop => 'Parar importação';
+
+  @override
+  String importPagesOf(int done, int total) {
+    return '$done de $total páginas';
+  }
+
+  @override
+  String get importFailedTitle => 'A importação falhou';
+
+  @override
+  String get importCancelledTitle => 'Importação cancelada';
+
+  @override
+  String get importReadyTitle => 'Caderno pronto';
+
+  @override
+  String get importOpenNotebook => 'Abrir caderno';
+
+  @override
+  String get importNoLocation => 'Não foi possível ler esse arquivo.';
+
+  @override
+  String importFileDone(String what) {
+    return 'Importado: $what.';
+  }
+
+  @override
+  String importFileDoneSkipped(String what, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Importado: $what. Não foi possível ler $count seções.',
+      one: 'Importado: $what. Não foi possível ler 1 seção.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importNothingReadable =>
+      'Não foi possível ler nada nesse arquivo.';
+
+  @override
+  String get importFileFailed => 'Não foi possível importar o arquivo.';
+
+  @override
+  String importLostSections(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seções, serão tentadas de novo',
+      one: '1 seção, será tentada de novo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas, serão tentadas de novo',
+      one: '1 página, será tentada de novo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostInk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'escrita à mão em $count páginas',
+      one: 'escrita à mão em 1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostPictures(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imagens',
+      one: '1 imagem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count arquivos',
+      one: '1 arquivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalPages(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n páginas',
+      one: '1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalPictures(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n imagens',
+      one: '1 imagem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalStrokes(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n traços à mão',
+      one: '1 traço à mão',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalTags(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n marcadores',
+      one: '1 marcador',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listAnd(String first, String last) {
+    return '$first e $last';
+  }
+
+  @override
+  String importCsvCapped(int count, int total, int rows, int columns) {
+    return '$count de $total linhas importadas. Uma tabela comporta até $rows × $columns.';
+  }
+
+  @override
+  String get importUntitledNotebook => 'Caderno sem título';
+
+  @override
+  String get importUnnamedSection => 'Seção';
+
+  @override
+  String get importUnnamedPage => 'Página importada';
+
+  @override
+  String get importUnnamedFile => 'Arquivo';
+
+  @override
+  String get importOneNoteSection => 'Seção do OneNote';
+
+  @override
+  String get importReadingSection => 'Lendo a seção…';
+
+  @override
+  String importPageOf(int done, int total) {
+    return 'Importando a página $done de $total…';
+  }
+
+  @override
+  String unfinishedStopped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Importação parada com $count páginas faltando.',
+      one: 'Importação parada com 1 página faltando.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unfinishedStoppedSome =>
+      'Importação parada com algumas páginas faltando.';
+
+  @override
+  String unfinishedArriving(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ainda importando: faltam $count páginas.',
+      one: 'Ainda importando: falta 1 página.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unfinishedArrivingSome => 'Algumas páginas ainda vão chegar.';
+
+  @override
+  String get unfinishedFinishNow => 'Terminar agora';
+
+  @override
+  String get unfinishedLeave => 'Não terminar';
+
+  @override
+  String get graphSignedOut =>
+      'Sua sessão da Microsoft expirou. Entre de novo.';
+
+  @override
+  String get graphNoSignInSetUp =>
+      'Esta cópia do Openote não consegue entrar na Microsoft.';
+
+  @override
+  String get graphNoBrowser =>
+      'Não foi possível abrir o navegador para entrar.';
+
+  @override
+  String get graphSignInUnfinished =>
+      'A entrada não foi concluída, então nada foi importado.';
+
+  @override
+  String get graphSignInMismatch =>
+      'Essa entrada não correspondia, então foi recusada.';
+
+  @override
+  String get graphUnreachable =>
+      'Não foi possível acessar a Microsoft. Verifique sua internet. As páginas importadas estão seguras.';
+
+  @override
+  String get graphUnreadableReply =>
+      'Não foi possível ler a resposta da Microsoft.';
+
+  @override
+  String get graphNotApproved =>
+      'Sua organização não aprovou o Openote. Talvez um administrador precise permitir.';
+
+  @override
+  String get graphAppRefused =>
+      'A Microsoft recusou esta cópia do Openote. Não é sua conta. Relate o problema.';
+
+  @override
+  String get graphNeedsPermission =>
+      'O Openote precisa da sua permissão para ler seus cadernos.';
+
+  @override
+  String get graphSignInRefused => 'A Microsoft não concluiu a entrada.';
+
+  @override
+  String get graphBusy => 'A Microsoft está ocupada. Tente de novo mais tarde.';
+
+  @override
+  String get graphReadFailed => 'Não foi possível ler do OneNote.';
+
+  @override
+  String get graphNotebookRefused =>
+      'A Microsoft não deixa o Openote ler esse caderno.';
+
+  @override
+  String get graphNotebookGone => 'Esse caderno não está mais no OneNote.';
+
+  @override
+  String get graphStopped => 'Parado.';
+
+  @override
+  String get graphPageFailed => 'A entrada falhou';
+
+  @override
+  String get graphPageSignedIn => 'Conectado';
+
+  @override
+  String get graphPageClose => 'Você pode fechar esta aba.';
+
+  @override
+  String get graphPageBack => 'Você pode fechar esta aba e voltar ao Openote.';
+
+  @override
+  String graphMicrosoftSaid(String reason) {
+    return 'A Microsoft disse: $reason';
+  }
+
+  @override
+  String get pdfViewerKeys =>
+      'Page Up e Page Down passam as páginas. Arraste para selecionar, Ctrl+C para copiar.';
 }

@@ -17,9 +17,21 @@
 /// not know about words, and the word layer should not know about the data's
 /// internals.
 ///
-/// [ImportJob.message] survives alongside this as the English rendering, for
-/// tests and for anything without a context to ask.
+/// There is no English copy beside it: everything the job reports is a stage,
+/// and every stage is worded in `ImportStatusLabel.describe(L)`.
 library;
+
+/// What a finished OneNote import could not bring, by kind.
+typedef ImportLost = ({
+  int sections,
+  int pages,
+  int inkPages,
+  int images,
+  int files,
+});
+
+/// What a finished file import brought.
+typedef ImportArrival = ({int pages, int images, int strokes, int tags});
 
 /// Where an import has got to.
 enum ImportStage {
@@ -77,20 +89,22 @@ enum ImportStage {
   /// The `.onepkg` writer, naming a section.
   writingSection,
 
-  /// **Whatever sentence the caller already had.**
-  ///
-  /// Not everything an import can say is one of the stages above: the service
-  /// has its own words for its own failures, and inventing a translation for a
-  /// sentence this app did not write would be pretending to an accuracy it
-  /// does not have. [ImportStatus.detail] carries it through verbatim.
-  ///
-  /// It also exists so that [ImportJob] cannot finish in a stage that is no
-  /// longer true. Reported: an import that failed showed "Import failed" over
-  /// a body still reading "Found 25 sections…", because the failing paths set
-  /// `message` and left `status` at whatever it last was — so the reason was
-  /// held in a field the card had stopped reading. A fallback is what stops
-  /// that being possible rather than merely fixed once.
-  raw,
+  /// A OneNote import that failed for a reason Microsoft gave. [ImportStatus.
+  /// detail] is the [GraphProblem]'s name.
+  graphFailed,
+
+  /// The chosen file has no location on disk to read from.
+  noLocation,
+
+  /// A file import finished. [ImportStatus.arrival] says what came, and
+  /// [ImportStatus.count] how many sections could not be read.
+  fileImported,
+
+  /// A file import found nothing it could read.
+  nothingReadable,
+
+  /// A file import failed. The technical reason is the job's `error`.
+  fileFailed,
 }
 
 /// One reading of the import's state: a stage, plus whatever numbers that
@@ -106,6 +120,8 @@ class ImportStatus {
     this.total = 0,
     this.name = '',
     this.detail = '',
+    this.lost,
+    this.arrival,
   });
 
   final ImportStage stage;
@@ -119,14 +135,13 @@ class ImportStatus {
   /// A section or notebook name, when the stage names one.
   final String name;
 
-  /// Already-worded detail that has nowhere better to live — the list of
-  /// things a partial import could not bring, and the service's own
-  /// explanation of why it stopped.
-  ///
-  /// **The one thing here that is not translated**, and knowingly so: it is
-  /// assembled from counts of pictures and attachments, and from Microsoft's
-  /// own message. Leaving it in English is honest about where it came from;
-  /// pretending otherwise would mean inventing a translation for a sentence
-  /// this app did not write.
+  /// For [ImportStage.graphFailed] and [ImportStage.partialThrottled], the
+  /// [GraphProblem]'s name, worded by the screen in the reader's language.
   final String detail;
+
+  /// For [ImportStage.importedButLost]: what did not come.
+  final ImportLost? lost;
+
+  /// For [ImportStage.fileImported]: what did.
+  final ImportArrival? arrival;
 }

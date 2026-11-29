@@ -17,7 +17,10 @@
 library;
 
 import '../core/pen_buttons.dart' show PenButtonAction;
+import 'package:intl/intl.dart' show NumberFormat;
+
 import '../export/import_status.dart';
+import '../onenote/graph_problem.dart';
 import '../model/tags.dart';
 import '../canvas/ink_shapes.dart' show InkShape;
 import '../state/app_state.dart' show EraserMode, SidePanelKind, TouchDrawing;
@@ -116,12 +119,69 @@ extension ImportStatusLabel on ImportStatus {
         ImportStage.cancelled => l.importCancelledLabel,
         ImportStage.emptyNotebook => l.importEmptyNotebook,
         ImportStage.imported => l.importDone(count),
-        ImportStage.importedButLost => l.importDoneButLost(count, detail),
-        ImportStage.partialThrottled => l.importPartialThrottled(detail, count),
+        ImportStage.importedButLost =>
+          l.importDoneButLost(count, _lostIn(l, lost!)),
+        ImportStage.partialThrottled =>
+          l.importPartialThrottled(graphProblemIn(l, detail), count),
         ImportStage.partialBroke => l.importPartialBroke(count),
         ImportStage.failed => l.importFailedGeneric,
         ImportStage.writingPages => l.importWritingPages(count),
         ImportStage.writingSection => l.importWritingSection(name),
-        ImportStage.raw => detail,
+        ImportStage.graphFailed => graphProblemIn(l, detail),
+        ImportStage.noLocation => l.importNoLocation,
+        ImportStage.fileImported => count == 0
+            ? l.importFileDone(importArrivalIn(l, arrival!))
+            : l.importFileDoneSkipped(importArrivalIn(l, arrival!), count),
+        ImportStage.nothingReadable => l.importNothingReadable,
+        ImportStage.fileFailed => l.importFileFailed,
       };
 }
+
+/// What a OneNote import could not bring: `2 sections, to be retried,
+/// 3 pictures`.
+String _lostIn(L l, ImportLost lost) => [
+      if (lost.sections > 0) l.importLostSections(lost.sections),
+      if (lost.pages > 0) l.importLostPages(lost.pages),
+      if (lost.inkPages > 0) l.importLostInk(lost.inkPages),
+      if (lost.images > 0) l.importLostPictures(lost.images),
+      if (lost.files > 0) l.importLostFiles(lost.files),
+    ].join(', ');
+
+/// What a file import brought: `332 pages, 40 pictures and 12 tags`, with
+/// the reader's own thousands separator.
+String importArrivalIn(L l, ImportArrival a) {
+  final n = NumberFormat.decimalPattern(l.localeName);
+  final parts = [
+    l.arrivalPages(a.pages, n.format(a.pages)),
+    if (a.images > 0) l.arrivalPictures(a.images, n.format(a.images)),
+    if (a.strokes > 0) l.arrivalStrokes(a.strokes, n.format(a.strokes)),
+    if (a.tags > 0) l.arrivalTags(a.tags, n.format(a.tags)),
+  ];
+  if (parts.length == 1) return parts.first;
+  return l.listAnd(parts.take(parts.length - 1).join(', '), parts.last);
+}
+
+/// Why talking to Microsoft failed, in the reader's language. [stored] is a
+/// [GraphProblem]'s name; anything else (an older Openote's sentence) is
+/// shown as it is rather than guessed at.
+String graphProblemIn(L l, String stored, {String? details}) =>
+    switch (GraphProblem.values.asNameMap()[stored]) {
+      GraphProblem.signedOut => l.graphSignedOut,
+      GraphProblem.noSignInSetUp => l.graphNoSignInSetUp,
+      GraphProblem.noBrowser => l.graphNoBrowser,
+      GraphProblem.signInUnfinished => l.graphSignInUnfinished,
+      GraphProblem.signInMismatch => l.graphSignInMismatch,
+      GraphProblem.unreachable => l.graphUnreachable,
+      GraphProblem.unreadableReply => l.graphUnreadableReply,
+      GraphProblem.notApproved => l.graphNotApproved,
+      GraphProblem.appRefused => l.graphAppRefused,
+      GraphProblem.needsPermission => l.graphNeedsPermission,
+      GraphProblem.signInRefused => l.graphSignInRefused,
+      GraphProblem.busy => l.graphBusy,
+      GraphProblem.readFailed => l.graphReadFailed,
+      GraphProblem.notebookRefused => l.graphNotebookRefused,
+      GraphProblem.notebookGone => l.graphNotebookGone,
+      GraphProblem.stopped => l.graphStopped,
+      GraphProblem.microsoftSaid => l.graphMicrosoftSaid(details ?? ''),
+      null => stored,
+    };

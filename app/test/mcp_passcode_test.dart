@@ -511,7 +511,7 @@ void main() {
           PageProps());
       final md =
           await call('read_page', {'pageId': host.id, 'format': 'markdown'});
-      expect(md, contains('a page with a passcode'));
+      expect(md, contains('a locked page'));
       expect(md, isNot(contains('Diary')));
     });
   });
