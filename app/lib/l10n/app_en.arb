@@ -1701,11 +1701,11 @@
   "@settingsAi": {
     "description": "Row label."
   },
-  "settingsAiOff": "Off — connect Claude or other AI helpers.",
+  "settingsAiOff": "Off. Connect Claude or another AI helper.",
   "@settingsAiOff": {
     "description": "Supporting line when it is not. Claude is a product name."
   },
-  "settingsAiOn": "On — AI on this device can read your notes.",
+  "settingsAiOn": "On. AI helpers on this device can read your notes.",
   "@settingsAiOn": {
     "description": "Supporting line when AI access is enabled."
   },
@@ -1767,7 +1767,7 @@
   "@settingsPenButton": {
     "description": "Settings row label; the dropdown beside it says which tool."
   },
-  "settingsPenButtonHint": "Held down, it borrows that tool.",
+  "settingsPenButtonHint": "The tool you get while holding it.",
   "@settingsPenButtonHint": {
     "description": "Hint under it: the tool is borrowed only while the button is held."
   },
@@ -1815,7 +1815,7 @@
   "@settingsMatchComputer": {
     "description": "Row label: switch for following the computer's light/dark setting."
   },
-  "settingsMatchComputerHint": "Switch between a light and a dark look when it does.",
+  "settingsMatchComputerHint": "Light or dark, to match your device.",
   "@settingsMatchComputerHint": {
     "description": "Hint under the match-my-computer switch."
   },
@@ -1827,7 +1827,7 @@
   "@settingsWhenDark": {
     "description": "Caption over the looks used when the computer is dark."
   },
-  "settingsThemeGallery": "Looks",
+  "settingsThemeGallery": "Themes",
   "@settingsThemeGallery": {
     "description": "Screen-reader name for the group of look cards."
   },
@@ -1873,7 +1873,7 @@
   "@settingsTouchDrawingHint": {
     "description": "Hint under it. Two fingers mean pan and zoom whatever this is set to."
   },
-  "settingsUpToDate": "You're up to date ({version} is the newest version).",
+  "settingsUpToDate": "You’re up to date ({version}).",
   "@settingsUpToDate": {
     "description": "Shown after checking, when nothing newer exists.",
     "placeholders": {
@@ -1897,7 +1897,7 @@
   "@settingsWelcomeTour": {
     "description": "Row label: reopens the three-step welcome flow."
   },
-  "settingsWelcomeTourHint": "Three minutes on how the canvas works.",
+  "settingsWelcomeTourHint": "A short tour of Openote.",
   "@settingsWelcomeTourHint": {
     "description": "Supporting line naming the flow's three steps."
   },
@@ -1917,11 +1917,11 @@
   "@shellCloseEsc": {
     "description": "Tooltip on the find bar's close button. Esc is the Escape key."
   },
-  "shellCreateFirstPage": "Create your first page",
+  "shellCreateFirstPage": "New page",
   "@shellCreateFirstPage": {
     "description": "Button in the empty state."
   },
-  "shellDemoNothingSaved": "Demo — nothing is saved",
+  "shellDemoNothingSaved": "Demo. Nothing is saved.",
   "@shellDemoNothingSaved": {
     "description": "Status-bar line in the browser demo, shown instead of the save indicator. One line, resident, never dismissible — see docs/planning/archive/v1.0.2.md §16."
   },
@@ -1929,7 +1929,7 @@
   "@shellEmptyBody": {
     "description": "Under shellEmptyTitle. Keep the line break."
   },
-  "shellEmptyTitle": "An open page awaits",
+  "shellEmptyTitle": "No pages yet",
   "@shellEmptyTitle": {
     "description": "Heading shown when no page is open."
   },
@@ -2006,19 +2006,6 @@
         "type": "int"
       }
     }
-  },
-  "shellRustLinked": "The Rust core (onote-core) is linked and computing this page's content hash on save.\n{build}",
-  "@shellRustLinked": {
-    "description": "Tooltip on the engine indicator. 'onote-core' is a component name. {build} is a line naming when the native library was built, already assembled.",
-    "placeholders": {
-      "build": {
-        "type": "String"
-      }
-    }
-  },
-  "shellRustMissing": "Running the pure-Dart engine. Build the onote-core library to link the Rust core.",
-  "@shellRustMissing": {
-    "description": "Tooltip when the native library is absent. 'onote-core' is a component name."
   },
   "shellChangesSaved": "Changes saved",
   "@shellChangesSaved": {
@@ -2152,15 +2139,11 @@
       }
     }
   },
-  "updateSavedClosing": "Your notes are saved. Openote will close, update itself, and reopen.",
-  "@updateSavedClosing": {
-    "description": "Reassurance shown while the update downloads."
-  },
-  "updateWillRestart": "Your notes will be saved first. Openote closes while the update installs, then reopens by itself.",
+  "updateWillRestart": "Your notes are saved first. Openote then closes, updates and reopens.",
   "@updateWillRestart": {
-    "description": "Shown on Windows, where Openote installs the update itself."
+    "description": "While and before an update installs."
   },
-  "updateInstallYourself": "You’ll need to download and install it yourself.",
+  "updateInstallYourself": "Download and install it yourself.",
   "@updateInstallYourself": {
     "description": "Shown on Linux and macOS, where Openote cannot install the update itself. Deliberately short: the old wording explained the mechanism and people missed the instruction."
   },
@@ -2180,7 +2163,7 @@
   "@settingsGrammarCheck": {
     "description": "Row label. A switch: underline grammar and wording in blue, as well as spelling in red."
   },
-  "settingsAutoCorrect": "Fix small typos as I type",
+  "settingsAutoCorrect": "Fix small typos",
   "@settingsAutoCorrect": {
     "description": "Row label. A switch: fix small, certain typos when a word is finished, for example teh becomes the."
   },
@@ -2220,7 +2203,7 @@
   "@settingsEnglishIN": {
     "description": "Choice: Indian English."
   },
-  "settingsWritingEnglishOnly": "Grammar, typo fixes and capital letters work in English for now. In any other language they stay off.",
+  "settingsWritingEnglishOnly": "Grammar, typo fixes and capitals work in English only.",
   "@settingsWritingEnglishOnly": {
     "description": "Supporting line under the writing switches. Says plainly that grammar, typo fixes and capitals only work in English for now."
   },
@@ -7056,5 +7039,42 @@
   },
   "@unfinishedFinishNow": {
     "description": "Button: carry on with an unfinished import now."
+  },
+  "updateDownloadBroken": "The download didn’t finish or was damaged, so nothing was installed. Check your internet and try again.",
+  "@updateDownloadBroken": {
+    "description": "The update’s download did not finish or did not match its checksum."
+  },
+  "updateInstallerFailed": "Couldn’t start the installer.",
+  "@updateInstallerFailed": {
+    "description": "The update’s installer would not start. The reason is under Details (advanced)."
+  },
+  "updateReadMore": "Read more on the download page.",
+  "@updateReadMore": {
+    "description": "After release notes that were cut short."
+  },
+  "updateShowMore": "Show more",
+  "@updateShowMore": {
+    "description": "Release notes: show all of them."
+  },
+  "updateShowLess": "Show less",
+  "@updateShowLess": {
+    "description": "Release notes: show fewer."
+  },
+  "shellSaveProblemTip": "{problem} Press for details.",
+  "@shellSaveProblemTip": {
+    "description": "Tooltip on the save indicator after a failed save. {problem} is what went wrong.",
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
+  "penTestInstructions": "Draw in the box, hover the pen and press its buttons. Then copy the results into your report.",
+  "@penTestInstructions": {
+    "description": "Pen and touch test: what to do. The readings below it stay in English."
+  },
+  "penTestDrawHere": "Draw and hover here",
+  "@penTestDrawHere": {
+    "description": "Pen and touch test: inside the box."
   }
 }

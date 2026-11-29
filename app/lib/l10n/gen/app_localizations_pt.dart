@@ -1273,11 +1273,11 @@ class LPt extends L {
 
   @override
   String get settingsAiOff =>
-      'Não — conecte o Claude ou outros assistentes de IA.';
+      'Desativado. Conecte o Claude ou outro assistente de IA.';
 
   @override
   String get settingsAiOn =>
-      'Sim — a IA deste dispositivo pode ler suas anotações.';
+      'Ativado. Assistentes de IA neste dispositivo podem ler suas notas.';
 
   @override
   String get settingsAppearance => 'Aparência';
@@ -1323,7 +1323,7 @@ class LPt extends L {
 
   @override
   String get settingsPenButtonHint =>
-      'Mantenha pressionado para usar essa ferramenta.';
+      'A ferramenta que você usa enquanto o segura.';
 
   @override
   String get settingsPenTest => 'Teste de caneta e toque';
@@ -1362,7 +1362,7 @@ class LPt extends L {
 
   @override
   String get settingsMatchComputerHint =>
-      'Alterna entre um visual claro e um escuro quando o dispositivo o faz.';
+      'Claro ou escuro, como seu dispositivo.';
 
   @override
   String get settingsWhenLight => 'Quando o meu dispositivo é claro';
@@ -1371,7 +1371,7 @@ class LPt extends L {
   String get settingsWhenDark => 'Quando o meu dispositivo é escuro';
 
   @override
-  String get settingsThemeGallery => 'Visuais';
+  String get settingsThemeGallery => 'Temas';
 
   @override
   String settingsThemeFollowingLight(String name) {
@@ -1403,7 +1403,7 @@ class LPt extends L {
 
   @override
   String settingsUpToDate(String version) {
-    return 'Está tudo em dia ($version é a versão mais recente).';
+    return 'Você está atualizado ($version).';
   }
 
   @override
@@ -1415,8 +1415,7 @@ class LPt extends L {
   String get settingsWelcomeTour => 'Tour de boas-vindas';
 
   @override
-  String get settingsWelcomeTourHint =>
-      'Três minutos sobre como funciona a tela.';
+  String get settingsWelcomeTourHint => 'Um breve tour pelo Openote.';
 
   @override
   String get settingsWhatsNew => 'Novidades';
@@ -1431,17 +1430,17 @@ class LPt extends L {
   String get shellCloseEsc => 'Fechar (Esc)';
 
   @override
-  String get shellCreateFirstPage => 'Crie sua primeira página';
+  String get shellCreateFirstPage => 'Nova página';
 
   @override
-  String get shellDemoNothingSaved => 'Demonstração — nada é guardado';
+  String get shellDemoNothingSaved => 'Demonstração. Nada é salvo.';
 
   @override
   String get shellEmptyBody =>
       'Tudo o que você faz aqui fica no seu aparelho,\nnum formato aberto que é seu.';
 
   @override
-  String get shellEmptyTitle => 'Uma página aberta espera por você';
+  String get shellEmptyTitle => 'Ainda não há páginas';
 
   @override
   String get shellHeadingsHint =>
@@ -1507,15 +1506,6 @@ class LPt extends L {
     );
     return '$_temp0';
   }
-
-  @override
-  String shellRustLinked(String build) {
-    return 'O núcleo Rust (onote-core) está ligado e calcula o hash do conteúdo desta página ao salvar.\n$build';
-  }
-
-  @override
-  String get shellRustMissing =>
-      'Rodando com o motor em Dart puro. Compile a biblioteca onote-core para ligar o núcleo Rust.';
 
   @override
   String get shellChangesSaved => 'Alterações salvas';
@@ -1608,16 +1598,11 @@ class LPt extends L {
   }
 
   @override
-  String get updateSavedClosing =>
-      'Suas notas estão salvas. O Openote vai fechar, atualizar-se e abrir novamente.';
-
-  @override
   String get updateWillRestart =>
-      'Suas notas serão salvas primeiro. O Openote fecha enquanto a atualização é instalada e depois abre sozinho.';
+      'Suas notas são salvas primeiro. Depois o Openote fecha, atualiza e abre de novo.';
 
   @override
-  String get updateInstallYourself =>
-      'Você vai precisar baixar e instalar você mesmo.';
+  String get updateInstallYourself => 'Baixe e instale você mesmo.';
 
   @override
   String get updateNotNow => 'Agora não';
@@ -1632,8 +1617,7 @@ class LPt extends L {
   String get settingsGrammarCheck => 'Verificar a gramática';
 
   @override
-  String get settingsAutoCorrect =>
-      'Corrigir pequenos erros de digitação ao escrever';
+  String get settingsAutoCorrect => 'Corrigir pequenos erros de digitação';
 
   @override
   String get settingsAutoCapitalize => 'Maiúscula no início das frases';
@@ -1664,7 +1648,7 @@ class LPt extends L {
 
   @override
   String get settingsWritingEnglishOnly =>
-      'Por enquanto, gramática, correção de erros de digitação e maiúsculas só funcionam em inglês. Em outros idiomas ficam desativadas.';
+      'Gramática, correção de erros de digitação e maiúsculas só funcionam em inglês.';
 
   @override
   String get barTabWrite => 'Escrever';
@@ -5385,4 +5369,32 @@ class LPt extends L {
   @override
   String get pdfViewerKeys =>
       'Page Up e Page Down passam as páginas. Arraste para selecionar, Ctrl+C para copiar.';
+
+  @override
+  String get updateDownloadBroken =>
+      'O download não terminou ou está danificado, então nada foi instalado. Verifique sua internet e tente de novo.';
+
+  @override
+  String get updateInstallerFailed => 'Não foi possível iniciar o instalador.';
+
+  @override
+  String get updateReadMore => 'Leia mais na página de download.';
+
+  @override
+  String get updateShowMore => 'Mostrar mais';
+
+  @override
+  String get updateShowLess => 'Mostrar menos';
+
+  @override
+  String shellSaveProblemTip(String problem) {
+    return '$problem Pressione para ver detalhes.';
+  }
+
+  @override
+  String get penTestInstructions =>
+      'Desenhe na caixa, aproxime a caneta e aperte os botões dela. Depois copie os resultados no seu relatório.';
+
+  @override
+  String get penTestDrawHere => 'Desenhe e passe a caneta aqui';
 }

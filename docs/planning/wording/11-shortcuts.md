@@ -5,6 +5,29 @@ Draft for the owner to mark up. Nothing is applied.
 The whole list is English only today. It would be translated, including key
 descriptions written in words (*Menu key*, *Right-click*, *Just start typing*).
 
+## Checked 29 November, against the list as it is now
+
+The list matches this sheet row for row; nothing has been added or removed
+since it was drafted. Three things to decide or know:
+
+**Q1. Key names in each language.** German keyboards say *Strg*, *Entf* and
+*Umschalt*; Spanish *Mayús* and *Supr*; French *Maj* and *Suppr*; Italian
+*Maiusc* and *Canc*. The toolbar's tooltips already use these (since section
+5), so *Bold (Strg+B)* in German. Recommendation: the shortcuts list uses them
+too, from one shared place, so the two cannot disagree. Arrows, letters and
+symbols stay as they are.
+
+**Q2. Row 5 (F6).** Section 8 named two kinds of pop-up: a **reminder** (a time
+you chose) and an **alert** (before a calendar event). F6 reaches both.
+Recommendation: **Move between the sidebar, toolbar, page, panel and pop-ups**,
+so it doesn't name one and miss the other.
+
+**Note.** On a task board (rows 52–55) a *card* is a board card, not a
+flashcard, so those rows keep **card**.
+
+Already in step with earlier sections: *Review* (row 6, from section 6),
+*To-do* (row 14), *Find on page* (row 28) and *flashcard* (row 57).
+
 ## Headings
 
 | Now | Proposed |

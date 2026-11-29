@@ -88,7 +88,8 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
 
   @override
   Widget build(BuildContext context) {
-    final text = tidyReleaseNotes(widget.notes);
+    final text =
+        tidyReleaseNotes(widget.notes, more: L.of(context).updateReadMore);
     if (text.isEmpty) return const SizedBox.shrink();
     final long = '\n'.allMatches(text).length + 1 >
         ReleaseNotesView.foldAfterLines;
@@ -130,7 +131,10 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
               minimumSize: const Size(0, 30),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: Text(_expanded ? 'Show less' : 'Show more',
+            child: Text(
+                _expanded
+                    ? L.of(context).updateShowLess
+                    : L.of(context).updateShowMore,
                 style: const TextStyle(fontSize: 12)),
           ),
       ],
@@ -151,6 +155,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   bool _busy = false;
   double? _progress; // null = indeterminate
   String? _error;
+
+  /// The technical half of [_error], under Details (advanced).
+  String? _errorDetail;
 
   UpdateInfo get info => widget.info;
 
@@ -199,6 +206,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
     setState(() {
       _busy = true;
       _error = null;
+      _errorDetail = null;
     });
     // Save EVERYTHING first — the app is about to be replaced under us.
     await widget.app.flushSave();
@@ -233,9 +241,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       setState(() {
         _busy = false;
         _progress = null;
-        _error = "The download didn't finish, or didn't match the checksum "
-            'published with this release, so it was not run. Check your '
-            'internet connection and try again — nothing has been changed.';
+        _error = L.of(context).updateDownloadBroken;
       });
       return;
     }
@@ -259,7 +265,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
     } catch (e) {
       setState(() {
         _busy = false;
-        _error = "Couldn't start the installer: $e";
+        _error = L.of(context).updateInstallerFailed;
+        _errorDetail = '$e';
       });
       return;
     }
@@ -301,7 +308,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 const SizedBox(height: 6),
                 LinearProgressIndicator(value: _progress),
                 const SizedBox(height: 6),
-                Text(l.updateSavedClosing,
+                Text(l.updateWillRestart,
                     style: TextStyle(
                         fontSize: 11.5, color: context.surfaces.textDisabled)),
               ] else if (_canAutoUpdate)
@@ -322,6 +329,19 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   child: Text(_error!,
                       style: const TextStyle(
                           fontSize: 12, color: OnoteColors.danger)),
+                ),
+              if (_errorDetail != null)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(l.commonDetailsAdvanced,
+                      style: const TextStyle(fontSize: 12)),
+                  children: [
+                    SelectableText(_errorDetail!,
+                        style: TextStyle(
+                            fontSize: 11,
+                            color: context.surfaces.textSecondary)),
+                  ],
                 ),
             ],
           ),

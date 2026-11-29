@@ -2102,13 +2102,13 @@ abstract class L {
   /// Supporting line when it is not. Claude is a product name.
   ///
   /// In en, this message translates to:
-  /// **'Off — connect Claude or other AI helpers.'**
+  /// **'Off. Connect Claude or another AI helper.'**
   String get settingsAiOff;
 
   /// Supporting line when AI access is enabled.
   ///
   /// In en, this message translates to:
-  /// **'On — AI on this device can read your notes.'**
+  /// **'On. AI helpers on this device can read your notes.'**
   String get settingsAiOn;
 
   /// Section heading.
@@ -2192,7 +2192,7 @@ abstract class L {
   /// Hint under it: the tool is borrowed only while the button is held.
   ///
   /// In en, this message translates to:
-  /// **'Held down, it borrows that tool.'**
+  /// **'The tool you get while holding it.'**
   String get settingsPenButtonHint;
 
   /// Settings row: opens a dialog showing what the pen and touchscreen report.
@@ -2264,7 +2264,7 @@ abstract class L {
   /// Hint under the match-my-computer switch.
   ///
   /// In en, this message translates to:
-  /// **'Switch between a light and a dark look when it does.'**
+  /// **'Light or dark, to match your device.'**
   String get settingsMatchComputerHint;
 
   /// Caption over the looks used when the computer is light.
@@ -2282,7 +2282,7 @@ abstract class L {
   /// Screen-reader name for the group of look cards.
   ///
   /// In en, this message translates to:
-  /// **'Looks'**
+  /// **'Themes'**
   String get settingsThemeGallery;
 
   /// Status line while following the computer, which is light.
@@ -2336,7 +2336,7 @@ abstract class L {
   /// Shown after checking, when nothing newer exists.
   ///
   /// In en, this message translates to:
-  /// **'You\'re up to date ({version} is the newest version).'**
+  /// **'You’re up to date ({version}).'**
   String settingsUpToDate(String version);
 
   /// Row label naming the installed version. Openote is the product name.
@@ -2354,7 +2354,7 @@ abstract class L {
   /// Supporting line naming the flow's three steps.
   ///
   /// In en, this message translates to:
-  /// **'Three minutes on how the canvas works.'**
+  /// **'A short tour of Openote.'**
   String get settingsWelcomeTourHint;
 
   /// Link opening the release notes in a browser.
@@ -2384,13 +2384,13 @@ abstract class L {
   /// Button in the empty state.
   ///
   /// In en, this message translates to:
-  /// **'Create your first page'**
+  /// **'New page'**
   String get shellCreateFirstPage;
 
   /// Status-bar line in the browser demo, shown instead of the save indicator. One line, resident, never dismissible — see docs/planning/archive/v1.0.2.md §16.
   ///
   /// In en, this message translates to:
-  /// **'Demo — nothing is saved'**
+  /// **'Demo. Nothing is saved.'**
   String get shellDemoNothingSaved;
 
   /// Under shellEmptyTitle. Keep the line break.
@@ -2402,7 +2402,7 @@ abstract class L {
   /// Heading shown when no page is open.
   ///
   /// In en, this message translates to:
-  /// **'An open page awaits'**
+  /// **'No pages yet'**
   String get shellEmptyTitle;
 
   /// Explains how to make a heading. The # is the Markdown character and must stay.
@@ -2500,18 +2500,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Replaced 1 match.} other{Replaced {count} matches.}}'**
   String shellReplaced(int count);
-
-  /// Tooltip on the engine indicator. 'onote-core' is a component name. {build} is a line naming when the native library was built, already assembled.
-  ///
-  /// In en, this message translates to:
-  /// **'The Rust core (onote-core) is linked and computing this page\'s content hash on save.\n{build}'**
-  String shellRustLinked(String build);
-
-  /// Tooltip when the native library is absent. 'onote-core' is a component name.
-  ///
-  /// In en, this message translates to:
-  /// **'Running the pure-Dart engine. Build the onote-core library to link the Rust core.'**
-  String get shellRustMissing;
 
   /// Status-bar text when everything is written. It says nothing about where: the item beside it names the place.
   ///
@@ -2675,22 +2663,16 @@ abstract class L {
   /// **'Downloading… {percent}%'**
   String updateDownloadingPercent(int percent);
 
-  /// Reassurance shown while the update downloads.
+  /// While and before an update installs.
   ///
   /// In en, this message translates to:
-  /// **'Your notes are saved. Openote will close, update itself, and reopen.'**
-  String get updateSavedClosing;
-
-  /// Shown on Windows, where Openote installs the update itself.
-  ///
-  /// In en, this message translates to:
-  /// **'Your notes will be saved first. Openote closes while the update installs, then reopens by itself.'**
+  /// **'Your notes are saved first. Openote then closes, updates and reopens.'**
   String get updateWillRestart;
 
   /// Shown on Linux and macOS, where Openote cannot install the update itself. Deliberately short: the old wording explained the mechanism and people missed the instruction.
   ///
   /// In en, this message translates to:
-  /// **'You’ll need to download and install it yourself.'**
+  /// **'Download and install it yourself.'**
   String get updateInstallYourself;
 
   /// Dismisses the update dialog.
@@ -2720,7 +2702,7 @@ abstract class L {
   /// Row label. A switch: fix small, certain typos when a word is finished, for example teh becomes the.
   ///
   /// In en, this message translates to:
-  /// **'Fix small typos as I type'**
+  /// **'Fix small typos'**
   String get settingsAutoCorrect;
 
   /// Row label. A switch: capitalise the first word of a sentence and a lone i.
@@ -2780,7 +2762,7 @@ abstract class L {
   /// Supporting line under the writing switches. Says plainly that grammar, typo fixes and capitals only work in English for now.
   ///
   /// In en, this message translates to:
-  /// **'Grammar, typo fixes and capital letters work in English for now. In any other language they stay off.'**
+  /// **'Grammar, typo fixes and capitals work in English only.'**
   String get settingsWritingEnglishOnly;
 
   /// Phone only: the name of the first tab at the foot of the screen (writing text). The desktop calls the same tab Home.
@@ -8224,6 +8206,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Page Up and Page Down turn pages. Drag to select, Ctrl+C to copy.'**
   String get pdfViewerKeys;
+
+  /// The update’s download did not finish or did not match its checksum.
+  ///
+  /// In en, this message translates to:
+  /// **'The download didn’t finish or was damaged, so nothing was installed. Check your internet and try again.'**
+  String get updateDownloadBroken;
+
+  /// The update’s installer would not start. The reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t start the installer.'**
+  String get updateInstallerFailed;
+
+  /// After release notes that were cut short.
+  ///
+  /// In en, this message translates to:
+  /// **'Read more on the download page.'**
+  String get updateReadMore;
+
+  /// Release notes: show all of them.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get updateShowMore;
+
+  /// Release notes: show fewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get updateShowLess;
+
+  /// Tooltip on the save indicator after a failed save. {problem} is what went wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'{problem} Press for details.'**
+  String shellSaveProblemTip(String problem);
+
+  /// Pen and touch test: what to do. The readings below it stay in English.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw in the box, hover the pen and press its buttons. Then copy the results into your report.'**
+  String get penTestInstructions;
+
+  /// Pen and touch test: inside the box.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw and hover here'**
+  String get penTestDrawHere;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -2147,6 +2147,7 @@ class _LinksPanel extends StatelessWidget {
 String _coreBuildLine() {
   final id = OnoteCore.instance?.buildId;
   if (id == null) {
+    // stays-english: technical detail about the engine (wording sheet 10, Q2)
     return 'This library predates the build stamp — it is an OLD core. '
         'Rebuild it (flutter build, or sync-core.bat on Windows) before '
         'trusting any importer or repair behaviour.';
@@ -2157,6 +2158,7 @@ String _coreBuildLine() {
   // several candidates, so "which file won" is half of any stale-library
   // question.
   final from = OnoteCore.loadedFrom;
+  // stays-english: technical detail about the engine (wording sheet 10, Q2)
   return 'Core built ${t.year}-${two(t.month)}-${two(t.day)} '
       '${two(t.hour)}:${two(t.minute)} from ${id.commit}.'
       '${from == null ? '' : '\nLoaded: $from'}';
@@ -2208,7 +2210,9 @@ class _StatusBar extends StatelessWidget {
           // clutter; it appears only for a failed save, where the sentence is
           // longer than the chip can say.
           _TipIf(
-            message: failed ? '${problem.message}\n\nMore detail.' : null,
+            message: failed
+                ? L.of(context).shellSaveProblemTip(problem.message)
+                : null,
             child: MouseRegion(
               cursor: failed ? SystemMouseCursors.click : MouseCursor.defer,
               child: GestureDetector(
@@ -2292,8 +2296,10 @@ class _StatusBar extends StatelessWidget {
                     // about what is actually running. "I pulled and it still
                     // does the old thing" is answered by reading this line.
                     message: rust
-                        ? L.of(context).shellRustLinked(_coreBuildLine())
-                        : L.of(context).shellRustMissing,
+                        // stays-english: technical detail about the engine (wording sheet 10, Q2)
+                        ? "The Rust core (onote-core) is linked and computing this page's content hash on save.\n${_coreBuildLine()}"
+                        // stays-english: technical detail about the engine (wording sheet 10, Q2)
+                        : 'Running the pure-Dart engine. Build the onote-core library to link the Rust core.',
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.memory,
                           size: 16,

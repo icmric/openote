@@ -240,7 +240,8 @@ List<String> _reflow(List<String> lines) {
 /// a tidying step must not be the reason the offer fails to appear. Anything
 /// unexpected falls back to the body as it arrived, which is exactly what the
 /// dialog used to show.
-String tidyReleaseNotes(String raw, {int maxChars = kReleaseNotesMaxChars}) {
+String tidyReleaseNotes(String raw,
+    {int maxChars = kReleaseNotesMaxChars, String more = ''}) {
   try {
     // GitHub returns CRLF. A stray `\r` rides along at the end of every line
     // into whatever the renderer measures and draws.
@@ -252,8 +253,8 @@ String tidyReleaseNotes(String raw, {int maxChars = kReleaseNotesMaxChars}) {
     if (text.length > maxChars) {
       // Cut at a line boundary — half a sentence looks like a bug.
       final nl = text.lastIndexOf('\n', maxChars);
-      text = '${text.substring(0, nl > 0 ? nl : maxChars).trimRight()}\n\n'
-          'There is more to read on the download page.';
+      text = '${text.substring(0, nl > 0 ? nl : maxChars).trimRight()}'
+          '${more.isEmpty ? '' : '\n\n$more'}';
     }
     return text;
   } catch (_) {

@@ -1276,11 +1276,11 @@ class LDe extends L {
 
   @override
   String get settingsAiOff =>
-      'Aus — verbinde Claude oder andere KI-Assistenten.';
+      'Aus. Verbinde Claude oder einen anderen KI-Helfer.';
 
   @override
   String get settingsAiOn =>
-      'Ein — KI auf diesem Gerät darf deine Notizen lesen.';
+      'An. KI-Helfer auf diesem Gerät können deine Notizen lesen.';
 
   @override
   String get settingsAppearance => 'Darstellung';
@@ -1327,7 +1327,7 @@ class LDe extends L {
 
   @override
   String get settingsPenButtonHint =>
-      'Gedrückt halten, um dieses Werkzeug kurz zu nutzen.';
+      'Das Werkzeug, solange du sie gedrückt hältst.';
 
   @override
   String get settingsPenTest => 'Stift- und Berührungstest';
@@ -1365,7 +1365,7 @@ class LDe extends L {
 
   @override
   String get settingsMatchComputerHint =>
-      'Wechselt zwischen hellem und dunklem Design, wenn das Gerät es tut.';
+      'Hell oder dunkel, passend zu deinem Gerät.';
 
   @override
   String get settingsWhenLight => 'Wenn mein Gerät hell ist';
@@ -1407,7 +1407,7 @@ class LDe extends L {
 
   @override
   String settingsUpToDate(String version) {
-    return 'Alles aktuell ($version ist die neueste Version).';
+    return 'Du bist auf dem neuesten Stand ($version).';
   }
 
   @override
@@ -1419,8 +1419,7 @@ class LDe extends L {
   String get settingsWelcomeTour => 'Einführung';
 
   @override
-  String get settingsWelcomeTourHint =>
-      'Drei Minuten darüber, wie die Leinwand funktioniert.';
+  String get settingsWelcomeTourHint => 'Eine kurze Tour durch Openote.';
 
   @override
   String get settingsWhatsNew => 'Neuerungen';
@@ -1435,17 +1434,17 @@ class LDe extends L {
   String get shellCloseEsc => 'Schließen (Esc)';
 
   @override
-  String get shellCreateFirstPage => 'Leg deine erste Seite an';
+  String get shellCreateFirstPage => 'Neue Seite';
 
   @override
-  String get shellDemoNothingSaved => 'Demo — nichts wird gespeichert';
+  String get shellDemoNothingSaved => 'Demo. Es wird nichts gespeichert.';
 
   @override
   String get shellEmptyBody =>
       'Alles, was du hier machst, bleibt auf deinem Gerät,\nin einem offenen Format, das dir gehört.';
 
   @override
-  String get shellEmptyTitle => 'Eine offene Seite wartet';
+  String get shellEmptyTitle => 'Noch keine Seiten';
 
   @override
   String get shellHeadingsHint =>
@@ -1512,15 +1511,6 @@ class LDe extends L {
     );
     return '$_temp0';
   }
-
-  @override
-  String shellRustLinked(String build) {
-    return 'Der Rust-Kern (onote-core) ist eingebunden und berechnet beim Speichern die Inhaltsprüfsumme dieser Seite.\n$build';
-  }
-
-  @override
-  String get shellRustMissing =>
-      'Läuft mit der reinen Dart-Engine. Baue die onote-core-Bibliothek, um den Rust-Kern einzubinden.';
 
   @override
   String get shellChangesSaved => 'Änderungen gespeichert';
@@ -1613,16 +1603,12 @@ class LDe extends L {
   }
 
   @override
-  String get updateSavedClosing =>
-      'Deine Notizen sind gespeichert. Openote wird geschlossen, aktualisiert sich und öffnet sich wieder.';
-
-  @override
   String get updateWillRestart =>
-      'Deine Notizen werden zuerst gespeichert. Openote schließt sich während der Installation und öffnet sich dann von selbst wieder.';
+      'Deine Notizen werden zuerst gespeichert. Dann schließt sich Openote, aktualisiert sich und öffnet sich wieder.';
 
   @override
   String get updateInstallYourself =>
-      'Du musst sie selbst herunterladen und installieren.';
+      'Lade es herunter und installiere es selbst.';
 
   @override
   String get updateNotNow => 'Jetzt nicht';
@@ -1637,7 +1623,7 @@ class LDe extends L {
   String get settingsGrammarCheck => 'Grammatik prüfen';
 
   @override
-  String get settingsAutoCorrect => 'Kleine Tippfehler automatisch korrigieren';
+  String get settingsAutoCorrect => 'Kleine Tippfehler korrigieren';
 
   @override
   String get settingsAutoCapitalize => 'Satzanfänge großschreiben';
@@ -1668,7 +1654,7 @@ class LDe extends L {
 
   @override
   String get settingsWritingEnglishOnly =>
-      'Grammatik, Tippfehlerkorrektur und Großschreibung funktionieren vorerst nur auf Englisch. In allen anderen Sprachen bleiben sie aus.';
+      'Grammatik, Tippfehlerkorrektur und Großschreibung funktionieren nur auf Englisch.';
 
   @override
   String get barTabWrite => 'Schreiben';
@@ -5407,4 +5393,33 @@ class LDe extends L {
   @override
   String get pdfViewerKeys =>
       'Bild auf und Bild ab blättern. Zum Auswählen ziehen, Strg+C zum Kopieren.';
+
+  @override
+  String get updateDownloadBroken =>
+      'Der Download wurde nicht fertig oder ist beschädigt, daher wurde nichts installiert. Prüfe deine Internetverbindung und versuche es erneut.';
+
+  @override
+  String get updateInstallerFailed =>
+      'Das Installationsprogramm ließ sich nicht starten.';
+
+  @override
+  String get updateReadMore => 'Mehr dazu auf der Download-Seite.';
+
+  @override
+  String get updateShowMore => 'Mehr zeigen';
+
+  @override
+  String get updateShowLess => 'Weniger zeigen';
+
+  @override
+  String shellSaveProblemTip(String problem) {
+    return '$problem Für Details drücken.';
+  }
+
+  @override
+  String get penTestInstructions =>
+      'Zeichne in das Feld, halte den Stift darüber und drücke seine Tasten. Kopiere dann die Ergebnisse in deine Meldung.';
+
+  @override
+  String get penTestDrawHere => 'Hier zeichnen und darüber halten';
 }

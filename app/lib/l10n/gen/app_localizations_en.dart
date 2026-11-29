@@ -1269,10 +1269,11 @@ class LEn extends L {
   String get settingsAi => 'AI access';
 
   @override
-  String get settingsAiOff => 'Off — connect Claude or other AI helpers.';
+  String get settingsAiOff => 'Off. Connect Claude or another AI helper.';
 
   @override
-  String get settingsAiOn => 'On — AI on this device can read your notes.';
+  String get settingsAiOn =>
+      'On. AI helpers on this device can read your notes.';
 
   @override
   String get settingsAppearance => 'Appearance';
@@ -1316,7 +1317,7 @@ class LEn extends L {
   String get settingsPenButton => 'The pen\'s side button';
 
   @override
-  String get settingsPenButtonHint => 'Held down, it borrows that tool.';
+  String get settingsPenButtonHint => 'The tool you get while holding it.';
 
   @override
   String get settingsPenTest => 'Pen and touch test';
@@ -1354,7 +1355,7 @@ class LEn extends L {
 
   @override
   String get settingsMatchComputerHint =>
-      'Switch between a light and a dark look when it does.';
+      'Light or dark, to match your device.';
 
   @override
   String get settingsWhenLight => 'When my device is light';
@@ -1363,7 +1364,7 @@ class LEn extends L {
   String get settingsWhenDark => 'When my device is dark';
 
   @override
-  String get settingsThemeGallery => 'Looks';
+  String get settingsThemeGallery => 'Themes';
 
   @override
   String settingsThemeFollowingLight(String name) {
@@ -1395,7 +1396,7 @@ class LEn extends L {
 
   @override
   String settingsUpToDate(String version) {
-    return 'You\'re up to date ($version is the newest version).';
+    return 'You’re up to date ($version).';
   }
 
   @override
@@ -1407,8 +1408,7 @@ class LEn extends L {
   String get settingsWelcomeTour => 'Welcome tour';
 
   @override
-  String get settingsWelcomeTourHint =>
-      'Three minutes on how the canvas works.';
+  String get settingsWelcomeTourHint => 'A short tour of Openote.';
 
   @override
   String get settingsWhatsNew => 'What\'s new';
@@ -1423,17 +1423,17 @@ class LEn extends L {
   String get shellCloseEsc => 'Close (Esc)';
 
   @override
-  String get shellCreateFirstPage => 'Create your first page';
+  String get shellCreateFirstPage => 'New page';
 
   @override
-  String get shellDemoNothingSaved => 'Demo — nothing is saved';
+  String get shellDemoNothingSaved => 'Demo. Nothing is saved.';
 
   @override
   String get shellEmptyBody =>
       'Everything you make here lives on your device,\nin an open format you own.';
 
   @override
-  String get shellEmptyTitle => 'An open page awaits';
+  String get shellEmptyTitle => 'No pages yet';
 
   @override
   String get shellHeadingsHint => 'Start a line with # to make a heading.';
@@ -1498,15 +1498,6 @@ class LEn extends L {
     );
     return '$_temp0';
   }
-
-  @override
-  String shellRustLinked(String build) {
-    return 'The Rust core (onote-core) is linked and computing this page\'s content hash on save.\n$build';
-  }
-
-  @override
-  String get shellRustMissing =>
-      'Running the pure-Dart engine. Build the onote-core library to link the Rust core.';
 
   @override
   String get shellChangesSaved => 'Changes saved';
@@ -1599,16 +1590,11 @@ class LEn extends L {
   }
 
   @override
-  String get updateSavedClosing =>
-      'Your notes are saved. Openote will close, update itself, and reopen.';
-
-  @override
   String get updateWillRestart =>
-      'Your notes will be saved first. Openote closes while the update installs, then reopens by itself.';
+      'Your notes are saved first. Openote then closes, updates and reopens.';
 
   @override
-  String get updateInstallYourself =>
-      'You’ll need to download and install it yourself.';
+  String get updateInstallYourself => 'Download and install it yourself.';
 
   @override
   String get updateNotNow => 'Not now';
@@ -1623,7 +1609,7 @@ class LEn extends L {
   String get settingsGrammarCheck => 'Check grammar';
 
   @override
-  String get settingsAutoCorrect => 'Fix small typos as I type';
+  String get settingsAutoCorrect => 'Fix small typos';
 
   @override
   String get settingsAutoCapitalize => 'Capitalise sentences';
@@ -1654,7 +1640,7 @@ class LEn extends L {
 
   @override
   String get settingsWritingEnglishOnly =>
-      'Grammar, typo fixes and capital letters work in English for now. In any other language they stay off.';
+      'Grammar, typo fixes and capitals work in English only.';
 
   @override
   String get barTabWrite => 'Write';
@@ -5343,4 +5329,32 @@ class LEn extends L {
   @override
   String get pdfViewerKeys =>
       'Page Up and Page Down turn pages. Drag to select, Ctrl+C to copy.';
+
+  @override
+  String get updateDownloadBroken =>
+      'The download didn’t finish or was damaged, so nothing was installed. Check your internet and try again.';
+
+  @override
+  String get updateInstallerFailed => 'Couldn’t start the installer.';
+
+  @override
+  String get updateReadMore => 'Read more on the download page.';
+
+  @override
+  String get updateShowMore => 'Show more';
+
+  @override
+  String get updateShowLess => 'Show less';
+
+  @override
+  String shellSaveProblemTip(String problem) {
+    return '$problem Press for details.';
+  }
+
+  @override
+  String get penTestInstructions =>
+      'Draw in the box, hover the pen and press its buttons. Then copy the results into your report.';
+
+  @override
+  String get penTestDrawHere => 'Draw and hover here';
 }

@@ -147,7 +147,7 @@ void main() {
     await pump(t, locale: const Locale('de'));
     expect(find.text('Herunterladen'), findsOneWidget);
     expect(find.text('Jetzt nicht'), findsOneWidget);
-    expect(find.text('Du musst sie selbst herunterladen und installieren.'),
+    expect(find.text('Lade es herunter und installiere es selbst.'),
         findsOneWidget);
     expect(find.textContaining('Openote 9.9.9 ist verfügbar'), findsOneWidget);
   });

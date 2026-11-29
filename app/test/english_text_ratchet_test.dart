@@ -99,17 +99,15 @@ const _baseline = <String, int>{
   'store/demo_notebook.dart': 1,
   'store/media_store.dart': 1,
   'store/repository.dart': 4,
-  'ui/app_shell.dart': 4,
+  'ui/app_shell.dart': 1,
   'ui/insert_catalog.dart': 6,
   'ui/keyboard_map.dart': 103,
   'ui/math_bar.dart': 40,
   'ui/mcp_dialog.dart': 1,
   'ui/media_link_dialog.dart': 13,
   'ui/notebook_manager.dart': 1,
-  'ui/pen_test_dialog.dart': 13,
+  'ui/pen_test_dialog.dart': 10,
   'ui/shortcut_overlay.dart': 2,
-  'ui/update_dialog.dart': 4,
-  'update/app_update.dart': 1,
 };
 
 Map<String, List<ScannedText>> _scan() {

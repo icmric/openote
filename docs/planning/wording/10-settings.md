@@ -1,6 +1,10 @@
 # 10. Settings and the app frame: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 29 November 2026.** Every row as proposed, Q1 and Q2 as
+recommended: the pen test's instructions are translated and its readings stay
+English (they go into bug reports); the engine's two diagnostic notes are
+English only again. A failed installer start keeps its reason under
+**Details (advanced)**.
 
 *merge* means two entries become one. *cut* means it goes. “English only” means
 it has no translation today.

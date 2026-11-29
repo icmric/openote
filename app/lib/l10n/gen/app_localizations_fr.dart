@@ -1276,10 +1276,11 @@ class LFr extends L {
 
   @override
   String get settingsAiOff =>
-      'Non — connectez Claude ou d\'autres assistants IA.';
+      'Désactivé. Connectez Claude ou un autre assistant IA.';
 
   @override
-  String get settingsAiOn => 'Oui — l’IA de cet appareil peut lire vos notes.';
+  String get settingsAiOn =>
+      'Activé. Les assistants IA de cet appareil peuvent lire vos notes.';
 
   @override
   String get settingsAppearance => 'Apparence';
@@ -1324,7 +1325,8 @@ class LFr extends L {
   String get settingsPenButton => 'Le bouton latéral du stylet';
 
   @override
-  String get settingsPenButtonHint => 'Maintenez-le pour emprunter cet outil.';
+  String get settingsPenButtonHint =>
+      'L’outil obtenu tant que vous le maintenez.';
 
   @override
   String get settingsPenTest => 'Test du stylet et du tactile';
@@ -1364,7 +1366,7 @@ class LFr extends L {
 
   @override
   String get settingsMatchComputerHint =>
-      'Passe d’un aspect clair à un aspect sombre quand l’appareil le fait.';
+      'Clair ou sombre, comme votre appareil.';
 
   @override
   String get settingsWhenLight => 'Quand mon appareil est clair';
@@ -1373,7 +1375,7 @@ class LFr extends L {
   String get settingsWhenDark => 'Quand mon appareil est sombre';
 
   @override
-  String get settingsThemeGallery => 'Apparences';
+  String get settingsThemeGallery => 'Thèmes';
 
   @override
   String settingsThemeFollowingLight(String name) {
@@ -1406,7 +1408,7 @@ class LFr extends L {
 
   @override
   String settingsUpToDate(String version) {
-    return 'Vous êtes à jour ($version est la version la plus récente).';
+    return 'Vous êtes à jour ($version).';
   }
 
   @override
@@ -1418,8 +1420,7 @@ class LFr extends L {
   String get settingsWelcomeTour => 'Visite guidée';
 
   @override
-  String get settingsWelcomeTourHint =>
-      'Trois minutes sur le fonctionnement du canevas.';
+  String get settingsWelcomeTourHint => 'Une courte visite d’Openote.';
 
   @override
   String get settingsWhatsNew => 'Nouveautés';
@@ -1434,17 +1435,17 @@ class LFr extends L {
   String get shellCloseEsc => 'Fermer (Échap)';
 
   @override
-  String get shellCreateFirstPage => 'Créez votre première page';
+  String get shellCreateFirstPage => 'Nouvelle page';
 
   @override
-  String get shellDemoNothingSaved => 'Démo — rien n’est enregistré';
+  String get shellDemoNothingSaved => 'Démo. Rien n’est enregistré.';
 
   @override
   String get shellEmptyBody =>
       'Tout ce que vous faites ici reste sur votre appareil,\ndans un format ouvert qui vous appartient.';
 
   @override
-  String get shellEmptyTitle => 'Une page ouverte vous attend';
+  String get shellEmptyTitle => 'Pas encore de pages';
 
   @override
   String get shellHeadingsHint =>
@@ -1510,15 +1511,6 @@ class LFr extends L {
     );
     return '$_temp0';
   }
-
-  @override
-  String shellRustLinked(String build) {
-    return 'Le cœur Rust (onote-core) est relié et calcule l\'empreinte du contenu de cette page à l\'enregistrement.\n$build';
-  }
-
-  @override
-  String get shellRustMissing =>
-      'Fonctionne avec le moteur Dart pur. Compilez la bibliothèque onote-core pour relier le cœur Rust.';
 
   @override
   String get shellChangesSaved => 'Modifications enregistrées';
@@ -1611,16 +1603,12 @@ class LFr extends L {
   }
 
   @override
-  String get updateSavedClosing =>
-      'Vos notes sont enregistrées. Openote va se fermer, se mettre à jour, puis se rouvrir.';
-
-  @override
   String get updateWillRestart =>
-      'Vos notes seront enregistrées d’abord. Openote se ferme pendant l’installation, puis se rouvre tout seul.';
+      'Vos notes sont d’abord enregistrées. Openote se ferme ensuite, se met à jour et se rouvre.';
 
   @override
   String get updateInstallYourself =>
-      'Vous devrez la télécharger et l’installer vous-même.';
+      'Téléchargez-le et installez-le vous-même.';
 
   @override
   String get updateNotNow => 'Pas maintenant';
@@ -1635,8 +1623,7 @@ class LFr extends L {
   String get settingsGrammarCheck => 'Vérifier la grammaire';
 
   @override
-  String get settingsAutoCorrect =>
-      'Corriger les petites fautes de frappe en écrivant';
+  String get settingsAutoCorrect => 'Corriger les petites fautes de frappe';
 
   @override
   String get settingsAutoCapitalize =>
@@ -1668,7 +1655,7 @@ class LFr extends L {
 
   @override
   String get settingsWritingEnglishOnly =>
-      'La grammaire, la correction des fautes de frappe et les majuscules ne fonctionnent pour l’instant qu’en anglais. Dans les autres langues, elles restent désactivées.';
+      'La grammaire, la correction des fautes de frappe et les majuscules ne fonctionnent qu’en anglais.';
 
   @override
   String get barTabWrite => 'Écrire';
@@ -5401,4 +5388,34 @@ class LFr extends L {
   @override
   String get pdfViewerKeys =>
       'Page préc. et Page suiv. tournent les pages. Faites glisser pour sélectionner, Ctrl+C pour copier.';
+
+  @override
+  String get updateDownloadBroken =>
+      'Le téléchargement n’a pas abouti ou est endommagé : rien n’a donc été installé. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get updateInstallerFailed =>
+      'Impossible de lancer le programme d’installation.';
+
+  @override
+  String get updateReadMore =>
+      'Pour en savoir plus, voir la page de téléchargement.';
+
+  @override
+  String get updateShowMore => 'Afficher plus';
+
+  @override
+  String get updateShowLess => 'Afficher moins';
+
+  @override
+  String shellSaveProblemTip(String problem) {
+    return '$problem Appuyez pour les détails.';
+  }
+
+  @override
+  String get penTestInstructions =>
+      'Dessinez dans la zone, survolez avec le stylet et appuyez sur ses boutons. Copiez ensuite les résultats dans votre rapport.';
+
+  @override
+  String get penTestDrawHere => 'Dessinez et survolez ici';
 }

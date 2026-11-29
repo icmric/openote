@@ -45,7 +45,7 @@ void main() {
   }
 
   /// The box in the middle of the dialog that captures events.
-  Finder pad() => find.text('press, draw and hover here');
+  Finder pad() => find.text('Draw and hover here');
 
   testWidgets('IT SAYS WHETHER THE NATIVE HOOK IS EVEN THERE', (t) async {
     // "No buttons" has two causes with one symptom: the hook is not in this

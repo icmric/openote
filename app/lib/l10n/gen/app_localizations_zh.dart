@@ -1211,10 +1211,10 @@ class LZh extends L {
   String get settingsAi => 'AI 访问';
 
   @override
-  String get settingsAiOff => '关 — 可连接 Claude 或其他 AI 助手。';
+  String get settingsAiOff => '关闭。连接 Claude 或其他 AI 助手。';
 
   @override
-  String get settingsAiOn => '已开启 — 本机上的 AI 可以读取你的笔记。';
+  String get settingsAiOn => '开启。此设备上的 AI 助手可以读取你的笔记。';
 
   @override
   String get settingsAppearance => '外观';
@@ -1258,7 +1258,7 @@ class LZh extends L {
   String get settingsPenButton => '触控笔侧键';
 
   @override
-  String get settingsPenButtonHint => '按住即可临时使用该工具。';
+  String get settingsPenButtonHint => '按住时使用的工具。';
 
   @override
   String get settingsPenTest => '触控笔与触摸测试';
@@ -1294,7 +1294,7 @@ class LZh extends L {
   String get settingsMatchComputer => '跟随我的设备';
 
   @override
-  String get settingsMatchComputerHint => '设备切换浅色或深色时，自动切换外观。';
+  String get settingsMatchComputerHint => '浅色或深色，与设备一致。';
 
   @override
   String get settingsWhenLight => '设备为浅色时';
@@ -1303,7 +1303,7 @@ class LZh extends L {
   String get settingsWhenDark => '设备为深色时';
 
   @override
-  String get settingsThemeGallery => '外观';
+  String get settingsThemeGallery => '主题';
 
   @override
   String settingsThemeFollowingLight(String name) {
@@ -1335,7 +1335,7 @@ class LZh extends L {
 
   @override
   String settingsUpToDate(String version) {
-    return '已是最新版本（$version 就是最新版）。';
+    return '已是最新版本（$version）。';
   }
 
   @override
@@ -1347,7 +1347,7 @@ class LZh extends L {
   String get settingsWelcomeTour => '新手导览';
 
   @override
-  String get settingsWelcomeTourHint => '三分钟了解画布的用法。';
+  String get settingsWelcomeTourHint => 'Openote 简短导览。';
 
   @override
   String get settingsWhatsNew => '更新内容';
@@ -1362,16 +1362,16 @@ class LZh extends L {
   String get shellCloseEsc => '关闭 (Esc)';
 
   @override
-  String get shellCreateFirstPage => '创建第一页';
+  String get shellCreateFirstPage => '新建页面';
 
   @override
-  String get shellDemoNothingSaved => '演示版 — 内容不会保存';
+  String get shellDemoNothingSaved => '演示版。不会保存任何内容。';
 
   @override
   String get shellEmptyBody => '你在这里做的一切都留在自己的设备上，\n用的是属于你自己的开放格式。';
 
   @override
-  String get shellEmptyTitle => '一页空白，等你来写';
+  String get shellEmptyTitle => '还没有页面';
 
   @override
   String get shellHeadingsHint => '在行首输入 # 即可创建标题。';
@@ -1434,14 +1434,6 @@ class LZh extends L {
     );
     return '$_temp0';
   }
-
-  @override
-  String shellRustLinked(String build) {
-    return 'Rust 内核（onote-core）已链接，保存时会计算本页内容的哈希值。\n$build';
-  }
-
-  @override
-  String get shellRustMissing => '正在使用纯 Dart 引擎。编译 onote-core 库即可链接 Rust 内核。';
 
   @override
   String get shellChangesSaved => '更改已保存';
@@ -1533,13 +1525,10 @@ class LZh extends L {
   }
 
   @override
-  String get updateSavedClosing => '你的笔记已保存。Openote 会关闭、完成更新，然后自动重新打开。';
+  String get updateWillRestart => '会先保存你的笔记。然后 Openote 关闭、更新并重新打开。';
 
   @override
-  String get updateWillRestart => '系统会先保存你的笔记。安装更新时 Openote 会关闭，完成后自动重新打开。';
-
-  @override
-  String get updateInstallYourself => '你需要自己下载并安装。';
+  String get updateInstallYourself => '请自行下载并安装。';
 
   @override
   String get updateNotNow => '暂不更新';
@@ -1554,7 +1543,7 @@ class LZh extends L {
   String get settingsGrammarCheck => '检查语法';
 
   @override
-  String get settingsAutoCorrect => '输入时自动更正小的拼写错误';
+  String get settingsAutoCorrect => '修正小的拼写错误';
 
   @override
   String get settingsAutoCapitalize => '句首自动大写';
@@ -1584,8 +1573,7 @@ class LZh extends L {
   String get settingsEnglishIN => '英语（印度）';
 
   @override
-  String get settingsWritingEnglishOnly =>
-      '语法、拼写自动更正和大小写目前只适用于英语。其他语言下这些功能保持关闭。';
+  String get settingsWritingEnglishOnly => '语法、拼写修正和大写仅适用于英语。';
 
   @override
   String get barTabWrite => '书写';
@@ -5100,4 +5088,30 @@ class LZh extends L {
 
   @override
   String get pdfViewerKeys => 'Page Up 和 Page Down 翻页。拖动以选择，Ctrl+C 复制。';
+
+  @override
+  String get updateDownloadBroken => '下载未完成或已损坏，因此没有安装任何内容。请检查网络后重试。';
+
+  @override
+  String get updateInstallerFailed => '无法启动安装程序。';
+
+  @override
+  String get updateReadMore => '在下载页面阅读更多内容。';
+
+  @override
+  String get updateShowMore => '显示更多';
+
+  @override
+  String get updateShowLess => '显示更少';
+
+  @override
+  String shellSaveProblemTip(String problem) {
+    return '$problem 按下查看详情。';
+  }
+
+  @override
+  String get penTestInstructions => '在框中绘图，让笔悬停并按下笔上的按钮。然后把结果复制到你的报告中。';
+
+  @override
+  String get penTestDrawHere => '在此绘图和悬停';
 }
