@@ -54,7 +54,7 @@ it is made.
 | 11 | Shortcuts | Keyboard shortcuts list | 105 | 0 | Done, 29 November ([sheet](wording/11-shortcuts.md)) |
 | 12 | AI helpers | Connection dialog | 34 | 2 | Done, 29 November ([sheet](wording/12-ai-helpers.md)) |
 | 13 | First run | Welcome screens, startup failures | 32 | 12 | [Sheet drafted](wording/13-first-run.md) |
-| 14 | Insert | Insert menu, code, files, video, boards | 67 | 117 | This release, sheet to draft |
+| 14 | Insert | Insert menu, code, files, video, boards | 67 | 117 | [Sheet drafted](wording/14-insert.md) |
 | 15 | Maths | Maths bar and equation messages | 1 | 184 | This release, sheet to draft |
 
 ## Adding a language
