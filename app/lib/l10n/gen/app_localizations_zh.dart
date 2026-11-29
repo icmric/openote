@@ -1921,16 +1921,14 @@ class LZh extends L {
 
   @override
   String get mcpIntro =>
-      '让 AI 助手（例如 Claude）阅读和搜索你的笔记、向你提问，并根据笔记制作抽认卡。它只在 Openote 打开时、只在这台设备上工作，它添加的任何内容都是普通编辑：按 Ctrl+Z 即可撤销。';
+      '让 Claude 等 AI 助手阅读和搜索你的笔记、给你出题并制作记忆卡。仅在此设备上、Openote 打开时有效。撤销可还原它添加的任何内容。';
 
   @override
   String get mcpPasscodeNote =>
-      '设了密码的内容始终保密：即使你已解锁，AI 助手也无法查看或修改。密码锁住的是 Openote，而不是笔记本的文件，因此能打开你设备上文件的 AI 工具仍可能读到它。';
+      'AI 助手无法查看或更改任何设有密码的内容，即使已解锁也一样。能打开你设备上文件的工具仍可能读取它。';
 
   @override
-  String mcpCouldNotStart(String error) {
-    return '无法启动：$error';
-  }
+  String get mcpCouldNotStart => '无法启动 AI 访问。';
 
   @override
   String mcpReady(String lastUsed) {
@@ -1967,11 +1965,11 @@ class LZh extends L {
   String get mcpUsedOverADay => '一天多以前被 AI 助手使用过。';
 
   @override
-  String get mcpRestartHint => 'AI 助手会在启动时寻找 Openote。如果你的助手之前已经打开，请重启它。';
+  String get mcpRestartHint => '如果你的 AI 助手已经打开，请重新启动它。';
 
   @override
   String mcpClientIsSetUp(String name) {
-    return '$name — 已设置';
+    return '$name 已设置';
   }
 
   @override
@@ -1987,7 +1985,7 @@ class LZh extends L {
 
   @override
   String get mcpWebsiteNote =>
-      'ChatGPT 网站无法连接：它的连接器运行在 OpenAI 的服务器上，看不到你的设备。上面的按钮是给桌面应用用的，它从这台设备读取设置。Gemini 应用和网站一样——它的 CLI 有按钮。';
+      'ChatGPT 和 Gemini 网站无法连接，因为它们访问不到你的设备。请使用它们的应用或命令行工具。';
 
   @override
   String get mcpCopyAddress => '复制地址';
@@ -1999,8 +1997,7 @@ class LZh extends L {
   String get mcpOtherTools => '其他 AI 工具（高级）';
 
   @override
-  String get mcpOtherToolsBody =>
-      'Openote 支持 MCP，这是 AI 工具连接应用的标准。任何支持 MCP 的工具都能使用——其中的密钥相当于密码，只粘贴到你信任的工具里。';
+  String get mcpOtherToolsBody => '任何支持 MCP 的工具都可以连接。密钥就是密码，只粘贴到你信任的工具中。';
 
   @override
   String mcpListening(String port) {
@@ -2011,51 +2008,39 @@ class LZh extends L {
   String get mcpNotListening => '未在监听。';
 
   @override
-  String get mcpCopyConfig => '复制配置';
-
-  @override
-  String get mcpCliIntro => '或者，对于命令行工具，运行一次：';
+  String get mcpCliIntro => '命令行工具请运行一次：';
 
   @override
   String get mcpCopyCommand => '复制命令';
 
   @override
-  String get mcpCopied => '已复制。其中的密钥相当于密码——只粘贴到你自己的工具里。';
+  String get mcpCopied => '已复制。其中包含密码，只粘贴到你自己的工具中。';
 
   @override
-  String get mcpChatGptUnreadable =>
-      '无法读取 ChatGPT 的设置文件，所以 Openote 没有动它。“高级”中的连接信息仍然可用。';
+  String get mcpChatGptUnparsable => 'ChatGPT 的设置文件未作更改。请复制“高级”中的配置并自行添加。';
 
   @override
-  String get mcpChatGptUnparsable =>
-      'ChatGPT 的设置文件里有 Openote 看不懂的内容，所以没有动它。请复制“高级”中的配置，手动添加。';
+  String get mcpSaveFailed => '无法保存连接。';
 
   @override
-  String mcpSaveFailed(String error) {
-    return '无法保存连接：$error';
-  }
+  String get mcpChatGptSetUp => '已设置。请重新启动 ChatGPT 应用。';
 
   @override
-  String get mcpChatGptSetUp =>
-      '已设置。重启 ChatGPT 桌面应用后，Openote 会出现在它的 MCP 服务器中。网站无法使用——只有这台设备上的应用才能看到 Openote。';
-
-  @override
-  String get mcpChatGptSavedOnly =>
-      '已保存。在这台设备上安装 ChatGPT 桌面应用或 Codex CLI 后，Openote 就会出现。';
+  String get mcpChatGptSavedOnly => '已保存。安装 ChatGPT 应用或 Codex 后即可连接。';
 
   @override
   String mcpClientUnreadable(String name) {
-    return '无法读取 $name 的设置文件，所以 Openote 没有动它。“高级”中的连接信息在任何支持 MCP 的工具里仍然可用。';
+    return '无法读取 $name 的设置文件，因此未作更改。请使用“高级”中的信息。';
   }
 
   @override
   String mcpClientSetUp(String name) {
-    return '已设置。如果 $name 已经打开，请重启它——它会在启动时寻找 Openote。然后问问它关于你笔记的问题，比如“就我这周写的内容考考我”。';
+    return '已设置。如果 $name 已打开，请重新启动，然后试试“就我这周写的内容考考我”。';
   }
 
   @override
   String mcpClientNotInstalled(String name) {
-    return 'Openote 已就绪，但 $name 似乎还没有安装在这台设备上。安装后连接就会自动生效。';
+    return '似乎没有安装 $name。安装后即可连接。';
   }
 
   @override

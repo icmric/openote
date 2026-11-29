@@ -2002,16 +2002,14 @@ class LEn extends L {
 
   @override
   String get mcpIntro =>
-      'Let an AI helper — like Claude — read your notes, search them, quiz you, and make flashcards from them. It only works while Openote is open, only on this device, and anything it adds is a normal edit: Ctrl+Z undoes it.';
+      'Let an AI helper such as Claude read and search your notes, quiz you and make flashcards. It works only on this device while Openote is open. Undo reverses anything it adds.';
 
   @override
   String get mcpPasscodeNote =>
-      'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not your notebook’s files, so an AI tool that can open files on your device could still read it.';
+      'AI helpers can’t see or change anything with a passcode, even while it’s unlocked. A tool that can open files on your device could still read it.';
 
   @override
-  String mcpCouldNotStart(String error) {
-    return 'Could not start: $error';
-  }
+  String get mcpCouldNotStart => 'Couldn’t start AI access.';
 
   @override
   String mcpReady(String lastUsed) {
@@ -2051,12 +2049,11 @@ class LEn extends L {
       'Last used by an AI helper more than a day ago.';
 
   @override
-  String get mcpRestartHint =>
-      'An AI helper looks for Openote when it starts. If yours was already open, restart it.';
+  String get mcpRestartHint => 'If your AI helper is already open, restart it.';
 
   @override
   String mcpClientIsSetUp(String name) {
-    return '$name — set up';
+    return '$name is set up';
   }
 
   @override
@@ -2072,7 +2069,7 @@ class LEn extends L {
 
   @override
   String get mcpWebsiteNote =>
-      'The ChatGPT website can\'t be connected: its connectors run on OpenAI\'s servers, which can\'t see your device. The button above is for the desktop app, which reads its settings from this device. The Gemini app is the website case too — its CLI has a button.';
+      'The ChatGPT and Gemini websites can’t connect, as they can’t reach your device. Use their apps or command-line tools.';
 
   @override
   String get mcpCopyAddress => 'Copy address';
@@ -2085,7 +2082,7 @@ class LEn extends L {
 
   @override
   String get mcpOtherToolsBody =>
-      'Openote speaks MCP, the standard AI tools use to connect to apps. Any MCP-capable tool can use this — the key inside is a password, so paste it only into tools you trust.';
+      'Any tool that supports MCP can connect. The key is a password, so only paste it into tools you trust.';
 
   @override
   String mcpListening(String port) {
@@ -2096,52 +2093,42 @@ class LEn extends L {
   String get mcpNotListening => 'Not listening.';
 
   @override
-  String get mcpCopyConfig => 'Copy config';
-
-  @override
-  String get mcpCliIntro => 'Or, for tools with a command line, run once:';
+  String get mcpCliIntro => 'For command-line tools, run once:';
 
   @override
   String get mcpCopyCommand => 'Copy command';
 
   @override
   String get mcpCopied =>
-      'Copied. The key inside is a password — paste it only into your own tools.';
-
-  @override
-  String get mcpChatGptUnreadable =>
-      'ChatGPT\'s settings file couldn\'t be read, so Openote left it alone. The connection details under Advanced still work.';
+      'Copied. It holds a password, so only paste it into your own tools.';
 
   @override
   String get mcpChatGptUnparsable =>
-      'ChatGPT\'s settings file has something in it Openote doesn\'t understand, so it was left alone. Copy the configuration under Advanced and add it by hand.';
+      'ChatGPT’s settings file wasn’t changed. Copy the configuration under Advanced and add it yourself.';
 
   @override
-  String mcpSaveFailed(String error) {
-    return 'Couldn\'t save the connection: $error';
-  }
+  String get mcpSaveFailed => 'Couldn’t save the connection.';
 
   @override
-  String get mcpChatGptSetUp =>
-      'Set up. Restart the ChatGPT desktop app and Openote will be there under its MCP servers. The website cannot use this — only an app on this device can see Openote.';
+  String get mcpChatGptSetUp => 'Set up. Restart the ChatGPT app.';
 
   @override
   String get mcpChatGptSavedOnly =>
-      'Saved. Openote will appear once the ChatGPT desktop app or the Codex CLI is installed on this device.';
+      'Saved. It connects once the ChatGPT app or Codex is installed.';
 
   @override
   String mcpClientUnreadable(String name) {
-    return '$name\'s settings file couldn\'t be read, so Openote left it alone. The connection details under Advanced still work in any MCP-capable tool.';
+    return 'Couldn’t read $name’s settings file, so it wasn’t changed. Use the details under Advanced.';
   }
 
   @override
   String mcpClientSetUp(String name) {
-    return 'Set up. If $name is already open, restart it — it looks for Openote when it starts. Then ask it about your notes: try \"quiz me on what I wrote this week\".';
+    return 'Set up. Restart $name if it’s open, then try “quiz me on what I wrote this week”.';
   }
 
   @override
   String mcpClientNotInstalled(String name) {
-    return 'Openote is ready, but $name doesn\'t look installed on this device yet. Once it is, the connection will just work.';
+    return '$name doesn’t seem to be installed. It connects once it is.';
   }
 
   @override

@@ -2022,16 +2022,14 @@ class LDe extends L {
 
   @override
   String get mcpIntro =>
-      'Lass einen KI-Assistenten – etwa Claude – deine Notizen lesen und durchsuchen, dich abfragen und Karteikarten daraus erstellen. Das funktioniert nur, solange Openote geöffnet ist, nur auf diesem Gerät, und alles, was er hinzufügt, ist eine normale Änderung: Strg+Z macht sie rückgängig.';
+      'Lass einen KI-Helfer wie Claude deine Notizen lesen und durchsuchen, dich abfragen und Karteikarten erstellen. Das funktioniert nur auf diesem Gerät, solange Openote geöffnet ist. Rückgängig macht alles, was er hinzufügt, wieder rückgängig.';
 
   @override
   String get mcpPasscodeNote =>
-      'Alles mit einem Code bleibt privat: Ein KI-Assistent kann es weder sehen noch ändern, auch nicht, während du es entsperrt hast. Ein Code sperrt Openote, nicht die Dateien deines Notizbuchs. Ein KI-Werkzeug, das Dateien auf deinem Gerät öffnen kann, könnte es also trotzdem lesen.';
+      'KI-Helfer können nichts sehen oder ändern, was einen Code hat, auch wenn es entsperrt ist. Ein Programm, das Dateien auf deinem Gerät öffnen kann, könnte es trotzdem lesen.';
 
   @override
-  String mcpCouldNotStart(String error) {
-    return 'Start fehlgeschlagen: $error';
-  }
+  String get mcpCouldNotStart => 'KI-Zugriff konnte nicht starten.';
 
   @override
   String mcpReady(String lastUsed) {
@@ -2074,11 +2072,11 @@ class LDe extends L {
 
   @override
   String get mcpRestartHint =>
-      'Ein KI-Assistent sucht beim Start nach Openote. War deiner schon geöffnet, starte ihn neu.';
+      'Wenn dein KI-Helfer schon geöffnet ist, starte ihn neu.';
 
   @override
   String mcpClientIsSetUp(String name) {
-    return '$name – eingerichtet';
+    return '$name ist eingerichtet';
   }
 
   @override
@@ -2094,7 +2092,7 @@ class LDe extends L {
 
   @override
   String get mcpWebsiteNote =>
-      'Die ChatGPT-Website lässt sich nicht verbinden: Ihre Connectors laufen auf den Servern von OpenAI, die dein Gerät nicht sehen können. Die Schaltfläche oben ist für die Desktop-App, die ihre Einstellungen von diesem Gerät liest. Für die Gemini-App gilt dasselbe wie für die Website – für ihre CLI gibt es eine Schaltfläche.';
+      'Die Websites von ChatGPT und Gemini können sich nicht verbinden, da sie dein Gerät nicht erreichen. Nutze ihre Apps oder Befehlszeilen-Tools.';
 
   @override
   String get mcpCopyAddress => 'Adresse kopieren';
@@ -2107,7 +2105,7 @@ class LDe extends L {
 
   @override
   String get mcpOtherToolsBody =>
-      'Openote spricht MCP, den Standard, über den KI-Werkzeuge sich mit Apps verbinden. Jedes MCP-fähige Werkzeug kann das nutzen – der enthaltene Schlüssel ist ein Passwort, füge ihn also nur in Werkzeuge ein, denen du vertraust.';
+      'Jedes Tool, das MCP unterstützt, kann sich verbinden. Der Schlüssel ist ein Passwort, füge ihn also nur in Tools ein, denen du vertraust.';
 
   @override
   String mcpListening(String port) {
@@ -2118,53 +2116,42 @@ class LDe extends L {
   String get mcpNotListening => 'Wartet nicht.';
 
   @override
-  String get mcpCopyConfig => 'Konfiguration kopieren';
-
-  @override
-  String get mcpCliIntro =>
-      'Oder führ für Werkzeuge mit Befehlszeile einmalig aus:';
+  String get mcpCliIntro => 'Für Befehlszeilen-Tools einmal ausführen:';
 
   @override
   String get mcpCopyCommand => 'Befehl kopieren';
 
   @override
   String get mcpCopied =>
-      'Kopiert. Der enthaltene Schlüssel ist ein Passwort – füge ihn nur in deine eigenen Werkzeuge ein.';
-
-  @override
-  String get mcpChatGptUnreadable =>
-      'Die Einstellungsdatei von ChatGPT konnte nicht gelesen werden, daher hat Openote sie nicht angerührt. Die Verbindungsdaten unter „Erweitert“ funktionieren weiterhin.';
+      'Kopiert. Es enthält ein Passwort, füge es also nur in deine eigenen Tools ein.';
 
   @override
   String get mcpChatGptUnparsable =>
-      'Die Einstellungsdatei von ChatGPT enthält etwas, das Openote nicht versteht, daher wurde sie nicht angerührt. Kopiere die Konfiguration unter „Erweitert“ und füge sie von Hand hinzu.';
+      'Die Einstellungsdatei von ChatGPT wurde nicht geändert. Kopiere die Konfiguration unter „Erweitert“ und füge sie selbst hinzu.';
 
   @override
-  String mcpSaveFailed(String error) {
-    return 'Die Verbindung konnte nicht gespeichert werden: $error';
-  }
+  String get mcpSaveFailed => 'Die Verbindung ließ sich nicht speichern.';
 
   @override
-  String get mcpChatGptSetUp =>
-      'Eingerichtet. Starte die ChatGPT-Desktop-App neu, dann erscheint Openote unter ihren MCP-Servern. Die Website kann das nicht nutzen – nur eine App auf diesem Gerät kann Openote sehen.';
+  String get mcpChatGptSetUp => 'Eingerichtet. Starte die ChatGPT-App neu.';
 
   @override
   String get mcpChatGptSavedOnly =>
-      'Gespeichert. Openote erscheint, sobald die ChatGPT-Desktop-App oder die Codex-CLI auf diesem Gerät installiert ist.';
+      'Gespeichert. Die Verbindung steht, sobald die ChatGPT-App oder Codex installiert ist.';
 
   @override
   String mcpClientUnreadable(String name) {
-    return 'Die Einstellungsdatei von $name konnte nicht gelesen werden, daher hat Openote sie nicht angerührt. Die Verbindungsdaten unter „Erweitert“ funktionieren weiterhin in jedem MCP-fähigen Werkzeug.';
+    return 'Die Einstellungsdatei von $name ließ sich nicht lesen und wurde daher nicht geändert. Nutze die Angaben unter „Erweitert“.';
   }
 
   @override
   String mcpClientSetUp(String name) {
-    return 'Eingerichtet. Wenn $name schon geöffnet ist, starte es neu – es sucht beim Start nach Openote. Frag es dann nach deinen Notizen, etwa: „Frag mich ab, was ich diese Woche geschrieben habe.“';
+    return 'Eingerichtet. Starte $name neu, falls es geöffnet ist, und probiere dann „frag mich ab, was ich diese Woche geschrieben habe“.';
   }
 
   @override
   String mcpClientNotInstalled(String name) {
-    return 'Openote ist bereit, aber $name scheint auf diesem Gerät noch nicht installiert zu sein. Sobald es das ist, funktioniert die Verbindung von selbst.';
+    return '$name scheint nicht installiert zu sein. Die Verbindung steht, sobald es installiert ist.';
   }
 
   @override

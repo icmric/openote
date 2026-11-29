@@ -22,6 +22,7 @@ import '../l10n/labels.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'advanced_details.dart';
 
 class ImportProgressCard extends StatelessWidget {
   const ImportProgressCard({super.key, required this.app});
@@ -157,8 +158,7 @@ class _FirstImportPanel extends StatelessWidget {
                 const SizedBox(width: OnoteSpace.x3),
                 Expanded(
                   child: Text(L.of(context).importArriveNote,
-                      style:
-                          OnoteType.small.copyWith(color: s.textSecondary)),
+                      style: OnoteType.small.copyWith(color: s.textSecondary)),
                 ),
               ]),
             ),
@@ -265,17 +265,7 @@ class _Card extends StatelessWidget {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis),
             if (failed && (job.error?.isNotEmpty ?? false))
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                dense: true,
-                title: Text(L.of(context).commonDetailsAdvanced,
-                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
-                children: [
-                  SelectableText(job.error!,
-                      style:
-                          OnoteType.caption.copyWith(color: s.textSecondary)),
-                ],
-              ),
+              AdvancedDetails(job.error!),
             if (running && job.pagesTotal > 0) ...[
               const SizedBox(height: OnoteSpace.x4),
               ClipRRect(

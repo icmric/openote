@@ -191,7 +191,7 @@ void main() {
         'Gemini CLI'
       ]) {
         final either = find.text('Set up $name').evaluate().length +
-            find.text('$name — set up').evaluate().length;
+            find.text('$name is set up').evaluate().length;
         expect(either, 1, reason: name);
       }
       await closeDialog(t);
@@ -204,7 +204,7 @@ void main() {
           findsOneWidget);
       // The thing that is otherwise unexplainable from inside the app: a
       // client looks for its servers once, at start-up, and never retries.
-      expect(find.textContaining('If yours was already open, restart it'),
+      expect(find.textContaining('is already open, restart it'),
           findsOneWidget);
       await closeDialog(t);
     });

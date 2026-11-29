@@ -10,6 +10,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
+import 'advanced_details.dart';
 
 /// AI access (spec 14 §8). The audience is a student who has never heard
 /// the word MCP: the visible path is a switch and ONE button — "Connect
@@ -50,6 +51,9 @@ class _McpDialogState extends State<_McpDialog> {
   AppState get app => widget.app;
 
   ClaudeConnectResult? _result;
+
+  /// The name on the button that made [_result], as the reader sees it.
+  String? _resultName;
 
   /// Re-reads "N minutes ago" while the dialog is open, so it does not sit
   /// at "just now" for as long as somebody looks at it.
@@ -104,10 +108,12 @@ class _McpDialogState extends State<_McpDialog> {
   }
 
   void _connect(
+      String name,
       ClaudeConnectResult Function({required int port, required String token})
           connector) {
     setState(() {
       _result = connector(port: app.mcpPort!, token: app.mcpToken!);
+      _resultName = name;
       _refreshLinked();
     });
   }
@@ -136,7 +142,7 @@ class _McpDialogState extends State<_McpDialog> {
     final l = L.of(context);
     final label =
         Text(setUp ? l.mcpClientIsSetUp(name) : l.mcpSetUpClient(name));
-    void press() => _connect(connector);
+    void press() => _connect(name, connector);
     return setUp
         ? FilledButton.icon(icon: icon, label: label, onPressed: press)
         : FilledButton.tonalIcon(icon: icon, label: label, onPressed: press);
@@ -253,13 +259,15 @@ class _McpDialogState extends State<_McpDialog> {
                 selected: {app.mcpEnabled},
                 onSelectionChanged: (s) => app.setMcpEnabled(s.first),
               ),
-              if (app.mcpError != null)
+              if (app.mcpError != null) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(l.mcpCouldNotStart('${app.mcpError}'),
+                  child: Text(l.mcpCouldNotStart,
                       style: const TextStyle(
                           fontSize: 11, color: OnoteColors.danger)),
                 ),
+                AdvancedDetails('${app.mcpError}'),
+              ],
               if (app.mcpEnabled && app.mcpListening) _status(context),
               if (app.mcpEnabled) ...[
                 const SizedBox(height: 10),
@@ -283,7 +291,7 @@ class _McpDialogState extends State<_McpDialog> {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      _result!.messageIn(l),
+                      _result!.messageIn(l, shown: _resultName),
                       style: TextStyle(
                           fontSize: 12,
                           height: 1.4,
@@ -292,6 +300,7 @@ class _McpDialogState extends State<_McpDialog> {
                               : scheme.primary),
                     ),
                   ),
+                if (_result?.error != null) AdvancedDetails(_result!.error!),
                 // **Values to paste, not a button** — because this one is
                 // typed into ChatGPT's own settings rather than read from a
                 // file Openote could write, and which of its modes allows a
@@ -341,7 +350,8 @@ class _McpDialogState extends State<_McpDialog> {
                       alignment: Alignment.centerLeft,
                       child: Text(l.mcpOtherToolsBody,
                           style: TextStyle(
-                              fontSize: 11, color: context.surfaces.textDisabled)),
+                              fontSize: 11,
+                              color: context.surfaces.textDisabled)),
                     ),
                     const SizedBox(height: 6),
                     // The port, where the jargon lives. It either bound or it
@@ -353,7 +363,8 @@ class _McpDialogState extends State<_McpDialog> {
                               ? l.mcpListening('${app.mcpPort}')
                               : l.mcpNotListening,
                           style: TextStyle(
-                              fontSize: 11, color: context.surfaces.textDisabled)),
+                              fontSize: 11,
+                              color: context.surfaces.textDisabled)),
                     ),
                     const SizedBox(height: 6),
                     _snippet(context, _config),
@@ -361,7 +372,7 @@ class _McpDialogState extends State<_McpDialog> {
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
                         icon: const Icon(Icons.copy, size: 14),
-                        label: Text(l.mcpCopyConfig),
+                        label: Text(l.mcpCopyConfiguration),
                         onPressed: () => _copy(context, _config),
                       ),
                     ),
@@ -369,7 +380,8 @@ class _McpDialogState extends State<_McpDialog> {
                       alignment: Alignment.centerLeft,
                       child: Text(l.mcpCliIntro,
                           style: TextStyle(
-                              fontSize: 11, color: context.surfaces.textDisabled)),
+                              fontSize: 11,
+                              color: context.surfaces.textDisabled)),
                     ),
                     const SizedBox(height: 4),
                     _snippet(context, _cli),

@@ -18,6 +18,7 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import 'onote_dialog.dart';
+import 'advanced_details.dart';
 
 Future<void> showSaveProblemDialog(BuildContext context, SaveProblem problem) =>
     showOnoteDialog<void>(
@@ -47,24 +48,7 @@ class _SaveProblemDialog extends StatelessWidget {
               Text(problem.messageIn(l)),
               if (details != null) ...[
                 const SizedBox(height: 4),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  shape: const Border(),
-                  title: Text(l.commonDetailsAdvanced,
-                      style: const TextStyle(fontSize: 12.5)),
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: SelectableText(
-                        details,
-                        style: const TextStyle(
-                            fontFamily: 'JetBrains Mono',
-                            fontFamilyFallback: onoteFontFallback,
-                            fontSize: 11),
-                      ),
-                    ),
-                  ],
-                ),
+                AdvancedDetails(details),
               ],
             ],
           ),

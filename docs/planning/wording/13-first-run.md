@@ -5,6 +5,36 @@ Draft for the owner to mark up. Nothing is applied.
 *merge* means two entries become one. *cut* means it goes. “English only” means
 it has no translation today.
 
+## Checked 29 November, against the app as it is now
+
+The sheet matches the app row for row; nothing has been added or removed. Rows
+1–15 are translated today; rows 16–29 are English only. The two startup
+screens already load every language, so nothing stands in the way of
+translating them.
+
+**Q2. The raw error after rows 11, 19 and 24.** *Couldn't read that file*,
+*Couldn't save here* and *Couldn't copy the notebooks* each put the system's
+own error text after them, in English. Section 10 (a failed update) and
+section 12 (AI helpers) put that under **Details (advanced)**. Recommendation:
+the same here, so row 19 reads **Openote couldn’t save here.** with the reason
+folded away.
+
+**Note on row 28.** The *couldn't start* screen shows the error in full, not
+folded. That screen exists only to be reported, so it stays visible. It now
+says to include it in the report, rather than *Details below*.
+
+**Note on row 29.** The sentence about left-out handwriting is added to the
+message after a OneNote import (*Imported … from OneNote*), which is
+translated; only this last sentence is English. The number goes, as proposed.
+
+**How rows 17–19 are built.** They are chosen by the save check in the store,
+which has no language. They will become a kind of problem, worded where they
+are shown, as the calendar's and OneNote's were in sections 8 and 9.
+
+**Row 26.** The Windows menu names (*Virus & threat protection*, *Controlled
+folder access* and so on) will be the ones Windows uses in each language,
+checked against Microsoft's help pages when this is applied.
+
 ## Questions
 
 **Q1.** Each notebook folder holds a file named **Open this notebook**. Translating

@@ -51,29 +51,33 @@ class ClaudeConnectResult {
   /// The tool's name, for the sentences that name it.
   final String name;
 
-  /// The error, for [ConnectSay.saveFailed].
+  /// The error, for [ConnectSay.saveFailed]. Shown under Details
+  /// (advanced), not in the sentence.
   final String? error;
 
   /// What happened, in English — for logs and tests. A screen says
   /// [messageIn] instead.
   String get message => messageIn(lookupL(const Locale('en')));
 
-  /// What happened, in the language of [l].
-  String messageIn(L l) => switch (say) {
-        ConnectSay.chatGptUnreadable => l.mcpChatGptUnreadable,
-        ConnectSay.chatGptUnparsable => l.mcpChatGptUnparsable,
-        ConnectSay.saveFailed => l.mcpSaveFailed(error ?? ''),
-        ConnectSay.chatGptSetUp => l.mcpChatGptSetUp,
-        ConnectSay.chatGptSavedOnly => l.mcpChatGptSavedOnly,
-        ConnectSay.clientUnreadable => l.mcpClientUnreadable(name),
-        ConnectSay.clientSetUp => l.mcpClientSetUp(name),
-        ConnectSay.clientNotInstalled => l.mcpClientNotInstalled(name),
-      };
+  /// What happened, in the language of [l]. [shown] is the tool's name as
+  /// its button says it (*Claude-App* in German), so the sentence after the
+  /// button names it the same way; [name] is the English one.
+  String messageIn(L l, {String? shown}) {
+    final who = shown ?? name;
+    return switch (say) {
+      ConnectSay.chatGptUnparsable => l.mcpChatGptUnparsable,
+      ConnectSay.saveFailed => l.mcpSaveFailed,
+      ConnectSay.chatGptSetUp => l.mcpChatGptSetUp,
+      ConnectSay.chatGptSavedOnly => l.mcpChatGptSavedOnly,
+      ConnectSay.clientUnreadable => l.mcpClientUnreadable(who),
+      ConnectSay.clientSetUp => l.mcpClientSetUp(who),
+      ConnectSay.clientNotInstalled => l.mcpClientNotInstalled(who),
+    };
+  }
 }
 
 /// The sentences a connect can end with.
 enum ConnectSay {
-  chatGptUnreadable,
   chatGptUnparsable,
   saveFailed,
   chatGptSetUp,
@@ -250,7 +254,9 @@ ClaudeConnectResult connectChatGpt(
       existing = cfg.readAsStringSync();
     } catch (_) {
       return const ClaudeConnectResult(
-          ClaudeConnect.failed, ConnectSay.chatGptUnreadable);
+          ClaudeConnect.failed, ConnectSay.clientUnreadable,
+          // stays-english: for logs; the dialog names it as its button does
+          name: 'ChatGPT app');
     }
     if (!_looksLikeSimpleToml(existing)) {
       return const ClaudeConnectResult(

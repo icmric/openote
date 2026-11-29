@@ -23,6 +23,7 @@ import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'advanced_details.dart';
 
 Future<void> showOpenNotebookNotice(
         BuildContext context, OpenNotebookResult result) =>
@@ -68,29 +69,13 @@ class _OpenNotebookNotice extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 l.openNoticeUntouched,
-                style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
+                style: TextStyle(
+                    fontSize: 12, color: context.surfaces.textDisabled),
               ),
             ],
             if (details != null) ...[
               const SizedBox(height: 4),
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                shape: const Border(),
-                title: Text(l.commonDetailsAdvanced,
-                    style: const TextStyle(fontSize: 12.5)),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: SelectableText(
-                      details,
-                      style: const TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontFamilyFallback: onoteFontFallback,
-                          fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
+              AdvancedDetails(details),
             ],
           ],
         ),

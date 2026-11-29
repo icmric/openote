@@ -1,6 +1,10 @@
 # 12. AI helpers: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 29 November.** Q1 and Q2 yes. *Couldn't start AI
+access* and *Couldn't save the connection* keep the system's error under
+**Details (advanced)**. That fold is now one shared piece (`AdvancedDetails`),
+used by the seven screens that had each built their own. The messages after a
+set-up button name the tool the way the button does.
 
 ## Checked 29 November, against the window as it is now
 

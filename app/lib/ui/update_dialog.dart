@@ -10,6 +10,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../update/app_update.dart';
 import 'onote_dialog.dart';
+import 'advanced_details.dart';
 
 /// The update flow (PLANNING.md: "make a popup to stop them interacting
 /// further, save everything, … prevent them from using the app during the
@@ -91,8 +92,8 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
     final text =
         tidyReleaseNotes(widget.notes, more: L.of(context).updateReadMore);
     if (text.isEmpty) return const SizedBox.shrink();
-    final long = '\n'.allMatches(text).length + 1 >
-        ReleaseNotesView.foldAfterLines;
+    final long =
+        '\n'.allMatches(text).length + 1 > ReleaseNotesView.foldAfterLines;
     // Opened out, the panel follows the window rather than a fixed number:
     // the same 460px that is comfortable on a laptop is taller than the whole
     // dialog on a small screen.
@@ -330,19 +331,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                       style: const TextStyle(
                           fontSize: 12, color: OnoteColors.danger)),
                 ),
-              if (_errorDetail != null)
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(l.commonDetailsAdvanced,
-                      style: const TextStyle(fontSize: 12)),
-                  children: [
-                    SelectableText(_errorDetail!,
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: context.surfaces.textSecondary)),
-                  ],
-                ),
+              if (_errorDetail != null) AdvancedDetails(_errorDetail!),
             ],
           ),
         ),
@@ -353,8 +342,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(l.updateNotNow)),
                 if (_canAutoUpdate)
-                  FilledButton(
-                      onPressed: _update, child: Text(l.updateNow))
+                  FilledButton(onPressed: _update, child: Text(l.updateNow))
                 else
                   FilledButton.icon(
                       onPressed: () {

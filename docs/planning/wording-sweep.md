@@ -52,7 +52,7 @@ it is made.
 | 9 | Import and export | OneNote, files, progress, export dialog | 58 | 135 | Done, 29 November ([sheet](wording/09-import-export.md)) |
 | 10 | Settings | Settings, themes, updates, app frame, phone layout | 118 | 29 | Done, 29 November ([sheet](wording/10-settings.md)) |
 | 11 | Shortcuts | Keyboard shortcuts list | 105 | 0 | Done, 29 November ([sheet](wording/11-shortcuts.md)) |
-| 12 | AI helpers | Connection dialog | 34 | 2 | [Sheet drafted](wording/12-ai-helpers.md) |
+| 12 | AI helpers | Connection dialog | 34 | 2 | Done, 29 November ([sheet](wording/12-ai-helpers.md)) |
 | 13 | First run | Welcome screens, startup failures | 32 | 12 | [Sheet drafted](wording/13-first-run.md) |
 | 14 | Insert | Insert menu, code, files, video, boards | 67 | 117 | This release, sheet to draft |
 | 15 | Maths | Maths bar and equation messages | 1 | 184 | This release, sheet to draft |

@@ -43,6 +43,7 @@ import 'onenote_cloud_dialog.dart';
 import 'onote_dialog.dart';
 import 'notebook_details.dart' show findExistingNotebooks;
 import 'notebook_manager.dart';
+import 'advanced_details.dart';
 
 /// Show the welcome flow if this workspace has never been used.
 ///
@@ -558,24 +559,7 @@ class _OnboardingState extends State<_Onboarding>
   /// Exporting from OneNote is the step people get stuck on, and it is not
   /// discoverable — the desktop app hides it, and the web and store versions
   /// cannot do it at all. Saying so plainly beats letting someone hunt.
-  Widget _details(OnoteSurfaces s, L l) => Theme(
-        // The divider lines an ExpansionTile draws by default cut the dialog
-        // in half for one folded line of text.
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: EdgeInsets.zero,
-          title: Text(l.commonDetailsAdvanced,
-              style: OnoteType.caption.copyWith(color: s.textSecondary)),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SelectableText(_errorDetail!,
-                  style: OnoteType.mono.copyWith(color: s.textSecondary)),
-            ),
-          ],
-        ),
-      );
+  Widget _details(OnoteSurfaces s, L l) => AdvancedDetails(_errorDetail!);
 
   /// Dots, Back, and one forward button that becomes "Start writing" on the
   /// last step — so the flow always ends by putting you on the page rather

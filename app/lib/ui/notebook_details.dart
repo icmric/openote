@@ -42,6 +42,7 @@ import 'icon_tap.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
+import 'advanced_details.dart';
 
 /// "Every 6 hours", "Every 2 days", "Every week": the largest whole unit.
 String backupEveryLabel(L l, Duration d) {
@@ -959,24 +960,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             ),
           ]),
           if (path != null)
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              shape: const Border(),
-              title: Text(l.commonDetailsAdvanced,
-                  style: const TextStyle(fontSize: 12.5)),
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SelectableText(
-                    '$path\n\n${l.syncWorkingFileDetails}',
-                    style: const TextStyle(
-                        fontFamily: 'JetBrains Mono',
-                        fontFamilyFallback: onoteFontFallback,
-                        fontSize: 11),
-                  ),
-                ),
-              ],
-            ),
+            AdvancedDetails('$path\n\n${l.syncWorkingFileDetails}'),
         ],
       ),
     );
@@ -1521,20 +1505,7 @@ class _StorageSectionState extends State<_StorageSection> {
                 color: bad ? OnoteColors.danger : context.surfaces.textSecondary)),
       );
 
-  Widget _details(String details) => ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        shape: const Border(),
-        title: Text(L.of(context).commonDetailsAdvanced,
-            style: const TextStyle(fontSize: 12.5)),
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SelectableText(details,
-                style: const TextStyle(
-                    fontFamily: 'JetBrains Mono', fontSize: 11)),
-          ),
-        ],
-      );
+  Widget _details(String details) => AdvancedDetails(details);
 
 
   bool _upgrading = false;

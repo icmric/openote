@@ -3386,20 +3386,20 @@ abstract class L {
   /// What turning on AI access does and its limits.
   ///
   /// In en, this message translates to:
-  /// **'Let an AI helper — like Claude — read your notes, search them, quiz you, and make flashcards from them. It only works while Openote is open, only on this device, and anything it adds is a normal edit: Ctrl+Z undoes it.'**
+  /// **'Let an AI helper such as Claude read and search your notes, quiz you and make flashcards. It works only on this device while Openote is open. Undo reverses anything it adds.'**
   String get mcpIntro;
 
   /// What a passcode does and does not keep from AI tools.
   ///
   /// In en, this message translates to:
-  /// **'Anything with a passcode stays private: an AI helper can\'t see it or change it, even while you have it unlocked. A passcode locks Openote, not your notebook’s files, so an AI tool that can open files on your device could still read it.'**
+  /// **'AI helpers can’t see or change anything with a passcode, even while it’s unlocked. A tool that can open files on your device could still read it.'**
   String get mcpPasscodeNote;
 
-  /// The AI access server failed to start; error is a technical message.
+  /// AI access could not start. The reason is under Details (advanced).
   ///
   /// In en, this message translates to:
-  /// **'Could not start: {error}'**
-  String mcpCouldNotStart(String error);
+  /// **'Couldn’t start AI access.'**
+  String get mcpCouldNotStart;
 
   /// Status line: the AI access server is running; lastUsed is a sentence about when it was last used.
   ///
@@ -3440,13 +3440,13 @@ abstract class L {
   /// AI helpers only look for the app when they start.
   ///
   /// In en, this message translates to:
-  /// **'An AI helper looks for Openote when it starts. If yours was already open, restart it.'**
+  /// **'If your AI helper is already open, restart it.'**
   String get mcpRestartHint;
 
   /// Button for an AI tool that is already set up; name is the tool, such as Claude Code.
   ///
   /// In en, this message translates to:
-  /// **'{name} — set up'**
+  /// **'{name} is set up'**
   String mcpClientIsSetUp(String name);
 
   /// Button that sets up an AI tool; name is the tool, such as Claude Code.
@@ -3470,7 +3470,7 @@ abstract class L {
   /// Why the ChatGPT and Gemini websites cannot be connected.
   ///
   /// In en, this message translates to:
-  /// **'The ChatGPT website can\'t be connected: its connectors run on OpenAI\'s servers, which can\'t see your device. The button above is for the desktop app, which reads its settings from this device. The Gemini app is the website case too — its CLI has a button.'**
+  /// **'The ChatGPT and Gemini websites can’t connect, as they can’t reach your device. Use their apps or command-line tools.'**
   String get mcpWebsiteNote;
 
   /// Button that copies the server address.
@@ -3494,7 +3494,7 @@ abstract class L {
   /// Explains MCP and that the key is a password.
   ///
   /// In en, this message translates to:
-  /// **'Openote speaks MCP, the standard AI tools use to connect to apps. Any MCP-capable tool can use this — the key inside is a password, so paste it only into tools you trust.'**
+  /// **'Any tool that supports MCP can connect. The key is a password, so only paste it into tools you trust.'**
   String get mcpOtherToolsBody;
 
   /// The port the server listens on. port is a number shown as is.
@@ -3509,16 +3509,10 @@ abstract class L {
   /// **'Not listening.'**
   String get mcpNotListening;
 
-  /// Button that copies the configuration snippet.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy config'**
-  String get mcpCopyConfig;
-
   /// Introduces a command to run in a terminal.
   ///
   /// In en, this message translates to:
-  /// **'Or, for tools with a command line, run once:'**
+  /// **'For command-line tools, run once:'**
   String get mcpCliIntro;
 
   /// Button that copies the terminal command.
@@ -3530,55 +3524,49 @@ abstract class L {
   /// Toast after copying: the key is a password.
   ///
   /// In en, this message translates to:
-  /// **'Copied. The key inside is a password — paste it only into your own tools.'**
+  /// **'Copied. It holds a password, so only paste it into your own tools.'**
   String get mcpCopied;
-
-  /// Setting up ChatGPT failed because its settings file could not be read.
-  ///
-  /// In en, this message translates to:
-  /// **'ChatGPT\'s settings file couldn\'t be read, so Openote left it alone. The connection details under Advanced still work.'**
-  String get mcpChatGptUnreadable;
 
   /// Setting up ChatGPT failed because its settings file was not understood.
   ///
   /// In en, this message translates to:
-  /// **'ChatGPT\'s settings file has something in it Openote doesn\'t understand, so it was left alone. Copy the configuration under Advanced and add it by hand.'**
+  /// **'ChatGPT’s settings file wasn’t changed. Copy the configuration under Advanced and add it yourself.'**
   String get mcpChatGptUnparsable;
 
-  /// Setting up an AI tool failed; error is a technical message.
+  /// The connection could not be saved. The reason is under Details (advanced).
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t save the connection: {error}'**
-  String mcpSaveFailed(String error);
+  /// **'Couldn’t save the connection.'**
+  String get mcpSaveFailed;
 
   /// ChatGPT was set up; what to do next.
   ///
   /// In en, this message translates to:
-  /// **'Set up. Restart the ChatGPT desktop app and Openote will be there under its MCP servers. The website cannot use this — only an app on this device can see Openote.'**
+  /// **'Set up. Restart the ChatGPT app.'**
   String get mcpChatGptSetUp;
 
   /// Settings saved, but ChatGPT is not installed yet.
   ///
   /// In en, this message translates to:
-  /// **'Saved. Openote will appear once the ChatGPT desktop app or the Codex CLI is installed on this device.'**
+  /// **'Saved. It connects once the ChatGPT app or Codex is installed.'**
   String get mcpChatGptSavedOnly;
 
   /// Setting up an AI tool failed because its settings file could not be read; name is the tool.
   ///
   /// In en, this message translates to:
-  /// **'{name}\'s settings file couldn\'t be read, so Openote left it alone. The connection details under Advanced still work in any MCP-capable tool.'**
+  /// **'Couldn’t read {name}’s settings file, so it wasn’t changed. Use the details under Advanced.'**
   String mcpClientUnreadable(String name);
 
   /// An AI tool was set up; what to do next. name is the tool. The quoted example is something to ask it.
   ///
   /// In en, this message translates to:
-  /// **'Set up. If {name} is already open, restart it — it looks for Openote when it starts. Then ask it about your notes: try \"quiz me on what I wrote this week\".'**
+  /// **'Set up. Restart {name} if it’s open, then try “quiz me on what I wrote this week”.'**
   String mcpClientSetUp(String name);
 
   /// Settings saved, but the AI tool is not installed yet; name is the tool.
   ///
   /// In en, this message translates to:
-  /// **'Openote is ready, but {name} doesn\'t look installed on this device yet. Once it is, the connection will just work.'**
+  /// **'{name} doesn’t seem to be installed. It connects once it is.'**
   String mcpClientNotInstalled(String name);
 
   /// A review interval that is due immediately, on a grade button.
