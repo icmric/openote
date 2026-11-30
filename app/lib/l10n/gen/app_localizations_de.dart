@@ -1308,6 +1308,12 @@ class LDe extends L {
       'Das Werkzeug, solange du sie gedrückt hältst.';
 
   @override
+  String get settingsHoldToErase => 'Zum Radieren stillhalten';
+
+  @override
+  String get settingsHoldToEraseHint => 'Er radiert, bis du den Stift anhebst.';
+
+  @override
   String get settingsPenTest => 'Stift- und Berührungstest';
 
   @override

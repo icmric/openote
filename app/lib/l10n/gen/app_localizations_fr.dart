@@ -1306,6 +1306,13 @@ class LFr extends L {
       'L’outil obtenu tant que vous le maintenez.';
 
   @override
+  String get settingsHoldToErase => 'Maintenir immobile pour effacer';
+
+  @override
+  String get settingsHoldToEraseHint =>
+      'Il efface jusqu’à ce que vous leviez le stylet.';
+
+  @override
   String get settingsPenTest => 'Test du stylet et du tactile';
 
   @override

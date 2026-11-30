@@ -1303,6 +1303,12 @@ class LPt extends L {
       'A ferramenta que você usa enquanto o segura.';
 
   @override
+  String get settingsHoldToErase => 'Segurar a caneta parada para apagar';
+
+  @override
+  String get settingsHoldToEraseHint => 'Apaga até você levantar a caneta.';
+
+  @override
   String get settingsPenTest => 'Teste de caneta e toque';
 
   @override

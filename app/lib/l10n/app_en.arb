@@ -1736,6 +1736,14 @@
   "@settingsPenButtonHint": {
     "description": "Hint under it: the tool is borrowed only while the button is held."
   },
+  "settingsHoldToErase": "Hold still to erase",
+  "@settingsHoldToErase": {
+    "description": "Settings, Pen and touch: a switch. Holding the pen still on the page turns it into the eraser."
+  },
+  "settingsHoldToEraseHint": "It erases until you lift the pen.",
+  "@settingsHoldToEraseHint": {
+    "description": "Under the switch: what holding still does, and how it ends."
+  },
   "settingsPenTest": "Pen and touch test",
   "@settingsPenTest": {
     "description": "Settings row: opens a dialog showing what the pen and touchscreen report."

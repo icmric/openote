@@ -342,6 +342,8 @@
   "settingsPenAndTouch": "Lápiz y táctil",
   "settingsPenButton": "El botón lateral del lápiz",
   "settingsPenButtonHint": "La herramienta que tienes mientras lo mantienes pulsado.",
+  "settingsHoldToErase": "Mantener quieto para borrar",
+  "settingsHoldToEraseHint": "Borra hasta que levantes el lápiz.",
   "settingsPenTest": "Prueba de lápiz y táctil",
   "settingsPenTestHint": "Lo que informan tu lápiz y sus botones.",
   "settingsShortcuts": "Atajos de teclado",

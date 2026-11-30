@@ -6735,6 +6735,16 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// **Hold the pen still to erase** (issue #34): a pen held still on the
+  /// page for a moment, before it has moved, becomes the eraser until it is
+  /// lifted. On by default; Settings ▸ Pen and touch turns it off.
+  bool holdToErase = true;
+  void setHoldToErase(bool v) {
+    holdToErase = v;
+    _repo.setSetting('holdToErase', v);
+    notifyListeners();
+  }
+
   TouchDrawing touchDrawing = TouchDrawing.auto;
 
   void setTouchDrawing(TouchDrawing v) {
@@ -9417,6 +9427,8 @@ class AppState extends ChangeNotifier
     if (pb != null) {
       penButton = PenButtonAction.values.asNameMap()[pb] ?? penButton;
     }
+    final hte = _repo.getSetting('holdToErase');
+    if (hte is bool) holdToErase = hte;
     final td = _repo.getSetting('touchDrawing') as String?;
     if (td != null) {
       touchDrawing = TouchDrawing.values.asNameMap()[td] ?? touchDrawing;

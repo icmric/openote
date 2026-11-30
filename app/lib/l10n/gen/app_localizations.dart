@@ -2159,6 +2159,18 @@ abstract class L {
   /// **'The tool you get while holding it.'**
   String get settingsPenButtonHint;
 
+  /// Settings, Pen and touch: a switch. Holding the pen still on the page turns it into the eraser.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold still to erase'**
+  String get settingsHoldToErase;
+
+  /// Under the switch: what holding still does, and how it ends.
+  ///
+  /// In en, this message translates to:
+  /// **'It erases until you lift the pen.'**
+  String get settingsHoldToEraseHint;
+
   /// Settings row: opens a dialog showing what the pen and touchscreen report.
   ///
   /// In en, this message translates to:

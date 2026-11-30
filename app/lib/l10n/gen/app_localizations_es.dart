@@ -1303,6 +1303,12 @@ class LEs extends L {
       'La herramienta que tienes mientras lo mantienes pulsado.';
 
   @override
+  String get settingsHoldToErase => 'Mantener quieto para borrar';
+
+  @override
+  String get settingsHoldToEraseHint => 'Borra hasta que levantes el lápiz.';
+
+  @override
   String get settingsPenTest => 'Prueba de lápiz y táctil';
 
   @override

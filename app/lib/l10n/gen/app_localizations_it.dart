@@ -1307,6 +1307,12 @@ class LIt extends L {
       'Lo strumento che ottieni mentre lo tieni premuto.';
 
   @override
+  String get settingsHoldToErase => 'Tieni ferma per cancellare';
+
+  @override
+  String get settingsHoldToEraseHint => 'Cancella finché non sollevi la penna.';
+
+  @override
   String get settingsPenTest => 'Test di penna e tocco';
 
   @override

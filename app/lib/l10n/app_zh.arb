@@ -342,6 +342,8 @@
   "settingsPenAndTouch": "触控笔与触摸",
   "settingsPenButton": "触控笔侧键",
   "settingsPenButtonHint": "按住时使用的工具。",
+  "settingsHoldToErase": "停住即擦除",
+  "settingsHoldToEraseHint": "抬起触控笔前一直擦除。",
   "settingsPenTest": "触控笔与触摸测试",
   "settingsPenTestHint": "你的触控笔及其按键汇报的内容。",
   "settingsShortcuts": "键盘快捷键",

@@ -342,6 +342,8 @@
   "settingsPenAndTouch": "Penna e tocco",
   "settingsPenButton": "Il pulsante laterale della penna",
   "settingsPenButtonHint": "Lo strumento che ottieni mentre lo tieni premuto.",
+  "settingsHoldToErase": "Tieni ferma per cancellare",
+  "settingsHoldToEraseHint": "Cancella finché non sollevi la penna.",
   "settingsPenTest": "Test di penna e tocco",
   "settingsPenTestHint": "Che cosa riportano la penna e i suoi pulsanti.",
   "settingsShortcuts": "Scorciatoie da tastiera",

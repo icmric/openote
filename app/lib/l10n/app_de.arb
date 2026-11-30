@@ -342,6 +342,8 @@
   "settingsPenAndTouch": "Stift und Touch",
   "settingsPenButton": "Die Seitentaste des Stifts",
   "settingsPenButtonHint": "Das Werkzeug, solange du sie gedrückt hältst.",
+  "settingsHoldToErase": "Zum Radieren stillhalten",
+  "settingsHoldToEraseHint": "Er radiert, bis du den Stift anhebst.",
   "settingsPenTest": "Stift- und Berührungstest",
   "settingsPenTestHint": "Was dein Stift und seine Tasten melden.",
   "settingsShortcuts": "Tastenkürzel",

@@ -1298,6 +1298,12 @@ class LEn extends L {
   String get settingsPenButtonHint => 'The tool you get while holding it.';
 
   @override
+  String get settingsHoldToErase => 'Hold still to erase';
+
+  @override
+  String get settingsHoldToEraseHint => 'It erases until you lift the pen.';
+
+  @override
   String get settingsPenTest => 'Pen and touch test';
 
   @override

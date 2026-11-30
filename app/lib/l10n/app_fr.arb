@@ -342,6 +342,8 @@
   "settingsPenAndTouch": "Stylet et tactile",
   "settingsPenButton": "Le bouton latéral du stylet",
   "settingsPenButtonHint": "L’outil obtenu tant que vous le maintenez.",
+  "settingsHoldToErase": "Maintenir immobile pour effacer",
+  "settingsHoldToEraseHint": "Il efface jusqu’à ce que vous leviez le stylet.",
   "settingsPenTest": "Test du stylet et du tactile",
   "settingsPenTestHint": "Ce que votre stylet et ses boutons signalent.",
   "settingsShortcuts": "Raccourcis clavier",

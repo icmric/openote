@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../ink/ink_storage.dart';
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -41,6 +42,14 @@ import '../ui/toast.dart';
 ///                                            (CANVAS-7, Data Model §3.2)
 ///   · middle-drag                          → pan · Ctrl+scroll → zoom
 ///   · trackpad pan/pinch                   → pan/zoom · two-finger touch → pinch
+/// How long a pen must be held still on the page before it becomes the
+/// eraser (issue #34; [AppState.holdToErase]).
+const kHoldToEraseDelay = Duration(milliseconds: 800);
+
+/// How far, in screen pixels, a held pen may drift and still count as still.
+/// A hand resting a pen on glass wobbles by a pixel or two.
+const kHoldToEraseSlop = 4.0;
+
 class PageCanvas extends StatefulWidget {
   /// **How long after its last signal a pen still counts as in range.**
   ///
@@ -638,8 +647,53 @@ class _PageCanvasState extends State<PageCanvas> {
   /// set to Select. Null when it is not being held.
   Tool? _toolBeforePenSelect;
 
+  /// **Hold the pen still to erase** (issue #34, [AppState.holdToErase]).
+  ///
+  /// The request, from someone who used it on OneNote for Android: *"You
+  /// simply hold your stylus in place for a few seconds, and it switches to
+  /// the eraser. When you lift the stylus, it automatically reverts to the
+  /// pen you were using."* A pen only, never a mouse or a finger; and only
+  /// before the pen has moved more than [kHoldToEraseSlop], so a pause in the
+  /// middle of a word can never turn writing into rubbing out.
+  Timer? _holdTimer;
+  Offset? _holdFrom;
+
+  /// True while this contact became the eraser by being held still, so the
+  /// toolbar's eraser can light and be put out again on the lift.
+  bool _heldToErase = false;
+
+  void _stopHoldTimer() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _holdFrom = null;
+  }
+
+  void _endHoldToErase() {
+    _stopHoldTimer();
+    if (_heldToErase) {
+      _heldToErase = false;
+      app.setPenErasing(false);
+    }
+  }
+
+  void _holdBecameErase(Offset localPos) {
+    _holdTimer = null;
+    if (!mounted || _wet == null) return;
+    // The dot written so far is dropped, not kept: nothing has been committed
+    // yet (a stroke is only written on the lift), so this loses nothing.
+    setState(() {
+      _wet = null;
+      _shape = null;
+      _gestureErase = true;
+      _heldToErase = true;
+    });
+    app.setPenErasing(true);
+    _eraseAt(controller.screenToPage(localPos));
+  }
+
   void _inkDown(PointerDownEvent e) {
     app.claimedPointers.remove(e.pointer); // keep the claim set tidy
+    _endHoldToErase();
     // The pen's own erase signals, per gesture: the tail end, or the barrel
     // button held at contact. (kPrimaryStylusButton shares its bit with
     // kSecondaryButton, which is exactly how Windows reports a barrel press —
@@ -689,6 +743,14 @@ class _PageCanvasState extends State<PageCanvas> {
       final s = app.inkShape;
       _shape = s == null ? null : (from: pt, kind: s);
     });
+    // A pen, writing freehand: held still, it becomes the eraser.
+    if (app.holdToErase &&
+        e.kind == PointerDeviceKind.stylus &&
+        app.inkShape == null) {
+      final at = e.localPosition;
+      _holdFrom = at;
+      _holdTimer = Timer(kHoldToEraseDelay, () => _holdBecameErase(at));
+    }
   }
 
   /// The shape being dragged and where it began, or null when the pen is
@@ -730,6 +792,10 @@ class _PageCanvasState extends State<PageCanvas> {
   }
 
   void _inkMove(PointerMoveEvent e) {
+    final from = _holdFrom;
+    if (from != null && (e.localPosition - from).distance > kHoldToEraseSlop) {
+      _stopHoldTimer(); // it moved: this is writing, not a held pen
+    }
     if (app.tool == Tool.eraser || _gestureErase) {
       _eraseAt(controller.screenToPage(e.localPosition));
       return;
@@ -808,6 +874,7 @@ class _PageCanvasState extends State<PageCanvas> {
   }
 
   void _inkUp(PointerUpEvent e) {
+    _endHoldToErase();
     _eraseUndoPushed = false;
     _gestureErase = false;
     // **Never left stale.** A pen lifted (or carried out of range) while the
@@ -2161,6 +2228,7 @@ class _PageCanvasState extends State<PageCanvas> {
           // `_selectCancel` was written for, which is where a cancelled touch
           // comes from in the first place.
           _endOrRebasePinch();
+          _endHoldToErase();
           _gestureErase = false;
           _noteEraser(null);
           _cancelWetStroke();

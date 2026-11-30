@@ -1239,6 +1239,12 @@ class LZh extends L {
   String get settingsPenButtonHint => '按住时使用的工具。';
 
   @override
+  String get settingsHoldToErase => '停住即擦除';
+
+  @override
+  String get settingsHoldToEraseHint => '抬起触控笔前一直擦除。';
+
+  @override
   String get settingsPenTest => '触控笔与触摸测试';
 
   @override
