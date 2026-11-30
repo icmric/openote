@@ -1746,7 +1746,7 @@ class _FontSizeField extends StatelessWidget {
   final AppState app;
   final bool enabled;
 
-  static const double width = 58;
+  static const double width = 72; // room for "10.5 pt" and the arrow
 
   static const sizes = <double>[
     8,
@@ -1782,9 +1782,11 @@ class _FontSizeField extends StatelessWidget {
     // measure, and the field is greyed.
     final px = app.activeBlockFontSize;
     final pt = (px ?? kTextBlockFontPx) * 72.0 / 120.0;
+    // With its unit, as the menu gives it (owner: "9pt rather than just 9").
     final label = !enabled
         ? '–'
-        : (pt % 1 == 0 ? pt.toStringAsFixed(0) : pt.toStringAsFixed(1));
+        : l.barFontSizePt(
+            pt % 1 == 0 ? pt.toStringAsFixed(0) : pt.toStringAsFixed(1));
     return MenuAnchor(
         builder: (context, controller, _) => _ValueField(
           width: width,

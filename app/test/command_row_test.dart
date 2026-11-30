@@ -185,7 +185,7 @@ void main() {
     await settle(t, frames: 10);
     app.refreshChrome();
     await settle(t, frames: 4);
-    expect(find.text('9'), findsOneWidget);
+    expect(find.text(l.barFontSizePt('9')), findsOneWidget);
     expect(find.text('–'), findsNothing);
     app.cancelPendingSave();
   });
