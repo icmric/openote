@@ -28,13 +28,6 @@ class LEn extends L {
   }
 
   @override
-  String get barBlankOut => 'Blank out selection';
-
-  @override
-  String get barBlankOutNeedsSelection =>
-      'Select the words to blank out first.';
-
-  @override
   String get barBold => 'Bold (Ctrl+B)';
 
   @override
@@ -45,9 +38,6 @@ class LEn extends L {
 
   @override
   String get barClickIntoTextBox => 'Click in a text box first';
-
-  @override
-  String get barDefinitionCard => 'Definition flashcard';
 
   @override
   String get barDueDateChange => 'Change due date';
@@ -136,16 +126,7 @@ class LEn extends L {
   String get barLassoHint => 'Draw around a drawing to select it';
 
   @override
-  String get barMakeCardFromLine => 'Make this line a flashcard';
-
-  @override
-  String get barNewCard => 'New flashcard';
-
-  @override
   String get barNumberedList => 'Numbered list';
-
-  @override
-  String get barOpenStudyPanel => 'Open Study';
 
   @override
   String get barPageOverview => 'Page overview';
@@ -170,9 +151,6 @@ class LEn extends L {
   String barPlannerToday(int count) {
     return 'Planner: $count today';
   }
-
-  @override
-  String get barQuestionCard => 'Question flashcard';
 
   @override
   String get barQuote => 'Quote';
@@ -4885,20 +4863,6 @@ class LEn extends L {
 
   @override
   String get tableHeader => 'Header';
-
-  @override
-  String get cardMakeEmptyLine => 'Click a line with words first.';
-
-  @override
-  String get cardMade => 'Made a flashcard.';
-
-  @override
-  String get cardTaggedQuestion =>
-      'Tagged Question. Indent the answer on the next line.';
-
-  @override
-  String get cardTaggedDefinition =>
-      'Tagged Definition. Write it as “term — meaning” to make a flashcard.';
 
   @override
   String dateDayFullYear(

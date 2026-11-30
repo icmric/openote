@@ -33,14 +33,6 @@
       }
     }
   },
-  "barBlankOut": "Blank out selection",
-  "@barBlankOut": {
-    "description": "Menu item: hide the selected words so they have to be recalled."
-  },
-  "barBlankOutNeedsSelection": "Select the words to blank out first.",
-  "@barBlankOutNeedsSelection": {
-    "description": "Message when that is pressed with nothing selected."
-  },
   "barBold": "Bold (Ctrl+B)",
   "@barBold": {
     "description": "Tooltip on the bold button. Keep the shortcut as typed."
@@ -56,10 +48,6 @@
   "barClickIntoTextBox": "Click in a text box first",
   "@barClickIntoTextBox": {
     "description": "Home row: why the text buttons are greyed out (no text box has the caret)."
-  },
-  "barDefinitionCard": "Definition flashcard",
-  "@barDefinitionCard": {
-    "description": "Menu item: a card whose front is a term to define."
   },
   "barDueDateChange": "Change due date",
   "@barDueDateChange": {
@@ -179,21 +167,9 @@
   "@barLassoHint": {
     "description": "Hint shown in the Draw row while the lasso tool is picked."
   },
-  "barMakeCardFromLine": "Make this line a flashcard",
-  "@barMakeCardFromLine": {
-    "description": "Tooltip: turn the line the caret is on into a revision card."
-  },
-  "barNewCard": "New flashcard",
-  "@barNewCard": {
-    "description": "Tooltip: add a revision card in a box of its own."
-  },
   "barNumberedList": "Numbered list",
   "@barNumberedList": {
     "description": "Tooltip."
-  },
-  "barOpenStudyPanel": "Open Study",
-  "@barOpenStudyPanel": {
-    "description": "Menu item."
   },
   "barPageOverview": "Page overview",
   "@barPageOverview": {
@@ -234,10 +210,6 @@
         "type": "int"
       }
     }
-  },
-  "barQuestionCard": "Question flashcard",
-  "@barQuestionCard": {
-    "description": "Menu item: a card whose front is a question."
   },
   "barQuote": "Quote",
   "@barQuote": {
@@ -6484,22 +6456,6 @@
   "tableHeader": "Header",
   "@tableHeader": {
     "description": "What a new table’s top cells say until they are typed over."
-  },
-  "cardMakeEmptyLine": "Click a line with words first.",
-  "@cardMakeEmptyLine": {
-    "description": "Make flashcard pressed on an empty line."
-  },
-  "cardMade": "Made a flashcard.",
-  "@cardMade": {
-    "description": "Make flashcard worked."
-  },
-  "cardTaggedQuestion": "Tagged Question. Indent the answer on the next line.",
-  "@cardTaggedQuestion": {
-    "description": "Make flashcard tagged the line, but it has no answer yet."
-  },
-  "cardTaggedDefinition": "Tagged Definition. Write it as “term — meaning” to make a flashcard.",
-  "@cardTaggedDefinition": {
-    "description": "Make flashcard tagged the line, but it is not written as term and meaning yet."
   },
   "dateDayFullYear": "{weekday} {day} {month} {year}",
   "@dateDayFullYear": {

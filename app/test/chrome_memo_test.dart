@@ -48,7 +48,7 @@ import 'support/sqlite.dart';
 /// you add one.
 const _actionsOnly = {
   'applyTextColor', 'applyHighlightColor', 'toggleHighlight',
-  'blankOutSelection', 'insertFlashcard', 'makeCardAtCaret',
+  'insertFlashcard',
   'recolorSelectedInk', 'redo', 'refresh', 'rememberCustomColor',
   'setPenButton', 'clearFormatting', 'insertLineBelow', 'setLineStyle',
   'setInkShape',

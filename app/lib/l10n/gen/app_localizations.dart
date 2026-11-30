@@ -137,18 +137,6 @@ abstract class L {
   /// **'{count}'**
   String barBadgeCount(int count);
 
-  /// Menu item: hide the selected words so they have to be recalled.
-  ///
-  /// In en, this message translates to:
-  /// **'Blank out selection'**
-  String get barBlankOut;
-
-  /// Message when that is pressed with nothing selected.
-  ///
-  /// In en, this message translates to:
-  /// **'Select the words to blank out first.'**
-  String get barBlankOutNeedsSelection;
-
   /// Tooltip on the bold button. Keep the shortcut as typed.
   ///
   /// In en, this message translates to:
@@ -172,12 +160,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Click in a text box first'**
   String get barClickIntoTextBox;
-
-  /// Menu item: a card whose front is a term to define.
-  ///
-  /// In en, this message translates to:
-  /// **'Definition flashcard'**
-  String get barDefinitionCard;
 
   /// Menu item: alter the deadline this line already has.
   ///
@@ -347,29 +329,11 @@ abstract class L {
   /// **'Draw around a drawing to select it'**
   String get barLassoHint;
 
-  /// Tooltip: turn the line the caret is on into a revision card.
-  ///
-  /// In en, this message translates to:
-  /// **'Make this line a flashcard'**
-  String get barMakeCardFromLine;
-
-  /// Tooltip: add a revision card in a box of its own.
-  ///
-  /// In en, this message translates to:
-  /// **'New flashcard'**
-  String get barNewCard;
-
   /// Tooltip.
   ///
   /// In en, this message translates to:
   /// **'Numbered list'**
   String get barNumberedList;
-
-  /// Menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Study'**
-  String get barOpenStudyPanel;
 
   /// Tooltip on the one button that opens the outline, tags and links views of the current page.
   ///
@@ -406,12 +370,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Planner: {count} today'**
   String barPlannerToday(int count);
-
-  /// Menu item: a card whose front is a question.
-  ///
-  /// In en, this message translates to:
-  /// **'Question flashcard'**
-  String get barQuestionCard;
 
   /// Tooltip: set the line off as a quotation.
   ///
@@ -7648,30 +7606,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Header'**
   String get tableHeader;
-
-  /// Make flashcard pressed on an empty line.
-  ///
-  /// In en, this message translates to:
-  /// **'Click a line with words first.'**
-  String get cardMakeEmptyLine;
-
-  /// Make flashcard worked.
-  ///
-  /// In en, this message translates to:
-  /// **'Made a flashcard.'**
-  String get cardMade;
-
-  /// Make flashcard tagged the line, but it has no answer yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Tagged Question. Indent the answer on the next line.'**
-  String get cardTaggedQuestion;
-
-  /// Make flashcard tagged the line, but it is not written as term and meaning yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Tagged Definition. Write it as “term — meaning” to make a flashcard.'**
-  String get cardTaggedDefinition;
 
   /// A full date with its weekday, as under a page title: Mon 3 Nov 2026. The names come from weekdaysShort and monthsShort.
   ///

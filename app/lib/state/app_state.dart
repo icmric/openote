@@ -80,7 +80,6 @@ import '../model/tags.dart';
 import '../spell/spell_checker.dart';
 import '../spell/review_marks.dart' show reviewColor;
 import '../spell/writing_review.dart';
-import '../study/flashcards.dart';
 import 'planner_state.dart';
 import 'study_state.dart';
 import '../sync/device_identity.dart';
@@ -6076,72 +6075,6 @@ class AppState extends ChangeNotifier
     if (ctl == null || !ctl.selection.isValid) return 0;
     final at = ctl.selection.baseOffset.clamp(0, text.length);
     return '\n'.allMatches(text.substring(0, at)).length;
-  }
-
-  /// Turn the caret's line into a flashcard, picking the tag that fits it.
-  ///
-  /// Tagging is the on-ramp — you mark a line while taking notes and it becomes
-  /// a card — but "tag it Question or Definition and remember which one" is a
-  /// rule the student has to learn before anything happens, and getting it
-  /// wrong produces nothing at all with no explanation. So: one action, and it
-  /// reads the line.
-  ///
-  /// Returns what a caller should tell the user, or null if there was no line
-  /// to work with.
-  String? makeCardAtCaret() {
-    final b = blocks
-        .where((x) => x.id == (editingBlockId ?? selectedBlockId))
-        .firstOrNull;
-    if (b == null || b.type != BlockType.text) return null;
-    final lines = (b.content['text'] as String? ?? '').split('\n');
-    final idx = _caretLine(b);
-    if (idx >= lines.length) return null;
-    final line = lines[idx].trim();
-    if (line.isEmpty) return strings.cardMakeEmptyLine;
-
-    final kind = line.endsWith('?') ? TagKind.question : TagKind.definition;
-    if (!tagsAtCaret().contains(kind)) toggleTagOnSelection(kind);
-
-    // Say whether it actually produced a card. Silence is what made tagging
-    // feel like it did nothing.
-    final made = cardsFromBlock(b, pageId ?? '', '')
-        .where((c) => c.line == idx)
-        .isNotEmpty;
-    if (made) return strings.cardMade;
-    return kind == TagKind.question
-        ? strings.cardTaggedQuestion
-        : strings.cardTaggedDefinition;
-  }
-
-  /// Blank out the selected words on a tagged line, making it a fill-in-the-
-  /// blank. Returns false when there is no selection to blank.
-  bool blankOutSelection() {
-    final ed = activeEditor;
-    // A blank is the old line card's shape (`==word==` on a tagged line); a
-    // card's own sides have no such thing yet.
-    if (ed == null || ed.block.type != BlockType.text || writingInCard) {
-      return false;
-    }
-    final sel = ed.controller.selection;
-    if (!sel.isValid || sel.isCollapsed) return false;
-    final text = ed.controller.text;
-    final a = sel.start, z = sel.end;
-    final word = text.substring(a, z);
-    if (word.trim().isEmpty) return false;
-    pushUndo();
-    ed.controller.value = ed.controller.value.copyWith(
-      text: text.replaceRange(a, z, '==$word=='),
-      selection: TextSelection.collapsed(offset: z + 4),
-      composing: TextRange.empty,
-    );
-    // COMMIT it. This wrote the blank into the controller and stopped,
-    // so the block still held the old text and the next rebuild threw the
-    // edit away — the feature looked like it worked and then undid itself.
-    _commitActiveEditor();
-    // Blanking only means something on a line that is already a card.
-    if (tagsAtCaret().isEmpty) toggleTagOnSelection(TagKind.question);
-    markDirty(); // which notifies
-    return true;
   }
 
   /// Every tagged line in the notebook, for the find-tags rollup.

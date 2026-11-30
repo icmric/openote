@@ -29,13 +29,6 @@ class LPt extends L {
   }
 
   @override
-  String get barBlankOut => 'Ocultar a seleção';
-
-  @override
-  String get barBlankOutNeedsSelection =>
-      'Selecione antes as palavras que quer ocultar.';
-
-  @override
   String get barBold => 'Negrito (Ctrl+B)';
 
   @override
@@ -46,9 +39,6 @@ class LPt extends L {
 
   @override
   String get barClickIntoTextBox => 'Clique primeiro numa caixa de texto';
-
-  @override
-  String get barDefinitionCard => 'Cartão de definição';
 
   @override
   String get barDueDateChange => 'Mudar o prazo';
@@ -137,16 +127,7 @@ class LPt extends L {
   String get barLassoHint => 'Contorne um desenho para selecioná-lo';
 
   @override
-  String get barMakeCardFromLine => 'Transformar esta linha num cartão';
-
-  @override
-  String get barNewCard => 'Novo cartão';
-
-  @override
   String get barNumberedList => 'Lista numerada';
-
-  @override
-  String get barOpenStudyPanel => 'Abrir Estudo';
 
   @override
   String get barPageOverview => 'Vista geral da página';
@@ -171,9 +152,6 @@ class LPt extends L {
   String barPlannerToday(int count) {
     return 'Agenda: $count para hoje';
   }
-
-  @override
-  String get barQuestionCard => 'Cartão de pergunta';
 
   @override
   String get barQuote => 'Citação';
@@ -4918,20 +4896,6 @@ class LPt extends L {
 
   @override
   String get tableHeader => 'Cabeçalho';
-
-  @override
-  String get cardMakeEmptyLine => 'Clique primeiro numa linha com palavras.';
-
-  @override
-  String get cardMade => 'Cartão criado.';
-
-  @override
-  String get cardTaggedQuestion =>
-      'Marcada como Pergunta. Recue a resposta na linha seguinte.';
-
-  @override
-  String get cardTaggedDefinition =>
-      'Marcada como Definição. Escreva como “termo — significado” para criar um cartão.';
 
   @override
   String dateDayFullYear(

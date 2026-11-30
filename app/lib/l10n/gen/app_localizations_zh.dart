@@ -28,12 +28,6 @@ class LZh extends L {
   }
 
   @override
-  String get barBlankOut => '把选中的内容挖空';
-
-  @override
-  String get barBlankOutNeedsSelection => '请先选中要挖空的文字。';
-
-  @override
   String get barBold => '加粗 (Ctrl+B)';
 
   @override
@@ -44,9 +38,6 @@ class LZh extends L {
 
   @override
   String get barClickIntoTextBox => '请先点进文本框';
-
-  @override
-  String get barDefinitionCard => '定义记忆卡';
 
   @override
   String get barDueDateChange => '修改截止日期';
@@ -135,16 +126,7 @@ class LZh extends L {
   String get barLassoHint => '圈住绘图即可选中';
 
   @override
-  String get barMakeCardFromLine => '把这一行做成记忆卡';
-
-  @override
-  String get barNewCard => '新建记忆卡';
-
-  @override
   String get barNumberedList => '编号列表';
-
-  @override
-  String get barOpenStudyPanel => '打开复习';
 
   @override
   String get barPageOverview => '页面总览';
@@ -169,9 +151,6 @@ class LZh extends L {
   String barPlannerToday(int count) {
     return '日程：今天 $count 项';
   }
-
-  @override
-  String get barQuestionCard => '问题记忆卡';
 
   @override
   String get barQuote => '引用';
@@ -4676,18 +4655,6 @@ class LZh extends L {
 
   @override
   String get tableHeader => '表头';
-
-  @override
-  String get cardMakeEmptyLine => '请先点击一行有文字的地方。';
-
-  @override
-  String get cardMade => '已制作记忆卡。';
-
-  @override
-  String get cardTaggedQuestion => '已标记为“问题”。在下一行缩进写答案。';
-
-  @override
-  String get cardTaggedDefinition => '已标记为“定义”。写成“术语 — 含义”即可制作记忆卡。';
 
   @override
   String dateDayFullYear(

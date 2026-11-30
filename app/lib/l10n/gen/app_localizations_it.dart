@@ -29,13 +29,6 @@ class LIt extends L {
   }
 
   @override
-  String get barBlankOut => 'Nascondi la selezione';
-
-  @override
-  String get barBlankOutNeedsSelection =>
-      'Seleziona prima le parole da nascondere.';
-
-  @override
   String get barBold => 'Grassetto (Ctrl+B)';
 
   @override
@@ -46,9 +39,6 @@ class LIt extends L {
 
   @override
   String get barClickIntoTextBox => 'Clicca prima in una casella di testo';
-
-  @override
-  String get barDefinitionCard => 'Scheda definizione';
 
   @override
   String get barDueDateChange => 'Cambia la scadenza';
@@ -138,16 +128,7 @@ class LIt extends L {
   String get barLassoHint => 'Cerchia un disegno per selezionarlo';
 
   @override
-  String get barMakeCardFromLine => 'Trasforma questa riga in una scheda';
-
-  @override
-  String get barNewCard => 'Nuova scheda';
-
-  @override
   String get barNumberedList => 'Elenco numerato';
-
-  @override
-  String get barOpenStudyPanel => 'Apri Studio';
 
   @override
   String get barPageOverview => 'Panoramica della pagina';
@@ -172,9 +153,6 @@ class LIt extends L {
   String barPlannerToday(int count) {
     return 'Agenda: $count per oggi';
   }
-
-  @override
-  String get barQuestionCard => 'Scheda domanda';
 
   @override
   String get barQuote => 'Citazione';
@@ -4932,21 +4910,6 @@ class LIt extends L {
 
   @override
   String get tableHeader => 'Intestazione';
-
-  @override
-  String get cardMakeEmptyLine =>
-      'Fai prima clic su una riga con delle parole.';
-
-  @override
-  String get cardMade => 'Scheda creata.';
-
-  @override
-  String get cardTaggedQuestion =>
-      'Etichettata come Domanda. Rientra la risposta nella riga successiva.';
-
-  @override
-  String get cardTaggedDefinition =>
-      'Etichettata come Definizione. Scrivila come «termine — significato» per creare una scheda.';
 
   @override
   String dateDayFullYear(

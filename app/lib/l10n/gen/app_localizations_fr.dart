@@ -29,13 +29,6 @@ class LFr extends L {
   }
 
   @override
-  String get barBlankOut => 'Masquer la sélection';
-
-  @override
-  String get barBlankOutNeedsSelection =>
-      'Sélectionnez d\'abord les mots à masquer.';
-
-  @override
   String get barBold => 'Gras (Ctrl+B)';
 
   @override
@@ -46,9 +39,6 @@ class LFr extends L {
 
   @override
   String get barClickIntoTextBox => 'Cliquez d’abord dans une zone de texte';
-
-  @override
-  String get barDefinitionCard => 'Fiche définition';
 
   @override
   String get barDueDateChange => 'Changer l’échéance';
@@ -138,16 +128,7 @@ class LFr extends L {
   String get barLassoHint => 'Entourez un dessin pour le sélectionner';
 
   @override
-  String get barMakeCardFromLine => 'Faire une fiche de cette ligne';
-
-  @override
-  String get barNewCard => 'Nouvelle fiche';
-
-  @override
   String get barNumberedList => 'Liste numérotée';
-
-  @override
-  String get barOpenStudyPanel => 'Ouvrir Révisions';
 
   @override
   String get barPageOverview => 'Aperçu de la page';
@@ -172,9 +153,6 @@ class LFr extends L {
   String barPlannerToday(int count) {
     return 'Agenda : $count pour aujourd\'hui';
   }
-
-  @override
-  String get barQuestionCard => 'Fiche question';
 
   @override
   String get barQuote => 'Citation';
@@ -4935,21 +4913,6 @@ class LFr extends L {
 
   @override
   String get tableHeader => 'En-tête';
-
-  @override
-  String get cardMakeEmptyLine =>
-      'Cliquez d’abord sur une ligne avec du texte.';
-
-  @override
-  String get cardMade => 'Fiche créée.';
-
-  @override
-  String get cardTaggedQuestion =>
-      'Étiquetée Question. Mettez la réponse en retrait à la ligne suivante.';
-
-  @override
-  String get cardTaggedDefinition =>
-      'Étiquetée Définition. Écrivez-la « terme — sens » pour créer une fiche.';
 
   @override
   String dateDayFullYear(

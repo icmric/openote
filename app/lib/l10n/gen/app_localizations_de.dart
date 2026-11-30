@@ -29,13 +29,6 @@ class LDe extends L {
   }
 
   @override
-  String get barBlankOut => 'Auswahl ausblenden';
-
-  @override
-  String get barBlankOutNeedsSelection =>
-      'Markiere zuerst die Wörter, die ausgeblendet werden sollen.';
-
-  @override
   String get barBold => 'Fett (Strg+B)';
 
   @override
@@ -46,9 +39,6 @@ class LDe extends L {
 
   @override
   String get barClickIntoTextBox => 'Klicke zuerst in ein Textfeld';
-
-  @override
-  String get barDefinitionCard => 'Definitions-Karteikarte';
 
   @override
   String get barDueDateChange => 'Fälligkeitsdatum ändern';
@@ -139,16 +129,7 @@ class LDe extends L {
       'Zieh einen Kreis um eine Zeichnung, um sie auszuwählen';
 
   @override
-  String get barMakeCardFromLine => 'Aus dieser Zeile eine Karteikarte machen';
-
-  @override
-  String get barNewCard => 'Neue Karteikarte';
-
-  @override
   String get barNumberedList => 'Nummerierte Liste';
-
-  @override
-  String get barOpenStudyPanel => 'Lernen öffnen';
 
   @override
   String get barPageOverview => 'Seitenübersicht';
@@ -173,9 +154,6 @@ class LDe extends L {
   String barPlannerToday(int count) {
     return 'Planer: $count für heute';
   }
-
-  @override
-  String get barQuestionCard => 'Frage-Karteikarte';
 
   @override
   String get barQuote => 'Zitat';
@@ -4938,20 +4916,6 @@ class LDe extends L {
 
   @override
   String get tableHeader => 'Kopfzeile';
-
-  @override
-  String get cardMakeEmptyLine => 'Klicke zuerst in eine Zeile mit Text.';
-
-  @override
-  String get cardMade => 'Karteikarte erstellt.';
-
-  @override
-  String get cardTaggedQuestion =>
-      'Als Frage markiert. Rücke die Antwort in der nächsten Zeile ein.';
-
-  @override
-  String get cardTaggedDefinition =>
-      'Als Definition markiert. Schreibe sie als „Begriff — Bedeutung“, um eine Karteikarte zu erstellen.';
 
   @override
   String dateDayFullYear(

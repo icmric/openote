@@ -8,7 +8,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openote/study/flashcards.dart';
 
 import 'package:openote/editor/list_editing.dart';
 import 'package:openote/markdown/md_syntax.dart';
@@ -462,31 +461,6 @@ void main() {
       // the line end and `substring` blew up inside the toolbar handler.
       app.toggleLinePrefix('# ');
       expect(c.text.startsWith('# '), isTrue);
-    });
-  });
-
-  group('blank-out commits its edit', () {
-    test('the fill-in-the-blank reaches the block, not just the field', () {
-      if (!haveSqlite) return;
-      edit('the capital is «Paris» ok');
-      expect(app.blankOutSelection(), isTrue);
-      expect(c.text, contains('==Paris=='));
-      // The bug: it wrote into the controller and never committed, so the
-      // block still held the old text and the next rebuild reverted it.
-      expect(block.content['text'], contains('==Paris=='));
-    });
-
-    test('and the card it makes hides the word', () {
-      if (!haveSqlite) return;
-      app.select(block.id, edit: true);
-      app.setActiveEditor(c, block, 'text');
-      edit('the capital is «Paris» ok');
-      expect(app.blankOutSelection(), isTrue);
-      final b = app.blockById(block.id)!;
-      final cards = cardsFromBlock(b, 'p', 'P');
-      expect(cards, hasLength(1));
-      expect(cards.single.front, isNot(contains('Paris')));
-      expect(cards.single.back, 'Paris');
     });
   });
 

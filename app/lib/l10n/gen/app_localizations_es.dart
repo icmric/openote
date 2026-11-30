@@ -29,13 +29,6 @@ class LEs extends L {
   }
 
   @override
-  String get barBlankOut => 'Ocultar lo seleccionado';
-
-  @override
-  String get barBlankOutNeedsSelection =>
-      'Selecciona primero las palabras que quieres ocultar.';
-
-  @override
   String get barBold => 'Negrita (Ctrl+B)';
 
   @override
@@ -46,9 +39,6 @@ class LEs extends L {
 
   @override
   String get barClickIntoTextBox => 'Haz clic primero en un cuadro de texto';
-
-  @override
-  String get barDefinitionCard => 'Ficha de definición';
 
   @override
   String get barDueDateChange => 'Cambiar la fecha límite';
@@ -137,16 +127,7 @@ class LEs extends L {
   String get barLassoHint => 'Rodea un dibujo para seleccionarlo';
 
   @override
-  String get barMakeCardFromLine => 'Convertir esta línea en una ficha';
-
-  @override
-  String get barNewCard => 'Ficha nueva';
-
-  @override
   String get barNumberedList => 'Lista numerada';
-
-  @override
-  String get barOpenStudyPanel => 'Abrir Estudio';
 
   @override
   String get barPageOverview => 'Resumen de la página';
@@ -171,9 +152,6 @@ class LEs extends L {
   String barPlannerToday(int count) {
     return 'Agenda: $count para hoy';
   }
-
-  @override
-  String get barQuestionCard => 'Ficha de pregunta';
 
   @override
   String get barQuote => 'Cita';
@@ -4920,20 +4898,6 @@ class LEs extends L {
 
   @override
   String get tableHeader => 'Encabezado';
-
-  @override
-  String get cardMakeEmptyLine => 'Haz clic primero en una línea con palabras.';
-
-  @override
-  String get cardMade => 'Ficha creada.';
-
-  @override
-  String get cardTaggedQuestion =>
-      'Etiquetada como Pregunta. Sangra la respuesta en la línea siguiente.';
-
-  @override
-  String get cardTaggedDefinition =>
-      'Etiquetada como Definición. Escríbela como «término — significado» para crear una ficha.';
 
   @override
   String dateDayFullYear(

@@ -272,7 +272,6 @@ void main() {
     app.toggleTagOnSelection(TagKind.todo);
     // Not even on the box the card sits in: the line would be the side's.
     expect(NoteTag.listFrom(app.blocks.single.content), isEmpty);
-    expect(app.blankOutSelection(), isFalse);
   });
 
   testWidgets('leaving the card gives the editor back', (t) async {
