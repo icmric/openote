@@ -478,7 +478,11 @@ class LZh extends L {
   String get insertPageWindow => '窗口';
 
   @override
-  String get insertPdfAsCard => '附加文件';
+  String get insertPdfAsCard => '在弹出的查看器中';
+
+  @override
+  String get insertPdfAsCardTip =>
+      '在页面上放一个小按钮。点击它，即可在 Openote 自带的查看器中阅读 PDF，浮在笔记之上。';
 
   @override
   String get insertPdfFailed => '无法导入该 PDF。';

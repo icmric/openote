@@ -494,7 +494,11 @@ class LEn extends L {
   String get insertPageWindow => 'Window';
 
   @override
-  String get insertPdfAsCard => 'Attach the file';
+  String get insertPdfAsCard => 'In a pop-up viewer';
+
+  @override
+  String get insertPdfAsCardTip =>
+      'Puts a small button on the page. Click it to read the PDF in Openote\'s own viewer, over your notes.';
 
   @override
   String get insertPdfFailed => 'Couldn’t import the PDF.';

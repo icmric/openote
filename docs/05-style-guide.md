@@ -956,7 +956,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Drawing** | Pen and highlighter strokes. **Handwriting** only when it is words. **Ink** only as a colour | ink |
 | **PDF** | The heading and item that brings a PDF in | PDF slides |
 | **PDF printout** | A PDF's pages shown on the page | slides |
-| **Attach the file** | Put a file on the page as a small card that opens it. PDF's third choice | as a file to open |
+| **Pop-up viewer** | Openote's own window for reading a PDF over your notes. PDF's third choice is *In a pop-up viewer*: a small button on the page that opens it | as a file to open, attach the file |
 | **Tag** | A mark on a line: **To-do**, Important, Question, Definition, Remember, Idea, Contact, Critical | To Do |
 
 *Window* is also what the operating system calls the app's own frame. Don't use it for that in messages: say *Openote* ("Openote stays open").

@@ -434,6 +434,7 @@ final List<InsertGroup> kInsertGroups = [
       needs: Capability.localFiles,
           icon: Icons.branding_watermark_outlined,
           label: (l) => l.insertPdfAsCard,
+          tooltip: (l) => l.insertPdfAsCardTip,
           opensPicker: true,
           size: Size.zero,
           run: (c, a, at) =>

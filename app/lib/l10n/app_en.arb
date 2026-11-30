@@ -641,9 +641,13 @@
   "@insertPageWindow": {
     "description": "Insert item: a live window showing another page inside this one."
   },
-  "insertPdfAsCard": "Attach the file",
+  "insertPdfAsCard": "In a pop-up viewer",
   "@insertPdfAsCard": {
-    "description": "Insert choice: put the PDF on the page as an attached file, a small card that opens it in a window when clicked."
+    "description": "Insert choice: a small button on the page that opens the PDF in Openote's own pop-up viewer when clicked."
+  },
+  "insertPdfAsCardTip": "Puts a small button on the page. Click it to read the PDF in Openote's own viewer, over your notes.",
+  "@insertPdfAsCardTip": {
+    "description": "Hover on the PDF choice 'In a pop-up viewer': what it puts on the page and what a click on it does."
   },
   "insertPdfFailed": "Couldn’t import the PDF.",
   "@insertPdfFailed": {

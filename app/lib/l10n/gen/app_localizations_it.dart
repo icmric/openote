@@ -497,7 +497,11 @@ class LIt extends L {
   String get insertPageWindow => 'Finestra';
 
   @override
-  String get insertPdfAsCard => 'Allega il file';
+  String get insertPdfAsCard => 'In un visualizzatore a comparsa';
+
+  @override
+  String get insertPdfAsCardTip =>
+      'Mette un piccolo pulsante sulla pagina. Clicca per leggere il PDF nel visualizzatore di Openote, sopra i tuoi appunti.';
 
   @override
   String get insertPdfFailed => 'Impossibile importare il PDF.';

@@ -857,11 +857,17 @@ abstract class L {
   /// **'Window'**
   String get insertPageWindow;
 
-  /// Insert choice: put the PDF on the page as an attached file, a small card that opens it in a window when clicked.
+  /// Insert choice: a small button on the page that opens the PDF in Openote's own pop-up viewer when clicked.
   ///
   /// In en, this message translates to:
-  /// **'Attach the file'**
+  /// **'In a pop-up viewer'**
   String get insertPdfAsCard;
+
+  /// Hover on the PDF choice 'In a pop-up viewer': what it puts on the page and what a click on it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts a small button on the page. Click it to read the PDF in Openote\'s own viewer, over your notes.'**
+  String get insertPdfAsCardTip;
 
   /// A PDF could not be imported. The reason is under Details.
   ///

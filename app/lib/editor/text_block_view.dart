@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../model/block_metrics.dart' show kTextBlockFontPx;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
 import '../model/models.dart';
 import '../model/inline_atom.dart';
@@ -94,7 +95,7 @@ class TextBlockView extends StatefulWidget {
   static TextStyle baseStyle(Block b,
           {required bool dark, bool onDocument = false, Color? ink}) =>
       TextStyle(
-        fontSize: (b.content['fontSize'] as num?)?.toDouble() ?? 15,
+        fontSize: (b.content['fontSize'] as num?)?.toDouble() ?? kTextBlockFontPx,
         height: _lineHeightOf(b),
         letterSpacing: letterSpacing,
         fontFamily: _fontFamilyOf(b.content['font'] as String?),

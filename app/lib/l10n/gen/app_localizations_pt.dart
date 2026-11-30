@@ -496,7 +496,11 @@ class LPt extends L {
   String get insertPageWindow => 'Janela';
 
   @override
-  String get insertPdfAsCard => 'Anexar o arquivo';
+  String get insertPdfAsCard => 'Em um visualizador pop-up';
+
+  @override
+  String get insertPdfAsCardTip =>
+      'Coloca um pequeno botão na página. Clique nele para ler o PDF no visualizador do próprio Openote, sobre suas notas.';
 
   @override
   String get insertPdfFailed => 'Não foi possível importar o PDF.';

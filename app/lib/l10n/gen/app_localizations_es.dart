@@ -496,7 +496,11 @@ class LEs extends L {
   String get insertPageWindow => 'Ventana';
 
   @override
-  String get insertPdfAsCard => 'Adjuntar el archivo';
+  String get insertPdfAsCard => 'En un visor emergente';
+
+  @override
+  String get insertPdfAsCardTip =>
+      'Pone un pequeño botón en la página. Haz clic en él para leer el PDF en el visor propio de Openote, sobre tus notas.';
 
   @override
   String get insertPdfFailed => 'No se pudo importar el PDF.';

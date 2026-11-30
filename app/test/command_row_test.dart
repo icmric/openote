@@ -173,4 +173,35 @@ void main() {
     expect(find.text(l.barClickIntoTextBox), findsNothing,
         reason: 'no hint line at the end of the row');
   });
+
+  testWidgets('the size field shows the size the text is drawn at',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t, 1600);
+    // The owner: "the font size always shows a - by default, id like it to
+    // show the actual font size". A box with no size of its own is drawn at
+    // kTextBlockFontPx, which the field gives in points.
+    app.select('words', edit: true);
+    await settle(t, frames: 10);
+    app.refreshChrome();
+    await settle(t, frames: 4);
+    expect(find.text('9'), findsOneWidget);
+    expect(find.text('–'), findsNothing);
+    app.cancelPendingSave();
+  });
+
+  testWidgets('PDF lists its three places once each, and says what the '
+      'viewer is', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t, 1600);
+    await tab(t, l.barTabInsert);
+    await t.tap(find.text(l.insertPdfSlides));
+    await settle(t);
+    expect(find.text(l.insertPdfPrintout), findsOneWidget);
+    expect(find.text(l.insertPdfPerSlide), findsOneWidget);
+    expect(find.text(l.insertPdfAsCard), findsOneWidget);
+    expect(find.text(l.insertPdfSlides), findsOneWidget,
+        reason: 'the button, not a fourth entry repeating the printout');
+    expect(find.byTooltip(l.insertPdfAsCardTip), findsOneWidget);
+  });
 }

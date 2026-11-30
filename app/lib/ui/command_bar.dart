@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../model/block_metrics.dart' show kTextBlockFontPx;
 import '../editor/list_editing.dart';
 import '../markdown/md_syntax.dart';
 import '../markdown/md_render.dart' show inlineHighlightColour;
@@ -1775,10 +1776,13 @@ class _FontSizeField extends StatelessWidget {
 
   Widget _build(BuildContext context) {
     final l = L.of(context);
-    // Stored px → pt for display; null means "the theme default".
+    // Stored px → pt for display. A box with no size of its own shows the
+    // size it is actually drawn at, not a dash (owner, 30 Nov: "id like it to
+    // show the actual font size"). With no text box there is nothing to
+    // measure, and the field is greyed.
     final px = app.activeBlockFontSize;
-    final pt = px == null ? null : px * 72.0 / 120.0;
-    final label = pt == null
+    final pt = (px ?? kTextBlockFontPx) * 72.0 / 120.0;
+    final label = !enabled
         ? '–'
         : (pt % 1 == 0 ? pt.toStringAsFixed(0) : pt.toStringAsFixed(1));
     return MenuAnchor(
@@ -2138,10 +2142,13 @@ class _InsertButton extends StatelessWidget {
             child: Text(item.label(l)),
           ),
         for (final extra in item.extras)
-          MenuItemButton(
-            leadingIcon: Icon(extra.icon, size: 16),
-            onPressed: extra.available ? () => _run(context, extra) : null,
-            child: Text(extra.label(l)),
+          _withTip(
+            extra.tooltip?.call(l),
+            MenuItemButton(
+              leadingIcon: Icon(extra.icon, size: 16),
+              onPressed: extra.available ? () => _run(context, extra) : null,
+              child: Text(extra.label(l)),
+            ),
           ),
       ],
     );
@@ -2531,6 +2538,10 @@ class _EraserPainter extends CustomPainter {
 /// not be told from a label. A tab that appears only for an equation is how
 /// people already know contextual tools; it is out of the way until needed,
 /// and it is obviously the way back.
+/// A menu entry with a hover, when it has one to give.
+Widget _withTip(String? tip, Widget child) =>
+    tip == null ? child : Tooltip(message: tip, child: child);
+
 class _EquationTab extends StatelessWidget {
   const _EquationTab({required this.selected, required this.onTap});
   final bool selected;

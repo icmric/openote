@@ -497,7 +497,11 @@ class LFr extends L {
   String get insertPageWindow => 'Fenêtre';
 
   @override
-  String get insertPdfAsCard => 'Joindre le fichier';
+  String get insertPdfAsCard => 'Dans un lecteur contextuel';
+
+  @override
+  String get insertPdfAsCardTip =>
+      'Place un petit bouton sur la page. Cliquez dessus pour lire le PDF dans le lecteur d’Openote, par-dessus vos notes.';
 
   @override
   String get insertPdfFailed => 'Impossible d’importer le PDF.';

@@ -32,6 +32,7 @@ import 'package:flutter/material.dart' show Colors, SizedBox, TextStyle;
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../model/block_metrics.dart' show kTextBlockFontPx;
 import '../canvas/ink_painter.dart' show colorFromHex;
 import '../editor/code_highlight.dart' show highlightCode;
 import '../editor/code_languages.dart' show languageFor;
@@ -1248,7 +1249,7 @@ pw.Widget? _plainTextWidget(Block b,
           b.content['linearSource'] ??
           b.content['latex']) as String?;
   if (raw == null || raw.trim().isEmpty) return null;
-  final sizePx = (b.content['fontSize'] as num?)?.toDouble() ?? 15.0;
+  final sizePx = (b.content['fontSize'] as num?)?.toDouble() ?? kTextBlockFontPx;
   final size = sizePx / _pxPerPoint;
   // Code keeps a monospaced face — alignment IS the content in a code block.
   final mono =

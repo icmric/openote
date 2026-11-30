@@ -499,7 +499,11 @@ class LDe extends L {
   String get insertPageWindow => 'Fenster';
 
   @override
-  String get insertPdfAsCard => 'Datei anhängen';
+  String get insertPdfAsCard => 'In einer Pop-up-Anzeige';
+
+  @override
+  String get insertPdfAsCardTip =>
+      'Legt eine kleine Schaltfläche auf die Seite. Ein Klick öffnet das PDF in Openotes eigener Anzeige, über deinen Notizen.';
 
   @override
   String get insertPdfFailed => 'Die PDF ließ sich nicht importieren.';
