@@ -32,7 +32,9 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
+import 'dart:ui' show Locale;
 
+import '../l10n/l10n.dart';
 import '../store/sqlite_backend.dart';
 
 // flutter_js has no web build — 2,681 of the 8,284 errors a web build
@@ -137,7 +139,12 @@ Future<CodeOutput> runCode({
   List<CodeTable> tables = const [],
   String? sqliteLibrary,
   Duration timeout = kCodeRunTimeout,
+  String localeName = 'en',
 }) async {
+  // What the run says about itself (stopped, nothing printed) is written into
+  // the box's output in the language of whoever ran it, like anything else
+  // they write there.
+  final l = lookupL(Locale(localeName));
   final receive = ReceivePort();
   final errors = ReceivePort();
   final Isolate isolate;
@@ -153,6 +160,7 @@ Future<CodeOutput> runCode({
             for (final t in tables) {'name': t.name, 'cells': t.cells}
           ],
           'sqlite': sqliteLibrary,
+          'locale': localeName,
         },
       ],
       onError: errors.sendPort,
@@ -161,7 +169,7 @@ Future<CodeOutput> runCode({
   } catch (e) {
     receive.close();
     errors.close();
-    return CodeOutput.error('Could not start the run: $e');
+    return CodeOutput.error('${l.codeRunStartFailed}\n$e');
   }
   try {
     final first = await Future.any([
@@ -169,11 +177,10 @@ Future<CodeOutput> runCode({
       errors.first.then((e) => {'kind': 'error', 'text': '${(e as List)[0]}'}),
     ]).timeout(timeout);
     return CodeOutput.fromJson(first) ??
-        const CodeOutput.error('The run produced nothing readable.');
+        CodeOutput.error(l.codeNothingReadable);
   } on TimeoutException {
     isolate.kill(priority: Isolate.immediate);
-    return CodeOutput.error(
-        'Stopped — the run was still going after ${timeout.inSeconds} s.');
+    return CodeOutput.error(l.codeStopped(timeout.inSeconds));
   } finally {
     receive.close();
     errors.close();
@@ -194,13 +201,17 @@ void _entry(List<Object?> args) {
       // The timeout machinery's own test hook: a Dart-level spin, which —
       // unlike a stuck native call — kill() can actually reap.
       '_stall' => _stall(),
-      _ => {'kind': 'error', 'text': 'No runner for ${p['language']}.'},
+      _ => {'kind': 'error', 'text': _words(p).codeNoRunner('${p['language']}')},
     };
   } catch (e) {
     result = {'kind': 'error', 'text': '$e'};
   }
   out.send(result);
 }
+
+/// The reader's words, inside the run isolate.
+L _words(Map<String, Object?> p) =>
+    lookupL(Locale((p['locale'] as String?) ?? 'en'));
 
 Map<String, dynamic> _stall() {
   while (true) {}
@@ -234,9 +245,7 @@ Map<String, dynamic> _runSql(Map<String, Object?> p) {
     // Before anything of the author's runs: no ATTACH, no VACUUM INTO. If the
     // limit cannot be confirmed, the safe answer is not to run at all.
     if (!lockDownScratchDatabase(db)) {
-      return const CodeOutput.error(
-              'SQL could not be run safely on this device, so it was not run.')
-          .toJson();
+      return CodeOutput.error(_words(p).codeSqlUnsafe).toJson();
     }
     // Every table block on the page, mounted twice: as t1…tn (predictable)
     // and, when the first header cell yields a usable name, as a view under
@@ -301,7 +310,7 @@ Map<String, dynamic> _runSql(Map<String, Object?> p) {
       }
     }
     if (outCells == null) {
-      return const CodeOutput.text('Done.').toJson();
+      return CodeOutput.text(_words(p).codeDone).toJson();
     }
     var truncated = false;
     if (outCells.length - 1 > kMaxOutputRows) {
@@ -312,8 +321,7 @@ Map<String, dynamic> _runSql(Map<String, Object?> p) {
   } on SqliteException catch (e) {
     // The one everyone hits first is a table name; answer it in the error.
     final hint = e.message.contains('no such table')
-        ? '\nTables on this page: '
-            '${_tablesOf(p).isEmpty ? '(none — put a table block on the page)' : _mountedNames(p)}'
+        ? '\n${_words(p).codeTablesOnPage(_tablesOf(p).isEmpty ? _words(p).codeNoTablesYet : _mountedNames(p))}'
         : '';
     return CodeOutput.error('${e.message}$hint').toJson();
   } finally {
@@ -401,8 +409,7 @@ Map<String, dynamic> _runJs(Map<String, Object?> p) {
   // message anybody is expected to read.
   final rt = platformStartJs();
   if (rt == null) {
-    return CodeOutput.error('Running code is not available in this build.')
-        .toJson();
+    return CodeOutput.error(_words(p).codeCantRun).toJson();
   }
   try {
     // The whole world the cell gets. `tables` is data already on the page;
@@ -447,21 +454,23 @@ globalThis.tables = ${jsonEncode(tableJson)};
     } catch (_) {}
     if (res.isError) {
       final err = [...lines, res.text].join('\n');
-      return CodeOutput.error(_cap(err)).toJson();
+      return CodeOutput.error(_cap(err, _words(p))).toJson();
     }
     final value = res.text;
     if (value.isNotEmpty && value != 'undefined' && value != 'null') {
       lines.add(value);
     }
     return CodeOutput.text(
-            _cap(lines.isEmpty ? 'Done — nothing printed.' : lines.join('\n')))
+            _cap(
+                lines.isEmpty ? _words(p).codeDoneNothingPrinted : lines.join('\n'),
+                _words(p)))
         .toJson();
   } finally {
     rt.dispose();
   }
 }
 
-String _cap(String s) => s.length <= kMaxOutputChars
+String _cap(String s, L l) => s.length <= kMaxOutputChars
     ? s
-    : '${s.substring(0, kMaxOutputChars)}\n… output truncated at '
-        '${kMaxOutputChars ~/ 1024} KB.';
+    : '${s.substring(0, kMaxOutputChars)}\n… '
+        '${l.codeOutputCut(kMaxOutputChars ~/ 1024)}';

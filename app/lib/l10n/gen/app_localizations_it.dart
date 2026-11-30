@@ -482,7 +482,7 @@ class LIt extends L {
   String get insertGroupBringIn => 'Porta dentro';
 
   @override
-  String get insertGroupLinkUp => 'Collega';
+  String get insertGroupLinkUp => 'Link';
 
   @override
   String get insertGroupWrite => 'Scrivi';
@@ -491,18 +491,16 @@ class LIt extends L {
   String get insertLinkToPage => 'Collega a una pagina';
 
   @override
-  String get insertPageLink => 'Collegamento';
+  String get insertPageLink => 'Link';
 
   @override
   String get insertPageWindow => 'Finestra';
 
   @override
-  String get insertPdfAsCard => 'Come scheda — si apre in una finestra';
+  String get insertPdfAsCard => 'Come file da aprire';
 
   @override
-  String insertPdfFailed(String reason) {
-    return 'Importazione del PDF fallita: $reason';
-  }
+  String get insertPdfFailed => 'Impossibile importare il PDF.';
 
   @override
   String insertPdfImported(int count, String where) {
@@ -512,7 +510,7 @@ class LIt extends L {
       other: '$count diapositive importate',
       one: '1 diapositiva importata',
     );
-    return '$_temp0$where — prendi la penna e scrivici sopra. Il testo delle diapositive è cercabile.';
+    return '$_temp0$where. Scrivici sopra con la penna e cerca nel loro testo.';
   }
 
   @override
@@ -528,7 +526,7 @@ class LIt extends L {
   String get insertPdfSlides => 'PDF';
 
   @override
-  String get insertPdfUnreadable => 'Non è stato possibile leggere quel PDF.';
+  String get insertPdfUnreadable => 'Impossibile leggere il PDF.';
 
   @override
   String get insertPickImages => 'Immagini';
@@ -5783,4 +5781,340 @@ class LIt extends L {
   @override
   String get nbSomeInkLeftOut =>
       ' Parte della scrittura a mano non è stata letta ed è stata omessa.';
+
+  @override
+  String get insertPickerFailed => 'Impossibile aprire la selezione file.';
+
+  @override
+  String get insertTableNoRows => 'Quel file non contiene righe.';
+
+  @override
+  String get insertVideoFailed => 'Impossibile aggiungere il video.';
+
+  @override
+  String get insertNoOtherPages => 'Ancora nessun’altra pagina.';
+
+  @override
+  String get insertOpeningPdf => 'Apertura del PDF…';
+
+  @override
+  String insertImportingPage(int done, int total) {
+    return 'Importazione della pagina $done di $total…';
+  }
+
+  @override
+  String get commonDetails => 'Dettagli';
+
+  @override
+  String get fileOpenInApp => 'Apri nella tua app abituale';
+
+  @override
+  String get commonSaveCopy => 'Salva una copia';
+
+  @override
+  String get pdfOpenToRead => 'Apri per leggere e copiare';
+
+  @override
+  String pdfPagesOpen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pagine. Aprilo per leggere e copiare.',
+      one: '1 pagina. Aprilo per leggere e copiare.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get linkCantOpen => 'Openote non può aprire questo link';
+
+  @override
+  String get linkOpenFailed => 'Impossibile aprire il link.';
+
+  @override
+  String get fileMissing => 'Il file manca.';
+
+  @override
+  String get fileNoApp =>
+      'Nessuna app su questo dispositivo apre questo tipo di file. Salva invece una copia.';
+
+  @override
+  String get videoNoApp =>
+      'Nessuna app su questo dispositivo apre questo tipo di file.';
+
+  @override
+  String get fileOpenFailed => 'Impossibile aprire il file.';
+
+  @override
+  String get fileRunTitle => 'Eseguire questo file?';
+
+  @override
+  String get fileRunBody =>
+      'Questo file è un programma, quindi aprirlo lo esegue. Eseguilo solo se sai cos’è e da dove viene.';
+
+  @override
+  String get fileSaveCopyInstead => 'Salva invece una copia';
+
+  @override
+  String get fileRunIt => 'Eseguilo';
+
+  @override
+  String get copyFailed => 'Impossibile salvare la copia.';
+
+  @override
+  String get pdfNotHereYet =>
+      'Non è ancora qui. Potrebbe essere in sincronizzazione.';
+
+  @override
+  String get pictureMissing => 'Immagine mancante';
+
+  @override
+  String get videoDefaultName => 'Registrazione';
+
+  @override
+  String get videoClosePlayer => 'Chiudi il lettore';
+
+  @override
+  String get videoPlayHere => 'Riproduci qui';
+
+  @override
+  String get videoPlayHereGet =>
+      'Riproduci qui. Prima scarica il lettore video.';
+
+  @override
+  String get videoOpenInPlayer => 'Apri nel tuo lettore abituale';
+
+  @override
+  String get videoWhyCantPlay => 'Perché non si può riprodurre qui?';
+
+  @override
+  String get videoNoFile => 'Questo video non ha un file';
+
+  @override
+  String get videoNotInCopy =>
+      'Questo video non è in questa copia del quaderno';
+
+  @override
+  String get videoPlayFailed => 'Impossibile riprodurre questo video.';
+
+  @override
+  String videoNeedsPlayerOnce(String size) {
+    return '$size · salvato su questo dispositivo · serve il lettore una volta';
+  }
+
+  @override
+  String videoPlaysElsewhere(String size) {
+    return '$size · si riproduce nel tuo lettore abituale';
+  }
+
+  @override
+  String get videoNeedsPackage => 'Per riprodurre qui serve un altro pacchetto';
+
+  @override
+  String videoLinuxAdvice(String commands) {
+    return 'Openote riproduce i video con libmpv, che non è installato.\n\n$commands\n\nI pacchetti .deb e .rpm lo installano da soli. Di solito succede solo se Openote è stato estratto a mano.';
+  }
+
+  @override
+  String get vplayTitle => 'Riproduci video in Openote';
+
+  @override
+  String get vplayFailedTitle => 'Impossibile scaricarlo';
+
+  @override
+  String vplayIntro(String size) {
+    return 'Il tuo video è salvato in questo quaderno, su questo dispositivo. Per riprodurlo nella pagina, Openote ha bisogno del suo lettore video: un download unico di circa $size.';
+  }
+
+  @override
+  String get vplaySkip =>
+      'Puoi saltare questo passaggio. «Apri nel tuo lettore abituale» e «Salva una copia» funzionano comunque.';
+
+  @override
+  String get vplayGet => 'Scarica';
+
+  @override
+  String get vplayTryAgain => 'Riprova';
+
+  @override
+  String get vplayStarting => 'Avvio';
+
+  @override
+  String get vplayGetting => 'Download del lettore video';
+
+  @override
+  String get vplayChecking => 'Verifica del download';
+
+  @override
+  String get vplayFinishing => 'Completamento';
+
+  @override
+  String get vplayNoPlace =>
+      'Impossibile trovare un posto su questo dispositivo per il lettore video.';
+
+  @override
+  String get vplayIncomplete =>
+      'Il download non è terminato. Controlla la connessione e riprova. Non è stato modificato nulla.';
+
+  @override
+  String get vplayDamaged =>
+      'Il download era danneggiato, quindi non è stato installato nulla. Riprova.';
+
+  @override
+  String get vplayNoSpace =>
+      'Impossibile salvare il lettore video. Il dispositivo potrebbe essere pieno. Non è stato modificato nient’altro.';
+
+  @override
+  String get mediaLinkTitle => 'Aggiungi un video o un link';
+
+  @override
+  String get mediaLinkBody =>
+      'Un link si apre nel browser. Usalo per una lezione su Panopto o YouTube.';
+
+  @override
+  String get mediaLinkNeedsHttp =>
+      'Usa un indirizzo web che inizi con http o https.';
+
+  @override
+  String get mediaLinkName => 'Nome (facoltativo)';
+
+  @override
+  String get mediaLinkExample => 'Lezione 7: Tavole di verità';
+
+  @override
+  String get mediaLinkChooseFile => 'Scegli un file';
+
+  @override
+  String get mediaLinkAdd => 'Aggiungi link';
+
+  @override
+  String get mediaCopying => 'Copia nel quaderno';
+
+  @override
+  String mediaCopyProgress(int percent, String size) {
+    return '$percent% di $size';
+  }
+
+  @override
+  String codeRunTip(String keys) {
+    return 'Esegui ($keys)';
+  }
+
+  @override
+  String get codeCopy => 'Copia codice';
+
+  @override
+  String get codeClearOutput => 'Cancella output';
+
+  @override
+  String codeShowingFirst(int count) {
+    return 'Sono mostrate le prime $count righe.';
+  }
+
+  @override
+  String get codeLanguage => 'Linguaggio';
+
+  @override
+  String get codeOutput => 'Output';
+
+  @override
+  String get codeError => 'Errore';
+
+  @override
+  String get codeGroupRunsHere => 'Si esegue su questo dispositivo';
+
+  @override
+  String get codeGroupCFamily => 'Famiglia C';
+
+  @override
+  String get codeGroupCommon => 'Linguaggi comuni';
+
+  @override
+  String get codeGroupWeb => 'Pagine web';
+
+  @override
+  String get codeGroupData => 'File di dati';
+
+  @override
+  String get codeGroupTerminal => 'Terminale';
+
+  @override
+  String get codeGroupPlain => 'Semplice';
+
+  @override
+  String get codePlainText => 'Testo semplice';
+
+  @override
+  String get codeRunStartFailed => 'Impossibile eseguire questo codice.';
+
+  @override
+  String get codeNothingReadable =>
+      'Il codice non ha stampato nulla di leggibile.';
+
+  @override
+  String codeStopped(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Fermato dopo $seconds secondi.',
+      one: 'Fermato dopo 1 secondo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String codeNoRunner(String language) {
+    return '$language non può essere eseguito su questo dispositivo.';
+  }
+
+  @override
+  String get codeSqlUnsafe =>
+      'SQL non può essere eseguito in sicurezza su questo dispositivo, quindi non è stato eseguito.';
+
+  @override
+  String get codeDone => 'Fatto.';
+
+  @override
+  String get codeDoneNothingPrinted => 'Fatto. Non è stato stampato nulla.';
+
+  @override
+  String codeTablesOnPage(String names) {
+    return 'Tabelle in questa pagina: $names';
+  }
+
+  @override
+  String get codeNoTablesYet =>
+      'Ancora nessuna. Aggiungi una tabella a questa pagina.';
+
+  @override
+  String get codeCantRun => 'Questa copia di Openote non può eseguire codice.';
+
+  @override
+  String codeOutputCut(int size) {
+    return 'Output interrotto a $size KB.';
+  }
+
+  @override
+  String get boardColTodo => 'Da fare';
+
+  @override
+  String get boardColDoing => 'In corso';
+
+  @override
+  String get boardColDone => 'Fatto';
+
+  @override
+  String get boardNewColumn => 'Nuova colonna';
+
+  @override
+  String get boardEditCard => 'Modifica scheda';
+
+  @override
+  String get boardDeleteCard => 'Elimina scheda';
+
+  @override
+  String get boardAddColumn => 'Aggiungi una colonna';
+
+  @override
+  String get boardDeleteEmptyColumn => 'Elimina questa colonna vuota';
 }

@@ -26,12 +26,14 @@ class BoardBlockView extends StatefulWidget {
   final Block block;
   final AppState app;
 
-  /// What a new board starts as.
-  static Map<String, dynamic> starterContent() => {
+  /// What a new board starts as, in the language of whoever makes it. The
+  /// titles are the person's own words from then on, like a page title, and
+  /// are never translated again (wording sheet 14, Q2).
+  static Map<String, dynamic> starterContent(L l) => {
         'columns': [
-          {'title': 'To do', 'cards': <String>[]},
-          {'title': 'Doing', 'cards': <String>[]},
-          {'title': 'Done', 'cards': <String>[]},
+          {'title': l.boardColTodo, 'cards': <String>[]},
+          {'title': l.boardColDoing, 'cards': <String>[]},
+          {'title': l.boardColDone, 'cards': <String>[]},
         ],
       };
 
@@ -273,8 +275,8 @@ class _BoardBlockViewState extends State<BoardBlockView> {
           overlay == null ? global.dx : overlay.size.width - global.dx,
           global.dy),
       items: [
-        item('edit', Icons.edit_outlined, 'Edit card'),
-        item('delete', Icons.delete_outline, 'Delete card'),
+        item('edit', Icons.edit_outlined, L.of(context).boardEditCard),
+        item('delete', Icons.delete_outline, L.of(context).boardDeleteCard),
       ],
     );
     if (!mounted) return;
@@ -413,12 +415,15 @@ class _BoardBlockViewState extends State<BoardBlockView> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Tooltip(
-                message: 'Add a column',
+                message: L.of(context).boardAddColumn,
                 child: InkWell(
                   mouseCursor: WidgetStateMouseCursor.clickable,
                   borderRadius: BorderRadius.circular(6),
                   onTap: () => _mutate((cols) =>
-                      cols.add({'title': 'New column', 'cards': <String>[]})),
+                      cols.add({
+                        'title': L.of(context).boardNewColumn,
+                        'cards': <String>[]
+                      })),
                   child: Padding(
                     padding: EdgeInsets.all(6),
                     child:
@@ -475,7 +480,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                 // Only an EMPTY column offers deletion: the cost of a slip
                 // is somebody's task list, and emptying it first is one drag
                 // per card.
-                message: 'Remove this empty column',
+                message: L.of(context).boardDeleteEmptyColumn,
                 child: InkWell(
                   mouseCursor: WidgetStateMouseCursor.clickable,
                   onTap: () => _mutate((cols) => cols.removeAt(i)),
@@ -602,7 +607,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
           top: 3,
           right: 3,
           child: Tooltip(
-            message: 'Delete card',
+            message: L.of(context).boardDeleteCard,
             child: InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
               borderRadius: BorderRadius.circular(4),

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'onote_dialog.dart';
+import 'toast.dart';
 
 /// **Details (advanced)**: the technical half of a problem, folded away.
 ///
@@ -36,4 +38,40 @@ class AdvancedDetails extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A notice at the foot of the window for a problem whose cause is technical:
+/// the plain sentence, and a **Details** button that opens it with the
+/// system's own words under [AdvancedDetails]. A notice cannot hold the fold
+/// itself, and dropping the reason would leave nothing for a bug report.
+void showProblemToast(BuildContext context, String message,
+    {Object? details}) {
+  if (!context.mounted) return;
+  final detail = details == null ? '' : '$details';
+  ScaffoldMessenger.of(context).showToast(SnackBar(
+    content: Text(message),
+    action: detail.isEmpty
+        ? null
+        : SnackBarAction(
+            label: L.of(context).commonDetails,
+            onPressed: () => showOnoteDialog<void>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                content: SizedBox(
+                  width: 420,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Text(message), AdvancedDetails(detail)],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(L.of(ctx).commonClose)),
+                ],
+              ),
+            ),
+          ),
+  ));
 }

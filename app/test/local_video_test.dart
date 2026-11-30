@@ -232,7 +232,7 @@ void main() {
       final app = await newApp(t);
       await show(t, app, videoBlock('gone.mp4'));
       expect(find.byIcon(Icons.play_circle_fill), findsNothing);
-      expect(find.textContaining('not in this copy'), findsOneWidget);
+      expect(find.textContaining('isn’t in this copy'), findsOneWidget);
     });
 
     testWidgets('without libmpv it explains rather than offering a dead button',

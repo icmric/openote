@@ -126,7 +126,7 @@ void main() {
       await show(t, link('file:///C:/Windows/system32/cmd.exe', name: 'Nope'));
       await t.pump();
 
-      expect(find.text('Not a link this can open'), findsOneWidget);
+      expect(find.text('Openote can’t open this link'), findsOneWidget);
       expect(find.byIcon(Icons.open_in_new), findsNothing);
     });
   });

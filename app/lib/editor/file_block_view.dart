@@ -16,6 +16,8 @@ import '../ui/pdf_viewer_dialog.dart';
 import 'video_block_view.dart';
 import '../ui/onote_dialog.dart';
 import '../ui/toast.dart';
+import '../l10n/l10n.dart';
+import '../ui/advanced_details.dart';
 
 /// File attachment block (MEDIA-2): the file lives in the notebook's
 /// content-addressed blob store; "Save a copy…" extracts it back out.
@@ -96,13 +98,13 @@ class FileBlockView extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.open_in_new, size: 16),
             visualDensity: VisualDensity.compact,
-            tooltip: 'Open with the default app',
+            tooltip: L.of(context).fileOpenInApp,
             onPressed: () => _openWithDefaultApp(context),
           ),
           IconButton(
             icon: const Icon(Icons.download_outlined, size: 16),
             visualDensity: VisualDensity.compact,
-            tooltip: 'Save a copy…',
+            tooltip: L.of(context).commonSaveCopy,
             onPressed: () => _saveCopy(context),
           ),
         ],
@@ -156,9 +158,8 @@ class FileBlockView extends StatelessWidget {
                             fontSize: 13, fontWeight: FontWeight.w500)),
                     Text(
                         pages == null
-                            ? 'Open — text is selectable'
-                            : '$pages page${pages == 1 ? '' : 's'} — open to '
-                                'read and copy',
+                            ? L.of(context).pdfOpenToRead
+                            : L.of(context).pdfPagesOpen(pages),
                         style: TextStyle(
                             fontSize: 11, color: context.surfaces.textDisabled)),
                   ],
@@ -167,7 +168,7 @@ class FileBlockView extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.download_outlined, size: 16),
                 visualDensity: VisualDensity.compact,
-                tooltip: 'Save a copy…',
+                tooltip: L.of(context).commonSaveCopy,
                 onPressed: () => _saveCopy(context),
               ),
             ]),
@@ -226,7 +227,7 @@ class FileBlockView extends StatelessWidget {
                   Text(
                       openable
                           ? (host.isEmpty ? url : host)
-                          : 'Not a link this can open',
+                          : L.of(context).linkCantOpen,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: 11, color: context.surfaces.textDisabled)),
@@ -246,7 +247,7 @@ class FileBlockView extends StatelessWidget {
 
   Future<void> _openLink(BuildContext context, String url) async {
     final ok = await PlatformOpen.url(url);
-    if (!ok && context.mounted) _toast(context, "That link couldn't be opened.");
+    if (!ok && context.mounted) _toast(context, L.of(context).linkOpenFailed);
   }
 
   /// MEDIA-2: open the attachment in whatever application owns its type.
@@ -259,7 +260,7 @@ class FileBlockView extends StatelessWidget {
     if (hash == null) return;
     final bytes = app.blob(hash);
     if (bytes == null) {
-      if (context.mounted) _toast(context, 'That attachment is missing.');
+      if (context.mounted) _toast(context, L.of(context).fileMissing);
       return;
     }
     final name = (block.content['name'] as String?)?.trim();
@@ -279,11 +280,12 @@ class FileBlockView extends StatelessWidget {
       await f.writeAsBytes(bytes);
       final ok = await PlatformOpen.file(f.path);
       if (!ok && context.mounted) {
-        _toast(context,
-            'No app is registered for that file type — use “Save a copy…”.');
+        _toast(context, L.of(context).fileNoApp);
       }
     } catch (e) {
-      if (context.mounted) _toast(context, "Couldn't open that attachment: $e");
+      if (context.mounted) {
+        showProblemToast(context, L.of(context).fileOpenFailed, details: e);
+      }
     }
   }
 
@@ -296,7 +298,7 @@ class FileBlockView extends StatelessWidget {
       showOnoteDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Run this file?'),
+          title: Text(L.of(ctx).fileRunTitle),
           content: SizedBox(
             width: 420,
             child: Column(
@@ -305,29 +307,24 @@ class FileBlockView extends StatelessWidget {
               children: [
                 Text(filename, style: OnoteType.uiStrong),
                 const SizedBox(height: OnoteSpace.x4),
-                const Text(
-                  'This attachment is a program, not a document — opening it '
-                  'runs it. If the notebook came from someone else or was '
-                  'imported, only continue if you know what this is.',
-                  style: OnoteType.ui,
-                ),
+                Text(L.of(ctx).fileRunBody, style: OnoteType.ui),
               ],
             ),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel')),
+                child: Text(L.of(ctx).commonCancel)),
             TextButton(
               onPressed: () {
                 Navigator.pop(ctx, false);
                 _saveCopy(context);
               },
-              child: const Text('Save a copy instead'),
+              child: Text(L.of(ctx).fileSaveCopyInstead),
             ),
             FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Run it')),
+                child: Text(L.of(ctx).fileRunIt)),
           ],
         ),
       );
@@ -342,7 +339,7 @@ class FileBlockView extends StatelessWidget {
     if (bytes == null) {
       // The SAME words the Open button gives for the same missing file. One
       // of the two used to explain it and the other silently did nothing.
-      _toast(context, 'That attachment is missing.');
+      _toast(context, L.of(context).fileMissing);
       return;
     }
     final loc = await chooseSaveLocation(
@@ -353,17 +350,23 @@ class FileBlockView extends StatelessWidget {
     } catch (e) {
       // A full stick, a protected folder: the write threw into an unhandled
       // Future and the student was told nothing at all.
-      if (context.mounted) _toast(context, "That copy didn't save: $e");
+      if (context.mounted) {
+        showProblemToast(context, L.of(context).copyFailed, details: e);
+      }
       return;
     }
     String? where;
     try {
       where = await finishSave(loc.path);
     } catch (e) {
-      if (context.mounted) _toast(context, "That copy didn't save: $e");
+      if (context.mounted) {
+        showProblemToast(context, L.of(context).copyFailed, details: e);
+      }
       return;
     }
-    if (where != null && context.mounted) _toast(context, 'Saved to $where');
+    if (where != null && context.mounted) {
+      _toast(context, L.of(context).savedTo(where));
+    }
   }
 
   String _fmtSize(int b) => b < 1024

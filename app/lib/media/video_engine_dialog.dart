@@ -16,8 +16,10 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import '../ui/advanced_details.dart';
 import '../ui/onote_dialog.dart';
 import 'video_engine.dart';
 import 'video_playback.dart';
@@ -41,7 +43,7 @@ class _GetVideoPlayerDialog extends StatefulWidget {
 class _GetVideoPlayerDialogState extends State<_GetVideoPlayerDialog> {
   double _progress = 0;
   bool _running = false;
-  String _step = '';
+  EngineStep? _step;
   EngineInstallFailure? _failed;
 
   static String get _size =>
@@ -52,16 +54,16 @@ class _GetVideoPlayerDialogState extends State<_GetVideoPlayerDialog> {
       _running = true;
       _failed = null;
       _progress = 0;
-      _step = 'Starting';
+      _step = EngineStep.starting;
     });
     try {
       await VideoEngine.install(
         fetch: VideoEngine.networkFetch,
-        onProgress: (f, what) {
+        onProgress: (f, step) {
           if (!mounted) return;
           setState(() {
             _progress = f;
-            _step = what;
+            _step = step;
           });
         },
       );
@@ -77,31 +79,33 @@ class _GetVideoPlayerDialogState extends State<_GetVideoPlayerDialog> {
     }
   }
 
+  String _stepIn(L l) => switch (_step) {
+        null => '',
+        EngineStep.starting => l.vplayStarting,
+        EngineStep.getting => l.vplayGetting,
+        EngineStep.checking => l.vplayChecking,
+        EngineStep.finishing => l.vplayFinishing,
+        EngineStep.done => l.commonDone,
+      };
+
   @override
   Widget build(BuildContext context) {
     final failed = _failed;
+    final l = L.of(context);
     return AlertDialog(
       icon: Icon(failed == null ? Icons.play_circle_outline : Icons.error_outline,
           color: failed == null ? null : OnoteColors.danger),
-      title: Text(failed == null
-          ? 'Play videos inside Openote'
-          : 'That did not download'),
+      title: Text(failed == null ? l.vplayTitle : l.vplayFailedTitle),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(failed?.message ??
-                'Your video is already saved on this device, inside this '
-                    'notebook. To show it here in the page rather than in '
-                    'another window, Openote needs its video player — a '
-                    'one-off download of about $_size that then works for '
-                    'every video, on every notebook, for good.'),
+            Text(failed?.messageIn(l) ?? l.vplayIntro(_size)),
             const SizedBox(height: 10),
             Text(
-              'You can skip this. "Open in your usual player" and "Save a '
-              'copy…" work either way, and nothing about your video changes.',
+              l.vplaySkip,
               style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
             ),
             if (_running) ...[
@@ -109,28 +113,11 @@ class _GetVideoPlayerDialogState extends State<_GetVideoPlayerDialog> {
               LinearProgressIndicator(
                   value: _progress <= 0 ? null : _progress),
               const SizedBox(height: 6),
-              Text(_step, style: const TextStyle(fontSize: 12)),
+              Text(_stepIn(l), style: const TextStyle(fontSize: 12)),
             ],
             if (failed != null) ...[
               const SizedBox(height: 4),
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                shape: const Border(),
-                title: const Text('Details (advanced)',
-                    style: TextStyle(fontSize: 12.5)),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: SelectableText(
-                      failed.details,
-                      style: const TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontFamilyFallback: onoteFontFallback,
-                          fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
+              AdvancedDetails(failed.details),
             ],
           ],
         ),
@@ -139,11 +126,11 @@ class _GetVideoPlayerDialogState extends State<_GetVideoPlayerDialog> {
         TextButton(
           onPressed:
               _running ? null : () => Navigator.pop(context, false),
-          child: Text(failed == null ? 'Not now' : 'Close'),
+          child: Text(failed == null ? l.updateNotNow : l.commonClose),
         ),
         FilledButton(
           onPressed: _running ? null : _get,
-          child: Text(failed == null ? 'Get it' : 'Try again'),
+          child: Text(failed == null ? l.vplayGet : l.vplayTryAgain),
         ),
       ],
     );

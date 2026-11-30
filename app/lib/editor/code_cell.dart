@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../code/code_runner.dart';
+import '../l10n/l10n.dart';
+import '../ui/keyboard_map.dart' show keysIn;
 import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -225,6 +227,7 @@ class _CodeCellState extends State<CodeCell> {
       language: _language.id,
       source: _source,
       tables: tables,
+      localeName: L.of(context).localeName,
     );
     if (!mounted) return;
     _save((c) {
@@ -292,7 +295,7 @@ class _CodeCellState extends State<CodeCell> {
                       children: [
                         // The display name, not the id: a student reads
                         // "C++", never "cpp".
-                        Text(lang.name,
+                        Text(codeLanguageNameIn(L.of(context), lang),
                             maxLines: 1,
                             style: TextStyle(
                                 fontSize: 11,
@@ -323,13 +326,14 @@ class _CodeCellState extends State<CodeCell> {
                           icon: const Icon(Icons.play_arrow, size: 16),
                           visualDensity: VisualDensity.compact,
                           color: Theme.of(context).colorScheme.primary,
-                          tooltip: 'Run  (Ctrl+Enter)',
+                          tooltip: L.of(context).codeRunTip(
+                              keysIn(L.of(context), 'Ctrl+Enter')),
                           onPressed: _run,
                         ),
                 IconButton(
                   icon: const Icon(Icons.copy, size: 14),
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'Copy code',
+                  tooltip: L.of(context).codeCopy,
                   onPressed: () =>
                       Clipboard.setData(ClipboardData(text: source)),
                 ),
@@ -437,7 +441,10 @@ class _CodeCellState extends State<CodeCell> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(children: [
-              Text(out.kind == 'error' ? 'error' : 'output',
+              Text(
+                  out.kind == 'error'
+                      ? L.of(context).codeError
+                      : L.of(context).codeOutput,
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -448,7 +455,7 @@ class _CodeCellState extends State<CodeCell> {
               IconButton(
                 icon: const Icon(Icons.close, size: 12),
                 visualDensity: VisualDensity.compact,
-                tooltip: 'Clear the output',
+                tooltip: L.of(context).codeClearOutput,
                 onPressed: _clearOutput,
               ),
             ]),
@@ -482,7 +489,7 @@ class _CodeCellState extends State<CodeCell> {
             if (out.truncated)
               Padding(
                 padding: EdgeInsets.only(top: 4),
-                child: Text('Showing the first $kMaxOutputRows rows.',
+                child: Text(L.of(context).codeShowingFirst(kMaxOutputRows),
                     style:
                         TextStyle(fontSize: 10, color: context.surfaces.textDisabled)),
               ),
@@ -558,12 +565,12 @@ class _CodeCellState extends State<CodeCell> {
     final choice = await showOnoteDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Language'),
+        title: Text(L.of(context).codeLanguage),
         children: [
           for (final group in codeLanguageMenu) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 2),
-              child: Text(group.title,
+              child: Text(codeGroupIn(L.of(context), group.title),
                   style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -578,7 +585,7 @@ class _CodeCellState extends State<CodeCell> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(l.name,
+                      child: Text(codeLanguageNameIn(L.of(context), l),
                           style: TextStyle(
                               fontWeight: l.id == current
                                   ? FontWeight.w700
@@ -624,7 +631,7 @@ class _CodeCellState extends State<CodeCell> {
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.play_arrow, size: 11, color: c),
-        Text('Run',
+        Text(L.of(context).runWarningRun,
             style:
                 TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: c)),
       ]),

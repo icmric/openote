@@ -68,7 +68,7 @@ void main() {
     testWidgets('is eleven things, grouped for the menu', (tester) async {
       final l = await _translations(tester);
       expect(kInsertGroups.map((g) => g.title(l)).toList(),
-          ['Write', 'Bring in', 'Link up']);
+          ['Write', 'Bring in', 'Links']);
       // Twelve until page templates were removed in favour of duplicating a
       // page: a layout is not a thing you INSERT at a point anyway.
       expect(kInsertItems.length, 11);

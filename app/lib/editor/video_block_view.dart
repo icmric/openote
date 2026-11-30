@@ -17,6 +17,8 @@ import '../ui/onote_dialog.dart';
 import '../ui/media_link_dialog.dart';
 import 'dart:async';
 import '../ui/toast.dart';
+import '../l10n/l10n.dart';
+import '../ui/advanced_details.dart';
 
 /// A video or recording kept in the notebook and played in the page.
 ///
@@ -47,7 +49,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
   String get _name =>
       (widget.block.content['name'] as String?)?.trim().isNotEmpty == true
           ? (widget.block.content['name'] as String).trim()
-          : 'Recording';
+          : L.of(context).videoDefaultName;
 
   int get _size => (widget.block.content['size'] as num?)?.toInt() ?? 0;
 
@@ -121,7 +123,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
               child: IconButton(
                 icon: const Icon(Icons.close, size: 16, color: Colors.white),
                 visualDensity: VisualDensity.compact,
-                tooltip: 'Close the player',
+                tooltip: L.of(context).videoClosePlayer,
                 onPressed: _stop,
               ),
             ),
@@ -167,14 +169,14 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                 ? IconButton(
                     icon: const Icon(Icons.play_circle_fill,
                         size: 52, color: Colors.white),
-                    tooltip: 'Play here',
+                    tooltip: L.of(context).videoPlayHere,
                     onPressed: _play,
                   )
                 : fetchable
                     ? IconButton(
                         icon: Icon(Icons.play_circle_outline,
                             size: 52, color: context.surfaces.textDisabled),
-                        tooltip: 'Play here — gets the video player first',
+                        tooltip: L.of(context).videoPlayHereGet,
                         onPressed: () => _getPlayerThenPlay(context),
                       )
                     : Icon(
@@ -204,11 +206,17 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
                                 color: Colors.white)),
-                        Text(_subtitle(file),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 2,
-                            style: TextStyle(
-                                fontSize: 11, color: context.surfaces.textDisabled)),
+                        // The reason a video would not play is the system's,
+                        // so it shows on hover rather than in the sentence.
+                        Tooltip(
+                          message: _failure == null ? '' : '$_failure',
+                          child: Text(_subtitle(file),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: context.surfaces.textDisabled)),
+                        ),
                       ],
                     ),
                   ),
@@ -217,14 +225,14 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                       icon: Icon(Icons.open_in_new,
                           size: 16, color: context.surfaces.textDisabled),
                       visualDensity: VisualDensity.compact,
-                      tooltip: 'Open in your usual player',
+                      tooltip: L.of(context).videoOpenInPlayer,
                       onPressed: () => _openExternally(context, file),
                     ),
                     IconButton(
                       icon: Icon(Icons.download_outlined,
                           size: 16, color: context.surfaces.textDisabled),
                       visualDensity: VisualDensity.compact,
-                      tooltip: 'Save a copy…',
+                      tooltip: L.of(context).commonSaveCopy,
                       onPressed: () => _saveCopy(context, file),
                     ),
                     // Only the Linux case. "Which package to install" is the
@@ -237,7 +245,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                         icon: Icon(Icons.help_outline,
                             size: 16, color: context.surfaces.textDisabled),
                         visualDensity: VisualDensity.compact,
-                        tooltip: 'Why can this not play here?',
+                        tooltip: L.of(context).videoWhyCantPlay,
                         onPressed: () => _explainMissingLibrary(context),
                       ),
                   ],
@@ -251,23 +259,23 @@ class _VideoBlockViewState extends State<VideoBlockView> {
   }
 
   String _subtitle(File? file) {
+    final l = L.of(context);
     if (file == null) {
       return widget.block.content['media'] == null
-          ? 'This card has no file'
-          : 'The file is not in this copy of the notebook';
+          ? l.videoNoFile
+          : l.videoNotInCopy;
     }
-    if (_failure != null) return 'That would not play: $_failure';
+    if (_failure != null) return l.videoPlayFailed;
     // The words a student reads when the engine has not been downloaded yet.
     // "Saved on this computer" comes FIRST and the download comes second,
     // because the only wrong conclusion available here is "my lecture is
     // gone" — and on a train, with no signal, this sentence is the whole of
     // what they get to read.
     if (VideoPlayback.reason == VideoUnavailable.needsDownload) {
-      return '${formatBytes(_size)} · saved on this device · '
-          'needs the video player once';
+      return l.videoNeedsPlayerOnce(formatBytes(_size));
     }
     if (!VideoPlayback.available) {
-      return '${formatBytes(_size)} · plays in your usual player';
+      return l.videoPlaysElsewhere(formatBytes(_size));
     }
     return formatBytes(_size);
   }
@@ -275,8 +283,8 @@ class _VideoBlockViewState extends State<VideoBlockView> {
   Future<void> _openExternally(BuildContext context, File file) async {
     final ok = await PlatformOpen.file(file.path);
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showToast(const SnackBar(
-          content: Text('No app on this device opens that kind of file.')));
+      ScaffoldMessenger.of(context)
+          .showToast(SnackBar(content: Text(L.of(context).videoNoApp)));
     }
   }
 
@@ -318,7 +326,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
       }
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showToast(SnackBar(content: Text('Saved to ${loc.path}')));
+            .showToast(SnackBar(content: Text(L.of(context).savedTo(loc.path))));
       }
     } catch (e) {
       if (dialogOpen && context.mounted) {
@@ -330,8 +338,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
         if (out.existsSync()) out.deleteSync();
       } catch (_) {}
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showToast(
-            SnackBar(content: Text("That copy didn't finish: $e")));
+        showProblemToast(context, L.of(context).copyFailed, details: e);
       }
     } finally {
       progress.dispose();
@@ -341,16 +348,17 @@ class _VideoBlockViewState extends State<VideoBlockView> {
   void _explainMissingLibrary(BuildContext context) => showOnoteDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Playing here needs one more package'),
+          title: Text(L.of(ctx).videoNeedsPackage),
           content: SizedBox(
             width: 460,
-            child: Text(VideoPlayback.missingLibraryAdvice,
+            child: Text(
+                L.of(ctx).videoLinuxAdvice(VideoPlayback.missingLibraryCommands),
                 style: OnoteType.ui),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Close')),
+                child: Text(L.of(ctx).commonClose)),
           ],
         ),
       );

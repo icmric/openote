@@ -1,4 +1,4 @@
-// The "Embed a video or link" dialog — which shipped broken in v0.5.0.
+// The "Add a video or link" dialog — which shipped broken in v0.5.0.
 //
 // Its actions row used a Spacer to push the file button left. AlertDialog
 // lays actions out in an OverflowBar, which is not a Flex, and a Spacer is an
@@ -27,10 +27,10 @@ void main() {
     expect(t.takeException(), isNull,
         reason: 'a ParentDataWidget violation here is the whole-screen grey '
             'box reported on Linux');
-    expect(find.text('Embed a video or link'), findsOneWidget);
+    expect(find.text('Add a video or link'), findsOneWidget);
     expect(find.text('Add link'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
-    expect(find.text('Use a file on this device…'), findsOneWidget,
+    expect(find.text('Choose a file'), findsOneWidget,
         reason: 'all three actions must survive the layout change');
   });
 
@@ -45,7 +45,7 @@ void main() {
 
     await t.tap(find.text('Add link'));
     await t.pump();
-    expect(find.text('That needs to be an http or https link.'),
+    expect(find.text('Use a web address that starts with http or https.'),
         findsOneWidget);
   });
 }

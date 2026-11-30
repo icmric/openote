@@ -1,6 +1,15 @@
 # 14. Insert: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 30 November.** Q1: each thing is named itself (video,
+file, PDF, link), on the Insert menu and on the page. Q2: a new board's
+columns are written in the maker's language and never translated again (they
+were already editable: click a column's title). Q3 and Q4: the video player
+download is translated while it stays separate; whether to bundle it is on the
+backlog. Rows 8 and 9 say **the PDF**, and *Couldn't add the video* likewise.
+Row 42 ends at **a one-time download of about {size}.** Errors shown in a
+notice carry a **Details** button that opens the system's words under
+Details (advanced) (`showProblemToast`). A code box's output labels
+(*Output*, *Error*) and *Done. Nothing was printed.* were translated with it.
 
 Covers the Insert menu and the boxes it makes: files and PDFs, video (and the
 video player download), the link window, code and boards. About 120 English

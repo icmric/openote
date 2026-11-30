@@ -28,6 +28,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'dart:ui' show Locale;
+
 import 'package:archive/archive.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -37,6 +39,7 @@ import 'package:path_provider/path_provider.dart';
 import 'video_engine_native.dart'
     if (dart.library.js_interop) 'video_engine_web.dart';
 
+import '../l10n/l10n.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
 import '../update/app_update.dart' show kAppVersion;
 
@@ -51,23 +54,52 @@ class EngineFile {
   final String sha256;
 }
 
-/// What went wrong, in the two halves the UI needs: a sentence for the card
-/// and a technical line for **Details (advanced)**.
+/// Why the video player didn't install. The window words it
+/// ([EngineInstallFailure.messageIn]) in the reader's language.
+enum EngineFailure {
+  /// No application-support folder to keep it in.
+  noPlace,
+
+  /// The download stopped part way.
+  incomplete,
+
+  /// What arrived was not the expected set of files.
+  damaged,
+
+  /// It arrived but could not be written, most often for lack of space.
+  noSpace,
+}
+
+/// What went wrong, in the two halves the UI needs: a kind, worded in plain
+/// words on the card, and a technical line for **Details (advanced)**.
 class EngineInstallFailure implements Exception {
-  const EngineInstallFailure(this.message, this.details);
+  const EngineInstallFailure(this.kind, this.details);
 
-  /// Plain words. No DLL name, no URL, no exception class.
-  final String message;
+  final EngineFailure kind;
 
-  /// The line behind the fold.
+  /// The line behind the fold. English: it is for a bug report.
   final String details;
+
+  /// Plain words in [l]'s language. No DLL name, no URL, no exception class.
+  String messageIn(L l) => switch (kind) {
+        EngineFailure.noPlace => l.vplayNoPlace,
+        EngineFailure.incomplete => l.vplayIncomplete,
+        EngineFailure.damaged => l.vplayDamaged,
+        EngineFailure.noSpace => l.vplayNoSpace,
+      };
+
+  /// [messageIn] in English, for logs and tests.
+  String get message => messageIn(lookupL(const Locale('en')));
 
   @override
   String toString() => '$message ($details)';
 }
 
+/// The steps of a download-and-check, shown under the progress bar.
+enum EngineStep { starting, getting, checking, finishing, done }
+
 /// Progress of a download-and-check, 0.0 → 1.0.
-typedef EngineProgress = void Function(double fraction, String what);
+typedef EngineProgress = void Function(double fraction, EngineStep step);
 
 abstract final class VideoEngine {
   /// The identity of this exact set of libraries. It is part of the directory
@@ -205,12 +237,12 @@ abstract final class VideoEngine {
     await prepare();
     if (_root == null) {
       throw const EngineInstallFailure(
-        'Openote could not find anywhere on this device to keep the video '
-        'player.',
+        EngineFailure.noPlace,
+        // stays-english: under Details (advanced), for a bug report
         'application support directory unavailable',
       );
     }
-    void report(double f, String what) => onProgress?.call(f, what);
+    void report(double f, EngineStep step) => onProgress?.call(f, step);
 
     // Everything lands here first. A download interrupted at 90% must leave
     // NOTHING that a later launch could mistake for an engine — half an
@@ -220,25 +252,24 @@ abstract final class VideoEngine {
 
     final Uint8List archive;
     try {
-      archive = await fetch((f, what) => report(f * 0.8, what));
+      archive = await fetch((f, step) => report(f * 0.8, step));
     } catch (e) {
       throw EngineInstallFailure(
-        'The video player did not finish downloading. Check your connection '
-        'and try again — nothing on this device was changed.',
+        EngineFailure.incomplete,
         'download failed: $e',
       );
     }
 
     try {
       partial.createSync(recursive: true);
-      report(0.85, 'Checking the download');
+      report(0.85, EngineStep.checking);
       final zip = ZipDecoder().decodeBytes(archive);
       for (final want in files) {
         final entry = zip.files.where((f) => _baseName(f.name) == want.name);
         if (entry.isEmpty) {
           throw EngineInstallFailure(
-            'The video player that arrived is not the one Openote expected. '
-            'Nothing on this device was changed.',
+            EngineFailure.damaged,
+            // stays-english: under Details (advanced), for a bug report
             'archive is missing ${want.name}',
           );
         }
@@ -249,8 +280,7 @@ abstract final class VideoEngine {
         final got = sha256Hex(bytes);
         if (got != want.sha256) {
           throw EngineInstallFailure(
-            'The video player that arrived did not check out, so Openote has '
-            'not installed it. Nothing on this device was changed.',
+            EngineFailure.damaged,
             'sha-256 mismatch on ${want.name}: expected ${want.sha256}, '
                 'got $got',
           );
@@ -258,22 +288,21 @@ abstract final class VideoEngine {
         File('${partial.path}/${want.name}').writeAsBytesSync(bytes);
       }
 
-      report(0.98, 'Finishing');
+      report(0.98, EngineStep.finishing);
       // The stamp goes in BEFORE the rename, so the directory either appears
       // complete-and-verified or does not appear at all. There is no moment
       // at which a crash leaves a directory that `isInstalled` believes.
       File('${partial.path}/installed').writeAsStringSync(id);
       _deleteQuietly(_dir);
       partial.renameSync(_dir.path);
-      report(1.0, 'Done');
+      report(1.0, EngineStep.done);
     } on EngineInstallFailure {
       _deleteQuietly(partial);
       rethrow;
     } catch (e) {
       _deleteQuietly(partial);
       throw EngineInstallFailure(
-        'Openote could not save the video player. There may not be enough '
-        'room on this device. Nothing else was changed.',
+        EngineFailure.noSpace,
         'install failed: $e',
       );
     }
@@ -290,6 +319,7 @@ abstract final class VideoEngine {
       req.headers.set(HttpHeaders.userAgentHeader, 'openote/$kAppVersion');
       final res = await req.close();
       if (res.statusCode != 200) {
+        // stays-english: under Details (advanced), for a bug report
         throw 'the download server answered ${res.statusCode} for $assetName';
       }
       final total = res.contentLength;
@@ -297,7 +327,7 @@ abstract final class VideoEngine {
       await for (final chunk in res) {
         out.add(chunk);
         if (total > 0) {
-          onProgress(out.length / total, 'Getting the video player');
+          onProgress(out.length / total, EngineStep.getting);
         }
       }
       // Every file is hashed after this anyway, so this check is not the
@@ -305,6 +335,7 @@ abstract final class VideoEngine {
       // instead of "the file was wrong", which are different problems with
       // different answers.
       if (total > 0 && out.length != total) {
+        // stays-english: under Details (advanced), for a bug report
         throw 'the connection ended after ${out.length} of $total bytes';
       }
       return out.takeBytes();

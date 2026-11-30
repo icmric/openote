@@ -830,7 +830,7 @@ abstract class L {
   /// Heading over the Insert items that point at something that already exists — a page link, a window onto a page.
   ///
   /// In en, this message translates to:
-  /// **'Link up'**
+  /// **'Links'**
   String get insertGroupLinkUp;
 
   /// Heading over the Insert items that make something to fill in — a text box, an equation, a table.
@@ -848,7 +848,7 @@ abstract class L {
   /// Insert item: attach an address to some words — a web address, or another page in this notebook.
   ///
   /// In en, this message translates to:
-  /// **'Link…'**
+  /// **'Link'**
   String get insertPageLink;
 
   /// Insert item: a live window showing another page inside this one.
@@ -860,19 +860,19 @@ abstract class L {
   /// Insert choice: a small card on the page that opens the PDF in a window when clicked.
   ///
   /// In en, this message translates to:
-  /// **'As a card — open in a popup'**
+  /// **'As a file to open'**
   String get insertPdfAsCard;
 
-  /// Error when the import itself broke.
+  /// A PDF could not be imported. The reason is under Details.
   ///
   /// In en, this message translates to:
-  /// **'PDF import failed: {reason}'**
-  String insertPdfFailed(String reason);
+  /// **'Couldn’t import the PDF.'**
+  String get insertPdfFailed;
 
   /// Confirmation after importing a PDF. {where} is either empty or insertPdfOntoThisPage.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where} — pick the pen and write on them. The slide text is searchable.'**
+  /// **'{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where}. Write on them with the pen, and search their text.'**
   String insertPdfImported(int count, String where);
 
   /// Appended when the slides landed on the page already open rather than on new pages. Keep the leading space.
@@ -902,7 +902,7 @@ abstract class L {
   /// Error when a chosen PDF could not be opened at all.
   ///
   /// In en, this message translates to:
-  /// **'That PDF couldn\'t be read.'**
+  /// **'Couldn’t read the PDF.'**
   String get insertPdfUnreadable;
 
   /// File-type name in the operating system's own picker, beside png/jpg/gif/webp.
@@ -8950,6 +8950,570 @@ abstract class L {
   /// In en, this message translates to:
   /// **' Some handwriting couldn’t be read and was left out.'**
   String get nbSomeInkLeftOut;
+
+  /// The file picker would not open. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the file picker.'**
+  String get insertPickerFailed;
+
+  /// Insert menu: a notice or progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'That file has no rows in it.'**
+  String get insertTableNoRows;
+
+  /// A video could not be copied into the notebook. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t add the video.'**
+  String get insertVideoFailed;
+
+  /// Insert menu: a notice or progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'No other pages yet.'**
+  String get insertNoOtherPages;
+
+  /// Insert menu: a notice or progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the PDF…'**
+  String get insertOpeningPdf;
+
+  /// Insert menu: a notice or progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing page {done} of {total}…'**
+  String insertImportingPage(int done, int total);
+
+  /// A button on a notice that opens the technical detail of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get commonDetails;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in your usual app'**
+  String get fileOpenInApp;
+
+  /// Saves a copy of a file, video or PDF somewhere on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy'**
+  String get commonSaveCopy;
+
+  /// A PDF on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to read and copy'**
+  String get pdfOpenToRead;
+
+  /// A PDF on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page. Open to read and copy.} other{{count} pages. Open to read and copy.}}'**
+  String pdfPagesOpen(int count);
+
+  /// A web link box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can’t open this link'**
+  String get linkCantOpen;
+
+  /// A web link box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the link.'**
+  String get linkOpenFailed;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is missing.'**
+  String get fileMissing;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this device opens this kind of file. Save a copy instead.'**
+  String get fileNoApp;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this device opens this kind of file.'**
+  String get videoNoApp;
+
+  /// A file could not be opened. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the file.'**
+  String get fileOpenFailed;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this file?'**
+  String get fileRunTitle;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is a program, so opening it runs it. Only run it if you know what it is and where it came from.'**
+  String get fileRunBody;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy instead'**
+  String get fileSaveCopyInstead;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Run it'**
+  String get fileRunIt;
+
+  /// A copy of a file or video could not be saved. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the copy.'**
+  String get copyFailed;
+
+  /// On the face of a PDF whose file has not arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Not here yet. It may still be syncing.'**
+  String get pdfNotHereYet;
+
+  /// A picture box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture missing'**
+  String get pictureMissing;
+
+  /// The name of a video that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get videoDefaultName;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the player'**
+  String get videoClosePlayer;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Play here'**
+  String get videoPlayHere;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Play here. Gets the video player first.'**
+  String get videoPlayHereGet;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in your usual player'**
+  String get videoOpenInPlayer;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Why can’t this play here?'**
+  String get videoWhyCantPlay;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'This video has no file'**
+  String get videoNoFile;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'This video isn’t in this copy of the notebook'**
+  String get videoNotInCopy;
+
+  /// A video would not play. The reason shows on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t play this video.'**
+  String get videoPlayFailed;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · saved on this device · needs the video player once'**
+  String videoNeedsPlayerOnce(String size);
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · plays in your usual player'**
+  String videoPlaysElsewhere(String size);
+
+  /// Linux only: the system video library is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing here needs one more package'**
+  String get videoNeedsPackage;
+
+  /// Linux only. {commands} is the install commands, which stay as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote plays video through libmpv, which isn’t installed.\n\n{commands}\n\nThe .deb and .rpm packages install it themselves. This usually only comes up when Openote was unpacked by hand.'**
+  String videoLinuxAdvice(String commands);
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Play videos in Openote'**
+  String get vplayTitle;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t download it'**
+  String get vplayFailedTitle;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Your video is saved in this notebook, on this device. To play it in the page, Openote needs its video player: a one-time download of about {size}.'**
+  String vplayIntro(String size);
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'You can skip this. Open in your usual player and Save a copy still work.'**
+  String get vplaySkip;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Get it'**
+  String get vplayGet;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get vplayTryAgain;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get vplayStarting;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the video player'**
+  String get vplayGetting;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the download'**
+  String get vplayChecking;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing'**
+  String get vplayFinishing;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t find a place on this device for the video player.'**
+  String get vplayNoPlace;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'The download didn’t finish. Check your internet and try again. Nothing was changed.'**
+  String get vplayIncomplete;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'The download was damaged, so nothing was installed. Try again.'**
+  String get vplayDamaged;
+
+  /// The window that downloads the video player.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the video player. This device may be out of space. Nothing else was changed.'**
+  String get vplayNoSpace;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a video or link'**
+  String get mediaLinkTitle;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'A link opens in your browser. Use it for a lecture on Panopto or YouTube.'**
+  String get mediaLinkBody;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a web address that starts with http or https.'**
+  String get mediaLinkNeedsHttp;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get mediaLinkName;
+
+  /// An example name in the link window.
+  ///
+  /// In en, this message translates to:
+  /// **'Lecture 7: Truth tables'**
+  String get mediaLinkExample;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get mediaLinkChooseFile;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Add link'**
+  String get mediaLinkAdd;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying into the notebook'**
+  String get mediaCopying;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {size}'**
+  String mediaCopyProgress(int percent, String size);
+
+  /// {keys} is the shortcut, in this language’s key names.
+  ///
+  /// In en, this message translates to:
+  /// **'Run ({keys})'**
+  String codeRunTip(String keys);
+
+  /// A code box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get codeCopy;
+
+  /// A code box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear output'**
+  String get codeClearOutput;
+
+  /// A code box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the first {count} rows.'**
+  String codeShowingFirst(int count);
+
+  /// Title of the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get codeLanguage;
+
+  /// Label above what a code box printed.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get codeOutput;
+
+  /// Label above an error from a code box.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get codeError;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on this device'**
+  String get codeGroupRunsHere;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'C family'**
+  String get codeGroupCFamily;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Common languages'**
+  String get codeGroupCommon;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Web pages'**
+  String get codeGroupWeb;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Data files'**
+  String get codeGroupData;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get codeGroupTerminal;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get codeGroupPlain;
+
+  /// A code box with no programming language.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text'**
+  String get codePlainText;
+
+  /// Written into a code box’s output, in the language of whoever ran it. The error follows on the next line.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t run this code.'**
+  String get codeRunStartFailed;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'The code didn’t print anything readable.'**
+  String get codeNothingReadable;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{Stopped after 1 second.} other{Stopped after {seconds} seconds.}}'**
+  String codeStopped(int seconds);
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} can’t run on this device.'**
+  String codeNoRunner(String language);
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'SQL can’t run safely on this device, so it didn’t run.'**
+  String get codeSqlUnsafe;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'Done.'**
+  String get codeDone;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Nothing was printed.'**
+  String get codeDoneNothingPrinted;
+
+  /// Written into a code box’s output, in the language of whoever ran it. {names} is the table names.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables on this page: {names}'**
+  String codeTablesOnPage(String names);
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. Add a table to this page.'**
+  String get codeNoTablesYet;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy of Openote can’t run code.'**
+  String get codeCantRun;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'Output cut off at {size} KB.'**
+  String codeOutputCut(int size);
+
+  /// Written into a new board in the language of whoever makes it; editable afterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get boardColTodo;
+
+  /// Written into a new board in the language of whoever makes it; editable afterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'Doing'**
+  String get boardColDoing;
+
+  /// Written into a new board in the language of whoever makes it; editable afterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get boardColDone;
+
+  /// Written into a new board in the language of whoever makes it; editable afterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'New column'**
+  String get boardNewColumn;
+
+  /// A board on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit card'**
+  String get boardEditCard;
+
+  /// A board on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete card'**
+  String get boardDeleteCard;
+
+  /// A board on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a column'**
+  String get boardAddColumn;
+
+  /// A board on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this empty column'**
+  String get boardDeleteEmptyColumn;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

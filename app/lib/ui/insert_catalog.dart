@@ -58,6 +58,7 @@ import 'link_dialog.dart';
 import 'media_link_dialog.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
+import 'advanced_details.dart';
 
 /// Put one thing on the page. [at] is the top-left the block should take.
 typedef InsertRun = Future<void> Function(
@@ -366,7 +367,7 @@ final List<InsertGroup> kInsertGroups = [
           x: at.dx,
           y: at.dy,
           w: 700,
-          content: BoardBlockView.starterContent(),
+          content: BoardBlockView.starterContent(L.of(context)),
         ));
         app.select(b.id);
       },
@@ -493,7 +494,9 @@ Future<XFile?> _pick(BuildContext context,
   try {
     return await openFile(acceptedTypeGroups: groups);
   } catch (e) {
-    _say(context, "Couldn't open the file picker: $e");
+    if (context.mounted) {
+      showProblemToast(context, L.of(context).insertPickerFailed, details: e);
+    }
     return null;
   }
 }
@@ -558,7 +561,7 @@ Future<void> insertTableFromPickedFile(
   final r = insertTableFromFile(app, file.name, bytes, at);
   if (!context.mounted) return;
   if (!r.placed) {
-    _say(context, 'That file has no rows in it.');
+    _say(context, L.of(context).insertTableNoRows);
   } else if (r.note != null) {
     _say(context, r.note!);
   }
@@ -676,7 +679,9 @@ Future<void> copyVideoIntoNotebook(
     if (dialogOpen && context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
     }
-    _say(context, "That video couldn't be copied in: $e");
+    if (context.mounted) {
+      showProblemToast(context, L.of(context).insertVideoFailed, details: e);
+    }
   } finally {
     progress.dispose();
   }
@@ -717,7 +722,7 @@ Future<void> insertPageLink(
   // lint everyone learns to scroll past.
   if (!context.mounted) return;
   if (pages.isEmpty) {
-    _say(context, 'No other pages to link to yet.');
+    _say(context, L.of(context).insertNoOtherPages);
     return;
   }
   final choice = await showOnoteDialog<String>(
@@ -748,7 +753,8 @@ Future<void> insertPageLink(
 /// the difference between "working" and "frozen".
 Future<void> importPdfWithProgress(BuildContext context, AppState app,
     {PdfPlacement placement = PdfPlacement.currentPage}) async {
-  final progress = ValueNotifier<String>('Opening PDF…');
+  final progress = ValueNotifier<String>(L.of(context).insertOpeningPdf);
+  final words = L.of(context);
   var dialogOpen = false;
   if (context.mounted) {
     dialogOpen = true;
@@ -777,7 +783,7 @@ Future<void> importPdfWithProgress(BuildContext context, AppState app,
       app,
       placement: placement,
       onProgress: (done, total) =>
-          progress.value = 'Importing page $done of $total…',
+          progress.value = words.insertImportingPage(done, total),
     );
     if (dialogOpen && context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
@@ -809,9 +815,7 @@ Future<void> importPdfWithProgress(BuildContext context, AppState app,
       Navigator.of(context, rootNavigator: true).pop();
     }
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showToast(SnackBar(
-              content: Text(L.of(context).insertPdfFailed('$e'))));
+      showProblemToast(context, L.of(context).insertPdfFailed, details: e);
     }
   } finally {
     progress.dispose();

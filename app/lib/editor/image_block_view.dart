@@ -7,6 +7,7 @@ import '../media/pdf_pages.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../l10n/l10n.dart';
 
 /// Image block: content-addressed blob reference (File Format Spec §3 blobs).
 /// content: { blob: "sha256:…", mime, naturalW?, naturalH? }
@@ -243,7 +244,7 @@ class _ImageBlockViewState extends State<ImageBlockView> {
           Icon(isPdf ? Icons.picture_as_pdf_outlined : Icons.broken_image_outlined,
               color: context.surfaces.textDisabled),
           SizedBox(width: 8),
-          Text(isPdf ? 'PDF not here yet — still syncing?' : 'Missing image',
+          Text(isPdf ? L.of(context).pdfNotHereYet : L.of(context).pictureMissing,
               style: TextStyle(color: context.surfaces.textDisabled)),
         ]),
       );

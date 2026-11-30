@@ -19,7 +19,7 @@ section, then translated. The names and writing rules are in the style guide,
 the code, per file (widened 26 November, when it counted 1121 messages in 105
 files where the first version saw 202; **1090 in 101 files** after section 1,
 **1060 in 99** after section 2, **967 in 90** after section 3, **857 in 89**
-after section 4, **825 in 84** after section 5, **689 in 74** after section 6, **685 in 74** after section 7, **628 in 68** after the first dead-wording pass, **599 in 65** after section 8, **470 in 50** after section 9, **459 in 48** after section 10, **353 in 46** after section 11, **336 in 42** after section 13). Text that stays in English is left out by file, by
+after section 4, **825 in 84** after section 5, **689 in 74** after section 6, **685 in 74** after section 7, **628 in 68** after the first dead-wording pass, **599 in 65** after section 8, **470 in 50** after section 9, **459 in 48** after section 10, **353 in 46** after section 11, **336 in 42** after section 13, **222 in 30** after section 14). Text that stays in English is left out by file, by
 name, or with `// stays-english: why` on the line.
 `ONOTE_RATCHET_PRINT=ui/sidebar.dart` lists what a file is counted for.
 
@@ -54,7 +54,7 @@ it is made.
 | 11 | Shortcuts | Keyboard shortcuts list | 105 | 0 | Done, 29 November ([sheet](wording/11-shortcuts.md)) |
 | 12 | AI helpers | Connection dialog | 34 | 2 | Done, 29 November ([sheet](wording/12-ai-helpers.md)) |
 | 13 | First run | Welcome screens, startup failures | 44 | 0 | Done, 30 November ([sheet](wording/13-first-run.md)) |
-| 14 | Insert | Insert menu, code, files, video, boards | 67 | 117 | [Sheet drafted](wording/14-insert.md) |
+| 14 | Insert | Insert menu, code, files, video, boards | 184 | 0 | Done, 30 November ([sheet](wording/14-insert.md)) |
 | 15 | Maths | Maths bar and equation messages | 1 | 184 | [Sheet drafted](wording/15-maths.md) |
 
 ## Adding a language

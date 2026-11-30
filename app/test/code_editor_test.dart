@@ -127,7 +127,7 @@ void main() {
     test('C, C++ and C# sit together, in that order', () {
       final family = [
         for (final l in codeLanguages)
-          if (l.group == 'C family') l.id
+          if (l.group == 'cFamily') l.id
       ];
       expect(family, ['c', 'cpp', 'csharp']);
     });
@@ -787,7 +787,7 @@ weekly: true
       await tester.tap(find.text('Plain text'));
       await tester.pumpAndSettle();
 
-      expect(find.text(kRunsHereGroup), findsOneWidget);
+      expect(find.text('Runs on this device'), findsOneWidget);
       expect(find.text('C family'), findsOneWidget);
       expect(find.text('C++'), findsOneWidget);
       expect(find.text('Run'), findsNWidgets(2),

@@ -621,7 +621,7 @@
   "@insertGroupBringIn": {
     "description": "Heading over the Insert items that bring something in from elsewhere — a picture, a video, a file."
   },
-  "insertGroupLinkUp": "Link up",
+  "insertGroupLinkUp": "Links",
   "@insertGroupLinkUp": {
     "description": "Heading over the Insert items that point at something that already exists — a page link, a window onto a page."
   },
@@ -633,7 +633,7 @@
   "@insertLinkToPage": {
     "description": "Title of the dialog that picks which page to link to."
   },
-  "insertPageLink": "Link…",
+  "insertPageLink": "Link",
   "@insertPageLink": {
     "description": "Insert item: attach an address to some words — a web address, or another page in this notebook."
   },
@@ -641,20 +641,15 @@
   "@insertPageWindow": {
     "description": "Insert item: a live window showing another page inside this one."
   },
-  "insertPdfAsCard": "As a card — open in a popup",
+  "insertPdfAsCard": "As a file to open",
   "@insertPdfAsCard": {
     "description": "Insert choice: a small card on the page that opens the PDF in a window when clicked."
   },
-  "insertPdfFailed": "PDF import failed: {reason}",
+  "insertPdfFailed": "Couldn’t import the PDF.",
   "@insertPdfFailed": {
-    "description": "Error when the import itself broke.",
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
+    "description": "A PDF could not be imported. The reason is under Details."
   },
-  "insertPdfImported": "{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where} — pick the pen and write on them. The slide text is searchable.",
+  "insertPdfImported": "{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where}. Write on them with the pen, and search their text.",
   "@insertPdfImported": {
     "description": "Confirmation after importing a PDF. {where} is either empty or insertPdfOntoThisPage.",
     "placeholders": {
@@ -682,7 +677,7 @@
   "@insertPdfSlides": {
     "description": "Insert item: a PDF, usually a lecture slide deck. PDF is not translated."
   },
-  "insertPdfUnreadable": "That PDF couldn't be read.",
+  "insertPdfUnreadable": "Couldn’t read the PDF.",
   "@insertPdfUnreadable": {
     "description": "Error when a chosen PDF could not be opened at all."
   },
@@ -7583,5 +7578,452 @@
   "nbSomeInkLeftOut": " Some handwriting couldn’t be read and was left out.",
   "@nbSomeInkLeftOut": {
     "description": "Added after the OneNote import message when some handwriting could not be decoded. Starts with a space."
+  },
+  "insertPickerFailed": "Couldn’t open the file picker.",
+  "@insertPickerFailed": {
+    "description": "The file picker would not open. The reason is under Details."
+  },
+  "insertTableNoRows": "That file has no rows in it.",
+  "@insertTableNoRows": {
+    "description": "Insert menu: a notice or progress line."
+  },
+  "insertVideoFailed": "Couldn’t add the video.",
+  "@insertVideoFailed": {
+    "description": "A video could not be copied into the notebook. The reason is under Details."
+  },
+  "insertNoOtherPages": "No other pages yet.",
+  "@insertNoOtherPages": {
+    "description": "Insert menu: a notice or progress line."
+  },
+  "insertOpeningPdf": "Opening the PDF…",
+  "@insertOpeningPdf": {
+    "description": "Insert menu: a notice or progress line."
+  },
+  "insertImportingPage": "Importing page {done} of {total}…",
+  "@insertImportingPage": {
+    "description": "Insert menu: a notice or progress line.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "commonDetails": "Details",
+  "@commonDetails": {
+    "description": "A button on a notice that opens the technical detail of a problem."
+  },
+  "fileOpenInApp": "Open in your usual app",
+  "@fileOpenInApp": {
+    "description": "A file box on the page."
+  },
+  "commonSaveCopy": "Save a copy",
+  "@commonSaveCopy": {
+    "description": "Saves a copy of a file, video or PDF somewhere on this device."
+  },
+  "pdfOpenToRead": "Open to read and copy",
+  "@pdfOpenToRead": {
+    "description": "A PDF on the page."
+  },
+  "pdfPagesOpen": "{count, plural, =1{1 page. Open to read and copy.} other{{count} pages. Open to read and copy.}}",
+  "@pdfPagesOpen": {
+    "description": "A PDF on the page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkCantOpen": "Openote can’t open this link",
+  "@linkCantOpen": {
+    "description": "A web link box on the page."
+  },
+  "linkOpenFailed": "Couldn’t open the link.",
+  "@linkOpenFailed": {
+    "description": "A web link box on the page."
+  },
+  "fileMissing": "The file is missing.",
+  "@fileMissing": {
+    "description": "A file box on the page."
+  },
+  "fileNoApp": "No app on this device opens this kind of file. Save a copy instead.",
+  "@fileNoApp": {
+    "description": "A file box on the page."
+  },
+  "videoNoApp": "No app on this device opens this kind of file.",
+  "@videoNoApp": {
+    "description": "A video box on the page."
+  },
+  "fileOpenFailed": "Couldn’t open the file.",
+  "@fileOpenFailed": {
+    "description": "A file could not be opened. The reason is under Details."
+  },
+  "fileRunTitle": "Run this file?",
+  "@fileRunTitle": {
+    "description": "A file box on the page."
+  },
+  "fileRunBody": "This file is a program, so opening it runs it. Only run it if you know what it is and where it came from.",
+  "@fileRunBody": {
+    "description": "A file box on the page."
+  },
+  "fileSaveCopyInstead": "Save a copy instead",
+  "@fileSaveCopyInstead": {
+    "description": "A file box on the page."
+  },
+  "fileRunIt": "Run it",
+  "@fileRunIt": {
+    "description": "A file box on the page."
+  },
+  "copyFailed": "Couldn’t save the copy.",
+  "@copyFailed": {
+    "description": "A copy of a file or video could not be saved. The reason is under Details."
+  },
+  "pdfNotHereYet": "Not here yet. It may still be syncing.",
+  "@pdfNotHereYet": {
+    "description": "On the face of a PDF whose file has not arrived."
+  },
+  "pictureMissing": "Picture missing",
+  "@pictureMissing": {
+    "description": "A picture box on the page."
+  },
+  "videoDefaultName": "Recording",
+  "@videoDefaultName": {
+    "description": "The name of a video that has none."
+  },
+  "videoClosePlayer": "Close the player",
+  "@videoClosePlayer": {
+    "description": "A video box on the page."
+  },
+  "videoPlayHere": "Play here",
+  "@videoPlayHere": {
+    "description": "A video box on the page."
+  },
+  "videoPlayHereGet": "Play here. Gets the video player first.",
+  "@videoPlayHereGet": {
+    "description": "A video box on the page."
+  },
+  "videoOpenInPlayer": "Open in your usual player",
+  "@videoOpenInPlayer": {
+    "description": "A video box on the page."
+  },
+  "videoWhyCantPlay": "Why can’t this play here?",
+  "@videoWhyCantPlay": {
+    "description": "A video box on the page."
+  },
+  "videoNoFile": "This video has no file",
+  "@videoNoFile": {
+    "description": "A video box on the page."
+  },
+  "videoNotInCopy": "This video isn’t in this copy of the notebook",
+  "@videoNotInCopy": {
+    "description": "A video box on the page."
+  },
+  "videoPlayFailed": "Couldn’t play this video.",
+  "@videoPlayFailed": {
+    "description": "A video would not play. The reason shows on hover."
+  },
+  "videoNeedsPlayerOnce": "{size} · saved on this device · needs the video player once",
+  "@videoNeedsPlayerOnce": {
+    "description": "A video box on the page.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "videoPlaysElsewhere": "{size} · plays in your usual player",
+  "@videoPlaysElsewhere": {
+    "description": "A video box on the page.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "videoNeedsPackage": "Playing here needs one more package",
+  "@videoNeedsPackage": {
+    "description": "Linux only: the system video library is missing."
+  },
+  "videoLinuxAdvice": "Openote plays video through libmpv, which isn’t installed.\n\n{commands}\n\nThe .deb and .rpm packages install it themselves. This usually only comes up when Openote was unpacked by hand.",
+  "@videoLinuxAdvice": {
+    "description": "Linux only. {commands} is the install commands, which stay as typed.",
+    "placeholders": {
+      "commands": {
+        "type": "String"
+      }
+    }
+  },
+  "vplayTitle": "Play videos in Openote",
+  "@vplayTitle": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayFailedTitle": "Couldn’t download it",
+  "@vplayFailedTitle": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayIntro": "Your video is saved in this notebook, on this device. To play it in the page, Openote needs its video player: a one-time download of about {size}.",
+  "@vplayIntro": {
+    "description": "The window that downloads the video player.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "vplaySkip": "You can skip this. Open in your usual player and Save a copy still work.",
+  "@vplaySkip": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayGet": "Get it",
+  "@vplayGet": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayTryAgain": "Try again",
+  "@vplayTryAgain": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayStarting": "Starting",
+  "@vplayStarting": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayGetting": "Getting the video player",
+  "@vplayGetting": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayChecking": "Checking the download",
+  "@vplayChecking": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayFinishing": "Finishing",
+  "@vplayFinishing": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayNoPlace": "Couldn’t find a place on this device for the video player.",
+  "@vplayNoPlace": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayIncomplete": "The download didn’t finish. Check your internet and try again. Nothing was changed.",
+  "@vplayIncomplete": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayDamaged": "The download was damaged, so nothing was installed. Try again.",
+  "@vplayDamaged": {
+    "description": "The window that downloads the video player."
+  },
+  "vplayNoSpace": "Couldn’t save the video player. This device may be out of space. Nothing else was changed.",
+  "@vplayNoSpace": {
+    "description": "The window that downloads the video player."
+  },
+  "mediaLinkTitle": "Add a video or link",
+  "@mediaLinkTitle": {
+    "description": "The window for adding a video or web link."
+  },
+  "mediaLinkBody": "A link opens in your browser. Use it for a lecture on Panopto or YouTube.",
+  "@mediaLinkBody": {
+    "description": "The window for adding a video or web link."
+  },
+  "mediaLinkNeedsHttp": "Use a web address that starts with http or https.",
+  "@mediaLinkNeedsHttp": {
+    "description": "The window for adding a video or web link."
+  },
+  "mediaLinkName": "Name (optional)",
+  "@mediaLinkName": {
+    "description": "The window for adding a video or web link."
+  },
+  "mediaLinkExample": "Lecture 7: Truth tables",
+  "@mediaLinkExample": {
+    "description": "An example name in the link window."
+  },
+  "mediaLinkChooseFile": "Choose a file",
+  "@mediaLinkChooseFile": {
+    "description": "The window for adding a video or web link."
+  },
+  "mediaLinkAdd": "Add link",
+  "@mediaLinkAdd": {
+    "description": "The window for adding a video or web link."
+  },
+  "mediaCopying": "Copying into the notebook",
+  "@mediaCopying": {
+    "description": "The window for adding a video or web link."
+  },
+  "mediaCopyProgress": "{percent}% of {size}",
+  "@mediaCopyProgress": {
+    "description": "The window for adding a video or web link.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "codeRunTip": "Run ({keys})",
+  "@codeRunTip": {
+    "description": "{keys} is the shortcut, in this language’s key names.",
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "codeCopy": "Copy code",
+  "@codeCopy": {
+    "description": "A code box on the page."
+  },
+  "codeClearOutput": "Clear output",
+  "@codeClearOutput": {
+    "description": "A code box on the page."
+  },
+  "codeShowingFirst": "Showing the first {count} rows.",
+  "@codeShowingFirst": {
+    "description": "A code box on the page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codeLanguage": "Language",
+  "@codeLanguage": {
+    "description": "Title of the programming-language picker."
+  },
+  "codeOutput": "Output",
+  "@codeOutput": {
+    "description": "Label above what a code box printed."
+  },
+  "codeError": "Error",
+  "@codeError": {
+    "description": "Label above an error from a code box."
+  },
+  "codeGroupRunsHere": "Runs on this device",
+  "@codeGroupRunsHere": {
+    "description": "A group in the programming-language picker."
+  },
+  "codeGroupCFamily": "C family",
+  "@codeGroupCFamily": {
+    "description": "A group in the programming-language picker."
+  },
+  "codeGroupCommon": "Common languages",
+  "@codeGroupCommon": {
+    "description": "A group in the programming-language picker."
+  },
+  "codeGroupWeb": "Web pages",
+  "@codeGroupWeb": {
+    "description": "A group in the programming-language picker."
+  },
+  "codeGroupData": "Data files",
+  "@codeGroupData": {
+    "description": "A group in the programming-language picker."
+  },
+  "codeGroupTerminal": "Terminal",
+  "@codeGroupTerminal": {
+    "description": "A group in the programming-language picker."
+  },
+  "codeGroupPlain": "Plain",
+  "@codeGroupPlain": {
+    "description": "A group in the programming-language picker."
+  },
+  "codePlainText": "Plain text",
+  "@codePlainText": {
+    "description": "A code box with no programming language."
+  },
+  "codeRunStartFailed": "Couldn’t run this code.",
+  "@codeRunStartFailed": {
+    "description": "Written into a code box’s output, in the language of whoever ran it. The error follows on the next line."
+  },
+  "codeNothingReadable": "The code didn’t print anything readable.",
+  "@codeNothingReadable": {
+    "description": "Written into a code box’s output, in the language of whoever ran it."
+  },
+  "codeStopped": "{seconds, plural, =1{Stopped after 1 second.} other{Stopped after {seconds} seconds.}}",
+  "@codeStopped": {
+    "description": "Written into a code box’s output, in the language of whoever ran it.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "codeNoRunner": "{language} can’t run on this device.",
+  "@codeNoRunner": {
+    "description": "Written into a code box’s output, in the language of whoever ran it.",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "codeSqlUnsafe": "SQL can’t run safely on this device, so it didn’t run.",
+  "@codeSqlUnsafe": {
+    "description": "Written into a code box’s output, in the language of whoever ran it."
+  },
+  "codeDone": "Done.",
+  "@codeDone": {
+    "description": "Written into a code box’s output, in the language of whoever ran it."
+  },
+  "codeDoneNothingPrinted": "Done. Nothing was printed.",
+  "@codeDoneNothingPrinted": {
+    "description": "Written into a code box’s output, in the language of whoever ran it."
+  },
+  "codeTablesOnPage": "Tables on this page: {names}",
+  "@codeTablesOnPage": {
+    "description": "Written into a code box’s output, in the language of whoever ran it. {names} is the table names.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "codeNoTablesYet": "None yet. Add a table to this page.",
+  "@codeNoTablesYet": {
+    "description": "Written into a code box’s output, in the language of whoever ran it."
+  },
+  "codeCantRun": "This copy of Openote can’t run code.",
+  "@codeCantRun": {
+    "description": "Written into a code box’s output, in the language of whoever ran it."
+  },
+  "codeOutputCut": "Output cut off at {size} KB.",
+  "@codeOutputCut": {
+    "description": "Written into a code box’s output, in the language of whoever ran it.",
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "boardColTodo": "To do",
+  "@boardColTodo": {
+    "description": "Written into a new board in the language of whoever makes it; editable afterwards."
+  },
+  "boardColDoing": "Doing",
+  "@boardColDoing": {
+    "description": "Written into a new board in the language of whoever makes it; editable afterwards."
+  },
+  "boardColDone": "Done",
+  "@boardColDone": {
+    "description": "Written into a new board in the language of whoever makes it; editable afterwards."
+  },
+  "boardNewColumn": "New column",
+  "@boardNewColumn": {
+    "description": "Written into a new board in the language of whoever makes it; editable afterwards."
+  },
+  "boardEditCard": "Edit card",
+  "@boardEditCard": {
+    "description": "A board on the page."
+  },
+  "boardDeleteCard": "Delete card",
+  "@boardDeleteCard": {
+    "description": "A board on the page."
+  },
+  "boardAddColumn": "Add a column",
+  "@boardAddColumn": {
+    "description": "A board on the page."
+  },
+  "boardDeleteEmptyColumn": "Delete this empty column",
+  "@boardDeleteEmptyColumn": {
+    "description": "A board on the page."
   }
 }

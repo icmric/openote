@@ -463,7 +463,7 @@ class LZh extends L {
   String get insertGroupBringIn => '引入';
 
   @override
-  String get insertGroupLinkUp => '关联';
+  String get insertGroupLinkUp => '链接';
 
   @override
   String get insertGroupWrite => '书写';
@@ -472,18 +472,16 @@ class LZh extends L {
   String get insertLinkToPage => '链接到页面';
 
   @override
-  String get insertPageLink => '页面链接';
+  String get insertPageLink => '链接';
 
   @override
   String get insertPageWindow => '窗口';
 
   @override
-  String get insertPdfAsCard => '作为卡片 — 在弹窗中打开';
+  String get insertPdfAsCard => '作为可打开的文件';
 
   @override
-  String insertPdfFailed(String reason) {
-    return 'PDF 导入失败：$reason';
-  }
+  String get insertPdfFailed => '无法导入该 PDF。';
 
   @override
   String insertPdfImported(int count, String where) {
@@ -492,7 +490,7 @@ class LZh extends L {
       locale: localeName,
       other: '已导入 $count 张幻灯片',
     );
-    return '$_temp0$where — 拿起笔就能在上面写。幻灯片里的文字可以搜索。';
+    return '$_temp0$where。可以用笔在上面书写，也可以搜索其中的文字。';
   }
 
   @override
@@ -5471,4 +5469,322 @@ class LZh extends L {
 
   @override
   String get nbSomeInkLeftOut => '部分手写内容无法读取，已略去。';
+
+  @override
+  String get insertPickerFailed => '无法打开文件选择器。';
+
+  @override
+  String get insertTableNoRows => '该文件中没有任何行。';
+
+  @override
+  String get insertVideoFailed => '无法添加该视频。';
+
+  @override
+  String get insertNoOtherPages => '还没有其他页面。';
+
+  @override
+  String get insertOpeningPdf => '正在打开 PDF…';
+
+  @override
+  String insertImportingPage(int done, int total) {
+    return '正在导入第 $done 页，共 $total 页…';
+  }
+
+  @override
+  String get commonDetails => '详情';
+
+  @override
+  String get fileOpenInApp => '用常用应用打开';
+
+  @override
+  String get commonSaveCopy => '保存副本';
+
+  @override
+  String get pdfOpenToRead => '打开以阅读和复制';
+
+  @override
+  String pdfPagesOpen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页。打开以阅读和复制。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get linkCantOpen => 'Openote 无法打开此链接';
+
+  @override
+  String get linkOpenFailed => '无法打开该链接。';
+
+  @override
+  String get fileMissing => '文件不见了。';
+
+  @override
+  String get fileNoApp => '此设备上没有可以打开此类文件的应用。请改为保存副本。';
+
+  @override
+  String get videoNoApp => '此设备上没有可以打开此类文件的应用。';
+
+  @override
+  String get fileOpenFailed => '无法打开该文件。';
+
+  @override
+  String get fileRunTitle => '要运行此文件吗？';
+
+  @override
+  String get fileRunBody => '此文件是一个程序，打开即会运行。只有在你清楚它是什么、来自哪里时才运行。';
+
+  @override
+  String get fileSaveCopyInstead => '改为保存副本';
+
+  @override
+  String get fileRunIt => '运行';
+
+  @override
+  String get copyFailed => '无法保存副本。';
+
+  @override
+  String get pdfNotHereYet => '还没到。可能仍在同步。';
+
+  @override
+  String get pictureMissing => '图片缺失';
+
+  @override
+  String get videoDefaultName => '录像';
+
+  @override
+  String get videoClosePlayer => '关闭播放器';
+
+  @override
+  String get videoPlayHere => '在此播放';
+
+  @override
+  String get videoPlayHereGet => '在此播放。会先获取视频播放器。';
+
+  @override
+  String get videoOpenInPlayer => '用常用播放器打开';
+
+  @override
+  String get videoWhyCantPlay => '为什么无法在此播放？';
+
+  @override
+  String get videoNoFile => '此视频没有文件';
+
+  @override
+  String get videoNotInCopy => '此视频不在这份笔记本副本中';
+
+  @override
+  String get videoPlayFailed => '无法播放此视频。';
+
+  @override
+  String videoNeedsPlayerOnce(String size) {
+    return '$size · 已保存在此设备上 · 需要一次性获取视频播放器';
+  }
+
+  @override
+  String videoPlaysElsewhere(String size) {
+    return '$size · 在常用播放器中播放';
+  }
+
+  @override
+  String get videoNeedsPackage => '在此播放还需要安装一个软件包';
+
+  @override
+  String videoLinuxAdvice(String commands) {
+    return 'Openote 通过 libmpv 播放视频，但它尚未安装。\n\n$commands\n\n.deb 和 .rpm 安装包会自动安装它。通常只有手动解压 Openote 时才会遇到这种情况。';
+  }
+
+  @override
+  String get vplayTitle => '在 Openote 中播放视频';
+
+  @override
+  String get vplayFailedTitle => '无法下载';
+
+  @override
+  String vplayIntro(String size) {
+    return '你的视频已保存在此设备上的这个笔记本中。要在页面中播放，Openote 需要它的视频播放器：一次性下载约 $size。';
+  }
+
+  @override
+  String get vplaySkip => '可以跳过。“用常用播放器打开”和“保存副本”仍然可用。';
+
+  @override
+  String get vplayGet => '获取';
+
+  @override
+  String get vplayTryAgain => '重试';
+
+  @override
+  String get vplayStarting => '正在开始';
+
+  @override
+  String get vplayGetting => '正在获取视频播放器';
+
+  @override
+  String get vplayChecking => '正在检查下载内容';
+
+  @override
+  String get vplayFinishing => '即将完成';
+
+  @override
+  String get vplayNoPlace => '在此设备上找不到存放视频播放器的位置。';
+
+  @override
+  String get vplayIncomplete => '下载未完成。请检查网络后重试。没有做任何更改。';
+
+  @override
+  String get vplayDamaged => '下载内容已损坏，因此没有安装任何内容。请重试。';
+
+  @override
+  String get vplayNoSpace => '无法保存视频播放器。此设备可能空间不足。没有更改其他内容。';
+
+  @override
+  String get mediaLinkTitle => '添加视频或链接';
+
+  @override
+  String get mediaLinkBody => '链接会在浏览器中打开。适用于 Panopto 或 YouTube 上的课程。';
+
+  @override
+  String get mediaLinkNeedsHttp => '请使用以 http 或 https 开头的网址。';
+
+  @override
+  String get mediaLinkName => '名称（可选）';
+
+  @override
+  String get mediaLinkExample => '第 7 讲：真值表';
+
+  @override
+  String get mediaLinkChooseFile => '选择文件';
+
+  @override
+  String get mediaLinkAdd => '添加链接';
+
+  @override
+  String get mediaCopying => '正在复制到笔记本';
+
+  @override
+  String mediaCopyProgress(int percent, String size) {
+    return '$size 中的 $percent%';
+  }
+
+  @override
+  String codeRunTip(String keys) {
+    return '运行 ($keys)';
+  }
+
+  @override
+  String get codeCopy => '复制代码';
+
+  @override
+  String get codeClearOutput => '清除输出';
+
+  @override
+  String codeShowingFirst(int count) {
+    return '显示前 $count 行。';
+  }
+
+  @override
+  String get codeLanguage => '语言';
+
+  @override
+  String get codeOutput => '输出';
+
+  @override
+  String get codeError => '错误';
+
+  @override
+  String get codeGroupRunsHere => '可在此设备上运行';
+
+  @override
+  String get codeGroupCFamily => 'C 系列';
+
+  @override
+  String get codeGroupCommon => '常用语言';
+
+  @override
+  String get codeGroupWeb => '网页';
+
+  @override
+  String get codeGroupData => '数据文件';
+
+  @override
+  String get codeGroupTerminal => '终端';
+
+  @override
+  String get codeGroupPlain => '纯文本';
+
+  @override
+  String get codePlainText => '纯文本';
+
+  @override
+  String get codeRunStartFailed => '无法运行此代码。';
+
+  @override
+  String get codeNothingReadable => '代码没有输出任何可读的内容。';
+
+  @override
+  String codeStopped(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds 秒后已停止。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String codeNoRunner(String language) {
+    return '$language 无法在此设备上运行。';
+  }
+
+  @override
+  String get codeSqlUnsafe => 'SQL 无法在此设备上安全运行，因此没有运行。';
+
+  @override
+  String get codeDone => '完成。';
+
+  @override
+  String get codeDoneNothingPrinted => '完成。没有输出任何内容。';
+
+  @override
+  String codeTablesOnPage(String names) {
+    return '此页面上的表格：$names';
+  }
+
+  @override
+  String get codeNoTablesYet => '还没有。请在此页面添加表格。';
+
+  @override
+  String get codeCantRun => '此版本的 Openote 无法运行代码。';
+
+  @override
+  String codeOutputCut(int size) {
+    return '输出在 $size KB 处截断。';
+  }
+
+  @override
+  String get boardColTodo => '待办';
+
+  @override
+  String get boardColDoing => '进行中';
+
+  @override
+  String get boardColDone => '已完成';
+
+  @override
+  String get boardNewColumn => '新列';
+
+  @override
+  String get boardEditCard => '编辑卡片';
+
+  @override
+  String get boardDeleteCard => '删除卡片';
+
+  @override
+  String get boardAddColumn => '添加一列';
+
+  @override
+  String get boardDeleteEmptyColumn => '删除这一空列';
 }
