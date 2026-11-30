@@ -19,6 +19,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'evaluate.dart';
 import 'math_editor.dart';
@@ -92,14 +93,14 @@ Future<bool> showAnswerMenu(
         value: 'decimal',
         tex: decimal,
         on: !isFraction,
-        semantics: 'as a decimal',
+        semantics: L.of(context).mathAsDecimal,
       ),
     if (fraction != null)
       form(
         value: 'fraction',
         tex: fraction,
         on: isFraction,
-        semantics: 'as a fraction',
+        semantics: L.of(context).mathAsFraction,
       ),
     if (!isFraction) ...[
       const PopupMenuDivider(height: 9),
@@ -118,7 +119,7 @@ Future<bool> showAnswerMenu(
       child: Row(children: [
         Icon(Icons.refresh, size: OnoteIcon.sm, color: surfaces.textSecondary),
         const SizedBox(width: 8),
-        Text('Work it out again', style: OnoteType.ui),
+        Text(L.of(context).mathWorkAgain, style: OnoteType.ui),
         if (angleBound) ...[
           const Spacer(),
           // The one place the mode is named. It is here and not on the page
@@ -126,6 +127,7 @@ Future<bool> showAnswerMenu(
           // that is usually meaningless is worse than none: this row is the
           // moment it means something.
           _Tag(
+            // stays-english: the calculator's own marks, as on a calculator
             text: mathAngleMode == AngleMode.degrees ? 'DEG' : 'RAD',
             surfaces: surfaces,
           ),
@@ -139,7 +141,7 @@ Future<bool> showAnswerMenu(
         Icon(Icons.copy_outlined,
             size: OnoteIcon.sm, color: surfaces.textSecondary),
         const SizedBox(width: 8),
-        Text('Copy', style: OnoteType.ui),
+        Text(L.of(context).commonCopy, style: OnoteType.ui),
       ]),
     ),
     PopupMenuItem<String>(
@@ -149,7 +151,7 @@ Future<bool> showAnswerMenu(
         Icon(Icons.close,
             size: OnoteIcon.sm, color: surfaces.textSecondary),
         const SizedBox(width: 8),
-        Text('Remove', style: OnoteType.ui),
+        Text(L.of(context).menuDelete, style: OnoteType.ui),
       ]),
     ),
   ];
@@ -219,12 +221,12 @@ class _FiguresRowState extends State<_FiguresRow> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
       child: Row(children: [
-        Text('Figures',
+        Text(L.of(context).mathFigures,
             style: OnoteType.small.copyWith(color: widget.surfaces.textSecondary)),
         const SizedBox(width: 8),
         for (final f in kAnswerFigureChoices)
           _Chip(
-            label: f == null ? 'Auto' : '$f',
+            label: f == null ? L.of(context).mathAuto : '$f',
             on: f == widget.current,
             preview: widget.editor.answerAtFiguresTex(widget.answer, f),
             surfaces: widget.surfaces,

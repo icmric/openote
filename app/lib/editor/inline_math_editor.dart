@@ -24,6 +24,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../math/linear_math.dart';
 import '../math/math_tree.dart';
 import '../math/math_view.dart';
@@ -179,7 +180,8 @@ class _SourcePanelState extends State<_SourcePanel> {
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
-                    child: const Text('Done', style: TextStyle(fontSize: 12)),
+                    child: Text(L.of(context).commonDone,
+                        style: const TextStyle(fontSize: 12)),
                   ),
                 ),
               ],
@@ -270,7 +272,8 @@ class InlineMathAtom extends StatelessWidget {
             child: math,
           );
     if (onTap == null) {
-      return Semantics(label: 'equation', value: latex, child: drawn);
+      return Semantics(
+          label: L.of(context).insertEquation, value: latex, child: drawn);
     }
     return Builder(builder: (ctx) {
       return MouseRegion(
@@ -292,12 +295,12 @@ class InlineMathAtom extends StatelessWidget {
             onTap!(origin & box.size, details.globalPosition);
           },
           child: Semantics(
-            label: 'equation',
+            label: L.of(context).insertEquation,
             // The gesture belongs in the HINT, not in the name — and it is
             // one press, which is the decision recorded eleven lines above.
             // Baking "double tap" into the label described a gesture the
             // widget does not have.
-            hint: 'activate to edit',
+            hint: L.of(context).mathActivateToEdit,
             value: latex,
             child: drawn,
           ),

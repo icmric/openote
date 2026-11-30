@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../math/equation_editor.dart';
 import '../math/math_view.dart';
 import '../model/models.dart';
@@ -191,7 +192,7 @@ class _MathBlockViewState extends State<MathBlockView> {
           children: [
             Icon(Icons.functions, size: 16, color: context.surfaces.textDisabled),
             SizedBox(width: 6),
-            Text('Empty equation — click to edit',
+            Text(L.of(context).mathEmptyEquation,
                 style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
           ],
         ),

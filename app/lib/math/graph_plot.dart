@@ -32,6 +32,7 @@ import 'dart:ui' show Offset, Size;
 import 'evaluate.dart';
 import 'math_linear_projection.dart';
 import 'math_parse.dart';
+import 'math_problem.dart';
 
 /// The window a graph looks through, in maths units.
 class GraphView {
@@ -419,11 +420,10 @@ class GraphSource {
 /// Read [latex] as something to draw.
 GraphSource graphSourceFromLatex(String latex) {
   final t = latex.trim();
-  if (t.isEmpty) return const GraphSource.failed('nothing to graph yet');
+  if (t.isEmpty) return GraphSource.failed(MathProblem.nothingToGraph.code());
   final parsed = parseLatex(t);
   if (!parsed.supported || parsed.root == null) {
-    return GraphSource.failed(
-        'this equation uses something the grapher cannot read yet');
+    return GraphSource.failed(MathProblem.cantWorkOutYet.code());
   }
   final linear = rowToLinear(parsed.root!).trim();
   return graphSourceFromLinear(linear);
@@ -432,7 +432,7 @@ GraphSource graphSourceFromLatex(String latex) {
 /// The same reading, from the linear form the calculator speaks.
 GraphSource graphSourceFromLinear(String linear) {
   final t = linear.trim();
-  if (t.isEmpty) return const GraphSource.failed('nothing to graph yet');
+  if (t.isEmpty) return GraphSource.failed(MathProblem.nothingToGraph.code());
   final eq = t.indexOf('=');
   if (eq < 0) {
     final f = compileFunction(t);
@@ -441,16 +441,15 @@ GraphSource graphSourceFromLinear(String linear) {
   final left = t.substring(0, eq).trim();
   final right = t.substring(eq + 1).trim();
   if (right.contains('=')) {
-    return const GraphSource.failed('one equals sign, please');
+    return GraphSource.failed(MathProblem.oneEquals.code());
   }
-  if (right.isEmpty) return const GraphSource.failed('nothing to graph yet');
+  if (right.isEmpty) return GraphSource.failed(MathProblem.nothingToGraph.code());
 
   // `x = 3`: a vertical line, and the only shape here that is not a function.
   if (left == 'x') {
     final v = evaluateLinear(right);
     if (v.isOk && v.value.isFinite) return GraphSource.vertical(v.value);
-    return const GraphSource.failed(
-        'a vertical line needs a number on the right');
+    return GraphSource.failed(MathProblem.verticalNeedsNumber.code());
   }
   // A NAME on the left — `y`, `f(x)`, `h` — is what the curve is called, and
   // what it is called changes nothing about what is drawn.
@@ -478,11 +477,9 @@ GraphSource graphSourceFromLinear(String linear) {
 /// comparison had never been written at all.
 GraphSource _solvedForLeft(String left, String right) {
   if (left.contains('x')) {
-    return const GraphSource.failed(
-        'x is on both sides — that is an equation to solve, not a curve');
+    return GraphSource.failed(MathProblem.xBothSides.code());
   }
-  const cannot =
-      GraphSource.failed('rearrange it to start with y = before graphing it');
+  final cannot = GraphSource.failed(MathProblem.startWithY.code());
   // One name, one letter, and not a constant the calculator already knows.
   final letters =
       RegExp(r'[A-Za-z]+').allMatches(left).map((m) => m[0]!).toSet();
@@ -624,15 +621,15 @@ SubstituteResult substituteInto(GraphSource source, String valueText) {
   if (source.verticalAt != null) {
     return SubstituteResult(
         variable: variable,
-        result:
-            const EvalResult.err('a vertical line has no value to work out'));
+        result: EvalResult.err(MathProblem.verticalNoValue.code()));
   }
   final v = evaluateLinear(valueText);
   if (!v.isOk) return SubstituteResult(variable: variable, result: v);
   final f = source.fn;
   if (f == null || f.at == null) {
     return SubstituteResult(
-        variable: variable, result: const EvalResult.err('nothing to evaluate'));
+        variable: variable,
+        result: EvalResult.err(MathProblem.nothingToWorkOut.code()));
   }
   return SubstituteResult(variable: variable, result: EvalResult.ok(f.at!(v.value)));
 }

@@ -158,8 +158,14 @@ String importArrivalIn(L l, ImportArrival a) {
     if (a.strokes > 0) l.arrivalStrokes(a.strokes, n.format(a.strokes)),
     if (a.tags > 0) l.arrivalTags(a.tags, n.format(a.tags)),
   ];
-  if (parts.length == 1) return parts.first;
-  return l.listAnd(parts.take(parts.length - 1).join(', '), parts.last);
+  return listIn(l, parts);
+}
+
+/// `a, b and c` in [l]'s language: the one way a sentence holds a list.
+String listIn(L l, List<String> parts) {
+  if (parts.length < 2) return parts.join();
+  return l.listAnd(
+      parts.take(parts.length - 1).join(l.listSep), parts.last);
 }
 
 /// Why talking to Microsoft failed, in the reader's language. [stored] is a

@@ -1,6 +1,18 @@
 # 15. Maths: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 30 November.** Q1: 176 symbol names are translated
+(`mathSymbolName`). Function abbreviations (*sin*, *log*) and Greek letter
+names keep their own. Search ranks the reader's language a little above
+English, by how well each matches, so a close English match still beats a
+loose one. Typing `\alpha` and similar stays English, like LaTeX itself. Q2:
+problems are codes (`MathProblem`, `math/math_problem.dart`) worded where
+they're shown. Lists such as *Enter u, a and t* use the shared `listIn`. Q3
+(explained): a LaTeX command named in a message, such as `\foo`, is shown
+exactly as typed, because it is a command, not a word; only the sentence
+around it is translated. Q4: *Indices* stays. Row 34 became **x is on both
+sides, so it can’t be graphed.** The maths bar's tabs and groups are ids,
+worded by `mathTitleIn`. An empty equation reads **Empty equation. Click to
+edit.**
 
 Covers the maths bar, symbol search, writing LaTeX by hand, the answer after
 *= then Space*, graphs and *Evaluate*, and what an equation says when it can't

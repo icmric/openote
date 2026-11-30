@@ -42,7 +42,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
 import '../math/graph_plot.dart';
+import '../math/math_problem.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -296,7 +298,9 @@ class _GraphBlockViewState extends State<GraphBlockView> {
                     child: source.isOk
                         ? _canvas(context, source)
                         : _problem(
-                            context, source.error ?? 'nothing to graph yet'),
+                            context,
+                            mathProblemIn(L.of(context),
+                                source.error ?? MathProblem.nothingToGraph.name)),
                   ),
                   // **The way back, once there is somewhere to come back
                   // from.** Reported: "If it has bene moved/changed there
@@ -462,7 +466,7 @@ class _ResetButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.surfaces;
     return Tooltip(
-      message: 'Reset the view',
+      message: L.of(context).mathResetView,
       child: Material(
         color: s.raised.withValues(alpha: 0.85),
         shape: const CircleBorder(),

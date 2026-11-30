@@ -178,7 +178,7 @@ void main() {
     expect(fellBack(), isTrue);
     expect(find.text(tex), findsOneWidget,
         reason: 'the maths is stored fine — the student must still see it');
-    expect(find.textContaining('saved exactly as it was written'),
+    expect(find.textContaining('saved exactly as written'),
         findsOneWidget,
         reason: 'silence here reads as "the app ate my equation"');
   });

@@ -8025,5 +8025,401 @@
   "boardDeleteEmptyColumn": "Delete this empty column",
   "@boardDeleteEmptyColumn": {
     "description": "A board on the page."
+  },
+  "mathDoorShapes": "Shapes",
+  "@mathDoorShapes": {
+    "description": "A tab of the maths bar."
+  },
+  "mathDoorOperators": "Operators",
+  "@mathDoorOperators": {
+    "description": "A tab of the maths bar."
+  },
+  "mathDoorCompare": "Compare",
+  "@mathDoorCompare": {
+    "description": "A tab of the maths bar."
+  },
+  "mathDoorCalculus": "Calculus",
+  "@mathDoorCalculus": {
+    "description": "A tab of the maths bar."
+  },
+  "mathDoorGreek": "Greek",
+  "@mathDoorGreek": {
+    "description": "A tab of the maths bar."
+  },
+  "mathDoorSets": "Sets",
+  "@mathDoorSets": {
+    "description": "A tab of the maths bar."
+  },
+  "mathDoorFunctions": "Functions",
+  "@mathDoorFunctions": {
+    "description": "A tab of the maths bar."
+  },
+  "mathDoorSubjects": "Subjects",
+  "@mathDoorSubjects": {
+    "description": "A tab of the maths bar."
+  },
+  "mathTipShapes": "Indices, roots, brackets, matrices and accents",
+  "@mathTipShapes": {
+    "description": "What a maths bar tab holds, shown on hover. “Indices” is the school word for powers."
+  },
+  "mathTipOperators": "Plus or minus, times, divide and more",
+  "@mathTipOperators": {
+    "description": "What a maths bar tab holds, shown on hover."
+  },
+  "mathTipCompare": "Equals, inequalities and arrows",
+  "@mathTipCompare": {
+    "description": "What a maths bar tab holds, shown on hover."
+  },
+  "mathTipCalculus": "Derivatives, integrals, limits, sums and products",
+  "@mathTipCalculus": {
+    "description": "What a maths bar tab holds, shown on hover."
+  },
+  "mathTipGreek": "Every Greek letter",
+  "@mathTipGreek": {
+    "description": "What a maths bar tab holds, shown on hover."
+  },
+  "mathTipSets": "Membership, subsets, number sets and logic",
+  "@mathTipSets": {
+    "description": "What a maths bar tab holds, shown on hover."
+  },
+  "mathTipFunctions": "sin, cos, log and more",
+  "@mathTipFunctions": {
+    "description": "What a maths bar tab holds, shown on hover."
+  },
+  "mathTipSubjects": "Geometry, statistics and science",
+  "@mathTipSubjects": {
+    "description": "What a maths bar tab holds, shown on hover."
+  },
+  "mathCatBuild": "Build",
+  "@mathCatBuild": {
+    "description": "A group of maths search results."
+  },
+  "mathCatCommon": "Common",
+  "@mathCatCommon": {
+    "description": "A group of maths search results."
+  },
+  "mathCatSets": "Sets and logic",
+  "@mathCatSets": {
+    "description": "A group of maths search results."
+  },
+  "mathCatStats": "Statistics",
+  "@mathCatStats": {
+    "description": "A group of maths search results."
+  },
+  "mathCatGeometry": "Geometry",
+  "@mathCatGeometry": {
+    "description": "A group of maths search results."
+  },
+  "mathCatScience": "Science",
+  "@mathCatScience": {
+    "description": "A group of maths search results."
+  },
+  "mathSearchHint": "Search, such as “not equal” or “theta”",
+  "@mathSearchHint": {
+    "description": "Hint in the maths symbol search."
+  },
+  "mathSearchFirst": "{enter} picks the first match",
+  "@mathSearchFirst": {
+    "description": "Heading over search results. {enter} is the Enter key name.",
+    "placeholders": {
+      "enter": {
+        "type": "String"
+      }
+    }
+  },
+  "mathNoButton": "No button for that yet. You can write anything from {more} ▸ {writeLatex}.",
+  "@mathNoButton": {
+    "description": "When a search finds nothing. {more} and {writeLatex} are the menu words.",
+    "placeholders": {
+      "more": {
+        "type": "String"
+      },
+      "writeLatex": {
+        "type": "String"
+      }
+    }
+  },
+  "mathFindSymbol": "Find a symbol by name",
+  "@mathFindSymbol": {
+    "description": "The maths bar or an equation."
+  },
+  "mathWriteLatex": "Write LaTeX",
+  "@mathWriteLatex": {
+    "description": "Menu item: type the equation as LaTeX."
+  },
+  "mathWritingLatex": "Writing LaTeX. Anything the buttons can’t do goes here.",
+  "@mathWritingLatex": {
+    "description": "The maths bar or an equation."
+  },
+  "mathBackToButtons": "Back to the buttons",
+  "@mathBackToButtons": {
+    "description": "The maths bar or an equation."
+  },
+  "mathLatexHint": "LaTeX or plain maths, such as \\sum_(n=1)^oo 1/n^2",
+  "@mathLatexHint": {
+    "description": "Hint in the LaTeX field; the example stays as typed."
+  },
+  "mathTips": "1/2 makes a fraction · \\sqrt \\sum \\theta · = then {space} works it out · Tab goes to the next box",
+  "@mathTips": {
+    "description": "Tips in the maths More menu. {space} is the Space key name.",
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
+  "mathButtonsCantShow": "The buttons can’t show this, so it stays as LaTeX.",
+  "@mathButtonsCantShow": {
+    "description": "The maths bar or an equation."
+  },
+  "mathButtonsCantShowBit": "The buttons can’t show “{bit}” yet, so it stays as LaTeX.",
+  "@mathButtonsCantShowBit": {
+    "description": "{bit} is the LaTeX the buttons can’t show, as typed.",
+    "placeholders": {
+      "bit": {
+        "type": "String"
+      }
+    }
+  },
+  "mathGraph": "Graph",
+  "@mathGraph": {
+    "description": "The maths bar or an equation."
+  },
+  "mathGraphTip": "Graph this equation beside it",
+  "@mathGraphTip": {
+    "description": "The maths bar or an equation."
+  },
+  "mathEvaluate": "Evaluate",
+  "@mathEvaluate": {
+    "description": "The maths bar or an equation."
+  },
+  "mathEvaluateTip": "Try values in this equation, beside it",
+  "@mathEvaluateTip": {
+    "description": "The maths bar or an equation."
+  },
+  "mathDegrees": "Degrees. Click for radians.",
+  "@mathDegrees": {
+    "description": "The maths bar or an equation."
+  },
+  "mathRadians": "Radians. Click for degrees.",
+  "@mathRadians": {
+    "description": "The maths bar or an equation."
+  },
+  "mathResetView": "Reset the view",
+  "@mathResetView": {
+    "description": "The maths bar or an equation."
+  },
+  "mathAsDecimal": "As a decimal",
+  "@mathAsDecimal": {
+    "description": "The maths bar or an equation."
+  },
+  "mathAsFraction": "As a fraction",
+  "@mathAsFraction": {
+    "description": "The maths bar or an equation."
+  },
+  "mathWorkAgain": "Work it out again",
+  "@mathWorkAgain": {
+    "description": "The maths bar or an equation."
+  },
+  "mathFigures": "Figures",
+  "@mathFigures": {
+    "description": "Significant figures for an answer."
+  },
+  "mathAuto": "Auto",
+  "@mathAuto": {
+    "description": "Significant figures chosen automatically."
+  },
+  "mathNothingToGraph": "Nothing to graph yet.",
+  "@mathNothingToGraph": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathNothingToWorkOut": "Nothing to work out yet.",
+  "@mathNothingToWorkOut": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathCantWorkOutYet": "This uses something Openote can’t work out yet.",
+  "@mathCantWorkOutYet": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathOneEquals": "Use only one equals sign.",
+  "@mathOneEquals": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathVerticalNeedsNumber": "A vertical line needs a number, such as x = 3.",
+  "@mathVerticalNeedsNumber": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathXBothSides": "x is on both sides, so it can’t be graphed.",
+  "@mathXBothSides": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathStartWithY": "Start it with y = to graph it.",
+  "@mathStartWithY": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathVerticalNoValue": "A vertical line has no value to work out.",
+  "@mathVerticalNoValue": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathCantRead": "Couldn’t read that.",
+  "@mathCantRead": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathCantWorkOut": "Couldn’t work that out.",
+  "@mathCantWorkOut": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathOneSide": "Use one side of the equals sign only.",
+  "@mathOneSide": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathLogBase": "A log needs a base above 1.",
+  "@mathLogBase": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathFactorial": "A factorial needs a whole number, 0 or more.",
+  "@mathFactorial": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathOneLetterLeft": "Put one letter on its own on the left, then try values.",
+  "@mathOneLetterLeft": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathTooDeep": "Too many brackets inside each other.",
+  "@mathTooDeep": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathEndsEarly": "It ends too soon.",
+  "@mathEndsEarly": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathMissing": "Missing {mark}.",
+  "@mathMissing": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer. {mark} is a bracket or bar, as typed.",
+    "placeholders": {
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "mathUnexpected": "Openote didn’t expect “{text}” here.",
+  "@mathUnexpected": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer. {text} is what was typed.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "mathBadNumber": "“{text}” isn’t a number.",
+  "@mathBadNumber": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer. {text} is what was typed.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "mathNeedsBrackets": "{name} needs brackets, such as {name}(a, b).",
+  "@mathNeedsBrackets": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer. {name} is a function name, as typed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mathNeedsNumbers": "{name} needs {count} numbers.",
+  "@mathNeedsNumbers": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer. {name} is a function name, as typed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mathUnknownName": "Openote doesn’t know “{name}”.",
+  "@mathUnknownName": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer. {name} is a letter or word, as typed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mathEquationGone": "Its equation was deleted, so there’s nothing to work out.",
+  "@mathEquationGone": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathNoValue": "No value",
+  "@mathNoValue": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathNotInEquation": "Not in this equation",
+  "@mathNotInEquation": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer."
+  },
+  "mathEnterValues": "Enter {names}",
+  "@mathEnterValues": {
+    "description": "Evaluate box: which values still need typing. {names} is a list of letters.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "mathCantShowEnv": "Openote can’t show “{name}” yet. The maths is saved exactly as written.",
+  "@mathCantShowEnv": {
+    "description": "Shown in place of an equation that can’t be drawn; the maths itself is safe. {name} is a LaTeX environment, as typed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mathUnknownCommand": "Openote doesn’t know {command} yet. The maths is saved exactly as written.",
+  "@mathUnknownCommand": {
+    "description": "Shown in place of an equation that can’t be drawn; the maths itself is safe. {command} is a LaTeX command, as typed.",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "mathCantShow": "Openote can’t show this equation yet. The maths is saved exactly as written.",
+  "@mathCantShow": {
+    "description": "Shown in place of an equation that can’t be drawn; the maths itself is safe."
+  },
+  "mathPasteUnreadable": "Couldn’t read that maths, so nothing changed. It’s still on your clipboard.",
+  "@mathPasteUnreadable": {
+    "description": "The maths bar or an equation."
+  },
+  "mathActivateToEdit": "Activate to edit",
+  "@mathActivateToEdit": {
+    "description": "What a screen reader says an equation does when activated."
+  },
+  "mathEmpty": "Empty",
+  "@mathEmpty": {
+    "description": "What a screen reader says for an empty equation."
+  },
+  "listSep": ", ",
+  "@listSep": {
+    "description": "Between items of a list, before the last two: “332 pages, 40 pictures and 12 tags”. Keep any space."
+  },
+  "mathEmptyEquation": "Empty equation. Click to edit.",
+  "@mathEmptyEquation": {
+    "description": "Shown in place of an equation with nothing in it."
+  },
+  "mathSymbolName": "{id, select, frac{fraction} power{power} subscript{subscript} subsup{power and subscript} sqrt{square root} nthroot{nth root} cbrt{cube root} sum{sum} int{integral} iint{double integral} oint{closed integral} prod{product} sumin{sum from i = 1 to n} suminf{sum to infinity} prodin{product from i = 1 to n} intdx{definite integral, with dx} limx0{limit as x goes to 0} limxinf{limit as x goes to infinity} lim{limit} ddx{derivative} partial{partial derivative} paren{brackets that fit} abs{absolute value} floor{floor} ceil{ceiling} cases{piecewise} matrix{matrix} determinant{determinant} binom{choose} bar{bar} hat{hat} vec{vector arrow} dot{dot} tilde{tilde} prime{prime} words{words} pm{plus or minus} times{times} div{divide} cdot{times} neq{not equal} approx{roughly equal} leq{less than or equal} geq{greater than or equal} lt{less than} gt{greater than} percent{percent} degree{degrees} infty{infinity} factorial{factorial} propto{proportional to} ldots{and so on} equiv{identical to} eq{equals} cong{congruent to} ll{much less than} gg{much greater than} to{goes to} gets{left arrow} leftrightarrow{both ways} implies{implies} impliedby{is implied by} iff{if and only if} mapsto{maps to} therefore{therefore} because{because} in{is in} notin{is not in} subset{subset of} subseteq{subset of or equal} notsubset{not a subset of} cup{union} cap{intersection} emptyset{empty set} setminus{without} naturals{natural numbers} integers{integers} rationals{rational numbers} reals{real numbers} complex{complex numbers} forall{for all} exists{there exists} lnot{not} land{and} lor{or} oplus{exclusive or} mid{divides} nmid{does not divide} xbar{sample mean} xhat{estimate} sim{is distributed as} mu{mean} sigma_sym{standard deviation} variance{variance} prob{probability} expect{expected value} given{given} angle{angle} triangle{triangle} parallel{parallel to} perp{perpendicular to} similar{similar to} congruent{congruent to} rlharp{reversible reaction} Delta_sci{change in} rho{density} lambda_sci{wavelength} hbar{reduced Planck constant} nabla{gradient} fn_arcsin{sin inverse} fn_arccos{cos inverse} fn_arctan{tan inverse} fn_gcd{greatest common divisor} fn_lcm{lowest common multiple} fn_max{larger of} fn_min{smaller of} fn_nCr{combinations} fn_nPr{permutations} fn_logbase{log to a base} fn_etox{e to the power} fn_mod{remainder} fn_dx{with respect to x} nless{not less than} ngtr{not greater than} nleq{not less than or equal} ngeq{not greater than or equal} nsim{not similar to} ncong{not congruent to} nequiv{not identical to} nparallel{not parallel to} nsubseteq{not a subset of or equal} nsupset{does not contain} nsupseteq{does not contain or equal} nexists{there is no} nrightarrow{does not go to} nimplies{does not imply} niff{not equivalent to} mp{minus or plus} ast{star operator} circ{composed with} bullet{bullet} otimes{tensor product} odot{circled dot} surd{root sign} partial_sym{partial} vdots{vertical dots} cdots{middle dots} ddots{diagonal dots} simeq{asymptotically equal} doteq{approaches the limit} models{models} vdash{proves} supset{contains} supseteq{contains or equals} subsetneq{strictly a subset of} ni{contains the element} varnothing{the empty set} aleph{aleph} primes{prime numbers} uparrow{up arrow} downarrow{down arrow} longrightarrow{long arrow} hookrightarrow{injects into} nearrow{increasing} searrow{decreasing} measuredangle{measured angle} square_shape{square} diamond{diamond} rightangle{right angle} propto_sci{proportional to} ell{length} Re{real part} Im{imaginary part} mho{sample space} binomial{binomial distribution} normal{normal distribution} other{}}",
+  "@mathSymbolName": {
+    "description": "A maths symbol’s name, shown on hover and searched. {id} is the symbol’s id. Empty means the English name is used (function abbreviations and Greek letters).",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
   }
 }

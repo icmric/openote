@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/math/evaluate.dart';
 import 'package:openote/math/graph_plot.dart';
+import 'package:openote/math/math_problem.dart';
 
 Plot plot(String src, {GraphView? view, int samples = 400, bool fitY = false}) =>
     plotFunction(compileFunction(src), view ?? GraphView.initial,
@@ -370,7 +371,7 @@ void main() {
       for (final src in ['y^2=x', 'y*y=x', 'sin(y)=x', '2=x']) {
         final s = graphSourceFromLinear(src);
         expect(s.isOk, isFalse, reason: src);
-        expect(s.error, contains('rearrange'), reason: src);
+        expect(s.error, MathProblem.startWithY.code(), reason: src);
       }
     });
 
@@ -383,7 +384,7 @@ void main() {
     test('x on both sides still says so', () {
       final s = graphSourceFromLinear('2x+y=x');
       expect(s.isOk, isFalse);
-      expect(s.error, contains('both sides'));
+      expect(s.error, MathProblem.xBothSides.code());
     });
   });
 

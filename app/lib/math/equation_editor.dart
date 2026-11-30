@@ -23,6 +23,7 @@ import 'package:flutter/services.dart';
 
 import '../editor/inline_math_editor.dart';
 import '../editor/wrap_selection.dart';
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
@@ -217,11 +218,13 @@ class EquationEditorState extends State<EquationEditor> {
       final check = parseLatex(latex);
       if (!check.supported || check.root == null) {
         final bit = (check.unknown ?? '').trim();
+        final l = L.of(context);
         ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
-          content: Text(bit.isEmpty
-              ? 'The buttons cannot draw this one, so it stays as typed text.'
-              : "The buttons cannot draw '$bit' yet, so this stays as typed "
-                  'text.'),
+          content: Text(bit == kParseTooDeep
+              ? l.mathTooDeep
+              : bit.isEmpty
+                  ? l.mathButtonsCantShow
+                  : l.mathButtonsCantShowBit(bit)),
           duration: const Duration(seconds: 4),
         ));
         return;
@@ -405,7 +408,7 @@ class EquationEditorState extends State<EquationEditor> {
                 autoCloseFences: false)
           ],
           decoration: OnoteInput.bare.copyWith(
-            hintText: r'LaTeX or linear maths… e.g. \sum_(n=1)^oo 1/n^2',
+            hintText: L.of(context).mathLatexHint,
           ),
           onChanged: (v) {
             _commitSource(v);

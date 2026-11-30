@@ -9514,6 +9514,486 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Delete this empty column'**
   String get boardDeleteEmptyColumn;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes'**
+  String get mathDoorShapes;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Operators'**
+  String get mathDoorOperators;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get mathDoorCompare;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculus'**
+  String get mathDoorCalculus;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Greek'**
+  String get mathDoorGreek;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get mathDoorSets;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Functions'**
+  String get mathDoorFunctions;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Subjects'**
+  String get mathDoorSubjects;
+
+  /// What a maths bar tab holds, shown on hover. “Indices” is the school word for powers.
+  ///
+  /// In en, this message translates to:
+  /// **'Indices, roots, brackets, matrices and accents'**
+  String get mathTipShapes;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus or minus, times, divide and more'**
+  String get mathTipOperators;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Equals, inequalities and arrows'**
+  String get mathTipCompare;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Derivatives, integrals, limits, sums and products'**
+  String get mathTipCalculus;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Every Greek letter'**
+  String get mathTipGreek;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership, subsets, number sets and logic'**
+  String get mathTipSets;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'sin, cos, log and more'**
+  String get mathTipFunctions;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Geometry, statistics and science'**
+  String get mathTipSubjects;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Build'**
+  String get mathCatBuild;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Common'**
+  String get mathCatCommon;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets and logic'**
+  String get mathCatSets;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get mathCatStats;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Geometry'**
+  String get mathCatGeometry;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Science'**
+  String get mathCatScience;
+
+  /// Hint in the maths symbol search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search, such as “not equal” or “theta”'**
+  String get mathSearchHint;
+
+  /// Heading over search results. {enter} is the Enter key name.
+  ///
+  /// In en, this message translates to:
+  /// **'{enter} picks the first match'**
+  String mathSearchFirst(String enter);
+
+  /// When a search finds nothing. {more} and {writeLatex} are the menu words.
+  ///
+  /// In en, this message translates to:
+  /// **'No button for that yet. You can write anything from {more} ▸ {writeLatex}.'**
+  String mathNoButton(String more, String writeLatex);
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a symbol by name'**
+  String get mathFindSymbol;
+
+  /// Menu item: type the equation as LaTeX.
+  ///
+  /// In en, this message translates to:
+  /// **'Write LaTeX'**
+  String get mathWriteLatex;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing LaTeX. Anything the buttons can’t do goes here.'**
+  String get mathWritingLatex;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the buttons'**
+  String get mathBackToButtons;
+
+  /// Hint in the LaTeX field; the example stays as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'LaTeX or plain maths, such as \\sum_(n=1)^oo 1/n^2'**
+  String get mathLatexHint;
+
+  /// Tips in the maths More menu. {space} is the Space key name.
+  ///
+  /// In en, this message translates to:
+  /// **'1/2 makes a fraction · \\sqrt \\sum \\theta · = then {space} works it out · Tab goes to the next box'**
+  String mathTips(String space);
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'The buttons can’t show this, so it stays as LaTeX.'**
+  String get mathButtonsCantShow;
+
+  /// {bit} is the LaTeX the buttons can’t show, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'The buttons can’t show “{bit}” yet, so it stays as LaTeX.'**
+  String mathButtonsCantShowBit(String bit);
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph'**
+  String get mathGraph;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph this equation beside it'**
+  String get mathGraphTip;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluate'**
+  String get mathEvaluate;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Try values in this equation, beside it'**
+  String get mathEvaluateTip;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Degrees. Click for radians.'**
+  String get mathDegrees;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Radians. Click for degrees.'**
+  String get mathRadians;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the view'**
+  String get mathResetView;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'As a decimal'**
+  String get mathAsDecimal;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'As a fraction'**
+  String get mathAsFraction;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Work it out again'**
+  String get mathWorkAgain;
+
+  /// Significant figures for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Figures'**
+  String get mathFigures;
+
+  /// Significant figures chosen automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get mathAuto;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to graph yet.'**
+  String get mathNothingToGraph;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to work out yet.'**
+  String get mathNothingToWorkOut;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'This uses something Openote can’t work out yet.'**
+  String get mathCantWorkOutYet;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use only one equals sign.'**
+  String get mathOneEquals;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'A vertical line needs a number, such as x = 3.'**
+  String get mathVerticalNeedsNumber;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'x is on both sides, so it can’t be graphed.'**
+  String get mathXBothSides;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Start it with y = to graph it.'**
+  String get mathStartWithY;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'A vertical line has no value to work out.'**
+  String get mathVerticalNoValue;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that.'**
+  String get mathCantRead;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t work that out.'**
+  String get mathCantWorkOut;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use one side of the equals sign only.'**
+  String get mathOneSide;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'A log needs a base above 1.'**
+  String get mathLogBase;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'A factorial needs a whole number, 0 or more.'**
+  String get mathFactorial;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Put one letter on its own on the left, then try values.'**
+  String get mathOneLetterLeft;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many brackets inside each other.'**
+  String get mathTooDeep;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'It ends too soon.'**
+  String get mathEndsEarly;
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {mark} is a bracket or bar, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing {mark}.'**
+  String mathMissing(String mark);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {text} is what was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote didn’t expect “{text}” here.'**
+  String mathUnexpected(String text);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {text} is what was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'“{text}” isn’t a number.'**
+  String mathBadNumber(String text);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {name} is a function name, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs brackets, such as {name}(a, b).'**
+  String mathNeedsBrackets(String name);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {name} is a function name, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs {count} numbers.'**
+  String mathNeedsNumbers(String name, int count);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {name} is a letter or word, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote doesn’t know “{name}”.'**
+  String mathUnknownName(String name);
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Its equation was deleted, so there’s nothing to work out.'**
+  String get mathEquationGone;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'No value'**
+  String get mathNoValue;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in this equation'**
+  String get mathNotInEquation;
+
+  /// Evaluate box: which values still need typing. {names} is a list of letters.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter {names}'**
+  String mathEnterValues(String names);
+
+  /// Shown in place of an equation that can’t be drawn; the maths itself is safe. {name} is a LaTeX environment, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can’t show “{name}” yet. The maths is saved exactly as written.'**
+  String mathCantShowEnv(String name);
+
+  /// Shown in place of an equation that can’t be drawn; the maths itself is safe. {command} is a LaTeX command, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote doesn’t know {command} yet. The maths is saved exactly as written.'**
+  String mathUnknownCommand(String command);
+
+  /// Shown in place of an equation that can’t be drawn; the maths itself is safe.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can’t show this equation yet. The maths is saved exactly as written.'**
+  String get mathCantShow;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that maths, so nothing changed. It’s still on your clipboard.'**
+  String get mathPasteUnreadable;
+
+  /// What a screen reader says an equation does when activated.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate to edit'**
+  String get mathActivateToEdit;
+
+  /// What a screen reader says for an empty equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get mathEmpty;
+
+  /// Between items of a list, before the last two: “332 pages, 40 pictures and 12 tags”. Keep any space.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listSep;
+
+  /// Shown in place of an equation with nothing in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty equation. Click to edit.'**
+  String get mathEmptyEquation;
+
+  /// A maths symbol’s name, shown on hover and searched. {id} is the symbol’s id. Empty means the English name is used (function abbreviations and Greek letters).
+  ///
+  /// In en, this message translates to:
+  /// **'{id, select, frac{fraction} power{power} subscript{subscript} subsup{power and subscript} sqrt{square root} nthroot{nth root} cbrt{cube root} sum{sum} int{integral} iint{double integral} oint{closed integral} prod{product} sumin{sum from i = 1 to n} suminf{sum to infinity} prodin{product from i = 1 to n} intdx{definite integral, with dx} limx0{limit as x goes to 0} limxinf{limit as x goes to infinity} lim{limit} ddx{derivative} partial{partial derivative} paren{brackets that fit} abs{absolute value} floor{floor} ceil{ceiling} cases{piecewise} matrix{matrix} determinant{determinant} binom{choose} bar{bar} hat{hat} vec{vector arrow} dot{dot} tilde{tilde} prime{prime} words{words} pm{plus or minus} times{times} div{divide} cdot{times} neq{not equal} approx{roughly equal} leq{less than or equal} geq{greater than or equal} lt{less than} gt{greater than} percent{percent} degree{degrees} infty{infinity} factorial{factorial} propto{proportional to} ldots{and so on} equiv{identical to} eq{equals} cong{congruent to} ll{much less than} gg{much greater than} to{goes to} gets{left arrow} leftrightarrow{both ways} implies{implies} impliedby{is implied by} iff{if and only if} mapsto{maps to} therefore{therefore} because{because} in{is in} notin{is not in} subset{subset of} subseteq{subset of or equal} notsubset{not a subset of} cup{union} cap{intersection} emptyset{empty set} setminus{without} naturals{natural numbers} integers{integers} rationals{rational numbers} reals{real numbers} complex{complex numbers} forall{for all} exists{there exists} lnot{not} land{and} lor{or} oplus{exclusive or} mid{divides} nmid{does not divide} xbar{sample mean} xhat{estimate} sim{is distributed as} mu{mean} sigma_sym{standard deviation} variance{variance} prob{probability} expect{expected value} given{given} angle{angle} triangle{triangle} parallel{parallel to} perp{perpendicular to} similar{similar to} congruent{congruent to} rlharp{reversible reaction} Delta_sci{change in} rho{density} lambda_sci{wavelength} hbar{reduced Planck constant} nabla{gradient} fn_arcsin{sin inverse} fn_arccos{cos inverse} fn_arctan{tan inverse} fn_gcd{greatest common divisor} fn_lcm{lowest common multiple} fn_max{larger of} fn_min{smaller of} fn_nCr{combinations} fn_nPr{permutations} fn_logbase{log to a base} fn_etox{e to the power} fn_mod{remainder} fn_dx{with respect to x} nless{not less than} ngtr{not greater than} nleq{not less than or equal} ngeq{not greater than or equal} nsim{not similar to} ncong{not congruent to} nequiv{not identical to} nparallel{not parallel to} nsubseteq{not a subset of or equal} nsupset{does not contain} nsupseteq{does not contain or equal} nexists{there is no} nrightarrow{does not go to} nimplies{does not imply} niff{not equivalent to} mp{minus or plus} ast{star operator} circ{composed with} bullet{bullet} otimes{tensor product} odot{circled dot} surd{root sign} partial_sym{partial} vdots{vertical dots} cdots{middle dots} ddots{diagonal dots} simeq{asymptotically equal} doteq{approaches the limit} models{models} vdash{proves} supset{contains} supseteq{contains or equals} subsetneq{strictly a subset of} ni{contains the element} varnothing{the empty set} aleph{aleph} primes{prime numbers} uparrow{up arrow} downarrow{down arrow} longrightarrow{long arrow} hookrightarrow{injects into} nearrow{increasing} searrow{decreasing} measuredangle{measured angle} square_shape{square} diamond{diamond} rightangle{right angle} propto_sci{proportional to} ell{length} Re{real part} Im{imaginary part} mho{sample space} binomial{binomial distribution} normal{normal distribution} other{}}'**
+  String mathSymbolName(String id);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

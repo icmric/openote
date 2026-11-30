@@ -12,21 +12,21 @@
 /// it goes through the LaTeX view, which can still write anything.
 library;
 
+import '../l10n/l10n.dart';
 import 'math_tree.dart';
 
+/// What kind of thing an item is. Shown as a group heading in the maths bar,
+/// worded there by `mathTitleIn`.
 enum MathCat {
-  structure('Build'),
-  common('Common'),
-  greek('Greek'),
-  compare('Compare'),
-  sets('Sets & logic'),
-  stats('Stats'),
-  geometry('Geometry'),
-  science('Science'),
-  functions('Functions');
-
-  const MathCat(this.title);
-  final String title;
+  structure,
+  common,
+  greek,
+  compare,
+  sets,
+  stats,
+  geometry,
+  science,
+  functions,
 }
 
 /// One offer: a button, a search hit, and an autocorrect rule at once.
@@ -430,7 +430,7 @@ final List<MathItem> _structures = [
   MathItem(
     id: 'paren',
     cat: MathCat.structure,
-    name: 'brackets that grow',
+    name: 'brackets that fit',
     preview: r'\left(\square\right)',
     aliases: ['parentheses', 'round brackets', 'group'],
     typeIt: '(',
@@ -620,6 +620,7 @@ final List<MathItem> _greek = () {
   // hunting for capital sigma has no way to know that eleven of the
   // twenty-four are special. Each of the other thirteen inserts the Latin
   // capital it is drawn as, which is exactly what it looks like set.
+  // stays-english: Greek letter names are the same in every language
   const upper = <(String, String, String)>[
     ('Alpha', 'Α', 'A'), ('Beta', 'Β', 'B'), ('Gamma', 'Γ', r'\Gamma'),
     ('Delta', 'Δ', r'\Delta'), ('Epsilon', 'Ε', 'E'), ('Zeta', 'Ζ', 'Z'),
@@ -1092,15 +1093,25 @@ final List<(String, MathItem)> mathOperatorRuns = () {
 ///   scored zero against the name "greater than or equal", and the panel then
 ///   told the student the symbol did not exist. A token-overlap branch catches
 ///   the natural longer phrasing.
-List<MathItem> searchMathItems(String query, {int limit = 40}) {
+/// [item]'s name in [l]'s words. Function abbreviations (sin, log) and
+/// Greek letters have no translation and keep their own name.
+String mathItemNameIn(L l, MathItem item) {
+  final n = l.mathSymbolName(item.id.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_'));
+  return n.isEmpty ? item.name : n;
+}
+
+/// [words] adds each item's name in the reader's language, ranked a little
+/// above its English name: their own word wins a tie, but a close English
+/// match still beats a loose one in their language. English keeps working
+/// everywhere, for anyone who learnt the maths in English.
+List<MathItem> searchMathItems(String query, {int limit = 40, L? words}) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return const [];
   final qWords = q.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toSet();
 
   // A name outranks an alias at every tier, by more than any tier gap — so no
   // alias can outrank a name that matched at least as well.
-  int scoreTerm(String term, {required bool isName}) {
-    final bonus = isName ? 200 : 0;
+  int scoreTerm(String term, {required int bonus}) {
     if (term == q) return 100 + bonus;
     if (term.startsWith(q)) return 70 + bonus;
     if (term.split(' ').any((w) => w.startsWith(q))) return 55 + bonus;
@@ -1117,13 +1128,20 @@ List<MathItem> searchMathItems(String query, {int limit = 40}) {
   final scored = <(int, int, MathItem)>[];
   for (var idx = 0; idx < mathItems.length; idx++) {
     final item = mathItems[idx];
-    var best = scoreTerm(item.name.toLowerCase(), isName: true);
+    var best = scoreTerm(item.name.toLowerCase(), bonus: 200);
+    if (words != null) {
+      final own = mathItemNameIn(words, item);
+      if (own != item.name) {
+        final v = scoreTerm(own.toLowerCase(), bonus: 210);
+        if (v > best) best = v;
+      }
+    }
     for (final term in [
       ...item.aliases,
       item.id,
       if (item.typeIt != null) item.typeIt!,
     ]) {
-      final v = scoreTerm(term.toLowerCase(), isName: false);
+      final v = scoreTerm(term.toLowerCase(), bonus: 0);
       if (v > best) best = v;
     }
     // Pasting the character itself finds it.

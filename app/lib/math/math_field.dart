@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'answer_menu.dart';
 import 'math_editor.dart';
@@ -217,10 +218,9 @@ class MathFieldState extends State<MathField> {
       // the object row offers "Write the LaTeX by hand" the whole time an
       // equation is open. This used to send people to the Maths TAB, which
       // has not existed since the object row replaced it.
-      ScaffoldMessenger.maybeOf(context)?.showToast(const SnackBar(
-        content: Text("That maths couldn't be read, so nothing was changed. "
-            "It's still on your clipboard."),
-        duration: Duration(seconds: 4),
+      ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
+        content: Text(L.of(context).mathPasteUnreadable),
+        duration: const Duration(seconds: 4),
       ));
       return;
     }
@@ -708,8 +708,8 @@ class MathFieldState extends State<MathField> {
       // is honest and it is SOMETHING - the field was a bare Focus that
       // announced nothing at all. A spoken-maths walk of the tree is the
       // real fix, recorded in the roadmap.
-      label: 'Equation',
-      value: _e.isEmpty ? 'empty' : _e.latex,
+      label: L.of(context).insertEquation,
+      value: _e.isEmpty ? L.of(context).mathEmpty : _e.latex,
       textField: true,
       child: Focus(
       focusNode: _focus,

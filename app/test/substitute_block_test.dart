@@ -270,7 +270,7 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
       // Names what it is waiting for rather than saying "enter a value",
       // which with several fields does not say WHICH.
-      expect(find.text('enter x'), findsOneWidget);
+      expect(find.text('Enter x'), findsOneWidget);
       app.cancelPendingSave();
     });
 
@@ -380,7 +380,7 @@ void main() {
       expect(find.text('u ='), findsOneWidget);
       expect(find.text('a ='), findsOneWidget);
       expect(find.text('t ='), findsOneWidget);
-      expect(find.text('enter u, a and t'), findsOneWidget);
+      expect(find.text('Enter u, a and t'), findsOneWidget);
       app.cancelPendingSave();
     });
 
@@ -405,7 +405,7 @@ void main() {
       await pump(tester, s);
       await tester.enterText(find.byType(TextField).at(1), '3');
       await tester.pump();
-      expect(find.text('enter u and t'), findsOneWidget);
+      expect(find.text('Enter u and t'), findsOneWidget);
       app.cancelPendingSave();
     });
 
@@ -429,7 +429,7 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller
               ?.text, '3',
           reason: 'l kept what was typed into it');
-      expect(find.text('enter h'), findsOneWidget);
+      expect(find.text('Enter h'), findsOneWidget);
       app.cancelPendingSave();
     });
 
@@ -550,7 +550,7 @@ void main() {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final s = app.insertSubstitute(latex: '');
       await pump(tester, s);
-      expect(find.textContaining('Nothing to evaluate'), findsOneWidget);
+      expect(find.textContaining('nothing to work out'), findsOneWidget);
       app.cancelPendingSave();
     });
   });

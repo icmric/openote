@@ -43,6 +43,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
+import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show listIn;
+import '../math/math_problem.dart';
 import '../math/math_view.dart';
 import '../math/substitute.dart';
 import '../model/models.dart';
@@ -234,7 +237,7 @@ class _SubstituteBlockViewState extends State<SubstituteBlockView> {
             Icon(Icons.calculate_outlined, size: 16, color: s.textSecondary),
             const SizedBox(width: OnoteSpace.x3),
             Expanded(
-              child: Text('Nothing to evaluate — its equation is gone',
+              child: Text(L.of(context).mathEquationGone,
                   style: OnoteType.small.copyWith(color: s.textSecondary)),
             ),
           ],
@@ -373,12 +376,13 @@ class _SubstituteBlockViewState extends State<SubstituteBlockView> {
     if (result == null) {
       // WHICH names are still needed, not a bare "enter a value" — with
       // three fields that sentence does not say what it is waiting on.
-      text = 'enter ${_list(answer.missing)}';
+      text = L.of(context).mathEnterValues(listIn(L.of(context), answer.missing));
     } else if (!result.isOk) {
-      text = result.error!;
+      text = mathProblemIn(L.of(context), result.error!);
     } else {
       final name = answer.resultName ?? source.resultName;
-      final value = result.value.isNaN ? 'no value there' : result.display;
+      final value =
+          result.value.isNaN ? L.of(context).mathNoValue : result.display;
       text = name == null ? '= $value' : '$name = $value';
     }
 
@@ -419,10 +423,4 @@ class _SubstituteBlockViewState extends State<SubstituteBlockView> {
 
   /// The answer's own size: above body text, below the equation it came from.
   static const double kAnswerFontSize = 18;
-
-  /// `u, a and t` — the list a sentence needs rather than a joined array.
-  String _list(List<String> names) {
-    if (names.length < 2) return names.join();
-    return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
-  }
 }

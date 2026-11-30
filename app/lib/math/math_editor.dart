@@ -27,6 +27,7 @@ import 'math_inventory.dart';
 import 'math_linear_projection.dart';
 import 'linear_math.dart';
 import 'math_parse.dart';
+import 'math_problem.dart';
 import 'math_tree.dart';
 import 'math_view.dart';
 
@@ -1338,7 +1339,7 @@ class MathEditor {
   /// 333/1000 rather than a third.
   EvalResult _valueOf(MAnswer a) {
     final i = root.children.indexOf(a);
-    if (i < 0) return const EvalResult.err('not in this equation');
+    if (i < 0) return EvalResult.err(MathProblem.notInEquation.code());
     if (i > 0 && _isEquals(root.children[i - 1])) {
       final w = _workingBefore(i - 1);
       if (w != null) {

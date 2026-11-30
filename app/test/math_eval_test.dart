@@ -6,6 +6,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/math/evaluate.dart';
+import 'package:openote/math/math_problem.dart';
 
 String evalOf(String s) => evaluateLinear(s).display;
 bool ok(String s) => evaluateLinear(s).isOk;
@@ -118,7 +119,7 @@ void main() {
     test('an equation is not an expression', () {
       // We evaluate; we do not solve. Vision §9 keeps a solver as a non-goal.
       expect(ok('x = 2 + 2'), isFalse);
-      expect(evaluateLinear('2x+1=7').error, contains('not an expression'));
+      expect(evaluateLinear('2x+1=7').error, MathProblem.oneSide.code());
     });
 
     test('unknown names and unbalanced brackets fail cleanly', () {

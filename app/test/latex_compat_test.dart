@@ -273,7 +273,7 @@ void main() {
       // be satisfied by the note alone, which names the command it choked on.
       expect(find.text(tex), findsOneWidget,
           reason: 'the student must be able to read and copy their equation');
-      expect(find.textContaining('saved exactly as it was written'),
+      expect(find.textContaining('saved exactly as written'),
           findsOneWidget);
       // No jargon on the page: a student must not be shown the parser's own
       // vocabulary, which is what the old grey-monospace fallback amounted to.
@@ -313,10 +313,10 @@ void main() {
     });
 
     test('the plain-words note never quotes the parser at the reader', () {
-      final note = mathDisplayProblem(
+      final note = mathDisplayProblem(lookupL(const Locale('en')),
           const BuildException('Unsanitized build exception detected'));
       expect(note, isNot(contains('Exception')));
-      expect(note, contains('saved exactly as it was written'));
+      expect(note, contains('saved exactly as written'));
     });
   });
 }

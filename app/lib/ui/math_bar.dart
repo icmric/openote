@@ -29,10 +29,13 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show listIn;
 import '../math/evaluate.dart';
 import '../math/math_inventory.dart';
 import '../math/math_view.dart';
 import '../theme/tokens.dart';
+import 'keyboard_map.dart' show keysIn;
 import 'shortcut_overlay.dart';
 
 /// The shapes that stay on the bar, in this order, forever.
@@ -82,7 +85,9 @@ const List<String> kMathQuickShapes = [
 /// Listed by ID rather than by category so a door can draw from several — the
 /// large operators are STRUCTURES (they carry limit slots), and ≤ lives with
 /// the other comparisons rather than with the arithmetic it is filed under.
-typedef MathDoor = ({String label, String tip, List<String> ids});
+/// A door of the maths bar. [label] is an id (`shapes`); [mathTitleIn] and
+/// [mathDoorTipIn] say it in the reader's language.
+typedef MathDoor = ({String label, List<String> ids});
 
 /// The categories a door SWEEPS UP after its explicit list.
 ///
@@ -92,10 +97,10 @@ typedef MathDoor = ({String label, String tip, List<String> ids});
 /// stays, because order is a judgement no rule can make; anything not named
 /// there is appended, so a new symbol is browsable the moment it exists.
 const Map<String, List<MathCat>> kMathDoorSweeps = {
-  'Shapes': [MathCat.structure],
-  'Operators': [MathCat.common],
-  'Compare': [MathCat.compare],
-  'Sets': [MathCat.sets],
+  'shapes': [MathCat.structure],
+  'operators': [MathCat.common],
+  'compare': [MathCat.compare],
+  'sets': [MathCat.sets],
 };
 
 /// Ordered so a student reading left to right meets things in the order they
@@ -122,8 +127,8 @@ const Map<String, List<MathCat>> kMathDoorSweeps = {
 /// arrive in, which is the only order a student has already learnt.
 const List<MathDoor> kMathDoors = [
   (
-    label: 'Shapes',
-    tip: 'Indices, roots, brackets, grids, accents',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'shapes',
     ids: [
       // Scripts, together.
       'subscript', 'subsup',
@@ -143,8 +148,8 @@ const List<MathDoor> kMathDoors = [
     ],
   ),
   (
-    label: 'Operators',
-    tip: 'Plus or minus, times, divide, and the rest',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'operators',
     ids: [
       // Arithmetic first — this is what the door is for.
       'pm', 'times', 'div', 'cdot',
@@ -155,8 +160,8 @@ const List<MathDoor> kMathDoors = [
     ],
   ),
   (
-    label: 'Compare',
-    tip: 'Equals, inequalities, arrows',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'compare',
     ids: [
       // Equality, then inequality in the order a textbook introduces it:
       // strict before "or equal", and never split across a row break.
@@ -185,8 +190,8 @@ const List<MathDoor> kMathDoors = [
     // Ordered the way the topic is taught: differentiate, integrate, take a
     // limit, sum a series — each blank form followed by the filled-in ones
     // that save typing the same limits again.
-    label: 'Calculus',
-    tip: 'Derivatives, integrals, limits, sums and products',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'calculus',
     ids: [
       'ddx', 'partial', 'prime', 'nabla',
       'int', 'intdx', 'iint', 'oint',
@@ -196,15 +201,15 @@ const List<MathDoor> kMathDoors = [
     ],
   ),
   (
-    label: 'Greek',
-    tip: 'The whole alphabet, by name',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'greek',
     ids: [],
   ),
   (
     // Set WORK, not set membership: the operators that combine sets used to
     // live under Operators, so doing any of it meant two doors.
-    label: 'Sets',
-    tip: 'Membership, subsets, number systems, and logic',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'sets',
     ids: [
       'in', 'notin', 'subset', 'subseteq', 'notsubset',
       'cup', 'cap', 'setminus', 'emptyset',
@@ -214,15 +219,15 @@ const List<MathDoor> kMathDoors = [
     ],
   ),
   (
-    label: 'Functions',
-    tip: 'sin, cos, log, and friends',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'functions',
     ids: [],
   ),
   (
     // Renamed from "More", which shared its name with the row's own ellipsis
     // menu and said nothing about what was behind it.
-    label: 'Subjects',
-    tip: 'Geometry, statistics and science',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'subjects',
     ids: [],
   ),
 ];
@@ -232,13 +237,48 @@ const List<MathDoor> kMathDoors = [
 /// Shares its spelling with the trailing `...` fold's tooltip by accident
 /// rather than by design — they are different controls, and this one is a
 /// door like the ones beside it.
-const String kMathFoldLabel = 'More';
+const String kMathFoldLabel = 'more';
+
+/// A door's or a group's name in [l]'s words. Door labels and [MathCat]
+/// names are ids; this is the one place they become words.
+String mathTitleIn(L l, String id) => switch (id) {
+      'shapes' => l.mathDoorShapes,
+      'operators' => l.mathDoorOperators,
+      'compare' => l.mathDoorCompare,
+      'calculus' => l.mathDoorCalculus,
+      'greek' => l.mathDoorGreek,
+      'sets' => l.mathDoorSets,
+      'setsAndLogic' => l.mathCatSets,
+      'functions' => l.mathDoorFunctions,
+      'subjects' => l.mathDoorSubjects,
+      kMathFoldLabel => l.barMore,
+      // MathCat names, for the groups inside a door.
+      'structure' => l.mathCatBuild,
+      'common' => l.mathCatCommon,
+      'stats' => l.mathCatStats,
+      'geometry' => l.mathCatGeometry,
+      'science' => l.mathCatScience,
+      _ => id,
+    };
+
+/// What a door holds, shown on hover.
+String mathDoorTipIn(L l, String id) => switch (id) {
+      'shapes' => l.mathTipShapes,
+      'operators' => l.mathTipOperators,
+      'compare' => l.mathTipCompare,
+      'calculus' => l.mathTipCalculus,
+      'greek' => l.mathTipGreek,
+      'sets' => l.mathTipSets,
+      'functions' => l.mathTipFunctions,
+      'subjects' => l.mathTipSubjects,
+      _ => '',
+    };
 
 /// Doors whose contents come from a whole category rather than a list.
 const Map<String, List<MathCat>> kMathDoorCats = {
-  'Greek': [MathCat.greek],
-  'Functions': [MathCat.functions],
-  'Subjects': [MathCat.geometry, MathCat.stats, MathCat.science],
+  'greek': [MathCat.greek],
+  'functions': [MathCat.functions],
+  'subjects': [MathCat.geometry, MathCat.stats, MathCat.science],
 };
 
 /// Every id named explicitly by SOME door, so a sweep can skip them.
@@ -282,7 +322,7 @@ List<MathGroup> mathDoorGroups(MathDoor door) {
     return [
       for (final c in cats)
         if (mathItemsIn(c).isNotEmpty)
-          (title: c.title, items: mathItemsIn(c))
+          (title: c == MathCat.sets ? 'setsAndLogic' : c.name, items: mathItemsIn(c))
     ];
   }
   return [(title: door.label, items: mathDoorItems(door))];
@@ -484,6 +524,7 @@ class _MathBarState extends State<MathBar> {
   /// a table of constants measured at 100% would fold nothing while the row
   /// overflowed.
   double _doorWidth(BuildContext context, String label) {
+    label = mathTitleIn(L.of(context), label);
     // right padding 3 + border 1 + left pad 6 + text + arrow 11 + pad 1 +
     // border 1.
     const chrome = 23.0;
@@ -565,8 +606,8 @@ class _MathBarState extends State<MathBar> {
         for (final door in kMathDoors.take(shown))
           _DoorButton(
             key: _keyFor(door.label),
-            label: door.label,
-            tooltip: door.tip,
+            label: mathTitleIn(L.of(context), door.label),
+            tooltip: mathDoorTipIn(L.of(context), door.label),
             open: _open == door.label,
             surfaces: s,
             onTap: () => _toggle(door.label),
@@ -574,8 +615,9 @@ class _MathBarState extends State<MathBar> {
         if (folded.isNotEmpty)
           _DoorButton(
             key: _keyFor(kMathFoldLabel),
-            label: kMathFoldLabel,
-            tooltip: folded.map((d) => d.label).join(', '),
+            label: mathTitleIn(L.of(context), kMathFoldLabel),
+            tooltip: listIn(L.of(context),
+                [for (final d in folded) mathTitleIn(L.of(context), d.label)]),
             open: _open == kMathFoldLabel,
             surfaces: s,
             onTap: () => _toggle(kMathFoldLabel),
@@ -607,7 +649,7 @@ class _MathBarState extends State<MathBar> {
               if (groups.length > 1)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(2, 4, 2, 4),
-                  child: Text(g.title,
+                  child: Text(mathTitleIn(L.of(context), g.title),
                       style: OnoteType.small.copyWith(
                           color: s.textSecondary,
                           fontWeight: FontWeight.w600)),
@@ -631,7 +673,7 @@ class _MathBarState extends State<MathBar> {
     final s = context.surfaces;
     return StatefulBuilder(builder: (ctx, setLocal) {
       final q = _search.text.trim();
-      final hits = q.isEmpty ? const <MathItem>[] : searchMathItems(q);
+      final hits = q.isEmpty ? const <MathItem>[] : searchMathItems(q, words: L.of(context));
       return SizedBox(
         height: 300,
         child: Column(
@@ -652,7 +694,7 @@ class _MathBarState extends State<MathBar> {
                   contentPadding:
                       const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                   border: const OutlineInputBorder(),
-                  hintText: 'What are you after? "not equal", "theta"',
+                  hintText: L.of(context).mathSearchHint,
                   hintStyle: OnoteType.small.copyWith(color: s.textSecondary),
                 ),
                 onChanged: (_) => setLocal(() {}),
@@ -666,7 +708,7 @@ class _MathBarState extends State<MathBar> {
               child: SingleChildScrollView(
                 child: q.isEmpty
                     ? _panelSection(
-                        'Recent',
+                        L.of(context).navRecent,
                         [
                           for (final id in widget.recentIds)
                             if (mathItemsById[id] case final i?) i
@@ -676,15 +718,19 @@ class _MathBarState extends State<MathBar> {
                         ? Padding(
                             padding: const EdgeInsets.all(8),
                             child: Text(
-                              "Openote doesn't have that as a button yet. "
-                              'Anything at all can be written by hand from '
-                              '⋯ ▸ Write the LaTeX by hand.',
+                              L.of(context).mathNoButton(
+                                  L.of(context).barMore,
+                                  L.of(context).mathWriteLatex),
                               style: OnoteType.small
                                   .copyWith(color: s.textSecondary),
                             ),
                           )
                         : _panelSection(
-                            'Matches — Enter takes the first', hits, s),
+                            L.of(context).mathSearchFirst(
+                                // stays-english: key name, swapped by keysIn
+                                keysIn(L.of(context), 'Enter')),
+                            hits,
+                            s),
               ),
             ),
           ],
@@ -722,12 +768,12 @@ class _MathBarState extends State<MathBar> {
         Padding(
           padding: const EdgeInsets.only(left: 4, right: 10),
           child: Text(
-            "Writing the LaTeX by hand — anything the buttons can't do goes "
-            'here.',
+            L.of(context).mathWritingLatex,
             style: OnoteType.small.copyWith(color: s.textSecondary),
           ),
         ),
         ..._doButtons(
+          l: L.of(context),
           onDrawGraph: widget.onDrawGraph,
           onEvaluateAtValue: widget.onEvaluateAtValue,
           surfaces: s,
@@ -772,12 +818,13 @@ class _MathBarState extends State<MathBar> {
       _DoorButton(
         key: _searchKey,
         icon: Icons.search,
-        tooltip: 'Find a symbol by name',
+        tooltip: L.of(context).mathFindSymbol,
         open: _open == '__search',
         surfaces: s,
         onTap: () => _toggle('__search'),
       ),
       ..._doButtons(
+        l: L.of(context),
         onDrawGraph: widget.onDrawGraph,
         onEvaluateAtValue: widget.onEvaluateAtValue,
         surfaces: s,
@@ -1011,6 +1058,7 @@ class _DoButton extends StatelessWidget {
 
 /// Graph and Evaluate, together, in the order a student meets them.
 List<Widget> _doButtons({
+  required L l,
   required VoidCallback? onDrawGraph,
   required VoidCallback? onEvaluateAtValue,
   required OnoteSurfaces surfaces,
@@ -1018,8 +1066,8 @@ List<Widget> _doButtons({
     [
       _DoButton(
         icon: Icons.show_chart,
-        label: 'Graph',
-        tooltip: 'Draw this equation as a graph beside it',
+        label: l.mathGraph,
+        tooltip: l.mathGraphTip,
         onTap: onDrawGraph,
         surfaces: surfaces,
       ),
@@ -1028,8 +1076,8 @@ List<Widget> _doButtons({
         // Not "Evaluate at a value…" — the menu's wording, three words long
         // because a menu row has the room and an ellipsis to spend. The
         // tooltip says the rest.
-        label: 'Evaluate',
-        tooltip: 'Put values into this equation and see the result, beside it',
+        label: l.mathEvaluate,
+        tooltip: l.mathEvaluateTip,
         onTap: onEvaluateAtValue,
         surfaces: surfaces,
       ),
@@ -1052,9 +1100,7 @@ class _AngleSwitch extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 3),
       child: Tooltip(
-        message: deg
-            ? 'Angles are in degrees — click for radians'
-            : 'Angles are in radians — click for degrees',
+        message: deg ? L.of(context).mathDegrees : L.of(context).mathRadians,
         child: SizedBox(
           height: OnoteSize.button,
           child: InkWell(
@@ -1070,6 +1116,7 @@ class _AngleSwitch extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Center(
                   child: Text(
+                    // stays-english: the calculator's own marks
                     deg ? 'DEG' : 'RAD',
                     style: OnoteType.small.copyWith(
                       fontWeight: FontWeight.w600,
@@ -1103,7 +1150,7 @@ class _MoreMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
-        tooltip: 'More',
+        tooltip: L.of(context).barMore,
         position: PopupMenuPosition.under,
         icon: Icon(Icons.more_horiz, size: OnoteIcon.sm, color: surfaces.textPrimary),
         onSelected: (v) {
@@ -1115,8 +1162,8 @@ class _MoreMenu extends StatelessWidget {
             value: 'latex',
             enabled: latexAvailable,
             child: Text(latexMode
-                ? 'Back to the buttons'
-                : 'Write the LaTeX by hand'),
+                ? L.of(context).mathBackToButtons
+                : L.of(context).mathWriteLatex),
           ),
           // Evaluate used to be here, as the second row. It is a button on the
           // row now — see [_DoButton] — because a thing nobody stumbles across
@@ -1127,10 +1174,10 @@ class _MoreMenu extends StatelessWidget {
           // `alpha`, `in`, `div` and `deg` stay the ordinary words they are.
           // The one place in the app that taught its own signature feature
           // taught it wrong, greyed out, which reads as "this is broken".
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
             value: 'help',
-            child: Text(r'Tips: 1/2 is a fraction · \sqrt \sum \theta · '
-                '= then space works it out · Tab fills the next box'),
+            // stays-english: key name, swapped by keysIn
+            child: Text(L.of(context).mathTips(keysIn(L.of(context), 'Space'))),
           ),
         ],
       );
@@ -1207,9 +1254,8 @@ class MathChip extends StatelessWidget {
     // `name (REPLACE_BX)`, not `name — type REPLACE_BX`: the owner's call, and the
     // shorter form reads as one label instead of a sentence with an
     // instruction buried in it.
-    final tip = item.typeIt == null
-        ? item.name
-        : '${item.name} (${item.typeIt})';
+    final name = mathItemNameIn(L.of(context), item);
+    final tip = item.typeIt == null ? name : '$name (${item.typeIt})';
 
     return Padding(
       padding: const EdgeInsets.only(right: 3),
@@ -1265,7 +1311,7 @@ class MathChip extends StatelessWidget {
                       : FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            item.label ?? item.name,
+                            item.label ?? mathItemNameIn(L.of(context), item),
                             maxLines: 1,
                             style: TextStyle(
                                 fontSize: dense ? 14 : 17,

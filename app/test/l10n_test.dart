@@ -56,7 +56,9 @@ void main() {
     final undeclared = <String>[];
     for (final entry in arb.entries) {
       if (entry.key.startsWith('@')) continue;
-      final used = RegExp(r'\{(\w+)\}')
+      // A brace straight after a word or `=1` is a select or plural case's
+      // body (`frac{fraction}`), not a placeholder.
+      final used = RegExp(r'(?<![\w=])\{(\w+)\}')
           .allMatches(entry.value as String)
           .map((m) => m.group(1)!)
           .toSet();
@@ -144,7 +146,9 @@ void main() {
       // Codegen catches a missing placeholder in the ARB's metadata, not a
       // sentence that simply forgot to use one.
       final en = messages(File('lib/l10n/app_en.arb'));
-      final holes = RegExp(r'\{(\w+)[,}]');
+      // Not a select or plural case's body (`frac{fraction}`), which follows
+      // its case word directly.
+      final holes = RegExp(r'(?<![\w=])\{(\w+)[,}]');
       for (final f in translations()) {
         messages(f).forEach((key, value) {
           final want = holes

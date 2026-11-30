@@ -6098,4 +6098,469 @@ class LPt extends L {
 
   @override
   String get boardDeleteEmptyColumn => 'Excluir esta coluna vazia';
+
+  @override
+  String get mathDoorShapes => 'Formas';
+
+  @override
+  String get mathDoorOperators => 'Operadores';
+
+  @override
+  String get mathDoorCompare => 'Comparar';
+
+  @override
+  String get mathDoorCalculus => 'Cálculo';
+
+  @override
+  String get mathDoorGreek => 'Grego';
+
+  @override
+  String get mathDoorSets => 'Conjuntos';
+
+  @override
+  String get mathDoorFunctions => 'Funções';
+
+  @override
+  String get mathDoorSubjects => 'Matérias';
+
+  @override
+  String get mathTipShapes =>
+      'Potências, raízes, parênteses, matrizes e acentos';
+
+  @override
+  String get mathTipOperators => 'Mais ou menos, vezes, dividir e mais';
+
+  @override
+  String get mathTipCompare => 'Igual, desigualdades e setas';
+
+  @override
+  String get mathTipCalculus =>
+      'Derivadas, integrais, limites, somas e produtos';
+
+  @override
+  String get mathTipGreek => 'Todas as letras gregas';
+
+  @override
+  String get mathTipSets =>
+      'Pertinência, subconjuntos, conjuntos numéricos e lógica';
+
+  @override
+  String get mathTipFunctions => 'sen, cos, log e mais';
+
+  @override
+  String get mathTipSubjects => 'Geometria, estatística e ciências';
+
+  @override
+  String get mathCatBuild => 'Construir';
+
+  @override
+  String get mathCatCommon => 'Comuns';
+
+  @override
+  String get mathCatSets => 'Conjuntos e lógica';
+
+  @override
+  String get mathCatStats => 'Estatística';
+
+  @override
+  String get mathCatGeometry => 'Geometria';
+
+  @override
+  String get mathCatScience => 'Ciências';
+
+  @override
+  String get mathSearchHint => 'Pesquisar, como “diferente” ou “teta”';
+
+  @override
+  String mathSearchFirst(String enter) {
+    return '$enter escolhe o primeiro resultado';
+  }
+
+  @override
+  String mathNoButton(String more, String writeLatex) {
+    return 'Ainda não há botão para isso. Você pode escrever qualquer coisa em $more ▸ $writeLatex.';
+  }
+
+  @override
+  String get mathFindSymbol => 'Procurar um símbolo pelo nome';
+
+  @override
+  String get mathWriteLatex => 'Escrever LaTeX';
+
+  @override
+  String get mathWritingLatex =>
+      'Escrevendo LaTeX. Tudo o que os botões não fazem entra aqui.';
+
+  @override
+  String get mathBackToButtons => 'Voltar aos botões';
+
+  @override
+  String get mathLatexHint =>
+      'LaTeX ou matemática simples, como \\sum_(n=1)^oo 1/n^2';
+
+  @override
+  String mathTips(String space) {
+    return '1/2 vira fração · \\sqrt \\sum \\theta · = e depois $space calcula · Tab vai para a próxima caixa';
+  }
+
+  @override
+  String get mathButtonsCantShow =>
+      'Os botões não conseguem mostrar isto, então fica em LaTeX.';
+
+  @override
+  String mathButtonsCantShowBit(String bit) {
+    return 'Os botões ainda não conseguem mostrar “$bit”, então fica em LaTeX.';
+  }
+
+  @override
+  String get mathGraph => 'Gráfico';
+
+  @override
+  String get mathGraphTip => 'Desenhar o gráfico desta equação ao lado';
+
+  @override
+  String get mathEvaluate => 'Calcular';
+
+  @override
+  String get mathEvaluateTip => 'Testar valores nesta equação, ao lado';
+
+  @override
+  String get mathDegrees => 'Graus. Clique para radianos.';
+
+  @override
+  String get mathRadians => 'Radianos. Clique para graus.';
+
+  @override
+  String get mathResetView => 'Redefinir a visualização';
+
+  @override
+  String get mathAsDecimal => 'Como decimal';
+
+  @override
+  String get mathAsFraction => 'Como fração';
+
+  @override
+  String get mathWorkAgain => 'Calcular de novo';
+
+  @override
+  String get mathFigures => 'Algarismos';
+
+  @override
+  String get mathAuto => 'Auto';
+
+  @override
+  String get mathNothingToGraph => 'Ainda não há nada para desenhar.';
+
+  @override
+  String get mathNothingToWorkOut => 'Ainda não há nada para calcular.';
+
+  @override
+  String get mathCantWorkOutYet =>
+      'Isto usa algo que o Openote ainda não sabe calcular.';
+
+  @override
+  String get mathOneEquals => 'Use só um sinal de igual.';
+
+  @override
+  String get mathVerticalNeedsNumber =>
+      'Uma reta vertical precisa de um número, como x = 3.';
+
+  @override
+  String get mathXBothSides =>
+      'x está dos dois lados, então não dá para desenhar.';
+
+  @override
+  String get mathStartWithY => 'Comece com y = para desenhar.';
+
+  @override
+  String get mathVerticalNoValue =>
+      'Uma reta vertical não tem valor para calcular.';
+
+  @override
+  String get mathCantRead => 'Não foi possível ler.';
+
+  @override
+  String get mathCantWorkOut => 'Não foi possível calcular.';
+
+  @override
+  String get mathOneSide => 'Use só um lado do sinal de igual.';
+
+  @override
+  String get mathLogBase => 'Um logaritmo precisa de base maior que 1.';
+
+  @override
+  String get mathFactorial =>
+      'Um fatorial precisa de um número inteiro, 0 ou maior.';
+
+  @override
+  String get mathOneLetterLeft =>
+      'Deixe uma letra sozinha à esquerda e depois teste valores.';
+
+  @override
+  String get mathTooDeep => 'Parênteses demais uns dentro dos outros.';
+
+  @override
+  String get mathEndsEarly => 'Termina cedo demais.';
+
+  @override
+  String mathMissing(String mark) {
+    return 'Falta $mark.';
+  }
+
+  @override
+  String mathUnexpected(String text) {
+    return 'O Openote não esperava “$text” aqui.';
+  }
+
+  @override
+  String mathBadNumber(String text) {
+    return '“$text” não é um número.';
+  }
+
+  @override
+  String mathNeedsBrackets(String name) {
+    return '$name precisa de parênteses, como $name(a, b).';
+  }
+
+  @override
+  String mathNeedsNumbers(String name, int count) {
+    return '$name precisa de $count números.';
+  }
+
+  @override
+  String mathUnknownName(String name) {
+    return 'O Openote não conhece “$name”.';
+  }
+
+  @override
+  String get mathEquationGone =>
+      'A equação foi excluída, então não há nada para calcular.';
+
+  @override
+  String get mathNoValue => 'Sem valor';
+
+  @override
+  String get mathNotInEquation => 'Não está nesta equação';
+
+  @override
+  String mathEnterValues(String names) {
+    return 'Digite $names';
+  }
+
+  @override
+  String mathCantShowEnv(String name) {
+    return 'O Openote ainda não consegue mostrar “$name”. A matemática está salva exatamente como foi escrita.';
+  }
+
+  @override
+  String mathUnknownCommand(String command) {
+    return 'O Openote ainda não conhece $command. A matemática está salva exatamente como foi escrita.';
+  }
+
+  @override
+  String get mathCantShow =>
+      'O Openote ainda não consegue mostrar esta equação. A matemática está salva exatamente como foi escrita.';
+
+  @override
+  String get mathPasteUnreadable =>
+      'Não foi possível ler essa matemática, então nada mudou. Ela continua na área de transferência.';
+
+  @override
+  String get mathActivateToEdit => 'Ative para editar';
+
+  @override
+  String get mathEmpty => 'Vazia';
+
+  @override
+  String get listSep => ', ';
+
+  @override
+  String get mathEmptyEquation => 'Equação vazia. Clique para editar.';
+
+  @override
+  String mathSymbolName(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'frac': 'fração',
+        'power': 'potência',
+        'subscript': 'subscrito',
+        'subsup': 'potência e subscrito',
+        'sqrt': 'raiz quadrada',
+        'nthroot': 'raiz enésima',
+        'cbrt': 'raiz cúbica',
+        'sum': 'soma',
+        'int': 'integral',
+        'iint': 'integral dupla',
+        'oint': 'integral fechada',
+        'prod': 'produto',
+        'sumin': 'soma de i = 1 a n',
+        'suminf': 'soma até o infinito',
+        'prodin': 'produto de i = 1 a n',
+        'intdx': 'integral definida, com dx',
+        'limx0': 'limite quando x tende a 0',
+        'limxinf': 'limite quando x tende ao infinito',
+        'lim': 'limite',
+        'ddx': 'derivada',
+        'partial': 'derivada parcial',
+        'paren': 'parênteses ajustáveis',
+        'abs': 'valor absoluto',
+        'floor': 'piso',
+        'ceil': 'teto',
+        'cases': 'por partes',
+        'matrix': 'matriz',
+        'determinant': 'determinante',
+        'binom': 'combinação',
+        'bar': 'barra',
+        'hat': 'chapéu',
+        'vec': 'seta de vetor',
+        'dot': 'ponto',
+        'tilde': 'til',
+        'prime': 'linha',
+        'words': 'palavras',
+        'pm': 'mais ou menos',
+        'times': 'vezes',
+        'div': 'dividido por',
+        'cdot': 'vezes',
+        'neq': 'diferente',
+        'approx': 'aproximadamente igual',
+        'leq': 'menor ou igual',
+        'geq': 'maior ou igual',
+        'lt': 'menor que',
+        'gt': 'maior que',
+        'percent': 'por cento',
+        'degree': 'graus',
+        'infty': 'infinito',
+        'factorial': 'fatorial',
+        'propto': 'proporcional a',
+        'ldots': 'e assim por diante',
+        'equiv': 'idêntico a',
+        'eq': 'igual',
+        'cong': 'congruente a',
+        'll': 'muito menor que',
+        'gg': 'muito maior que',
+        'to': 'tende a',
+        'gets': 'seta para a esquerda',
+        'leftrightarrow': 'nos dois sentidos',
+        'implies': 'implica',
+        'impliedby': 'é implicado por',
+        'iff': 'se e somente se',
+        'mapsto': 'leva a',
+        'therefore': 'portanto',
+        'because': 'porque',
+        'in': 'pertence a',
+        'notin': 'não pertence a',
+        'subset': 'subconjunto de',
+        'subseteq': 'subconjunto ou igual',
+        'notsubset': 'não é subconjunto de',
+        'cup': 'união',
+        'cap': 'interseção',
+        'emptyset': 'conjunto vazio',
+        'setminus': 'menos',
+        'naturals': 'números naturais',
+        'integers': 'números inteiros',
+        'rationals': 'números racionais',
+        'reals': 'números reais',
+        'complex': 'números complexos',
+        'forall': 'para todo',
+        'exists': 'existe',
+        'lnot': 'não',
+        'land': 'e',
+        'lor': 'ou',
+        'oplus': 'ou exclusivo',
+        'mid': 'divide',
+        'nmid': 'não divide',
+        'xbar': 'média amostral',
+        'xhat': 'estimativa',
+        'sim': 'tem distribuição',
+        'mu': 'média',
+        'sigma_sym': 'desvio padrão',
+        'variance': 'variância',
+        'prob': 'probabilidade',
+        'expect': 'valor esperado',
+        'given': 'dado',
+        'angle': 'ângulo',
+        'triangle': 'triângulo',
+        'parallel': 'paralela a',
+        'perp': 'perpendicular a',
+        'similar': 'semelhante a',
+        'congruent': 'congruente a',
+        'rlharp': 'reação reversível',
+        'Delta_sci': 'variação de',
+        'rho': 'densidade',
+        'lambda_sci': 'comprimento de onda',
+        'hbar': 'constante de Planck reduzida',
+        'nabla': 'gradiente',
+        'fn_arcsin': 'arco seno',
+        'fn_arccos': 'arco cosseno',
+        'fn_arctan': 'arco tangente',
+        'fn_gcd': 'máximo divisor comum',
+        'fn_lcm': 'mínimo múltiplo comum',
+        'fn_max': 'o maior de',
+        'fn_min': 'o menor de',
+        'fn_nCr': 'combinações',
+        'fn_nPr': 'permutações',
+        'fn_logbase': 'logaritmo na base',
+        'fn_etox': 'e elevado a',
+        'fn_mod': 'resto',
+        'fn_dx': 'em relação a x',
+        'nless': 'não menor que',
+        'ngtr': 'não maior que',
+        'nleq': 'não menor ou igual',
+        'ngeq': 'não maior ou igual',
+        'nsim': 'não semelhante a',
+        'ncong': 'não congruente a',
+        'nequiv': 'não idêntico a',
+        'nparallel': 'não paralela a',
+        'nsubseteq': 'não é subconjunto nem igual',
+        'nsupset': 'não contém',
+        'nsupseteq': 'não contém nem é igual',
+        'nexists': 'não existe',
+        'nrightarrow': 'não tende a',
+        'nimplies': 'não implica',
+        'niff': 'não equivalente a',
+        'mp': 'menos ou mais',
+        'ast': 'operador asterisco',
+        'circ': 'composta com',
+        'bullet': 'marcador',
+        'otimes': 'produto tensorial',
+        'odot': 'ponto circulado',
+        'surd': 'sinal de raiz',
+        'partial_sym': 'parcial',
+        'vdots': 'pontos verticais',
+        'cdots': 'pontos centrais',
+        'ddots': 'pontos diagonais',
+        'simeq': 'assintoticamente igual',
+        'doteq': 'tende ao limite',
+        'models': 'modela',
+        'vdash': 'prova',
+        'supset': 'contém',
+        'supseteq': 'contém ou é igual',
+        'subsetneq': 'subconjunto próprio de',
+        'ni': 'contém o elemento',
+        'varnothing': 'o conjunto vazio',
+        'aleph': 'álefe',
+        'primes': 'números primos',
+        'uparrow': 'seta para cima',
+        'downarrow': 'seta para baixo',
+        'longrightarrow': 'seta longa',
+        'hookrightarrow': 'injeta em',
+        'nearrow': 'crescente',
+        'searrow': 'decrescente',
+        'measuredangle': 'ângulo medido',
+        'square_shape': 'quadrado',
+        'diamond': 'losango',
+        'rightangle': 'ângulo reto',
+        'propto_sci': 'proporcional a',
+        'ell': 'comprimento',
+        'Re': 'parte real',
+        'Im': 'parte imaginária',
+        'mho': 'espaço amostral',
+        'binomial': 'distribuição binomial',
+        'normal': 'distribuição normal',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
 }
