@@ -4588,6 +4588,48 @@ class LPt extends L {
       'Escuro em páginas claras, claro em páginas escuras';
 
   @override
+  String get colourMore => 'Mais cores';
+
+  @override
+  String get colourSuggested => 'Sugeridas';
+
+  @override
+  String get colourGrid => 'Cores';
+
+  @override
+  String get colourMine => 'Minhas cores';
+
+  @override
+  String get colourMineAdd => 'Criar uma cor';
+
+  @override
+  String get colourKept => 'Salva em “Minhas cores”';
+
+  @override
+  String get colourUse => 'Usar';
+
+  @override
+  String get colourRemove => 'Remover';
+
+  @override
+  String get colourRemoveTip => 'Remover de “Minhas cores”';
+
+  @override
+  String get colourRemoved => 'Cor removida';
+
+  @override
+  String get colourNoHighlight => 'Sem destaque';
+
+  @override
+  String get colourNoBackground => 'Sem fundo';
+
+  @override
+  String get colourBrightness => 'Brilho';
+
+  @override
+  String get colourWheel => 'Roda de cores';
+
+  @override
   String get colourBlue => 'Azul';
 
   @override
@@ -4611,12 +4653,6 @@ class LPt extends L {
   @override
   String get touchDrawAutoTip =>
       'Os dedos param de desenhar quando você usa uma caneta';
-
-  @override
-  String get colourRecent => 'Recentes';
-
-  @override
-  String get colourCustom => 'Cor personalizada';
 
   @override
   String get colourHighlightTitle => 'Cor do realce';
@@ -5829,10 +5865,6 @@ class LPt extends L {
   String get videoPlayHere => 'Reproduzir aqui';
 
   @override
-  String get videoPlayHereGet =>
-      'Reproduzir aqui. Primeiro baixa o player de vídeo.';
-
-  @override
   String get videoOpenInPlayer => 'Abrir no seu player de costume';
 
   @override
@@ -5848,11 +5880,6 @@ class LPt extends L {
   String get videoPlayFailed => 'Não foi possível reproduzir este vídeo.';
 
   @override
-  String videoNeedsPlayerOnce(String size) {
-    return '$size · salvo neste dispositivo · precisa do player uma vez';
-  }
-
-  @override
   String videoPlaysElsewhere(String size) {
     return '$size · reproduz no seu player de costume';
   }
@@ -5864,55 +5891,6 @@ class LPt extends L {
   String videoLinuxAdvice(String commands) {
     return 'O Openote reproduz vídeo com a libmpv, que não está instalada.\n\n$commands\n\nOs pacotes .deb e .rpm a instalam sozinhos. Isso costuma acontecer só quando o Openote foi descompactado à mão.';
   }
-
-  @override
-  String get vplayTitle => 'Reproduzir vídeos no Openote';
-
-  @override
-  String get vplayFailedTitle => 'Não foi possível baixar';
-
-  @override
-  String vplayIntro(String size) {
-    return 'Seu vídeo está salvo neste caderno, neste dispositivo. Para reproduzi-lo na página, o Openote precisa do player de vídeo: um download único de cerca de $size.';
-  }
-
-  @override
-  String get vplaySkip =>
-      'Você pode pular isto. “Abrir no seu player de costume” e “Salvar uma cópia” continuam funcionando.';
-
-  @override
-  String get vplayGet => 'Baixar';
-
-  @override
-  String get vplayTryAgain => 'Tentar de novo';
-
-  @override
-  String get vplayStarting => 'Iniciando';
-
-  @override
-  String get vplayGetting => 'Baixando o player de vídeo';
-
-  @override
-  String get vplayChecking => 'Verificando o download';
-
-  @override
-  String get vplayFinishing => 'Finalizando';
-
-  @override
-  String get vplayNoPlace =>
-      'Não foi possível encontrar um lugar neste dispositivo para o player de vídeo.';
-
-  @override
-  String get vplayIncomplete =>
-      'O download não terminou. Verifique sua internet e tente de novo. Nada foi alterado.';
-
-  @override
-  String get vplayDamaged =>
-      'O download estava danificado, então nada foi instalado. Tente de novo.';
-
-  @override
-  String get vplayNoSpace =>
-      'Não foi possível salvar o player de vídeo. O dispositivo pode estar sem espaço. Nada mais foi alterado.';
 
   @override
   String get mediaLinkTitle => 'Adicionar um vídeo ou link';

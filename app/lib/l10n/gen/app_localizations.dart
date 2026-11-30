@@ -7103,6 +7103,90 @@ abstract class L {
   /// **'Dark on light pages, light on dark pages'**
   String get colourAutomaticTip;
 
+  /// Colour picker: the row that opens the colour wheel, to make any colour.
+  ///
+  /// In en, this message translates to:
+  /// **'More colours'**
+  String get colourMore;
+
+  /// Colour picker: heading over Openote's own colours for this job (the pen colours for text).
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get colourSuggested;
+
+  /// Colour picker: heading over the grid of ten colours in three shades and the greys.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get colourGrid;
+
+  /// Colour picker: heading over the colours the person has made on the wheel. Same name as in colourKept.
+  ///
+  /// In en, this message translates to:
+  /// **'My colours'**
+  String get colourMine;
+
+  /// Hover on the dashed + at the end of My colours: it opens the colour wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a colour'**
+  String get colourMineAdd;
+
+  /// Colour picker, beside the Use button under the wheel: using the colour also keeps it in My colours.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept in My colours'**
+  String get colourKept;
+
+  /// Colour picker button under the wheel: colour the selection with the colour made, and keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get colourUse;
+
+  /// Right-click or long-press menu on one of My colours: take it out of the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get colourRemove;
+
+  /// Hover on the small cross on one of My colours.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from My colours'**
+  String get colourRemoveTip;
+
+  /// Line in the colour picker after one of My colours was removed, beside Undo. Text already in that colour keeps it.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour removed'**
+  String get colourRemoved;
+
+  /// Colour picker for a highlight, first row: take the highlight off.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlight'**
+  String get colourNoHighlight;
+
+  /// Colour picker for a box's background, first row: take the background colour off.
+  ///
+  /// In en, this message translates to:
+  /// **'No background'**
+  String get colourNoBackground;
+
+  /// Colour picker: the slider under the wheel that makes the colour darker or lighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get colourBrightness;
+
+  /// Screen-reader name of the colour wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour wheel'**
+  String get colourWheel;
+
   /// Name of a pen or highlighter colour (tooltip on its swatch).
   ///
   /// In en, this message translates to:
@@ -7150,18 +7234,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Fingers stop drawing once you use a pen'**
   String get touchDrawAutoTip;
-
-  /// Colour window: heading over colours used recently (shown in capitals).
-  ///
-  /// In en, this message translates to:
-  /// **'Recent'**
-  String get colourRecent;
-
-  /// Colour window: opens the mixer for any colour.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom colour'**
-  String get colourCustom;
 
   /// Title of the colour window when choosing a highlight colour.
   ///
@@ -9056,12 +9128,6 @@ abstract class L {
   /// A video box on the page.
   ///
   /// In en, this message translates to:
-  /// **'Play here. Gets the video player first.'**
-  String get videoPlayHereGet;
-
-  /// A video box on the page.
-  ///
-  /// In en, this message translates to:
   /// **'Open in your usual player'**
   String get videoOpenInPlayer;
 
@@ -9092,12 +9158,6 @@ abstract class L {
   /// A video box on the page.
   ///
   /// In en, this message translates to:
-  /// **'{size} · saved on this device · needs the video player once'**
-  String videoNeedsPlayerOnce(String size);
-
-  /// A video box on the page.
-  ///
-  /// In en, this message translates to:
   /// **'{size} · plays in your usual player'**
   String videoPlaysElsewhere(String size);
 
@@ -9112,90 +9172,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Openote plays video through libmpv, which isn’t installed.\n\n{commands}\n\nThe .deb and .rpm packages install it themselves. This usually only comes up when Openote was unpacked by hand.'**
   String videoLinuxAdvice(String commands);
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Play videos in Openote'**
-  String get vplayTitle;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn’t download it'**
-  String get vplayFailedTitle;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Your video is saved in this notebook, on this device. To play it in the page, Openote needs its video player: a one-time download of about {size}.'**
-  String vplayIntro(String size);
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'You can skip this. Open in your usual player and Save a copy still work.'**
-  String get vplaySkip;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Get it'**
-  String get vplayGet;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Try again'**
-  String get vplayTryAgain;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting'**
-  String get vplayStarting;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Getting the video player'**
-  String get vplayGetting;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking the download'**
-  String get vplayChecking;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Finishing'**
-  String get vplayFinishing;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn’t find a place on this device for the video player.'**
-  String get vplayNoPlace;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'The download didn’t finish. Check your internet and try again. Nothing was changed.'**
-  String get vplayIncomplete;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'The download was damaged, so nothing was installed. Try again.'**
-  String get vplayDamaged;
-
-  /// The window that downloads the video player.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn’t save the video player. This device may be out of space. Nothing else was changed.'**
-  String get vplayNoSpace;
 
   /// The window for adding a video or web link.
   ///

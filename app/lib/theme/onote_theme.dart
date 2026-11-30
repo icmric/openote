@@ -124,6 +124,17 @@ abstract final class OnoteColors {
   ];
   /// Also the swatch order. The first pen colour is the DEFAULT ink, which is
   /// stored as `auto` rather than as this hex — see `AppState.penInk`.
+  /// The colour picker's row of greys, white to black, under its grid of
+  /// hues (style guide §7a.3).
+  static const pickerGreys = <Color>[
+    paper0,
+    Color(0xFFD9D7D1),
+    Color(0xFFA9A69E),
+    graphite500,
+    graphite700,
+    Color(0xFF000000),
+  ];
+
   static const highlighterColors = <Color>[
     Color(0xFFF7E27A),
     Color(0xFFB6E39A),

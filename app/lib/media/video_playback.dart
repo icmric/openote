@@ -1,15 +1,12 @@
-import 'package:media_kit/media_kit.dart';
+import 'dart:io';
 
-import 'video_engine.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Why a machine cannot play video in the page, when it cannot.
 enum VideoUnavailable {
   /// It can. Nothing to say.
   none,
-
-  /// Windows: the engine has not been downloaded yet. One click fixes it, and
-  /// the video itself is already on this computer — see [VideoEngine].
-  needsDownload,
 
   /// Linux: libmpv is a distribution package and this machine has not got it.
   /// Nothing Openote can download will help; the answer is a package name.
@@ -18,14 +15,12 @@ enum VideoUnavailable {
 
 /// Whether this machine can actually play video, and why not when it cannot.
 ///
-/// media_kit plays through libmpv, and the three platforms get it three ways.
-/// On Linux it is a system library — `mpv-libs` on Fedora, `libmpv2` on Debian
-/// and Ubuntu — declared as a dependency by the .rpm and the .deb, so the
-/// package manager normally installs it alongside Openote. macOS bundles it.
-/// **Windows downloads it the first time somebody plays something**, because
-/// bundling it costs every student 48 MB of install for a feature most of them
-/// never use (see media/video_engine.dart, and tool/split_video_engine.dart
-/// for the build half).
+/// media_kit plays through libmpv. On Linux it is a system library —
+/// `mpv-libs` on Fedora, `libmpv2` on Debian and Ubuntu — declared as a
+/// dependency by the .rpm and the .deb, so the package manager normally
+/// installs it alongside Openote. Windows and macOS bundle it beside the app.
+/// (Windows once fetched it the first time somebody played a video; the
+/// owner chose one download over a smaller first one, 30 Nov 2026.)
 ///
 /// None of those is a state a widget may discover by throwing. Availability is
 /// resolved ONCE, at startup, before any block asks to play something: a throw
@@ -53,31 +48,9 @@ abstract final class VideoPlayback {
     await _resolve();
   }
 
-  /// Look again, after the engine has just been installed. Separate from
-  /// [probe] because [probe]'s once-only guard is what keeps startup cheap,
-  /// and because "nothing changed" is the wrong answer to "I just downloaded
-  /// it".
-  static Future<void> reprobe() async {
-    _tried = true;
-    await _resolve();
-  }
-
   static Future<void> _resolve() async {
     _error = null;
-    if (VideoEngine.splitOnThisPlatform) {
-      await VideoEngine.prepare();
-      // Put the downloaded libraries on the loader's search path BEFORE
-      // media_kit looks for them. The plugin's imports are delay-loaded, so
-      // this is the moment they become resolvable at all.
-      //
-      // A failure here is NOT the answer. An installation upgraded from a
-      // build that still bundled the engine has the libraries sitting beside
-      // openote.exe — Inno removes a file at uninstall, never merely because
-      // it left the script — and asking that student to download 46 MB they
-      // already have would be absurd. So the attempt below runs either way,
-      // and only its failure means "needs downloading".
-      VideoEngine.load();
-    }
+    if (Platform.isWindows) _forgetDownloadedPlayer();
     try {
       MediaKit.ensureInitialized();
       _available = true;
@@ -85,10 +58,23 @@ abstract final class VideoPlayback {
     } catch (e) {
       _error = e;
       _available = false;
-      _reason = VideoEngine.splitOnThisPlatform
-          ? VideoUnavailable.needsDownload
-          : VideoUnavailable.missingSystemLibrary;
+      _reason = VideoUnavailable.missingSystemLibrary;
     }
+  }
+
+  /// **The player a Windows build used to download**, 48 MB in this
+  /// device's app folder, which nothing loads any more now that it ships
+  /// beside openote.exe. Only that folder, never anything of a notebook's:
+  /// a video lives in `<notebook>.onotebook/media/`. Quietly, after start-up;
+  /// a failure leaves it for next time.
+  static void _forgetDownloadedPlayer() {
+    () async {
+      try {
+        final dir = Directory('${(await getApplicationSupportDirectory()).path}'
+            '${Platform.pathSeparator}video-engine');
+        if (await dir.exists()) await dir.delete(recursive: true);
+      } catch (_) {}
+    }();
   }
 
   /// The install commands for a machine that cannot play video, as typed.
@@ -107,10 +93,6 @@ abstract final class VideoPlayback {
     _available = value;
     _error = error;
     _reason = reason ??
-        (value
-            ? VideoUnavailable.none
-            : VideoEngine.splitOnThisPlatform
-                ? VideoUnavailable.needsDownload
-                : VideoUnavailable.missingSystemLibrary);
+        (value ? VideoUnavailable.none : VideoUnavailable.missingSystemLibrary);
   }
 }

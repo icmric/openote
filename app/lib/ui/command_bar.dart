@@ -1037,7 +1037,7 @@ class _CommandBarState extends State<CommandBar>
                     onTap: can
                         ? () async {
                             final hex = await showOnoteColorPicker(context, app,
-                                initial: app.lastColor, allowAuto: true);
+                                initial: app.lastColor);
                             if (hex != null) app.applyTextColor(hex);
                           }
                         : null,
@@ -1051,9 +1051,9 @@ class _CommandBarState extends State<CommandBar>
                         ? () async {
                             final hex = await showOnoteColorPicker(context, app,
                                 initial: app.lastHighlight,
-                                allowAuto: false,
+                                kind: ColourFor.highlight,
                                 title: l.colourHighlightTitle);
-                            if (hex != null) app.applyHighlightColor(hex);
+                            _useHighlight(app, hex);
                           }
                         : null,
                   ),
@@ -1193,20 +1193,22 @@ class _CommandBarState extends State<CommandBar>
         : app.lastColor.length == 8
             ? Color(((lcv & 0xFF) << 24) | (lcv >> 8))
             : Color(0xFF000000 | lcv);
-    Future<void> pickColour() async {
+    Future<void> pickColour([BuildContext? at]) async {
       final hex = await showOnoteColorPicker(context, app,
-          initial: app.lastColor, allowAuto: true);
+          initial: app.lastColor,
+          anchor: at == null ? null : anchorRectOf(at));
       if (hex != null) app.applyTextColor(hex);
     }
 
-    Future<void> pickHighlight() async {
+    Future<void> pickHighlight([BuildContext? at]) async {
       // No Automatic entry: a highlight has no "whatever contrasts with the
       // page" answer. Taking one off is the button's main half.
       final hex = await showOnoteColorPicker(context, app,
           initial: app.lastHighlight,
-          allowAuto: false,
-          title: l.colourHighlightTitle);
-      if (hex != null) app.applyHighlightColor(hex);
+          kind: ColourFor.highlight,
+          title: l.colourHighlightTitle,
+          anchor: at == null ? null : anchorRectOf(at));
+      _useHighlight(app, hex);
     }
 
     final font = app.inTextBox ? () => _pickFont(context) : null;
@@ -1461,15 +1463,20 @@ class _CommandBarState extends State<CommandBar>
       }
     }
 
-    Future<void> moreColours() async {
+    // The picker keeps a colour made on its wheel in My colours itself; a
+    // swatch picked from it is not added (it is already on the panel).
+    Future<void> moreColours([BuildContext? at]) async {
       final picked = await showOnoteColorPicker(context, app,
           initial: app.inkColor,
+          kind: highlighting ? ColourFor.highlighter : ColourFor.pen,
           title: highlighting
               ? l.barInkHighlighterColourTitle
-              : l.barInkColourTitle);
+              : l.barInkColourTitle,
+          anchor: at == null ? null : anchorRectOf(at));
       if (picked == null) return;
-      app.rememberCustomColor(picked);
-      useInk('#${picked.replaceFirst('#', '')}');
+      useInk(picked == kColourAuto
+          ? kColourAuto
+          : '#${picked.replaceFirst('#', '')}');
     }
 
     final presets = {for (final (i, c) in colors.indexed) inkOf(i, c)};
@@ -1564,11 +1571,12 @@ class _CommandBarState extends State<CommandBar>
                   onTap: () => useInk(ink)),
           ]),
           _Grid2(cells: [
-            (cell) => CommandIcon(
-                icon: Icons.palette_outlined,
-                tooltip: l.barInkMoreColours,
-                size: cell,
-                onPressed: moreColours),
+            (cell) => Builder(
+                builder: (at) => CommandIcon(
+                    icon: Icons.palette_outlined,
+                    tooltip: l.barInkMoreColours,
+                    size: cell,
+                    onPressed: () => moreColours(at))),
             (cell) => CommandIcon(
                 icon: Icons.colorize_outlined,
                 tooltip: l.barInkPickColour,
@@ -2330,6 +2338,17 @@ class _FontField extends StatelessWidget {
 
 /// A colour split button (§7a.2): the glyph with a bar under it in the colour
 /// it will apply, and an arrow for the picker.
+/// A highlight colour from the picker: [kColourNone] takes the highlight off
+/// the selection, anything else applies.
+void _useHighlight(AppState app, String? hex) {
+  if (hex == null) return;
+  if (hex == kColourNone) {
+    if (app.selectionIsHighlighted) app.toggleHighlight();
+    return;
+  }
+  app.applyHighlightColor(hex);
+}
+
 class _ColourSplit extends StatelessWidget {
   const _ColourSplit({
     required this.icon,
@@ -2344,7 +2363,9 @@ class _ColourSplit extends StatelessWidget {
   final String tooltip;
   final Color colour;
   final VoidCallback? onApply;
-  final VoidCallback? onPick;
+
+  /// The arrow, given the split's own context so the panel hangs under it.
+  final void Function(BuildContext)? onPick;
   final bool lit;
 
   static const double width = 42;
@@ -2392,7 +2413,7 @@ class _ColourSplit extends StatelessWidget {
             hoverColor: hover,
             borderRadius:
                 const BorderRadius.horizontal(right: Radius.circular(6)),
-            onTap: onPick,
+            onTap: onPick == null ? null : () => onPick!(context),
             child: SizedBox(
               width: 14,
               height: 30,

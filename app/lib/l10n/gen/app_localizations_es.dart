@@ -4591,6 +4591,48 @@ class LEs extends L {
       'Oscuro en páginas claras, claro en páginas oscuras';
 
   @override
+  String get colourMore => 'Más colores';
+
+  @override
+  String get colourSuggested => 'Sugeridos';
+
+  @override
+  String get colourGrid => 'Colores';
+
+  @override
+  String get colourMine => 'Mis colores';
+
+  @override
+  String get colourMineAdd => 'Crear un color';
+
+  @override
+  String get colourKept => 'Se guarda en «Mis colores»';
+
+  @override
+  String get colourUse => 'Usar';
+
+  @override
+  String get colourRemove => 'Quitar';
+
+  @override
+  String get colourRemoveTip => 'Quitar de «Mis colores»';
+
+  @override
+  String get colourRemoved => 'Color quitado';
+
+  @override
+  String get colourNoHighlight => 'Sin resaltado';
+
+  @override
+  String get colourNoBackground => 'Sin fondo';
+
+  @override
+  String get colourBrightness => 'Brillo';
+
+  @override
+  String get colourWheel => 'Rueda de colores';
+
+  @override
   String get colourBlue => 'Azul';
 
   @override
@@ -4614,12 +4656,6 @@ class LEs extends L {
   @override
   String get touchDrawAutoTip =>
       'Los dedos dejan de dibujar cuando usas un lápiz';
-
-  @override
-  String get colourRecent => 'Recientes';
-
-  @override
-  String get colourCustom => 'Color personalizado';
 
   @override
   String get colourHighlightTitle => 'Color de resaltado';
@@ -5832,10 +5868,6 @@ class LEs extends L {
   String get videoPlayHere => 'Reproducir aquí';
 
   @override
-  String get videoPlayHereGet =>
-      'Reproducir aquí. Primero descarga el reproductor.';
-
-  @override
   String get videoOpenInPlayer => 'Abrir en tu reproductor habitual';
 
   @override
@@ -5851,11 +5883,6 @@ class LEs extends L {
   String get videoPlayFailed => 'No se pudo reproducir este vídeo.';
 
   @override
-  String videoNeedsPlayerOnce(String size) {
-    return '$size · guardado en este dispositivo · necesita el reproductor una vez';
-  }
-
-  @override
   String videoPlaysElsewhere(String size) {
     return '$size · se reproduce en tu reproductor habitual';
   }
@@ -5867,55 +5894,6 @@ class LEs extends L {
   String videoLinuxAdvice(String commands) {
     return 'Openote reproduce vídeo con libmpv, que no está instalado.\n\n$commands\n\nLos paquetes .deb y .rpm lo instalan por sí mismos. Esto suele pasar solo cuando Openote se descomprimió a mano.';
   }
-
-  @override
-  String get vplayTitle => 'Reproducir vídeos en Openote';
-
-  @override
-  String get vplayFailedTitle => 'No se pudo descargar';
-
-  @override
-  String vplayIntro(String size) {
-    return 'Tu vídeo está guardado en este cuaderno, en este dispositivo. Para reproducirlo en la página, Openote necesita su reproductor: una descarga única de unos $size.';
-  }
-
-  @override
-  String get vplaySkip =>
-      'Puedes omitirlo. «Abrir en tu reproductor habitual» y «Guardar una copia» siguen funcionando.';
-
-  @override
-  String get vplayGet => 'Descargar';
-
-  @override
-  String get vplayTryAgain => 'Reintentar';
-
-  @override
-  String get vplayStarting => 'Iniciando';
-
-  @override
-  String get vplayGetting => 'Descargando el reproductor';
-
-  @override
-  String get vplayChecking => 'Comprobando la descarga';
-
-  @override
-  String get vplayFinishing => 'Terminando';
-
-  @override
-  String get vplayNoPlace =>
-      'No se encontró un lugar en este dispositivo para el reproductor.';
-
-  @override
-  String get vplayIncomplete =>
-      'La descarga no terminó. Revisa tu conexión y vuelve a intentarlo. No se cambió nada.';
-
-  @override
-  String get vplayDamaged =>
-      'La descarga estaba dañada, así que no se instaló nada. Vuelve a intentarlo.';
-
-  @override
-  String get vplayNoSpace =>
-      'No se pudo guardar el reproductor. Puede que este dispositivo no tenga espacio. No se cambió nada más.';
 
   @override
   String get mediaLinkTitle => 'Añadir un vídeo o enlace';

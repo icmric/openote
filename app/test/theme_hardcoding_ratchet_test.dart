@@ -42,7 +42,7 @@ const _baseline = <String, (int, int, int)>{
   'spell/review_marks.dart': (0, 4, 0),
   'state/app_state.dart': (5, 0, 0),
   'ui/app_shell.dart': (1, 0, 0),
-  'ui/color_picker.dart': (0, 3, 7),
+  'ui/color_picker.dart': (0, 1, 5),
   'ui/command_bar.dart': (3, 1, 2),
   'ui/phone_shell.dart': (1, 0, 0),
   'ui/shortcut_overlay.dart': (1, 0, 0),

@@ -4356,6 +4356,48 @@ class LZh extends L {
   String get colourAutomaticTip => '浅色页面上用深色，深色页面上用浅色';
 
   @override
+  String get colourMore => '更多颜色';
+
+  @override
+  String get colourSuggested => '推荐';
+
+  @override
+  String get colourGrid => '颜色';
+
+  @override
+  String get colourMine => '我的颜色';
+
+  @override
+  String get colourMineAdd => '调配颜色';
+
+  @override
+  String get colourKept => '会保存在“我的颜色”中';
+
+  @override
+  String get colourUse => '使用';
+
+  @override
+  String get colourRemove => '移除';
+
+  @override
+  String get colourRemoveTip => '从“我的颜色”中移除';
+
+  @override
+  String get colourRemoved => '已移除颜色';
+
+  @override
+  String get colourNoHighlight => '无高亮';
+
+  @override
+  String get colourNoBackground => '无背景';
+
+  @override
+  String get colourBrightness => '亮度';
+
+  @override
+  String get colourWheel => '色轮';
+
+  @override
   String get colourBlue => '蓝色';
 
   @override
@@ -4378,12 +4420,6 @@ class LZh extends L {
 
   @override
   String get touchDrawAutoTip => '用过笔之后，手指就不再绘图';
-
-  @override
-  String get colourRecent => '最近使用';
-
-  @override
-  String get colourCustom => '自定义颜色';
 
   @override
   String get colourHighlightTitle => '高亮颜色';
@@ -5532,9 +5568,6 @@ class LZh extends L {
   String get videoPlayHere => '在此播放';
 
   @override
-  String get videoPlayHereGet => '在此播放。会先获取视频播放器。';
-
-  @override
   String get videoOpenInPlayer => '用常用播放器打开';
 
   @override
@@ -5550,11 +5583,6 @@ class LZh extends L {
   String get videoPlayFailed => '无法播放此视频。';
 
   @override
-  String videoNeedsPlayerOnce(String size) {
-    return '$size · 已保存在此设备上 · 需要一次性获取视频播放器';
-  }
-
-  @override
   String videoPlaysElsewhere(String size) {
     return '$size · 在常用播放器中播放';
   }
@@ -5566,50 +5594,6 @@ class LZh extends L {
   String videoLinuxAdvice(String commands) {
     return 'Openote 通过 libmpv 播放视频，但它尚未安装。\n\n$commands\n\n.deb 和 .rpm 安装包会自动安装它。通常只有手动解压 Openote 时才会遇到这种情况。';
   }
-
-  @override
-  String get vplayTitle => '在 Openote 中播放视频';
-
-  @override
-  String get vplayFailedTitle => '无法下载';
-
-  @override
-  String vplayIntro(String size) {
-    return '你的视频已保存在此设备上的这个笔记本中。要在页面中播放，Openote 需要它的视频播放器：一次性下载约 $size。';
-  }
-
-  @override
-  String get vplaySkip => '可以跳过。“用常用播放器打开”和“保存副本”仍然可用。';
-
-  @override
-  String get vplayGet => '获取';
-
-  @override
-  String get vplayTryAgain => '重试';
-
-  @override
-  String get vplayStarting => '正在开始';
-
-  @override
-  String get vplayGetting => '正在获取视频播放器';
-
-  @override
-  String get vplayChecking => '正在检查下载内容';
-
-  @override
-  String get vplayFinishing => '即将完成';
-
-  @override
-  String get vplayNoPlace => '在此设备上找不到存放视频播放器的位置。';
-
-  @override
-  String get vplayIncomplete => '下载未完成。请检查网络后重试。没有做任何更改。';
-
-  @override
-  String get vplayDamaged => '下载内容已损坏，因此没有安装任何内容。请重试。';
-
-  @override
-  String get vplayNoSpace => '无法保存视频播放器。此设备可能空间不足。没有更改其他内容。';
 
   @override
   String get mediaLinkTitle => '添加视频或链接';

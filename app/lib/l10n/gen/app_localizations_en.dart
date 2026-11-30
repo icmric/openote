@@ -4559,6 +4559,48 @@ class LEn extends L {
   String get colourAutomaticTip => 'Dark on light pages, light on dark pages';
 
   @override
+  String get colourMore => 'More colours';
+
+  @override
+  String get colourSuggested => 'Suggested';
+
+  @override
+  String get colourGrid => 'Colours';
+
+  @override
+  String get colourMine => 'My colours';
+
+  @override
+  String get colourMineAdd => 'Make a colour';
+
+  @override
+  String get colourKept => 'Kept in My colours';
+
+  @override
+  String get colourUse => 'Use';
+
+  @override
+  String get colourRemove => 'Remove';
+
+  @override
+  String get colourRemoveTip => 'Remove from My colours';
+
+  @override
+  String get colourRemoved => 'Colour removed';
+
+  @override
+  String get colourNoHighlight => 'No highlight';
+
+  @override
+  String get colourNoBackground => 'No background';
+
+  @override
+  String get colourBrightness => 'Brightness';
+
+  @override
+  String get colourWheel => 'Colour wheel';
+
+  @override
   String get colourBlue => 'Blue';
 
   @override
@@ -4581,12 +4623,6 @@ class LEn extends L {
 
   @override
   String get touchDrawAutoTip => 'Fingers stop drawing once you use a pen';
-
-  @override
-  String get colourRecent => 'Recent';
-
-  @override
-  String get colourCustom => 'Custom colour';
 
   @override
   String get colourHighlightTitle => 'Highlight colour';
@@ -5784,9 +5820,6 @@ class LEn extends L {
   String get videoPlayHere => 'Play here';
 
   @override
-  String get videoPlayHereGet => 'Play here. Gets the video player first.';
-
-  @override
   String get videoOpenInPlayer => 'Open in your usual player';
 
   @override
@@ -5802,11 +5835,6 @@ class LEn extends L {
   String get videoPlayFailed => 'Couldn’t play this video.';
 
   @override
-  String videoNeedsPlayerOnce(String size) {
-    return '$size · saved on this device · needs the video player once';
-  }
-
-  @override
   String videoPlaysElsewhere(String size) {
     return '$size · plays in your usual player';
   }
@@ -5818,55 +5846,6 @@ class LEn extends L {
   String videoLinuxAdvice(String commands) {
     return 'Openote plays video through libmpv, which isn’t installed.\n\n$commands\n\nThe .deb and .rpm packages install it themselves. This usually only comes up when Openote was unpacked by hand.';
   }
-
-  @override
-  String get vplayTitle => 'Play videos in Openote';
-
-  @override
-  String get vplayFailedTitle => 'Couldn’t download it';
-
-  @override
-  String vplayIntro(String size) {
-    return 'Your video is saved in this notebook, on this device. To play it in the page, Openote needs its video player: a one-time download of about $size.';
-  }
-
-  @override
-  String get vplaySkip =>
-      'You can skip this. Open in your usual player and Save a copy still work.';
-
-  @override
-  String get vplayGet => 'Get it';
-
-  @override
-  String get vplayTryAgain => 'Try again';
-
-  @override
-  String get vplayStarting => 'Starting';
-
-  @override
-  String get vplayGetting => 'Getting the video player';
-
-  @override
-  String get vplayChecking => 'Checking the download';
-
-  @override
-  String get vplayFinishing => 'Finishing';
-
-  @override
-  String get vplayNoPlace =>
-      'Couldn’t find a place on this device for the video player.';
-
-  @override
-  String get vplayIncomplete =>
-      'The download didn’t finish. Check your internet and try again. Nothing was changed.';
-
-  @override
-  String get vplayDamaged =>
-      'The download was damaged, so nothing was installed. Try again.';
-
-  @override
-  String get vplayNoSpace =>
-      'Couldn’t save the video player. This device may be out of space. Nothing else was changed.';
 
   @override
   String get mediaLinkTitle => 'Add a video or link';

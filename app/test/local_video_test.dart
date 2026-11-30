@@ -149,11 +149,9 @@ void main() {
     // otherwise: that is the state a widget test is really in, and it is also
     // the state of a Linux box that never installed mpv-libs.
     //
-    // The reason is now stated rather than inferred. Since the video engine
-    // was split out of the Windows download (media/video_engine.dart) there
-    // are two ways to have no player — a distribution package that was never
-    // installed, and a one-off download that has not happened — and they get
-    // different cards. These tests are the first one.
+    // The reason is stated rather than inferred: a distribution package that
+    // was never installed is the one way left to have no player, now that
+    // Windows ships it in the bundle.
     setUp(() => VideoPlayback.debugSetAvailable(false,
         reason: VideoUnavailable.missingSystemLibrary));
 

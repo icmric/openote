@@ -6036,6 +6036,62 @@
   "@colourAutomaticTip": {
     "description": "Tooltip on Automatic in the colour window."
   },
+  "colourMore": "More colours",
+  "@colourMore": {
+    "description": "Colour picker: the row that opens the colour wheel, to make any colour."
+  },
+  "colourSuggested": "Suggested",
+  "@colourSuggested": {
+    "description": "Colour picker: heading over Openote's own colours for this job (the pen colours for text)."
+  },
+  "colourGrid": "Colours",
+  "@colourGrid": {
+    "description": "Colour picker: heading over the grid of ten colours in three shades and the greys."
+  },
+  "colourMine": "My colours",
+  "@colourMine": {
+    "description": "Colour picker: heading over the colours the person has made on the wheel. Same name as in colourKept."
+  },
+  "colourMineAdd": "Make a colour",
+  "@colourMineAdd": {
+    "description": "Hover on the dashed + at the end of My colours: it opens the colour wheel."
+  },
+  "colourKept": "Kept in My colours",
+  "@colourKept": {
+    "description": "Colour picker, beside the Use button under the wheel: using the colour also keeps it in My colours."
+  },
+  "colourUse": "Use",
+  "@colourUse": {
+    "description": "Colour picker button under the wheel: colour the selection with the colour made, and keep it."
+  },
+  "colourRemove": "Remove",
+  "@colourRemove": {
+    "description": "Right-click or long-press menu on one of My colours: take it out of the list."
+  },
+  "colourRemoveTip": "Remove from My colours",
+  "@colourRemoveTip": {
+    "description": "Hover on the small cross on one of My colours."
+  },
+  "colourRemoved": "Colour removed",
+  "@colourRemoved": {
+    "description": "Line in the colour picker after one of My colours was removed, beside Undo. Text already in that colour keeps it."
+  },
+  "colourNoHighlight": "No highlight",
+  "@colourNoHighlight": {
+    "description": "Colour picker for a highlight, first row: take the highlight off."
+  },
+  "colourNoBackground": "No background",
+  "@colourNoBackground": {
+    "description": "Colour picker for a box's background, first row: take the background colour off."
+  },
+  "colourBrightness": "Brightness",
+  "@colourBrightness": {
+    "description": "Colour picker: the slider under the wheel that makes the colour darker or lighter."
+  },
+  "colourWheel": "Colour wheel",
+  "@colourWheel": {
+    "description": "Screen-reader name of the colour wheel."
+  },
   "colourBlue": "Blue",
   "@colourBlue": {
     "description": "Name of a pen or highlighter colour (tooltip on its swatch)."
@@ -6067,14 +6123,6 @@
   "touchDrawAutoTip": "Fingers stop drawing once you use a pen",
   "@touchDrawAutoTip": {
     "description": "Tooltip on Automatic under Draw with your finger."
-  },
-  "colourRecent": "Recent",
-  "@colourRecent": {
-    "description": "Colour window: heading over colours used recently (shown in capitals)."
-  },
-  "colourCustom": "Custom colour",
-  "@colourCustom": {
-    "description": "Colour window: opens the mixer for any colour."
   },
   "colourHighlightTitle": "Highlight colour",
   "@colourHighlightTitle": {
@@ -7660,10 +7708,6 @@
   "@videoPlayHere": {
     "description": "A video box on the page."
   },
-  "videoPlayHereGet": "Play here. Gets the video player first.",
-  "@videoPlayHereGet": {
-    "description": "A video box on the page."
-  },
   "videoOpenInPlayer": "Open in your usual player",
   "@videoOpenInPlayer": {
     "description": "A video box on the page."
@@ -7683,15 +7727,6 @@
   "videoPlayFailed": "Couldn’t play this video.",
   "@videoPlayFailed": {
     "description": "A video would not play. The reason shows on hover."
-  },
-  "videoNeedsPlayerOnce": "{size} · saved on this device · needs the video player once",
-  "@videoNeedsPlayerOnce": {
-    "description": "A video box on the page.",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
   },
   "videoPlaysElsewhere": "{size} · plays in your usual player",
   "@videoPlaysElsewhere": {
@@ -7714,67 +7749,6 @@
         "type": "String"
       }
     }
-  },
-  "vplayTitle": "Play videos in Openote",
-  "@vplayTitle": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayFailedTitle": "Couldn’t download it",
-  "@vplayFailedTitle": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayIntro": "Your video is saved in this notebook, on this device. To play it in the page, Openote needs its video player: a one-time download of about {size}.",
-  "@vplayIntro": {
-    "description": "The window that downloads the video player.",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "vplaySkip": "You can skip this. Open in your usual player and Save a copy still work.",
-  "@vplaySkip": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayGet": "Get it",
-  "@vplayGet": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayTryAgain": "Try again",
-  "@vplayTryAgain": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayStarting": "Starting",
-  "@vplayStarting": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayGetting": "Getting the video player",
-  "@vplayGetting": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayChecking": "Checking the download",
-  "@vplayChecking": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayFinishing": "Finishing",
-  "@vplayFinishing": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayNoPlace": "Couldn’t find a place on this device for the video player.",
-  "@vplayNoPlace": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayIncomplete": "The download didn’t finish. Check your internet and try again. Nothing was changed.",
-  "@vplayIncomplete": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayDamaged": "The download was damaged, so nothing was installed. Try again.",
-  "@vplayDamaged": {
-    "description": "The window that downloads the video player."
-  },
-  "vplayNoSpace": "Couldn’t save the video player. This device may be out of space. Nothing else was changed.",
-  "@vplayNoSpace": {
-    "description": "The window that downloads the video player."
   },
   "mediaLinkTitle": "Add a video or link",
   "@mediaLinkTitle": {

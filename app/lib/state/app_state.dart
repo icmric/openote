@@ -7438,10 +7438,41 @@ class AppState extends ChangeNotifier
   /// does not reorder the pair under the student's fingers.
   String prevColor = 'auto';
   final List<String> customColors = []; // recent/custom, persisted
+  /// Keep [hex] at the front of *My colours* (the colour picker's own
+  /// colours, for this workspace). A colour already there moves to the front
+  /// rather than appearing twice; past sixteen (two rows) the oldest makes way.
   void rememberCustomColor(String hex) {
     customColors.remove(hex);
     customColors.insert(0, hex);
-    if (customColors.length > 12) customColors.removeLast();
+    while (customColors.length > kMyColoursMax) {
+      customColors.removeLast();
+    }
+    _repo.setSetting('customColors', customColors);
+    notifyListeners();
+  }
+
+  /// How many colours *My colours* keeps.
+  static const kMyColoursMax = 16;
+
+  /// Take [hex] out of *My colours*, returning where it was (for Undo), or
+  /// -1 when it was not there. Text already in the colour keeps it: only the
+  /// swatch goes.
+  int forgetCustomColor(String hex) {
+    final at = customColors.indexOf(hex);
+    if (at < 0) return -1;
+    customColors.removeAt(at);
+    _repo.setSetting('customColors', customColors);
+    notifyListeners();
+    return at;
+  }
+
+  /// Undo for [forgetCustomColor]: [hex] back where it was.
+  void restoreCustomColor(String hex, int at) {
+    if (customColors.contains(hex)) return;
+    customColors.insert(at.clamp(0, customColors.length), hex);
+    while (customColors.length > kMyColoursMax) {
+      customColors.removeLast();
+    }
     _repo.setSetting('customColors', customColors);
     notifyListeners();
   }

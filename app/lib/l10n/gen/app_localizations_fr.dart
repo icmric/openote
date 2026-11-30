@@ -4605,6 +4605,48 @@ class LFr extends L {
       'Foncé sur les pages claires, clair sur les pages sombres';
 
   @override
+  String get colourMore => 'Plus de couleurs';
+
+  @override
+  String get colourSuggested => 'Suggestions';
+
+  @override
+  String get colourGrid => 'Couleurs';
+
+  @override
+  String get colourMine => 'Mes couleurs';
+
+  @override
+  String get colourMineAdd => 'Créer une couleur';
+
+  @override
+  String get colourKept => 'Enregistrée dans « Mes couleurs »';
+
+  @override
+  String get colourUse => 'Utiliser';
+
+  @override
+  String get colourRemove => 'Retirer';
+
+  @override
+  String get colourRemoveTip => 'Retirer de « Mes couleurs »';
+
+  @override
+  String get colourRemoved => 'Couleur retirée';
+
+  @override
+  String get colourNoHighlight => 'Aucun surlignage';
+
+  @override
+  String get colourNoBackground => 'Aucun fond';
+
+  @override
+  String get colourBrightness => 'Luminosité';
+
+  @override
+  String get colourWheel => 'Roue chromatique';
+
+  @override
   String get colourBlue => 'Bleu';
 
   @override
@@ -4628,12 +4670,6 @@ class LFr extends L {
   @override
   String get touchDrawAutoTip =>
       'Les doigts ne dessinent plus dès que vous utilisez un stylet';
-
-  @override
-  String get colourRecent => 'Récentes';
-
-  @override
-  String get colourCustom => 'Couleur personnalisée';
 
   @override
   String get colourHighlightTitle => 'Couleur de surlignage';
@@ -5854,10 +5890,6 @@ class LFr extends L {
   String get videoPlayHere => 'Lire ici';
 
   @override
-  String get videoPlayHereGet =>
-      'Lire ici. Télécharge d’abord le lecteur vidéo.';
-
-  @override
   String get videoOpenInPlayer => 'Ouvrir dans votre lecteur habituel';
 
   @override
@@ -5875,11 +5907,6 @@ class LFr extends L {
   String get videoPlayFailed => 'Impossible de lire cette vidéo.';
 
   @override
-  String videoNeedsPlayerOnce(String size) {
-    return '$size · enregistré sur cet appareil · nécessite le lecteur une seule fois';
-  }
-
-  @override
   String videoPlaysElsewhere(String size) {
     return '$size · se lit dans votre lecteur habituel';
   }
@@ -5891,55 +5918,6 @@ class LFr extends L {
   String videoLinuxAdvice(String commands) {
     return 'Openote lit les vidéos avec libmpv, qui n’est pas installé.\n\n$commands\n\nLes paquets .deb et .rpm l’installent d’eux-mêmes. Cela n’arrive en général que si Openote a été décompressé à la main.';
   }
-
-  @override
-  String get vplayTitle => 'Lire des vidéos dans Openote';
-
-  @override
-  String get vplayFailedTitle => 'Impossible de le télécharger';
-
-  @override
-  String vplayIntro(String size) {
-    return 'Votre vidéo est enregistrée dans ce carnet, sur cet appareil. Pour la lire dans la page, Openote a besoin de son lecteur vidéo : un téléchargement unique d’environ $size.';
-  }
-
-  @override
-  String get vplaySkip =>
-      'Vous pouvez passer cette étape. « Ouvrir dans votre lecteur habituel » et « Enregistrer une copie » fonctionnent toujours.';
-
-  @override
-  String get vplayGet => 'Télécharger';
-
-  @override
-  String get vplayTryAgain => 'Réessayer';
-
-  @override
-  String get vplayStarting => 'Démarrage';
-
-  @override
-  String get vplayGetting => 'Téléchargement du lecteur vidéo';
-
-  @override
-  String get vplayChecking => 'Vérification du téléchargement';
-
-  @override
-  String get vplayFinishing => 'Finalisation';
-
-  @override
-  String get vplayNoPlace =>
-      'Impossible de trouver un emplacement sur cet appareil pour le lecteur vidéo.';
-
-  @override
-  String get vplayIncomplete =>
-      'Le téléchargement n’a pas abouti. Vérifiez votre connexion et réessayez. Rien n’a été modifié.';
-
-  @override
-  String get vplayDamaged =>
-      'Le téléchargement était endommagé : rien n’a donc été installé. Réessayez.';
-
-  @override
-  String get vplayNoSpace =>
-      'Impossible d’enregistrer le lecteur vidéo. Cet appareil manque peut-être d’espace. Rien d’autre n’a été modifié.';
 
   @override
   String get mediaLinkTitle => 'Ajouter une vidéo ou un lien';

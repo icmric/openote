@@ -381,10 +381,15 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       if (context.mounted) {
         final hex = await showOnoteColorPicker(context, app,
             initial: b.content['bg'] as String?,
+            kind: ColourFor.background,
             title: l.menuBackgroundColour);
         if (hex != null) {
           app.pushUndo();
-          b.content['bg'] = hex;
+          if (hex == kColourNone) {
+            b.content.remove('bg');
+          } else {
+            b.content['bg'] = hex;
+          }
           app.updateBlock(b);
         }
       }

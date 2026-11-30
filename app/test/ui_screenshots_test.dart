@@ -312,6 +312,79 @@ void main() {
     }
   }
 
+  // **The colour picker** (§7a.3): Home's text colour arrow, the panel as it
+  // drops, and with the wheel open; in German, and in dark.
+  for (final (name, lang, dark, wheel) in const [
+    ('picker_text', 'en', false, false),
+    ('picker_wheel', 'en', false, true),
+    ('picker_wheel_dark', 'en', true, true),
+    ('picker_wheel_de', 'de', false, true),
+    ('picker_highlight', 'en', false, false),
+  ]) {
+    testWidgets('colour picker $name', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      if (lang != 'en') app.uiLocale = Locale(lang);
+      app.rememberCustomColor('1F7A8C');
+      app.rememberCustomColor('B5523B');
+      app.rememberCustomColor('8A6FD1');
+      t.view.physicalSize = const Size(1440, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final key = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        locale: app.uiLocale,
+        theme: onoteTheme(Brightness.light),
+        darkTheme: onoteTheme(Brightness.dark),
+        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+        debugShowCheckedModeBanner: false,
+        // Around the navigator, so the panel's own route is in the picture.
+        builder: (_, child) => RepaintBoundary(key: key, child: child),
+        home: AppShell(app: app),
+      ));
+      for (var i = 0; i < 2; i++) {
+        await t.pump(const Duration(milliseconds: 800));
+        await t.pumpAndSettle();
+      }
+      app.select(app.blocks.firstWhere((b) => b.type == BlockType.text).id,
+          edit: true);
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      app.refreshChrome();
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      // The arrows of Text colour and Highlight are the row's first two
+      // small drop-downs after the Style and Size fields' own.
+      final l = lookupL(Locale(lang));
+      final split = find.ancestor(
+          of: find.byIcon(name == 'picker_highlight'
+              ? Icons.border_color
+              : Icons.format_color_text),
+          matching: find.byType(Row));
+      await t.tap(find.descendant(
+          of: split.first, matching: find.byIcon(Icons.arrow_drop_down)));
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      if (wheel) {
+        await t.tap(find.text(l.colourMore));
+        await t.pump(const Duration(milliseconds: 200));
+        await t.enterText(find.byType(TextField).last, '1F7A8C');
+        // The glide (150ms) starts on the next frame, and ends on a later one.
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      app.cancelPendingSave();
+      await expectLater(
+          find.byKey(key), matchesGoldenFile('goldens/$name.png'));
+    });
+  }
+
   // The import progress card, mid-import and completed — states that only
   // exist while a real .onepkg is streaming in, so a screenshot is the only
   // way to review them.
