@@ -173,12 +173,6 @@ class NotableDeletion {
   /// hash named here — a bounded, explicit, ten-deep root, where
   /// `page_versions` pinned blobs by accident and for ever.
   final List<String> pins;
-
-  /// The row's identity for the flush: the op that caused it.
-  String get opKey => '$device#$seq';
-
-  /// Whether this is a whole page/section rather than one block on a page.
-  bool get isNode => kind != DeletionKind.block;
 }
 
 /// A node as far as this index needs to know it: enough to name a deleted
@@ -572,11 +566,6 @@ class NotebookHistory {
     }
     _deletionsChanged = true;
   }
-
-  /// Drop the entry for [targetId] — it has been put back, so it is no longer
-  /// something the student might want back, and its blobs stop being pinned by
-  /// a root that no longer means anything.
-  void forget(String targetId) => _forget(targetId);
 
   void _forget(String targetId) {
     final before = _deletions.length;
