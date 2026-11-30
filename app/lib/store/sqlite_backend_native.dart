@@ -22,8 +22,6 @@ CommonDatabase platformOpenSqliteInMemory() => sqlite3.openInMemory();
 /// on it. See the web half, where there is not.
 void platformSeedSqliteFile(String path, Uint8List bytes) {}
 
-const bool platformSqliteLibraryIsSelectable = true;
-
 /// `sqlite3_limit(db, id, value)` — not exposed by `package:sqlite3`, but the
 /// symbol is in the library it loads.
 typedef _LimitC = Int32 Function(Pointer<Void>, Int32, Int32);

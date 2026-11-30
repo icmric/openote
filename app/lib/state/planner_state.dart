@@ -135,8 +135,6 @@ class CalendarSubscription {
   /// and blanking the timetable on a flaky connection is not.
   final String? lastError;
 
-  bool get isLocalFile => !url.startsWith('http://') && !url.startsWith('https://');
-
   CalendarSubscription copyWith({
     String? name,
     DateTime? fetchedAt,
@@ -677,12 +675,6 @@ class PlannerState extends ChangeNotifier {
         return false;
     }
   }
-
-  /// Tick a task off (or back on) from the planner.
-  ///
-  /// Only tasks: an exam or a lecture is not something you complete, and a
-  /// checkbox on one would be a promise the model cannot keep.
-  bool canComplete(DatedItem it) => it.kind == DatedKind.task;
 
   // ── The reminder timer ───────────────────────────────────────────────
   //

@@ -406,13 +406,6 @@ class GraphClient {
   /// of them do.
   DateTime _quietUntil = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// Set when the client is waiting out a throttle, so the import can say so
-  /// rather than looking frozen.
-  Duration? get throttledFor {
-    final left = _quietUntil.difference(DateTime.now());
-    return left.isNegative ? null : left;
-  }
-
   /// Called when a throttle starts or ends, for the progress line.
   void Function(Duration? waiting)? onThrottle;
 

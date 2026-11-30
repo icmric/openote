@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../l10n/l10n.dart';
-import '../model/models.dart';
 
 /// Syncing a notebook through a git remote.
 ///
@@ -395,14 +394,6 @@ media/
         existing == null ? ['remote', 'add', 'origin', url] : ['remote', 'set-url', 'origin', url]);
   }
 
-  /// How many commits are waiting to go out. -1 when it cannot be determined
-  /// (no remote, or never pushed).
-  Future<int> unpushedCount() async {
-    final r = await _run(['rev-list', '--count', '@{u}..HEAD']);
-    if (!r.ok) return -1;
-    return int.tryParse(r.stdout) ?? -1;
-  }
-
   /// Pull, commit, push — the whole automated cycle, in the order that makes
   /// it safe.
   ///
@@ -507,9 +498,6 @@ class GitResult {
   String get message =>
       stderr.isNotEmpty ? stderr : (stdout.isNotEmpty ? stdout : 'failed');
 }
-
-/// The `.onotebook` directory of a notebook, as a git working tree.
-GitSync gitFor(NotebookRef ref) => GitSync(ref.logDirPath);
 
 /// Whether git's [raw] words say the sign-in was refused or missing.
 bool isGitSignInFailure(String raw) {

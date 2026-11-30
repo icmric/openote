@@ -3504,7 +3504,6 @@ class AppState extends ChangeNotifier
             snapshot: (dest) => _repo.snapshotContainer(nb, dest),
             force: force);
         trouble.remove(t.path);
-        _mirrorOkAt[t.path] = nowMs();
       } catch (e) {
         // A mirror is a convenience; a failing one (USB stick unplugged,
         // network share down) must never interfere with editing. It must,
@@ -3527,13 +3526,9 @@ class AppState extends ChangeNotifier
   /// "not tried" is not "failed", and a notebook must not lose its badge
   /// between opening and the first run.
   final Map<String, Map<String, String>> _mirrorTrouble = {};
-  final Map<String, int> _mirrorOkAt = {};
 
   Map<String, String> mirrorTroubleFor(String nb) =>
       _mirrorTrouble[nb] ?? const {};
-
-  /// When this target last succeeded, or 0.
-  int mirrorOkAt(String path) => _mirrorOkAt[path] ?? 0;
 
   int lastMirrorAt = 0;
 
@@ -12759,10 +12754,6 @@ class AppState extends ChangeNotifier
     if (!entry.startsWith('{"$_kRestoreNode"')) return null;
     return (jsonDecode(entry) as Map<String, dynamic>)[_kRestoreNode] as String?;
   }
-
-  /// Whether Ctrl+Z has anything to take back — including a deleted section,
-  /// which the toolbar could not see before.
-  bool get canUndoTree => _undo.any((e) => _nodeOf(e) != null);
 
   // ── Selection & block ops ──────────────────────────────────────────────
 

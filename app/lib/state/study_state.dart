@@ -366,10 +366,6 @@ class StudyState extends ChangeNotifier {
     return due.length <= max ? due : due.sublist(0, max);
   }
 
-  /// Kept for callers that only want the schedule.
-  List<Flashcard> dueCards({String? sectionId, int max = 40}) =>
-      sessionCards(sectionId: sectionId, max: max);
-
   /// Record a grade.
   ///
   /// [schedule] false is cram mode: going over a card early must not push its
@@ -470,14 +466,6 @@ class StudyState extends ChangeNotifier {
     _writeCardStates();
     studyRevision++;
     return n;
-  }
-
-  /// Forget a card's schedule — it becomes new again.
-  void resetCard(String cardId) {
-    if (_cardStates.remove(cardId) == null) return;
-    _persistCardStates();
-    studyRevision++;
-    notifyListeners();
   }
 
   /// Forget every schedule in a scope. Returns how many were cleared.

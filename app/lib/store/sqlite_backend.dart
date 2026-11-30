@@ -75,8 +75,3 @@ void useSqliteLibraryAt(String path) => platformUseSqliteLibraryAt(path);
 /// and whoever wrote the file has already put the bytes on it.
 void seedSqliteFile(String path, Uint8List bytes) =>
     platformSeedSqliteFile(path, bytes);
-
-/// True when the backend can be told where its library lives — i.e. when
-/// [useSqliteLibraryAt] does something. Lets a caller skip assembling a path
-/// it cannot use.
-bool get sqliteLibraryIsSelectable => platformSqliteLibraryIsSelectable;

@@ -122,10 +122,6 @@ class MathEditor {
         ),
       );
 
-  /// The words box being filled, if any. Public so the field can tell whether
-  /// a keystroke is going into words or into maths.
-  MText? get openText => _openText;
-
   // ───────────────────────────────────────────────────────── selection
   //
   // **A selection is a contiguous run of siblings in ONE row.** Not a range

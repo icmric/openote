@@ -252,8 +252,6 @@ final Map<String, BlockSchema> _byType = {
   for (final s in blockSchemas) s.type: s
 };
 
-BlockSchema? blockSchemaFor(String type) => _byType[type];
-
 /// What is wrong with [b]'s content, by [blockSchemas].
 ///
 /// `errors` make the block useless as written (a required key missing or of

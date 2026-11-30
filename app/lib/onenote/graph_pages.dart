@@ -32,7 +32,6 @@
 /// through exactly the same code from here on.
 library;
 
-import 'dart:convert';
 import 'package:flutter/widgets.dart' show Locale;
 
 import '../l10n/l10n.dart';
@@ -917,7 +916,3 @@ int? createdMsFromIso(String? iso) {
   if (iso == null || iso.isEmpty) return null;
   return DateTime.tryParse(iso)?.millisecondsSinceEpoch;
 }
-
-/// Debug helper: the JSON an importer test can be fed directly.
-String encodeSections(List<Map<String, dynamic>> sections) =>
-    const JsonEncoder.withIndent('  ').convert(sections);
