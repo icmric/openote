@@ -66,7 +66,6 @@ const _names = <String>{
 const _baseline = <String, int>{
   'api/mcp_connect.dart': 1,
   'code/code_runner.dart': 10,
-  'core/open_target.dart': 1,
   'editor/board_block_view.dart': 9,
   'editor/code_cell.dart': 6,
   'editor/code_languages.dart': 8,
@@ -79,7 +78,6 @@ const _baseline = <String, int>{
   'editor/substitute_block_view.dart': 2,
   'editor/video_block_view.dart': 17,
   'export/open_export.dart': 1,
-  'main.dart': 11,
   'math/answer_menu.dart': 7,
   'math/equation_editor.dart': 3,
   'math/evaluate.dart': 8,
@@ -102,13 +100,11 @@ const _baseline = <String, int>{
   'store/database.dart': 1,
   'store/demo_notebook.dart': 1,
   'store/media_store.dart': 1,
-  'store/repository.dart': 4,
   'ui/app_shell.dart': 1,
   'ui/insert_catalog.dart': 6,
   'ui/math_bar.dart': 40,
   'ui/mcp_dialog.dart': 1,
   'ui/media_link_dialog.dart': 13,
-  'ui/notebook_manager.dart': 1,
   'ui/pen_test_dialog.dart': 10,
 };
 

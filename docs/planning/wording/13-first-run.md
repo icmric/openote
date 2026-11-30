@@ -1,6 +1,12 @@
 # 13. First run and startup: review sheet
 
-Draft for the owner to mark up. Nothing is applied.
+**Agreed and applied, 30 November.** Q1: the *Open this notebook* file stays
+English, as file names usually do. Q2: the system's error goes under
+**Details (advanced)** for rows 11, 19 and 24. The save check now returns a
+kind of problem (`WriteProblem`) rather than an English sentence, worded on
+the screen. Row 26 uses the menu names from Microsoft's own help article in
+each language (read 30 November); where that article's link text and body
+text differ, the step uses the shorter, on-screen form.
 
 *merge* means two entries become one. *cut* means it goes. “English only” means
 it has no translation today.

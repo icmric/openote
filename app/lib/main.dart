@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'core/pen_buttons.dart';
 import 'l10n/l10n.dart';
+import 'l10n/labels.dart' show writeProblemIn;
 import 'dart:io' show exit;
 
 import 'store/fs.dart';
@@ -19,6 +20,7 @@ import 'store/repository.dart';
 import 'store/sqlite_backend.dart';
 import 'theme/appearances.dart';
 import 'theme/onote_theme.dart';
+import 'ui/advanced_details.dart';
 import 'ui/app_shell.dart';
 import 'ui/ui_scale_host.dart';
 
@@ -265,8 +267,8 @@ class _WorkspaceBlocked {
   /// Somewhere nothing guards, or null when there is nowhere better.
   final Directory? safer;
 
-  /// What went wrong, already in plain words.
-  final String problem;
+  /// What went wrong. Worded on screen, in the reader's language.
+  final WriteProblem problem;
 }
 
 /// **"Openote cannot save here"**, and one button that fixes it.
@@ -312,95 +314,88 @@ class _BlockedWorkspaceState extends State<_BlockedWorkspace> {
       // rather than past it.
       theme: defaultThemes().light,
       darkTheme: defaultThemes().dark,
-      home: Scaffold(
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Openote cannot save to this folder',
-                      style: TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 10),
-                  Text(b.problem),
-                  const SizedBox(height: 10),
-                  // Named plainly, because the next paragraph asks them to
-                  // approve moving what is in it.
-                  Text('Your notebooks are in:\n${b.dir.path}',
-                      style: const TextStyle(fontSize: 12)),
-                  const SizedBox(height: 10),
-                  const Text(
-                      'Nothing has been lost and nothing has been changed — '
-                      'Openote can read your notes, it just cannot save into '
-                      'this folder.'),
-                  const SizedBox(height: 18),
-                  if (b.safer != null) ...[
-                    FilledButton.icon(
-                      onPressed: _moving
-                          ? null
-                          : () async {
-                              setState(() {
-                                _moving = true;
-                                _failed = null;
-                              });
-                              final err = await widget.onMove(b);
-                              if (mounted && err != null) {
+      home: Builder(builder: (context) {
+        final l = L.of(context);
+        return Scaffold(
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.startBlockedTitle,
+                        style: TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 10),
+                    Text(writeProblemIn(l, b.problem)),
+                    if (b.problem.kind == WriteProblemKind.failed)
+                      AdvancedDetails(b.problem.detail),
+                    const SizedBox(height: 10),
+                    // Named plainly, because the next paragraph asks them to
+                    // approve moving what is in it.
+                    Text('${l.startNotebooksIn}\n${b.dir.path}',
+                        style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 10),
+                    Text(l.startNotesSafe),
+                    const SizedBox(height: 18),
+                    if (b.safer != null) ...[
+                      FilledButton.icon(
+                        onPressed: _moving
+                            ? null
+                            : () async {
                                 setState(() {
-                                  _moving = false;
-                                  _failed = err;
+                                  _moving = true;
+                                  _failed = null;
                                 });
-                              }
-                            },
-                      icon: _moving
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.drive_file_move_outlined,
-                              size: 18),
-                      label: Text(_moving
-                          ? 'Copying your notebooks…'
-                          : 'Copy my notebooks somewhere Openote can save'),
-                    ),
+                                final err = await widget.onMove(b);
+                                if (mounted && err != null) {
+                                  setState(() {
+                                    _moving = false;
+                                    _failed = err;
+                                  });
+                                }
+                              },
+                        icon: _moving
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.drive_file_move_outlined,
+                                size: 18),
+                        label: Text(
+                            _moving ? l.startCopying : l.startCopyNotebooks),
+                      ),
+                      const SizedBox(height: 6),
+                      // Said before they press it, not after: a copy that leaves
+                      // the original behind is the safe choice here, and it is
+                      // also the only one available — removing anything from a
+                      // guarded folder is itself blocked.
+                      Text(l.startCopiesTo(b.safer!.path),
+                          style: const TextStyle(fontSize: 12)),
+                    ],
+                    if (_failed != null) ...[
+                      const SizedBox(height: 12),
+                      Text(l.startCopyFailed,
+                          style: const TextStyle(fontSize: 12)),
+                      AdvancedDetails(_failed!),
+                    ],
+                    const SizedBox(height: 22),
+                    Text(l.startAllowHere,
+                        style: TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
-                    // Said before they press it, not after: a copy that leaves
-                    // the original behind is the safe choice here, and it is
-                    // also the only one available — removing anything from a
-                    // guarded folder is itself blocked.
-                    Text(
-                        'Copies them to ${b.safer!.path}. The originals stay '
-                        'exactly where they are.',
-                        style: const TextStyle(fontSize: 12)),
+                    Text(l.startAllowSteps,
+                        style: const TextStyle(fontSize: 13)),
                   ],
-                  if (_failed != null) ...[
-                    const SizedBox(height: 12),
-                    SelectableText('That did not work: $_failed',
-                        style: const TextStyle(fontSize: 12)),
-                  ],
-                  const SizedBox(height: 22),
-                  const Text('Or allow Openote to save where it is',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 6),
-                  const Text(
-                      '1. Open Windows Security, then Virus & threat '
-                      'protection.\n'
-                      '2. Under Ransomware protection, choose Manage '
-                      'ransomware protection.\n'
-                      '3. Choose Allow an app through Controlled folder '
-                      'access, then Add an allowed app, and pick Openote.\n'
-                      '4. Start Openote again.',
-                      style: TextStyle(fontSize: 13)),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }
@@ -418,31 +413,36 @@ class _StartupError extends StatelessWidget {
       supportedLocales: kOnoteLocales,
       localeListResolutionCallback: onoteResolveLocale,
       theme: defaultThemes().light,
-      home: Scaffold(
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text("Openote couldn't start",
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  const Text(
-                      'Something failed while opening your workspace. Your notes '
-                      'are not affected. Details below — please report this.'),
-                  const SizedBox(height: 16),
-                  SelectableText('$error\n\n$stack',
-                      style: const TextStyle(fontFamily: 'JetBrains Mono', fontFamilyFallback: onoteFontFallback, fontSize: 12)),
-                ],
+      home: Builder(builder: (context) {
+        final l = L.of(context);
+        return Scaffold(
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.startFailedTitle,
+                        style: const TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Text(l.startFailedBody),
+                    const SizedBox(height: 16),
+                    SelectableText('$error\n\n$stack',
+                        style: const TextStyle(
+                            fontFamily: 'JetBrains Mono',
+                            fontFamilyFallback: onoteFontFallback,
+                            fontSize: 12)),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }

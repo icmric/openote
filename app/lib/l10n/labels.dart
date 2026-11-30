@@ -22,6 +22,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 import '../export/import_status.dart';
 import '../onenote/graph_problem.dart';
 import '../model/tags.dart';
+import '../store/repository.dart' show WriteProblem, WriteProblemKind;
 import '../canvas/ink_shapes.dart' show InkShape;
 import '../state/app_state.dart' show EraserMode, SidePanelKind, TouchDrawing;
 import 'l10n.dart';
@@ -184,4 +185,11 @@ String graphProblemIn(L l, String stored, {String? details}) =>
       GraphProblem.stopped => l.graphStopped,
       GraphProblem.microsoftSaid => l.graphMicrosoftSaid(details ?? ''),
       null => stored,
+    };
+
+/// Why Openote can't save into its notebooks folder, in [l]'s words.
+String writeProblemIn(L l, WriteProblem p) => switch (p.kind) {
+      WriteProblemKind.guarded => l.startBlockedGuarded,
+      WriteProblemKind.denied => l.startBlockedDenied,
+      WriteProblemKind.failed => l.startBlockedFailed,
     };

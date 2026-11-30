@@ -88,13 +88,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('The page is a canvas'), findsOneWidget);
+    expect(find.text('Write anywhere'), findsOneWidget);
     expect(kOnoteLocales, contains(const Locale('en')));
     // The placeholder really is one, not a fragment glued on the end.
     expect(l.onboardingImportingFile('School 2026.onepkg'),
         'Importing School 2026.onepkg');
-    expect(l.onboardingReadFailed('no such file'),
-        contains('no such file'));
+    // The reason is not glued on; it goes under Details (advanced).
+    expect(l.onboardingReadFailed, isNot(contains('{')));
   });
 
   group('the languages themselves', () {

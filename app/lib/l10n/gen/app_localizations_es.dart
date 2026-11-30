@@ -1127,27 +1127,27 @@ class LEs extends L {
 
   @override
   String get onboardingCloudBody =>
-      'Inicia sesión en Microsoft y elige un cuaderno. No hay que exportar nada antes, y funciona en cualquier dispositivo.';
+      'Elige un archivo exportado o inicia sesión en Microsoft.';
 
   @override
-  String get onboardingCloudTitle => 'Traer notas desde OneNote';
+  String get onboardingCloudTitle => 'Importar desde OneNote';
 
   @override
-  String get onboardingFreshAction => 'Empezar de cero';
+  String get onboardingFreshAction => 'Crear';
 
   @override
   String get onboardingFreshBody =>
-      'Un cuaderno vacío, listo para escribir. Siempre puedes traer tus notas más tarde.';
+      'Un cuaderno vacío. Puedes importar notas más tarde.';
 
   @override
-  String get onboardingFreshTitle => 'Empezar un cuaderno nuevo';
+  String get onboardingFreshTitle => 'Cuaderno nuevo';
 
   @override
   String get onboardingImportDone => 'Tu cuaderno está listo';
 
   @override
   String get onboardingImportRunning =>
-      'Sigue con lo tuyo — esto va en segundo plano, y la tarjeta de la esquina avisará cuando termine.';
+      'Sigue con lo tuyo. La tarjeta de la esquina avisa cuando termine.';
 
   @override
   String onboardingImportingFile(String fileName) {
@@ -1156,10 +1156,10 @@ class LEs extends L {
 
   @override
   String get onboardingNoNativeCore =>
-      'Importar de OneNote necesita el núcleo nativo, que esta versión no incluye.';
+      'Esta copia de Openote no puede importar archivos de OneNote.';
 
   @override
-  String get onboardingOneNoteAction => 'Elegir archivo…';
+  String get onboardingOneNoteAction => 'Elegir archivo';
 
   @override
   String get onboardingOnePkgFileType => 'Paquete de cuaderno de OneNote';
@@ -1168,26 +1168,24 @@ class LEs extends L {
   String get onboardingOpenFailed => 'No se pudo abrir ese cuaderno.';
 
   @override
-  String onboardingReadFailed(String reason) {
-    return 'No se ha podido leer ese archivo: $reason';
-  }
+  String get onboardingReadFailed => 'No se pudo leer ese archivo.';
 
   @override
   String get onboardingStartWriting => 'Empezar a escribir';
 
   @override
   String get onboardingStep1Body =>
-      'Haz clic donde quieras y empieza a escribir — el cuadro aparece donde hiciste clic, y solo cuando escribes. Muévelo con la barra de arriba, y arrastra imágenes desde donde sea.';
+      'Haz clic en cualquier lugar y escribe. Mueve un cuadro por su barra superior y arrastra imágenes dentro.';
 
   @override
-  String get onboardingStep1Title => 'La página es un lienzo';
+  String get onboardingStep1Title => 'Escribe donde quieras';
 
   @override
   String get onboardingStep2Body =>
-      'Escribe 1/2 o pulsa Alt+= y se va formando la notación de verdad mientras escribes, en su propio cuadro o dentro de la frase. La pestaña Dibujar acepta lápiz, dedo o ratón.';
+      'Pulsa Alt+= para una ecuación, y 1/2 se convierte en una fracción. Dibuja con lápiz, dedo o ratón desde la pestaña Dibujar.';
 
   @override
-  String get onboardingStep2Title => 'Matemáticas y dibujo, entre las palabras';
+  String get onboardingStep2Title => 'Matemáticas y dibujo';
 
   @override
   String get onboardingStep3Body =>
@@ -1197,14 +1195,14 @@ class LEs extends L {
   String get onboardingStep3Title => 'Tus notas son tuyas';
 
   @override
-  String get onboardingSyncAction => 'Configurar…';
+  String get onboardingSyncAction => 'Configurar';
 
   @override
   String get onboardingSyncBodyAlso => '¿Ninguno de esos? Elige tú la carpeta.';
 
   @override
   String get onboardingSyncBodyFirst =>
-      'Drive, OneDrive, iCloud, Dropbox, Syncthing, un NAS — o un repositorio de GitHub.';
+      'Google Drive, OneDrive, iCloud, Dropbox, Syncthing o GitHub.';
 
   @override
   String get onboardingSyncTitle => 'Sincronizar con otro dispositivo';
@@ -5719,4 +5717,56 @@ class LEs extends L {
 
   @override
   String get kmFindMatch => 'Coincidencia siguiente / anterior';
+
+  @override
+  String get startBlockedTitle => 'Openote no puede guardar en esta carpeta';
+
+  @override
+  String get startBlockedGuarded =>
+      'El «Acceso controlado a carpetas» de Seguridad de Windows está bloqueando Openote.';
+
+  @override
+  String get startBlockedDenied =>
+      'Openote no tiene permiso para guardar aquí.';
+
+  @override
+  String get startBlockedFailed => 'Openote no pudo guardar aquí.';
+
+  @override
+  String get startNotebooksIn => 'Tus cuadernos están en:';
+
+  @override
+  String get startNotesSafe => 'Tus notas están a salvo y sin cambios.';
+
+  @override
+  String get startCopying => 'Copiando tus cuadernos…';
+
+  @override
+  String get startCopyNotebooks => 'Copiar cuadernos';
+
+  @override
+  String startCopiesTo(String folder) {
+    return 'Los copia en $folder. Los originales se quedan.';
+  }
+
+  @override
+  String get startCopyFailed => 'No se pudieron copiar los cuadernos.';
+
+  @override
+  String get startAllowHere => 'O permite que Openote guarde aquí';
+
+  @override
+  String get startAllowSteps =>
+      '1. Abre Seguridad de Windows y luego Protección contra virus y amenazas.\n2. En Protección contra ransomware, elige Administrar la protección contra ransomware.\n3. Elige Permitir una aplicación mediante el acceso controlado a carpetas, luego Agregar una aplicación permitida, y elige Openote.\n4. Vuelve a abrir Openote.';
+
+  @override
+  String get startFailedTitle => 'Openote no pudo iniciarse';
+
+  @override
+  String get startFailedBody =>
+      'Tus notas no se han visto afectadas. Informa del problema e incluye los detalles de abajo.';
+
+  @override
+  String get nbSomeInkLeftOut =>
+      ' Parte de la escritura a mano no se pudo leer y se omitió.';
 }

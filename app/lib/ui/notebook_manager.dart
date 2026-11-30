@@ -974,7 +974,7 @@ Future<void> importOneNoteSectionWithFeedback(BuildContext context, AppState app
                   strokes: lastImportedStrokes,
                   tags: lastImportedTags,
                 )),
-                _strokeNote()));
+                _strokeNote(l)));
   } on OneNoteUnavailable {
     _say(m, l.nbCoreMissing, seconds: 8);
   }
@@ -1013,11 +1013,7 @@ void _say(ScaffoldMessengerState m, String msg, {int seconds = 4}) =>
 /// the reference notebook). The notes LOOK complete when a stroke vanishes,
 /// which is exactly why it has to be said out loud.
 /// What arrived, in the switcher's own terms (P5).
-String _strokeNote() => lastDroppedStrokes == 0
-    ? ''
-    : ' $lastDroppedStrokes ink stroke'
-        '${lastDroppedStrokes == 1 ? '' : 's'} could not be decoded and '
-        '${lastDroppedStrokes == 1 ? 'was' : 'were'} left out.';
+String _strokeNote(L l) => lastDroppedStrokes == 0 ? '' : l.nbSomeInkLeftOut;
 
 /// "Repair" — heal every page of the open notebook at once.
 ///

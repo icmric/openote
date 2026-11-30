@@ -1074,16 +1074,16 @@ class LZh extends L {
   String get onboardingCloudAction => '登录';
 
   @override
-  String get onboardingCloudBody => '登录 Microsoft 并选择一个笔记本。无需先导出，任何设备都能用。';
+  String get onboardingCloudBody => '选择导出的文件，或登录 Microsoft。';
 
   @override
-  String get onboardingCloudTitle => '从 OneNote 导入笔记';
+  String get onboardingCloudTitle => '从 OneNote 导入';
 
   @override
-  String get onboardingFreshAction => '从空白开始';
+  String get onboardingFreshAction => '创建';
 
   @override
-  String get onboardingFreshBody => '一个空白笔记本，可以直接开始写。之后随时可以导入笔记。';
+  String get onboardingFreshBody => '一个空白笔记本。你可以稍后导入笔记。';
 
   @override
   String get onboardingFreshTitle => '新建笔记本';
@@ -1092,7 +1092,7 @@ class LZh extends L {
   String get onboardingImportDone => '你的笔记本准备好了';
 
   @override
-  String get onboardingImportRunning => '继续做你的事 — 这在后台进行，完成后角落的卡片会提示。';
+  String get onboardingImportRunning => '请继续。角落里的卡片会在完成时提示。';
 
   @override
   String onboardingImportingFile(String fileName) {
@@ -1100,10 +1100,10 @@ class LZh extends L {
   }
 
   @override
-  String get onboardingNoNativeCore => 'OneNote 导入需要原生内核，而这个版本没有包含它。';
+  String get onboardingNoNativeCore => '此版本的 Openote 无法导入 OneNote 文件。';
 
   @override
-  String get onboardingOneNoteAction => '选择文件…';
+  String get onboardingOneNoteAction => '选择文件';
 
   @override
   String get onboardingOnePkgFileType => 'OneNote 笔记本包';
@@ -1112,26 +1112,23 @@ class LZh extends L {
   String get onboardingOpenFailed => '无法打开那个笔记本。';
 
   @override
-  String onboardingReadFailed(String reason) {
-    return '无法读取该文件：$reason';
-  }
+  String get onboardingReadFailed => '无法读取该文件。';
 
   @override
   String get onboardingStartWriting => '开始书写';
 
   @override
-  String get onboardingStep1Body =>
-      '在任意位置点击就能开始写 — 文本框出现在你点击的地方，而且只有你开始输入时才出现。用顶部的横条移动它，图片可以从任何地方拖进来。';
+  String get onboardingStep1Body => '在任意位置点击并输入。拖动顶部栏移动框，也可以把图片拖进来。';
 
   @override
-  String get onboardingStep1Title => '页面就是一块画布';
+  String get onboardingStep1Title => '随处书写';
 
   @override
   String get onboardingStep2Body =>
-      '输入 1/2 或按 Alt+=，边写边生成真正的数学排版，既可以单独成框，也可以写在句子中间。「绘图」标签支持触控笔、手指和鼠标。';
+      '按 Alt+= 插入公式，输入 1/2 会变成分数。在“绘图”选项卡中用笔、手指或鼠标绘图。';
 
   @override
-  String get onboardingStep2Title => '公式和手写，就在文字中间';
+  String get onboardingStep2Title => '公式与手绘';
 
   @override
   String get onboardingStep3Body =>
@@ -1141,14 +1138,14 @@ class LZh extends L {
   String get onboardingStep3Title => '笔记归你所有';
 
   @override
-  String get onboardingSyncAction => '去设置…';
+  String get onboardingSyncAction => '设置';
 
   @override
   String get onboardingSyncBodyAlso => '都不是？那就自己选一个文件夹。';
 
   @override
   String get onboardingSyncBodyFirst =>
-      'Drive、OneDrive、iCloud、Dropbox、Syncthing、NAS — 或者一个 GitHub 仓库。';
+      'Google Drive、OneDrive、iCloud、Dropbox、Syncthing 或 GitHub。';
 
   @override
   String get onboardingSyncTitle => '与另一台设备同步';
@@ -5426,4 +5423,52 @@ class LZh extends L {
 
   @override
   String get kmFindMatch => '下一个 / 上一个匹配';
+
+  @override
+  String get startBlockedTitle => 'Openote 无法保存到此文件夹';
+
+  @override
+  String get startBlockedGuarded => 'Windows 安全中心的“受控文件夹访问权限”正在阻止 Openote。';
+
+  @override
+  String get startBlockedDenied => 'Openote 无权在此保存。';
+
+  @override
+  String get startBlockedFailed => 'Openote 无法在此保存。';
+
+  @override
+  String get startNotebooksIn => '你的笔记本位于：';
+
+  @override
+  String get startNotesSafe => '你的笔记安全且未被更改。';
+
+  @override
+  String get startCopying => '正在复制你的笔记本…';
+
+  @override
+  String get startCopyNotebooks => '复制笔记本';
+
+  @override
+  String startCopiesTo(String folder) {
+    return '复制到 $folder。原件保留。';
+  }
+
+  @override
+  String get startCopyFailed => '无法复制笔记本。';
+
+  @override
+  String get startAllowHere => '或允许 Openote 在此保存';
+
+  @override
+  String get startAllowSteps =>
+      '1. 打开“Windows 安全中心”，然后打开“病毒和威胁防护”。\n2. 在“勒索软件防护”下，选择“管理勒索软件防护”。\n3. 选择“允许应用通过受控文件夹访问权限”，然后选择“添加允许的应用”，并选择 Openote。\n4. 重新启动 Openote。';
+
+  @override
+  String get startFailedTitle => 'Openote 无法启动';
+
+  @override
+  String get startFailedBody => '你的笔记未受影响。请报告此问题，并附上下面的详细信息。';
+
+  @override
+  String get nbSomeInkLeftOut => '部分手写内容无法读取，已略去。';
 }

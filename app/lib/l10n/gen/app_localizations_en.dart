@@ -1124,27 +1124,27 @@ class LEn extends L {
 
   @override
   String get onboardingCloudBody =>
-      'Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any device.';
+      'Choose an exported file, or sign in to Microsoft.';
 
   @override
-  String get onboardingCloudTitle => 'Bring notes over from OneNote';
+  String get onboardingCloudTitle => 'Import from OneNote';
 
   @override
-  String get onboardingFreshAction => 'Start fresh';
+  String get onboardingFreshAction => 'Create';
 
   @override
   String get onboardingFreshBody =>
-      'An empty notebook, ready to write in. You can always bring notes over later.';
+      'An empty notebook. You can import notes later.';
 
   @override
-  String get onboardingFreshTitle => 'Start a fresh notebook';
+  String get onboardingFreshTitle => 'New notebook';
 
   @override
   String get onboardingImportDone => 'Your notebook is ready';
 
   @override
   String get onboardingImportRunning =>
-      'Keep going — this runs in the background, and the card in the corner will say when it\'s done.';
+      'Carry on. The card in the corner shows when it’s done.';
 
   @override
   String onboardingImportingFile(String fileName) {
@@ -1153,10 +1153,10 @@ class LEn extends L {
 
   @override
   String get onboardingNoNativeCore =>
-      'OneNote import needs the native core, which this build does not include.';
+      'This copy of Openote can’t import OneNote files.';
 
   @override
-  String get onboardingOneNoteAction => 'Choose file…';
+  String get onboardingOneNoteAction => 'Choose file';
 
   @override
   String get onboardingOnePkgFileType => 'OneNote notebook package';
@@ -1165,26 +1165,24 @@ class LEn extends L {
   String get onboardingOpenFailed => 'Couldn’t open that notebook.';
 
   @override
-  String onboardingReadFailed(String reason) {
-    return 'Couldn\'t read that file: $reason';
-  }
+  String get onboardingReadFailed => 'Couldn’t read that file.';
 
   @override
   String get onboardingStartWriting => 'Start writing';
 
   @override
   String get onboardingStep1Body =>
-      'Click anywhere and start typing — a box appears where you clicked, and only once you type. Move one by the bar along its top, and drag pictures in from anywhere.';
+      'Click anywhere and type. Move a box by its top bar, and drag pictures in.';
 
   @override
-  String get onboardingStep1Title => 'The page is a canvas';
+  String get onboardingStep1Title => 'Write anywhere';
 
   @override
   String get onboardingStep2Body =>
-      'Type 1/2 or press Alt+= and it builds up as real notation as you write, in a box of its own or mid-sentence. The Draw tab takes a pen, a finger or the mouse.';
+      'Press Alt+= for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.';
 
   @override
-  String get onboardingStep2Title => 'Maths and drawing, in with the words';
+  String get onboardingStep2Title => 'Maths and drawing';
 
   @override
   String get onboardingStep3Body =>
@@ -1194,7 +1192,7 @@ class LEn extends L {
   String get onboardingStep3Title => 'Your notes belong to you';
 
   @override
-  String get onboardingSyncAction => 'Set up…';
+  String get onboardingSyncAction => 'Set up';
 
   @override
   String get onboardingSyncBodyAlso =>
@@ -1202,7 +1200,7 @@ class LEn extends L {
 
   @override
   String get onboardingSyncBodyFirst =>
-      'Drive, OneDrive, iCloud, Dropbox, Syncthing, a NAS — or a GitHub repository.';
+      'Google Drive, OneDrive, iCloud, Dropbox, Syncthing or GitHub.';
 
   @override
   String get onboardingSyncTitle => 'Sync with another device';
@@ -5674,4 +5672,55 @@ class LEn extends L {
 
   @override
   String get kmFindMatch => 'Next / previous match';
+
+  @override
+  String get startBlockedTitle => 'Openote can’t save to this folder';
+
+  @override
+  String get startBlockedGuarded =>
+      'Windows Security’s “Controlled folder access” is blocking Openote.';
+
+  @override
+  String get startBlockedDenied => 'Openote isn’t allowed to save here.';
+
+  @override
+  String get startBlockedFailed => 'Openote couldn’t save here.';
+
+  @override
+  String get startNotebooksIn => 'Your notebooks are in:';
+
+  @override
+  String get startNotesSafe => 'Your notes are safe and unchanged.';
+
+  @override
+  String get startCopying => 'Copying your notebooks…';
+
+  @override
+  String get startCopyNotebooks => 'Copy notebooks';
+
+  @override
+  String startCopiesTo(String folder) {
+    return 'Copies them to $folder. The originals stay.';
+  }
+
+  @override
+  String get startCopyFailed => 'Couldn’t copy the notebooks.';
+
+  @override
+  String get startAllowHere => 'Or allow Openote to save here';
+
+  @override
+  String get startAllowSteps =>
+      '1. Open Windows Security, then Virus & threat protection.\n2. Under Ransomware protection, choose Manage ransomware protection.\n3. Choose Allow an app through Controlled folder access, then Add an allowed app, and pick Openote.\n4. Start Openote again.';
+
+  @override
+  String get startFailedTitle => 'Openote couldn’t start';
+
+  @override
+  String get startFailedBody =>
+      'Your notes aren’t affected. Report the problem and include the details below.';
+
+  @override
+  String get nbSomeInkLeftOut =>
+      ' Some handwriting couldn’t be read and was left out.';
 }

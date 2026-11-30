@@ -1517,23 +1517,23 @@
   "@onboardingCloudAction": {
     "description": "Button starting the Microsoft sign-in."
   },
-  "onboardingCloudBody": "Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any device.",
+  "onboardingCloudBody": "Choose an exported file, or sign in to Microsoft.",
   "@onboardingCloudBody": {
     "description": "Body for the sign-in-to-Microsoft import option."
   },
-  "onboardingCloudTitle": "Bring notes over from OneNote",
+  "onboardingCloudTitle": "Import from OneNote",
   "@onboardingCloudTitle": {
     "description": "Welcome flow: import straight from Microsoft OneNote over the internet. 'OneNote' is a product name."
   },
-  "onboardingFreshAction": "Start fresh",
+  "onboardingFreshAction": "Create",
   "@onboardingFreshAction": {
     "description": "Button creating an empty notebook and closing the welcome flow."
   },
-  "onboardingFreshBody": "An empty notebook, ready to write in. You can always bring notes over later.",
+  "onboardingFreshBody": "An empty notebook. You can import notes later.",
   "@onboardingFreshBody": {
     "description": "Body for the start-fresh option in the welcome flow."
   },
-  "onboardingFreshTitle": "Start a fresh notebook",
+  "onboardingFreshTitle": "New notebook",
   "@onboardingFreshTitle": {
     "description": "Welcome flow: begin with an empty notebook rather than importing or syncing."
   },
@@ -1541,7 +1541,7 @@
   "@onboardingImportDone": {
     "description": "Shown when the OneNote import has finished successfully."
   },
-  "onboardingImportRunning": "Keep going — this runs in the background, and the card in the corner will say when it's done.",
+  "onboardingImportRunning": "Carry on. The card in the corner shows when it’s done.",
   "@onboardingImportRunning": {
     "description": "Reassurance under the progress spinner: the user does not have to wait."
   },
@@ -1555,11 +1555,11 @@
       }
     }
   },
-  "onboardingNoNativeCore": "OneNote import needs the native core, which this build does not include.",
+  "onboardingNoNativeCore": "This copy of Openote can’t import OneNote files.",
   "@onboardingNoNativeCore": {
     "description": "Error: this build was compiled without the Rust library that reads .onepkg files. 'the native core' is a component of Openote."
   },
-  "onboardingOneNoteAction": "Choose file…",
+  "onboardingOneNoteAction": "Choose file",
   "@onboardingOneNoteAction": {
     "description": "Button opening the file picker for a .onepkg."
   },
@@ -1571,33 +1571,27 @@
   "@onboardingOpenFailed": {
     "description": "Error shown when opening a notebook Openote found on this computer failed. The reason itself is behind commonDetailsAdvanced."
   },
-  "onboardingReadFailed": "Couldn't read that file: {reason}",
+  "onboardingReadFailed": "Couldn’t read that file.",
   "@onboardingReadFailed": {
-    "description": "Error shown when the chosen .onepkg could not be read at all.",
-    "placeholders": {
-      "reason": {
-        "type": "String",
-        "example": "PathNotFoundException"
-      }
-    }
+    "description": "A file chosen on the welcome screen could not be read. The reason is under Details (advanced)."
   },
   "onboardingStartWriting": "Start writing",
   "@onboardingStartWriting": {
     "description": "Button ending the welcome flow and putting the user on the page."
   },
-  "onboardingStep1Body": "Click anywhere and start typing — a box appears where you clicked, and only once you type. Move one by the bar along its top, and drag pictures in from anywhere.",
+  "onboardingStep1Body": "Click anywhere and type. Move a box by its top bar, and drag pictures in.",
   "@onboardingStep1Body": {
     "description": "Welcome flow, step 1 of 3. The core interaction: the page is free-form, not a document that flows top to bottom."
   },
-  "onboardingStep1Title": "The page is a canvas",
+  "onboardingStep1Title": "Write anywhere",
   "@onboardingStep1Title": {
     "description": "Welcome flow, step 1 of 3. Heading over an animation of clicking on an empty page and typing."
   },
-  "onboardingStep2Body": "Type 1/2 or press Alt+= and it builds up as real notation as you write, in a box of its own or mid-sentence. The Draw tab takes a pen, a finger or the mouse.",
+  "onboardingStep2Body": "Press Alt+= for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.",
   "@onboardingStep2Body": {
     "description": "Welcome flow, step 2 of 3. 'Alt+=' is a keyboard shortcut and must stay as typed. '1/2' is literally what the user types to get a fraction."
   },
-  "onboardingStep2Title": "Maths and drawing, in with the words",
+  "onboardingStep2Title": "Maths and drawing",
   "@onboardingStep2Title": {
     "description": "Welcome flow, step 2 of 3. Heading over a rendered equation and a pen stroke."
   },
@@ -1609,7 +1603,7 @@
   "@onboardingStep3Title": {
     "description": "Welcome flow, step 3 of 3. Heading over a diagram of a notebook folder inside a cloud folder, and two devices."
   },
-  "onboardingSyncAction": "Set up…",
+  "onboardingSyncAction": "Set up",
   "@onboardingSyncAction": {
     "description": "Button opening the sync setup dialog."
   },
@@ -1617,7 +1611,7 @@
   "@onboardingSyncBodyAlso": {
     "description": "Shown when Openote DID find notebooks and has already listed them above."
   },
-  "onboardingSyncBodyFirst": "Drive, OneDrive, iCloud, Dropbox, Syncthing, a NAS — or a GitHub repository.",
+  "onboardingSyncBodyFirst": "Google Drive, OneDrive, iCloud, Dropbox, Syncthing or GitHub.",
   "@onboardingSyncBodyFirst": {
     "description": "Shown when no existing notebook was found nearby. All names are products and stay untranslated; 'NAS' is a network drive at home."
   },
@@ -7524,5 +7518,70 @@
   "kmFindMatch": "Next / previous match",
   "@kmFindMatch": {
     "description": "Keyboard shortcuts list: what the keys do."
+  },
+  "startBlockedTitle": "Openote can’t save to this folder",
+  "@startBlockedTitle": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it."
+  },
+  "startBlockedGuarded": "Windows Security’s “Controlled folder access” is blocking Openote.",
+  "@startBlockedGuarded": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it. Windows’ own feature name, as Windows shows it in this language."
+  },
+  "startBlockedDenied": "Openote isn’t allowed to save here.",
+  "@startBlockedDenied": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it."
+  },
+  "startBlockedFailed": "Openote couldn’t save here.",
+  "@startBlockedFailed": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it. The reason is under Details (advanced)."
+  },
+  "startNotebooksIn": "Your notebooks are in:",
+  "@startNotebooksIn": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it. The folder follows on the next line."
+  },
+  "startNotesSafe": "Your notes are safe and unchanged.",
+  "@startNotesSafe": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it."
+  },
+  "startCopying": "Copying your notebooks…",
+  "@startCopying": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it."
+  },
+  "startCopyNotebooks": "Copy notebooks",
+  "@startCopyNotebooks": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it."
+  },
+  "startCopiesTo": "Copies them to {folder}. The originals stay.",
+  "@startCopiesTo": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "startCopyFailed": "Couldn’t copy the notebooks.",
+  "@startCopyFailed": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it. The reason is under Details (advanced)."
+  },
+  "startAllowHere": "Or allow Openote to save here",
+  "@startAllowHere": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it."
+  },
+  "startAllowSteps": "1. Open Windows Security, then Virus & threat protection.\n2. Under Ransomware protection, choose Manage ransomware protection.\n3. Choose Allow an app through Controlled folder access, then Add an allowed app, and pick Openote.\n4. Start Openote again.",
+  "@startAllowSteps": {
+    "description": "Startup screen shown when Openote can read its notebooks folder but cannot save into it. Menu names are Windows’ own in this language (checked against Microsoft’s help article, 30 Nov 2026)."
+  },
+  "startFailedTitle": "Openote couldn’t start",
+  "@startFailedTitle": {
+    "description": "Startup screen shown when Openote failed to open; the error follows in full for a bug report."
+  },
+  "startFailedBody": "Your notes aren’t affected. Report the problem and include the details below.",
+  "@startFailedBody": {
+    "description": "Startup screen shown when Openote failed to open; the error follows in full for a bug report."
+  },
+  "nbSomeInkLeftOut": " Some handwriting couldn’t be read and was left out.",
+  "@nbSomeInkLeftOut": {
+    "description": "Added after the OneNote import message when some handwriting could not be decoded. Starts with a space."
   }
 }

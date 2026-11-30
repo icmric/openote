@@ -57,6 +57,7 @@ const notebookPointerExtension = '.onotelink';
 /// renamed notebook must not leave a second stale pointer beside the first —
 /// and because nothing ever reads this name to find the notebook. The folder
 /// the file SITS IN is the notebook; the name is a label for a human.
+// stays-english: a file name; translating it would leave two (wording sheet 13, Q1)
 const notebookPointerFileName = 'Open this notebook$notebookPointerExtension';
 
 /// The container's name once it is a working copy (v0.17 Step 8). Matched

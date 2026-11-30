@@ -200,7 +200,10 @@ class _OnboardingState extends State<_Onboarding>
     } on OneNoteUnavailable {
       setState(() => _error = (l) => l.onboardingNoNativeCore);
     } catch (e) {
-      setState(() => _error = (l) => l.onboardingReadFailed('$e'));
+      setState(() {
+        _error = (l) => l.onboardingReadFailed;
+        _errorDetail = '$e';
+      });
     }
   }
 

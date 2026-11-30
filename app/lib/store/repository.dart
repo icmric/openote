@@ -258,6 +258,24 @@ class ContainerDemotion {
       : 'refused: $refusal';
 }
 
+/// Why Openote can't save into its notebooks folder. Worded on screen by
+/// `writeProblemIn` (l10n/labels.dart).
+enum WriteProblemKind {
+  /// Windows Security's Controlled folder access refused it.
+  guarded,
+
+  /// The system refused it some other way.
+  denied,
+
+  /// Anything else; [WriteProblem.detail] says what.
+  failed,
+}
+
+/// A failed save check: what kind, and the system's own words for it (shown
+/// under Details (advanced)).
+typedef WriteProblem = ({WriteProblemKind kind, String detail});
+
+
 /// Workspace + notebook persistence. One SQLite CommonDatabase handle per open
 /// .onote (File Format Spec §2); workspace.json registry per spec §7.
 class Repository {
@@ -412,13 +430,16 @@ class Repository {
       Directory from, Directory to) async {
     if (p.equals(from.path, to.path)) return to;
     if (_looksLikeWorkspace(to)) {
+      // stays-english: shown only under Details (advanced)
       throw StateError(
           'There is already a workspace at ${to.path} — nothing was copied.');
     }
     await _copyDirectory(from, to);
     final problem = workspaceWriteProblem(to);
     if (problem != null) {
-      throw StateError('The copy landed but cannot be written to: $problem');
+      // stays-english: shown only under Details (advanced)
+      throw StateError('The copy landed but cannot be written to: '
+          '${problem.kind.name}: ${problem.detail}');
     }
     return to;
   }
@@ -443,26 +464,27 @@ class Repository {
   /// folder is readable, `create()` on it succeeds, and every write into it is
   /// refused. So this writes a real file and deletes it again.
   ///
-  /// Returns null when all is well, or a sentence saying what is wrong. The
-  /// sentence is deliberately about the *folder*, not about SQLite, because
-  /// the student did not choose SQLite and cannot do anything about it.
-  static String? workspaceWriteProblem(Directory dir) {
+  /// Returns null when all is well, or what is wrong. It is deliberately
+  /// about the *folder*, not about SQLite, because the student did not choose
+  /// SQLite and cannot do anything about it. The screen words it
+  /// (`writeProblemIn`), in the reader's language.
+  static WriteProblem? workspaceWriteProblem(Directory dir) {
     final probe = File(p.join(dir.path, '.openote-write-test'));
     try {
       probe.writeAsBytesSync(const [0], flush: true);
       probe.deleteSync();
       return null;
     } on FileSystemException catch (e) {
-      return writeProblemSentence(
+      return writeProblemFor(
           path: dir.path,
           errorCode: e.osError?.errorCode,
           detail: e.osError?.message ?? e.message);
     } catch (e) {
-      return 'Openote could not save into this folder: $e';
+      return (kind: WriteProblemKind.failed, detail: '$e');
     }
   }
 
-  /// Which sentence a failed write earns.
+  /// Which problem a failed write is.
   ///
   /// Separated from the write itself so it can be tested: the case that
   /// matters most — Controlled Folder Access refusing a write into Documents
@@ -474,22 +496,17 @@ class Repository {
   /// so a denied write into one of the folders it guards is as close to a
   /// positive identification as is available.
   @visibleForTesting
-  static String? writeProblemSentence({
+  static WriteProblem writeProblemFor({
     required String path,
     required int? errorCode,
     required String detail,
   }) {
     final denied = errorCode == 5 || errorCode == 13;
     if (denied && Platform.isWindows && _isGuardedFolder(path)) {
-      return 'Windows Defender is blocking Openote from saving into this '
-          'folder. Its ransomware protection — "Controlled folder access" — '
-          'guards Documents, and Openote is not on its list of allowed '
-          'programs.';
+      return (kind: WriteProblemKind.guarded, detail: detail);
     }
-    if (denied) {
-      return 'Openote is not allowed to save into this folder.';
-    }
-    return 'Openote could not save into this folder: $detail';
+    if (denied) return (kind: WriteProblemKind.denied, detail: detail);
+    return (kind: WriteProblemKind.failed, detail: detail);
   }
 
   /// The folders Windows Defender guards out of the box.

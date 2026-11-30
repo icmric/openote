@@ -1844,31 +1844,31 @@ abstract class L {
   /// Body for the sign-in-to-Microsoft import option.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any device.'**
+  /// **'Choose an exported file, or sign in to Microsoft.'**
   String get onboardingCloudBody;
 
   /// Welcome flow: import straight from Microsoft OneNote over the internet. 'OneNote' is a product name.
   ///
   /// In en, this message translates to:
-  /// **'Bring notes over from OneNote'**
+  /// **'Import from OneNote'**
   String get onboardingCloudTitle;
 
   /// Button creating an empty notebook and closing the welcome flow.
   ///
   /// In en, this message translates to:
-  /// **'Start fresh'**
+  /// **'Create'**
   String get onboardingFreshAction;
 
   /// Body for the start-fresh option in the welcome flow.
   ///
   /// In en, this message translates to:
-  /// **'An empty notebook, ready to write in. You can always bring notes over later.'**
+  /// **'An empty notebook. You can import notes later.'**
   String get onboardingFreshBody;
 
   /// Welcome flow: begin with an empty notebook rather than importing or syncing.
   ///
   /// In en, this message translates to:
-  /// **'Start a fresh notebook'**
+  /// **'New notebook'**
   String get onboardingFreshTitle;
 
   /// Shown when the OneNote import has finished successfully.
@@ -1880,7 +1880,7 @@ abstract class L {
   /// Reassurance under the progress spinner: the user does not have to wait.
   ///
   /// In en, this message translates to:
-  /// **'Keep going — this runs in the background, and the card in the corner will say when it\'s done.'**
+  /// **'Carry on. The card in the corner shows when it’s done.'**
   String get onboardingImportRunning;
 
   /// Progress row while a OneNote package is being read.
@@ -1892,13 +1892,13 @@ abstract class L {
   /// Error: this build was compiled without the Rust library that reads .onepkg files. 'the native core' is a component of Openote.
   ///
   /// In en, this message translates to:
-  /// **'OneNote import needs the native core, which this build does not include.'**
+  /// **'This copy of Openote can’t import OneNote files.'**
   String get onboardingNoNativeCore;
 
   /// Button opening the file picker for a .onepkg.
   ///
   /// In en, this message translates to:
-  /// **'Choose file…'**
+  /// **'Choose file'**
   String get onboardingOneNoteAction;
 
   /// The file-type name shown in the operating system's own file picker, next to the .onepkg extension it filters on.
@@ -1913,11 +1913,11 @@ abstract class L {
   /// **'Couldn’t open that notebook.'**
   String get onboardingOpenFailed;
 
-  /// Error shown when the chosen .onepkg could not be read at all.
+  /// A file chosen on the welcome screen could not be read. The reason is under Details (advanced).
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t read that file: {reason}'**
-  String onboardingReadFailed(String reason);
+  /// **'Couldn’t read that file.'**
+  String get onboardingReadFailed;
 
   /// Button ending the welcome flow and putting the user on the page.
   ///
@@ -1928,25 +1928,25 @@ abstract class L {
   /// Welcome flow, step 1 of 3. The core interaction: the page is free-form, not a document that flows top to bottom.
   ///
   /// In en, this message translates to:
-  /// **'Click anywhere and start typing — a box appears where you clicked, and only once you type. Move one by the bar along its top, and drag pictures in from anywhere.'**
+  /// **'Click anywhere and type. Move a box by its top bar, and drag pictures in.'**
   String get onboardingStep1Body;
 
   /// Welcome flow, step 1 of 3. Heading over an animation of clicking on an empty page and typing.
   ///
   /// In en, this message translates to:
-  /// **'The page is a canvas'**
+  /// **'Write anywhere'**
   String get onboardingStep1Title;
 
   /// Welcome flow, step 2 of 3. 'Alt+=' is a keyboard shortcut and must stay as typed. '1/2' is literally what the user types to get a fraction.
   ///
   /// In en, this message translates to:
-  /// **'Type 1/2 or press Alt+= and it builds up as real notation as you write, in a box of its own or mid-sentence. The Draw tab takes a pen, a finger or the mouse.'**
+  /// **'Press Alt+= for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.'**
   String get onboardingStep2Body;
 
   /// Welcome flow, step 2 of 3. Heading over a rendered equation and a pen stroke.
   ///
   /// In en, this message translates to:
-  /// **'Maths and drawing, in with the words'**
+  /// **'Maths and drawing'**
   String get onboardingStep2Title;
 
   /// Welcome flow, step 3 of 3. 'no lock-in' means the notes are not trapped in a proprietary service.
@@ -1964,7 +1964,7 @@ abstract class L {
   /// Button opening the sync setup dialog.
   ///
   /// In en, this message translates to:
-  /// **'Set up…'**
+  /// **'Set up'**
   String get onboardingSyncAction;
 
   /// Shown when Openote DID find notebooks and has already listed them above.
@@ -1976,7 +1976,7 @@ abstract class L {
   /// Shown when no existing notebook was found nearby. All names are products and stay untranslated; 'NAS' is a network drive at home.
   ///
   /// In en, this message translates to:
-  /// **'Drive, OneDrive, iCloud, Dropbox, Syncthing, a NAS — or a GitHub repository.'**
+  /// **'Google Drive, OneDrive, iCloud, Dropbox, Syncthing or GitHub.'**
   String get onboardingSyncBodyFirst;
 
   /// Welcome flow: one of three ways to get notes in.
@@ -8860,6 +8860,96 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Next / previous match'**
   String get kmFindMatch;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can’t save to this folder'**
+  String get startBlockedTitle;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. Windows’ own feature name, as Windows shows it in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Security’s “Controlled folder access” is blocking Openote.'**
+  String get startBlockedGuarded;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote isn’t allowed to save here.'**
+  String get startBlockedDenied;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. The reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t save here.'**
+  String get startBlockedFailed;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. The folder follows on the next line.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebooks are in:'**
+  String get startNotebooksIn;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes are safe and unchanged.'**
+  String get startNotesSafe;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying your notebooks…'**
+  String get startCopying;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy notebooks'**
+  String get startCopyNotebooks;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies them to {folder}. The originals stay.'**
+  String startCopiesTo(String folder);
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. The reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t copy the notebooks.'**
+  String get startCopyFailed;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Or allow Openote to save here'**
+  String get startAllowHere;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. Menu names are Windows’ own in this language (checked against Microsoft’s help article, 30 Nov 2026).
+  ///
+  /// In en, this message translates to:
+  /// **'1. Open Windows Security, then Virus & threat protection.\n2. Under Ransomware protection, choose Manage ransomware protection.\n3. Choose Allow an app through Controlled folder access, then Add an allowed app, and pick Openote.\n4. Start Openote again.'**
+  String get startAllowSteps;
+
+  /// Startup screen shown when Openote failed to open; the error follows in full for a bug report.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t start'**
+  String get startFailedTitle;
+
+  /// Startup screen shown when Openote failed to open; the error follows in full for a bug report.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes aren’t affected. Report the problem and include the details below.'**
+  String get startFailedBody;
+
+  /// Added after the OneNote import message when some handwriting could not be decoded. Starts with a space.
+  ///
+  /// In en, this message translates to:
+  /// **' Some handwriting couldn’t be read and was left out.'**
+  String get nbSomeInkLeftOut;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

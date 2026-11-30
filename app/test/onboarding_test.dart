@@ -85,27 +85,27 @@ void main() {
     await mount(tester, app, showOnboarding);
 
     // Step one is the canvas — the thing that was missing entirely.
-    expect(find.text('The page is a canvas'), findsOneWidget);
+    expect(find.text('Write anywhere'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget,
         reason: 'the first step offers a way out, not a Back to nowhere');
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Maths and drawing, in with the words'), findsOneWidget);
+    expect(find.text('Maths and drawing'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Your notes belong to you'), findsOneWidget);
     // The last step keeps every starting point the original dialog had.
     expect(find.text('Sync with another device'), findsOneWidget);
-    expect(find.text('Bring notes over from OneNote'), findsOneWidget);
+    expect(find.text('Import from OneNote'), findsOneWidget);
     expect(find.text('Next'), findsNothing,
         reason: 'the last step ends the flow rather than dangling');
 
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Maths and drawing, in with the words'), findsOneWidget,
+    expect(find.text('Maths and drawing'), findsOneWidget,
         reason: 'Back returns to the previous step, not out of the dialog');
 
     await tester.tap(find.text('Next'));
@@ -141,7 +141,7 @@ void main() {
     // scrolls, but a choice you have to discover by scrolling is a choice
     // most people never see, which was the owner's complaint about starting
     // fresh in the first place.
-    for (final label in ['Start fresh', 'Choose file…']) {
+    for (final label in ['Create', 'Choose file']) {
       final button = find.text(label);
       expect(button, findsOneWidget, reason: '"$label" should be offered');
       await tester.ensureVisible(button);
@@ -165,7 +165,7 @@ void main() {
     // the picture is still the finished one rather than a blank frame.
     await tester.pumpAndSettle();
     expect(find.byType(CustomPaint), findsWidgets);
-    expect(find.text('The page is a canvas'), findsOneWidget);
+    expect(find.text('Write anywhere'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -186,12 +186,12 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bring notes over from OneNote'), findsOneWidget);
+    expect(find.text('Import from OneNote'), findsOneWidget);
     // **The file route leads while signing in is new.** It is not the better
     // route — signing in needs no export and is the only one that works at
     // all on a Mac — but it has years of use behind it, and the new one leans
     // on a service that throttles. Temporary, and the reason it says BETA.
-    expect(find.text('Choose file…'), findsOneWidget,
+    expect(find.text('Choose file'), findsOneWidget,
         reason: 'the route with years behind it is the main action for now');
     expect(find.textContaining('(BETA)'), findsOneWidget,
         reason: 'and signing in is offered, marked as new rather than hidden');
@@ -224,7 +224,7 @@ void main() {
     // the behaviour, so it is what the test presses.
     await tester.tap(find.text('Welcome tour'));
     await tester.pumpAndSettle();
-    expect(find.text('The page is a canvas'), findsOneWidget,
+    expect(find.text('Write anywhere'), findsOneWidget,
         reason: 'the tour really reopens, seen or not');
     expect(tester.takeException(), isNull);
   });
@@ -236,7 +236,7 @@ void main() {
     app.markOnboardingSeen();
     await mount(tester, app, maybeShowOnboarding);
 
-    expect(find.text('The page is a canvas'), findsNothing);
+    expect(find.text('Write anywhere'), findsNothing);
     expect(find.byType(AlertDialog), findsNothing);
   });
 }

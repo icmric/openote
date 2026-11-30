@@ -48,13 +48,13 @@ void main() {
       // errno 3 (path not found), not 5 (access denied), so the Defender
       // sentence would have been a lie for the commonest failure of all.
       final gone = Directory(p.join(tmp.path, 'Documents', 'Openote'));
-      final msg = Repository.workspaceWriteProblem(gone);
-      expect(msg, isNotNull);
-      expect(msg, isNot(contains('Controlled folder access')));
+      final problem = Repository.workspaceWriteProblem(gone);
+      expect(problem, isNotNull);
+      expect(problem!.kind, isNot(WriteProblemKind.guarded));
     });
   });
 
-  group('writeProblemSentence', () {
+  group('writeProblemFor', () {
     // Controlled Folder Access cannot be reproduced in a test — it needs the
     // antivirus product and an administrator — so the decision it drives is
     // separated from the write and checked directly. The sentence is the part
@@ -64,23 +64,23 @@ void main() {
         p.join('C:', 'Users', 'sam', 'AppData', 'Local', 'Openote');
 
     test('a denied write into Documents names the feature doing it', () {
-      final msg = Repository.writeProblemSentence(
+      final problem = Repository.writeProblemFor(
           path: guarded, errorCode: 5, detail: 'Access is denied');
-      expect(msg, contains('Controlled folder access'));
-      expect(msg, contains('Windows Defender'));
+      expect(problem.kind, WriteProblemKind.guarded);
     }, skip: !Platform.isWindows ? 'Windows-only wording' : null);
 
     test('a denied write somewhere unguarded does not blame Defender', () {
-      final msg = Repository.writeProblemSentence(
+      final problem = Repository.writeProblemFor(
           path: appData, errorCode: 5, detail: 'Access is denied');
-      expect(msg, 'Openote is not allowed to save into this folder.');
+      expect(problem.kind, WriteProblemKind.denied);
     });
 
     test('a non-permission failure keeps the real reason', () {
-      final msg = Repository.writeProblemSentence(
+      final problem = Repository.writeProblemFor(
           path: guarded, errorCode: 112, detail: 'There is not enough space');
-      expect(msg, contains('not enough space'));
-      expect(msg, isNot(contains('Controlled folder access')));
+      expect(problem.kind, WriteProblemKind.failed);
+      expect(problem.detail, contains('not enough space'),
+          reason: 'the real reason goes under Details (advanced)');
     });
 
     test('the guarded list is the folders Defender actually protects', () {
