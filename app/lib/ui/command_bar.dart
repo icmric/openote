@@ -37,7 +37,6 @@ import 'onote_dialog.dart';
 import 'pen_size_button.dart';
 import 'review_panel.dart' show ReviewChip;
 import '../canvas/ink_shapes.dart';
-import 'toast.dart';
 
 /// The tabbed command bar (style guide §7 revised): Home · Insert · Draw ·
 /// View. OneNote's few-clicks accessibility in Openote's calm language — a
@@ -1077,8 +1076,6 @@ class _CommandBarState extends State<CommandBar>
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                   child: Row(children: [
                     _FontSizeField(app: app, enabled: can),
-                    const Spacer(),
-                    _MakeCardButton(app: app),
                   ]),
                 ),
               ]),
@@ -1272,7 +1269,10 @@ class _CommandBarState extends State<CommandBar>
       // first-class place on Home rather than a submenu. The button shows the
       // caret line's active tags, which is why it reads state on every build.
       _TagButton(app: app),
-      _MakeCardButton(app: app),
+      // No card button here (owner, 30 Nov). Insert > Flashcard makes a card,
+      // and Tag > Question or Definition turns a line into one. Blank out
+      // waits for the study rework: it writes the same mark as Highlight, so
+      // only the first marked word on a line was ever hidden.
       const _Div(),
       // Text colour — split button (§7a.2): main area applies the current
       // colour; the arrow opens the full picker (palette/wheel/RGBA).
@@ -2029,114 +2029,6 @@ class _TagButton extends StatelessWidget {
         app.setTagDue(b.id, line, t.kind, null);
       }
     }
-  }
-}
-
-/// One button that turns the caret's line into a flashcard.
-///
-/// Tags remain the underlying mechanism — a card is a *view* of a tagged line,
-/// which is what makes editing the note edit the card. But "tag it Question or
-/// Definition, and remember which one, and get the shape right" is a rule the
-/// student has to learn before anything happens, and getting it wrong produced
-/// nothing with no explanation. This reads the line, picks the tag, and says
-/// what it did.
-class _MakeCardButton extends StatelessWidget {
-  const _MakeCardButton({required this.app});
-  final AppState app;
-
-  void _say(BuildContext context, String? msg) {
-    if (msg == null || !context.mounted) return;
-    ScaffoldMessenger.of(context).showToast(
-        SnackBar(content: Text(msg), duration: const Duration(seconds: 3)));
-  }
-
-  // **Listens for itself**, because the bar around it does not rebuild for a
-  // keystroke that changes nothing it shows (`memo.dart`) — and with a key,
-  // so it only rebuilds when there is, or is not, a line to turn into a card.
-  @override
-  Widget build(BuildContext context) => MemoBuilder(
-        listenable: app,
-        inputs: () => [app, app.inTextBox],
-        builder: _build,
-      );
-
-  Widget _build(BuildContext context) {
-    // **Never disabled.** With a caret on a line it turns THAT line into a
-    // card, which is the good form; with no caret it makes a new card in a
-    // box of its own. That second behaviour used to be a separate Insert
-    // ribbon entry with the same icon, on a different tab, doing a different
-    // thing — one button, two ways of arriving at it.
-    final onLine = app.inTextBox;
-    final l = L.of(context);
-    return MenuAnchor(
-      builder: (context, controller, _) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Tooltip(
-            message: onLine
-                ? l.barMakeCardFromLine
-                : l.barNewCard,
-            child: InkWell(
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(6),
-              onTap: () {
-                if (onLine) {
-                  _say(context, app.makeCardAtCaret());
-                } else {
-                  app.insertFlashcard();
-                }
-              },
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                child: Icon(Icons.style_outlined, size: 18),
-              ),
-            ),
-          ),
-          InkWell(
-            mouseCursor: WidgetStateMouseCursor.clickable,
-            borderRadius: BorderRadius.circular(6),
-            onTap: () =>
-                controller.isOpen ? controller.close() : controller.open(),
-            child: const Icon(Icons.arrow_drop_down, size: 16),
-          ),
-        ],
-      ),
-      menuChildren: [
-        MenuItemButton(
-          leadingIcon: Icon(TagKind.question.icon,
-              size: 16, color: TagKind.question.color),
-          shortcut:
-              const SingleActivator(LogicalKeyboardKey.digit3, control: true),
-          onPressed: () => app.toggleTagOnSelection(TagKind.question),
-          child: Text(l.barQuestionCard),
-        ),
-        MenuItemButton(
-          leadingIcon: Icon(TagKind.definition.icon,
-              size: 16, color: TagKind.definition.color),
-          shortcut:
-              const SingleActivator(LogicalKeyboardKey.digit5, control: true),
-          onPressed: () => app.toggleTagOnSelection(TagKind.definition),
-          child: Text(l.barDefinitionCard),
-        ),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.format_underlined, size: 16),
-          onPressed: () {
-            if (!app.blankOutSelection()) {
-              _say(context, l.barBlankOutNeedsSelection);
-            }
-          },
-          child: Text(l.barBlankOut),
-        ),
-        const Divider(height: 8),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.school_outlined, size: 16),
-          onPressed: () {
-            if (!app.showStudyPanel) app.toggleStudyPanel();
-          },
-          child: Text(l.barOpenStudyPanel),
-        ),
-      ],
-    );
   }
 }
 
