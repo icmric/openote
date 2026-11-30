@@ -241,7 +241,7 @@ void main() {
   testWidgets('planner panel',
       (t) => run(t, 'shell_planner', arrange: (a) => a.togglePlannerPanel()));
   testWidgets('tags panel',
-      (t) => run(t, 'shell_tags', arrange: (a) => a.toggleTagsPanel()));
+      (t) => run(t, 'shell_tags', arrange: (a) => a.togglePanel(SidePanelKind.tags)));
 
   // **The command row, every tab, at three widths** (§7a.2c): wide enough
   // for every name, the names off (44px), and narrow enough to fold into

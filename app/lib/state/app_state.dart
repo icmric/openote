@@ -6133,8 +6133,6 @@ class AppState extends ChangeNotifier
   }
 
   bool get showTagsPanel => openPanel == SidePanelKind.tags;
-  void toggleTagsPanel() => togglePanel(SidePanelKind.tags);
-
   // ── Study: flashcards, scheduling, stats (E3 — see study_state.dart) ──
 
   /// Cards, schedules, streaks and the exam countdown.
@@ -12070,8 +12068,6 @@ class AppState extends ChangeNotifier
 
   /// Page outline panel (TEXT-10).
   bool get showTocPanel => openPanel == SidePanelKind.outline;
-  void toggleTocPanel() => togglePanel(SidePanelKind.outline);
-
   /// Headings on the current page, in reading order, for the outline panel.
   ///
   /// Cached on the same key as the links panel: without it, the panel rescans
@@ -12107,8 +12103,6 @@ class AppState extends ChangeNotifier
   }
 
   bool get showLinksPanel => openPanel == SidePanelKind.links;
-  void toggleLinksPanel() => togglePanel(SidePanelKind.links);
-
   // The links panel is rebuilt on every notify while it's open, and both of
   // these are expensive: one is a synchronous SQLite query on the UI thread, the
   // other scans every text block. Cache them against (page, docRevision,

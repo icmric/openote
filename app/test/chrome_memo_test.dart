@@ -56,9 +56,9 @@ const _actionsOnly = {
   'setActiveBlockFontSize', 'setAngleMode', 'setBackground', 'setEraserMode',
   'setInkColor', 'setPageLayout', 'setPickingInkColor', 'setTagDue', 'setTool',
   'togglePageOverview', 'toggleReview',
-  'setTouchDrawing', 'toggleFind', 'toggleLinePrefix', 'toggleLinksPanel',
+  'setTouchDrawing', 'toggleFind', 'toggleLinePrefix',
   'toggleList', 'togglePlannerPanel', 'toggleSnap', 'toggleStudyPanel',
-  'toggleTagOnSelection', 'toggleTagsPanel', 'toggleTocPanel', 'undo',
+  'toggleTagOnSelection', 'undo',
   'wrapSelection',
   // Read only inside an `onPressed`, to seed a picker or a fit-to-content.
   'activeEditor', 'contentBounds',
