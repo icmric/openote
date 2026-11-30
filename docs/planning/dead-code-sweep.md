@@ -27,7 +27,7 @@ one by one.
 
 | Name | Why kept |
 |---|---|
-| `AppState.rebuildContainerFromLog`, `Repository.rebuildContainerFromLog`, `ContainerRebuild` | No screen calls it, but it reads every op log and rewrites the notebook's working file. It shares helpers and the interrupted-rebuild recovery (`_settleInterruptedRebuild`, which must stay for a notebook killed part-way by an older build) with code that stays, and its 926-line test also guards `openOnote` not inventing a notebook. Needs a machine where the SQLite tests run. Its words are plain English in code, not ARB keys. |
+| `AppState.rebuildContainerFromLog`, `Repository.rebuildContainerFromLog`, `ContainerRebuild` | No screen calls it, but it reads every op log and rewrites the notebook's working file. It shares helpers and the interrupted-rebuild recovery (`_settleInterruptedRebuild`, which must stay for a notebook killed part-way by an older build) with code that stays, and its 926-line test also guards `openOnote` not inventing a notebook. Needs a machine where the SQLite tests run. Its words are plain English in code, not ARB keys. **Owner, 30 Nov: keep it for now**; look again with the change-log compaction work. |
 | `isLegacyForm` (ink), `legacyCardCount` (card upgrade), `materialisedDeletedIds` (sync) | Readers of old formats or sync state. Harmless predicates, but they sit in the data paths the rule says to leave. |
 | `importedTextPadding` | Zero constant, but several comments point at it to explain the OneNote import offset. |
 | `recentDeletions`, `historyOf`, `historyTroubleFor` | Only tests call them, but those tests check the deletions index that pins media from being freed. |
