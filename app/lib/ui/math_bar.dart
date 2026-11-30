@@ -397,11 +397,39 @@ class _MathBarState extends State<MathBar> {
   final _searchKey = GlobalKey();
   final _search = TextEditingController();
 
+  /// One overlay for every panel, kept while the bar is up.
+  ///
+  /// **A door's panel is built once and kept.** Building one typesets every
+  /// symbol in it, up to 147 for Greek, and that happened on every open, so
+  /// a door was slow to open every time. Now a closed panel stays mounted
+  /// offstage and opening it again only paints it. The search panel is the
+  /// exception: it is light, and it should come up empty with the caret in it.
   OverlayEntry? _entry;
   String? _open;
 
+  /// Where each panel that has been opened sits, measured when it opened.
+  final Map<String, Rect> _placed = {};
+
+  /// Each panel, built once (see [_entry]). Cleared when the theme or the
+  /// language changes, which is all a door's panel depends on.
+  final Map<String, Widget> _panels = {};
+
+  /// Counts opens, so a kept panel fades in again each time it opens.
+  int _opens = 0;
+  final Map<String, int> _openedAt = {};
+
+  /// The bar's own rectangle, cut out of the barrier (see [_HoleClipper]).
+  Rect _bar = Rect.zero;
+
   GlobalKey _keyFor(String label) =>
       _doorKeys.putIfAbsent(label, () => GlobalKey());
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _panels.clear();
+    _entry?.markNeedsBuild();
+  }
 
   @override
   void dispose() {
@@ -412,43 +440,93 @@ class _MathBarState extends State<MathBar> {
   }
 
   void _close() {
-    _entry?.remove();
-    _entry = null;
-    if (mounted) setState(() => _open = null);
+    if (_open == null) return;
     _open = null;
+    _entry?.markNeedsBuild();
+    if (mounted) setState(() {});
   }
 
-  /// A press that landed outside the panel. Close — and if it landed on
-  /// another door, open that one now rather than making the student click a
-  /// second time.
-  void _barrierPressed(Offset global) {
-    // Which door was open BEFORE the close, so pressing that same door reads
-    // as "shut it" rather than closing and immediately reopening it.
-    final was = _open;
-    _close();
+  Widget _panelFor(String label) {
+    if (label == '__search') return _searchPanel();
+    if (label == kMathFoldLabel) {
+      // What is behind the fold depends on the window's width.
+      final id = '$kMathFoldLabel:${_folded.map((d) => d.label).join(',')}';
+      return _panels[id] ??= _groupsPanel(_foldedGroups());
+    }
+    return _panels[label] ??=
+        _doorPanel(kMathDoors.firstWhere((d) => d.label == label));
+  }
+
+  Widget _overlay(BuildContext ctx) {
+    final open = _open;
+    return Stack(children: [
+      // Opaque, so a click on the page does not also act on the page. The
+      // bar is cut out of it: its doors open and close themselves.
+      if (open != null)
+        Positioned.fill(
+          key: const ValueKey('__barrier'),
+          child: ClipPath(
+            clipper: _HoleClipper(_bar),
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (_) => _barrierPressed(),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      for (final e in _placed.entries)
+        if (e.key != '__search' || e.key == open)
+          Positioned(
+            key: ValueKey(e.key),
+            left: e.value.left,
+            top: e.value.top,
+            width: e.value.width,
+            child: Offstage(
+              offstage: e.key != open,
+              child: TickerMode(
+                enabled: e.key == open,
+                child: _Fade(
+                  play: _openedAt[e.key] ?? 0,
+                  child: Material(
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(8),
+                    clipBehavior: Clip.antiAlias,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: _panelFor(e.key),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+    ]);
+  }
+
+  /// A press that landed outside the panel and outside the bar: close.
+  ///
+  /// The bar itself is a hole in the barrier (see [_HoleClipper]), so its own
+  /// buttons take their own hover, pointer and click while a panel is open.
+  /// Over the barrier they showed the plain arrow and no hover, which made the
+  /// whole bar look dead whenever a door was open.
+  void _barrierPressed() => _close();
+
+  /// A press on the bar while a panel is open. A door, or the search, toggles
+  /// itself on the tap that follows, so it is left alone; anything else on the
+  /// bar (a quick shape, Graph, the angle switch) closes the panel first.
+  void _barPressed(PointerDownEvent e) {
+    if (_open == null) return;
     Rect? rectOf(GlobalKey k) {
       final box = k.currentContext?.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return null;
       return box.localToGlobal(Offset.zero) & box.size;
     }
 
-    for (final label in [
-      // Only the doors actually on the row have a laid-out button to hit, and
-      // the fold has one whenever anything is behind it.
-      for (final d in kMathDoors)
-        if (!_folded.contains(d)) d.label,
-      if (_folded.isNotEmpty) kMathFoldLabel,
-    ]) {
-      final r = rectOf(_keyFor(label));
-      if (r != null && r.contains(global)) {
-        if (was != label) _toggle(label);
-        return;
-      }
+    for (final k in [..._doorKeys.values, _searchKey]) {
+      final r = rectOf(k);
+      if (r != null && r.contains(e.position)) return;
     }
-    final s = rectOf(_searchKey);
-    if (s != null && s.contains(global) && was != '__search') {
-      _toggle('__search');
-    }
+    _close();
   }
 
   void _toggle(String label) {
@@ -467,42 +545,21 @@ class _MathBarState extends State<MathBar> {
     final maxLeft = overlay.size.width - panelWidth - 8;
     final left = maxLeft <= 8 ? 8.0 : origin.dx.clamp(8.0, maxLeft);
 
-    _entry = OverlayEntry(
-      builder: (ctx) => Stack(children: [
-        // Opaque, so a click on the page does not also act on the page — but
-        // it reports where it landed, which is what makes door-to-door work.
-        Positioned.fill(
-          child: Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: (e) => _barrierPressed(e.position),
-            child: const SizedBox.expand(),
-          ),
-        ),
-        Positioned(
-          left: left.toDouble(),
-          top: origin.dy + box.size.height + 2,
-          width: panelWidth,
-          child: _Fade(
-            child: Material(
-              elevation: 8,
-              borderRadius: BorderRadius.circular(8),
-              clipBehavior: Clip.antiAlias,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: switch (label) {
-                  '__search' => _searchPanel(),
-                  kMathFoldLabel => _groupsPanel(_foldedGroups()),
-                  _ => _doorPanel(
-                      kMathDoors.firstWhere((d) => d.label == label)),
-                },
-              ),
-            ),
-          ),
-        ),
-      ]),
-    );
-    Overlay.of(context).insert(_entry!);
-    setState(() => _open = label);
+    final barBox = context.findRenderObject() as RenderBox?;
+    _bar = barBox == null || !barBox.hasSize
+        ? Rect.zero
+        : barBox.localToGlobal(Offset.zero, ancestor: overlay) & barBox.size;
+    _placed[label] = Rect.fromLTWH(left.toDouble(),
+        origin.dy + box.size.height + 2, panelWidth, 0);
+    _openedAt[label] = ++_opens;
+    _open = label;
+    if (_entry == null) {
+      _entry = OverlayEntry(builder: _overlay);
+      Overlay.of(context).insert(_entry!);
+    } else {
+      _entry!.markNeedsBuild();
+    }
+    setState(() {});
   }
 
   void _pick(MathItem item) {
@@ -511,8 +568,7 @@ class _MathBarState extends State<MathBar> {
   }
 
   /// Which doors are on the row, and which are behind [kMathFoldLabel], at a
-  /// given width. Set during layout and read by [_barrierPressed], which
-  /// runs from a pointer event rather than from a build.
+  /// given width. Set during layout and read by the fold's panel.
   List<MathDoor> _folded = const [];
 
   /// A door's rendered width, measured rather than tabulated.
@@ -764,7 +820,9 @@ class _MathBarState extends State<MathBar> {
     final s = context.surfaces;
 
     if (widget.latexMode) {
-      return Row(mainAxisSize: MainAxisSize.min, children: [
+      return Listener(
+          onPointerDown: _barPressed,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, right: 10),
           child: Text(
@@ -789,10 +847,12 @@ class _MathBarState extends State<MathBar> {
           onToggleLatex: widget.onToggleLatex,
           surfaces: s,
         ),
-      ]);
+      ]));
     }
 
-    return Row(mainAxisSize: MainAxisSize.min, children: [
+    return Listener(
+        onPointerDown: _barPressed,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
       for (final id in kMathQuickShapes)
         if (mathItemsById[id] case final item?)
           MathChip(
@@ -840,14 +900,33 @@ class _MathBarState extends State<MathBar> {
         onToggleLatex: widget.onToggleLatex,
         surfaces: s,
       ),
-    ]);
+    ]));
   }
+}
+
+/// Everything except [hole]. A [ClipPath] hit-tests against its clip, so a
+/// barrier clipped by this lets presses and the pointer through the hole.
+class _HoleClipper extends CustomClipper<Path> {
+  const _HoleClipper(this.hole);
+  final Rect hole;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(Offset.zero & size)
+    ..addRect(hole);
+
+  @override
+  bool shouldReclip(_HoleClipper old) => old.hole != hole;
 }
 
 /// The panel's entrance: a quick fade and a 4 px rise, matching the register
 /// the toolbar already uses for a tab switch.
 class _Fade extends StatefulWidget {
-  const _Fade({required this.child});
+  const _Fade({required this.play, required this.child});
+
+  /// Changes each time the panel opens, which plays the entrance again.
+  final int play;
   final Widget child;
 
   @override
@@ -858,6 +937,12 @@ class _FadeState extends State<_Fade> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
       vsync: this, duration: kMathMenuFade)
     ..forward();
+
+  @override
+  void didUpdateWidget(_Fade old) {
+    super.didUpdateWidget(old);
+    if (old.play != widget.play) _c.forward(from: 0);
+  }
 
   @override
   void dispose() {
