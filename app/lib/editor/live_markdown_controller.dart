@@ -16,6 +16,7 @@ import '../spell/writing_review.dart' show ReviewCategory;
 import 'inline_atom_view.dart';
 import 'inline_math_editor.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart' show OnoteSurfaces;
 
 export 'wrap_selection.dart' show WrapSelectionFormatter;
 
@@ -1657,6 +1658,43 @@ class LiveMarkdownController extends TextEditingController {
     } else if (_quoteLineRe.hasMatch(line)) {
       // Read gives a quote a 2px margin above and below.
       base = base.copyWith(height: baseH + 4.0 / baseFs);
+    }
+
+    // **A line across the page** (`---`, `***`, `___`), drawn as the line
+    // itself unless the caret is on it, when the source shows so it can be
+    // edited or deleted. Same placeholder trick as a picture: the rule stands
+    // for the first character and the rest trails hidden, so no offset moves.
+    // 12px tall, the read renderer's `Divider(height: 12)`, so the box does
+    // not change height on entering or leaving it.
+    if (mdDividerRe.hasMatch(line) && line.trim().isNotEmpty) {
+      final w = layoutWidth;
+      final ruleBase = base.copyWith(height: 12.0 / baseFs);
+      if (onLine || w == null || w <= 0) {
+        out.add(TextSpan(text: line, style: _dim(ruleBase.copyWith(height: baseH))));
+        return;
+      }
+      out.add(_SourceSpan(
+        source: line.substring(0, 1),
+        width: w - 2,
+        alignment: PlaceholderAlignment.middle,
+        child: _atom(
+            'rule|$w|$dark',
+            () => SizedBox(
+                  width: w - 2,
+                  height: 12,
+                  child: Center(
+                    child: Container(
+                      height: 1,
+                      // The read renderer's divider colour (the theme's
+                      // `dividerColor` is the surfaces' border).
+                      color: (dark ? OnoteSurfaces.dark : OnoteSurfaces.light)
+                          .border,
+                    ),
+                  ),
+                )),
+      ));
+      out.add(TextSpan(text: line.substring(1), style: _hidden(ruleBase)));
+      return;
     }
 
     // Heading: markers collapse when the caret isn't on the line.

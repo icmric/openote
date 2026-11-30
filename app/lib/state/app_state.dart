@@ -8654,6 +8654,157 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// The style of the caret's line, as its Markdown prefix: `# `, `## `,
+  /// `### `, `> `, or '' for normal text. What the Style field shows.
+  String lineStyleAtCaret() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block)) return '';
+    final c = ae.controller;
+    if (!c.selection.isValid) return '';
+    final t = c.text;
+    final at = math.min(c.selection.baseOffset, c.selection.extentOffset)
+        .clamp(0, t.length);
+    final line = t.substring(lineStartOf(t, at), lineEndOf(t, at));
+    final h = mdHeadingRe.firstMatch(line);
+    if (h != null) return '${h.group(1)} ';
+    if (line.startsWith('> ')) return '> ';
+    return '';
+  }
+
+  /// Set the selected lines to one style from the Style menu: [prefix] is
+  /// `# `, `## `, `### `, `> `, or '' for normal text.
+  ///
+  /// A menu SETS where a button toggles: choosing Heading 2 on a line that is
+  /// already Heading 2 leaves it so, rather than taking it off as
+  /// [toggleLinePrefix] would.
+  void setLineStyle(String prefix) {
+    if (prefix.isEmpty) {
+      final current = lineStyleAtCaret();
+      if (current.isNotEmpty) toggleLinePrefix(current);
+      return;
+    }
+    if (lineStyleAtCaret() == prefix) return;
+    toggleLinePrefix(prefix);
+  }
+
+  /// **A line across the page, below the caret's line** (`---`).
+  ///
+  /// On an empty line the line goes there instead, so pressing it on a blank
+  /// line does not leave a gap above the rule. The caret lands on the line
+  /// after it, ready to carry on writing.
+  void insertLineBelow() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block)) return;
+    final c = ae.controller;
+    if (!c.selection.isValid) return;
+    final t = c.text;
+    final at = math.max(c.selection.baseOffset, c.selection.extentOffset)
+        .clamp(0, t.length);
+    final ls = lineStartOf(t, at);
+    final le = lineEndOf(t, at);
+    final empty = t.substring(ls, le).trim().isEmpty;
+    final hasNext = le < t.length;
+    final String text;
+    final int caret;
+    if (empty) {
+      text = t.replaceRange(ls, le, hasNext ? '---' : '---\n');
+      caret = ls + 4;
+    } else {
+      text = t.replaceRange(le, le, hasNext ? '\n---' : '\n---\n');
+      caret = le + 5;
+    }
+    pushUndo();
+    c.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: caret.clamp(0, text.length)),
+      composing: TextRange.empty,
+    );
+    _commitActiveEditor();
+    notifyListeners();
+  }
+
+  /// The marks Clear formatting takes off. Not code, links, maths or the
+  /// objects in a line: those are what the words ARE, not how they look.
+  static const _clearable = <MdInline>{
+    MdInline.colour,
+    MdInline.boldItalic,
+    MdInline.bold,
+    MdInline.italic,
+    MdInline.strike,
+    MdInline.highlight,
+    MdInline.highlightColour,
+    MdInline.underline,
+    MdInline.subscript,
+    MdInline.superscript,
+  };
+
+  /// **Clear formatting**: every mark and colour off the selection, or off
+  /// the word the caret is in. The words stay exactly as they were; only the
+  /// markers around them go. A run that is partly selected is cleared whole,
+  /// because a run cannot be split without writing new markers.
+  ///
+  /// Returns false when there was nothing to clear.
+  bool clearFormatting() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block)) return false;
+    final c = ae.controller;
+    if (!c.selection.isValid) return false;
+    var t = c.text;
+    var s = math.min(c.selection.baseOffset, c.selection.extentOffset)
+        .clamp(0, t.length);
+    var e = math.max(c.selection.baseOffset, c.selection.extentOffset)
+        .clamp(0, t.length);
+    final collapsed = s == e;
+    var changed = false;
+    // A run opens and closes on one line, so the lines the selection covers
+    // hold every run it can touch. One run at a time, outermost first, until
+    // none is left: taking off `**` can uncover an `*` inside it.
+    for (var guard = 0; guard < 400; guard++) {
+      final ls = lineStartOf(t, s);
+      final le = lineEndOf(t, e);
+      ({int a, int z, MdMatch k})? hit;
+      for (final m in mdInlineRe.allMatches(t.substring(ls, le))) {
+        final k = classifyInline(m);
+        if (!_clearable.contains(k.kind)) continue;
+        final a = ls + m.start, z = ls + m.end;
+        final touches = collapsed ? a <= s && s <= z : a < e && z > s;
+        if (touches) {
+          hit = (a: a, z: z, k: k);
+          break;
+        }
+      }
+      if (hit == null) break;
+      final (:a, :z, :k) = hit;
+      final inner = t.substring(a + k.openLen, z - k.closeLen);
+      t = t.replaceRange(a, z, inner);
+      int shift(int p) => p <= a
+          ? p
+          : p >= z
+              ? p - k.openLen - k.closeLen
+              : (p - k.openLen).clamp(a, a + inner.length);
+      s = shift(s);
+      e = shift(e);
+      changed = true;
+    }
+    pendingMarks = {};
+    pendingMarkAt = null;
+    pendingMarkCaret = null;
+    pendingMarkBlockId = null;
+    if (!changed) {
+      notifyListeners();
+      return false;
+    }
+    pushUndo();
+    c.value = TextEditingValue(
+      text: t,
+      selection: TextSelection(baseOffset: s, extentOffset: e),
+      composing: TextRange.empty,
+    );
+    _commitActiveEditor();
+    notifyListeners();
+    return true;
+  }
+
   // ── Block clipboard (internal, Ctrl+C/X/V when not typing) ────────────
 
   String? _blockClipboard;

@@ -488,6 +488,87 @@ void main() {
       expect(cards.single.front, isNot(contains('Paris')));
       expect(cards.single.back, 'Paris');
     });
+  });
 
+  group('clear formatting', () {
+    test('takes every mark off the selection and keeps the words', () {
+      if (!haveSqlite) return;
+      edit('make «**bold** and *it* ++u++ ~~s~~» go');
+      expect(app.clearFormatting(), isTrue);
+      expect(c.text, 'make bold and it u s go');
+      expect(block.content['text'], 'make bold and it u s go');
+    });
+
+    test('takes off colours, highlights and marks inside marks', () {
+      if (!haveSqlite) return;
+      edit('«{{#D55E00 red}} ==hl== ***both*** H~2~O x^2^»');
+      expect(app.clearFormatting(), isTrue);
+      expect(c.text, 'red hl both H2O x2');
+    });
+
+    test('with no selection, clears the run the caret is in', () {
+      if (!haveSqlite) return;
+      edit('a **bo|ld** and **kept**');
+      expect(app.clearFormatting(), isTrue);
+      expect(c.text, 'a bold and **kept**');
+    });
+
+    test('leaves code, links and maths alone', () {
+      if (!haveSqlite) return;
+      edit(r'«`code` [[Page]] $x^2$»');
+      expect(app.clearFormatting(), isFalse);
+      expect(c.text, r'`code` [[Page]] $x^2$');
+    });
+  });
+
+  group('a line across the page', () {
+    test("goes below the caret's line, and the caret goes past it", () {
+      if (!haveSqlite) return;
+      edit('one|\ntwo');
+      app.insertLineBelow();
+      expect(c.text, 'one\n---\ntwo');
+      expect(c.selection.baseOffset, c.text.indexOf('two'));
+    });
+
+    test('at the end, leaves a line to carry on writing on', () {
+      if (!haveSqlite) return;
+      edit('one|');
+      app.insertLineBelow();
+      expect(c.text, 'one\n---\n');
+      expect(c.selection.baseOffset, c.text.length);
+    });
+
+    test('on an empty line, takes that line', () {
+      if (!haveSqlite) return;
+      edit('one\n|\ntwo');
+      app.insertLineBelow();
+      expect(c.text, 'one\n---\ntwo');
+    });
+  });
+
+  group('the Style menu', () {
+    test("reads the caret line's style", () {
+      if (!haveSqlite) return;
+      edit('## Head|ing');
+      expect(app.lineStyleAtCaret(), '## ');
+      edit('> quo|te');
+      expect(app.lineStyleAtCaret(), '> ');
+      edit('plain|');
+      expect(app.lineStyleAtCaret(), '');
+    });
+
+    test('sets a style, keeps it when chosen again, and Normal takes it off',
+        () {
+      if (!haveSqlite) return;
+      edit('Head|ing');
+      app.setLineStyle('## ');
+      expect(c.text, '## Heading');
+      app.setLineStyle('## ');
+      expect(c.text, '## Heading');
+      app.setLineStyle('# ');
+      expect(c.text, '# Heading');
+      app.setLineStyle('');
+      expect(c.text, 'Heading');
+    });
   });
 }
