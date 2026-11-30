@@ -641,9 +641,9 @@
   "@insertPageWindow": {
     "description": "Insert item: a live window showing another page inside this one."
   },
-  "insertPdfAsCard": "As a file to open",
+  "insertPdfAsCard": "Attach the file",
   "@insertPdfAsCard": {
-    "description": "Insert choice: a small card on the page that opens the PDF in a window when clicked."
+    "description": "Insert choice: put the PDF on the page as an attached file, a small card that opens it in a window when clicked."
   },
   "insertPdfFailed": "Couldn’t import the PDF.",
   "@insertPdfFailed": {
@@ -673,9 +673,9 @@
   "@insertPdfPrintout": {
     "description": "Insert choice: lay the PDF's pages onto this page to write over, the way a paper printout would be."
   },
-  "insertPdfSlides": "PDF slides",
+  "insertPdfSlides": "PDF",
   "@insertPdfSlides": {
-    "description": "Insert item: a PDF, usually a lecture slide deck. PDF is not translated."
+    "description": "Insert button: a PDF, usually lecture slides. Its menu says where it goes. PDF is not translated."
   },
   "insertPdfUnreadable": "Couldn’t read the PDF.",
   "@insertPdfUnreadable": {
@@ -8026,7 +8026,7 @@
   "@boardDeleteEmptyColumn": {
     "description": "A board on the page."
   },
-  "mathDoorShapes": "Shapes",
+  "mathDoorShapes": "Structures",
   "@mathDoorShapes": {
     "description": "A tab of the maths bar."
   },
@@ -8090,7 +8090,7 @@
   "@mathTipSubjects": {
     "description": "What a maths bar tab holds, shown on hover."
   },
-  "mathCatBuild": "Build",
+  "mathCatBuild": "Structures",
   "@mathCatBuild": {
     "description": "A group of maths search results."
   },
@@ -8412,6 +8412,86 @@
   "mathEmptyEquation": "Empty equation. Click to edit.",
   "@mathEmptyEquation": {
     "description": "Shown in place of an equation with nothing in it."
+  },
+  "barStyle": "Style",
+  "@barStyle": {
+    "description": "The Style field on Home: normal text, headings or quote."
+  },
+  "barNormalText": "Normal text",
+  "@barNormalText": {
+    "description": "The Style menu entry for a line that is not a heading or a quote."
+  },
+  "barClearFormatting": "Clear formatting",
+  "@barClearFormatting": {
+    "description": "Home: takes every mark and colour off the selection."
+  },
+  "barSubscript": "Subscript",
+  "@barSubscript": {
+    "description": "Home: makes the selection subscript (H₂O)."
+  },
+  "barSuperscript": "Superscript",
+  "@barSuperscript": {
+    "description": "Home: makes the selection superscript (x²)."
+  },
+  "barLine": "Line across the page",
+  "@barLine": {
+    "description": "Home: puts a line across the page below the current line."
+  },
+  "drawSize": "Size",
+  "@drawSize": {
+    "description": "Draw: the name under the pen size button."
+  },
+  "mathFind": "Find",
+  "@mathFind": {
+    "description": "Equation tab: the name under the button that finds a symbol."
+  },
+  "mathLatex": "LaTeX",
+  "@mathLatex": {
+    "description": "Equation tab: the name under the button that switches to writing LaTeX. A product name; usually unchanged."
+  },
+  "mathDegreesName": "Degrees",
+  "@mathDegreesName": {
+    "description": "Equation tab: the angle button while angles are in degrees."
+  },
+  "mathRadiansName": "Radians",
+  "@mathRadiansName": {
+    "description": "Equation tab: the angle button while angles are in radians."
+  },
+  "drawSelect": "Select",
+  "@drawSelect": {
+    "description": "Draw: the name under the Select tool."
+  },
+  "drawText": "Text",
+  "@drawText": {
+    "description": "Draw: the name under the Text tool."
+  },
+  "drawPen": "Pen",
+  "@drawPen": {
+    "description": "Draw: the name under the Pen tool."
+  },
+  "drawHighlighter": "Highlighter",
+  "@drawHighlighter": {
+    "description": "Draw: the name under the Highlighter tool."
+  },
+  "drawEraser": "Eraser",
+  "@drawEraser": {
+    "description": "Draw: the name under the Eraser tool."
+  },
+  "drawLasso": "Lasso",
+  "@drawLasso": {
+    "description": "Draw: the name under the Lasso tool."
+  },
+  "pageSnap": "Snap to grid",
+  "@pageSnap": {
+    "description": "Page: the name under the Snap to grid button."
+  },
+  "barTag": "Tag",
+  "@barTag": {
+    "description": "Home: the name under the Tag button."
+  },
+  "drawShapes": "Shapes",
+  "@drawShapes": {
+    "description": "Draw: the six shapes (line, arrow, rectangle…) as one entry under More when the row is narrow."
   },
   "mathSymbolName": "{id, select, frac{fraction} power{power} subscript{subscript} subsup{power and subscript} sqrt{square root} nthroot{nth root} cbrt{cube root} sum{sum} int{integral} iint{double integral} oint{closed integral} prod{product} sumin{sum from i = 1 to n} suminf{sum to infinity} prodin{product from i = 1 to n} intdx{definite integral, with dx} limx0{limit as x goes to 0} limxinf{limit as x goes to infinity} lim{limit} ddx{derivative} partial{partial derivative} paren{brackets that fit} abs{absolute value} floor{floor} ceil{ceiling} cases{piecewise} matrix{matrix} determinant{determinant} binom{choose} bar{bar} hat{hat} vec{vector arrow} dot{dot} tilde{tilde} prime{prime} words{words} pm{plus or minus} times{times} div{divide} cdot{times} neq{not equal} approx{roughly equal} leq{less than or equal} geq{greater than or equal} lt{less than} gt{greater than} percent{percent} degree{degrees} infty{infinity} factorial{factorial} propto{proportional to} ldots{and so on} equiv{identical to} eq{equals} cong{congruent to} ll{much less than} gg{much greater than} to{goes to} gets{left arrow} leftrightarrow{both ways} implies{implies} impliedby{is implied by} iff{if and only if} mapsto{maps to} therefore{therefore} because{because} in{is in} notin{is not in} subset{subset of} subseteq{subset of or equal} notsubset{not a subset of} cup{union} cap{intersection} emptyset{empty set} setminus{without} naturals{natural numbers} integers{integers} rationals{rational numbers} reals{real numbers} complex{complex numbers} forall{for all} exists{there exists} lnot{not} land{and} lor{or} oplus{exclusive or} mid{divides} nmid{does not divide} xbar{sample mean} xhat{estimate} sim{is distributed as} mu{mean} sigma_sym{standard deviation} variance{variance} prob{probability} expect{expected value} given{given} angle{angle} triangle{triangle} parallel{parallel to} perp{perpendicular to} similar{similar to} congruent{congruent to} rlharp{reversible reaction} Delta_sci{change in} rho{density} lambda_sci{wavelength} hbar{reduced Planck constant} nabla{gradient} fn_arcsin{sin inverse} fn_arccos{cos inverse} fn_arctan{tan inverse} fn_gcd{greatest common divisor} fn_lcm{lowest common multiple} fn_max{larger of} fn_min{smaller of} fn_nCr{combinations} fn_nPr{permutations} fn_logbase{log to a base} fn_etox{e to the power} fn_mod{remainder} fn_dx{with respect to x} nless{not less than} ngtr{not greater than} nleq{not less than or equal} ngeq{not greater than or equal} nsim{not similar to} ncong{not congruent to} nequiv{not identical to} nparallel{not parallel to} nsubseteq{not a subset of or equal} nsupset{does not contain} nsupseteq{does not contain or equal} nexists{there is no} nrightarrow{does not go to} nimplies{does not imply} niff{not equivalent to} mp{minus or plus} ast{star operator} circ{composed with} bullet{bullet} otimes{tensor product} odot{circled dot} surd{root sign} partial_sym{partial} vdots{vertical dots} cdots{middle dots} ddots{diagonal dots} simeq{asymptotically equal} doteq{approaches the limit} models{models} vdash{proves} supset{contains} supseteq{contains or equals} subsetneq{strictly a subset of} ni{contains the element} varnothing{the empty set} aleph{aleph} primes{prime numbers} uparrow{up arrow} downarrow{down arrow} longrightarrow{long arrow} hookrightarrow{injects into} nearrow{increasing} searrow{decreasing} measuredangle{measured angle} square_shape{square} diamond{diamond} rightangle{right angle} propto_sci{proportional to} ell{length} Re{real part} Im{imaginary part} mho{sample space} binomial{binomial distribution} normal{normal distribution} other{}}",
   "@mathSymbolName": {

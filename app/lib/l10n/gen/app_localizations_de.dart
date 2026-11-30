@@ -499,7 +499,7 @@ class LDe extends L {
   String get insertPageWindow => 'Fenster';
 
   @override
-  String get insertPdfAsCard => 'Als Datei zum Öffnen';
+  String get insertPdfAsCard => 'Datei anhängen';
 
   @override
   String get insertPdfFailed => 'Die PDF ließ sich nicht importieren.';
@@ -525,7 +525,7 @@ class LDe extends L {
   String get insertPdfPrintout => 'Ausdruck auf dieser Seite';
 
   @override
-  String get insertPdfSlides => 'PDF-Folien';
+  String get insertPdfSlides => 'PDF';
 
   @override
   String get insertPdfUnreadable => 'Die PDF ließ sich nicht lesen.';
@@ -6127,7 +6127,7 @@ class LDe extends L {
   String get boardDeleteEmptyColumn => 'Diese leere Spalte löschen';
 
   @override
-  String get mathDoorShapes => 'Formen';
+  String get mathDoorShapes => 'Strukturen';
 
   @override
   String get mathDoorOperators => 'Operatoren';
@@ -6177,7 +6177,7 @@ class LDe extends L {
   String get mathTipSubjects => 'Geometrie, Statistik und Naturwissenschaften';
 
   @override
-  String get mathCatBuild => 'Aufbau';
+  String get mathCatBuild => 'Strukturen';
 
   @override
   String get mathCatCommon => 'Häufig';
@@ -6401,6 +6401,66 @@ class LDe extends L {
 
   @override
   String get mathEmptyEquation => 'Leere Gleichung. Zum Bearbeiten klicken.';
+
+  @override
+  String get barStyle => 'Formatvorlage';
+
+  @override
+  String get barNormalText => 'Standardtext';
+
+  @override
+  String get barClearFormatting => 'Formatierung löschen';
+
+  @override
+  String get barSubscript => 'Tiefgestellt';
+
+  @override
+  String get barSuperscript => 'Hochgestellt';
+
+  @override
+  String get barLine => 'Trennlinie';
+
+  @override
+  String get drawSize => 'Größe';
+
+  @override
+  String get mathFind => 'Suchen';
+
+  @override
+  String get mathLatex => 'LaTeX';
+
+  @override
+  String get mathDegreesName => 'Grad';
+
+  @override
+  String get mathRadiansName => 'Bogenmaß';
+
+  @override
+  String get drawSelect => 'Auswählen';
+
+  @override
+  String get drawText => 'Text';
+
+  @override
+  String get drawPen => 'Stift';
+
+  @override
+  String get drawHighlighter => 'Textmarker';
+
+  @override
+  String get drawEraser => 'Radierer';
+
+  @override
+  String get drawLasso => 'Lasso';
+
+  @override
+  String get pageSnap => 'Am Raster ausrichten';
+
+  @override
+  String get barTag => 'Markierung';
+
+  @override
+  String get drawShapes => 'Formen';
 
   @override
   String mathSymbolName(String id) {

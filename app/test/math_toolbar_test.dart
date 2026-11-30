@@ -202,9 +202,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(inserted.single.id, 'frac');
 
-    await tester.tap(find.byTooltip('More'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Write LaTeX'));
+    await tester.tap(find.text('LaTeX'));
     await tester.pumpAndSettle();
     expect(toggled, 1);
     settle();
@@ -516,7 +514,7 @@ void main() {
 
       expect(find.text('More'), findsOneWidget,
           reason: 'something had to fold at this width');
-      expect(find.text('Shapes'), findsOneWidget,
+      expect(find.text('Structures'), findsOneWidget,
           reason: 'the nearest door never folds');
       expect(find.text('Subjects'), findsNothing,
           reason: 'the furthest one goes first');
@@ -626,7 +624,7 @@ void main() {
     testWidgets('a door opens a GRID and inserts on tap', (tester) async {
       MathItem? got;
       await pumpBar(tester, onInsert: (i) => got = i);
-      await tester.tap(find.text('Shapes'));
+      await tester.tap(find.text('Structures'));
       await tester.pumpAndSettle();
 
       // A grid, not a column. Every gallery used to be one symbol per row —
@@ -690,8 +688,9 @@ void main() {
         of: find.byType(MathBar),
         matching: find.byIcon(Icons.arrow_drop_down),
       );
-      expect(arrows, findsNWidgets(kMathDoors.length + 1),
-          reason: 'one per door, plus the search');
+      // Find has none: it opens a search box, not a menu of choices.
+      expect(arrows, findsNWidgets(kMathDoors.length),
+          reason: 'one per door');
     });
 
     testWidgets('clicking a second door opens it in the SAME click',
@@ -753,19 +752,19 @@ void main() {
       await tester.pumpAndSettle();
       // Where the student is looking, rather than a message that appears
       // somewhere else only after they press Enter.
-      expect(find.textContaining('Write LaTeX'), findsOneWidget);
+      expect(find.textContaining('Equation ▸ LaTeX'), findsOneWidget,
+          reason: 'the way to the LaTeX button, by its tab and name');
     });
 
-    testWidgets('the LaTeX view is one item behind the more menu',
+    testWidgets('LaTeX is a named button on the row, not behind a menu',
         (tester) async {
+      // It used to be one item behind ⋯, to save row width. On the command
+      // row (§7a.2c) nothing is behind a ⋯: a control shows its name, and the
+      // names go on every tab at once when there is no room for them.
       var toggled = 0;
       await pumpBar(tester, onInsert: (_) {}, onToggle: () => toggled++);
-      expect(find.text('LaTeX'), findsNothing,
-          reason: 'a word-labelled button for the escape hatch spends row '
-              'width on something most students never press');
-      await tester.tap(find.byTooltip('More'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Write LaTeX'));
+      expect(find.byTooltip('More'), findsNothing);
+      await tester.tap(find.text('LaTeX'));
       await tester.pumpAndSettle();
       expect(toggled, 1);
     });
@@ -784,10 +783,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(drawn, 1);
 
-      await tester.tap(find.byTooltip('More'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Draw the graph'), findsNothing,
-          reason: 'and it is not in both places');
+      expect(find.byTooltip('More'), findsNothing,
+          reason: 'and there is no second place for it to be');
     });
 
     testWidgets('and it is on the LaTeX face too, or the two disagree',
@@ -844,9 +841,8 @@ void main() {
         // people look first again.
         await pumpBar(tester,
             onInsert: (_) {}, onEvaluateAtValue: () {});
-        await tester.tap(find.byTooltip('More'));
-        await tester.pumpAndSettle();
-        expect(find.textContaining('Evaluate at a value'), findsNothing);
+        expect(find.byTooltip('More'), findsNothing,
+            reason: 'there is no fold left for it to hide in');
       });
 
       testWidgets('is on the LaTeX face too, the same as Graph', (tester) async {

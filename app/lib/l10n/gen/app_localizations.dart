@@ -857,10 +857,10 @@ abstract class L {
   /// **'Window'**
   String get insertPageWindow;
 
-  /// Insert choice: a small card on the page that opens the PDF in a window when clicked.
+  /// Insert choice: put the PDF on the page as an attached file, a small card that opens it in a window when clicked.
   ///
   /// In en, this message translates to:
-  /// **'As a file to open'**
+  /// **'Attach the file'**
   String get insertPdfAsCard;
 
   /// A PDF could not be imported. The reason is under Details.
@@ -893,10 +893,10 @@ abstract class L {
   /// **'Printout on this page'**
   String get insertPdfPrintout;
 
-  /// Insert item: a PDF, usually a lecture slide deck. PDF is not translated.
+  /// Insert button: a PDF, usually lecture slides. Its menu says where it goes. PDF is not translated.
   ///
   /// In en, this message translates to:
-  /// **'PDF slides'**
+  /// **'PDF'**
   String get insertPdfSlides;
 
   /// Error when a chosen PDF could not be opened at all.
@@ -9518,7 +9518,7 @@ abstract class L {
   /// A tab of the maths bar.
   ///
   /// In en, this message translates to:
-  /// **'Shapes'**
+  /// **'Structures'**
   String get mathDoorShapes;
 
   /// A tab of the maths bar.
@@ -9614,7 +9614,7 @@ abstract class L {
   /// A group of maths search results.
   ///
   /// In en, this message translates to:
-  /// **'Build'**
+  /// **'Structures'**
   String get mathCatBuild;
 
   /// A group of maths search results.
@@ -9988,6 +9988,126 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Empty equation. Click to edit.'**
   String get mathEmptyEquation;
+
+  /// The Style field on Home: normal text, headings or quote.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get barStyle;
+
+  /// The Style menu entry for a line that is not a heading or a quote.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal text'**
+  String get barNormalText;
+
+  /// Home: takes every mark and colour off the selection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear formatting'**
+  String get barClearFormatting;
+
+  /// Home: makes the selection subscript (H₂O).
+  ///
+  /// In en, this message translates to:
+  /// **'Subscript'**
+  String get barSubscript;
+
+  /// Home: makes the selection superscript (x²).
+  ///
+  /// In en, this message translates to:
+  /// **'Superscript'**
+  String get barSuperscript;
+
+  /// Home: puts a line across the page below the current line.
+  ///
+  /// In en, this message translates to:
+  /// **'Line across the page'**
+  String get barLine;
+
+  /// Draw: the name under the pen size button.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get drawSize;
+
+  /// Equation tab: the name under the button that finds a symbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get mathFind;
+
+  /// Equation tab: the name under the button that switches to writing LaTeX. A product name; usually unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'LaTeX'**
+  String get mathLatex;
+
+  /// Equation tab: the angle button while angles are in degrees.
+  ///
+  /// In en, this message translates to:
+  /// **'Degrees'**
+  String get mathDegreesName;
+
+  /// Equation tab: the angle button while angles are in radians.
+  ///
+  /// In en, this message translates to:
+  /// **'Radians'**
+  String get mathRadiansName;
+
+  /// Draw: the name under the Select tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get drawSelect;
+
+  /// Draw: the name under the Text tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get drawText;
+
+  /// Draw: the name under the Pen tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get drawPen;
+
+  /// Draw: the name under the Highlighter tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlighter'**
+  String get drawHighlighter;
+
+  /// Draw: the name under the Eraser tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get drawEraser;
+
+  /// Draw: the name under the Lasso tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Lasso'**
+  String get drawLasso;
+
+  /// Page: the name under the Snap to grid button.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap to grid'**
+  String get pageSnap;
+
+  /// Home: the name under the Tag button.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get barTag;
+
+  /// Draw: the six shapes (line, arrow, rectangle…) as one entry under More when the row is narrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes'**
+  String get drawShapes;
 
   /// A maths symbol’s name, shown on hover and searched. {id} is the symbol’s id. Empty means the English name is used (function abbreviations and Greek letters).
   ///

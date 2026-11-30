@@ -497,7 +497,7 @@ class LFr extends L {
   String get insertPageWindow => 'Fenêtre';
 
   @override
-  String get insertPdfAsCard => 'Comme fichier à ouvrir';
+  String get insertPdfAsCard => 'Joindre le fichier';
 
   @override
   String get insertPdfFailed => 'Impossible d’importer le PDF.';
@@ -6129,7 +6129,7 @@ class LFr extends L {
   String get boardDeleteEmptyColumn => 'Supprimer cette colonne vide';
 
   @override
-  String get mathDoorShapes => 'Formes';
+  String get mathDoorShapes => 'Structures';
 
   @override
   String get mathDoorOperators => 'Opérateurs';
@@ -6180,7 +6180,7 @@ class LFr extends L {
   String get mathTipSubjects => 'Géométrie, statistiques et sciences';
 
   @override
-  String get mathCatBuild => 'Construire';
+  String get mathCatBuild => 'Structures';
 
   @override
   String get mathCatCommon => 'Courants';
@@ -6406,6 +6406,66 @@ class LFr extends L {
 
   @override
   String get mathEmptyEquation => 'Équation vide. Cliquez pour la modifier.';
+
+  @override
+  String get barStyle => 'Style';
+
+  @override
+  String get barNormalText => 'Texte normal';
+
+  @override
+  String get barClearFormatting => 'Effacer la mise en forme';
+
+  @override
+  String get barSubscript => 'Indice';
+
+  @override
+  String get barSuperscript => 'Exposant';
+
+  @override
+  String get barLine => 'Ligne de séparation';
+
+  @override
+  String get drawSize => 'Taille';
+
+  @override
+  String get mathFind => 'Rechercher';
+
+  @override
+  String get mathLatex => 'LaTeX';
+
+  @override
+  String get mathDegreesName => 'Degrés';
+
+  @override
+  String get mathRadiansName => 'Radians';
+
+  @override
+  String get drawSelect => 'Sélectionner';
+
+  @override
+  String get drawText => 'Texte';
+
+  @override
+  String get drawPen => 'Stylo';
+
+  @override
+  String get drawHighlighter => 'Surligneur';
+
+  @override
+  String get drawEraser => 'Gomme';
+
+  @override
+  String get drawLasso => 'Lasso';
+
+  @override
+  String get pageSnap => 'Aligner sur la grille';
+
+  @override
+  String get barTag => 'Étiquette';
+
+  @override
+  String get drawShapes => 'Formes';
 
   @override
   String mathSymbolName(String id) {

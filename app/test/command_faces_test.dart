@@ -25,7 +25,6 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/command_bar.dart';
-import 'package:openote/ui/icon_tap.dart';
 import 'package:openote/ui/math_bar.dart';
 import 'package:openote/ui/object_face.dart';
 import 'package:openote/ui/command_faces.dart';
@@ -425,35 +424,26 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.byType(PageFace), findsNothing,
+      expect(find.text('Snap to grid'), findsNothing,
           reason: 'not until somebody asks for it');
       await tester.tap(find.text('Page'));
       await tester.pumpAndSettle();
-      expect(find.byType(PageFace), findsOneWidget);
+      // Named commands (§7a.2c): the sheets and Snap carry their names.
+      for (final name in ['Blank', 'Grid', 'Dots', 'Ruled', 'Snap to grid']) {
+        expect(find.text(name), findsOneWidget, reason: name);
+      }
+      // The zoom glyphs have no name on the row, so the hover gives it,
+      // with the shortcut; the percentage says it resets.
       for (final tip in [
-        'Blank',
-        'Grid',
+        'Zoom in (Ctrl+=)',
+        'Zoom out (Ctrl+-)',
+        'Zoom to fit',
+        'Reset zoom (Ctrl+0)',
       ]) {
         expect(find.byTooltip(tip), findsOneWidget, reason: tip);
       }
-      // Zoom in and out have no bubble (they are as obvious as undo), but a
-      // screen reader still reads what each one does.
-      for (final label in [
-        'Zoom in (Ctrl+=)',
-        'Zoom out (Ctrl+-)',
-      ]) {
-        expect(find.byTooltip(label), findsNothing, reason: label);
-        expect(
-            find.byWidgetPredicate((w) => w is IconTap && w.label == label),
-            findsOneWidget,
-            reason: label);
-      }
-      // Fit and the percentage DO: nothing on screen says what the icon fits,
-      // or that the number resets the zoom (wording sheet 5, rows 49 and 50).
-      expect(find.byTooltip('Zoom to fit'), findsOneWidget);
-      expect(find.byTooltip('Reset zoom (Ctrl+0)'), findsOneWidget);
       // And it acts on the page.
-      await tester.tap(find.byTooltip('Grid'));
+      await tester.tap(find.text('Grid'));
       await tester.pumpAndSettle();
       expect(app.pageProps.background, 'grid');
       app.cancelPendingSave();

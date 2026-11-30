@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import 'command_button.dart' show RibbonNames;
 
 /// **A row of controls that compacts before it scrolls.**
 ///
@@ -30,9 +31,16 @@ class CompactingToolbar extends StatelessWidget {
     required this.controls,
     this.alignment = MainAxisAlignment.start,
     this.fillAvailable = false,
+    this.names,
   });
 
   final List<ToolbarControl> controls;
+
+  /// The command row's names, on or off (§7a.2c), decided for every tab at
+  /// once by the command bar. Off, each control takes its
+  /// [ToolbarControl.slimWidth]. Null for a toolbar that has no names to
+  /// drop (the tab row's own cluster).
+  final bool? names;
 
   /// Where the visible controls sit when they need less room than [fillAvailable]
   /// gives them — `start` to hug the leading edge, `end` the trailing one.
@@ -54,14 +62,65 @@ class CompactingToolbar extends StatelessWidget {
   /// once the fold has already made room for its own trigger.
   static const double moreButtonWidth = 40;
 
+  double _w(ToolbarControl c) =>
+      names == false ? (c.slimWidth ?? c.width) : c.width;
+
+  /// Which controls stay inline at [maxWidth]: all of them if they fit, or
+  /// else the ones left once controls have folded, highest
+  /// [ToolbarControl.foldRank] first (by default from the end), with room
+  /// kept for the More button. A separator goes when nothing is left on one
+  /// side of it.
+  List<ToolbarControl> _fit(double maxWidth) {
+    final shown = [...controls];
+    double total() => shown.fold<double>(0, (sum, c) => sum + _w(c));
+    if (!maxWidth.isFinite || total() <= maxWidth) return shown;
+    int rank(ToolbarControl c) => c.foldRank ?? controls.indexOf(c);
+    while (true) {
+      _tidy(shown);
+      final folded = shown.length < controls.length;
+      final room = maxWidth - (folded ? moreButtonWidth : 0);
+      if (total() <= room) break;
+      final candidates = shown.where((c) => !c.isSeparator).toList();
+      if (candidates.isEmpty) break;
+      candidates.sort((a, b) => rank(b).compareTo(rank(a)));
+      shown.remove(candidates.first);
+    }
+    _tidy(shown);
+    return shown;
+  }
+
+  static void _tidy(List<ToolbarControl> row) {
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (var i = 0; i < row.length; i++) {
+        if (!row[i].isSeparator) continue;
+        final lonely = i == 0 ||
+            i == row.length - 1 ||
+            row[i - 1].isSeparator;
+        if (lonely) {
+          row.removeAt(i);
+          changed = true;
+          break;
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (controls.isEmpty) return const SizedBox.shrink();
-    return LayoutBuilder(builder: (context, constraints) {
+    final out = LayoutBuilder(builder: (context, constraints) {
       final maxWidth = constraints.maxWidth;
-      final totalWidth = controls.fold<double>(0, (sum, c) => sum + c.width);
+      final visible = _fit(maxWidth);
+      final overflow = [
+        for (final c in controls)
+          if (!visible.contains(c) && !c.isSeparator && c.foldable) c
+      ];
+      final used = visible.fold<double>(0, (sum, c) => sum + _w(c)) +
+          (overflow.isEmpty ? 0 : moreButtonWidth);
 
-      Widget fill(Widget row, double used) {
+      Widget fill(Widget row) {
         // A window narrower than the content needs is not a real case this
         // app's chrome will ever hit, but this must not throw a hard
         // overflow assertion even so — it renders at its natural size
@@ -79,34 +138,23 @@ class CompactingToolbar extends StatelessWidget {
         return row;
       }
 
-      if (!maxWidth.isFinite || totalWidth <= maxWidth) {
-        final row = Row(
-            mainAxisAlignment: alignment,
-            mainAxisSize: MainAxisSize.min,
-            children: [for (final c in controls) c.inline]);
-        return fill(row, totalWidth);
-      }
-
-      var used = moreButtonWidth;
-      var shown = 0;
-      for (final c in controls) {
-        final next = used + c.width;
-        if (next > maxWidth) break;
-        used = next;
-        shown++;
-      }
-      final visible = controls.take(shown);
-      final overflow = controls.skip(shown);
-      final row = Row(
+      return fill(Row(
           mainAxisAlignment: alignment,
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final c in visible) c.inline,
-            _MoreMenu(overflow: overflow.toList()),
-          ]);
-      return fill(row, used);
+            if (overflow.isNotEmpty) _MoreMenu(overflow: overflow),
+          ]));
     });
+    final n = names;
+    return n == null ? out : RibbonNames(shown: n, child: out);
   }
+
+  /// The width these controls need inline, with the names on or off, leaving
+  /// out the [ToolbarControl.transient] ones.
+  static double widthOf(List<ToolbarControl> controls, {required bool names}) =>
+      controls.where((c) => !c.transient).fold<double>(
+          0, (sum, c) => sum + (names ? c.width : (c.slimWidth ?? c.width)));
 }
 
 /// One control in a [CompactingToolbar] — the same control shown inline or
@@ -120,7 +168,42 @@ class ToolbarControl {
     this.selected = false,
     this.onPressed,
     this.submenu,
-  });
+    this.slimWidth,
+    this.foldRank,
+    this.foldable = true,
+    this.transient = false,
+  }) : isSeparator = false;
+
+  /// The hairline between groups. It folds with nothing: it goes when one
+  /// side of it is empty.
+  const ToolbarControl.separator(
+      {required this.inline, this.width = 13, this.transient = false})
+      : icon = Icons.remove,
+        label = '',
+        selected = false,
+        onPressed = null,
+        submenu = null,
+        slimWidth = null,
+        foldRank = null,
+        foldable = false,
+        isSeparator = true;
+
+  /// The width with the names off (§7a.2c); null when it is the same.
+  final double? slimWidth;
+
+  /// Which folds first: the highest. Null folds in order from the end.
+  final int? foldRank;
+
+  /// False for something that only explains (a hint): it goes when there is
+  /// no room, and is not listed under More.
+  final bool foldable;
+
+  final bool isSeparator;
+
+  /// Comes and goes with a tool (the eraser's modes, a hint), so it is left
+  /// out of [CompactingToolbar.widthOf]: picking the eraser must not take
+  /// every tab's names away.
+  final bool transient;
 
   /// The space this needs when shown inline, measured — see the class doc
   /// on [CompactingToolbar].

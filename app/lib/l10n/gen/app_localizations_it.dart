@@ -497,7 +497,7 @@ class LIt extends L {
   String get insertPageWindow => 'Finestra';
 
   @override
-  String get insertPdfAsCard => 'Come file da aprire';
+  String get insertPdfAsCard => 'Allega il file';
 
   @override
   String get insertPdfFailed => 'Impossibile importare il PDF.';
@@ -6119,7 +6119,7 @@ class LIt extends L {
   String get boardDeleteEmptyColumn => 'Elimina questa colonna vuota';
 
   @override
-  String get mathDoorShapes => 'Forme';
+  String get mathDoorShapes => 'Strutture';
 
   @override
   String get mathDoorOperators => 'Operatori';
@@ -6168,7 +6168,7 @@ class LIt extends L {
   String get mathTipSubjects => 'Geometria, statistica e scienze';
 
   @override
-  String get mathCatBuild => 'Costruisci';
+  String get mathCatBuild => 'Strutture';
 
   @override
   String get mathCatCommon => 'Comuni';
@@ -6394,6 +6394,66 @@ class LIt extends L {
 
   @override
   String get mathEmptyEquation => 'Equazione vuota. Fai clic per modificarla.';
+
+  @override
+  String get barStyle => 'Stile';
+
+  @override
+  String get barNormalText => 'Testo normale';
+
+  @override
+  String get barClearFormatting => 'Cancella formattazione';
+
+  @override
+  String get barSubscript => 'Pedice';
+
+  @override
+  String get barSuperscript => 'Apice';
+
+  @override
+  String get barLine => 'Linea divisoria';
+
+  @override
+  String get drawSize => 'Dimensione';
+
+  @override
+  String get mathFind => 'Cerca';
+
+  @override
+  String get mathLatex => 'LaTeX';
+
+  @override
+  String get mathDegreesName => 'Gradi';
+
+  @override
+  String get mathRadiansName => 'Radianti';
+
+  @override
+  String get drawSelect => 'Seleziona';
+
+  @override
+  String get drawText => 'Testo';
+
+  @override
+  String get drawPen => 'Penna';
+
+  @override
+  String get drawHighlighter => 'Evidenziatore';
+
+  @override
+  String get drawEraser => 'Gomma';
+
+  @override
+  String get drawLasso => 'Lazo';
+
+  @override
+  String get pageSnap => 'Aggancia alla griglia';
+
+  @override
+  String get barTag => 'Etichetta';
+
+  @override
+  String get drawShapes => 'Forme';
 
   @override
   String mathSymbolName(String id) {

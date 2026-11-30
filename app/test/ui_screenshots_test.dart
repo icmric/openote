@@ -243,33 +243,74 @@ void main() {
   testWidgets('tags panel',
       (t) => run(t, 'shell_tags', arrange: (a) => a.toggleTagsPanel()));
 
-  // The Insert tab is rendered on its own because it is the one tab that used
-  // a different control family, and so the one tab where "does this look like
-  // the same app" can only be answered by looking (§7a.2 — a label does not
-  // change a command's colour).
-  testWidgets('insert tab', (t) async {
-    if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
-    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final app = await seed(t);
-    t.view.physicalSize = const Size(1440, 900);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final key = GlobalKey();
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: kOnoteLocalizations,
-      supportedLocales: kOnoteLocales,
-      theme: onoteTheme(Brightness.light),
-      debugShowCheckedModeBanner: false,
-      home: RepaintBoundary(key: key, child: AppShell(app: app)),
-    ));
-    for (var i = 0; i < 2; i++) {
-      await t.pump(const Duration(milliseconds: 800));
-      await t.pumpAndSettle();
+  // **The command row, every tab, at three widths** (§7a.2c): wide enough
+  // for every name, the names off (44px), and narrow enough to fold into
+  // More. Home is shown with a text box open, so its controls are live.
+  // German too, for the longest words: each named command is as wide as
+  // its name, so the names go sooner and nothing is cut off.
+  for (final (lang, w) in [('en', 1440.0), ('en', 1100.0), ('en', 900.0), ('de', 1440.0)]) {
+    for (final tab in ['Home', 'Insert', 'Draw', 'Page', 'Equation']) {
+      testWidgets('command row $tab ${w.round()} $lang', (t) async {
+        if (!_enabled) {
+          return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        }
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.markOnboardingSeen();
+        if (lang != 'en') app.setUiLocale(Locale(lang));
+        final words = lookupL(Locale(lang));
+        final tabName = switch (tab) {
+          'Insert' => words.barTabInsert,
+          'Draw' => words.barTabDraw,
+          'Page' => words.barTabPage,
+          _ => tab,
+        };
+        final maths = Block(
+            type: BlockType.math,
+            x: 620,
+            y: 140,
+            w: 300,
+            content: {'latex': 'x^2+1'});
+        app.addBlock(maths, recordUndo: false);
+        t.view.physicalSize = Size(w, 700);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final key = GlobalKey();
+        await t.pumpWidget(MaterialApp(
+          localizationsDelegates: kOnoteLocalizations,
+          supportedLocales: kOnoteLocales,
+          locale: app.uiLocale,
+          theme: onoteTheme(Brightness.light),
+          debugShowCheckedModeBanner: false,
+          home: RepaintBoundary(key: key, child: AppShell(app: app)),
+        ));
+        for (var i = 0; i < 2; i++) {
+          await t.pump(const Duration(milliseconds: 800));
+          await t.pumpAndSettle();
+        }
+        if (tab == 'Equation') {
+          app.select(maths.id, edit: true);
+        } else {
+          app.select(
+              app.blocks.firstWhere((b) => b.type == BlockType.text).id,
+              edit: true);
+          await t.pump(const Duration(milliseconds: 100));
+          if (tab != 'Home') await t.tap(find.text(tabName).first);
+        }
+        for (var i = 0; i < 4; i++) {
+          await t.pump(const Duration(milliseconds: 200));
+        }
+        app.refreshChrome();
+        for (var i = 0; i < 4; i++) {
+          await t.pump(const Duration(milliseconds: 200));
+        }
+        app.cancelPendingSave();
+        await expectLater(find.byKey(key),
+            matchesGoldenFile('goldens/row_${tab.toLowerCase()}_${w.round()}'
+                '${lang == 'en' ? '' : '_$lang'}.png'));
+      });
     }
-    await t.tap(find.text('Insert'));
-    await t.pumpAndSettle();
-    await expectLater(find.byKey(key), matchesGoldenFile('goldens/insert_tab.png'));
-  });
+  }
 
   // The import progress card, mid-import and completed — states that only
   // exist while a real .onepkg is streaming in, so a screenshot is the only

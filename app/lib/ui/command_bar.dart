@@ -21,6 +21,7 @@ import 'color_picker.dart';
 import 'command_faces.dart';
 import 'command_button.dart';
 import 'compacting_toolbar.dart';
+import 'math_bar.dart' show mathBarWidth;
 import 'export_dialog.dart';
 import 'count_badge.dart';
 import 'memo.dart';
@@ -109,21 +110,21 @@ class _CommandBarState extends State<CommandBar>
       objectFaceOf(app) == ObjectFace.equation &&
       !identical(_tabbedAwayFrom, app.activeMath);
 
-  Widget _face(BuildContext context) {
+  Widget _face(BuildContext context, {bool names = false}) {
     final equation = _equationFaceShowing;
     final m = app.activeMath;
     if (equation && m != null) {
       // **The equation face COMPACTS**, which is why it is not in a
-      // `SingleChildScrollView` any more. Same reason Insert is not: a
-      // horizontal `Scrollable` offers its child an unbounded width — that is
-      // what lets content wider than the window scroll — and a row that is
-      // handed infinity folds nothing. `MathBar` folds its own doors now, so
-      // it needs the real width. See `math_bar.dart`'s `_doorStrip`.
+      // `SingleChildScrollView`: a horizontal `Scrollable` offers its child an
+      // unbounded width, and a row handed infinity folds nothing. `MathBar`
+      // folds its own families, so it needs the real width.
       return KeyedSubtree(
         key: const ValueKey('equation'),
-        child: SizedBox(
-          width: double.infinity,
-          child: EquationFace(
+        child: RibbonNames(
+          shown: names,
+          child: SizedBox(
+            width: double.infinity,
+            child: EquationFace(
               math: m,
               onDrawGraph: m.drawGraph,
               onEvaluateAtValue: m.evaluateAtValue,
@@ -136,61 +137,70 @@ class _CommandBarState extends State<CommandBar>
                       ? AngleMode.radians
                       : AngleMode.degrees),
               recentIds: app.recentMathIds,
+            ),
           ),
         ),
       );
     }
-    // Insert COMPACTS (`CompactingToolbar` needs the real, bounded window
-    // width to decide what folds, which a `Scrollable` never offers its child
-    // — that axis is unbounded on purpose, it's what lets content wider than
-    // the viewport scroll). The rest still scroll: they mix dividers, split
-    // buttons and live text fields with no single "this control folds into a
-    // menu item" shape the way Insert's uniform ribbon of commands does.
-    //
-    // A horizontal `Scrollable` reads `scrollDelta.dx`, which a mouse wheel
-    // does not produce, and there was no scrollbar anywhere in the subtree —
-    // so a row wider than the window was simply unreachable. Measured on
-    // Insert too (1217 px against 965) before it compacted instead.
-    if (_tab == 1) {
+    // **The phone's strip keeps its own shape**: Home's own short row, or a
+    // tab's controls without their names, scrolling sideways in the 48px
+    // strip above the thumb. Insert and Page open sheets there instead.
+    if (isPhoneWidth(context)) {
       return KeyedSubtree(
-          key: const ValueKey(1), child: _insertRow(context));
+        key: ValueKey(_tab),
+        child: RibbonNames(
+          shown: false,
+          child: ScrollConfiguration(
+            behavior: const _ToolbarScroll(),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: _tab == 0
+                  ? _phoneHomeRow(context)
+                  : Row(mainAxisSize: MainAxisSize.min, children: [
+                      for (final c in _controlsFor(context, _tab)) c.inline,
+                    ]),
+            ),
+          ),
+        ),
+      );
     }
-    // **The key goes on the OUTERMOST widget**, which is what the
-    // [AnimatedSwitcher] below actually compares.
-    //
-    // It used to sit on the `SingleChildScrollView` inside an unkeyed
-    // `ScrollConfiguration`, so three of the four faces handed the switcher
-    // the same thing: a `ScrollConfiguration` with a null key. `canUpdate`
-    // says that is the same widget, so it rebuilt in place instead of
-    // transitioning — and the two faces that DID carry a key at the top,
-    // Insert and the equation, animated normally. Reported exactly along
-    // that seam:
-    //
-    //   *"there are animations between the bars which is great, however this
-    //   is only for home and insert, going to and from draw and page from
-    //   home just cuts (and vice versa), between home and page cuts, but
-    //   from insert to home or page (and vice versa) has the animation, this
-    //   must all be consistent."*
-    //
-    // Home↔Insert crosses the keyed/unkeyed boundary, so it animated; every
-    // pair that stayed on the unkeyed side cut. One key, at the top, for
-    // every face.
+    // **Every tab compacts** (§7a.2c): the names go first, on every tab at
+    // once (decided in [buildMemo]), and only then does anything fold into
+    // More. The key goes on the OUTERMOST widget, which is what the
+    // [AnimatedSwitcher] compares: with it lower down, three faces handed the
+    // switcher the same unkeyed widget and switching between them cut instead
+    // of animating.
     return KeyedSubtree(
       key: ValueKey(_tab),
-      child: ScrollConfiguration(
-        behavior: const _ToolbarScroll(),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: switch (_tab) {
-            2 => _drawRow(context),
-            _tabPage => PageFace(app: app),
-            _ => isPhoneWidth(context)
-                ? _phoneHomeRow(context)
-                : _homeRow(context),
-          },
-        ),
-      ),
+      child: CompactingToolbar(
+          names: names, controls: _controlsFor(context, _tab)),
     );
+  }
+
+  List<ToolbarControl> _controlsFor(BuildContext context, int tab) =>
+      switch (tab) {
+        0 => _homeControls(context),
+        1 => _insertControls(context),
+        2 => _drawControls(context),
+        _ => pageControls(context, app),
+      };
+
+  /// **Whether every tab fits with its names** at [width] (§7a.2c).
+  ///
+  /// One answer for every tab, the Equation tab included, so the row is one
+  /// height whichever is showing: switching tabs, or clicking into an
+  /// equation, never moves the page under the pointer. The Equation tab is
+  /// counted with its families folded: they fold into More before the names
+  /// go, because its row is by far the widest and would otherwise take the
+  /// names off every other tab at any ordinary window.
+  bool _namesFit(BuildContext context, double width) {
+    for (var t = 0; t < _tabCount; t++) {
+      if (CompactingToolbar.widthOf(_controlsFor(context, t), names: true) >
+          width) {
+        return false;
+      }
+    }
+    return mathBarWidth(context, names: true, families: false) <= width;
   }
 
   static List<String> _tabNames(L l) =>
@@ -280,6 +290,9 @@ class _CommandBarState extends State<CommandBar>
         // — so as a key it would never match and the memo would never hit.
         // Folded to a bitmask, which does compare by value.
         _mask(app.marksAtCaret(), MdInline.values),
+        // What the Style and Font fields show.
+        app.lineStyleAtCaret(),
+        app.activeEditor?.block.content['font'],
         // Not an `app.` read, so the guard test cannot see it: the badge in
         // the tab row appears only while an equation is open.
         objectFaceOf(app),
@@ -387,9 +400,7 @@ class _CommandBarState extends State<CommandBar>
                 // row is showing, which is the one thing the student needed
                 // it to say.
                 if (objectFaceOf(app) == ObjectFace.equation)
-                  _SubjectBadge(
-                    icon: Icons.functions,
-                    label: l.barEquationBadge,
+                  _EquationTab(
                     selected: _equationFaceShowing,
                     onTap: _equationFaceShowing
                         ? null
@@ -567,54 +578,40 @@ class _CommandBarState extends State<CommandBar>
             ),
           ),
           // ── Command row ──
-          // Horizontally scrollable so a narrow window scrolls the controls
-          // instead of throwing a RenderFlex overflow (style guide §7).
-          Container(
-            height: 44,
-            // Flush left for the same reason as the tab row above it, so the
-            // two rows share an edge instead of being inset by different
-            // amounts. `IconButton` brings its own 8px, which is the margin.
-            alignment: Alignment.centerLeft,
-            // Tab switches animate (PLANNING "Consistency/UX": "animation
-            // switching between menus"): the outgoing row fades as the new
-            // one fades in with a small upward drift — same 150ms register
-            // as the dialog transition, so the app has ONE sense of motion.
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 150),
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              transitionBuilder: (child, anim) => FadeTransition(
-                opacity: anim,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                          begin: const Offset(0, 0.15), end: Offset.zero)
-                      .animate(anim),
-                  child: child,
+          // 60px with the names under the icons, 44px without (§7a.2c). The
+          // same for every tab at a given width, so the page never moves
+          // when the tab does.
+          LayoutBuilder(builder: (context, cons) {
+            final names = _namesFit(context, cons.maxWidth - 8);
+            return Container(
+              key: const ValueKey('command-row'),
+              height: names ? kRibbonNamedHeight : kRibbonSlimHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.centerLeft,
+              // Tab switches animate: the outgoing row fades as the new one
+              // fades in with a small upward drift — the same 150ms register
+              // as the dialog transition, so the app has ONE sense of motion.
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 150),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                            begin: const Offset(0, 0.15), end: Offset.zero)
+                        .animate(anim),
+                    child: child,
+                  ),
                 ),
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [...previous, if (current != null) current],
+                ),
+                child: _face(context, names: names),
               ),
-              layoutBuilder: (current, previous) => Stack(
-                alignment: Alignment.centerLeft,
-                children: [...previous, if (current != null) current],
-              ),
-              // Insert COMPACTS (`CompactingToolbar` needs the real, bounded
-              // window width to decide what folds, which a `Scrollable`
-              // never offers its child — that axis is unbounded on
-              // purpose, it's what lets content wider than the viewport
-              // scroll). Home and Draw still scroll: both mix dividers,
-              // split buttons and a live text field with no single "this
-              // control folds into a menu item" shape the way Insert's
-              // uniform ribbon of commands does — see the doc comment on
-              // `CompactingToolbar` itself for why Insert was the tractable
-              // one to convert first.
-              //
-              // A horizontal `Scrollable` reads `scrollDelta.dx`, which a
-              // mouse wheel does not produce, and there was no scrollbar
-              // anywhere in the subtree — so a row wider than the window was
-              // simply unreachable. Measured on Insert too (1217 px against
-              // 965) before it compacted instead.
-              child: _face(context),
-            ),
-          ),
+            );
+          }),
         ],
       ),
     );
@@ -1145,30 +1142,49 @@ class _CommandBarState extends State<CommandBar>
 
   // ── HOME: history + text formatting ──────────────────────────────────
 
-  Widget _homeRow(BuildContext context) {
+  // ── The parts every tab is built from (§7a.2c) ─────────────────────────
+
+  static const _divider = ToolbarControl.separator(inline: CommandDivider());
+
+  Future<void> _pickFont(BuildContext context) async {
+    final f = await showFontPicker(context,
+        current: app.activeEditor?.block.content['font'] as String?);
+    if (f != null) app.setActiveBlockFont(f);
+  }
+
+  // ── HOME ──────────────────────────────────────────────────────────────
+
+  /// **Home, in the order people already know** (board: Ribbon, 30 Nov):
+  /// what they set first (style, font, size), the marks inside a line, colour
+  /// beside the marks it goes with, the kinds of line, then Tag — what makes
+  /// this a notes app rather than a word processor — at the end where the eye
+  /// lands after the familiar part.
+  ///
+  /// **The row never changes shape.** Every command holds its place always;
+  /// with no text box to act on it greys out and its tooltip says why. An
+  /// earlier version collapsed to three group heads with nothing focused, and
+  /// clicking into a box then shoved everything across the toolbar at the
+  /// moment the student started using it (§7a.2).
+  List<ToolbarControl> _homeControls(BuildContext context) {
     final l = L.of(context);
-    // Enable from state, not child build order (fixes the greyed-out bug).
     final canFormat = app.canFormatText;
-    // What is switched ON at the caret. With the markers collapsed to nothing
-    // in the editor, these buttons are the ONLY thing that can tell a student
-    // whether the word they are in is already bold — "just have it appear in
-    // the toolbar as on" was the whole request.
+    final why = l.barClickIntoTextBox;
+    // What is switched ON at the caret. With the markers hidden in the
+    // editor, these buttons are the ONLY thing that can tell a student
+    // whether the word they are in is already bold.
     final active = app.marksAtCaret();
-    Widget fmt(IconData icon, String tip, VoidCallback fn, [MdInline? mark]) =>
-        IconButton(
-          icon: Icon(icon, size: 18),
-          tooltip: tip,
-          visualDensity: VisualDensity.compact,
-          isSelected: mark != null && active.contains(mark),
-          onPressed: canFormat ? fn : null,
-        );
+    ToolbarControl mark(
+            IconData icon, String name, String marker, MdInline kind,
+            {int? foldRank}) =>
+        glyphControl(icon, canFormat ? name : why,
+            canFormat ? () => app.wrapSelection(marker) : null,
+            label: name, selected: active.contains(kind), foldRank: foldRank);
+    ToolbarControl line(IconData icon, String name, VoidCallback fn) =>
+        glyphControl(icon, canFormat ? name : why, canFormat ? fn : null,
+            label: name);
     // **`auto` is not a colour**, so the bar under the button shows what the
-    // text will actually come out as, the same way the pen's own swatch does
-    // (see [currentInkColor]). Painting it as the near-black it usually
-    // becomes would advertise black while the text came out light.
+    // text will actually come out as, the way the pen's own swatch does.
     final dark = Theme.of(context).brightness == Brightness.dark;
-    // The highlighter's own swatch, drawn as the highlight will actually come
-    // out — alpha and all, which in dark mode is most of what it looks like.
     final curHighlight = inlineHighlightColour(app.lastHighlight, dark);
     final lcv = int.tryParse(app.lastColor, radix: 16) ?? 0;
     final curColor = app.lastColor == 'auto'
@@ -1176,181 +1192,143 @@ class _CommandBarState extends State<CommandBar>
         : app.lastColor.length == 8
             ? Color(((lcv & 0xFF) << 24) | (lcv >> 8))
             : Color(0xFF000000 | lcv);
-    return Row(children: [
-      // Undo and redo used to lead this row, which meant they were missing
-      // from every other tab. They are in the tab row above now.
-      const SizedBox(width: 4),
-      // **The row never changes shape.** An earlier revision collapsed the
-      // formatting commands to three group heads when nothing was focused, on
-      // the reasoning that a wall of greyed glyphs reads as broken. That traded
-      // one problem for a worse one: clicking into a text box made ~15 buttons
-      // appear and shoved everything to their right across the toolbar, so the
-      // control you were reaching for moved out from under the pointer at the
-      // exact moment you started using the app. Layout that moves while you aim
-      // at it is a harder failure than layout that looks quiet.
-      //
-      // So: "disabled ≠ hidden" (§7a.2) applies without exception here. Every
-      // command holds its position always; the ones that need a caret are
-      // greyed, and the hint at the end of the row — which only ever appears
-      // AFTER the last control, so it displaces nothing — says why.
-      fmt(Icons.format_bold, l.barBold, () => app.wrapSelection('**'),
-          MdInline.bold),
-      fmt(Icons.format_italic, l.barItalic,
-          () => app.wrapSelection('*'), MdInline.italic),
-      fmt(Icons.format_underlined, l.barUnderline,
-          () => app.wrapSelection('++'), MdInline.underline),
-      fmt(Icons.strikethrough_s, l.barStrikethrough,
-          () => app.wrapSelection('~~'), MdInline.strike),
-      fmt(Icons.code, l.barInlineCode, () => app.wrapSelection('`'),
-          MdInline.code),
-      // Highlight — a split button like the text colour beside it: the main
-      // area highlights in the current colour (or takes the highlight off),
-      // the arrow opens the picker. It was one fixed yellow, which for an app
-      // whose students highlight to triage a reading list is half a feature.
-      Tooltip(
-        message: l.barHighlight,
-        child: InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(6),
-          onTap: canFormat ? app.toggleHighlight : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.border_color,
-                  size: 18,
-                  color: !canFormat
-                      ? context.surfaces.textSecondary
-                      : app.selectionIsHighlighted
-                          ? Theme.of(context).colorScheme.primary
-                          : null),
-              Container(
-                  width: 18,
-                  height: 3,
-                  margin: const EdgeInsets.only(top: 1),
-                  color:
-                      canFormat ? curHighlight : context.surfaces.textSecondary),
-            ]),
-          ),
-        ),
-      ),
-      InkWell(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(4),
-        onTap: canFormat
-            ? () async {
-                // No Automatic entry: a highlight has no "whatever contrasts
-                // with the page" answer — it IS the thing behind the text.
-                // Taking one off is the button beside this one.
-                final hex = await showOnoteColorPicker(context, app,
-                    initial: app.lastHighlight,
-                    allowAuto: false,
-                    title: l.colourHighlightTitle);
-                if (hex != null) app.applyHighlightColor(hex);
-              }
-            : null,
-        child: Icon(Icons.arrow_drop_down,
-            size: 18, color: canFormat ? null : context.surfaces.textSecondary),
-      ),
-      const _Div(),
-      _TextBtn('H1', l.barHeading1, canFormat, () => app.toggleLinePrefix('# ')),
-      _TextBtn('H2', l.barHeading2, canFormat, () => app.toggleLinePrefix('## ')),
-      _TextBtn('H3', l.barHeading3, canFormat,
-          () => app.toggleLinePrefix('### ')),
-      const _Div(),
-      fmt(Icons.format_list_bulleted, l.barBulletList,
-          () => app.toggleList(ListKind.bullet)),
-      fmt(Icons.format_list_numbered, l.barNumberedList,
-          () => app.toggleList(ListKind.numbered)),
-      fmt(Icons.check_box_outlined, l.barCheckbox,
-          () => app.toggleList(ListKind.checkbox)),
-      fmt(Icons.format_quote, l.barQuote, () => app.toggleLinePrefix('> ')),
-      const _Div(),
-      // Tags (TEXT-5). OneNote users organise around these, so they get a
-      // first-class place on Home rather than a submenu. The button shows the
-      // caret line's active tags, which is why it reads state on every build.
-      _TagButton(app: app),
-      // No card button here (owner, 30 Nov). Insert > Flashcard makes a card,
-      // and Tag > Question or Definition turns a line into one. Blank out
-      // waits for the study rework: it writes the same mark as Highlight, so
-      // only the first marked word on a line was ever hidden.
-      const _Div(),
-      // Text colour — split button (§7a.2): main area applies the current
-      // colour; the arrow opens the full picker (palette/wheel/RGBA).
-      Tooltip(
-        message: l.barTextColour,
-        child: InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(6),
-          onTap: canFormat ? () => app.applyTextColor(app.lastColor) : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.format_color_text,
-                  size: 18, color: canFormat ? null : context.surfaces.textSecondary),
-              Container(
-                  width: 18,
-                  height: 3,
-                  margin: const EdgeInsets.only(top: 1),
-                  color: canFormat ? curColor : context.surfaces.textSecondary),
-            ]),
-          ),
-        ),
-      ),
-      InkWell(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(4),
-        onTap: canFormat
-            ? () async {
-                final hex = await showOnoteColorPicker(context, app,
-                    initial: app.lastColor, allowAuto: true);
-                if (hex != null) app.applyTextColor(hex);
-              }
-            : null,
-        child: Icon(Icons.arrow_drop_down,
-            size: 18, color: canFormat ? null : context.surfaces.textSecondary),
-      ),
-      // Font — opens the searchable system-font picker.
-      IconButton(
-        icon: const Icon(Icons.font_download_outlined, size: 18),
-        tooltip: l.barTextFont,
-        visualDensity: VisualDensity.compact,
-        // The box's own font and size are a text box's: a card keeps the app's.
-        onPressed: app.inTextBox
-            ? () async {
-                final f = await showFontPicker(context,
-                    current:
-                        app.activeEditor?.block.content['font'] as String?);
-                if (f != null) app.setActiveBlockFont(f);
-              }
-            : null,
-      ),
-      // Font size (TEXT-1). Points, because that's how people think about type
-      // and how OneNote/Word present it; stored as 120-dpi px.
-      _FontSizeField(app: app, enabled: app.inTextBox),
-      if (!canFormat) ...[
-        const SizedBox(width: 10),
-        // **Clipped, not wrapped, if it does not fit.** The Home row is a
-        // horizontal scroll view, so this sentence gets whatever space is
-        // left and no more — and every translation of it is longer than the
-        // English. Spanish ran off the right edge of a 1440px window the
-        // first time the app was rendered in another language. A hard cap
-        // plus an ellipsis keeps the row's shape whatever the sentence turns
-        // out to be; the tooltip on the greyed-out buttons says the same
-        // thing anyway.
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 260),
-          child: Text(l.barClickIntoTextBox,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 11, color: context.surfaces.textSecondary)),
-        ),
-        const SizedBox(width: 10),
-      ],
-    ]);
-  }
+    Future<void> pickColour() async {
+      final hex = await showOnoteColorPicker(context, app,
+          initial: app.lastColor, allowAuto: true);
+      if (hex != null) app.applyTextColor(hex);
+    }
 
-  // ── INSERT ────────────────────────────────────────────────────────────
+    Future<void> pickHighlight() async {
+      // No Automatic entry: a highlight has no "whatever contrasts with the
+      // page" answer. Taking one off is the button's main half.
+      final hex = await showOnoteColorPicker(context, app,
+          initial: app.lastHighlight,
+          allowAuto: false,
+          title: l.colourHighlightTitle);
+      if (hex != null) app.applyHighlightColor(hex);
+    }
+
+    final font = app.inTextBox ? () => _pickFont(context) : null;
+    return [
+      ToolbarControl(
+        width: _StyleField.width + 4,
+        icon: Icons.text_fields,
+        label: l.barStyle,
+        inline: _StyleField(app: app, enabled: canFormat),
+        submenu: [
+          for (final (prefix, name) in _StyleField.styles(l))
+            ToolbarSubmenuItem(
+                icon: Icons.short_text,
+                label: name,
+                onPressed:
+                    canFormat ? () => app.setLineStyle(prefix) : null),
+        ],
+      ),
+      // The font folds first: style and size change more often in notes.
+      ToolbarControl(
+        width: _FontField.width + 4,
+        icon: Icons.font_download_outlined,
+        label: l.barTextFont,
+        foldRank: 1000,
+        onPressed: font,
+        inline: _FontField(app: app, onPressed: font),
+      ),
+      ToolbarControl(
+        width: _FontSizeField.width + 4,
+        icon: Icons.format_size,
+        label: l.barTextSize,
+        inline: _FontSizeField(app: app, enabled: app.inTextBox),
+        submenu: [
+          ToolbarSubmenuItem(
+              icon: Icons.format_size,
+              label: l.barFontSizeDefault,
+              onPressed: app.inTextBox
+                  ? () => app.setActiveBlockFontSize(null)
+                  : null),
+          for (final s in _FontSizeField.sizes)
+            ToolbarSubmenuItem(
+                icon: Icons.format_size,
+                label: l.barFontSizePt(s.toStringAsFixed(0)),
+                onPressed: app.inTextBox
+                    ? () => app.setActiveBlockFontSize(s)
+                    : null),
+        ],
+      ),
+      _divider,
+      // Bold, italic and underline stay to the last.
+      mark(Icons.format_bold, l.barBold, '**', MdInline.bold, foldRank: -3),
+      mark(Icons.format_italic, l.barItalic, '*', MdInline.italic,
+          foldRank: -2),
+      mark(Icons.format_underlined, l.barUnderline, '++', MdInline.underline,
+          foldRank: -1),
+      mark(Icons.strikethrough_s, l.barStrikethrough, '~~', MdInline.strike),
+      mark(Icons.subscript, l.barSubscript, '~', MdInline.subscript),
+      mark(Icons.superscript, l.barSuperscript, '^', MdInline.superscript),
+      _divider,
+      // Split buttons (§7a.2): the main half applies the current colour, the
+      // arrow opens the picker.
+      ToolbarControl(
+        width: _ColourSplit.width + 2,
+        icon: Icons.format_color_text,
+        label: l.barTextColour,
+        onPressed: canFormat ? pickColour : null,
+        inline: _ColourSplit(
+          icon: Icons.format_color_text,
+          tooltip: canFormat ? l.barTextColour : why,
+          colour: curColor,
+          onApply: canFormat ? () => app.applyTextColor(app.lastColor) : null,
+          onPick: canFormat ? pickColour : null,
+        ),
+      ),
+      ToolbarControl(
+        width: _ColourSplit.width + 2,
+        icon: Icons.border_color,
+        label: l.barHighlight,
+        onPressed: canFormat ? pickHighlight : null,
+        inline: _ColourSplit(
+          icon: Icons.border_color,
+          tooltip: canFormat ? l.barHighlight : why,
+          colour: curHighlight,
+          lit: app.selectionIsHighlighted,
+          onApply: canFormat ? app.toggleHighlight : null,
+          onPick: canFormat ? pickHighlight : null,
+        ),
+      ),
+      // A broom: the eraser is Draw's, and the crossed-out T read as
+      // subscript (owner, 30 Nov).
+      line(Icons.cleaning_services_outlined, l.barClearFormatting,
+          app.clearFormatting),
+      _divider,
+      line(Icons.format_list_bulleted, l.barBulletList,
+          () => app.toggleList(ListKind.bullet)),
+      line(Icons.format_list_numbered, l.barNumberedList,
+          () => app.toggleList(ListKind.numbered)),
+      line(Icons.check_box_outlined, l.barCheckbox,
+          () => app.toggleList(ListKind.checkbox)),
+      line(Icons.horizontal_rule, l.barLine, app.insertLineBelow),
+      _divider,
+      // Tags (TEXT-5). OneNote users organise around these, so they get a
+      // named place on Home rather than a submenu. No card button beside it
+      // (owner, 30 Nov): Insert > Flashcard makes a card, and Tag > Question
+      // or Definition turns a line into one.
+      namedControl(
+        context,
+        icon: Icons.label_outline,
+        label: l.barTag,
+        dropdown: true,
+        inline: _TagButton(app: app),
+        submenu: [
+          for (final k in TagKind.pickable)
+            ToolbarSubmenuItem(
+                icon: k.icon,
+                label: k.label(l),
+                onPressed: app.inTextBox
+                    ? () => app.toggleTagOnSelection(k)
+                    : null),
+        ],
+      ),
+    ];
+  }
 
   Widget _tabButton(ColorScheme scheme, int i, String label) {
     final on = _tab == i;
@@ -1389,352 +1367,329 @@ class _CommandBarState extends State<CommandBar>
     );
   }
 
+  // ── INSERT ────────────────────────────────────────────────────────────
+
   /// **Insert renders the catalog** — the same list the canvas's right-click
-  /// menu renders, so the two cannot say different things.
-  ///
-  /// Three groups separated by the bar's own hairline. No printed captions:
-  /// only this tab would need them, and a command row that is taller on one
-  /// tab than the others moves the layout under your pointer as you switch.
-  /// **One row, thirteen buttons, each with its word** — the shape this row
-  /// has always had, restored at the owner's request after a release that
-  /// split it into three groups and took the words off four of them.
-  ///
-  /// The grouping did not go away: it is what the right-click menu shows as
-  /// three short columns, which is a shape a menu can carry and a row cannot.
-  /// [kRibbonOrder] is the row's own order, and a test pins it against the
-  /// catalog so the two cannot drift.
-  /// The width one [InsertItem] needs inline — measured, not guessed, the
-  /// same rule `CompactingToolbar`'s own doc comment sets out: a
-  /// `CommandButton` costs 40px plus 12px per character of its label (its
-  /// fixed padding and icon against `OnoteType.small`'s own metrics — see
-  /// `compacting_toolbar_test.dart`'s width-guard test for how these
-  /// constants get caught if a theme change ever moves them), a label-less
-  /// entry is the same 40px every compact `IconButton` in this app
-  /// measures, +22 for the split button's own dropdown arrow when the item
-  /// has [InsertItem.extras], +2 for `_InsertButton`'s own trailing gap.
-  static double _insertItemWidth(InsertItem item, L l) {
-    final base = item.showLabel ? 40 + item.label(l).length * 12 : 40;
-    return base + (item.extras.isEmpty ? 0 : 22) + 2;
+  /// menu renders, so the two cannot say different things — as named
+  /// commands in three groups: making something, bringing something in, and
+  /// pointing at something that already exists. [kRibbonOrder] is the row's
+  /// own order, and a test pins it against the catalog.
+  List<ToolbarControl> _insertControls(BuildContext context) {
+    final l = L.of(context);
+    return [
+      for (final item in kInsertRibbon) ...[
+        if (kRibbonBreaksBefore.contains(item.id)) _divider,
+        namedControl(
+          context,
+          icon: item.icon,
+          label: item.label(l),
+          dropdown: item.extras.isNotEmpty,
+          inline: _InsertButton(app: app, item: item),
+          // Null where this build cannot do it, which greys the folded entry
+          // rather than removing it.
+          onPressed: item.available
+              ? () => item.run(context, app, insertAnchor(app, item))
+              : null,
+          submenu: item.extras.isEmpty
+              ? null
+              : [
+                  // The command itself first: folding must not cost it the
+                  // one action it had before it grew a menu.
+                  ToolbarSubmenuItem(
+                    icon: item.icon,
+                    label: item.label(l),
+                    onPressed: item.available
+                        ? () => item.run(context, app, insertAnchor(app, item))
+                        : null,
+                  ),
+                  for (final extra in item.extras)
+                    ToolbarSubmenuItem(
+                      icon: extra.icon,
+                      label: extra.label(l),
+                      onPressed: extra.available
+                          ? () =>
+                              extra.run(context, app, insertAnchor(app, extra))
+                          : null,
+                    ),
+                ],
+        ),
+      ],
+    ];
   }
 
-  Widget _insertRow(BuildContext context) => _insertRowFor(context, L.of(context));
+  // ── DRAW ──────────────────────────────────────────────────────────────
 
-  Widget _insertRowFor(BuildContext context, L l) => CompactingToolbar(
-        controls: [
-          for (final item in kInsertRibbon)
-            ToolbarControl(
-              width: _insertItemWidth(item, l),
-              icon: item.icon,
-              label: item.label(l),
-              inline: _InsertButton(app: app, item: item),
-              // Null where this build cannot do it, which greys the folded
-              // entry rather than removing it. Same answer as the inline
-              // button's, from the same `item.available`.
-              onPressed: item.available
-                  ? () => item.run(context, app, insertAnchor(app, item))
-                  : null,
-              submenu: item.extras.isEmpty
-                  ? null
-                  : [
-                      // The split button's own MAIN half, first — folding
-                      // must not cost the item the one action it already
-                      // had before it grew a dropdown arrow.
-                      ToolbarSubmenuItem(
-                        icon: item.icon,
-                        label: item.label(l),
-                        onPressed: item.available
-                            ? () =>
-                                item.run(context, app, insertAnchor(app, item))
-                            : null,
-                      ),
-                      for (final extra in item.extras)
-                        ToolbarSubmenuItem(
-                          icon: extra.icon,
-                          label: extra.label(l),
-                          onPressed: extra.available
-                              ? () => extra.run(
-                                  context, app, insertAnchor(app, extra))
-                              : null,
-                        ),
-                    ],
-            ),
-        ],
-      );
-  Widget _drawRow(BuildContext context) {
+  List<ToolbarControl> _drawControls(BuildContext context) {
     final l = L.of(context);
     final scheme = Theme.of(context).colorScheme;
-    // **The eraser lights up while the pen's button is held.**
-    //
-    // Reported: *"pressing the button on my pen i have defined to be the
-    // eraser does not change it."* "Nothing happens" covers two very
-    // different faults - the app never being told about the button, and the
-    // app being told and doing nothing about it - and until the toolbar said
-    // which, neither end could be worked on. It is also simply the right
-    // feedback: hold the button, and the tool it is about to become is lit.
-    Widget toolButton(Tool t, IconData icon, String tip) {
+    // **The eraser lights up while the pen's button is held**, so a student
+    // can see the app was told about the button at all.
+    ToolbarControl tool(Tool t, String name, String tip,
+        {IconData? icon, Widget? glyph}) {
       final on = app.tool == t || (t == Tool.eraser && app.penErasing);
-      return IconButton(
-        icon: Icon(icon, size: 18),
-        tooltip: tip,
-        isSelected: on,
-        visualDensity: VisualDensity.compact,
-        style: IconButton.styleFrom(
-          backgroundColor: on ? scheme.primary.withValues(alpha: .14) : null,
-          foregroundColor: on ? scheme.primary : null,
-        ),
-        onPressed: () => app.setTool(t),
-      );
+      return namedControl(context,
+          icon: icon ?? Icons.cleaning_services_outlined,
+          glyph: glyph,
+          label: name,
+          tooltip: tip,
+          selected: on,
+          onPressed: () => app.setTool(t));
     }
 
-    // **The shapes, and they are always here too — for the reason below.**
-    //
-    // Issue #10: *"Some simple shapes in pen mode — drawing diagrams with a
-    // mouse is really difficult without the simple shapes."* A shape is an
-    // ordinary stroke with its points worked out rather than sampled (see
-    // [AppState.inkShape]), so the colour, size, highlighter and eraser beside
-    // these all keep working on one without being told shapes exist.
-    //
-    // NOT gated on a pen being in hand, though every instinct says to hide
-    // them the rest of the time. That is precisely the bug the colours below
-    // already had: reaching for the mouse is how a toolbar button is pressed,
-    // and reaching for the mouse is also what puts the pen down — so a
-    // pen-only row would vanish as the pointer arrived at it. Choosing a shape
-    // picks the pen up instead, exactly as choosing a colour does.
-    Widget shapeButton(InkShape? shape, IconData icon, String tip) {
-      final on = app.inkShape == shape;
-      return IconButton(
-        icon: Icon(icon, size: 18),
-        tooltip: tip,
-        isSelected: on,
-        visualDensity: VisualDensity.compact,
-        style: IconButton.styleFrom(
-          backgroundColor: on ? scheme.primary.withValues(alpha: .14) : null,
-          foregroundColor: on ? scheme.primary : null,
-        ),
-        onPressed: () => app.setInkShape(shape),
-      );
-    }
-    // **The colours are always here.** They used to appear only while a pen,
-    // a highlighter or some ink was in hand, and the owner reported what that
-    // costs: *"i want it to always be there, not just when im drawing. This
-    // also means that the eyedropper is unusable and i cant confirm if it even
-    // works or not as when i attempt to select it and move my cursor it then
-    // moves away from inking and therefore that disappears."*
-    //
-    // Exactly, and the eyedropper made it unarguable. Reaching for the mouse
-    // is how a toolbar button is pressed, and reaching for the mouse is also
-    // what puts the pen back down — so the control was gone before the pointer
-    // ever arrived at it. A control that disappears as you aim at it cannot be
-    // used, and one that appears and disappears moves everything beside it.
     final highlighting = app.tool == Tool.highlighter;
     final colors =
         highlighting ? OnoteColors.highlighterColors : OnoteColors.penColors;
-    // **The default swatch shows what the pen will actually draw.**
-    //
-    // Reported: *"The default color swatch should also match the actual ink
-    // color."* It did not: the swatch was painted a fixed near-black while the
-    // default pen draws in whatever contrasts with the page, so in dark mode
-    // the toolbar advertised black and the pen wrote white.
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // The "automatic" pen swatch is drawn as the ink it will actually put
+    // down, which in dark mode is the light ink.
     Color swatchColor(Color c) =>
         (!highlighting && c == OnoteColors.graphite900 && dark)
             ? OnoteColors.moon100
             : c;
-
-    // What a preset swatch SETS. The pen's first swatch is the default ink,
-    // which is `auto` — a colour that resolves when it is drawn — and not the
-    // near-black it happens to look like on a light page.
     String inkOf(int i, Color c) =>
         (!highlighting && i == 0) ? 'auto' : inkHexOf(c);
 
+    // Picking a colour with ink selected recolours it; otherwise it picks up
+    // the pen, because choosing a colour is a decision to write in it.
     void useInk(String ink) {
       app.setInkColor(ink);
-      // With ink selected (typically just lassoed), a colour click recolours
-      // it rather than only arming the next stroke - recolouring after the
-      // fact is most of why you lasso a diagram (INK-7).
       if (app.hasInkSelection) {
         app.recolorSelectedInk(ink);
       } else if (app.tool != Tool.pen && app.tool != Tool.highlighter) {
-        // Choosing an ink colour is choosing to draw, so this saves the click
-        // that the swatches being always-visible would otherwise have added.
-        // DELIBERATELY, not automatically, so reaching for the mouse does not
-        // put it straight back down - see `AppState.setTool`. (`setTool`
-        // clears the selection, which is why this is the branch with none.)
         app.setTool(Tool.pen);
       }
     }
 
-    Widget swatch(String ink, Color shown, String tip) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Tooltip(
-            message: tip,
-            child: InkWell(
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(99),
-              onTap: () => useInk(ink),
-              child: Container(
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: shown,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    width: 2,
-                    color: app.inkColor == ink
-                        ? scheme.primary
-                        : Colors.transparent,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
+    Future<void> moreColours() async {
+      final picked = await showOnoteColorPicker(context, app,
+          initial: app.inkColor,
+          title: highlighting
+              ? l.barInkHighlighterColourTitle
+              : l.barInkColourTitle);
+      if (picked == null) return;
+      app.rememberCustomColor(picked);
+      useInk('#${picked.replaceFirst('#', '')}');
+    }
 
-    // **Colours somebody made, beside the ones we chose for them.**
-    //
-    // From issue #7: the palette was six fixed colours with no way to add a
-    // seventh. The recents are the same list the text-colour picker keeps, on
-    // purpose - a colour is a colour, and somebody who mixed one for a
-    // heading should find it under the pen without mixing it again. Presets
-    // are filtered out so no colour appears twice in the row.
     final presets = {for (final (i, c) in colors.indexed) inkOf(i, c)};
-    // TWO, not four. The owner: *"There are by default a lot of options for
-    // colours, more than most people would want, and it looks fine but isnt
-    // super nice."* Six presets plus four recents plus two buttons is twelve
-    // round things in a row, and the recents are the half that also made the
-    // row change width as you used it — everything after them shifted sideways
-    // the first few times you mixed a colour. The rest are one click away in
-    // the picker, which keeps all of them.
     final recents = [
       for (final hex in app.customColors)
         if (!presets.contains('#${hex.replaceFirst('#', '')}')) hex,
     ].take(2).toList();
-    return Row(children: [
-      toolButton(Tool.select, Icons.near_me_outlined, l.barToolSelect),
-      toolButton(Tool.text, Icons.text_fields, l.barToolText),
-      toolButton(Tool.pen, Icons.edit_outlined, l.barToolPen),
-      toolButton(
-          Tool.highlighter, Icons.border_color_outlined, l.barToolHighlighter),
-      toolButton(Tool.eraser, Icons.cleaning_services_outlined, l.barToolEraser),
-      toolButton(Tool.lasso, Icons.gesture_outlined, l.barToolLasso),
-      const _Div(),
-      // Freehand first, and selected by default: it is what the pen does
-      // almost all of the time, and it is the way back.
-      shapeButton(null, Icons.draw_outlined, l.inkShapeFreehand),
-      shapeButton(InkShape.line, Icons.horizontal_rule, InkShape.line.tooltip(l)),
-      shapeButton(
-          InkShape.arrow, Icons.arrow_right_alt, InkShape.arrow.tooltip(l)),
-      shapeButton(
-          InkShape.rectangle, Icons.crop_square, InkShape.rectangle.tooltip(l)),
-      shapeButton(
-          InkShape.ellipse, Icons.circle_outlined, InkShape.ellipse.tooltip(l)),
-      shapeButton(
-          InkShape.triangle, Icons.change_history, InkShape.triangle.tooltip(l)),
-      const _Div(),
+    final names = _highlighting(highlighting)(l);
+    final swatches = <(String, Color, String)>[
       for (final (i, c) in colors.indexed)
-        swatch(inkOf(i, c), swatchColor(c),
-            (highlighting ? _highlighterNames : _penNames)(l)[i]),
+        (inkOf(i, c), swatchColor(c), names[i]),
       for (final hex in recents)
-        swatch('#${hex.replaceFirst('#', '')}', onoteColorFromHex(hex) ?? scheme.onSurface, '#$hex'),
-      // The full picker - a palette grid, a hue/saturation field and a hex
-      // box - is the one that already exists for text colour. One picker, one
-      // set of recents, whatever is being coloured.
-      // A palette, not a plus. `add_circle_outline` beside a row of colours
-      // reads as "add a colour" — something you do TO the row — when what it
-      // opens is the whole picker, every colour included.
-      IconButton(
-        icon: const Icon(Icons.palette_outlined, size: 18),
-        tooltip: l.barInkMoreColours,
-        visualDensity: VisualDensity.compact,
-        onPressed: () async {
-          final picked = await showOnoteColorPicker(context, app,
-              initial: app.inkColor,
-              title: highlighting
-                  ? l.barInkHighlighterColourTitle
-                  : l.barInkColourTitle);
-          if (picked == null) return;
-          app.rememberCustomColor(picked);
-          useInk('#${picked.replaceFirst('#', '')}');
-        },
+        (
+          '#${hex.replaceFirst('#', '')}',
+          onoteColorFromHex(hex) ?? scheme.onSurface,
+          '#$hex'
+        ),
+    ];
+    final shapes = <(InkShape?, IconData, String)>[
+      (null, Icons.draw_outlined, l.inkShapeFreehand),
+      (InkShape.line, Icons.horizontal_rule, InkShape.line.tooltip(l)),
+      (InkShape.arrow, Icons.arrow_right_alt, InkShape.arrow.tooltip(l)),
+      (InkShape.rectangle, Icons.crop_square, InkShape.rectangle.tooltip(l)),
+      (InkShape.ellipse, Icons.circle_outlined, InkShape.ellipse.tooltip(l)),
+      (InkShape.triangle, Icons.change_history, InkShape.triangle.tooltip(l)),
+    ];
+    return [
+      tool(Tool.select, l.drawSelect, l.barToolSelect,
+          icon: Icons.near_me_outlined),
+      tool(Tool.text, l.drawText, l.barToolText, icon: Icons.text_fields),
+      _divider,
+      tool(Tool.pen, l.drawPen, l.barToolPen, icon: Icons.edit_outlined),
+      tool(Tool.highlighter, l.drawHighlighter, l.barToolHighlighter,
+          icon: Icons.border_color_outlined),
+      tool(Tool.eraser, l.drawEraser, l.barToolEraser,
+          glyph: const _EraserGlyph()),
+      tool(Tool.lasso, l.drawLasso, l.barToolLasso,
+          icon: Icons.gesture_outlined),
+      _divider,
+      // Two rows of three, so six shapes cost the width of three.
+      ToolbarControl(
+        width: _Grid2.widthFor(shapes.length, names: true),
+        slimWidth: _Grid2.widthFor(shapes.length, names: false),
+        icon: Icons.category_outlined,
+        label: l.drawShapes,
+        submenu: [
+          for (final (shape, icon, name) in shapes)
+            ToolbarSubmenuItem(
+                icon: icon,
+                label: name,
+                onPressed: () => app.setInkShape(shape)),
+        ],
+        inline: _Grid2(cells: [
+          for (final (shape, icon, name) in shapes)
+            (cell) => CommandIcon(
+                icon: icon,
+                tooltip: name,
+                size: cell,
+                selected: app.inkShape == shape,
+                onPressed: () => app.setInkShape(shape)),
+        ]),
       ),
-      IconButton(
-        icon: const Icon(Icons.colorize_outlined, size: 18),
-        tooltip: l.barInkPickColour,
-        isSelected: app.pickingInkColor,
-        visualDensity: VisualDensity.compact,
-        onPressed: () => app.setPickingInkColor(!app.pickingInkColor),
+      _divider,
+      ToolbarControl(
+        width: _Grid2.widthFor(swatches.length, names: true) +
+            _Grid2.widthFor(2, names: true),
+        slimWidth: _Grid2.widthFor(swatches.length, names: false) +
+            _Grid2.widthFor(2, names: false),
+        icon: Icons.palette_outlined,
+        label: l.navColour,
+        submenu: [
+          for (final (ink, _, name) in swatches)
+            ToolbarSubmenuItem(
+                icon: Icons.circle, label: name, onPressed: () => useInk(ink)),
+          ToolbarSubmenuItem(
+              icon: Icons.palette_outlined,
+              label: l.barInkMoreColours,
+              onPressed: moreColours),
+          ToolbarSubmenuItem(
+              icon: Icons.colorize_outlined,
+              label: l.barInkPickColour,
+              onPressed: () => app.setPickingInkColor(!app.pickingInkColor)),
+        ],
+        inline: Row(mainAxisSize: MainAxisSize.min, children: [
+          _Grid2(cells: [
+            for (final (ink, shown, name) in swatches)
+              (cell) => _Swatch(
+                  colour: shown,
+                  tooltip: name,
+                  cell: cell,
+                  on: app.inkColor == ink,
+                  onTap: () => useInk(ink)),
+          ]),
+          _Grid2(cells: [
+            (cell) => CommandIcon(
+                icon: Icons.palette_outlined,
+                tooltip: l.barInkMoreColours,
+                size: cell,
+                onPressed: moreColours),
+            (cell) => CommandIcon(
+                icon: Icons.colorize_outlined,
+                tooltip: l.barInkPickColour,
+                size: cell,
+                selected: app.pickingInkColor,
+                onPressed: () => app.setPickingInkColor(!app.pickingInkColor)),
+          ]),
+        ]),
       ),
-      const SizedBox(width: 6),
+      _divider,
       if (app.pickingInkColor)
-        Text(l.barInkPickingHint,
-            style:
-                TextStyle(fontSize: 11, color: context.surfaces.textSecondary))
+        _hint(context, l.barInkPickingHint)
       else
-        // **One control, not six.** The owner: *"Pen size doesnt change
-        // regularly so that can be hiden behind a single menu."* The presets
-        // and the exact slider are both in it, and the button itself draws
-        // the size it would put down, so the row still says what the pen is
-        // set to without spending five buttons saying it.
-        PenSizeButton(
-          app: app,
-          sizes: kPenSizes,
-          label: _penSizeLabel,
-          onExact: (c) => _showExactPenSize(c, app),
-        ),
-      // What is left really is about ONE tool, and says nothing at all when
-      // that tool is not the one in hand.
-      if (app.tool == Tool.eraser) ...[
-        const _Div(),
-        SegmentedButton<EraserMode>(
-          segments: [
-            for (final m in EraserMode.values)
-              ButtonSegment(
-                  value: m,
-                  label:
-                      Text(m.label(l), style: const TextStyle(fontSize: 11))),
+        namedControl(
+          context,
+          icon: Icons.line_weight,
+          label: l.drawSize,
+          dropdown: true,
+          inline: PenSizeButton(
+            app: app,
+            sizes: kPenSizes,
+            label: _penSizeLabel,
+            onExact: (c) => _showExactPenSize(c, app),
+          ),
+          submenu: [
+            for (final v in kPenSizes)
+              ToolbarSubmenuItem(
+                  icon: Icons.line_weight,
+                  label: _penSizeLabel(v),
+                  onPressed: () {
+                    app.penSize = v;
+                    app.refresh();
+                  }),
           ],
-          selected: {app.eraserMode},
-          onSelectionChanged: (s) => app.setEraserMode(s.first),
-          showSelectedIcon: false,
-          style: const ButtonStyle(
-              visualDensity: VisualDensity.compact,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap),
         ),
-        const SizedBox(width: 8),
-        Text(
+      // What a tool needs while it is in hand. Transient: these come and go
+      // with the tool, so they never decide whether the names fit.
+      if (app.tool == Tool.eraser) ...[
+        const ToolbarControl.separator(
+            inline: CommandDivider(), transient: true),
+        ToolbarControl(
+          width: _eraserModesWidth(context, l),
+          icon: Icons.cleaning_services_outlined,
+          label: l.barToolEraser,
+          transient: true,
+          submenu: [
+            for (final m in EraserMode.values)
+              ToolbarSubmenuItem(
+                  icon: Icons.cleaning_services_outlined,
+                  label: m.label(l),
+                  onPressed: () => app.setEraserMode(m)),
+          ],
+          inline: SegmentedButton<EraserMode>(
+            segments: [
+              for (final m in EraserMode.values)
+                ButtonSegment(
+                    value: m,
+                    label: Text(m.label(l),
+                        style: const TextStyle(fontSize: 11))),
+            ],
+            selected: {app.eraserMode},
+            onSelectionChanged: (s) => app.setEraserMode(s.first),
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+          ),
+        ),
+        _hint(
+            context,
             app.eraserMode == EraserMode.area
                 ? l.barEraserSplit
-                : l.barEraserWhole,
-            style:
-                TextStyle(fontSize: 11, color: context.surfaces.textSecondary)),
+                : l.barEraserWhole),
       ],
-      if (app.tool == Tool.lasso) ...[
-        const _Div(),
-        Text(l.barLassoHint,
-            style:
-                TextStyle(fontSize: 11, color: context.surfaces.textSecondary)),
-      ],
-      // NO `Spacer` here, and none in any command row. Every row is built
-      // inside a horizontal `SingleChildScrollView`, which offers unbounded
-      // width — and a flex child (`Spacer` is `Expanded`) under an unbounded
-      // constraint is a hard layout assertion, not a soft one. The Draw row
-      // therefore failed to lay out *at all*: no pen, no highlighter, no
-      // eraser, nothing clickable. Push things apart with a fixed gap.
-      // **The hardware preferences are in Settings.** The owner: *"i think
-      // that option should be in settings rather than that bar. The whole
-      // drawing menu has sprawled out a lot."* What is left on this row is
-      // what somebody changes WHILE drawing — the tool, the colour, the size,
-      // the shape, how the eraser behaves. What the pen's side button does
-      // and whether a finger draws are set once, so they live where you go
-      // looking for a setting.
-      const SizedBox(width: 4),
-    ]);
+      if (app.tool == Tool.lasso) _hint(context, l.barLassoHint),
+    ];
   }
 
+  /// A line that only explains. It goes first when there is no room, and is
+  /// not listed under More.
+  ToolbarControl _hint(BuildContext context, String text) {
+    final style = TextStyle(fontSize: 11, color: context.surfaces.textSecondary);
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    return ToolbarControl(
+      width: tp.width.ceilToDouble() + 16,
+      icon: Icons.info_outline,
+      label: text,
+      foldable: false,
+      transient: true,
+      foldRank: 100000,
+      inline: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Text(text, maxLines: 1, softWrap: false, style: style),
+      ),
+    );
+  }
+
+  static double _eraserModesWidth(BuildContext context, L l) {
+    var w = 0.0;
+    for (final m in EraserMode.values) {
+      final tp = TextPainter(
+        text: TextSpan(
+            text: m.label(l), style: const TextStyle(fontSize: 11)),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      w += tp.width + 34;
+    }
+    return w.ceilToDouble() + 8;
+  }
 }
 
-/// The swatches' names, in [OnoteColors.penColors] order. A colour is never
-/// told only by its colour: hovering one says which it is.
+List<String> Function(L) _highlighting(bool on) =>
+    on ? _highlighterNames : _penNames;
+
+
 List<String> _penNames(L l) => [
       l.colourAutomatic,
       l.colourBlue,
@@ -1769,25 +1724,6 @@ class _MiniIcon extends StatelessWidget {
 
 /// `H1` / `H2` / `H3` on the Home row.
 ///
-/// Thin wrapper over [CommandTextButton] so the call sites keep their
-/// positional shorthand; the colours and metrics come from the shared control,
-/// which is what stops the two heading buttons rendering in the accent while
-/// the bold/italic icons beside them render in ink.
-class _TextBtn extends StatelessWidget {
-  const _TextBtn(this.label, this.tooltip, this.enabled, this.onTap);
-  final String label;
-  final String tooltip;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => CommandTextButton(
-        label: label, // stays-english: H1 H2 H3 are the same in every language
-        tooltip: tooltip,
-        onPressed: enabled ? onTap : null,
-      );
-}
-
 class _Div extends StatelessWidget {
   const _Div();
   @override
@@ -1809,7 +1745,9 @@ class _FontSizeField extends StatelessWidget {
   final AppState app;
   final bool enabled;
 
-  static const _sizes = <double>[
+  static const double width = 58;
+
+  static const sizes = <double>[
     8,
     9,
     10,
@@ -1843,50 +1781,26 @@ class _FontSizeField extends StatelessWidget {
     final label = pt == null
         ? '–'
         : (pt % 1 == 0 ? pt.toStringAsFixed(0) : pt.toStringAsFixed(1));
-    return Tooltip(
-      message: enabled
-          ? l.barTextSize
-          : l.barClickIntoTextBox,
-      child: MenuAnchor(
-        builder: (context, controller, _) => InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(6),
-          onTap: enabled
+    return MenuAnchor(
+        builder: (context, controller, _) => _ValueField(
+          width: width,
+          value: label,
+          tooltip: enabled ? l.barTextSize : l.barClickIntoTextBox,
+          onPressed: enabled
               ? () => controller.isOpen ? controller.close() : controller.open()
               : null,
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                  color: enabled
-                      ? Theme.of(context).colorScheme.outline
-                      : Colors.transparent),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(label,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: enabled ? null : context.surfaces.textSecondary)),
-              Icon(Icons.arrow_drop_down,
-                  size: 16, color: enabled ? null : context.surfaces.textSecondary),
-            ]),
-          ),
         ),
         menuChildren: [
           MenuItemButton(
             onPressed: () => app.setActiveBlockFontSize(null),
             child: Text(l.barFontSizeDefault),
           ),
-          for (final s in _sizes)
+          for (final s in sizes)
             MenuItemButton(
               onPressed: () => app.setActiveBlockFontSize(s),
               child: Text(l.barFontSizePt(s.toStringAsFixed(0))),
             ),
         ],
-      ),
     );
   }
 }
@@ -1918,31 +1832,19 @@ class _TagButton extends StatelessWidget {
     // A tag belongs to a LINE of a text box, so it stays off on a card's side.
     final enabled = app.inTextBox;
     return MenuAnchor(
-      builder: (context, controller, _) => Tooltip(
-        message: active.isEmpty
-            ? l.barTagLine
-            : l.barTagged(active.map((k) => k.label(l)).join(', ')),
-        child: InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(6),
-          onTap: enabled
-              ? () => controller.isOpen ? controller.close() : controller.open()
-              : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(active.isEmpty ? Icons.label_outline : active.first.icon,
-                  size: 18,
-                  color: !enabled
-                      ? context.surfaces.textSecondary
-                      : active.isEmpty
-                          ? null
-                          : active.first.color),
-              Icon(Icons.arrow_drop_down,
-                  size: 16, color: enabled ? null : context.surfaces.textSecondary),
-            ]),
-          ),
-        ),
+      builder: (context, controller, _) => CommandButton(
+        icon: active.isEmpty ? Icons.label_outline : active.first.icon,
+        iconColor: active.isEmpty ? null : active.first.color,
+        label: l.barTag,
+        dropdown: true,
+        tooltip: !enabled
+            ? l.barClickIntoTextBox
+            : active.isEmpty
+                ? l.barTagLine
+                : l.barTagged(active.map((k) => k.label(l)).join(', ')),
+        onPressed: enabled
+            ? () => controller.isOpen ? controller.close() : controller.open()
+            : null,
       ),
       menuChildren: [
         for (final k in TagKind.pickable)
@@ -2197,97 +2099,51 @@ class _InsertButton extends StatelessWidget {
   /// What a hover says. A labelled command adds only what the label does not
   /// already carry; a wordless one leads with its name, so nothing on the row
   /// is nameless.
-  String _tip(L l) {
+  String? _tip(L l) {
     // **An unavailable item leads with its name and says why**, even when it
     // is a labelled button whose hover would normally add nothing. A greyed
     // control that will not say what is wrong with it is worse than no
     // control: the one thing it has to communicate is that the app can do
     // this and this build cannot.
     if (!item.available) return '${item.label(l)} — ${l.commandNotInDemo}';
-    if (item.showLabel) return item.tooltip?.call(l) ?? '';
-    return item.tooltip == null
-        ? item.label(l)
-        : '${item.label(l)} — ${item.tooltip!(l)}';
-  }
-
-  /// The button itself.
-  ///
-  /// [menu] is the split button's own drop-down, and pressing the main half
-  /// closes it first: a file picker opening BEHIND a menu that is still
-  /// sitting on top of it reads as the button having done nothing. The
-  /// hand-built PDF button this replaced closed it by hand; the generic one
-  /// dropped the call, for every split item at once.
-  Widget _main(BuildContext context, [MenuController? menu]) {
-    void press() {
-      if (menu != null && menu.isOpen) menu.close();
-      _run(context, item);
-    }
-
-    // Disabled rather than hidden. Flutter greys a null `onPressed` for us, so
-    // there is no second style to keep in step with the enabled one.
-    final onPressed = item.available ? press : null;
-    final l = L.of(context);
-    return Tooltip(
-      message: _tip(l),
-      child: item.showLabel
-          ? CommandButton(
-              icon: item.icon,
-              label: item.label(l),
-              onPressed: onPressed,
-            )
-          : IconButton(
-              icon: Icon(item.icon, size: OnoteIcon.sm),
-              visualDensity: VisualDensity.compact,
-              onPressed: onPressed,
-            ),
-    );
+    return item.tooltip?.call(l);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Two pixels, not four. The run measured 970px against the 965 a 1280
-    // window leaves once the navigator is open, and five pixels is the
-    // difference between "Page window" being on screen and being a scroll
-    // away — which, for the least familiar entry on the row, is the
-    // difference between existing and not.
-    const gap = EdgeInsets.only(right: 2);
+    final l = L.of(context);
+    final run = item.available ? () => _run(context, item) : null;
     if (item.extras.isEmpty) {
-      return Padding(
-        padding: gap,
-        child: _main(context),
+      return CommandButton(
+        icon: item.icon,
+        label: item.label(l),
+        tooltip: _tip(l),
+        onPressed: run,
       );
     }
-    return Padding(
-      padding: gap,
-      child: MenuAnchor(
-        builder: (context, controller, _) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _main(context, controller),
-            InkWell(
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(6),
-              onTap: () =>
-                  controller.isOpen ? controller.close() : controller.open(),
-              // A bare 16px icon leaves most of the row's height as dead
-              // space around it; sized to the row so the arrow is hittable.
-              child: const SizedBox(
-                width: 22,
-                height: 34,
-                child: Icon(Icons.arrow_drop_down, size: 16),
-              ),
-            ),
-          ],
-        ),
-        menuChildren: [
-          for (final extra in item.extras)
-            MenuItemButton(
-              leadingIcon: Icon(extra.icon, size: 16),
-              onPressed: () => _run(context, extra),
-              child: Text(extra.label(L.of(context))),
-            ),
-        ],
+    return MenuAnchor(
+      builder: (context, controller, _) => CommandButton(
+        icon: item.icon,
+        label: item.label(l),
+        tooltip: _tip(l),
+        dropdown: true,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
       ),
+      menuChildren: [
+        if (item.selfInMenu)
+          MenuItemButton(
+            leadingIcon: Icon(item.icon, size: 16),
+            onPressed: run,
+            child: Text(item.label(l)),
+          ),
+        for (final extra in item.extras)
+          MenuItemButton(
+            leadingIcon: Icon(extra.icon, size: 16),
+            onPressed: extra.available ? () => _run(context, extra) : null,
+            child: Text(extra.label(l)),
+          ),
+      ],
     );
   }
 }
@@ -2310,88 +2166,229 @@ class _ToolbarScroll extends MaterialScrollBehavior {
       };
 }
 
-/// **What the object row is about**, shown where the contextual tab used to
-/// be — and deliberately not a tab.
-///
-/// A pill, because the token file reserves the full radius for badges and no
-/// other control in the bar is that shape — and **no underline ever**, which
-/// is what keeps it from being misread as a fifth tab.
-///
-/// It used to have no `InkWell` and no `onTap` either, on the reasoning that
-/// removing the behaviour removed the ambiguity. That held until tapping a
-/// tab mid-equation became a way OFF the equation's controls, at which point
-/// the unpressable badge was the only thing on screen that could have been
-/// the way back and wasn't. It presses now; it is still not a tab, because it
-/// is a pill that exists only while its subject does.
-class _SubjectBadge extends StatelessWidget {
-  const _SubjectBadge({
-    required this.icon,
-    required this.label,
-    this.selected = true,
-    this.onTap,
+/// A field showing its value (§7a.2c): a 30px box with a border, the value
+/// and a ▾. The Style, Font and Size fields on Home.
+class _ValueField extends StatelessWidget {
+  const _ValueField({
+    required this.width,
+    required this.value,
+    required this.tooltip,
+    required this.onPressed,
   });
 
-  final IconData icon;
-
-  /// Always a NOUN — the thing itself. Never a verb, never "mode", never
-  /// "tools".
-  final String label;
-
-  /// Whether the command row is showing this subject's own controls. False
-  /// means the student has tabbed away from them while the subject is still
-  /// open, which is the state [onTap] exists to leave.
-  final bool selected;
-
-  /// Press to bring the row back to this subject. Null when it is already
-  /// showing — a control that does nothing when pressed is worse than one
-  /// that cannot be.
-  final VoidCallback? onTap;
+  final double width;
+  final String value;
+  final String tooltip;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final l = L.of(context);
-    // Filled while its controls are on the row, outlined once they are not:
-    // the same "here / go here" pair the tab row makes with its underline,
-    // in the register a chip can say it in.
-    final chip = Container(
-      height: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: selected ? accent.withValues(alpha: 0.10) : Colors.transparent,
-        border: selected
-            ? null
-            : Border.all(color: accent.withValues(alpha: 0.45)),
-        borderRadius: BorderRadius.circular(OnoteRadius.full),
+    final s = context.surfaces;
+    final enabled = onPressed != null;
+    final fg = enabled ? s.textPrimary : s.textDisabled;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          hoverColor: s.textPrimary.withValues(alpha: .06),
+          borderRadius: BorderRadius.circular(6),
+          onTap: onPressed,
+          child: Container(
+            width: width,
+            height: 30,
+            padding: const EdgeInsets.only(left: 8, right: 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: s.border),
+            ),
+            child: Row(children: [
+              Expanded(
+                child: Text(value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: fg)),
+              ),
+              Icon(Icons.arrow_drop_down, size: 16, color: fg),
+            ]),
+          ),
+        ),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 14, color: accent),
-        const SizedBox(width: 4),
-        Text(label,
-            style: OnoteType.caption
-                .copyWith(fontWeight: FontWeight.w600, color: accent)),
-      ]),
     );
-    return ExcludeFocus(
-      // **Not focusable, even now that it is pressable.** The whole point of
-      // pressing it is to get back to an equation that is still open, and an
-      // equation that lost the keyboard on the way back would be a poor
-      // trade. `InkWell` handles the tap either way.
-      child: Padding(
-        padding: const EdgeInsets.only(left: 6),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 1, height: 18, color: context.surfaces.border),
-          const SizedBox(width: 6),
-          Tooltip(
-            message: selected ? l.barEscWhenDone : l.barBackToEquation,
-            child: onTap == null
-                ? chip
-                : InkWell(
-                    mouseCursor: WidgetStateMouseCursor.clickable,
-                    borderRadius: BorderRadius.circular(OnoteRadius.full),
-                    onTap: onTap,
-                    child: chip,
-                  ),
+  }
+}
+
+/// **Style**: one menu for normal text, the three headings and a quote. Three
+/// heading buttons did one job, and a quote is a kind of line like a heading,
+/// not a mark inside one. Each style is drawn as it looks, with its Markdown
+/// shortcut beside it, so typing `##` keeps working and the menu teaches it.
+class _StyleField extends StatelessWidget {
+  const _StyleField({required this.app, required this.enabled});
+  final AppState app;
+  final bool enabled;
+
+  static const double width = 128;
+
+  static List<(String, String)> styles(L l) => [
+        ('', l.barNormalText),
+        ('# ', l.barHeading1),
+        ('## ', l.barHeading2),
+        ('### ', l.barHeading3),
+        ('> ', l.barQuote),
+      ];
+
+  static TextStyle _look(String prefix, BuildContext context) =>
+      switch (prefix) {
+        '# ' => const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        '## ' => const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        '### ' => const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        '> ' => TextStyle(
+            fontSize: 13,
+            fontStyle: FontStyle.italic,
+            color: context.surfaces.textSecondary),
+        _ => const TextStyle(fontSize: 13),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final current = enabled ? app.lineStyleAtCaret() : '';
+    final name =
+        styles(l).firstWhere((s) => s.$1 == current, orElse: () => styles(l).first).$2;
+    return MenuAnchor(
+      builder: (context, controller, _) => _ValueField(
+        width: width,
+        value: name,
+        tooltip: enabled ? l.barStyle : l.barClickIntoTextBox,
+        onPressed: enabled
+            ? () => controller.isOpen ? controller.close() : controller.open()
+            : null,
+      ),
+      menuChildren: [
+        for (final (prefix, label) in styles(l))
+          MenuItemButton(
+            onPressed: () => app.setLineStyle(prefix),
+            trailingIcon: prefix.isEmpty
+                ? null
+                : Text(prefix.trim(),
+                    style: TextStyle(
+                        fontFamily: 'JetBrains Mono',
+                        fontSize: 11,
+                        color: context.surfaces.textSecondary)),
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 140),
+              padding: prefix == '> '
+                  ? const EdgeInsets.only(left: 8)
+                  : EdgeInsets.zero,
+              decoration: prefix == '> '
+                  ? BoxDecoration(
+                      border: Border(
+                          left: BorderSide(
+                              color: context.surfaces.border, width: 3)))
+                  : null,
+              child: Text(label, style: _look(prefix, context)),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// **Font**: a field showing the box's font by name, where an icon used to
+/// stand for it at the end of the row.
+class _FontField extends StatelessWidget {
+  const _FontField({required this.app, required this.onPressed});
+  final AppState app;
+  final VoidCallback? onPressed;
+
+  static const double width = 124;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final font = onPressed == null
+        ? null
+        : app.activeEditor?.block.content['font'] as String?;
+    return _ValueField(
+      width: width,
+      value: font ?? OnoteType.family,
+      tooltip: onPressed == null ? l.barClickIntoTextBox : l.barTextFont,
+      onPressed: onPressed,
+    );
+  }
+}
+
+/// A colour split button (§7a.2): the glyph with a bar under it in the colour
+/// it will apply, and an arrow for the picker.
+class _ColourSplit extends StatelessWidget {
+  const _ColourSplit({
+    required this.icon,
+    required this.tooltip,
+    required this.colour,
+    required this.onApply,
+    required this.onPick,
+    this.lit = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final Color colour;
+  final VoidCallback? onApply;
+  final VoidCallback? onPick;
+  final bool lit;
+
+  static const double width = 42;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final enabled = onApply != null;
+    final fg = !enabled
+        ? s.textDisabled
+        : lit
+            ? Theme.of(context).colorScheme.primary
+            : s.textPrimary;
+    final hover = s.textPrimary.withValues(alpha: .06);
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: width,
+        height: 30,
+        child: Row(children: [
+          InkWell(
+            mouseCursor: WidgetStateMouseCursor.clickable,
+            hoverColor: hover,
+            borderRadius: const BorderRadius.horizontal(left: Radius.circular(6)),
+            onTap: onApply,
+            child: SizedBox(
+              width: 28,
+              height: 30,
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 17, color: fg),
+                    Container(
+                        width: 16,
+                        height: 3,
+                        margin: const EdgeInsets.only(top: 1),
+                        decoration: BoxDecoration(
+                            color: enabled ? colour : s.textDisabled,
+                            borderRadius: BorderRadius.circular(1))),
+                  ]),
+            ),
+          ),
+          InkWell(
+            mouseCursor: WidgetStateMouseCursor.clickable,
+            hoverColor: hover,
+            borderRadius:
+                const BorderRadius.horizontal(right: Radius.circular(6)),
+            onTap: onPick,
+            child: SizedBox(
+              width: 14,
+              height: 30,
+              child: Icon(Icons.arrow_drop_down, size: 14, color: fg),
+            ),
           ),
         ]),
       ),
@@ -2399,22 +2396,198 @@ class _SubjectBadge extends StatelessWidget {
   }
 }
 
+/// Two rows, filled down then across: six shapes in the width of three.
+///
+/// Its cells are 28px on the 60px row and 20px on the 44px one, so the two
+/// rows always fit.
+class _Grid2 extends StatelessWidget {
+  const _Grid2({required this.cells});
+  final List<Widget Function(double cell)> cells;
 
-/// **The pen thicknesses somebody actually picks.**
+  static double cellFor({required bool names}) => names ? 28 : 20;
+
+  /// The grid's width for [count] cells, each with a 2px margin.
+  static double widthFor(int count, {required bool names}) =>
+      (count / 2).ceil() * (cellFor(names: names) + 2);
+
+  @override
+  Widget build(BuildContext context) {
+    final cell = cellFor(names: RibbonNames.of(context));
+    final children = [for (final c in cells) c(cell)];
+    final cols = (children.length / 2).ceil();
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (var c = 0; c < cols; c++)
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          children[c * 2],
+          if (c * 2 + 1 < children.length)
+            children[c * 2 + 1]
+          else
+            SizedBox(height: cell),
+        ]),
+    ]);
+  }
+}
+
+/// One ink colour: a dot, ringed in the accent when it is the one in use.
+class _Swatch extends StatelessWidget {
+  const _Swatch({
+    required this.colour,
+    required this.tooltip,
+    required this.on,
+    required this.onTap,
+    required this.cell,
+  });
+
+  final double cell;
+  final Color colour;
+  final String tooltip;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          borderRadius: BorderRadius.circular(99),
+          onTap: onTap,
+          child: SizedBox(
+            width: cell + 2,
+            height: cell,
+            child: Center(
+              child: Container(
+                width: cell - 10,
+                height: cell - 10,
+                decoration: BoxDecoration(
+                  color: colour,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    width: on ? 2 : 1,
+                    color: on
+                        ? Theme.of(context).colorScheme.primary
+                        : context.surfaces.border,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Draw's eraser. The material set has no eraser, and its broom now means
+/// Clear formatting on Home.
+class _EraserGlyph extends StatelessWidget {
+  const _EraserGlyph();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = IconTheme.of(context);
+    final size = t.size ?? 20;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+          painter: _EraserPainter(t.color ?? context.surfaces.textPrimary)),
+    );
+  }
+}
+
+class _EraserPainter extends CustomPainter {
+  _EraserPainter(this.colour);
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 24;
+    final p = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7 * k
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    Offset o(double x, double y) => Offset(x * k, y * k);
+    canvas.drawPath(
+        Path()
+          ..moveTo(o(4, 15).dx, o(4, 15).dy)
+          ..lineTo(o(13, 6).dx, o(13, 6).dy)
+          ..lineTo(o(20, 13).dx, o(20, 13).dy)
+          ..lineTo(o(14, 19).dx, o(14, 19).dy)
+          ..lineTo(o(8, 19).dx, o(8, 19).dy)
+          ..close(),
+        p);
+    canvas.drawLine(o(9, 10), o(16, 17), p);
+    canvas.drawLine(o(14, 20), o(21, 20), p);
+  }
+
+  @override
+  bool shouldRepaint(_EraserPainter old) => old.colour != colour;
+}
+
+/// **The Equation tab** (§7a.2c): after Page, divided from it, there only
+/// while an equation is open, in the accent with the selection tint behind it.
 ///
-/// The owner: *"The slider to adjust the pen size is not intuitive, please
-/// have just a few options for size, then maybe an option to adjust it to
-/// something more exact or specific."*
-///
-/// A 1-to-10 slider 110px wide is nine pixels of travel per unit, so choosing
-/// a thickness was a drag you had to aim, and reading the one you had meant
-/// looking at a handle position rather than at a thickness. Four dots drawn at
-/// the size they set answer both: you point at the one that looks right, and
-/// the one you are using is the one that is ringed.
-///
-/// Four rather than five or three: fine, normal, bold, marker. Anything else
-/// is still reachable through the slider, which is now behind a button — where
-/// a control most people never touch belongs.
+/// It replaced a chip that looked like a badge, sat outside the tabs and could
+/// not be told from a label. A tab that appears only for an equation is how
+/// people already know contextual tools; it is out of the way until needed,
+/// and it is obviously the way back.
+class _EquationTab extends StatelessWidget {
+  const _EquationTab({required this.selected, required this.onTap});
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l = L.of(context);
+    final face = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: selected ? commandOnFill(context) : null,
+        border: Border(
+          bottom: BorderSide(
+            width: 2,
+            color: selected ? scheme.primary : Colors.transparent,
+          ),
+        ),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.functions, size: 15, color: scheme.primary),
+        const SizedBox(width: 5),
+        Text(l.barEquationBadge,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: scheme.primary,
+            )),
+      ]),
+    );
+    return ExcludeFocus(
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+            width: 1,
+            height: 18,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            color: context.surfaces.border),
+        Tooltip(
+          message: selected ? l.barEscWhenDone : l.barBackToEquation,
+          // Showing, it is not pressable at all: a control that does nothing
+          // when pressed is worse than one that cannot be.
+          child: selected
+              ? face
+              : InkWell(
+                  mouseCursor: WidgetStateMouseCursor.clickable,
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: onTap,
+                  child: face,
+                ),
+        ),
+      ]),
+    );
+  }
+}
+
 const List<double> kPenSizes = [1, 2.5, 5, 8];
 
 /// One thickness, drawn at that thickness.

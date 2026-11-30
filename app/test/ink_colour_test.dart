@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/canvas/ink_ops.dart';
 import 'package:openote/state/app_state.dart';
+import 'package:openote/ui/command_button.dart';
 import 'package:openote/ui/pen_size_button.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
@@ -369,14 +370,14 @@ void main() {
       app.tool = Tool.pen;
       await drawTab(tester, app);
 
-      IconButton eraser() => tester.widget<IconButton>(find.ancestor(
-          of: find.byIcon(Icons.cleaning_services_outlined),
-          matching: find.byType(IconButton)));
+      CommandButton eraser() => tester.widget<CommandButton>(find.ancestor(
+          of: find.byTooltip('Eraser (E)'),
+          matching: find.byType(CommandButton)));
 
-      expect(eraser().isSelected, isFalse);
+      expect(eraser().selected, isFalse);
       app.setPenErasing(true);
       await tester.pump();
-      expect(eraser().isSelected, isTrue,
+      expect(eraser().selected, isTrue,
           reason: 'hold the button and the tool it is about to become is lit');
     });
   });

@@ -78,10 +78,19 @@ class InsertItem {
     this.onMenu = true,
     this.needs,
     this.extras = const [],
+    this.selfInMenu = true,
   });
 
   final String id;
   final IconData icon;
+
+  /// **Is the item itself the first entry of its own menu?** True when the
+  /// button's own action is something its [extras] are not (Table, then
+  /// Table from a file). False when one of the extras IS that action, which
+  /// would otherwise show the same thing twice under two names: PDF's
+  /// button lays the printout on this page, and so does "Printout on this
+  /// page". The owner: *"They seem to do the same thing to me."*
+  final bool selfInMenu;
 
   /// The word on the button. One noun, the one a fifteen-year-old would use.
   ///
@@ -241,18 +250,25 @@ const List<String> kRibbonOrder = [
   // clicking OUT of one now makes the next — so the button was a third way to
   // do the thing the page does when you click it. The owner: *"please remove
   // the text box option from the insert window, its redundant now"*.
+  // Making something to fill in.
   'equation',
-  'code',
-  'pdf',
   'table',
+  'code',
+  'board',
+  // Bringing something in from elsewhere.
   'image',
+  'pdf',
   'video',
   'file',
+  // Studying, and pointing at what already exists.
   'flashcard',
-  'board',
   'pagelink',
   'portal',
 ];
+
+/// Where the row's hairlines fall: before the first of each group after the
+/// first (board: Ribbon, 30 Nov).
+const Set<String> kRibbonBreaksBefore = {'image', 'flashcard'};
 
 /// The ribbon's items, in [kRibbonOrder]. Anything the order forgets goes on
 /// the end rather than disappearing.
@@ -391,6 +407,7 @@ final List<InsertGroup> kInsertGroups = [
       label: (l) => l.insertPdfSlides,
       opensPicker: true,
       size: Size.zero, // it lays itself out down the page
+      selfInMenu: false,
       extras: [
         InsertItem(
           id: 'pdf-here',

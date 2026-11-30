@@ -478,7 +478,7 @@ class LZh extends L {
   String get insertPageWindow => '窗口';
 
   @override
-  String get insertPdfAsCard => '作为可打开的文件';
+  String get insertPdfAsCard => '附加文件';
 
   @override
   String get insertPdfFailed => '无法导入该 PDF。';
@@ -503,7 +503,7 @@ class LZh extends L {
   String get insertPdfPrintout => '作为讲义放在本页';
 
   @override
-  String get insertPdfSlides => 'PDF 幻灯片';
+  String get insertPdfSlides => 'PDF';
 
   @override
   String get insertPdfUnreadable => '无法读取该 PDF。';
@@ -5837,7 +5837,7 @@ class LZh extends L {
   String get mathTipSubjects => '几何、统计和科学';
 
   @override
-  String get mathCatBuild => '构造';
+  String get mathCatBuild => '结构';
 
   @override
   String get mathCatCommon => '常用';
@@ -6050,6 +6050,66 @@ class LZh extends L {
 
   @override
   String get mathEmptyEquation => '空公式。点击以编辑。';
+
+  @override
+  String get barStyle => '样式';
+
+  @override
+  String get barNormalText => '正文';
+
+  @override
+  String get barClearFormatting => '清除格式';
+
+  @override
+  String get barSubscript => '下标';
+
+  @override
+  String get barSuperscript => '上标';
+
+  @override
+  String get barLine => '分隔线';
+
+  @override
+  String get drawSize => '粗细';
+
+  @override
+  String get mathFind => '查找';
+
+  @override
+  String get mathLatex => 'LaTeX';
+
+  @override
+  String get mathDegreesName => '角度';
+
+  @override
+  String get mathRadiansName => '弧度';
+
+  @override
+  String get drawSelect => '选择';
+
+  @override
+  String get drawText => '文字';
+
+  @override
+  String get drawPen => '钢笔';
+
+  @override
+  String get drawHighlighter => '荧光笔';
+
+  @override
+  String get drawEraser => '橡皮擦';
+
+  @override
+  String get drawLasso => '套索';
+
+  @override
+  String get pageSnap => '对齐网格';
+
+  @override
+  String get barTag => '标记';
+
+  @override
+  String get drawShapes => '形状';
 
   @override
   String mathSymbolName(String id) {

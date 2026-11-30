@@ -27,6 +27,8 @@
 ///  * **The LaTeX view is one item behind the ellipsis**, never on the bar.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
@@ -35,8 +37,8 @@ import '../math/evaluate.dart';
 import '../math/math_inventory.dart';
 import '../math/math_view.dart';
 import '../theme/tokens.dart';
+import 'command_button.dart';
 import 'keyboard_map.dart' show keysIn;
-import 'shortcut_overlay.dart';
 
 /// The shapes that stay on the bar, in this order, forever.
 ///
@@ -579,18 +581,9 @@ class _MathBarState extends State<MathBar> {
   /// from the context matters: a student reading at 150% has wider words, and
   /// a table of constants measured at 100% would fold nothing while the row
   /// overflowed.
-  double _doorWidth(BuildContext context, String label) {
-    label = mathTitleIn(L.of(context), label);
-    // right padding 3 + border 1 + left pad 6 + text + arrow 11 + pad 1 +
-    // border 1.
-    const chrome = 23.0;
-    final tp = TextPainter(
-      text: TextSpan(text: label, style: OnoteType.small),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    return tp.width + chrome;
-  }
+  double _doorWidth(BuildContext context, String label) =>
+      commandButtonWidth(context, mathTitleIn(L.of(context), label),
+          dropdown: true);
 
   /// **The doors, and a fold for whatever will not fit.**
   ///
@@ -658,25 +651,32 @@ class _MathBarState extends State<MathBar> {
           if (mounted && _open == was) _close();
         });
       }
+      final l = L.of(context);
       return Row(mainAxisSize: MainAxisSize.min, children: [
         for (final door in kMathDoors.take(shown))
-          _DoorButton(
+          KeyedSubtree(
             key: _keyFor(door.label),
-            label: mathTitleIn(L.of(context), door.label),
-            tooltip: mathDoorTipIn(L.of(context), door.label),
-            open: _open == door.label,
-            surfaces: s,
-            onTap: () => _toggle(door.label),
+            child: CommandButton(
+              glyph: mathFamilyGlyph(door.label),
+              label: mathTitleIn(l, door.label),
+              tooltip: mathDoorTipIn(l, door.label),
+              dropdown: true,
+              selected: _open == door.label,
+              onPressed: () => _toggle(door.label),
+            ),
           ),
         if (folded.isNotEmpty)
-          _DoorButton(
+          KeyedSubtree(
             key: _keyFor(kMathFoldLabel),
-            label: mathTitleIn(L.of(context), kMathFoldLabel),
-            tooltip: listIn(L.of(context),
-                [for (final d in folded) mathTitleIn(L.of(context), d.label)]),
-            open: _open == kMathFoldLabel,
-            surfaces: s,
-            onTap: () => _toggle(kMathFoldLabel),
+            child: CommandButton(
+              icon: Icons.more_horiz,
+              label: mathTitleIn(l, kMathFoldLabel),
+              tooltip: listIn(
+                  l, [for (final d in folded) mathTitleIn(l, d.label)]),
+              dropdown: true,
+              selected: _open == kMathFoldLabel,
+              onPressed: () => _toggle(kMathFoldLabel),
+            ),
           ),
       ]);
     });
@@ -775,8 +775,8 @@ class _MathBarState extends State<MathBar> {
                             padding: const EdgeInsets.all(8),
                             child: Text(
                               L.of(context).mathNoButton(
-                                  L.of(context).barMore,
-                                  L.of(context).mathWriteLatex),
+                                  L.of(context).barEquationBadge,
+                                  L.of(context).mathLatex),
                               style: OnoteType.small
                                   .copyWith(color: s.textSecondary),
                             ),
@@ -788,6 +788,14 @@ class _MathBarState extends State<MathBar> {
                             hits,
                             s),
               ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              // stays-english: a key name, which keysIn swaps for this language's.
+              L.of(context).mathTips(keysIn(L.of(context), 'Space')),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: OnoteType.caption.copyWith(color: s.textSecondary),
             ),
           ],
         ),
@@ -815,92 +823,98 @@ class _MathBarState extends State<MathBar> {
         ],
       );
 
+  /// Graph, Evaluate, the angle mode and LaTeX: on the row in both modes.
+  ///
+  /// **Nothing is behind a ⋯ any more.** Graph and Evaluate are what you can
+  /// DO with the equation you have written, and the owner on finding Evaluate
+  /// in a menu: *"basically impossible to just stumble across, which is how
+  /// most people learn about these features."* Writing LaTeX is its own
+  /// button, lit while it is on. The angle button is named for the mode you
+  /// are IN, so it reads in every language where a DEG box did not.
+  ///
+  /// Graph and Evaluate are always enabled: each is a closure, because
+  /// `setActiveMath` is called from the editor's own build and does not
+  /// notify, so whether there is anything to graph is asked on the press.
+  List<Widget> _actions(L l) {
+    final degrees = widget.angleMode == AngleMode.degrees;
+    return [
+      CommandButton(
+        icon: Icons.show_chart,
+        label: l.mathGraph,
+        tooltip: l.mathGraphTip,
+        onPressed: widget.onDrawGraph,
+      ),
+      CommandButton(
+        icon: Icons.calculate_outlined,
+        label: l.mathEvaluate,
+        tooltip: l.mathEvaluateTip,
+        onPressed: widget.onEvaluateAtValue,
+      ),
+      CommandButton(
+        icon: Icons.architecture,
+        label: degrees ? l.mathDegreesName : l.mathRadiansName,
+        tooltip: degrees ? l.mathDegrees : l.mathRadians,
+        onPressed: widget.onToggleAngleMode,
+      ),
+      CommandButton(
+        icon: Icons.data_object,
+        label: l.mathLatex,
+        tooltip: widget.latexMode ? l.mathBackToButtons : l.mathWriteLatex,
+        selected: widget.latexMode,
+        onPressed: widget.latexAvailable ? widget.onToggleLatex : null,
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l = L.of(context);
 
     if (widget.latexMode) {
+      // The families make way for a line saying what this mode is for.
       return Listener(
-          onPointerDown: _barPressed,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, right: 10),
-          child: Text(
-            L.of(context).mathWritingLatex,
-            style: OnoteType.small.copyWith(color: s.textSecondary),
+        onPointerDown: _barPressed,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 10),
+            child: Text(
+              l.mathWritingLatex,
+              style: OnoteType.small.copyWith(color: s.textSecondary),
+            ),
           ),
-        ),
-        ..._doButtons(
-          l: L.of(context),
-          onDrawGraph: widget.onDrawGraph,
-          onEvaluateAtValue: widget.onEvaluateAtValue,
-          surfaces: s,
-        ),
-        _AngleSwitch(
-          mode: widget.angleMode,
-          onToggle: widget.onToggleAngleMode,
-          surfaces: s,
-        ),
-        _MoreMenu(
-          latexMode: widget.latexMode,
-          latexAvailable: widget.latexAvailable,
-          onToggleLatex: widget.onToggleLatex,
-          surfaces: s,
-        ),
-      ]));
+          ..._actions(l),
+        ]),
+      );
     }
 
     return Listener(
-        onPointerDown: _barPressed,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-      for (final id in kMathQuickShapes)
-        if (mathItemsById[id] case final item?)
-          MathChip(
-              item: item, onTap: widget.onInsert, surfaces: s, dense: true),
-      _Sep(surfaces: s),
-      // **The doors compact; everything else is pinned.**
-      //
-      // `Flexible` is how the strip learns what room it has, and it learns it
-      // EXACTLY: a `Row` lays its inflexible children out first and offers
-      // the remainder to the flexible ones, so the strip is handed the width
-      // left over by the chips, the commands and the fold's own button with
-      // nothing measured by hand. `CompactingToolbar` has to be told each of
-      // its controls' widths for want of this; a strip of one kind of control
-      // in one slot does not.
-      //
-      // Which is also why the equation face no longer sits in a horizontal
-      // `SingleChildScrollView`. That axis is unbounded on purpose — it is
-      // what lets content wider than the window scroll — so a `LayoutBuilder`
-      // inside one is offered infinity and folds nothing. Insert made the
-      // same move for the same reason.
-      Flexible(child: _doorStrip(s)),
-      _Sep(surfaces: s),
-      _DoorButton(
-        key: _searchKey,
-        icon: Icons.search,
-        tooltip: L.of(context).mathFindSymbol,
-        open: _open == '__search',
-        surfaces: s,
-        onTap: () => _toggle('__search'),
-      ),
-      ..._doButtons(
-        l: L.of(context),
-        onDrawGraph: widget.onDrawGraph,
-        onEvaluateAtValue: widget.onEvaluateAtValue,
-        surfaces: s,
-      ),
-      _AngleSwitch(
-        mode: widget.angleMode,
-        onToggle: widget.onToggleAngleMode,
-        surfaces: s,
-      ),
-      _MoreMenu(
-        latexMode: widget.latexMode,
-        latexAvailable: widget.latexAvailable,
-        onToggleLatex: widget.onToggleLatex,
-        surfaces: s,
-      ),
-    ]));
+      onPointerDown: _barPressed,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        // The four builds used most are small controls, like bold on Home.
+        for (final id in kMathQuickShapes)
+          if (mathItemsById[id] case final item?)
+            MathChip(
+                item: item, onTap: widget.onInsert, surfaces: s, dense: true),
+        const CommandDivider(),
+        // **The families compact; everything else is pinned.** `Flexible` is
+        // how the strip learns exactly what room it has: a `Row` lays out its
+        // inflexible children first and offers the rest to this one.
+        Flexible(child: _doorStrip(s)),
+        const CommandDivider(),
+        KeyedSubtree(
+          key: _searchKey,
+          child: CommandButton(
+            icon: Icons.search,
+            label: l.mathFind,
+            tooltip: l.mathFindSymbol,
+            selected: _open == '__search',
+            onPressed: () => _toggle('__search'),
+          ),
+        ),
+        ..._actions(l),
+      ]),
+    );
   }
 }
 
@@ -967,307 +981,69 @@ class _FadeState extends State<_Fade> with SingleTickerProviderStateMixin {
   }
 }
 
-/// A door on the row.
-///
-/// **The arrow is back.** It was cut last round to save 120 px of row width,
-/// and the owner asked for it: *"id like a little arrow on the menu buttons up
-/// top when there is a drop down to make it clear they are a menu."* Right —
-/// without it a door is indistinguishable from a button that inserts
-/// something, which is what every chip beside it does. It is a 12 px caret
-/// rather than the 15 px default, and the row was re-measured with it.
-///
-/// The button also shows when its own panel is open, so the row says where you
-/// are rather than leaving the panel to float unattached.
-class _DoorButton extends StatelessWidget {
-  const _DoorButton({
-    super.key,
-    this.label,
-    this.icon,
-    required this.tooltip,
-    required this.open,
-    required this.surfaces,
-    required this.onTap,
-  });
+/// A family's own symbol, standing in for its icon (§7a.2c): what is in it,
+/// drawn the way the maths itself is drawn.
+Widget mathFamilyGlyph(String id) => switch (id) {
+      'shapes' => const Icon(Icons.dashboard_customize_outlined),
+      'subjects' => const Icon(Icons.science_outlined),
+      _ => _MathGlyph(switch (id) {
+          'operators' => r'\pm',
+          'compare' => r'\leq',
+          'calculus' => r'\int',
+          'greek' => r'\alpha',
+          'sets' => r'\in',
+          'functions' => r'f(x)',
+          _ => r'\square',
+        }),
+    };
 
-  final String? label;
-  final IconData? icon;
-  final String tooltip;
-  final bool open;
-  final OnoteSurfaces surfaces;
-  final VoidCallback onTap;
+class _MathGlyph extends StatelessWidget {
+  const _MathGlyph(this.tex);
+  final String tex;
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final ink = open ? accent : surfaces.textPrimary;
-    return Padding(
-      padding: const EdgeInsets.only(right: 3),
-      child: Tooltip(
-        message: tooltip,
-        child: InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(5),
-          onTap: onTap,
-          child: Container(
-            height: OnoteSize.button,
-            padding: EdgeInsets.only(left: label == null ? 5 : 6, right: 1),
-            decoration: BoxDecoration(
-              color: open ? accent.withValues(alpha: 0.10) : null,
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: open ? accent : surfaces.border),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) Icon(icon, size: OnoteIcon.sm, color: ink),
-              if (label != null)
-                Text(label!, style: OnoteType.small.copyWith(color: ink)),
-              Icon(Icons.arrow_drop_down, size: 11, color: ink),
-            ]),
-          ),
+    final t = IconTheme.of(context);
+    final size = t.size ?? 20;
+    return IgnorePointer(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: OnoteMath(tex,
+              compact: true,
+              textStyle: TextStyle(fontSize: 15, color: t.color)),
         ),
       ),
     );
   }
 }
 
-class _Sep extends StatelessWidget {
-  const _Sep({required this.surfaces});
-  final OnoteSurfaces surfaces;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: SizedBox(
-          height: 20,
-          child: VerticalDivider(width: 1, color: surfaces.border),
-        ),
-      );
-}
-
-/// Degrees or radians, in one click.
-///
-/// The owner: *"Please also add a way to easily switch between degrees and
-/// radians."* It sits where the answer readout used to, which is the only
-/// spare width on a row measured at 1144.75 px against a 1150 px guard — and
-/// it is a better tenant, because it is a SETTING (rare, deliberate) rather
-/// than a readout (constant, and better placed at the caret).
-///
-/// The label says the mode you are IN, not the one you would switch to. A
-/// button labelled with its own opposite is a coin-flip every time.
-/// **Draw this equation as a graph, beside it.**
-///
-/// On the row rather than behind the `...` fold. It was in the fold because
-/// it cost the row no width there, and the owner, on using it: *"i dont love
-/// the location of the 'graph this' button, isnt super intuitive. Could we
-/// maybe break this out into its own button?"* A command that MAKES something
-/// is not an advanced setting, and nobody opens a fold to find out what is in
-/// it.
-///
-/// Always enabled. `drawGraph` is a closure rather than a flag precisely
-/// because `setActiveMath` is called from the editor's own build and does not
-/// notify — any emptiness captured here would be one keystroke stale — so the
-/// question "is there anything to graph" is asked when the button is pressed,
-/// and answered there.
-/// **The two things you can DO with the equation you have written**, in the
-/// same shape, beside each other.
-///
-/// Graph was a labelled button on the row and Evaluate was the second item of
-/// the `⋯` menu, which is an odd pair of homes for two halves of one idea.
-/// The owner, on the one in the menu: *"this is super helpful and i like it
-/// ... although its rather buried away at the moment, this isnt ideal because
-/// those who would want it probably wont just stumble across it"*, and again:
-/// *"We are also hiding this option in a menu, making it hard to find,
-/// anoying to get to, and basically impossible to just stumble across, which
-/// is how most people learn about these features."*
-///
-/// Stumbling across it is the whole requirement, and nothing that lives
-/// behind an ellipsis is ever stumbled across.
-///
-/// Always enabled. The callback is a closure rather than a flag precisely
-/// because `setActiveMath` is called from the editor's own build and does not
-/// notify — any emptiness captured here would be one keystroke stale — so the
-/// question "is there anything to graph" is asked when the button is pressed,
-/// and answered there.
-class _DoButton extends StatelessWidget {
-  const _DoButton({
-    required this.icon,
-    required this.label,
-    required this.tooltip,
-    required this.onTap,
-    required this.surfaces,
-  });
-
-  final IconData icon;
-  final String label;
-  final String tooltip;
-  final VoidCallback? onTap;
-  final OnoteSurfaces surfaces;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(right: 3),
-        child: Tooltip(
-          message: tooltip,
-          child: SizedBox(
-            height: OnoteSize.button,
-            child: InkWell(
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(5),
-              onTap: onTap,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: surfaces.border),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon,
-                          size: OnoteIcon.sm, color: surfaces.textPrimary),
-                      const SizedBox(width: 4),
-                      Text(label,
-                          style: OnoteType.small.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: surfaces.textPrimary,
-                          )),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-/// Graph and Evaluate, together, in the order a student meets them.
-List<Widget> _doButtons({
-  required L l,
-  required VoidCallback? onDrawGraph,
-  required VoidCallback? onEvaluateAtValue,
-  required OnoteSurfaces surfaces,
-}) =>
-    [
-      _DoButton(
-        icon: Icons.show_chart,
-        label: l.mathGraph,
-        tooltip: l.mathGraphTip,
-        onTap: onDrawGraph,
-        surfaces: surfaces,
-      ),
-      _DoButton(
-        icon: Icons.calculate_outlined,
-        // Not "Evaluate at a value…" — the menu's wording, three words long
-        // because a menu row has the room and an ellipsis to spend. The
-        // tooltip says the rest.
-        label: l.mathEvaluate,
-        tooltip: l.mathEvaluateTip,
-        onTap: onEvaluateAtValue,
-        surfaces: surfaces,
-      ),
-    ];
-
-class _AngleSwitch extends StatelessWidget {
-  const _AngleSwitch({
-    required this.mode,
-    required this.onToggle,
-    required this.surfaces,
-  });
-
-  final AngleMode mode;
-  final VoidCallback? onToggle;
-  final OnoteSurfaces surfaces;
-
-  @override
-  Widget build(BuildContext context) {
-    final deg = mode == AngleMode.degrees;
-    return Padding(
-      padding: const EdgeInsets.only(right: 3),
-      child: Tooltip(
-        message: deg ? L.of(context).mathDegrees : L.of(context).mathRadians,
-        child: SizedBox(
-          height: OnoteSize.button,
-          child: InkWell(
-            mouseCursor: WidgetStateMouseCursor.clickable,
-            borderRadius: BorderRadius.circular(5),
-            onTap: onToggle,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: surfaces.border),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Center(
-                  child: Text(
-                    // stays-english: the calculator's own marks
-                    deg ? 'DEG' : 'RAD',
-                    style: OnoteType.small.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: surfaces.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+/// How wide the Equation tab's row is, so the command bar can tell whether
+/// every tab keeps its names (§7a.2c). With [families] false, the families
+/// are counted folded into their More button, which is how this row makes
+/// room before its names go.
+double mathBarWidth(BuildContext context,
+    {required bool names, bool families = true}) {
+  final l = L.of(context);
+  double w(String label, {bool dropdown = false}) =>
+      commandButtonWidth(context, label, dropdown: dropdown, names: names);
+  var total = kMathQuickShapes.length * (MathChip.size + 3) + 2 * 13.0;
+  if (families) {
+    for (final d in kMathDoors) {
+      total += w(mathTitleIn(l, d.label), dropdown: true);
+    }
+  } else {
+    total += w(mathTitleIn(l, kMathFoldLabel), dropdown: true);
   }
+  return total +
+      w(l.mathFind) +
+      w(l.mathGraph) +
+      w(l.mathEvaluate) +
+      math.max(w(l.mathDegreesName), w(l.mathRadiansName)) +
+      w(l.mathLatex);
 }
-
-/// The Advanced fold, and the things that belong beside it. One `⋯`, so the
-/// row is not carrying a word-labelled button a student will never press.
-class _MoreMenu extends StatelessWidget {
-  const _MoreMenu({
-    required this.latexMode,
-    required this.latexAvailable,
-    required this.onToggleLatex,
-    required this.surfaces,
-  });
-
-  final bool latexMode;
-  final bool latexAvailable;
-  final VoidCallback onToggleLatex;
-  final OnoteSurfaces surfaces;
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-        tooltip: L.of(context).barMore,
-        position: PopupMenuPosition.under,
-        icon: Icon(Icons.more_horiz, size: OnoteIcon.sm, color: surfaces.textPrimary),
-        onSelected: (v) {
-          if (v == 'latex') onToggleLatex();
-          if (v == 'help') showShortcutOverlay(context);
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem<String>(
-            value: 'latex',
-            enabled: latexAvailable,
-            child: Text(latexMode
-                ? L.of(context).mathBackToButtons
-                : L.of(context).mathWriteLatex),
-          ),
-          // Evaluate used to be here, as the second row. It is a button on the
-          // row now — see [_DoButton] — because a thing nobody stumbles across
-          // may as well not exist.
-          // **With the backslashes.** This line used to read "type sqrt, sum,
-          // theta", and typing `sqrt` and a space gives you the four letters:
-          // the build-up requires the leading `\`, deliberately, so that
-          // `alpha`, `in`, `div` and `deg` stay the ordinary words they are.
-          // The one place in the app that taught its own signature feature
-          // taught it wrong, greyed out, which reads as "this is broken".
-          PopupMenuItem<String>(
-            value: 'help',
-            // stays-english: key name, swapped by keysIn
-            child: Text(L.of(context).mathTips(keysIn(L.of(context), 'Space'))),
-          ),
-        ],
-      );
-}
-
 
 /// **One offer, drawn at a size you can actually read.**
 ///

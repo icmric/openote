@@ -408,7 +408,7 @@ Baseline patterns; a component library/tokens file is a next-pass deliverable.
 
 **Inputs** — 1px `paper-300`/`night-300` border, `radius-sm`, focus → `ink-500` border + ring. Labels above, hint/error below. Error state uses danger color **plus** an icon and message.
 
-**Command bar** *(implemented)* — a **compact tabbed command bar** (Home · Insert · Draw · View): OneNote's few-clicks accessibility in Openote's calm language. A slim tab row (~32px) over one command row (~44px) of icon buttons in divided groups; never more than two rows, never wrapping (overflow → "more" menu). Tabs organize breadth; the row stays quiet. Right-click **context menus** on blocks and canvas carry the same commands to the pointer — most actions reachable in ≤2 clicks. *(Supersedes v0.1's "contextual toolbar only" stance: the stakeholder explicitly values OneNote's everything-close-at-hand model; we keep the calm, drop the clutter.)*
+**Command bar** *(implemented)* — a **compact tabbed command bar** (Home · Insert · Draw · Page, and Equation while an equation is open): OneNote's few-clicks accessibility in Openote's calm language. A slim tab row (32px) over one command row (60px, or 44px with the names off; see §7a.2c) in divided groups; never more than two rows, never wrapping (overflow → "more" menu). Tabs organize breadth; the row stays quiet. Right-click **context menus** on blocks and canvas carry the same commands to the pointer — most actions reachable in ≤2 clicks. *(Supersedes v0.1's "contextual toolbar only" stance: the stakeholder explicitly values OneNote's everything-close-at-hand model; we keep the calm, drop the clutter.)*
 Two refinements from the 2026-08 review (v0.6 stage 4): with no editor
 focused, formatting groups **collapse to their group heads** instead of
 rendering ~20 disabled glyphs — "disabled ≠ hidden" (§7a.2) holds, but the
@@ -474,11 +474,23 @@ These standardise what every menu, button, and click does, so the UI stays consi
   - A whole-app test with a real mouse (`card_cursor_shell_test.dart` is the pattern) is the proof for a control that lives inside the canvas or an editor, where something above it could set a pointer of its own.
 - **Icon-only buttons** always carry a tooltip; tooltips always include the shortcut in the form "Label (Ctrl+X)". *(Exception, §12 / the "quiet icons" rule: controls whose glyph says it all, such as close, undo, the card's pencil and tick, use `IconTap` with no tooltip.)*
 - **A label does not change a command's colour** *(added 2026-08-05)*. Icon-only and icon-plus-label commands are the same control at two widths, and both take their foreground from `textPrimary`. This has to be said because Material 3 gives `TextButton` a `primary` foreground by default: the Insert tab, built from `TextButton.icon` because `Icons.functions` does not read as "equation" the way `B` reads as bold, therefore rendered its whole row in the accent while every other tab rendered in ink — so switching tabs changed the toolbar's palette. The accent is reserved for **state** (§3.5); spending it on "this is a button" leaves nothing to say "this one is on". Use the shared `CommandButton` / `CommandTextButton` rather than a bare `TextButton` anywhere in the command bar.
-- **Disabled ≠ hidden, and a command row never changes shape** *(strengthened 2026-08-05)*. Commands that could apply but currently don't (formatting with no editor focused) render **disabled in place**, with a one-line hint appended *after* the last control so it displaces nothing.
+- **Disabled ≠ hidden, and a command row never changes shape** *(strengthened 2026-08-05)*. Commands that could apply but currently don't (formatting with no editor focused) render **disabled in place**, and the tooltip says why (§7a.2c). (A one-line hint after the last control did this until 30 November.)
 
   This is stronger than it was, and the earlier version caused a real defect. A previous revision let the Home row collapse to three group heads when nothing was focused, reasoning that ~20 greyed glyphs reads as broken. It traded one problem for a worse one: clicking into a text box made fifteen buttons appear and shoved everything to their right across the toolbar, so the control being reached for moved out from under the pointer at the exact moment the app started being used. **Layout that moves while you aim at it is a harder failure than layout that looks quiet.** A command bar's positions are muscle memory; nothing may take that away to look tidier.
 
   The permitted way to make a disabled row calm is *contrast* (see §3.7 `textDisabled`), never *absence*.
+
+### 7a.2c The command row *(operative, added 30 November with the command row rework)*
+
+One rule for every tab: **a control shows its name, shows its value, or is a glyph every text editor uses.**
+
+- **Named commands** (Tag, Graph, Pen, Blank, every Insert command) are `CommandButton`: the icon on top and its name under it, 11px, at least 54px wide and 52px tall, `radius-md`+1 (7px), ink foreground. On, it takes the selection tint and the accent; a command that opens a menu has a small ▾ beside its icon, and a click opens the menu (its first entry is the command itself when it has one).
+- **Value controls** (Style, Font, Size) are fields: a 30px box with a 1px border showing the current value and a ▾. They need no name; the tooltip carries it.
+- **Glyph controls** (bold, italic, lists, the colour buttons, zoom) are 30px square, with their name as a tooltip. A colour button has a 3px bar under its glyph in the colour it will use and an arrow for the picker.
+- Small controls sit in the middle of the row. Groups are divided by the bar's hairline.
+- **Narrowing.** The row is 60px while every tab fits with its names. When any tab would not, the names go on **every** tab at once and the row is 44px, so switching tabs or opening an equation never changes the row's height. Only then does anything fold into **More**: from the end of the row, except where a tab says otherwise (Home folds the font field first and keeps bold, italic and underline to the last). Hints that only explain fold away first. The Equation tab is the one exception to the order: its families fold into its own More before the names go, because its row is by far the widest and would otherwise take the names off every tab at an ordinary window.
+- **The Equation tab** appears after Page, divided from it, only while an equation is open, in the accent with the selection tint behind it. It opens by itself when an equation is entered, and not again until the next one, so clicking Home sticks. Leaving the equation removes it and the row returns to the tab that was chosen.
+- With nothing to act on, a control greys out in place and its tooltip says why. There is no hint text at the end of the row.
 
 ### 7a.2b Button hierarchy *(operative, added 26 November — one family)*
 
@@ -944,6 +956,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Drawing** | Pen and highlighter strokes. **Handwriting** only when it is words. **Ink** only as a colour | ink |
 | **PDF** | The heading and item that brings a PDF in | PDF slides |
 | **PDF printout** | A PDF's pages shown on the page | slides |
+| **Attach the file** | Put a file on the page as a small card that opens it. PDF's third choice | as a file to open |
 | **Tag** | A mark on a line: **To-do**, Important, Question, Definition, Remember, Idea, Contact, Critical | To Do |
 
 *Window* is also what the operating system calls the app's own frame. Don't use it for that in messages: say *Openote* ("Openote stays open").

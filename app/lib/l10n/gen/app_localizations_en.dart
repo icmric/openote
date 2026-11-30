@@ -494,7 +494,7 @@ class LEn extends L {
   String get insertPageWindow => 'Window';
 
   @override
-  String get insertPdfAsCard => 'As a file to open';
+  String get insertPdfAsCard => 'Attach the file';
 
   @override
   String get insertPdfFailed => 'Couldn’t import the PDF.';
@@ -520,7 +520,7 @@ class LEn extends L {
   String get insertPdfPrintout => 'Printout on this page';
 
   @override
-  String get insertPdfSlides => 'PDF slides';
+  String get insertPdfSlides => 'PDF';
 
   @override
   String get insertPdfUnreadable => 'Couldn’t read the PDF.';
@@ -6053,7 +6053,7 @@ class LEn extends L {
   String get boardDeleteEmptyColumn => 'Delete this empty column';
 
   @override
-  String get mathDoorShapes => 'Shapes';
+  String get mathDoorShapes => 'Structures';
 
   @override
   String get mathDoorOperators => 'Operators';
@@ -6102,7 +6102,7 @@ class LEn extends L {
   String get mathTipSubjects => 'Geometry, statistics and science';
 
   @override
-  String get mathCatBuild => 'Build';
+  String get mathCatBuild => 'Structures';
 
   @override
   String get mathCatCommon => 'Common';
@@ -6324,6 +6324,66 @@ class LEn extends L {
 
   @override
   String get mathEmptyEquation => 'Empty equation. Click to edit.';
+
+  @override
+  String get barStyle => 'Style';
+
+  @override
+  String get barNormalText => 'Normal text';
+
+  @override
+  String get barClearFormatting => 'Clear formatting';
+
+  @override
+  String get barSubscript => 'Subscript';
+
+  @override
+  String get barSuperscript => 'Superscript';
+
+  @override
+  String get barLine => 'Line across the page';
+
+  @override
+  String get drawSize => 'Size';
+
+  @override
+  String get mathFind => 'Find';
+
+  @override
+  String get mathLatex => 'LaTeX';
+
+  @override
+  String get mathDegreesName => 'Degrees';
+
+  @override
+  String get mathRadiansName => 'Radians';
+
+  @override
+  String get drawSelect => 'Select';
+
+  @override
+  String get drawText => 'Text';
+
+  @override
+  String get drawPen => 'Pen';
+
+  @override
+  String get drawHighlighter => 'Highlighter';
+
+  @override
+  String get drawEraser => 'Eraser';
+
+  @override
+  String get drawLasso => 'Lasso';
+
+  @override
+  String get pageSnap => 'Snap to grid';
+
+  @override
+  String get barTag => 'Tag';
+
+  @override
+  String get drawShapes => 'Shapes';
 
   @override
   String mathSymbolName(String id) {

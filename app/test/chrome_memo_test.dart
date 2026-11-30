@@ -50,7 +50,7 @@ const _actionsOnly = {
   'applyTextColor', 'applyHighlightColor', 'toggleHighlight',
   'blankOutSelection', 'insertFlashcard', 'makeCardAtCaret',
   'recolorSelectedInk', 'redo', 'refresh', 'rememberCustomColor',
-  'setPenButton',
+  'setPenButton', 'clearFormatting', 'insertLineBelow', 'setLineStyle',
   'setInkShape',
   'setActiveBlockFont',
   'setActiveBlockFontSize', 'setAngleMode', 'setBackground', 'setEraserMode',

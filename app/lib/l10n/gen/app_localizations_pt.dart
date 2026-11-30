@@ -496,7 +496,7 @@ class LPt extends L {
   String get insertPageWindow => 'Janela';
 
   @override
-  String get insertPdfAsCard => 'Como arquivo para abrir';
+  String get insertPdfAsCard => 'Anexar o arquivo';
 
   @override
   String get insertPdfFailed => 'Não foi possível importar o PDF.';
@@ -522,7 +522,7 @@ class LPt extends L {
   String get insertPdfPrintout => 'Impresso nesta página';
 
   @override
-  String get insertPdfSlides => 'Slides PDF';
+  String get insertPdfSlides => 'PDF';
 
   @override
   String get insertPdfUnreadable => 'Não foi possível ler o PDF.';
@@ -6100,7 +6100,7 @@ class LPt extends L {
   String get boardDeleteEmptyColumn => 'Excluir esta coluna vazia';
 
   @override
-  String get mathDoorShapes => 'Formas';
+  String get mathDoorShapes => 'Estruturas';
 
   @override
   String get mathDoorOperators => 'Operadores';
@@ -6151,7 +6151,7 @@ class LPt extends L {
   String get mathTipSubjects => 'Geometria, estatística e ciências';
 
   @override
-  String get mathCatBuild => 'Construir';
+  String get mathCatBuild => 'Estruturas';
 
   @override
   String get mathCatCommon => 'Comuns';
@@ -6376,6 +6376,66 @@ class LPt extends L {
 
   @override
   String get mathEmptyEquation => 'Equação vazia. Clique para editar.';
+
+  @override
+  String get barStyle => 'Estilo';
+
+  @override
+  String get barNormalText => 'Texto normal';
+
+  @override
+  String get barClearFormatting => 'Limpar formatação';
+
+  @override
+  String get barSubscript => 'Subscrito';
+
+  @override
+  String get barSuperscript => 'Sobrescrito';
+
+  @override
+  String get barLine => 'Linha divisória';
+
+  @override
+  String get drawSize => 'Tamanho';
+
+  @override
+  String get mathFind => 'Procurar';
+
+  @override
+  String get mathLatex => 'LaTeX';
+
+  @override
+  String get mathDegreesName => 'Graus';
+
+  @override
+  String get mathRadiansName => 'Radianos';
+
+  @override
+  String get drawSelect => 'Selecionar';
+
+  @override
+  String get drawText => 'Texto';
+
+  @override
+  String get drawPen => 'Caneta';
+
+  @override
+  String get drawHighlighter => 'Marca-texto';
+
+  @override
+  String get drawEraser => 'Borracha';
+
+  @override
+  String get drawLasso => 'Laço';
+
+  @override
+  String get pageSnap => 'Alinhar à grade';
+
+  @override
+  String get barTag => 'Marcador';
+
+  @override
+  String get drawShapes => 'Formas';
 
   @override
   String mathSymbolName(String id) {
