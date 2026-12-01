@@ -20,6 +20,9 @@ and does not go stale because it describes a competitor. [03 — Technology
 evaluation](03-technology-evaluation.md) is why Flutter and Rust, kept because the
 reasoning is what makes the decision reviewable.
 
+[What Openote does that OneNote doesn't](differences-from-onenote.md) is the running
+list for demos and posts. Add to it whenever such a feature lands.
+
 [05 — Style guide](05-style-guide.md) is how it looks and speaks. It has not been
 read against the shipped theme value by value, so treat a disagreement there as an
 open question.
