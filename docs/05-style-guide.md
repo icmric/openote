@@ -876,6 +876,7 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 - **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); scrollbars for both axes; middle-drag optional.
 - **Zoom:** Ctrl/⌘-scroll, pinch, and `Ctrl +/-`; zoom centers on the cursor/pinch point. Provide **zoom-to-fit**, **reset (100%)**, and a zoom indicator.
 - Momentum/inertial scroll on touch; never trap the user with no way back to content (edge hints / minimap, CANVAS-10/12).
+- **A read-only page shown in a dialog** (Earlier versions) zooms the same way: Ctrl/⌘-scroll about the pointer, pinch, `Ctrl +/-`, and `Ctrl 0` to fit. It opens **fitted to the width, never above 100%**, and scrolls both ways with both bars showing. **− 100% +** sits in the bottom-right corner on a raised surface with a 1px border, not a shadow. Clicking the percentage fits the page again. The controls are `IconTap`, with no tooltips.
 
 ### 8.3 Placement: free vs. snap (CANVAS-5)
 - A visible, one-tap toggle switches **Free** ↔ **Snap-to-grid**. In snap mode, an optional light grid shows and objects align on move/resize; holding a modifier temporarily inverts the mode (snap→free or free→snap) for one action.
