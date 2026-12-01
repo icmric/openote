@@ -13,7 +13,9 @@
 // .onotebook folder>"` if that folder is not beside the file (Sync ▸ Open
 // folder shows where it is). The steps around it are in
 // `assets/demo/README.md`.
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -22,6 +24,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:openote/ink/ink_storage.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
+import 'package:openote/store/notebook_writer.dart' show sha256Hex;
 import 'package:openote/store/repository.dart';
 
 import 'support/pack_notebook.dart';
@@ -98,8 +101,8 @@ void main() {
             .readPage(nb.id, pageId)
             .blocks
             .firstWhere((b) => b.type == BlockType.ink);
-        final working = InkStorage.toWorking(
-            ink.content, (h) => repo.getBlob(nb.id, h));
+        final working =
+            InkStorage.toWorking(ink.content, (h) => repo.getBlob(nb.id, h));
         return InkStorage.strokesOf(working).length;
       } finally {
         repo.dispose();
@@ -157,13 +160,38 @@ void main() {
           reason: 'a demo that looks complete and is not is the failure');
     });
 
+    test('a file nothing names is left out, and the drawing is kept', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final (file, _) = await drawnNotebook();
+      final db = sqlite3.open(file);
+      final orphan = Uint8List.fromList(utf8.encode('an old demo PDF'));
+      db.execute(
+          'INSERT INTO blobs(hash,bytes,mime,size,created_at) '
+          'VALUES(?,?,?,?,?)',
+          [sha256Hex(orphan), orphan, 'application/pdf', orphan.length, 1]);
+      db.dispose();
+      final out = p.join(tmp.path, 'pruned.onote');
+      final r = packNotebook(fromOnote: file, toOnote: out);
+      expect(r.ok, isTrue);
+      expect(r.dropped, 1);
+      final packed = sqlite3.open(out, mode: OpenMode.readOnly);
+      final hashes = {
+        for (final row in packed.select('SELECT hash FROM blobs'))
+          '${row['hash']}'
+      };
+      packed.dispose();
+      expect(hashes, isNot(contains(sha256Hex(orphan))));
+      expect(hashes, isNotEmpty, reason: 'the drawing must still be there');
+    });
+
     test('it says what is in the recycle bin, which would ship too', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final (file, _) = await drawnNotebook();
       final db = sqlite3.open(file);
       db.execute("UPDATE nodes SET deleted_at = 1 WHERE kind = 'page'");
       db.dispose();
-      final r = packNotebook(fromOnote: file, toOnote: p.join(tmp.path, 'b.onote'));
+      final r =
+          packNotebook(fromOnote: file, toOnote: p.join(tmp.path, 'b.onote'));
       expect(r.binned, isNotEmpty);
     });
   });
@@ -187,7 +215,8 @@ void main() {
     }
     // ignore: avoid_print
     print('Packed assets/demo/demo.onote: ${r.bytes ~/ 1024} KB, '
-        '${r.packed} blob(s) put in, ${r.alreadyInside} already there.');
+        '${r.packed} blob(s) put in, ${r.alreadyInside} already there, '
+        '${r.dropped} unused left out.');
     if (r.binned.isNotEmpty) {
       // A "deleted" line is page history's list of recent deletions, which
       // is rebuilt from the notebook's history: emptying the bin leaves it.

@@ -28,7 +28,12 @@ class PackResult {
     required this.missing,
     required this.binned,
     required this.bytes,
+    this.dropped = 0,
   });
+
+  /// Blobs the container held that nothing in it names, left out of the
+  /// packed copy. The notebook itself keeps them.
+  final int dropped;
 
   /// Blobs copied in from the folder.
   final int packed;
@@ -82,7 +87,7 @@ PackResult packNotebook({
     final db = sqlite3.open(copy);
     final String packedPath;
     final List<String> binned;
-    var packed = 0, alreadyInside = 0;
+    var packed = 0, alreadyInside = 0, dropped = 0;
     final missing = <String>{};
     try {
       String bare(Object? h) => '$h'.replaceFirst('sha256:', '');
@@ -121,8 +126,34 @@ PackResult packNotebook({
         db.execute(
             'INSERT OR IGNORE INTO blobs(hash,bytes,mime,size,created_at) '
             'VALUES(?,?,?,?,?)',
-            [e.key, e.value, Repository.sniffMime(e.value), e.value.length, now]);
+            [
+              e.key,
+              e.value,
+              Repository.sniffMime(e.value),
+              e.value.length,
+              now
+            ]);
         packed++;
+      }
+      // **Left over, and left out.** A blob in the file that no page, no page
+      // in the bin, no history entry and no recent deletion names anywhere,
+      // as text, is something only an older copy of the notebook used (the
+      // demo began as a copy of the last one, PDF and all). It is dropped from
+      // the packed copy only. Kept if its name appears anywhere at all, so a
+      // reference this does not know the shape of still keeps its bytes.
+      final mentions = [
+        for (final r in db.select('SELECT json FROM page_mirror'))
+          '${r['json']}',
+        for (final r in db.select('SELECT pins FROM recent_deletions'))
+          '${r['pins']}',
+        for (final r in db.select('SELECT pins FROM block_authors'))
+          '${r['pins']}',
+      ].join('\n');
+      for (final hash in have) {
+        if (wanted.contains(hash) || mentions.contains(hash)) continue;
+        db.execute('DELETE FROM blobs WHERE hash = ? OR hash = ?',
+            [hash, 'sha256:$hash']);
+        dropped++;
       }
       // One file, at a consistent point: no -wal or -shm to forget.
       packedPath = p.join(work.path, 'packed.onote');
@@ -140,7 +171,8 @@ PackResult packNotebook({
         alreadyInside: alreadyInside,
         missing: const {},
         binned: binned,
-        bytes: out.lengthSync());
+        bytes: out.lengthSync(),
+        dropped: dropped);
   } finally {
     try {
       work.deleteSync(recursive: true);
@@ -168,8 +200,8 @@ void _verify(String path) {
 
 /// What a visitor would find in the recycle bin.
 List<String> _recycleBin(Database db) => [
-      for (final r in db.select(
-          "SELECT kind, title FROM nodes WHERE deleted_at IS NOT NULL"))
+      for (final r in db
+          .select("SELECT kind, title FROM nodes WHERE deleted_at IS NOT NULL"))
         '${r['kind']} "${r['title']}"',
       for (final r in db.select('SELECT kind, what FROM recent_deletions'))
         'deleted ${r['kind']}: ${r['what']}',
