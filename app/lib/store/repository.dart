@@ -3782,11 +3782,7 @@ class Repository {
   static int debugPageDecodes = 0;
 
   PageData readPage(String notebookId, String pageId) {
-    debugPageDecodes++;
-    final rows = _db(notebookId)
-        .select('SELECT json FROM page_mirror WHERE page_id=?', [pageId]);
-    if (rows.isEmpty) return PageData([], PageProps());
-    final data = _decodePage(rows.first['json'] as String);
+    final data = readPageStored(notebookId, pageId);
     // **Ink comes back out of its blob here.** Every consumer above this line —
     // the painter, the eraser, lasso, drag, resize, the three exporters —
     // keeps seeing the stroke list it has always seen. Only what is written to
@@ -3798,6 +3794,18 @@ class Repository {
       InkStorage.workingAll(data.blocks, (h) => getBlob(notebookId, h)),
       data.props,
     );
+  }
+
+  /// The page exactly as stored: ink still in its blob, one block for each
+  /// group or source of loose strokes. This is the shape the history records,
+  /// so a comparison with the history, and a change planned from it, work on
+  /// this. Everything else wants [readPage].
+  PageData readPageStored(String notebookId, String pageId) {
+    debugPageDecodes++;
+    final rows = _db(notebookId)
+        .select('SELECT json FROM page_mirror WHERE page_id=?', [pageId]);
+    if (rows.isEmpty) return PageData([], PageProps());
+    return _decodePage(rows.first['json'] as String);
   }
 
   static PageData _decodePage(String json) {

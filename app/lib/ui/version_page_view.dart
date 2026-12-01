@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../canvas/portal_view.dart';
+import '../ink/ink_storage.dart';
 import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -68,7 +69,7 @@ class VersionPageView extends StatelessWidget {
     final page = view.thenPages[pageId];
     final blocks = [
       for (final b in (page?['blocks'] as List?) ?? const [])
-        Block.fromJson((b as Map).cast<String, dynamic>())
+        _drawable(Block.fromJson((b as Map).cast<String, dynamic>()))
     ];
     final differs = {for (final d in view.boxes) d.id: d};
     final source = PortalSource.ofBlocks(blocks);
@@ -105,6 +106,13 @@ class VersionPageView extends StatelessWidget {
       ]),
     );
   }
+
+  /// The history holds handwriting as it is stored. Its strokes are read out
+  /// to be drawn, and the box keeps its id, which is what the labels go by.
+  Block _drawable(Block b) => b.type != BlockType.ink
+      ? b
+      : Block.fromJson(b.toJson()
+        ..['content'] = InkStorage.toWorking(b.content, app.blob));
 
   Rect _rectOf(Block b) =>
       Rect.fromLTWH(b.x, b.y + _top, b.w, b.h ?? app.estimatedHeight(b));

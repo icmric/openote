@@ -7024,14 +7024,15 @@ class AppState extends ChangeNotifier
   Rect blockRect(Block b) => Rect.fromLTWH(b.x, b.y, b.w,
       b.h ?? aspectHeight(b) ?? renderSizes[b.id]?.height ?? 60);
 
-  /// Page-space rectangles of everything that brings its own background — an
-  /// imported picture, a PDF page.
+  /// Whether [b] brings its own background: an imported picture, a PDF page.
+  static bool isDocument(Block b) =>
+      b.type == BlockType.image ||
+      (b.type == BlockType.file && b.content['mime'] == 'application/pdf');
+
+  /// Page-space rectangles of every such box.
   List<Rect> get documentRects => [
         for (final b in blocks)
-          if (b.type == BlockType.image ||
-              (b.type == BlockType.file &&
-                  b.content['mime'] == 'application/pdf'))
-            blockRect(b),
+          if (isDocument(b)) blockRect(b),
       ];
 
   /// **Whether [b] sits on top of one of those**, so that what is `auto`
@@ -11143,10 +11144,11 @@ class AppState extends ChangeNotifier
     if (nb == null || store == null || !store.opsDir.existsSync()) return null;
     await flushSave();
     // Every page in scope as the notebook holds it, for the check that the
-    // history reproduces it before anything is offered.
+    // history reproduces it before anything is offered. **As stored**: read
+    // with its strokes opened out, no page with handwriting ever matched.
     final pages = <String, String>{};
     for (final pid in _livePagesUnder(id)) {
-      final data = await engine.loadPage(nb, pid);
+      final data = _repo.readPageStored(nb, pid);
       pages[pid] =
           canonicalJson(containerPageMirror(pid, data.blocks, data.props));
     }
@@ -11188,13 +11190,22 @@ class AppState extends ChangeNotifier
     if (nb == null || notebookIsReadOnly(nb) || steps.isEmpty) return null;
     await flushSave();
     // Box edits on one page are gathered, so the page is written once.
+    // As stored, because a box in the history is a box as stored.
     final edited = <String, (List<Block>, PageProps)>{};
-    Future<(List<Block>, PageProps)> pageOf(String pid) async {
+    (List<Block>, PageProps) pageOf(String pid) {
       final hit = edited[pid];
       if (hit != null) return hit;
-      final data = await engine.loadPage(nb, pid);
+      final data = _repo.readPageStored(nb, pid);
       return edited[pid] = (List<Block>.of(data.blocks), data.props);
     }
+
+    // Opened out and put back by the save, as any page is, which also rights
+    // handwriting an older version saved twice over (see [InkStorage]).
+    void write(String pid, List<Block> blocks, PageProps props) => _writePage(
+        nb,
+        pid,
+        InkStorage.workingAll(blocks, (h) => _repo.getBlob(nb, h)),
+        props);
 
     final touched = <String>{};
     for (final s in steps) {
@@ -11206,17 +11217,17 @@ class AppState extends ChangeNotifier
           // A kind this build doesn't know is left as it is.
           if (_nodeFromHistory(node) case final n?) _putNode(nb, n);
         case PutPage(:final pageId, :final blocks, :final props):
-          _writePage(nb, pageId, [for (final b in blocks) Block.fromJson(b)],
+          write(pageId, [for (final b in blocks) Block.fromJson(b)],
               PageProps.fromJson(props));
           edited.remove(pageId);
           touched.add(pageId);
         case PutBox(:final pageId, :final block):
-          final (list, _) = await pageOf(pageId);
+          final (list, _) = pageOf(pageId);
           list.removeWhere((b) => b.id == block['id']);
           list.add(Block.fromJson(block));
           touched.add(pageId);
         case DropBox(:final pageId, :final blockId):
-          final (list, _) = await pageOf(pageId);
+          final (list, _) = pageOf(pageId);
           list.removeWhere((b) => b.id == blockId);
           touched.add(pageId);
         case ToBin(:final id):
@@ -11227,7 +11238,7 @@ class AppState extends ChangeNotifier
       }
     }
     for (final e in edited.entries) {
-      _writePage(nb, e.key, e.value.$1, e.value.$2);
+      write(e.key, e.value.$1, e.value.$2);
     }
     _binItems = null;
     reloadNodes();

@@ -141,6 +141,10 @@ abstract final class OnoteColors {
     Color(0xFF000000),
   ];
 
+  /// "Auto" ink where a picture or a PDF page is underneath: those bring a
+  /// white page with them whatever the theme.
+  static const inkOnDocument = graphite900;
+
   static const highlighterColors = <Color>[
     Color(0xFFF7E27A),
     Color(0xFFB6E39A),

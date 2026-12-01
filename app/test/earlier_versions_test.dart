@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:openote/ink/ink_storage.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -223,6 +224,69 @@ void main() {
           UndoRestore.changedSince);
       expect(texts(), {'b1': 'one', 'b2': 'two, and a classmate'},
           reason: 'their edit is not taken away');
+    });
+
+    test('A PAGE WITH HANDWRITING can be compared, and its strokes restored',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await boot();
+      addTearDown(shutdown);
+      List<double> starts() => [
+            for (final b in app.blocks)
+              for (final s in InkStorage.strokesOf(b.content))
+                (((s as Map)['x'] as List).first as num).toDouble()
+          ]..sort();
+      Block stroke(double x) =>
+          Block(type: BlockType.ink, x: x, y: 300, content: {
+            'strokes': [
+              Stroke(
+                      tool: 'pen',
+                      colorHex: '#211F1B',
+                      size: 2,
+                      x: [x, x + 10],
+                      y: [300, 310],
+                      p: const [1, 1],
+                      t: const [0, 1])
+                  .toJson()
+            ]
+          });
+      await save(
+          [_text('b1', 'one'), stroke(50), stroke(90), stroke(130)]);
+      final then = mark();
+      // As the page is edited after opening it: loaded, then two rubbed out.
+      await app.selectPage(section);
+      await app.selectPage(page);
+      var kept = false;
+      app.blocks.removeWhere((b) {
+        if (b.type != BlockType.ink) return false;
+        final first = !kept;
+        kept = true;
+        return !first;
+      });
+      app.markDirty();
+      await app.flushSave();
+      expect(starts(), hasLength(1));
+
+      final view = (await app.earlierVersion(page, then))!;
+      expect(view.rebuilt, isTrue,
+          reason: 'handwriting is not a reason to refuse');
+      final ink = view.boxes.single;
+      expect(ink.change, VersionChange.changed);
+
+      // The one box: all three strokes, once each, and nothing beside them.
+      final after = await app.applyRestore(view.perItem[ink.id]!);
+      expect(after, isNotNull);
+      expect(starts(), [50.0, 90.0, 130.0]);
+
+      // And Undo.
+      expect(await app.undoRestore(page, view.nowCut!, after!, item: ink.id),
+          UndoRestore.done);
+      expect(starts(), hasLength(1));
+
+      final again = (await app.earlierVersion(page, then))!;
+      expect(again.rebuilt, isTrue);
+      expect(await app.applyRestore(again.all), isNotNull);
+      expect(starts(), [50.0, 90.0, 130.0]);
     });
 
     test('a restore from another device arrives as ordinary changes',

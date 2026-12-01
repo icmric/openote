@@ -9,6 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/canvas/ink_painter.dart';
+import 'package:openote/ink/ink_codec.dart';
+import 'package:openote/ink/ink_storage.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -32,6 +35,88 @@ Map<String, dynamic> _box(String id, String text, double y) => {
 void main() {
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
+
+  testWidgets('handwriting from the history is drawn, on top of the boxes',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final tmp = Directory.systemTemp.createTempSync('onote_version_ink_');
+    final repo = (await t.runAsync(() => Repository.openAt(tmp)))!;
+    final nb = (await t.runAsync(() => repo.createNotebook('T')))!;
+    final app = AppState(repo)..notebookId = nb.id;
+    addTearDown(() {
+      app.dispose();
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    Block stroke(double x) => Block(type: BlockType.ink, x: x, y: 110, content: {
+          'strokes': [
+            Stroke(
+                    tool: 'pen',
+                    colorHex: '#211F1B',
+                    size: 2,
+                    x: [x, x + 40],
+                    y: [110, 130],
+                    p: const [1, 1],
+                    t: const [0, 1])
+                .toJson()
+          ]
+        });
+    // As the history holds it: the strokes in a blob.
+    final stored = InkStorage.persistAll([stroke(70), stroke(150)],
+        (bytes) => app.importBlob(nb.id, bytes, inkMimeType));
+
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      theme: onoteTheme(Brightness.light),
+      home: Scaffold(
+        body: SizedBox(
+          width: 900,
+          height: 700,
+          child: VersionPageView(
+            app: app,
+            view: VersionView(
+              cut: const VersionCut(1, 'dev-a', 1),
+              nowCut: const VersionCut(2, 'dev-a', 2),
+              kind: NodeKind.page,
+              thenNodes: const {},
+              thenPages: {
+                'p': {
+                  'blocks': [
+                    _box('b1', 'written over', 100),
+                    for (final b in stored) b.toJson()
+                  ],
+                  'props': <String, dynamic>{},
+                },
+              },
+            ),
+            pageId: 'p',
+            showChanges: true,
+            restored: const {},
+            enabled: true,
+            onRestore: (_) {},
+            onUndo: (_) {},
+          ),
+        ),
+      ),
+    ));
+    await t.pumpAndSettle();
+
+    bool isInk(Widget w) =>
+        w is Positioned &&
+        w.child is CustomPaint &&
+        (w.child as CustomPaint).painter is InkPainter;
+    final surface = t
+        .widgetList<Stack>(find.byType(Stack))
+        .firstWhere((s) => s.children.any(isInk));
+    expect(isInk(surface.children.last), isTrue,
+        reason: 'a picture under it would hide it otherwise');
+    final painter = ((surface.children.last as Positioned).child as CustomPaint)
+        .painter as InkPainter;
+    expect(painter.strokes, hasLength(2));
+  });
 
   testWidgets(
       'a right-click on a box offers Copy, and Restore box when it differs',

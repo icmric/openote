@@ -459,8 +459,6 @@ abstract final class InkStorage {
         (b.content[kStrokesKey] is List) &&
         (b.content[kStrokesKey] as List).length == 1;
 
-    if (blocks.where(loose).length < 2) return blocks;
-
     final groups = <String, List<Block>>{};
     final order = <String>[];
     for (final b in blocks) {
@@ -470,9 +468,10 @@ abstract final class InkStorage {
       (groups[key] ??= <Block>[]).add(b);
       if (!order.contains(key)) order.add(key);
     }
-    // A single stroke on its own is not worth a block of its own, but it is
-    // not worth rewriting either: leave a group of one exactly as it is.
-    groups.removeWhere((_, v) => v.length < 2);
+    // A stroke drawn on its own is not worth rewriting: leave it as it is. One
+    // that is all that is left of a stored block goes back under that block's
+    // id, so the page's history sees the same box with less in it.
+    groups.removeWhere((key, v) => key.isEmpty && v.length < 2);
     if (groups.isEmpty) return blocks;
 
     final out = <Block>[];

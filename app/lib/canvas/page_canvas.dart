@@ -2039,7 +2039,7 @@ class _PageCanvasState extends State<PageCanvas> {
                                     // …except where the page is not what is
                                     // underneath. See [InkPainter.overDocument].
                                     documentRects: app.documentRects,
-                                    overDocument: OnoteColors.graphite900),
+                                    overDocument: OnoteColors.inkOnDocument),
                               ),
                             ),
                           ),

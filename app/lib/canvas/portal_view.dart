@@ -21,6 +21,7 @@ import '../markdown/md_render.dart';
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../state/app_state.dart';
+import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/color_picker.dart';
 import 'ink_painter.dart';
@@ -254,16 +255,6 @@ class PortalContent extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    if (strokes.isNotEmpty)
-                      Positioned(
-                        left: 0,
-                        top: 0,
-                        child: CustomPaint(
-                          size: Size.zero,
-                          painter: InkPainter(strokes,
-                              autoColor: context.surfaces.textStrong),
-                        ),
-                      ),
                     for (final b in visible)
                       Positioned(
                         left: b.x,
@@ -280,6 +271,26 @@ class PortalContent extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: _contentFor(context, b, dark),
+                        ),
+                      ),
+                    // After the boxes, as on the page itself: handwriting goes
+                    // on top of what it is written on, or a slide hides it.
+                    if (strokes.isNotEmpty)
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        child: CustomPaint(
+                          size: Size.zero,
+                          painter: InkPainter(strokes,
+                              autoColor: context.surfaces.textStrong,
+                              // …except over a picture or a slide, which
+                              // brings its own white page with it.
+                              documentRects: [
+                                for (final b in visible)
+                                  if (AppState.isDocument(b))
+                                    _blockRectOf(app, b),
+                              ],
+                              overDocument: OnoteColors.inkOnDocument),
                         ),
                       ),
                   ],
