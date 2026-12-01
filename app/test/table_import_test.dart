@@ -149,6 +149,76 @@ void main() {
         reason: 'a partial array would stretch the wrong columns');
   });
 
+  test('pictures in table cells arrive, linked and sized to their column',
+      () async {
+    // Owner, 1 Dec 2026: a table of text and pictures came in with links that
+    // pointed nowhere ("missing the hash"), so its pictures were lost. Made-up
+    // contents in the shape of that page.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    // A 1x1 PNG.
+    const png =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    final tmp = Directory.systemTemp.createTempSync('onote_tbl_img_');
+    final repo = await Repository.openAt(tmp);
+    addTearDown(() {
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final nb = await repo.createNotebook('Tables');
+    final app = AppState(repo);
+    await buildNotebookFromPackage(AppStateImportSink(app, nb.id), [
+      {
+        'name': 'Logic',
+        'section': {
+          'pages': [
+            {
+              'title': 'Truth Tables',
+              'level': 0,
+              'images': [
+                for (var i = 0; i < 2; i++)
+                  {'data_base64': png, 'in_flow': true, 'width': 1, 'height': 1}
+              ],
+              'boxes': [
+                {
+                  'kind': 'table',
+                  'x': 0.0,
+                  'y': 100.0,
+                  'col_w': [276.0, 324.0],
+                  'cells': [
+                    ['Heading', 'Other'],
+                    [
+                      '![image](onote-img://1 =254x261)\nAnd some text',
+                      '![image](onote-img://0 =600x328)',
+                    ],
+                  ],
+                }
+              ],
+            }
+          ]
+        }
+      }
+    ]);
+    final page = repo
+        .loadNodes(nb.id)
+        .firstWhere((n) => n.kind == NodeKind.page && n.title == 'Truth Tables');
+    final blocks = repo.readPage(nb.id, page.id).blocks;
+    final cells = (blocks.singleWhere((b) => b.type == BlockType.table)
+        .content['cells'] as List)[1] as List;
+    expect(cells.join(), isNot(contains('onote-img://')),
+        reason: 'no link left pointing at nothing');
+    expect(cells[0], matches(RegExp(r'^!\[image\]\(sha256:[0-9a-f]{64} =254x261\)\nAnd some text$')),
+        reason: 'fits its column (276 less the padding): left as it was');
+    expect(cells[1], matches(RegExp(r'^!\[image\]\(sha256:[0-9a-f]{64} =308x168\)$')),
+        reason: 'wider than its column: scaled down to fit, same shape');
+    final hash = RegExp(r'sha256:([0-9a-f]{64})').firstMatch(cells[1] as String)!;
+    expect(repo.getBlob(nb.id, 'sha256:${hash.group(1)}'), isNotNull,
+        reason: 'the picture itself is stored');
+    expect(blocks.where((b) => b.type == BlockType.image), isEmpty,
+        reason: 'not placed on the page a second time');
+  });
+
   test('a degenerate table is skipped rather than creating an empty block',
       () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

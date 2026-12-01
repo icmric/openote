@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/ids.dart';
 import '../core/onote_ffi.dart';
+import '../editor/inline_table.dart' show kTableCellPad;
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../state/app_state.dart';
@@ -998,6 +999,30 @@ String importOneParsedPage(ImportSink sink, String sectionId,
 
     if (restack) restackFlows(boxes);
 
+    /// Point each in-flow picture placeholder at the stored picture, keeping
+    /// its ` =WxH` display size; a placeholder whose picture failed to store
+    /// becomes nothing. Text boxes and table cells both go through here: a
+    /// cell used to keep `onote-img://N`, which points at nothing once the
+    /// import is over, so its pictures were lost (owner, 1 Dec 2026).
+    /// [maxW] scales a picture down to fit, keeping its shape: a cell is as
+    /// wide as its column, where a text box can grow.
+    String placePictures(String text, {double? maxW}) => text.replaceAllMapped(
+            RegExp(r'!\[([^\]]*)\]\(onote-img://(\d+)(?:\s+=(\d+)x(\d+))?\)'),
+            (m) {
+          final hash = hashByIndex[int.parse(m.group(2)!)];
+          if (hash == null) return '';
+          var w = double.tryParse(m.group(3) ?? '');
+          var h = double.tryParse(m.group(4) ?? '');
+          if (w != null && h != null && maxW != null && maxW > 0 && w > maxW) {
+            h = h * maxW / w;
+            w = maxW;
+          }
+          final size = (w != null && h != null)
+              ? ' =${w.round()}x${h.round()}'
+              : '';
+          return '![${m.group(1)}](sha256:$hash$size)';
+        });
+
     // Each OneNote box becomes its own block at the coordinates the parser
     // recovered: text boxes keep their original width (autoWidth off) so a
     // long line never grows the box sideways; equations become math blocks.
@@ -1009,20 +1034,30 @@ String importOneParsedPage(ImportSink sink, String sectionId,
         // MEDIA-3 on import: the parser hands over a rectangular grid of
         // per-cell Markdown, which is exactly what TableBlockView stores.
         final rows = (b['cells'] as List?) ?? const [];
-        final cells = [
+        final raw = [
           for (final row in rows)
             [for (final c in (row as List)) c?.toString() ?? '']
         ];
-        if (cells.isEmpty || cells.first.isEmpty) continue;
+        if (raw.isEmpty || raw.first.isEmpty) continue;
         // OneNote records a width per column (0x1D66). Without them every
         // column got an equal share of a guessed total, so imported tables were
         // visibly the wrong shape and overflowed into their neighbours. Keep
         // them only if there is one per column, so a partial array can't stretch
         // the wrong columns.
         final rawW = (b['col_w'] as List?) ?? const [];
-        final colWidths = rawW.length == cells.first.length
+        final colWidths = rawW.length == raw.first.length
             ? [for (final v in rawW) (v as num).toDouble()]
             : const <double>[];
+        // A picture in a cell fits inside the cell's padding.
+        final cells = [
+          for (final row in raw)
+            [
+              for (var c = 0; c < row.length; c++)
+                placePictures(row[c],
+                    maxW: (c < colWidths.length ? colWidths[c] : 240) -
+                        kTableCellPad.horizontal)
+            ]
+        ];
         final content = <String, dynamic>{'cells': cells};
         if (colWidths.isNotEmpty) content['colWidths'] = colWidths;
         blocks.add(Block(
@@ -1051,15 +1086,7 @@ String importOneParsedPage(ImportSink sink, String sectionId,
       }
       var text = (b['markdown'] as String? ?? '').trimRight();
       if (text.isEmpty) continue;
-      // Rewrite in-flow image placeholders to their stored blob hashes,
-      // keeping the ` =WxH` display-size suffix; a placeholder whose blob
-      // failed to store degrades to nothing.
-      text = text.replaceAllMapped(
-          RegExp(r'!\[([^\]]*)\]\(onote-img://(\d+)(\s+=\d+x\d+)?\)'), (m) {
-        final hash = hashByIndex[int.parse(m.group(2)!)];
-        if (hash == null) return '';
-        return '![${m.group(1)}](sha256:$hash${m.group(3) ?? ''})';
-      });
+      text = placePictures(text);
       if (text.trim().isEmpty) continue;
       final content = <String, dynamic>{'text': text, 'autoWidth': false};
       final font = b['font'] as String?;

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
-import '../markdown/md_render.dart' show inlineSpans;
+import '../markdown/md_render.dart' show MarkdownView, inlineSpans;
 import '../model/inline_atom.dart';
 import '../theme/onote_theme.dart';
 import '../ui/link_dialog.dart';
@@ -169,7 +169,13 @@ class InlineTable extends StatefulWidget {
     this.rememberCell,
     this.takeInitialCell,
     this.linkPages,
+    this.imageResolver,
   });
+
+  /// Turns a picture's reference (`sha256:…`) into its bytes, so a cell can
+  /// show a picture: one imported from OneNote, where a table holding
+  /// pictures is common (owner, 1 Dec 2026). Null shows the reference.
+  final Uint8List? Function(String src)? imageResolver;
 
   final TableBinding binding;
 
@@ -563,7 +569,9 @@ class _InlineTableState extends State<InlineTable> {
           keys.add(_nodes[r][c]);
           hist.add(_undos[r][c]);
         } else {
-          row.add(LiveMarkdownController(text: d.cells[r][c], dark: widget.dark));
+          row.add(LiveMarkdownController(text: d.cells[r][c], dark: widget.dark)
+            // The same pictures while a cell is written as while it is read.
+            ..imageResolver = widget.imageResolver);
           keys.add(FocusNode(debugLabel: 'tableCell')..addListener(_focusChanged));
           // A brand-new cell has an empty history, which is exactly what
           // makes Ctrl+Z in a just-made row reach the page's stack and take
@@ -1344,6 +1352,16 @@ class _InlineTableState extends State<InlineTable> {
   /// grammar and showed its dollar signs and asterisks.
   Widget _reading(int r, int c, TextStyle style) {
     final text = _data.cells[r][c];
+    // A cell with a picture in it is read by the text box's own renderer, the
+    // one place pictures are drawn, rather than a second copy of it here.
+    if (widget.imageResolver != null && _picture.hasMatch(text)) {
+      return MarkdownView(
+        text: text,
+        baseStyle: style,
+        imageResolver: widget.imageResolver,
+        onWikiLink: widget.onWikiLink,
+      );
+    }
     return Text.rich(
       TextSpan(
           children: inlineSpans(
@@ -1351,6 +1369,9 @@ class _InlineTableState extends State<InlineTable> {
       style: style,
     );
   }
+
+  /// A line that is a picture: `![alt](sha256:…)`, as a text box writes one.
+  static final _picture = RegExp(r'^[ \t]*!\[[^\]]*\]\(sha256:', multiLine: true);
 
   /// A cell being written. Over a [LiveMarkdownController], so bold stays
   /// bold and an equation stays an equation while it is typed — the same

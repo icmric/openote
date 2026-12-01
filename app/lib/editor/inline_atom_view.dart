@@ -335,6 +335,7 @@ Widget inlineAtomWidget({
     takeInitialCell: () => h.takeInitialCell?.call(id),
     linkPages: h.linkPages,
     onWikiLink: h.onWikiLink,
+    imageResolver: h.resolveImage,
   );
 }
 
