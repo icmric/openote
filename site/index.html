@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Openote — your notes, your format, every platform</title>
+<title>Openote: a free, open-source notebook for study</title>
 <!-- Inline, because a browser requests /favicon.ico unprompted and a page with
      no icon answers it with a 404 in every visitor's console. A data URI keeps
      the "no third-party requests" property that the rest of the page is built
@@ -21,11 +21,11 @@
      is fetched by whatever is unfurling a link to the page, not by a visitor. -->
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="description" content="An open-source, cross-platform alternative to Microsoft OneNote. Freeform canvas, handwriting and maths, an open file format, and a native Linux build. Local-first, no account.">
+<meta name="description" content="A free, open-source notebook for Windows, macOS and Linux. Type, handwrite, do maths and mark up lecture slides on one page, bring your OneNote notebooks across, and keep your notes in files you own. No account needed.">
 <meta name="color-scheme" content="light dark">
 
 <meta property="og:title" content="Openote">
-<meta property="og:description" content="An open-source, cross-platform alternative to Microsoft OneNote. Local-first, open format, no account.">
+<meta property="og:description" content="A free, open-source notebook for study, on Windows, macOS and Linux. No account needed.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://openote.org/">
 <!-- Absolute, because an unfurler resolves nothing relative to anything. -->
@@ -56,6 +56,7 @@
     --border:var(--paper-200); --text:var(--graphite-900);
     --text-2:var(--graphite-500); --primary:var(--ink-500);
     --shadow:0 2px 8px rgba(20,18,30,.06);
+    --tint:rgba(91,91,230,.08);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -63,6 +64,7 @@
       --border:var(--night-200); --text:var(--moon-0);
       --text-2:var(--moon-300); --primary:var(--ink-400);
       --shadow:0 2px 8px rgba(0,0,0,.4);
+      --tint:rgba(123,127,238,.14);
     }
   }
 
@@ -75,7 +77,7 @@
     font-size:17px; line-height:1.6;
     -webkit-font-smoothing:antialiased;
   }
-  .wrap { max-width:860px; margin:0 auto; padding:0 24px; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 24px; }
   a { color:var(--primary); }
   code, kbd {
     font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -89,71 +91,22 @@
   pre code { background:none; border:0; padding:0; }
   h1,h2,h3 { line-height:1.25; letter-spacing:-.01em; }
 
-  /* ── Hero ─────────────────────────────────────────────────────────── */
-  header { padding:32px 0 4px; text-align:center; }
-  .mark {
-    display:inline-block; width:56px; height:56px; margin-bottom:12px;
-    /* drop-shadow, not box-shadow: it follows the icon's own rounded corners,
-       which are transparent pixels, rather than drawing a square behind them. */
-    filter:drop-shadow(0 6px 14px rgba(59,56,180,.32));
+  /* ── Header ───────────────────────────────────────────────────────── */
+  header { padding:40px 0 8px; text-align:center; }
+  .mark { display:inline-block; width:56px; height:56px; margin-bottom:12px; }
+  h1 { font-size:40px; margin:0 0 4px; font-weight:700; }
+  .tagline { font-size:20px; font-weight:500; margin:0 0 10px; }
+  .lede { color:var(--text-2); max-width:620px; margin:0 auto; }
+  .actions {
+    display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin:24px 0 0;
   }
-  h1 { font-size:40px; margin:0 0 6px; font-weight:700; }
-  .tagline { font-size:19px; color:var(--text-2); margin:0 0 12px; }
-  .lede { font-size:17px; max-width:760px; margin:0 auto; }
-  /* The demo. An OUTLINE, where every download is a solid .btn — it has to be
-     findable in the first screenful without competing with the thing most
-     people came here for. Four words: anyone who wants it will recognise it,
-     and anyone who doesn't has lost no time reading it. */
-  .try { margin:18px 0 0; }
-  .try a {
-    display:inline-block; text-decoration:none;
-    color:var(--primary); font-weight:600; font-size:15px;
-    border:1px solid var(--primary); border-radius:999px; padding:9px 20px;
-    transition:background .1s, color .1s;
-  }
-  .try a:hover, .try a:focus-visible { background:var(--primary); color:#fff; }
-  @media (prefers-color-scheme: dark) {
-    .try a:hover, .try a:focus-visible { color:var(--night-0); }
-  }
+  .actions .btn { display:inline-block; padding:11px 22px; }
+  .also { margin:12px 0 0; font-size:14px; color:var(--text-2); }
+  .also a { color:var(--text-2); }
 
-  /* The same shape as .note below it: the brass left border is this site's
-     mark for "the honest bit".
-
-     It sits UNDER the downloads, which is a change from having led with it.
-     Above them it was the tallest thing on the page and pushed every
-     download button off a laptop screen — so the first impression was a
-     paragraph of caveats and a demo link, and the app itself read as
-     unreleased. Honesty that hides the thing it is being honest about is
-     not doing its job. */
-  .status {
-    margin:18px 0 0; text-align:left;
-    background:var(--surface); border:1px solid var(--border);
-    border-left:3px solid var(--brass-400); border-radius:8px;
-    padding:12px 16px; font-size:15px; color:var(--text-2);
-  }
-  .status b { color:var(--text); }
-
-  /* ── Downloads ────────────────────────────────────────────────────── */
-  section { padding:24px 0 40px; }
-  h2 { font-size:22px; margin:0 0 6px; }
-  .sub { color:var(--text-2); margin:0 0 16px; font-size:15.5px; }
-
-  .grid { display:grid; gap:14px; grid-template-columns:repeat(3,1fr); }
-  @media (max-width:720px) { .grid { grid-template-columns:1fr; } }
-
-  .card {
-    background:var(--surface); border:1px solid var(--border);
-    border-radius:12px; padding:20px; box-shadow:var(--shadow);
-    display:flex; flex-direction:column;
-  }
-  .card.you { border-color:var(--primary); box-shadow:0 0 0 1px var(--primary), var(--shadow); }
-  .card h3 { margin:0; font-size:17px; display:flex; align-items:center; gap:8px; }
-  .you-tag {
-    font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
-    color:#fff; background:var(--primary); border-radius:999px; padding:2px 8px;
-  }
-  .card p { color:var(--text-2); font-size:14.5px; margin:8px 0 16px; flex:1; }
-
+  /* ── Buttons ──────────────────────────────────────────────────────── */
+  /* The app's own two weights: filled ink for the one main action, an
+     outline for the one beside it. Rounded rectangles, as in the app. */
   .btn {
     display:block; text-align:center; text-decoration:none;
     background:var(--primary); color:#fff; font-weight:600; font-size:15px;
@@ -161,6 +114,69 @@
   }
   .btn:hover { background:var(--ink-600); }
   @media (prefers-color-scheme: dark) { .btn { color:var(--night-0); } }
+  .btn.outline {
+    background:transparent; color:var(--primary);
+    box-shadow:inset 0 0 0 1px var(--primary);
+  }
+  .btn.outline:hover { background:var(--tint); }
+
+  /* ── Screenshots ──────────────────────────────────────────────────── */
+  /* Each is light or dark to match the visitor, and its width and height
+     are its size at 1x, so it is never drawn bigger than it was taken and
+     nothing jumps while it loads. A plain border, no shadow. */
+  img.shot {
+    display:block; max-width:100%; height:auto;
+    border:1px solid var(--border); border-radius:8px;
+    background:var(--surface);
+  }
+  /* A window from the app is cut out along its own edge and rounded corners,
+     so it needs no border of ours. */
+  img.shot.window { border:0; border-radius:12px; background:none; }
+  .hero-shot { margin:40px 0 0; }
+
+  /* ── Sections ─────────────────────────────────────────────────────── */
+  section { padding:48px 0 16px; }
+  h2 { font-size:26px; margin:0 0 20px; }
+  h3 { font-size:19px; margin:0 0 6px; }
+  .sub { color:var(--text-2); margin:-12px 0 24px; max-width:640px; }
+
+  /* A heading and a sentence, then its picture. A narrow picture sits
+     beside its words instead, and under them on a phone. */
+  .feature { margin:0 0 64px; }
+  .feature p { color:var(--text-2); margin:0 0 20px; max-width:640px; }
+  .feature.side {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:48px; align-items:center;
+  }
+  .feature.side p { margin:0; }
+  @media (max-width:760px) {
+    .feature.side { grid-template-columns:1fr; gap:20px; }
+  }
+
+  ul.feat {
+    list-style:none; padding:0; margin:0; display:grid; gap:16px 40px;
+    grid-template-columns:1fr 1fr;
+  }
+  @media (max-width:720px) { ul.feat { grid-template-columns:1fr; } }
+  ul.feat li { color:var(--text-2); }
+  ul.feat b { color:var(--text); font-weight:600; }
+
+  /* ── Downloads ────────────────────────────────────────────────────── */
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(3,1fr); }
+  @media (max-width:720px) { .grid { grid-template-columns:1fr; } }
+
+  .card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:20px;
+    display:flex; flex-direction:column;
+  }
+  .card.you { border-color:var(--primary); box-shadow:0 0 0 1px var(--primary); }
+  .card h3 { margin:0; font-size:17px; display:flex; align-items:center; gap:8px; }
+  .you-tag {
+    font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
+    color:#fff; background:var(--primary); border-radius:999px; padding:2px 8px;
+  }
+  @media (prefers-color-scheme: dark) { .you-tag { color:var(--night-0); } }
+  .card p { color:var(--text-2); font-size:15px; margin:8px 0 16px; flex:1; }
   .alt { display:block; margin-top:10px; font-size:13.5px; color:var(--text-2); text-align:center; }
   .alt a { color:var(--text-2); }
   /* Shown only on a Mac older than the build supports (see oldMac below). */
@@ -169,62 +185,25 @@
     border-left:3px solid var(--brass-400); padding:6px 0 6px 10px;
   }
 
-  /* ── Notes / warnings ─────────────────────────────────────────────── */
+  /* What to click the first time. Brass, the app's colour for a warning. */
   .note {
     background:var(--surface); border:1px solid var(--border);
     border-left:3px solid var(--brass-400);
     border-radius:8px; padding:18px 20px; margin-top:18px;
   }
   .note h3 { margin:0 0 6px; font-size:16px; }
-  .note p { margin:0 0 10px; font-size:15px; }
+  .note p { margin:0 0 10px; font-size:15px; max-width:720px; }
   .note p:last-child { margin-bottom:0; }
   details { margin-top:10px; }
   summary { cursor:pointer; font-weight:600; font-size:15px; }
   details[open] summary { margin-bottom:8px; }
 
-  ul.feat { list-style:none; padding:0; margin:0; display:grid; gap:10px;
-            grid-template-columns:1fr 1fr; }
-  @media (max-width:720px) { ul.feat { grid-template-columns:1fr; } }
-  ul.feat li { font-size:15.5px; padding-left:22px; position:relative; color:var(--text-2); }
-  ul.feat li::before { content:"—"; position:absolute; left:0; color:var(--primary); }
-  ul.feat b { color:var(--text); font-weight:600; }
-
-  /* ── Screenshots ──────────────────────────────────────────────────── */
-  /* Wider than the text: a screenshot at the text's 860px is too small to
-     read. Each one is light or dark to match the visitor, and carries its
-     size so nothing jumps while it loads. */
-  .wide { max-width:1120px; margin:0 auto; padding:0 24px; }
-  img.shot {
-    display:block; width:100%; height:auto;
-    border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow);
-    background:var(--surface);
-  }
-  .hero-shot { margin-top:28px; }
-  .hero-shot img.shot { box-shadow:0 12px 40px rgba(20,18,30,.14); }
-  @media (prefers-color-scheme: dark) {
-    .hero-shot img.shot { box-shadow:0 12px 40px rgba(0,0,0,.5); }
-  }
-  /* Text beside a picture, alternating sides; stacked on a narrow screen. */
-  .row {
-    display:grid; grid-template-columns:1fr 2fr; gap:32px; align-items:center;
-    margin:0 0 44px;
-  }
-  .row:nth-of-type(even) { grid-template-columns:2fr 1fr; }
-  .row:nth-of-type(even) .row-text { order:2; }
-  .row h3 { font-size:18px; margin:0 0 6px; }
-  .row p { margin:0; color:var(--text-2); font-size:15.5px; }
-  .row-narrow img.shot { max-width:420px; margin:0 auto; }
-  .wide > .sub { margin-bottom:28px; }
-  @media (max-width:760px) {
-    .row, .row:nth-of-type(even) { grid-template-columns:1fr; gap:14px; margin-bottom:36px; }
-    .row:nth-of-type(even) .row-text { order:0; }
-  }
-
   footer {
-    border-top:1px solid var(--border); margin-top:32px; padding:26px 0 60px;
+    border-top:1px solid var(--border); margin-top:40px; padding:26px 0 60px;
     color:var(--text-2); font-size:14.5px; text-align:center;
   }
   footer a { margin:0 10px; }
+  footer .tm { margin-top:16px; font-size:13px; }
 </style>
 </head>
 <body>
@@ -233,26 +212,139 @@
   <div class="wrap">
     <img class="mark" src="data:image/png;base64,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" width="64" height="64" alt="">
     <h1>Openote</h1>
-    <p class="tagline">Your notes. Your format. Every platform.</p>
+    <p class="tagline">A free, open-source notebook for study</p>
     <p class="lede">
-      An open-source alternative to OneNote — freeform canvas, handwriting and
-      maths, in a documented format that stays readable without us.
+      Type, handwrite, work through maths and mark up lecture slides, all on the
+      same page. Bring your OneNote notebooks across, and keep your notes in files
+      on your own device.
     </p>
-    <!-- A new tab, deliberately: the demo has no way back here, and a visitor
-         who was about to download something should not lose the page that
-         offered it. -->
-    <p class="try">
-      <a href="/demo/" target="_blank" rel="noopener">Try it in your browser →</a>
-    </p>
-  </div>
-  <div class="wide hero-shot">
-    <picture>
+    <!-- The first button downloads for this device when one file is clearly
+         right for it (see pointHero below); otherwise it goes to the cards.
+         The demo opens in a new tab, deliberately: it has no way back here,
+         and a visitor about to download should not lose the page that offered
+         it. -->
+    <div class="actions">
+      <a class="btn" id="dl-hero" href="#download">Download</a>
+      <a class="btn outline" href="/demo/" target="_blank" rel="noopener">Try it in your browser</a>
+    </div>
+    <p class="also">Free on Windows, macOS and Linux. No account needed.
+      <a href="#download">All downloads</a></p>
+    <div class="hero-shot">
+      <picture>
       <source media="(prefers-color-scheme: dark)" srcset="img/01-hero-dark.webp">
-      <img class="shot" src="img/01-hero-light.webp" width="2160" height="1350" fetchpriority="high" decoding="async"
+      <img class="shot" src="img/01-hero-light.webp" width="1440" height="900" fetchpriority="high" decoding="async"
            alt="A Biology page in Openote: lecture slides with highlighting and a circled answer, typed notes, a chemical equation, a labelled cell diagram and a flashcard, with the notebook and its sections in the sidebar">
     </picture>
+    </div>
   </div>
 </header>
+
+<section>
+  <div class="wrap">
+    <h2>What it does</h2>
+
+    <div class="feature">
+      <h3>Maths you can type</h3>
+      <p>Type <code>1/2</code> or <code>x^2</code> and it becomes real notation as you go. Solve equations, plug in values and draw graphs right on the page, all offline.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/03-maths-dark.webp">
+        <img class="shot" src="img/03-maths-light.webp" width="1040" height="604" loading="lazy" decoding="async"
+             alt="A definite integral written out in 2-D, a substitution worked through, a graph of x squared, and a box that plugs x = 3 into F = x cubed over 3">
+      </picture>
+    </div>
+
+    <div class="feature">
+      <h3>Go back to any earlier version</h3>
+      <p>Openote keeps every page&rsquo;s history. Open an earlier version beside the page as it is now, see what changed, and bring back one box or the whole page.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/02-earlier-versions-dark.webp">
+        <img class="shot window" src="img/02-earlier-versions-light.webp" width="1002" height="780" loading="lazy" decoding="async"
+             alt="The Earlier versions window: yesterday&rsquo;s version of a page beside the list of versions, with a changed box and a removed box marked, and Restore box offered on one of them">
+      </picture>
+    </div>
+
+    <div class="feature side">
+      <div>
+        <h3>Study from your own notes</h3>
+        <p>Make flashcards as you take notes and study them beside the page they came from. Openote spaces out the reviews, so each card comes back when it&rsquo;s due. Cards export to Anki too.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/06-flashcards-dark.webp">
+        <img class="shot" src="img/06-flashcards-light.webp" width="684" height="512" loading="lazy" decoding="async"
+             alt="Two flashcards on a Biology page, and the study panel beside them showing the question &ldquo;What is osmosis?&rdquo; with a Show answer button">
+      </picture>
+    </div>
+
+    <div class="feature">
+      <h3>Every deadline in one place</h3>
+      <p>Give a to-do a date on any page and it appears in the planner, alongside exam dates and your timetable. A task board keeps assignments moving.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/07-board-planner-dark.webp">
+        <img class="shot" src="img/07-board-planner-light.webp" width="1115" height="468" loading="lazy" decoding="async"
+             alt="A page of assignments with due dates and a task board in To do, Doing and Done columns, and the planner beside it listing what is due this week and later">
+      </picture>
+    </div>
+
+    <div class="feature">
+      <h3>Code that runs</h3>
+      <p>Write JavaScript or SQL in your notes, run it, and see the results underneath. SQL can query the tables on the page.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/04-code-dark.webp">
+        <img class="shot" src="img/04-code-light.webp" width="1060" height="453" loading="lazy" decoding="async"
+             alt="A table of pendulum lengths and swing times, and an SQL box that reads it and works out g, with its results underneath">
+      </picture>
+    </div>
+
+    <h3>Also included</h3>
+    <ul class="feat">
+      <li><b>Write anywhere.</b> Click anywhere on the page and type, or give a page a set paper size.</li>
+      <li><b>Handwriting.</b> A pressure-sensitive pen, highlighter, shapes and lasso, over text, pictures and slides. Hold the pen still to erase.</li>
+      <li><b>Lecture slides.</b> Add a PDF and write over its pages like a printout.</li>
+      <li><b>Formatting as you type.</b> Headings, lists, bold and tables format themselves as you write.</li>
+      <li><b>Spelling and grammar</b> in Australian, British, Canadian, Indian or American English, with every suggestion on the page in one list.</li>
+      <li><b>Pictures, video and files</b>, placed anywhere on the page.</li>
+      <li><b>Search and tags</b> to find anything again.</li>
+      <li><b>Themes.</b> Light, dark, True Black, high contrast and more, with the whole window from 75 to 200 per cent.</li>
+      <li><b>AI helpers, if you want them.</b> Connect an assistant you choose, including one that runs on your own device, to read and write your notes.</li>
+      <li><b>Export</b> a page or a whole notebook to PDF, Markdown or a single Openote file.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="feature side">
+      <div>
+        <h2>Bring your OneNote notebooks</h2>
+        <p>Sign in to your Microsoft account and choose the notebooks to bring across, or import <code>.one</code> and <code>.onepkg</code> files. Pages arrive with their text, pictures, handwriting, equations, tables and tags. Bring several at once, as separate notebooks or merged into one.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/09-onenote-import-dark.webp">
+        <img class="shot window" src="img/09-onenote-import-light.webp" width="508" height="533" loading="lazy" decoding="async"
+             alt="The OneNote import asking which notebooks to bring across, with three ticked, and a choice of separate notebooks or one">
+      </picture>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Your notes stay yours</h2>
+    <p class="sub">No account to make, and Openote never sends what you write anywhere.</p>
+    <ul class="feat">
+      <li><b>Files you can read.</b> A notebook is a folder on your device, in a
+        <a href="https://github.com/icmric/openote/blob/master/docs/specs/10-file-format-spec.md">documented format</a>
+        that other programs can open without Openote.</li>
+      <li><b>Sync through your own cloud.</b> Put a notebook in OneDrive, Google Drive,
+        Dropbox or any folder that syncs, and every device stays up to date. No Openote
+        server is involved.</li>
+      <li><b>Backups.</b> Turn on daily copies on your device, and restore one in a couple
+        of clicks.</li>
+      <li><b>Free and open source.</b> Every feature, for everyone. The
+        <a href="https://github.com/icmric/openote">source is on GitHub</a>.</li>
+    </ul>
+  </div>
+</section>
 
 <section id="download">
   <div class="wrap">
@@ -262,17 +354,15 @@
     <div class="grid">
       <div class="card" id="card-windows">
         <h3>Windows</h3>
-        <p>The usual installer. Per-user, so it never asks for an
-           administrator password.</p>
+        <p>Installs just for you, so it never asks for an administrator password.</p>
         <a class="btn" id="dl-windows" href="https://github.com/icmric/openote/releases/latest">Download for Windows</a>
         <span class="alt" id="alt-windows"></span>
       </div>
 
       <div class="card" id="card-macos">
         <h3>macOS</h3>
-        <p>macOS 10.15 (Catalina) or later, Apple Silicon and Intel. Drag it
-           to Applications. The least-tested
-           build, honestly: <a href="https://github.com/icmric/openote/issues">tell us what breaks</a>.</p>
+        <p>macOS 10.15 (Catalina) or later, on Apple Silicon and Intel Macs. Drag it
+           to Applications.</p>
         <a class="btn" id="dl-macos" href="https://github.com/icmric/openote/releases/latest">Download for macOS</a>
         <span class="alt" id="alt-macos"></span>
         <p class="old-mac" id="old-mac" hidden></p>
@@ -280,160 +370,51 @@
 
       <div class="card" id="card-linux">
         <h3>Linux</h3>
-        <p><code>.deb</code> for Ubuntu, Debian and Mint; <code>.rpm</code> for
-           Fedora and openSUSE. Lands in your applications menu.</p>
+        <p>A <code>.deb</code> for Ubuntu, Debian and Mint, or an <code>.rpm</code> for
+           Fedora and openSUSE. Openote then appears in your applications menu.</p>
         <a class="btn" id="dl-linux" href="https://github.com/icmric/openote/releases/latest">Download for Linux</a>
         <span class="alt" id="alt-linux"></span>
       </div>
     </div>
 
-    <p class="status">
-      <b>Young, and under active development.</b> Updates land often and one
-      can break a feature until the next fixes it. Developed on Windows,
-      tested on Linux occasionally, barely on macOS. What none of that can do
-      is lose your notes: they are files on your disk in a documented format.
-    </p>
-
     <div class="note">
-      <h3>Your operating system will warn you. Here's the honest reason.</h3>
+      <h3>The first time you open it</h3>
       <p>
-        Openote isn't code-signed. Certificates cost a few hundred dollars a
-        year per platform, and while the project is this young that money buys
-        nothing you'd notice. The warnings don't mean the software is unsafe —
-        only that we haven't paid to tell your OS who we are. Every download
-        here is built by a
-        <a href="https://github.com/icmric/openote/blob/master/.github/workflows/release.yml">public workflow</a>
-        from a tagged commit, and you can read both.
+        Windows and macOS warn about apps that don&rsquo;t carry a paid signing
+        certificate, and Openote doesn&rsquo;t have one. Every download here is built
+        from the public source code by a
+        <a href="https://github.com/icmric/openote/blob/master/.github/workflows/release.yml">public workflow</a>,
+        so you can see exactly how it was made.
       </p>
 
       <details>
-        <summary>Windows — “Windows protected your PC”</summary>
-        <p>Click <b>More info</b>, then <b>Run anyway</b>. SmartScreen shows this
-           for any installer it hasn't seen often enough to have an opinion
-           about.</p>
+        <summary>On Windows: &ldquo;Windows protected your PC&rdquo;</summary>
+        <p>Click <b>More info</b>, then <b>Run anyway</b>. Windows shows this for
+           programs it hasn&rsquo;t seen many times before.</p>
       </details>
 
       <details>
-        <summary>macOS — “openote can't be opened” or “is damaged”</summary>
-        <p>macOS holds back apps it hasn't been told about. Copy Openote to
-           Applications and try to open it once. Then open
+        <summary>On macOS: &ldquo;openote can&rsquo;t be opened&rdquo; or &ldquo;is damaged&rdquo;</summary>
+        <p>Copy Openote to Applications and try to open it once. Then open
            <b>System Settings ▸ Privacy &amp; Security</b> (on macOS 12 and
            earlier, <b>System Preferences ▸ Security &amp; Privacy ▸ General</b>),
-           scroll down, and click <b>Open Anyway</b> next to Openote. You only
-           do this once.</p>
+           scroll down and click <b>Open Anyway</b> next to Openote. You only
+           need to do this once.</p>
         <p style="margin-top:10px">If there is no Open Anyway button, run this
            once in Terminal instead:</p>
         <pre><code>xattr -cr /Applications/openote.app</code></pre>
       </details>
 
       <details>
-        <summary>Linux — nothing to do</summary>
-        <p>Double-click the package your system uses and it installs like any
-           other program — Openote then appears in your applications menu. From
-           a terminal instead, if you prefer:</p>
+        <summary>On Linux: nothing to do</summary>
+        <p>Double-click the package and it installs like any other program. From a
+           terminal instead:</p>
         <pre><code>sudo apt install ./openote-*-linux-amd64.deb   # Ubuntu, Debian, Mint
 sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></pre>
-        <p style="margin-top:10px">On a distro that uses neither, take the
-           <code>.tar.gz</code>: extract it anywhere and run
-           <code>./openote</code> inside. No install, no root, no menu entry.</p>
+        <p style="margin-top:10px">On another distribution, take the
+           <code>.tar.gz</code>, extract it anywhere and run <code>./openote</code>
+           inside. No install, no root, no menu entry.</p>
       </details>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wide">
-    <h2>What it does</h2>
-    <p class="sub">Early, but real — and honest about which parts are which.</p>
-    <div class="row">
-      <div class="row-text">
-        <h3>Maths you type in a line and read in 2-D</h3>
-        <p>Fractions, integrals, sums and matrices build into real notation as you type. It solves them and graphs them too, offline.</p>
-      </div>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="img/03-maths-dark.webp">
-        <img class="shot" src="img/03-maths-light.webp" width="1560" height="936" loading="lazy" decoding="async"
-             alt="A definite integral typed in a line and shown in 2-D, a substitution worked through, a graph of x squared, and a box that plugs x = 3 into F = x cubed over 3">
-      </picture>
-    </div>
-    <div class="row">
-      <div class="row-text">
-        <h3>Pen and handwriting</h3>
-        <p>Pressure-sensitive ink, a highlighter, shapes and a lasso, on top of anything on the page, slides included.</p>
-      </div>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="img/08-pen-dark.webp">
-        <img class="shot" src="img/08-pen-light.webp" width="2160" height="1350" loading="lazy" decoding="async"
-             alt="The Draw tab open on a squared page, with pens, a highlighter, an eraser, a lasso, shapes and colours, and "you can also draw!" handwritten in several colours">
-      </picture>
-    </div>
-    <div class="row row-narrow">
-      <div class="row-text">
-        <h3>Bring your OneNote notebooks</h3>
-        <p>Pages, pictures, ink, tables and tags, from real <code>.one</code> and <code>.onepkg</code> files. Tick several notebooks and keep them apart or merge them into one.</p>
-      </div>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="img/09-onenote-import-dark.webp">
-        <img class="shot" src="img/09-onenote-import-light.webp" width="810" height="848" loading="lazy" decoding="async"
-             alt="The OneNote import asking which notebooks to bring in, with three ticked, as separate notebooks or one">
-      </picture>
-    </div>
-    <ul class="feat">
-      <li><b>A genuine freeform canvas.</b> Click anywhere, put anything there, pan and zoom in every direction.</li>
-      <li><b>The hierarchy you know.</b> Notebooks, section groups, sections, pages, subpages.</li>
-      <li><b>An open file format.</b> Documented, versioned, and readable without us.</li>
-      <li><b>Sync through a folder you already have.</b> Dropbox, OneDrive, Drive, Syncthing, a NAS. No account, no server of ours.</li>
-    </ul>
-  </div>
-</section>
-
-<section>
-  <div class="wide">
-    <h2>Only in Openote</h2>
-    <p class="sub">Not a copy of OneNote. These are things it has no version of.</p>
-    <div class="row">
-      <div class="row-text">
-        <h3>See a page as it was</h3>
-        <p>An earlier version is drawn as a page, beside today&rsquo;s, with what changed marked. Bring back one box, a few changes, or the whole page.</p>
-      </div>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="img/02-earlier-versions-dark.webp">
-        <img class="shot" src="img/02-earlier-versions-light.webp" width="1548" height="1218" loading="lazy" decoding="async"
-             alt="The Earlier versions window: yesterday's version of a page drawn beside the list of versions, with a changed and a removed box marked and Restore box offered on one of them">
-      </picture>
-    </div>
-    <div class="row">
-      <div class="row-text">
-        <h3>Code that runs</h3>
-        <p>JavaScript and SQL boxes run on the page, with the output under them. SQL can read the page&rsquo;s own tables.</p>
-      </div>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="img/04-code-dark.webp">
-        <img class="shot" src="img/04-code-light.webp" width="1590" height="710" loading="lazy" decoding="async"
-             alt="A table of pendulum lengths and times, and an SQL box that reads it and works out g, with its results underneath">
-      </picture>
-    </div>
-    <div class="row">
-      <div class="row-text">
-        <h3>Flashcards from your own notes</h3>
-        <p>Tag a line and it becomes a card, on a spaced-repetition schedule. Study beside the page, and export to Anki.</p>
-      </div>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="img/06-flashcards-dark.webp">
-        <img class="shot" src="img/06-flashcards-light.webp" width="2160" height="1350" loading="lazy" decoding="async"
-             alt="Flashcards on a Biology page, and the study panel open beside it asking &quot;What is osmosis?&quot;">
-      </picture>
-    </div>
-    <div class="row">
-      <div class="row-text">
-        <h3>A task board and a planner</h3>
-        <p>A board of cards you drag, on any page. The planner gathers due dates and exams from every page, with a countdown.</p>
-      </div>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="img/07-board-planner-dark.webp">
-        <img class="shot" src="img/07-board-planner-light.webp" width="2160" height="1350" loading="lazy" decoding="async"
-             alt="A task board of assignments in To do, Doing and Done columns, and the planner listing what is due and an exam">
-      </picture>
     </div>
   </div>
 </section>
@@ -444,7 +425,7 @@ sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></
     <a href="https://github.com/icmric/openote/blob/master/docs/README.md">Documentation</a>
     <a href="https://github.com/icmric/openote/releases">All releases</a>
     <a href="https://github.com/icmric/openote/issues">Report a problem</a>
-    <p style="margin-top:16px">Open source. Your notes are yours.</p>
+    <p class="tm">Not affiliated with Microsoft. OneNote is a trademark of Microsoft Corporation.</p>
   </div>
 </footer>
 
@@ -452,6 +433,7 @@ sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></
 (function () {
   var REPO = 'icmric/openote';
   var RELEASES = 'https://github.com/' + REPO + '/releases';
+  var macTooOld = false;
 
   // Point the card matching the visitor's OS at itself, so "download" is one
   // obvious button rather than three equal ones.
@@ -482,6 +464,8 @@ sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></
       minor + '. Openote needs 10.15 (Catalina) or later, so it may not ' +
       'work properly on this Mac, or at all.';
     note.hidden = false;
+    macTooOld = true;
+    pointHero();
   }
   if (mine === 'macos') {
     var uaMac = /Mac OS X (\d+[._]\d+)/.exec(ua);
@@ -490,6 +474,24 @@ sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></
       navigator.userAgentData.getHighEntropyValues(['platformVersion'])
         .then(function (v) { oldMac(v.platformVersion); })
         .catch(function () {});
+    }
+  }
+
+  // The button at the top downloads straight away only when one file is
+  // clearly right: Windows, or a Mac new enough for the build. Linux has two
+  // kinds of package and an unknown device has three systems, so those, a
+  // missing file and an old Mac all go to the cards, which explain.
+  function pointHero() {
+    var hero = document.getElementById('dl-hero');
+    var card = (mine === 'windows' || mine === 'macos') && !macTooOld
+      ? document.getElementById('dl-' + mine) : null;
+    if (card && card.getAttribute('aria-disabled') !== 'true' &&
+        card.href.indexOf('/releases/download/') !== -1) {
+      hero.href = card.href;
+      hero.textContent = card.textContent;
+    } else {
+      hero.href = '#download';
+      hero.textContent = 'Download';
     }
   }
 
@@ -592,6 +594,7 @@ sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></
       wire('windows', win, find(a, /windows.*\.zip$/i), 'portable .zip');
       wire('macos', mac, null, null);
       wire('linux', lin, linAlt, '.rpm for Fedora');
+      pointHero();
 
       var when = rel.published_at ? new Date(rel.published_at)
         .toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -618,7 +621,7 @@ sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></
       fail.textContent = 'Builds are published on the ';
       fail.appendChild(link(RELEASES, 'releases page'));
       fail.appendChild(document.createTextNode(
-        '. If it is empty, no version has been tagged yet — you can still '));
+        '. If it is empty, no version has been released yet. You can still '));
       fail.appendChild(link(
         'https://github.com/' + REPO + '/blob/master/app/README.md',
         'build it yourself'));
@@ -627,6 +630,7 @@ sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></
       wire('windows', null, null, null);
       wire('macos', null, null, null);
       wire('linux', null, null, null);
+      pointHero();
     });
 })();
 </script>
