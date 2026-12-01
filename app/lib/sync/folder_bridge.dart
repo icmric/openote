@@ -30,11 +30,11 @@
 ///    (a restored backup, a copied install), and the folder's copy is the truth.
 library;
 
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../store/fs.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'op_log.dart';
 import 'saf_folder.dart';
@@ -72,7 +72,8 @@ class PushReport {
 }
 
 class FolderBridge {
-  FolderBridge({required this.folder, required String logDirPath, this.ownDevice})
+  FolderBridge(
+      {required this.folder, required String logDirPath, this.ownDevice})
       : logDir = Directory(logDirPath);
 
   final FolderApi folder;
@@ -98,7 +99,8 @@ class FolderBridge {
     final report = PullReport();
     final root = await folder.list();
 
-    final manifest = root.where((e) => !e.dir && e.name == 'manifest.json').firstOrNull;
+    final manifest =
+        root.where((e) => !e.dir && e.name == 'manifest.json').firstOrNull;
     if (manifest != null) {
       final bytes = await folder.read(manifest.id);
       _replace(File(p.join(logDir.path, 'manifest.json')), bytes);
@@ -216,8 +218,9 @@ class FolderBridge {
               p.basenameWithoutExtension(e.path): e
         }..removeWhere((h, _) => !_hex64.hasMatch(h));
         if (local.isNotEmpty) {
-          final blobsDoc = root.where((e) => _isDir(e, 'blobs')).firstOrNull?.id ??
-              await folder.makeDir(name: 'blobs');
+          final blobsDoc =
+              root.where((e) => _isDir(e, 'blobs')).firstOrNull?.id ??
+                  await folder.makeDir(name: 'blobs');
           final there = await _indexBlobs(blobsDoc);
           _blobsDoc = blobsDoc;
           _blobIndex = there;

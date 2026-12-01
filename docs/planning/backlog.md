@@ -248,3 +248,9 @@ too, it works fine now though."* Search is off the site and README until then.
 |---|---|---|
 | **Search every notebook, and land on the match** | M | Today the sidebar box searches the open notebook only (titles, then page text with a snippet, from three characters; `Repository.searchPageContent`). A result opens the page but does not scroll to or highlight the hit. Handwriting is not searched |
 | **Tags, improved** | M | Works today. Scope to be agreed with the owner |
+
+## CI: compile the web demo on every push (1 December)
+
+The web build broke on 27 November and nobody knew until the demo was packed on 1 December, because
+only `demo.yml`, run by hand, builds it. Add `flutter build web` (or a `dart compile js` check) to
+`ci.yml`'s Linux job. Not placed.

@@ -189,9 +189,13 @@ void main() {
     print('Packed assets/demo/demo.onote: ${r.bytes ~/ 1024} KB, '
         '${r.packed} blob(s) put in, ${r.alreadyInside} already there.');
     if (r.binned.isNotEmpty) {
+      // A "deleted" line is page history's list of recent deletions, which
+      // is rebuilt from the notebook's history: emptying the bin leaves it.
       // ignore: avoid_print
-      print('In its recycle bin, and shipping with it — empty the bin and '
-          'pack again if you would rather not:\n  ${r.binned.join('\n  ')}');
+      print('Shipping with it, for anyone to find. Pages and sections are in '
+          'its recycle bin: empty it and pack again. "deleted" lines are the '
+          'recent deletions in page history, which stay:\n'
+          '  ${r.binned.join('\n  ')}');
     }
   });
 }

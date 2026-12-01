@@ -20,7 +20,6 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
@@ -28,6 +27,7 @@ import 'package:path/path.dart' as p;
 import '../core/open_target.dart'
     show notebookFolderExtension, notebookPointerFileName, notebookPointerText;
 import '../l10n/l10n.dart';
+import '../store/fs.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'saf_folder.dart';
 
