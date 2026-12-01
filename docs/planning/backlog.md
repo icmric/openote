@@ -238,3 +238,13 @@ first column heading (`editor/code_cell.dart`, `code/code_runner.dart`).
 |---|---|---|
 | **Name a table by the heading above it** | S–M | The first column heading is an odd name to teach with: a results table whose first column is `student` is queried as `FROM student`. Keep today's name working, so existing pages still run |
 | **Let a query change the table on the page** | M–L | `INSERT`, `UPDATE`, `DELETE` and `ORDER BY` only change a scratch copy now. Writing back needs a clear, undoable step (and a guard for cells holding formatting), never a silent rewrite |
+
+## For v1.0.4: search and tags (owner, 1 December)
+
+*"Search will be done properly probably in the next version. We will also improve the tag system then
+too, it works fine now though."* Search is off the site and README until then.
+
+| Item | Size | Notes |
+|---|---|---|
+| **Search every notebook, and land on the match** | M | Today the sidebar box searches the open notebook only (titles, then page text with a snippet, from three characters; `Repository.searchPageContent`). A result opens the page but does not scroll to or highlight the hit. Handwriting is not searched |
+| **Tags, improved** | M | Works today. Scope to be agreed with the owner |

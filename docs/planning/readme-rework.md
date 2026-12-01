@@ -1,6 +1,8 @@
 # Reworking the README
 
-A plan, 1 December 2026, for the owner to agree before anything is rewritten. The screenshots are
+**Done 1 December 2026**, with the three recommendations below taken (the owner asked for a review of the README after the site was reworded). Kept as the record of why.
+
+The plan, as written: The screenshots are
 already in the current README (the hero under the title, and six pictures at the top of *What it
 does*); this is about the words around them.
 
