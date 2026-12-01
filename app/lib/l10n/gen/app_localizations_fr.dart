@@ -6381,7 +6381,7 @@ class LFr extends L {
   String get drawLasso => 'Lasso';
 
   @override
-  String get pageSnap => 'Aligner sur la grille';
+  String get pageSnap => 'Magnétisme';
 
   @override
   String get barTag => 'Étiquette';

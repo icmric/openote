@@ -6036,7 +6036,7 @@ class LZh extends L {
   String get drawLasso => '套索';
 
   @override
-  String get pageSnap => '对齐网格';
+  String get pageSnap => '吸附';
 
   @override
   String get barTag => '标记';

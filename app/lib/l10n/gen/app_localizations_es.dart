@@ -6353,7 +6353,7 @@ class LEs extends L {
   String get drawLasso => 'Lazo';
 
   @override
-  String get pageSnap => 'Ajustar a la cuadrícula';
+  String get pageSnap => 'Ajustar';
 
   @override
   String get barTag => 'Etiqueta';

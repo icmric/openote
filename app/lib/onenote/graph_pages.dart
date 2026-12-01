@@ -376,9 +376,51 @@ void _readContainer(
     switch (node.localName) {
       case 'table':
         flushText();
-        final cells = _readTable(node);
+        // **A cell holds what a text box holds.** Pictures and attachments in
+        // a cell were read as text, which is to say not at all, and counted
+        // nowhere (owner, 1 Dec 2026: the `.one` route had the same gap for
+        // pictures). A picture keeps its place in the cell, as the same
+        // placeholder a paragraph's picture gets; a file cannot sit in a cell,
+        // so it becomes a file beside the table and the cell keeps its name.
+        final cellFiles = <Map<String, dynamic>>[];
+        final cells = _readTable(
+          node,
+          picture: (img) {
+            final ref = _readImage(img, images.length, inFlow: true);
+            if (ref == null) {
+              loss.images++;
+              return '';
+            }
+            images.add(ref);
+            imageMaps.add({'x': left, 'y': top, 'in_flow': true});
+            final size = ref.width != null && ref.height != null
+                ? ' =${ref.width!.round()}x${ref.height!.round()}'
+                : '';
+            return '![image](onote-img://${ref.index}$size)';
+          },
+          file: (obj) {
+            final url = obj.attributes['data']?.trim() ?? '';
+            final given = obj.attributes['data-attachment']?.trim() ?? '';
+            final name = given.isEmpty ? words.importUnnamedFile : given;
+            if (url.isEmpty) {
+              loss.attachments++;
+              return name;
+            }
+            files.add(GraphFileRef(
+              url: url,
+              name: name,
+              mime: obj.attributes['type']?.trim() ?? 'application/octet-stream',
+              index: files.length,
+            ));
+            final at = <String, dynamic>{'flow': flow};
+            fileMaps.add(at);
+            cellFiles.add(at);
+            return name;
+          },
+        );
         if (cells.isNotEmpty && cells.first.isNotEmpty) {
           final colW = _columnWidths(node, cells.first.length, width);
+          final w = colW.reduce((a, b) => a + b);
           boxes.add({
             'kind': 'table',
             'flow': flow,
@@ -386,8 +428,20 @@ void _readContainer(
             'y': top,
             'cells': cells,
             'col_w': colW,
-            'w': colW.reduce((a, b) => a + b),
+            'w': w,
           });
+          // Beside the table, one under another, so none sits on it.
+          for (var k = 0; k < cellFiles.length; k++) {
+            cellFiles[k]
+              ..['x'] = left + w + 16
+              ..['y'] = top + k * 56.0;
+          }
+        } else {
+          for (var k = 0; k < cellFiles.length; k++) {
+            cellFiles[k]
+              ..['x'] = left
+              ..['y'] = top + k * 56.0;
+          }
         }
       case 'img':
         // **A picture OneNote placed itself floats; one it did not flows.**
@@ -582,6 +636,81 @@ String _inline(dom.Node node) {
   return _collapseSpaces(out.toString());
 }
 
+/// One table cell as Markdown, a line per paragraph.
+///
+/// [_inline] is for a run of text and joins whatever it is given: a cell of
+/// two paragraphs came out as one word (`<p>one</p><p>two</p>` → `onetwo`),
+/// and a picture or attachment in a cell as nothing at all. A table inside a
+/// cell has no table to go into, so its rows become lines, cells parted by
+/// ` | `, rather than vanishing.
+String _cellMarkdown(dom.Element td,
+    {String Function(dom.Element img)? picture,
+    String Function(dom.Element obj)? file}) {
+  final out = StringBuffer();
+  void newLine() {
+    final soFar = out.toString();
+    if (soFar.isNotEmpty && !soFar.endsWith('\n')) out.write('\n');
+  }
+
+  void walk(dom.Node node) {
+    if (node is dom.Text) {
+      out.write(node.data.replaceAll('\u00A0', ' '));
+      return;
+    }
+    if (node is! dom.Element) return;
+    switch (node.localName) {
+      case 'br':
+        out.write('\n');
+      case 'img':
+        final md = picture?.call(node) ?? '';
+        if (md.isEmpty) return;
+        newLine();
+        out.write(md);
+        newLine();
+      case 'object':
+        final md = file?.call(node) ?? '';
+        if (md.isEmpty) return;
+        newLine();
+        out.write(md);
+        newLine();
+      case 'table':
+        newLine();
+        for (final tr in _rowsOf(node)) {
+          final parts = [
+            for (final c in tr.children)
+              if (c.localName == 'td' || c.localName == 'th')
+                _cellMarkdown(c, picture: picture, file: file)
+                    .replaceAll('\n', ' ')
+          ];
+          if (parts.any((t) => t.trim().isNotEmpty)) {
+            out.write(parts.join(' | '));
+            newLine();
+          }
+        }
+      case 'p' || 'div' || 'li' || 'h1' || 'h2' || 'h3' || 'h4' || 'h5' ||
+            'h6' || 'ul' || 'ol':
+        newLine();
+        node.nodes.forEach(walk);
+        newLine();
+      default:
+        // A run: its own marks, unless something below it needs a line or
+        // a placeholder of its own, which the run's marks cannot hold.
+        if (node.querySelector('img,object,p,div,br,table,li') != null) {
+          node.nodes.forEach(walk);
+        } else {
+          out.write(inlineElement(node));
+        }
+    }
+  }
+
+  td.nodes.forEach(walk);
+  return _collapseSpaces(out.toString())
+      .split('\n')
+      .map((l) => l.trimRight())
+      .join('\n')
+      .trim();
+}
+
 /// One inline element **including the markup for its own tag**.
 ///
 /// Separated from [_inline] because both callers need it and only one of them
@@ -723,16 +852,29 @@ double _sqrt(double v) {
   return x;
 }
 
+/// A table's own rows: under `tbody`, `thead` or `tfoot` (the HTML parser
+/// implies a `tbody` even when the source has none), never a table inside one
+/// of its cells, whose rows used to be read as rows of this one.
+List<dom.Element> _rowsOf(dom.Element table) => [
+      for (final c in table.children)
+        if (c.localName == 'tr')
+          c
+        else if (const {'tbody', 'thead', 'tfoot'}.contains(c.localName))
+          ...c.children.where((r) => r.localName == 'tr'),
+    ];
+
 /// A table as the rectangular grid of per-cell Markdown the importer stores.
-List<List<String>> _readTable(dom.Element table) {
+/// [picture] and [file] say what a picture or an attachment in a cell
+/// becomes; without them, as before, nothing.
+List<List<String>> _readTable(dom.Element table,
+    {String Function(dom.Element img)? picture,
+    String Function(dom.Element obj)? file}) {
   final rows = <List<String>>[];
-  // `tbody` is implied by the HTML parser even when the source omits it, so
-  // querying for `tr` anywhere below is both simpler and more tolerant.
-  for (final tr in table.querySelectorAll('tr')) {
+  for (final tr in _rowsOf(table)) {
     final cells = <String>[];
     for (final td in tr.children) {
       if (td.localName != 'td' && td.localName != 'th') continue;
-      cells.add(_inline(td).trim());
+      cells.add(_cellMarkdown(td, picture: picture, file: file));
     }
     if (cells.isNotEmpty) rows.add(cells);
   }

@@ -6350,7 +6350,7 @@ class LPt extends L {
   String get drawLasso => 'Laço';
 
   @override
-  String get pageSnap => 'Alinhar à grade';
+  String get pageSnap => 'Encaixe';
 
   @override
   String get barTag => 'Marcador';

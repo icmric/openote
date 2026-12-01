@@ -6368,7 +6368,7 @@ class LIt extends L {
   String get drawLasso => 'Lazo';
 
   @override
-  String get pageSnap => 'Aggancia alla griglia';
+  String get pageSnap => 'Aggancio';
 
   @override
   String get barTag => 'Etichetta';

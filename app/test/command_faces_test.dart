@@ -424,12 +424,12 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text('Snap to grid'), findsNothing,
+      expect(find.text('Snap'), findsNothing,
           reason: 'not until somebody asks for it');
       await tester.tap(find.text('Page'));
       await tester.pumpAndSettle();
       // Named commands (§7a.2c): the sheets and Snap carry their names.
-      for (final name in ['Blank', 'Grid', 'Dots', 'Ruled', 'Snap to grid']) {
+      for (final name in ['Blank', 'Grid', 'Dots', 'Ruled', 'Snap']) {
         expect(find.text(name), findsOneWidget, reason: name);
       }
       // The zoom glyphs have no name on the row, so the hover gives it,

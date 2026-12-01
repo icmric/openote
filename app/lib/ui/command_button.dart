@@ -77,6 +77,9 @@ double commandButtonWidth(BuildContext context, String label,
   return math.max(54.0, math.max(tp.width, iconRow) + 16).ceilToDouble() + 2;
 }
 
+/// The ▾ beside a command's icon.
+const double kCommandArrowWidth = 13;
+
 /// A named command: the icon on top and its name under it (§7a.2c).
 ///
 /// With the names off ([RibbonNames]) it is the icon alone, and the name
@@ -132,7 +135,8 @@ class CommandButton extends StatelessWidget {
             size: 20, color: enabled && iconColor != null ? iconColor : fg),
         child: glyph ?? Icon(icon),
       ),
-      if (dropdown) Icon(Icons.arrow_drop_down, size: 13, color: fg),
+      if (dropdown)
+        Icon(Icons.arrow_drop_down, size: kCommandArrowWidth, color: fg),
     ]);
     final button = TextButton(
       onPressed: onPressed,
@@ -153,10 +157,24 @@ class CommandButton extends StatelessWidget {
               children: [
                 iconRow,
                 const SizedBox(height: 3),
-                Text(label,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: kCommandNameStyle.copyWith(color: fg)),
+                // **Under the icon, not under icon and ▾** (owner, 1 Dec
+                // 2026: with a ▾ the name sat off to one side of its icon).
+                // Moved by half the ▾ when painted, not laid out, so no
+                // button grows and nothing more folds into More; the
+                // button's own 8px padding has room for the move.
+                Transform.translate(
+                  offset: Offset(
+                      !dropdown
+                          ? 0
+                          : Directionality.of(context) == TextDirection.rtl
+                              ? kCommandArrowWidth / 2
+                              : -kCommandArrowWidth / 2,
+                      0),
+                  child: Text(label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: kCommandNameStyle.copyWith(color: fg)),
+                ),
               ],
             )
           : iconRow,

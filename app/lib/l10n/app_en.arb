@@ -8381,9 +8381,9 @@
   "@drawLasso": {
     "description": "Draw: the name under the Lasso tool."
   },
-  "pageSnap": "Snap to grid",
+  "pageSnap": "Snap",
   "@pageSnap": {
-    "description": "Page: the name under the Snap to grid button."
+    "description": "Page: the name under the button that makes things moved on the page line up with its grid. One word (owner, 1 Dec 2026); the tooltip says Snap to grid in full."
   },
   "barTag": "Tag",
   "@barTag": {

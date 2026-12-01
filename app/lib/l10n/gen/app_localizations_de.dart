@@ -6377,7 +6377,7 @@ class LDe extends L {
   String get drawLasso => 'Lasso';
 
   @override
-  String get pageSnap => 'Am Raster ausrichten';
+  String get pageSnap => 'Einrasten';
 
   @override
   String get barTag => 'Markierung';

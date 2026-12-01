@@ -6299,7 +6299,7 @@ class LEn extends L {
   String get drawLasso => 'Lasso';
 
   @override
-  String get pageSnap => 'Snap to grid';
+  String get pageSnap => 'Snap';
 
   @override
   String get barTag => 'Tag';

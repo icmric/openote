@@ -4803,9 +4803,27 @@ fn outline_markdown_tagged(
             // that render lines directly — table cells — and rendering only the
             // (empty) runs is how a cell holding an equation came out blank.
             // Inline `$…$` rather than a box: a cell IS an inline context.
-            match &l.math {
-                Some(latex) => out.push_str(&format!("${latex}$")),
-                None => out.push_str(&render_runs(&l.runs)),
+            // A table inside a table cell: a cell has no table to hold it, so
+            // its rows become lines, cells parted by ` | `, rather than the
+            // blank line its (empty) runs gave.
+            if let Some(grid) = &l.table {
+                let rows: Vec<String> = grid
+                    .cells_with(img_idx)
+                    .iter()
+                    .filter(|r| r.iter().any(|c| !c.trim().is_empty()))
+                    .map(|r| {
+                        r.iter()
+                            .map(|c| c.replace('\n', " "))
+                            .collect::<Vec<_>>()
+                            .join(" | ")
+                    })
+                    .collect();
+                out.push_str(&rows.join("\n"));
+            } else {
+                match &l.math {
+                    Some(latex) => out.push_str(&format!("${latex}$")),
+                    None => out.push_str(&render_runs(&l.runs)),
+                }
             }
         }
         out.push('\n');
@@ -5923,6 +5941,32 @@ fn fmt_pval(v: &PVal) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A table inside a table cell comes out as lines in that cell.
+    #[test]
+    fn a_table_in_a_cell_becomes_lines() {
+        let blank = |table: Option<TableGrid>| Line {
+            depth: 0,
+            is_list: false,
+            tags: Vec::new(),
+            bullet: String::new(),
+            runs: Vec::new(),
+            math: None,
+            table,
+            image: None,
+        };
+        let inner = TableGrid {
+            cells: vec![vec!["a".into(), "b".into()], vec!["c".into(), String::new()]],
+            col_w: Vec::new(),
+            lines: Vec::new(),
+        };
+        let outer = TableGrid {
+            cells: vec![vec![String::new()]],
+            col_w: Vec::new(),
+            lines: vec![vec![vec![blank(Some(inner))]]],
+        };
+        assert_eq!(outer.cells_with(&HashMap::new())[0][0], "a | b\nc |");
+    }
 
     /// A table read before the page's pictures are known is written again
     /// with them, so the leftover-table pass sees the same grid and does not

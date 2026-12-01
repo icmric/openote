@@ -9971,10 +9971,10 @@ abstract class L {
   /// **'Lasso'**
   String get drawLasso;
 
-  /// Page: the name under the Snap to grid button.
+  /// Page: the name under the button that makes things moved on the page line up with its grid. One word (owner, 1 Dec 2026); the tooltip says Snap to grid in full.
   ///
   /// In en, this message translates to:
-  /// **'Snap to grid'**
+  /// **'Snap'**
   String get pageSnap;
 
   /// Home: the name under the Tag button.
