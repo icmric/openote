@@ -1703,5 +1703,8 @@
   "mergeToast": "Fusionné dans {target}.",
   "mergeAlreadyMissing": "{count, plural, =1{Une image manquait déjà avant, et manque toujours.} other{{count} images manquaient déjà avant, et manquent toujours.}}",
   "mergeWouldHide": "Une partie de {notebook} se trouve à un endroit que la barre latérale ne peut pas afficher, rien n’a donc été déplacé.",
-  "mergeWouldHideAfter": "Une partie se serait retrouvée là où la barre latérale ne peut pas l’afficher, la fusion a donc été annulée. Rien n’a changé."
+  "mergeWouldHideAfter": "Une partie se serait retrouvée là où la barre latérale ne peut pas l’afficher, la fusion a donc été annulée. Rien n’a changé.",
+  "mergeChangedCopy": "Une copie antérieure de « {page} » se trouve dans la corbeille de {notebook}, avec des modifications que cette fusion remplacerait, rien n’a donc été déplacé.",
+  "mergeChangedCopyHint": "Ouvrez la corbeille de {notebook}, restaurez cette copie ou supprimez-la, puis fusionnez à nouveau.",
+  "navMoveChangedCopy": "Une copie antérieure de « {name} » dans la corbeille de {notebook} contient des modifications, rien n’a donc été déplacé. Restaurez d’abord cette copie ou supprimez-la."
 }

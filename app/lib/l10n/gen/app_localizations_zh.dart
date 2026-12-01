@@ -6463,4 +6463,19 @@ class LZh extends L {
 
   @override
   String get mergeWouldHideAfter => '有一部分会落在侧边栏无法显示的位置，所以合并已撤销。没有任何改变。';
+
+  @override
+  String mergeChangedCopy(String page, String notebook) {
+    return '$notebook的回收站里有“$page”的较早副本，其中的更改会被这次合并替换，所以没有移动任何内容。';
+  }
+
+  @override
+  String mergeChangedCopyHint(String notebook) {
+    return '打开$notebook的回收站，恢复或删除该副本，然后再次合并。';
+  }
+
+  @override
+  String navMoveChangedCopy(String name, String notebook) {
+    return '$notebook回收站里“$name”的较早副本有更改，所以没有移动。请先在那里恢复或删除该副本。';
+  }
 }

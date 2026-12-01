@@ -6795,4 +6795,19 @@ class LPt extends L {
   @override
   String get mergeWouldHideAfter =>
       'Uma parte teria ficado onde a barra lateral não consegue mostrá-la, então a junção foi desfeita. Nada mudou.';
+
+  @override
+  String mergeChangedCopy(String page, String notebook) {
+    return 'Há uma cópia anterior de «$page» na lixeira de $notebook, com alterações que esta junção substituiria, então nada foi movido.';
+  }
+
+  @override
+  String mergeChangedCopyHint(String notebook) {
+    return 'Abra a lixeira de $notebook, restaure essa cópia ou exclua-a e depois junte de novo.';
+  }
+
+  @override
+  String navMoveChangedCopy(String name, String notebook) {
+    return 'Uma cópia anterior de «$name» na lixeira de $notebook tem alterações, então nada foi movido. Primeiro restaure essa cópia ou exclua-a lá.';
+  }
 }

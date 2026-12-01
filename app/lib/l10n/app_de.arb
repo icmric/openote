@@ -1703,5 +1703,8 @@
   "mergeToast": "In {target} zusammengeführt.",
   "mergeAlreadyMissing": "{count, plural, =1{Ein Bild fehlte schon vorher und fehlt weiterhin.} other{{count} Bilder fehlten schon vorher und fehlen weiterhin.}}",
   "mergeWouldHide": "Ein Teil von {notebook} liegt an einer Stelle, die die Seitenleiste nicht anzeigen kann, daher wurde nichts verschoben.",
-  "mergeWouldHideAfter": "Ein Teil wäre an einer Stelle gelandet, die die Seitenleiste nicht anzeigen kann, daher wurde das Zusammenführen rückgängig gemacht. Nichts hat sich geändert."
+  "mergeWouldHideAfter": "Ein Teil wäre an einer Stelle gelandet, die die Seitenleiste nicht anzeigen kann, daher wurde das Zusammenführen rückgängig gemacht. Nichts hat sich geändert.",
+  "mergeChangedCopy": "Eine frühere Kopie von „{page}“ liegt im Papierkorb von {notebook} und enthält Änderungen, die das Zusammenführen ersetzen würde, daher wurde nichts verschoben.",
+  "mergeChangedCopyHint": "Öffne den Papierkorb von {notebook}, stelle diese Kopie wieder her oder lösche sie, und führe dann erneut zusammen.",
+  "navMoveChangedCopy": "Eine frühere Kopie von „{name}“ im Papierkorb von {notebook} enthält Änderungen, daher wurde nichts verschoben. Stelle diese Kopie zuerst wieder her oder lösche sie dort."
 }

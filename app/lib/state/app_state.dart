@@ -559,6 +559,9 @@ class AppState extends ChangeNotifier
   /// notebooks; [blob] is the open notebook's, with its fetch-on-demand).
   Uint8List? blobOf(String nb, String hash) => _repo.getBlob(nb, hash);
 
+  /// Every node [nb] holds a row for, in its recycle bin or not.
+  Set<String> nodeIdsIn(String nb) => _repo.nodeIdsIn(nb);
+
   /// **A picture that was already gone**, so moving the words that name it
   /// loses nothing: [nb] is not in a cloud or shared folder (where a missing
   /// picture may still be on its way from another device), and there is no
@@ -11987,7 +11990,7 @@ class AppState extends ChangeNotifier
         : groups.indexOf(targetGroup) + (after ? 1 : 0);
     groups.insert(at.clamp(0, groups.length), movingGroup);
 
-    if (undoable) pushUndo();
+    final before = _placesAround(moving, target.parentId);
     // Re-parent in case the page came from another section.
     if (moving.parentId != target.parentId) {
       moving.parentId = target.parentId;
@@ -11999,6 +12002,7 @@ class AppState extends ChangeNotifier
         _putNode(notebookId!, n);
       }
     }
+    if (undoable) _pushPlacesUndo(before);
     reloadNodes();
     notifyListeners();
   }
@@ -12022,7 +12026,7 @@ class AppState extends ChangeNotifier
   void moveNodeToEnd(String id, {String? into, bool reparent = false}) {
     final n = node(id);
     if (n == null) return;
-    pushUndo();
+    final before = _placesAround(n, reparent ? into : n.parentId);
     if (reparent) n.parentId = into;
     // A page that lands at the end of a section's list is a page of that
     // section, not a subpage of whatever used to be above it.
@@ -12040,6 +12044,7 @@ class AppState extends ChangeNotifier
     }
     n.position = 'a${last.toString().padLeft(15, '0')}';
     _putNode(notebookId!, n);
+    _pushPlacesUndo(before);
     reloadNodes();
     notifyListeners();
   }
@@ -12054,11 +12059,13 @@ class AppState extends ChangeNotifier
     final j = i + delta;
     if (i < 0 || j < 0 || j >= siblings.length) return;
     final other = siblings[j];
+    final before = _placesAround(n, n.parentId);
     final tmp = n.position;
     n.position = other.position;
     other.position = tmp;
     _putNode(notebookId!, n);
     _putNode(notebookId!, other);
+    _pushPlacesUndo(before);
     reloadNodes();
     notifyListeners();
   }
@@ -12066,9 +12073,72 @@ class AppState extends ChangeNotifier
   void moveSectionToGroup(String sectionId, String? groupId) {
     final n = node(sectionId);
     if (n == null || n.kind != NodeKind.section) return;
+    final before = _placesAround(n, groupId);
     n.parentId = groupId;
     _putNode(notebookId!, n);
+    _pushPlacesUndo(before);
     reloadNodes();
+    notifyListeners();
+  }
+
+  // ── Undo for a move within the notebook ────────────────────────────────
+  //
+  // Owner, 1 Dec: "ctrl + z doesnt undo a group move". Reordering pushed a
+  // snapshot of the open PAGE, which says nothing about where sections,
+  // groups or pages sit, so Ctrl+Z restored the page and left the order as it
+  // was; Move up and Move down pushed nothing at all. This records where the
+  // moved thing and its neighbours were, and where they went.
+
+  static const _kPlaces = 'places';
+
+  /// Where [moving] and everything of its kind beside it (in its list now,
+  /// and in [intoParent]'s) are: id, parent, position, level.
+  List<List<Object?>> _placesAround(TreeNode moving, String? intoParent) => [
+        for (final n in nodes)
+          if (n.kind == moving.kind &&
+              (n.id == moving.id ||
+                  n.parentId == moving.parentId ||
+                  n.parentId == intoParent))
+            [n.id, n.parentId, n.position, n.level]
+      ];
+
+  /// Record a move as one step, from [before] to how those nodes are now.
+  void _pushPlacesUndo(List<List<Object?>> before) {
+    final after = [
+      for (final e in before)
+        if (_byId(e[0] as String) case final n?)
+          [n.id, n.parentId, n.position, n.level]
+    ];
+    _undo.add(jsonEncode({
+      _kPlaces: {'nb': notebookId, 'before': before, 'after': after}
+    }));
+    if (_undo.length > 100) _undo.removeAt(0);
+    _redo.clear();
+    undoSerial++;
+  }
+
+  TreeNode? _byId(String id) => nodes.where((n) => n.id == id).firstOrNull;
+
+  static Map<String, dynamic>? _placesOf(String entry) {
+    if (!entry.startsWith('{"$_kPlaces"')) return null;
+    return ((jsonDecode(entry) as Map<String, dynamic>)[_kPlaces] as Map)
+        .cast<String, dynamic>();
+  }
+
+  /// Put the nodes named in [m]'s [which] list back where it says.
+  void _applyPlaces(Map<String, dynamic> m, String which) {
+    if (m['nb'] != notebookId) return;
+    for (final e in (m[which] as List).cast<List>()) {
+      final n = _byId(e[0] as String);
+      if (n == null) continue;
+      n
+        ..parentId = e[1] as String?
+        ..position = e[2] as String
+        ..level = (e[3] as num).toInt();
+      _putNode(notebookId!, n);
+    }
+    reloadNodes();
+    navRevision++;
     notifyListeners();
   }
 
@@ -12781,7 +12851,8 @@ class AppState extends ChangeNotifier
       entry.startsWith('{"$_kRestoreNode"') ||
       entry.startsWith('{"$_kSwapNode"') ||
       entry.startsWith('{"$_kTrashNotebook"') ||
-      entry.startsWith('{"$_kMerge"');
+      entry.startsWith('{"$_kMerge"') ||
+      entry.startsWith('{"$_kPlaces"');
 
   /// The notebook the undo and redo stacks belong to.
   String? _undoNotebook;
@@ -12870,6 +12941,12 @@ class AppState extends ChangeNotifier
           undo: [..._undo], redo: [..._redo, entry]);
       return;
     }
+    final places = _placesOf(entry);
+    if (places != null) {
+      _redo.add(entry);
+      _applyPlaces(places, 'before');
+      return;
+    }
     final nbStep = _notebookStepOf(entry);
     if (nbStep != null) {
       final id = nbStep['id'] as String;
@@ -12924,6 +13001,12 @@ class AppState extends ChangeNotifier
     if (merge != null) {
       _treeStep(() => _redoMerge(merge),
           undo: [..._undo, entry], redo: [..._redo]);
+      return;
+    }
+    final places = _placesOf(entry);
+    if (places != null) {
+      _undo.add(entry);
+      _applyPlaces(places, 'after');
       return;
     }
     final nbStep = _notebookStepOf(entry);

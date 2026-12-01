@@ -1703,5 +1703,8 @@
   "mergeToast": "Unito in {target}.",
   "mergeAlreadyMissing": "{count, plural, =1{Un’immagine mancava già prima e manca ancora.} other{{count} immagini mancavano già prima e mancano ancora.}}",
   "mergeWouldHide": "Una parte di {notebook} si trova in un punto che la barra laterale non può mostrare, quindi non è stato spostato nulla.",
-  "mergeWouldHideAfter": "Una parte sarebbe finita dove la barra laterale non può mostrarla, quindi l’unione è stata annullata. Non è cambiato nulla."
+  "mergeWouldHideAfter": "Una parte sarebbe finita dove la barra laterale non può mostrarla, quindi l’unione è stata annullata. Non è cambiato nulla.",
+  "mergeChangedCopy": "Una copia precedente di «{page}» è nel cestino di {notebook}, con modifiche che questa unione sostituirebbe, quindi non è stato spostato nulla.",
+  "mergeChangedCopyHint": "Apri il cestino di {notebook}, ripristina quella copia o eliminala, poi unisci di nuovo.",
+  "navMoveChangedCopy": "Una copia precedente di «{name}» nel cestino di {notebook} contiene modifiche, quindi non è stata spostata. Prima ripristina quella copia o eliminala lì."
 }

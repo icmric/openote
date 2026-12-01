@@ -6798,4 +6798,19 @@ class LEs extends L {
   @override
   String get mergeWouldHideAfter =>
       'Una parte habría quedado donde la barra lateral no puede mostrarla, así que la combinación se deshizo. No ha cambiado nada.';
+
+  @override
+  String mergeChangedCopy(String page, String notebook) {
+    return 'Hay una copia anterior de «$page» en la papelera de $notebook, con cambios que esta combinación reemplazaría, así que no se movió nada.';
+  }
+
+  @override
+  String mergeChangedCopyHint(String notebook) {
+    return 'Abre la papelera de $notebook, restaura esa copia o elimínala y vuelve a combinar.';
+  }
+
+  @override
+  String navMoveChangedCopy(String name, String notebook) {
+    return 'Una copia anterior de «$name» en la papelera de $notebook tiene cambios, así que no se movió. Primero restaura esa copia o elimínala allí.';
+  }
 }

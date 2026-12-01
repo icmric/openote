@@ -327,6 +327,75 @@ void main() {
     expect(live(alpha), isTrue);
   });
 
+  Future<void> undoMerge() async {
+    app.undo();
+    await until(() => live(alpha) && live(beta) && app.canRedo);
+  }
+
+  test('merge, undo, merge again into the same notebook: it goes through',
+      () async {
+    // Owner, 1 Dec. The undo leaves the copies in the target's recycle bin
+    // under the same ids; the second merge wrote over rows still marked
+    // deleted, found nothing, and stopped.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    expect(
+        (await mergeNotebooks(app, sources: [alpha, beta], intoId: gamma))
+            .refusal,
+        isNull);
+    await undoMerge();
+    // The page changes after the undo, as the owner's did: the copy in the
+    // bin is now an older subset of what will arrive.
+    app.importPage(
+        beta,
+        betaPage,
+        [
+          ...app.readPageOf(beta, betaPage).blocks,
+          Block(
+              id: 'added-later',
+              type: BlockType.text,
+              x: 44,
+              y: 300,
+              content: {'text': 'New'}),
+        ],
+        PageProps());
+    final r = await mergeNotebooks(app, sources: [alpha, beta], intoId: gamma);
+    expect(r.refusal, isNull);
+    expect(r.merged, ['Biology', 'Chemistry']);
+    expect(app.readPageOf(gamma, betaPage).blocks.map((b) => b.id),
+        contains('added-later'));
+  });
+
+  test(
+      'a copy in the bin changed after it arrived stops the merge before '
+      'anything moves', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    await mergeNotebooks(app, sources: [alpha, beta], intoId: gamma);
+    await undoMerge();
+    // Someone wrote on the copy before the undo: that writing exists only in
+    // gamma's recycle bin now.
+    app.importPage(
+        gamma,
+        betaPage,
+        [
+          Block(
+              id: 'only-in-the-copy',
+              type: BlockType.text,
+              x: 44,
+              y: 100,
+              content: {'text': 'Mine'}),
+        ],
+        PageProps());
+    final r = await mergeNotebooks(app, sources: [alpha, beta], intoId: gamma);
+    expect(r.refusal, MergeRefusal.changedCopyInBin);
+    expect(r.problemPageId, betaPage);
+    expect(r.nothingMoved, isTrue);
+    expect(live(alpha) && live(beta), isTrue);
+    expect(app.readPageOf(gamma, betaPage).blocks.single.id, 'only-in-the-copy',
+        reason: 'the changed copy is untouched');
+  });
+
   test('cancelled between sections: what arrived stays, the rest stays home',
       () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

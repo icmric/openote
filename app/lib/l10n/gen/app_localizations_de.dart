@@ -6823,4 +6823,19 @@ class LDe extends L {
   @override
   String get mergeWouldHideAfter =>
       'Ein Teil wäre an einer Stelle gelandet, die die Seitenleiste nicht anzeigen kann, daher wurde das Zusammenführen rückgängig gemacht. Nichts hat sich geändert.';
+
+  @override
+  String mergeChangedCopy(String page, String notebook) {
+    return 'Eine frühere Kopie von „$page“ liegt im Papierkorb von $notebook und enthält Änderungen, die das Zusammenführen ersetzen würde, daher wurde nichts verschoben.';
+  }
+
+  @override
+  String mergeChangedCopyHint(String notebook) {
+    return 'Öffne den Papierkorb von $notebook, stelle diese Kopie wieder her oder lösche sie, und führe dann erneut zusammen.';
+  }
+
+  @override
+  String navMoveChangedCopy(String name, String notebook) {
+    return 'Eine frühere Kopie von „$name“ im Papierkorb von $notebook enthält Änderungen, daher wurde nichts verschoben. Stelle diese Kopie zuerst wieder her oder lösche sie dort.';
+  }
 }

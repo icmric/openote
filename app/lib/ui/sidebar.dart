@@ -3554,6 +3554,7 @@ Future<void> _moveAcross(BuildContext context, AppState app, String id,
     NodeMoveRefusal.unreadable => l.navMoveUnreadable(name),
     NodeMoveRefusal.readOnly => l.navMoveReadOnly,
     NodeMoveRefusal.alreadyThere => l.navMoveAlreadyThere(name),
+    NodeMoveRefusal.changedCopyInBin => l.navMoveChangedCopy(name, into),
     NodeMoveRefusal.notFound || NodeMoveRefusal.failed => l.navMoveFailed(name),
   };
   if (text != null) messenger?.showToast(SnackBar(content: Text(text)));

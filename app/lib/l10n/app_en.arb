@@ -8749,5 +8749,38 @@
   "mergeWouldHideAfter": "Part of it would have ended up where the sidebar can't show it, so the merge was undone. Nothing has changed.",
   "@mergeWouldHideAfter": {
     "description": "Nothing merged: the check at the end found something the sidebar could not show, so the whole merge was taken back."
+  },
+  "mergeChangedCopy": "An earlier copy of “{page}” is in the recycle bin of {notebook}, with changes this merge would replace, so nothing was moved.",
+  "@mergeChangedCopy": {
+    "description": "Nothing merged: the notebook it goes into has, in its recycle bin, an earlier copy of this page (from undoing a merge) that was changed after it arrived.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "notebook": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeChangedCopyHint": "Open the recycle bin of {notebook} and restore that copy or delete it, then merge again.",
+  "@mergeChangedCopyHint": {
+    "description": "Under mergeChangedCopy.",
+    "placeholders": {
+      "notebook": {
+        "type": "String"
+      }
+    }
+  },
+  "navMoveChangedCopy": "An earlier copy of “{name}” in the recycle bin of {notebook} has changes, so it wasn’t moved. Restore that copy or delete it there first.",
+  "@navMoveChangedCopy": {
+    "description": "Notice after dragging a section or group to another notebook: an earlier copy in that notebook's recycle bin has changes, so nothing moved.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "notebook": {
+        "type": "String"
+      }
+    }
   }
 }

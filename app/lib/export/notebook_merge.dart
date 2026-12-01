@@ -63,6 +63,12 @@ enum MergeRefusal {
   /// Something would have ended up where the sidebar cannot show it, so the
   /// whole merge was taken back (`model/tree_shape.dart`).
   wouldHide,
+
+  /// The notebook it goes into has, in its recycle bin, an earlier copy of a
+  /// page (from undoing a merge or a move) that was changed after it arrived.
+  /// Merging would replace those changes, so nothing moved
+  /// ([binnedCopyHoldsChanges]).
+  changedCopyInBin,
 }
 
 /// Why [nb] cannot be part of a merge at all, or null when it can. Asked by
@@ -137,8 +143,17 @@ class MergeOutcome {
 }
 
 /// A page title within [nb], for saying where a problem is.
-String pageTitleIn(AppState app, String nb, String pageId) =>
-    app.treeOf(nb).where((n) => n.id == pageId).firstOrNull?.title ?? '';
+///
+/// Looked for in [nb] first, then in any notebook: a page whose earlier copy
+/// is in [nb]'s recycle bin is live only in the notebook it is coming from.
+String pageTitleIn(AppState app, String nb, String pageId) {
+  final here = app.treeOf(nb).where((n) => n.id == pageId).firstOrNull;
+  if (here != null) return here.title;
+  final other = app.notebookOfNode(pageId);
+  return other == null
+      ? ''
+      : app.treeOf(other).firstWhere((n) => n.id == pageId).title;
+}
 
 /// The top-level sections and groups of [nb], in the order the sidebar shows.
 List<TreeNode> _topLevel(AppState app, String nb) {
@@ -225,6 +240,26 @@ Future<MergeOutcome> mergeNotebooks(
   for (final nb in chosen) {
     if (hiddenInSidebar(app.importNodes(nb)).isNotEmpty) {
       return refuse(MergeRefusal.wouldHide, nb: nb);
+    }
+  }
+
+  // Earlier copies in the target's recycle bin (an undone merge leaves them
+  // there): any with changes of its own stops the merge here, before anything
+  // moves, rather than halfway through. One that holds nothing new is
+  // cleared by the move itself.
+  if (intoId != null) {
+    final inBin = app.nodeIdsIn(intoId);
+    for (final nb in chosen) {
+      for (final pg
+          in app.importNodes(nb).where((n) => n.kind == NodeKind.page)) {
+        if (!inBin.contains(pg.id)) continue;
+        final open = nb == app.notebookId && app.pageId == pg.id;
+        final blocks = open ? app.blocks : app.readPageOf(nb, pg.id).blocks;
+        if (binnedCopyHoldsChanges(app, nb, intoId, pg.id, blocks)) {
+          return refuse(MergeRefusal.changedCopyInBin,
+              nb: intoId, pageId: pg.id);
+        }
+      }
     }
   }
 
@@ -386,7 +421,9 @@ Future<MergeOutcome> mergeNotebooks(
           titleAs: titleAs,
           recordUndo: false);
       if (!r.done) {
-        stoppedBy = MergeRefusal.failed;
+        stoppedBy = r.refusal == NodeMoveRefusal.changedCopyInBin
+            ? MergeRefusal.changedCopyInBin
+            : MergeRefusal.failed;
         stoppedAt = top.title;
         break;
       }

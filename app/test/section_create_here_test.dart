@@ -191,6 +191,51 @@ void main() {
     expect(app.node(groupB)!.parentId, isNull);
   });
 
+  Future<void> ctrl(WidgetTester tester, LogicalKeyboardKey key,
+      {bool shift = false}) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(key);
+    if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Ctrl+Z puts a dragged group back, and redo moves it again',
+      (tester) async {
+    // Owner, 1 Dec: "ctrl + z doesnt undo a group move".
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(tester);
+    final from = tester.getCenter(find.text('Year 12'));
+    final to = tester.getRect(find.text('Year 11'));
+    final g = await tester.startGesture(from, kind: PointerDeviceKind.mouse);
+    await g.moveBy(const Offset(0, -10));
+    await tester.pump();
+    await g.moveTo(Offset(to.center.dx, to.top + 2));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(order(null, NodeKind.sectionGroup), ['Year 12', 'Year 11']);
+
+    await ctrl(tester, LogicalKeyboardKey.keyZ);
+    expect(order(null, NodeKind.sectionGroup), ['Year 11', 'Year 12'],
+        reason: 'back where it was');
+    await ctrl(tester, LogicalKeyboardKey.keyZ, shift: true);
+    expect(order(null, NodeKind.sectionGroup), ['Year 12', 'Year 11'],
+        reason: 'and redo moves it again');
+  });
+
+  testWidgets('Move down from the menu is undone by Ctrl+Z too',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(tester);
+    await rightClick(tester, find.text('Term 1'));
+    await choose(tester, 'Move down');
+    expect(order(null, NodeKind.section), ['Term 2', 'Term 1']);
+    await ctrl(tester, LogicalKeyboardKey.keyZ);
+    expect(order(null, NodeKind.section), ['Term 1', 'Term 2']);
+  });
+
   testWidgets('a section dropped on a group still goes into it',
       (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

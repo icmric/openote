@@ -40,6 +40,11 @@ enum NodeMoveRefusal {
   /// The other notebook already holds something with the same id.
   alreadyThere,
 
+  /// The other notebook's recycle bin holds an earlier copy of it (left by
+  /// undoing a move or a merge) that has been changed since. Writing over it
+  /// would lose those changes, so nothing is moved.
+  changedCopyInBin,
+
   /// A picture, drawing, video or file could not be read, so the section would
   /// have arrived with a hole in it.
   unreadable,
@@ -108,6 +113,101 @@ String? _positionBeside(List<TreeNode> siblings, TreeNode sibling, bool after) {
   if (prev == null) return here >= 1 ? _padPos(here - 1) : null;
   final p = _posNum(prev.position);
   return p != null && here - p >= 2 ? _padPos((p + here) ~/ 2) : null;
+}
+
+/// Whether the earlier copy of page [pageId] in [toNb]'s recycle bin holds
+/// anything [incoming] (the page as it is about to arrive from [fromNb]) does
+/// not: a box only the copy has, or a box that differs.
+///
+/// **Why "holds anything", not "is identical"** (owner, 1 Dec). Undoing a move
+/// or a merge leaves the copy in the other notebook's bin. The page it came
+/// from usually changes afterwards (boxes are added), and a copy that is an
+/// older subset of what is arriving holds nothing to lose. Only boxes the copy
+/// alone has, or changed, are someone's work.
+///
+/// Videos and files are compared by their bytes, not by their stored names:
+/// every copy gets a fresh name for the same file.
+bool binnedCopyHoldsChanges(AppState app, String fromNb, String toNb,
+    String pageId, List<Block> incoming) {
+  final fromRef = app.notebooks.where((n) => n.id == fromNb).firstOrNull;
+  final toRef = app.notebooks.where((n) => n.id == toNb).firstOrNull;
+  if (fromRef == null || toRef == null) return true;
+  final arriving = {for (final b in incoming) b.id: b};
+  for (final old in app.readPageOf(toNb, pageId).blocks) {
+    final now = arriving[old.id];
+    if (now == null) return true; // a box only the copy has
+    final a = <String>[], b = <String>[];
+    String plain(Block x, List<String> names) {
+      final m = x.toJson();
+      Object? walk(Object? v) {
+        if (v is Map) {
+          return {
+            for (final e in v.entries)
+              e.key: e.key == 'media' && e.value is String
+                  ? (names..add(e.value as String)).length.toString()
+                  : walk(e.value)
+          };
+        }
+        if (v is List) return [for (final i in v) walk(i)];
+        return v;
+      }
+
+      return jsonEncode(walk(m));
+    }
+
+    if (plain(old, a) != plain(now, b)) return true;
+    for (var i = 0; i < a.length; i++) {
+      if (!_sameFile(MediaStore.resolve(toRef, a[i]),
+          MediaStore.resolve(fromRef, b[i]))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/// Whether a page read back from the other notebook holds what was written:
+/// the same boxes, and the same number of pen strokes, counted on both sides
+/// in the form a page is read for working (one block per loose stroke).
+/// Drawings are counted by strokes rather than blocks, since how strokes are
+/// split into blocks is the store's business, not the page's.
+bool sameContent(List<Block> wrote, List<Block> got) {
+  Set<String> boxes(List<Block> l) => {
+        for (final b in l)
+          if (b.type != BlockType.ink) b.id
+      };
+  // Both sides are pages read for working: each block's own stroke list.
+  int strokes(List<Block> l) => l
+      .where((b) => b.type == BlockType.ink)
+      .fold(0, (n, b) => n + InkStorage.strokesOf(b.content).length);
+  final a = boxes(wrote), c = boxes(got);
+  return a.length == c.length &&
+      a.containsAll(c) &&
+      strokes(wrote) == strokes(got);
+}
+
+/// Whether two files hold the same bytes. A missing one is not the same.
+bool _sameFile(File? x, File? y) {
+  if (x == null || y == null) return false;
+  try {
+    if (x.lengthSync() != y.lengthSync()) return false;
+    final rx = x.openSync(), ry = y.openSync();
+    try {
+      while (true) {
+        final cx = rx.readSync(1 << 16), cy = ry.readSync(1 << 16);
+        if (cx.length != cy.length) return false;
+        if (cx.isEmpty) return true;
+        for (var i = 0; i < cx.length; i++) {
+          if (cx[i] != cy[i]) return false;
+        }
+      }
+    } finally {
+      rx.closeSync();
+      ry.closeSync();
+    }
+  } catch (_) {
+    return false;
+  }
 }
 
 /// Move [nodeId] (a section or a section group) into [toNb], at the end of its
@@ -197,6 +297,30 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
       media.addAll(mediaOfBlock(b));
     }
   }
+  // **An earlier copy in the other notebook's recycle bin.** Undoing a move
+  // or a merge sends the copy to that bin under the same ids, so moving the
+  // same thing again meets rows that already exist, marked deleted. Written
+  // over, they stayed deleted, the check found nothing, and the move stopped
+  // (owner, 1 Dec: merge, undo, merge again). A copy that is exactly what is
+  // arriving is a leftover and is cleared first; one that was changed after
+  // it arrived is the only place those changes exist, so it stops the move.
+  final binnedThere = app.nodeIdsIn(toNb).intersection({
+    for (final n in subtree) n.id
+  });
+
+  if (binnedThere.isNotEmpty) {
+    for (final pg in pages) {
+      if (!binnedThere.contains(pg.id)) continue;
+      if (binnedCopyHoldsChanges(app, fromNb, toNb, pg.id, data[pg.id]!.blocks)) {
+        return refuse(NodeMoveRefusal.changedCopyInBin, title);
+      }
+    }
+    for (final n in subtree.reversed) {
+      if (binnedThere.contains(n.id)) app.importPurgeNode(toNb, n.id);
+    }
+    app.forgetTrees(toNb);
+  }
+
   // Every video and file must be there before any is copied.
   final mediaFiles = <String, File>{};
   for (final m in media) {
@@ -301,7 +425,18 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
       }
       for (final pg in pages) {
         final d = data[pg.id]!;
-        app.importPage(toNb, pg.id, carried(d.blocks), d.props);
+        // Back into the form a page is SAVED in, the way every import does
+        // (`AppStateImportSink.page`). A page read for working comes back
+        // with each stroke of a loose drawing as its own block, each still
+        // naming the whole drawing; written like that, each one opened as the
+        // whole drawing again and every stroke arrived twice (found by the
+        // check below, on the owner's test page, 1 Dec).
+        app.importPage(
+            toNb,
+            pg.id,
+            InkStorage.persistAll(carried(d.blocks),
+                (bytes) => app.importBlob(toNb, bytes, inkMimeType)),
+            d.props);
       }
     });
     // Checked from the other notebook's own file, not from what was written.
@@ -309,7 +444,8 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
     var ok = subtree.every((n) => landed.contains(n.id));
     for (final pg in pages) {
       if (!ok) break;
-      ok = app.readPageOf(toNb, pg.id).blocks.length == data[pg.id]!.blocks.length;
+      ok = sameContent(
+          carried(data[pg.id]!.blocks), app.readPageOf(toNb, pg.id).blocks);
     }
     if (!ok) throw StateError('the copy does not match');
   } catch (_) {

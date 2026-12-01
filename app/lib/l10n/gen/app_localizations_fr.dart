@@ -6828,4 +6828,19 @@ class LFr extends L {
   @override
   String get mergeWouldHideAfter =>
       'Une partie se serait retrouvée là où la barre latérale ne peut pas l’afficher, la fusion a donc été annulée. Rien n’a changé.';
+
+  @override
+  String mergeChangedCopy(String page, String notebook) {
+    return 'Une copie antérieure de « $page » se trouve dans la corbeille de $notebook, avec des modifications que cette fusion remplacerait, rien n’a donc été déplacé.';
+  }
+
+  @override
+  String mergeChangedCopyHint(String notebook) {
+    return 'Ouvrez la corbeille de $notebook, restaurez cette copie ou supprimez-la, puis fusionnez à nouveau.';
+  }
+
+  @override
+  String navMoveChangedCopy(String name, String notebook) {
+    return 'Une copie antérieure de « $name » dans la corbeille de $notebook contient des modifications, rien n’a donc été déplacé. Restaurez d’abord cette copie ou supprimez-la.';
+  }
 }

@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:openote/export/notebook_move.dart';
+import 'package:openote/ink/ink_codec.dart' show inkMimeType;
+import 'package:openote/ink/ink_storage.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -201,6 +203,49 @@ void main() {
     expect(r.done, isTrue);
     expect(r.missing, 1);
     expect(app.readPageOf(beta, page).blocks.single.content['blob'], gone);
+  });
+
+  test('a drawing of separate strokes arrives with each stroke once',
+      () async {
+    // Owner, 1 Dec: a merge stopped on a test page. A page read for working
+    // has each loose stroke as its own block, each naming the whole drawing;
+    // written like that, every stroke came back twice.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    Block stroke(double x) {
+      final b = Block(type: BlockType.ink, x: 0, y: 0, content: {
+        'strokes': [
+          Stroke(
+            tool: 'pen',
+            colorHex: '#211F1B',
+            size: 2,
+            x: [x, x + 10, x + 20],
+            y: const [10, 15, 20],
+            p: const [1, 1, 1],
+            t: const [0, 1, 2],
+          ).toJson()
+        ]
+      });
+      b.updatedAt = 100;
+      return b;
+    }
+
+    app.importPage(
+        alpha,
+        page,
+        InkStorage.persistAll([stroke(10), stroke(60), stroke(110)],
+            (bytes) => app.importBlob(alpha, bytes, inkMimeType)),
+        PageProps());
+    int strokes(List<Block> l) => l
+        .where((b) => b.type == BlockType.ink)
+        .fold(0, (n, b) => n + InkStorage.strokesOf(b.content).length);
+    expect(strokes(app.readPageOf(alpha, page).blocks), 3,
+        reason: 'precondition: three strokes');
+
+    final r = await moveNodeToNotebook(app, section, beta);
+    expect(r.done, isTrue);
+    expect(strokes(app.readPageOf(beta, page).blocks), 3,
+        reason: 'each stroke once, not once per block');
   });
 
   test('onto the notebook it is already in does nothing', () async {

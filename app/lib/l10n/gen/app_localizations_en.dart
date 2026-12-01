@@ -6744,4 +6744,19 @@ class LEn extends L {
   @override
   String get mergeWouldHideAfter =>
       'Part of it would have ended up where the sidebar can\'t show it, so the merge was undone. Nothing has changed.';
+
+  @override
+  String mergeChangedCopy(String page, String notebook) {
+    return 'An earlier copy of “$page” is in the recycle bin of $notebook, with changes this merge would replace, so nothing was moved.';
+  }
+
+  @override
+  String mergeChangedCopyHint(String notebook) {
+    return 'Open the recycle bin of $notebook and restore that copy or delete it, then merge again.';
+  }
+
+  @override
+  String navMoveChangedCopy(String name, String notebook) {
+    return 'An earlier copy of “$name” in the recycle bin of $notebook has changes, so it wasn’t moved. Restore that copy or delete it there first.';
+  }
 }

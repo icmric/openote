@@ -1703,5 +1703,8 @@
   "mergeToast": "Juntado em {target}.",
   "mergeAlreadyMissing": "{count, plural, =1{Uma imagem já estava faltando antes e continua faltando.} other{{count} imagens já estavam faltando antes e continuam faltando.}}",
   "mergeWouldHide": "Uma parte de {notebook} está num lugar que a barra lateral não consegue mostrar, então nada foi movido.",
-  "mergeWouldHideAfter": "Uma parte teria ficado onde a barra lateral não consegue mostrá-la, então a junção foi desfeita. Nada mudou."
+  "mergeWouldHideAfter": "Uma parte teria ficado onde a barra lateral não consegue mostrá-la, então a junção foi desfeita. Nada mudou.",
+  "mergeChangedCopy": "Há uma cópia anterior de «{page}» na lixeira de {notebook}, com alterações que esta junção substituiria, então nada foi movido.",
+  "mergeChangedCopyHint": "Abra a lixeira de {notebook}, restaure essa cópia ou exclua-a e depois junte de novo.",
+  "navMoveChangedCopy": "Uma cópia anterior de «{name}» na lixeira de {notebook} tem alterações, então nada foi movido. Primeiro restaure essa cópia ou exclua-a lá."
 }

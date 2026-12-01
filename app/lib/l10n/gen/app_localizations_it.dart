@@ -6813,4 +6813,19 @@ class LIt extends L {
   @override
   String get mergeWouldHideAfter =>
       'Una parte sarebbe finita dove la barra laterale non può mostrarla, quindi l’unione è stata annullata. Non è cambiato nulla.';
+
+  @override
+  String mergeChangedCopy(String page, String notebook) {
+    return 'Una copia precedente di «$page» è nel cestino di $notebook, con modifiche che questa unione sostituirebbe, quindi non è stato spostato nulla.';
+  }
+
+  @override
+  String mergeChangedCopyHint(String notebook) {
+    return 'Apri il cestino di $notebook, ripristina quella copia o eliminala, poi unisci di nuovo.';
+  }
+
+  @override
+  String navMoveChangedCopy(String name, String notebook) {
+    return 'Una copia precedente di «$name» nel cestino di $notebook contiene modifiche, quindi non è stata spostata. Prima ripristina quella copia o eliminala lì.';
+  }
 }

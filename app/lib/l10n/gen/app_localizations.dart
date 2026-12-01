@@ -10330,6 +10330,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Part of it would have ended up where the sidebar can\'t show it, so the merge was undone. Nothing has changed.'**
   String get mergeWouldHideAfter;
+
+  /// Nothing merged: the notebook it goes into has, in its recycle bin, an earlier copy of this page (from undoing a merge) that was changed after it arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier copy of “{page}” is in the recycle bin of {notebook}, with changes this merge would replace, so nothing was moved.'**
+  String mergeChangedCopy(String page, String notebook);
+
+  /// Under mergeChangedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the recycle bin of {notebook} and restore that copy or delete it, then merge again.'**
+  String mergeChangedCopyHint(String notebook);
+
+  /// Notice after dragging a section or group to another notebook: an earlier copy in that notebook's recycle bin has changes, so nothing moved.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier copy of “{name}” in the recycle bin of {notebook} has changes, so it wasn’t moved. Restore that copy or delete it there first.'**
+  String navMoveChangedCopy(String name, String notebook);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
