@@ -18,6 +18,7 @@ import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/sidebar.dart';
 
 import 'support/sqlite.dart';
+import 'support/wait.dart';
 
 void main() {
   var haveSqlite = false;
@@ -132,9 +133,8 @@ void main() {
     // it was looked for (CI, 1 December 2026). Wait in real time instead, and
     // look while it is up.
     final notice = find.text('Moved “Beta” to the recycle bin.');
-    for (var i = 0; i < 50 && notice.evaluate().isEmpty; i++) {
-      await settleOnce(tester);
-    }
+    await pumpUntil(tester, () => notice.evaluate().isNotEmpty,
+        what: 'the moved-to-bin notice');
     await tester.pump(const Duration(milliseconds: 300)); // slides in
     expect(notice, findsOneWidget);
     expect(app.trashedNotebooks.map((n) => n.id), [beta]);
@@ -156,20 +156,34 @@ void main() {
     await build(tester);
     await tester.tap(inNav(find.text('Beta')));
     await settle(tester);
+    // Each step waits until it has FINISHED, not a fixed time: a slow CI runner
+    // had not reopened the notebook yet (1 December 2026). The delete records
+    // its undo step a moment after the notebook shows as binned, just before
+    // the notice; undo and redo put their step on the other stack only when
+    // they are done.
+    bool binned() =>
+        app.trashedNotebooks.map((n) => n.id).join() == beta &&
+        app.notebookId == alpha;
+    bool back() => app.trashedNotebooks.isEmpty && app.notebookId == beta;
+    final notice = find.text('Moved “Beta” to the recycle bin.');
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
-    await settle(tester);
+    await pumpUntil(tester, () => binned() && notice.evaluate().isNotEmpty,
+        what: 'the delete to finish');
     expect(app.trashedNotebooks.map((n) => n.id), [beta]);
     expect(app.notebookId, alpha);
     app.undo();
-    await settle(tester);
+    await pumpUntil(tester, () => back() && app.canRedo,
+        what: 'the undo to finish');
     expect(app.trashedNotebooks, isEmpty);
     expect(app.notebookId, beta, reason: 'it was the open one, so it opens');
     app.redo();
-    await settle(tester);
+    await pumpUntil(tester, () => binned() && app.canUndo,
+        what: 'the redo to finish');
     expect(app.trashedNotebooks.map((n) => n.id), [beta]);
     expect(app.notebookId, alpha);
     app.undo();
-    await settle(tester);
+    await pumpUntil(tester, () => app.trashedNotebooks.isEmpty && app.canRedo,
+        what: 'the second undo to finish');
     expect(app.trashedNotebooks, isEmpty);
     await drain(tester);
     await tester.pumpWidget(const SizedBox());
