@@ -1,0 +1,88 @@
+# Screenshots for the README and the site (M5)
+
+A plan, written 1 December 2026; **nothing is taken yet.** Take them last, from the release
+candidate ([v1.0.3 M5](v1.0.3.md#must)), so they show what people will get.
+
+## What they are for
+
+Whoever arrives from a post decides in about ten seconds. The screenshots have to answer three
+questions in order:
+
+1. **Is it a real OneNote replacement?** A full window that looks like a student's notebook, with typing, ink, a PDF and
+   maths on one page.
+2. **Is it more than a copy?** The features OneNote doesn't have
+   ([differences-from-onenote.md](../differences-from-onenote.md)), one crop each.
+3. **Will it run on my machine, and is it safe to try?** All three systems, and your notes in your own folder.
+
+## One notebook for every shot
+
+Build **one notebook just for the screenshots**, with invented but believable content: a
+first-year university student with **Biology**, **Calculus** and **Physics** sections, a
+**Planner** with an exam, and a few subpages. There must be no real names, emails or anything from a real notebook. Keep it in the repo
+(`site/screenshots/notebook/`, or built by a script through the MCP tools) so every shot can be
+taken again for each release without rebuilding by hand.
+
+It can double as the rework of the demo notebook (*Before the post*, in the plan). One set of content would serve
+both the site's pictures and the browser demo, so it's worth deciding together.
+
+**Every shot uses the same settings:** Windows, the window at 1440 × 900 at 100 % interface size, the default theme, English,
+no notifications or update banners, and a clean sidebar (no "Test" notebooks). Each shot is taken in **light and dark**.
+The README and the site pick one or the other to match the reader's own setting, through `<picture>` and `prefers-color-scheme`.
+
+## The shots
+
+| # | Shot | What's in it | Frame | Used in |
+|---|---|---|---|---|
+| 1 | **The hero** | The Biology lecture page: a PDF slide printout with handwriting and a highlighter over it, typed notes beside it with a heading and a list, one equation, a picture. The sidebar shows the three sections in colour, with the page list. The Home tab is open, with names under the icons. | Full window | README top, site hero |
+| 2 | **Earlier versions** | The visual restore: today's page and an earlier one side by side, changes marked, with one change being brought back on its own. | Dialog crop | "Only in Openote" (site), README feature table |
+| 3 | **Maths** | A line being typed (`int_0^1 x^2 dx`) next to its 2-D rendering, a solved equation, and a graph box drawn from it. | Page crop | Both |
+| 4 | **Code that runs** | A SQL or JavaScript cell with its output under it, on a Physics page. | Page crop | Both |
+| 5 | **A window onto another page** | The Calculus formula sheet's corner shown on a revision page. **Take this after the window rework** (raised 1 Dec), or leave it out, because today a long page is shrunk too small to read. | Page crop | Site |
+| 6 | **Flashcards** | Cards inline in a lecture page, and the study panel open on one card. | Window crop with the panel | Both |
+| 7 | **Board and planner** | A task board of assignments on a subject's front page, and the planner showing the exam countdown. | Two crops side by side | Site |
+| 8 | **Pen** | A page of handwriting and shapes with the Draw tab open, ideally taken on the tablet with a real pen. | Page crop | Site |
+| 9 | **Bring your OneNote notebooks** | The import dialog with several notebooks ticked, then the imported page beside it. Don't show OneNote's own window or logo. | Two crops | Both |
+| 10 | **Your folder, your sync** | The notebook's details: syncing through a cloud folder, the backup switch, Restore. | Dialog crop | Site, next to the format and sync wording |
+| 11 | **Themes** | Four slices of the same page (light, dark, True Black, high contrast) cut on the diagonal. | Collage | Site |
+| 12 | **Three systems** | The same page on Windows, macOS and Linux, each small, one on each download card. | Three small shots | Site download section |
+
+## Where they go
+
+**README** (renders on GitHub, so keep it light):
+
+- Shot 1 under the tagline, before *It works, and it's young*.
+- *What it does* becomes a short two-column table of shots 2, 3, 4, 6 and 9, each with a caption of one line. The
+  text bullets stay below it for anyone who wants the full list.
+- The images live in `docs/images/` (PNG, compressed, under about 300 KB each).
+
+**Site** (`site/index.html`):
+
+- **Hero:** shot 1 under the lede and the *Try it* link, light or dark to match the visitor.
+- **What it does:** the bullets become rows of text and picture, alternating sides. Use shots 3, 8, 9 and 10. The text is
+  what's there today, trimmed.
+- **A new "Only in Openote" section** after it: shots 2, 4, 5, 6 and 7, with the wording taken from
+  `differences-from-onenote.md`, one line each. This is where the "it's its own thing" message lands.
+- **Themes:** shot 11, a thin strip.
+- **Download:** shot 12, one on each card.
+- WebP for the site (`site/img/`), with `width` and `height` set so nothing jumps while loading, and alt text
+  that says what's on screen.
+- `og.png` (link previews) stays as it is unless shot 1 makes a better one. That's a separate decision.
+
+## Optional: three short clips
+
+Some things only make sense moving. Use muted, looping WebM/MP4 clips of a few seconds each, for the site only, with
+the still frame as a fallback:
+
+- restoring one change from an earlier version;
+- holding the pen still to erase;
+- typed maths turning into 2-D.
+
+Skip them if they make the page slow: keep each under about 1 MB.
+
+## Decisions for the owner
+
+1. The subjects in the notebook (the plan above uses Biology, Calculus and Physics), and whether it also becomes the demo notebook.
+2. Whether shot 5 waits for the window rework or the site goes out without it.
+3. Clips or stills only.
+4. Whether the Mac and Linux shots (12) are worth the setup, or one Windows shot plus the words "also on macOS
+   and Linux" will do.

@@ -36,7 +36,7 @@ Started 1 December 2026 (owner: *"it's actually its own thing and has features O
 | 18 | **Markdown as you type** | `**bold**`, `# heading`, lists and tables become formatted where you type them, with no raw asterisks left behind. OneNote has no Markdown. |
 | 19 | **Export** | PDF, a folder of Markdown files, or one Openote file that opens as a new notebook, for a page, section, group or notebook. Your notes are never locked in. |
 | 20 | **Open format** | A notebook is a documented folder of files that you can read without the app. |
-| 21 | **Linux, and older Macs** | A native Linux app, and macOS back to 10.15 on Intel. OneNote has neither Linux nor a working client for old Macs. |
+| 21 | **Linux, and older Macs** | A native Linux app, and macOS back to 10.15 (Catalina) on Intel. OneNote has no Linux app. On the Mac, Microsoft 365 supports only the three newest macOS versions, which in December 2026 means **macOS 15 (Sequoia) and later**. That still covers Intel Macs from about 2018 to 2020, but nothing older: a 2014 to 2017 Mac is stuck on an old OneNote, and since July 2026 those versions run with reduced functionality. Claim *"runs on Macs OneNote no longer supports"*, not *"OneNote doesn't support Intel"*. Re-check each September, when Microsoft drops a version. |
 | 22 | **Themes and interface size** | A theme catalogue (True Black, two high-contrast palettes, and others) and the whole window scaled from 75 to 200 per cent. |
 | 23 | **Tables inside sentences** | A table sits in the flow of text, not only as its own box. |
 | 24 | **Free and open source** | Every feature, with no subscription tiers. |
