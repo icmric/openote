@@ -41,9 +41,10 @@ taking a backup every say 6 hours, having one from 3 months ago is useless"),
 more of them recent, "anything over a month is generally fairly useless", and
 both how often and how many can be changed.
 
-- Each backup row has two dropdowns. **How often**: every hour, 6 hours, day,
-  2 days (the default), week or 2 weeks. **How many**: 1, 2, 3, 5, 10 (the
-  default) or 20.
+- Each backup row has two dropdowns. **How often**: every hour, 6 hours, day
+  (the default), 2 days, week or 2 weeks. **How many**: 1, 2, 3, 5 (the
+  default), 10 or 20. The defaults were every 2 days and 10 copies until the
+  owner's 1 December change (below).
 - A copy is taken on a save once the newest copy is at least that old. *Copy
   now* takes one whatever its age.
 - **How far back**: four times how often × how many, at most a month, but never
@@ -174,6 +175,36 @@ The owner's requirements:
   from each backup folder it had. Only folders with names Openote wrote, under
   that notebook's own folder, are removed; anything else is left.
 - The question says so, and names where they are.
+
+### After the owner's look, 1 December
+
+The owner found 250 MB of backups across their notebooks, 30 MB a copy for a
+2 MB notebook, and no way to restore one. What was found and done:
+
+- **The 30 MB was the Git history.** A notebook that ever had Git switched on
+  keeps a `.git` folder, and `_writeCopy` compressed it into every dated copy,
+  where it doesn't compress. Each copy is about 2 MB without it (notebook file
+  0.5 MB, change log 1.7 MB). Backups now leave it out, and
+  `dropGitFromBackups` removes it from existing copies once, in the
+  background, 20 seconds after start (`AppState._dropGitFromBackups`). Only a
+  `.git` directly inside a folder named as a date Openote wrote is removed; it
+  is marked done only when every backup folder was reached.
+- **Default: on, 5 copies, once a day** (owner: "more helpful for a normal
+  person"). A default backup still at the old ten copies every two days was
+  never changed by anyone and moves to the new one (`isUntouchedOldDefault`);
+  one someone changed keeps its numbers.
+- **Restore** is on each backup row in the notebook's *Files and space*, when
+  that backup has copies, and opens the list of dated copies (screen 8). Each
+  opens as a new notebook. Before this it was only reachable by choosing the
+  backup folder in *Open from folder*.
+- **Compaction on close.** On the way out, any notebook opened this run whose
+  file is at least 2 MB and a quarter empty space is compacted
+  (`Repository.notebooksWorthCompacting`).
+- Backups of a notebook in the recycle bin stay until it leaves the bin, so
+  restoring it from the bin keeps them. That is as designed.
+- Not done: storing unchanged change-log files once, like pictures. With the
+  Git history gone a copy is about 2 MB, and the change log's own size is for
+  the server work.
 
 **Order: A (done), E, B, C, D.** E is small and stops backups of deleted
 notebooks piling up. B gives a working restore soonest, and C and D build on it.

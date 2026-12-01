@@ -980,6 +980,31 @@ class Repository {
     }
   }
 
+  /// The open notebooks whose file is mostly air: at least [minBytes] of it
+  /// empty, and at least [minShare] of the whole. SQLite keeps a file at its
+  /// largest until a VACUUM ([reclaimFreeSpace]); the app runs one for these
+  /// on the way out (owner, 1 Dec 2026: "definitely worth running the regular
+  /// compaction more often"). Only notebooks this run opened, so closing the
+  /// app never opens anything.
+  List<String> notebooksWorthCompacting(
+      {int minBytes = 2 << 20, double minShare = .25}) {
+    final out = <String>[];
+    for (final e in _open.entries) {
+      try {
+        int one(String pragma) =>
+            (e.value.select('PRAGMA $pragma;').first.values.first as num)
+                .toInt();
+        final size = one('page_size');
+        final free = one('freelist_count') * size;
+        final whole = one('page_count') * size;
+        if (free >= minBytes && free >= whole * minShare) out.add(e.key);
+      } catch (_) {
+        // Can't tell: leave it alone.
+      }
+    }
+    return out;
+  }
+
   CommonDatabase _db(String notebookId) {
     final nb = notebooks.firstWhere((n) => n.id == notebookId);
     return _open.putIfAbsent(notebookId,

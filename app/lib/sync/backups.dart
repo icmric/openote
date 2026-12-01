@@ -39,6 +39,34 @@ import 'mirrors.dart' show MirrorTarget;
 const _partial = '.partial';
 const _store = 'store';
 const _list = 'files.json';
+const _gitDir = '.git';
+
+/// **Remove the Git history from the dated copies in [holder]**, which
+/// backups took until 1 Dec 2026 (see [_writeCopy]). Returns the bytes freed.
+///
+/// Only a folder named `.git` directly inside a folder whose name is a date
+/// Openote wrote; nothing else is touched. Never throws: a folder that can't
+/// be read or removed is left as it was, and [failed] is set so the caller can
+/// try again next time.
+Future<({int freed, bool failed})> dropGitFromBackups(String holder) async {
+  var freed = 0;
+  var failed = false;
+  for (final c in datedCopiesIn(holder)) {
+    final git = Directory(p.join(c.path, _gitDir));
+    try {
+      if (!git.existsSync()) continue;
+      var bytes = 0;
+      await for (final f in git.list(recursive: true, followLinks: false)) {
+        if (f is File) bytes += await f.length();
+      }
+      await git.delete(recursive: true);
+      freed += bytes;
+    } catch (_) {
+      failed = true;
+    }
+  }
+  return (freed: freed, failed: failed);
+}
 
 /// **Take one dated backup**, when one is due and something changed, or
 /// whenever [force] ("Copy now").
@@ -137,6 +165,12 @@ Future<void> _writeCopy(String sourceDir, String holder, String dest,
     // Kept readable instead (below): it says which notebook this is.
     if (rel == 'manifest.json') continue;
     final parts = p.split(rel);
+    // **Not the Git history.** A notebook that has ever had Git switched on
+    // keeps a `.git` folder, already compressed, and gzipping it again saved
+    // nothing: 30 MB in every dated copy of the owner's notebook, next to a
+    // 2 MB notebook (1 Dec 2026). Restoring opens a NEW notebook, which never
+    // wants the old one's Git link anyway.
+    if (parts.first == _gitDir) continue;
     if (parts.length == 2 && stored.containsKey(parts.first)) {
       final kept = File(p.join(holder, _store, parts.first, parts[1]));
       // Named by their content (pictures) or once for good (recordings): one

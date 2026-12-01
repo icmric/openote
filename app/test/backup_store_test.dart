@@ -166,6 +166,47 @@ void main() {
       expect(out.logDir, old.path);
     });
 
+    test('the Git history is left out of a copy', () async {
+      // Owner, 1 Dec 2026: 30 MB of Git in every copy of a 2 MB notebook.
+      Directory(p.join(src.path, '.git', 'objects')).createSync(recursive: true);
+      File(p.join(src.path, '.git', 'objects', 'pack'))
+          .writeAsStringSync('x' * 5000);
+      final copy = await mirrorNotebook(src.path, target(),
+          now: DateTime(2026, 11, 1, 9), force: true);
+      expect(Directory(p.join(copy!, '.git')).existsSync(), isFalse);
+      expect(File(p.join(copy, 'ops', 'dev-a.oplog.gz')).existsSync(), isTrue,
+          reason: 'the rest of the notebook is still there');
+    });
+
+    test('existing copies lose their Git history and nothing else', () async {
+      final copy = (await mirrorNotebook(src.path, target(),
+          now: DateTime(2026, 11, 1, 9), force: true))!;
+      // As a copy taken before 1 Dec 2026 has it.
+      File(p.join(copy, '.git', 'objects', 'pack'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('x' * 5000);
+      // A `.git` anywhere else is not ours to remove.
+      final other = Directory(p.join(holder, 'not-a-copy', '.git'))
+        ..createSync(recursive: true);
+      final before = Directory(copy)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => !f.path.contains('.git'))
+          .map((f) => f.path)
+          .toSet();
+
+      final r = await dropGitFromBackups(holder);
+      expect(r.failed, isFalse);
+      expect(r.freed, 5000);
+      expect(Directory(p.join(copy, '.git')).existsSync(), isFalse);
+      expect(other.existsSync(), isTrue);
+      expect(
+          Directory(copy).listSync(recursive: true).whereType<File>().map((f) => f.path).toSet(),
+          before);
+      // Run again: nothing left to do.
+      expect((await dropGitFromBackups(holder)).freed, 0);
+    });
+
     test('deleting a notebook takes its shared pictures too', () async {
       await mirrorNotebook(src.path, target(),
           now: DateTime(2026, 11, 1, 9), force: true);
@@ -225,6 +266,19 @@ void main() {
       expect(app.syncStatus(nb).mirrors, 0);
     });
 
+    test('the default is five copies, one a day, and can be restored from',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final nb = await boot();
+      final t = app.mirrorsFor(nb).single;
+      expect(t.keepVersions, 5);
+      expect(t.every, const Duration(days: 1));
+      final c = app.backupCopiesAt(nb, t.path)!;
+      expect(c.count, 1);
+      expect(c.holder, backupHolderOf(t.path, app.notebookLogDir(nb)!));
+      expect(app.backupCopiesAt(nb, '/somewhere/else'), isNull);
+    });
+
     test('removed by the person, it is not put back', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final nb = await boot();
@@ -232,6 +286,31 @@ void main() {
       app.removeMirror(nb, app.mirrorsFor(nb).single.path);
       await app.runMirrors(nb, force: true);
       expect(app.mirrorsFor(nb), isEmpty);
+    });
+  });
+
+  group('an old default backup', () {
+    const path = '/b';
+    MirrorTarget? read(Map<String, Object?> j) => MirrorTarget.fromJson(j);
+
+    test('nobody changed it: it moves to the new default', () {
+      for (final j in [
+        {'path': path, 'keep': 10, 'everyMinutes': 2880, 'label': 'default'},
+        // Saved before backups had a schedule.
+        {'path': path, 'keep': 10, 'label': 'default'},
+      ]) {
+        expect(isUntouchedOldDefault(read(j)!, j), isTrue, reason: '$j');
+      }
+    });
+
+    test('changed by someone, or not the default: left as it is', () {
+      for (final j in [
+        {'path': path, 'keep': 10, 'everyMinutes': 1440, 'label': 'default'},
+        {'path': path, 'keep': 3, 'everyMinutes': 2880, 'label': 'default'},
+        {'path': path, 'keep': 10, 'everyMinutes': 2880},
+      ]) {
+        expect(isUntouchedOldDefault(read(j)!, j), isFalse, reason: '$j');
+      }
     });
   });
 }

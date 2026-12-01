@@ -3429,6 +3429,38 @@ class AppState extends ChangeNotifier
     _saveMirrors();
   }
 
+  static const _backupsGitDroppedKey = 'backupsGitDropped';
+
+  /// Take the Git history out of every backup this device knows of (backups
+  /// copied it until 1 Dec 2026). Marked done only when every folder was
+  /// reached, so an unplugged drive is tried again next start.
+  Future<void> _dropGitFromBackups() async {
+    if (_disposed) return;
+    final holders = <String>{};
+    for (final n in [..._repo.notebooks, ..._repo.trashedNotebooks]) {
+      for (final b in _backupPlacesOf(n.id)) {
+        holders.add(backupHolderOf(b.target, b.notebookDir));
+      }
+    }
+    // The default folder is Openote's own: anything in it is a backup,
+    // including those of notebooks this device no longer lists.
+    final own = defaultBackupFolder;
+    if (own != null) {
+      try {
+        for (final d in Directory(own).listSync().whereType<Directory>()) {
+          holders.add(d.path);
+        }
+      } catch (_) {}
+    }
+    var failed = false;
+    for (final h in holders) {
+      if (_disposed) return;
+      final r = await dropGitFromBackups(h);
+      failed = failed || r.failed;
+    }
+    if (!failed && !_disposed) _repo.setSetting(_backupsGitDroppedKey, true);
+  }
+
   void _saveMirrors() => _repo.setSetting('mirrors', {
         for (final e in _mirrors.entries)
           e.key: [for (final t in e.value) t.toJson()]
@@ -4251,6 +4283,7 @@ class AppState extends ChangeNotifier
   }
 
   Timer? _cardUpgradeTimer;
+  Timer? _backupTidyTimer;
   Future<void>? _cardUpgradeRun;
 
   /// A test says the open notebook's cards are (or are no longer) mid-upgrade.
@@ -9431,13 +9464,33 @@ class AppState extends ChangeNotifier
     onLearnedChanged = (words) => _repo.setSetting('learnedWords', words);
     final mi = _repo.getSetting('mirrors');
     if (mi is Map) {
+      var moved = false;
       mi.forEach((k, v) {
         if (v is! List) return;
-        _mirrors['$k'] = [
-          for (final t in v)
-            if (MirrorTarget.fromJson(t) case final m?) m
-        ];
+        final list = <MirrorTarget>[];
+        for (final t in v) {
+          final m = MirrorTarget.fromJson(t);
+          if (m == null) continue;
+          if (isUntouchedOldDefault(m, t)) {
+            moved = true;
+            list.add(m.copyWith(
+                keepVersions: MirrorTarget.defaultBackupKeep,
+                every: MirrorTarget.defaultBackupEvery));
+          } else {
+            list.add(m);
+          }
+        }
+        _mirrors['$k'] = list;
       });
+      if (moved) _saveMirrors();
+    }
+    // Backups no longer carry the Git history; take it out of the ones that
+    // did. In the background, after start-up, until it has finished once.
+    // Not in the test suite, where default backups are off too
+    // (`default_backup_switch.dart`), so no test ends with this timer pending.
+    if (defaultBackupsOn && _repo.getSetting(_backupsGitDroppedKey) != true) {
+      _backupTidyTimer = Timer(const Duration(seconds: 20),
+          () => unawaited(_dropGitFromBackups()));
     }
     loadSyncRoots();
     _startSyncStatusPolling();
@@ -10174,6 +10227,21 @@ class AppState extends ChangeNotifier
         if (backupCountOf(b.target, b.notebookDir, notebookId: nb) > 0)
           backupHolderOf(b.target, b.notebookDir)
     ];
+  }
+
+  /// The folder holding [nb]'s dated copies in the backup at [targetPath],
+  /// with how many there are. For the backup's own row in the notebook's
+  /// details, where a whole notebook is restored from (owner, 1 Dec 2026:
+  /// there was no way to find it).
+  ({String holder, int count})? backupCopiesAt(String nb, String targetPath) {
+    for (final b in _backupPlacesOf(nb)) {
+      if (b.target != targetPath) continue;
+      return (
+        holder: backupHolderOf(b.target, b.notebookDir),
+        count: backupCountOf(b.target, b.notebookDir, notebookId: nb),
+      );
+    }
+    return null;
   }
 
   ({int sections, int pages}) notebookCounts(String id) =>
@@ -14548,6 +14616,7 @@ class AppState extends ChangeNotifier
     _gitDebounce?.cancel();
     _housekeepingTimer?.cancel();
     _cardUpgradeTimer?.cancel();
+    _backupTidyTimer?.cancel();
     await flushSave();
     // Keep the live document available for retry. The exit listener cancels
     // the close request, leaving the existing save-error surface visible.
@@ -14560,13 +14629,27 @@ class AppState extends ChangeNotifier
     // writing, invisible on the way out because there is no interface left to
     // freeze. One shot per flag; a flag for a since-deleted notebook clears
     // harmlessly (reclaimFreeSpace returns 0 for an unknown id).
+    final compacted = <String>{};
     for (final key in _repo.settingKeys()) {
       if (!key.startsWith('vacuumPending:')) continue;
+      final nb = key.substring('vacuumPending:'.length);
       try {
-        _repo.reclaimFreeSpace(key.substring('vacuumPending:'.length));
+        _repo.reclaimFreeSpace(nb);
+        compacted.add(nb);
       } catch (_) {}
       _repo.setSetting(key, null);
     }
+    // And any notebook opened this run whose file is now largely empty space
+    // (deleted pages, a moved section, old drawings): the same compaction, on
+    // the same way out, only when it's worth the seconds.
+    try {
+      for (final nb in _repo.notebooksWorthCompacting()) {
+        if (compacted.contains(nb)) continue;
+        try {
+          _repo.reclaimFreeSpace(nb);
+        } catch (_) {}
+      }
+    } catch (_) {}
     _rememberView();
     _persistSession();
     try {
@@ -14604,6 +14687,7 @@ class AppState extends ChangeNotifier
     // would otherwise end with one still pending.
     _housekeepingTimer?.cancel();
     _cardUpgradeTimer?.cancel();
+    _backupTidyTimer?.cancel();
     _housekeepingNoteClear?.cancel();
     _review?.cancelPending();
     // And navigating (selectPage → _persistSession) arms the repository's
@@ -14638,6 +14722,7 @@ class AppState extends ChangeNotifier
     unawaited(_mcpServer?.stop());
     _housekeepingTimer?.cancel();
     _cardUpgradeTimer?.cancel();
+    _backupTidyTimer?.cancel();
     _housekeepingNoteClear?.cancel();
     _syncStatusPoll?.cancel();
     _saveDebounce?.cancel();

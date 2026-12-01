@@ -987,7 +987,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Cloud folder** | A folder a service keeps the same across devices (Drive, OneDrive, iCloud, Dropbox, Syncthing) | shared folder |
 | **Sync** | Keeping a notebook the same on every device, both ways | keep in step |
 | **Mirror** | One up-to-date copy somewhere else. Never read back | |
-| **Backup** | Dated copies, taken as often as chosen (every 2 days unless changed), as many kept as chosen (10 unless changed), closer together for recent ones, and none when nothing changed. Every notebook has one **On this device** unless it is removed. Never read back | |
+| **Backup** | Dated copies, taken as often as chosen (once a day unless changed), as many kept as chosen (5 unless changed), closer together for recent ones, and none when nothing changed. Every notebook has one **On this device** unless it is removed. Never read back into the notebook: **Restore** on the backup's row opens a dated copy as a new notebook | |
 | **History** | The record of changes that sync relies on | change log |
 | **Earlier version** | A page, section or group as it was at an earlier time, from the history. Buttons: **Restore** (one thing), **Restore all**, **Restore as a copy** | page version, snapshot |
 | **Recycle bin** | Where deleted things wait before they are gone | bin, deleted items |

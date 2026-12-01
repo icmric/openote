@@ -36,10 +36,17 @@ class MirrorTarget {
     this.every = defaultBackupEvery,
   });
 
-  /// How often a backup takes a new copy unless asked to (owner, 27 November
-  /// 2026: "every two days by default, from hourly to fortnightly").
-  static const defaultBackupEvery = Duration(days: 2);
-  static const defaultBackupKeep = 10;
+  /// How often a backup takes a new copy unless asked to, and how many it
+  /// keeps. Owner, 1 Dec 2026: "on, 5 copies, daily", replacing every two
+  /// days and ten copies (27 Nov), which a default backup nobody chose was
+  /// too heavy for on a small laptop.
+  static const defaultBackupEvery = Duration(days: 1);
+  static const defaultBackupKeep = 5;
+
+  /// What the default was before 1 Dec 2026. A default backup still set to
+  /// exactly this was never changed by anyone, so it moves to the new one.
+  static const oldDefaultEvery = Duration(days: 2);
+  static const oldDefaultKeep = 10;
 
   /// What the sync dialog offers. A value saved from elsewhere that is not in
   /// these lists is still honoured, and shown alongside them.
@@ -106,6 +113,18 @@ class MirrorTarget {
           : defaultBackupEvery,
     );
   }
+}
+
+/// The default backup, still exactly as the old default set it up (ten
+/// copies, every two days, or saved before backups had a schedule) in [json],
+/// the form it was saved in. Nobody chose these numbers, so it takes the new
+/// default; one someone changed is left as they set it.
+bool isUntouchedOldDefault(MirrorTarget m, Object? json) {
+  if (!m.isDefault || m.keepVersions != MirrorTarget.oldDefaultKeep) {
+    return false;
+  }
+  final minutes = json is Map ? json['everyMinutes'] : null;
+  return minutes == null || minutes == MirrorTarget.oldDefaultEvery.inMinutes;
 }
 
 /// Copy [sourceDir] (a `.onotebook`) into [target].

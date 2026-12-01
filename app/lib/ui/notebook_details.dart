@@ -44,6 +44,7 @@ import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 import 'advanced_details.dart';
+import 'backups_dialog.dart' show showBackupsOf;
 
 /// "Every 6 hours", "Every 2 days", "Every week": the largest whole unit.
 String backupEveryLabel(L l, Duration d) {
@@ -1148,6 +1149,16 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                       (v) => app.updateMirror(nb, t.path, keepVersions: v),
                       l.backupKeepCopies,
                     ),
+                    // **The way back.** A whole notebook is restored from
+                    // here, as a new notebook beside this one; before this it
+                    // was only reachable by browsing to the backup folder
+                    // (owner, 1 Dec 2026).
+                    if (app.backupCopiesAt(nb, t.path) case final c?
+                        when c.count > 0)
+                      TextButton(
+                        onPressed: () => showBackupsOf(context, app, c.holder),
+                        child: Text(l.navRestore),
+                      ),
                   ]),
                 // **Whether it is actually working.** This row used to say
                 // only where the copy was meant to go; a target that had

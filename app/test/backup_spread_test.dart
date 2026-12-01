@@ -147,11 +147,11 @@ void main() {
       // A restart remembers nothing; the folder does.
       expect(
           await mirrorNotebook(src.path, t,
-              now: first.add(const Duration(hours: 47))),
+              now: first.add(const Duration(hours: 23))),
           isNull);
       expect(
           await mirrorNotebook(src.path, t,
-              now: first.add(const Duration(hours: 48))),
+              now: first.add(const Duration(hours: 24))),
           isNotNull);
       expect(names(), hasLength(2));
     });
