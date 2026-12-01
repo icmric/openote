@@ -37,16 +37,17 @@ the planner. Earlier versions (shot 2) uses Cell structure after a later edit ma
 ## Left for a person
 
 - ~~The Calculus and Physics sections~~ and ~~Run on the code boxes~~: done 1 Dec.
-- **The *Welcome!* section group** can go: drag *Start here* out of it. (The screenshots do this to
-  their own copy.)
-- **An exam date** on Calculus (right-click the section). It stays on this device, so the screenshots
-  set their own.
-- **A few handwritten notes with a real pen** on Cell structure. Highlighting and circles are
-  already there; handwriting made by a script would look made by a script.
+- ~~Drag *Start here* out of the *Welcome!* group~~: done 1 Dec. The empty group can be deleted;
+  nothing is going into it.
+- ~~An exam date on Calculus~~: left unset on purpose, since it would soon be in the past in a demo.
+  The screenshots set their own.
+- ~~Handwritten notes with a real pen~~: the owner is happy with the drawing as it is.
 - **Packing it into the demo**, once you're happy: empty the recycle bin, close Openote, then run the
   pack step in the demo's README.
 
 ## Before packing
 
+- The due dates on *Assessment plan* (4 to 15 December 2026) will soon be overdue in a demo. Owner
+  to say whether they stay.
 - Maths comes before the other showcases: the demo opens on Welcome, whose first link is Integration.
 - Open the packed demo in a browser and look at every page.

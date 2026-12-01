@@ -19,9 +19,9 @@ ONOTE_SITE_SHOTS=<folder> ONOTE_SITE_NOTEBOOK=<notebook .onote> flutter test tes
 - The planner's dates are in the notebook. Move them forward before a later run.
 - The first set is in `local-samples/screenshots/` (not committed).
 
-Differences from the plan below: shot 8 uses the Welcome page's handwriting (take it again with more
-pen work), shot 9 is the import list only, shot 11 uses the pendulum page so each theme shows, and the
-toolbar shows icons without names at this width.
+The owner approved the set on 1 Dec. Differences from the plan below: shot 8 uses the Welcome
+page's handwriting, shot 9 is the import list only, shot 11 uses the pendulum page so each theme
+shows, and the toolbar shows icons without names at this width.
 
 ## What they are for
 

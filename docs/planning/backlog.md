@@ -205,3 +205,22 @@ None is placed in a release. Sizes are first guesses.
 | **Merge notebooks** (owner, 30 November) | M, **built 1 Dec** ([notebook-merge.md](notebook-merge.md)); still open: several `.onepkg` files at once, and *Ungroup* on a group's menu. (owner, 30 Nov: "for sure"). **Also at OneNote import** (owner, 30 Nov): tick several notebooks in the list rather than one at a time, then choose to bring them in as separate notebooks or merged into one. **The UI is to be discussed with the owner before anything is built.** | *"I know several people who create a new notebook for every subject, and after a while … there is no way to easily sort it out."* Bring one notebook into another: its sections (and groups) arrive as sections of the target, nothing is lost, and the source is left untouched until the person chooses to remove it. Questions to settle first: (1) the source arrives as **one group** named after it, or as loose sections (recommend a group, which they can then dissolve); (2) the source is kept, moved to the bin or offered for removal afterwards (recommend kept, with a one-click *Remove the old notebook* afterwards, never automatic); (3) what happens to locked sections (they keep their passcode), flashcard schedules (they come too, by card id) and links between pages (rewritten to the new page ids, the same work the OneNote import already does with `intoNotebook` in `export/import_job.dart`); (4) a section with the same name gets *(2)*, never merged page by page. Undo is the original notebook, so the copy must be complete before anything is offered for removal. Moving a single section or page between notebooks is the same machinery and could come with it |
 | **Several equations on one graph** (owner, 29 November) | M, **a future release** (owner, 30 Nov) | *"it would be nice to be able to graph multiple equations on the same graph thing so we can see how they interact with each other."* Not now. Today a graph box holds one equation (`content.latex`) and follows at most one (`content.from`, `editor/graph_block_view.dart`). The shape: a list of curves, each with its own latex, optional `from` and colour, an older single-equation graph read as a list of one (format spec and sync rule updated, older notebooks stay valid). Wanted with it: a colour per curve that is never the only cue (a label at the curve's end), *Add to graph* from an equation's menu when a graph is selected, and where the curves cross shown on hover, which `HoverPoint` in `math/graph_plot.dart` is the start of. Fit the view to all curves together |
 | **Review large files** (→ v1.0.4, moved by the owner 1 Dec; asked 30 Nov: from about 5 to 10 MB up, and only a few on screen at once) | M | In *Files and space*, list everything over about 50 MB (videos, files, pictures) with its size, a way to jump to the page and ideally straight to the item, and Delete. Raised with the [storage wording](wording/04-storage.md), rows 21 to 29 |
+
+## For v1.0.4: the AI connector (owner, 1 December)
+
+Found setting up the demo notebook through it. *"Note the limitations you found in MCP … that should
+be fixed, this will come in the next version."* The tools are in `app/lib/api/mcp_tools.dart`.
+
+| Item | Size | Notes |
+|---|---|---|
+| **Make and arrange sections** | S–M | No tool creates a section or section group, or moves or reorders one (`rename_page` renames a section, `move_page` moves pages only). Pages for a new subject had nowhere to go until the owner made the sections by hand |
+| **Add pictures, PDFs and files** | M | A picture or slide block needs a `blob` already in the notebook, and no tool takes the bytes |
+| **Check every block that is written** | S–M | Types outside the schema (ink, frame, embed, file, video) are accepted as sent, and `describe_block_types` does not give their keys. A window written with `width` and `height` for `w` and `h` was accepted, then showed *Update Openote* |
+| **Read a large page in parts** | S | `read_page` has no paging. A page with thousands of strokes came back as 1.3 million characters, even as `layout`: one entry per stroke |
+
+## Heavy handwriting pages open slowly (found 1 December, not placed)
+
+Every loose stroke is its own object, and opening a page also writes the whole of it out as text to
+take its fingerprint (`RustEngine.loadPage`). Measured on a debug build under test: 1,000 strokes
+open in about 0.2 s, 4,000 in 0.9 s, 8,000 in 1.4 s. A release build should be quicker; measure one
+before deciding.
