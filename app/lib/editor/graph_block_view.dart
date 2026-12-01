@@ -588,7 +588,11 @@ class GraphPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
             text: t,
-            style: TextStyle(fontSize: 9, color: label, height: 1)),
+            style: TextStyle(
+                fontFamily: OnoteType.family,
+                fontSize: 9,
+                color: label,
+                height: 1)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, at.translate(rightAlign ? -tp.width : 0, 0));
