@@ -5284,9 +5284,15 @@ class AppState extends ChangeNotifier
 
   /// Write a whole page to the notebook and its history, for a page that is
   /// not being edited on screen: an import, a restore.
+  ///
+  /// **Ink goes to its stored shape here, as in [flushSave].** A page read
+  /// with [readPage] has each stroke as its own block still pointing at the
+  /// whole drawing, and written like that every one of them opens all of it.
   void _writePage(String nb, String pageId, List<Block> blocks, PageProps p) {
-    _repo.writePage(nb, pageId, blocks, p);
-    _recorderFor(nb)?.page(pageId, blocks, p);
+    final stored = InkStorage.persistAll(
+        blocks, (bytes) => importBlob(nb, bytes, inkMimeType));
+    _repo.writePage(nb, pageId, stored, p);
+    _recorderFor(nb)?.page(pageId, stored, p);
   }
 
   /// Store a blob during import (images pulled out of a `.one` file).

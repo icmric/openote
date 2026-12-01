@@ -34,6 +34,7 @@
 /// migration of everyone's notebooks.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../model/models.dart';
@@ -164,7 +165,9 @@ abstract final class InkStorage {
   /// [rev] is the block's `updatedAt`. Given it, strokes that have not changed
   /// since [toWorking] decoded them are written back as the reference they
   /// came from rather than re-encoded; without it every block is re-encoded,
-  /// which is slower and never wrong. See [kInkFromKey].
+  /// which is slower and never wrong. See [kInkFromKey]. The reference only
+  /// goes back to a block that still holds every stroke it names: one stroke
+  /// left of three after an erase is untouched, and is not those three.
   static Map<String, dynamic> toPersisted(
     Map<String, dynamic> content,
     String Function(Uint8List bytes) putBlob, {
@@ -185,7 +188,10 @@ abstract final class InkStorage {
       // a page matched the search but held no convertable handwriting".
       if (content[kStrokesKey] is! List) return content;
       final from = content[kInkFromKey];
-      if (rev != null && from is int && from == rev) {
+      final named = ((content[kInkKey] as Map)['n'] as num?)?.toInt();
+      final whole =
+          named == null || (content[kStrokesKey] as List).length == named;
+      if (rev != null && from is int && from == rev && whole) {
         return Map<String, dynamic>.of(content)
           ..remove(kStrokesKey)
           ..remove(kInkFromKey);
@@ -586,15 +592,48 @@ abstract final class InkStorage {
     return touched ? out : blocks;
   }
 
+  /// One stroke out of a loose block, saved still pointing at the whole of it.
+  ///
+  /// No save through [persistAll] writes this. Builds up to 1.0.2 did when
+  /// they saved a page that was not on screen: [workingAll]'s per-stroke
+  /// blocks went to disk as they were, and each then opened the whole drawing,
+  /// so 20 strokes became 400 and then 8,000.
+  static bool _savedHalfWay(Map<String, dynamic> content) {
+    final ink = content[kInkKey];
+    final strokes = content[kStrokesKey];
+    return content[kLooseKey] == true &&
+        ink is Map &&
+        strokes is List &&
+        strokes.length == 1 &&
+        ((ink['n'] as num?) ?? 0) > 1;
+  }
+
   /// The inverse, for a page just read from disk. A loose block comes back as
   /// one block per stroke — see [kLooseKey].
+  ///
+  /// A block [_savedHalfWay] keeps the stroke written in it and drops the
+  /// reference, and one that repeats a stroke already seen, to the last point,
+  /// is left out. That is the page as it was before it multiplied.
   static List<Block> workingAll(
       List<Block> blocks, Uint8List? Function(String) getBlob) {
     var touched = false;
     final out = <Block>[];
+    final seen = <String>{};
     for (final b in blocks) {
       if (b.type != BlockType.ink) {
         out.add(b);
+        continue;
+      }
+      if (_savedHalfWay(b.content)) {
+        touched = true;
+        if (!seen.add(jsonEncode(b.content[kStrokesKey]))) continue;
+        final j = b.toJson()
+          ..['content'] = (Map<String, dynamic>.of(b.content)
+            ..remove(kInkKey)
+            ..remove(kInkFromKey));
+        final own = Block.fromJson(j);
+        _refit(own);
+        out.add(own);
         continue;
       }
       final next = toWorking(b.content, getBlob, rev: b.updatedAt);
