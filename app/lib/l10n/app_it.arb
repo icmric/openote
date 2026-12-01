@@ -1677,14 +1677,9 @@
   "mergeWorkingTitle": "Unione in {name}",
   "mergeWorkingLine": "Sezione {done} di {total}",
   "mergeWorkingNote": "Annulla si ferma dopo questa sezione. Ciò che è arrivato resta.",
-  "mergeDoneTitle": "Uniti",
-  "mergeDoneGroups": "{count, plural, =1{{names} ora è un gruppo in {target}.} other{{names} ora sono gruppi in {target}.}}",
-  "mergeDoneLoose": "Le sezioni di {names} ora sono in {target}.",
-  "mergeDoneBin": "{count, plural, =1{Il vecchio quaderno è nel cestino per {days} giorni. Ctrl+Z annulla tutto.} other{I vecchi quaderni sono nel cestino per {days} giorni. Ctrl+Z annulla tutto.}}",
   "mergeDoneLeft": "Interrotto a metà, quindi ciò che restava in {names} resta dov’è.",
   "mergeDoneProblem": "Non è stato possibile spostare {name}, quindi l’unione si è fermata lì. Quello e tutto ciò che seguiva restano dov’erano.",
   "mergeCancelledNothing": "Interrotto prima di spostare qualcosa.",
-  "mergeOpen": "Apri {name}",
   "mergeFailedTitle": "Non è stato unito nulla",
   "mergeUnreadable": "Un’immagine o un file in {notebook} ▸ {page} non si può leggere, quindi non è stato spostato nulla.",
   "mergeUnreadableHint": "Apri quella pagina per vedere quale, oppure togli la spunta a {notebook} e unisci gli altri.",
@@ -1704,5 +1699,7 @@
   "oneNoteNotMerged": "{name} non è finito, quindi non è stato unito nulla. Ciò che è arrivato per ora è in quaderni separati.",
   "oneNoteQueueStopped": "{name} non è finito, quindi i successivi non sono stati avviati.",
   "oneNoteMergeFailed": "I quaderni sono arrivati, ma non è stato possibile unirli. Per ora sono quaderni separati.",
-  "importQueueTitle": "Quaderno {index} di {total}: {name}"
+  "importQueueTitle": "Quaderno {index} di {total}: {name}",
+  "mergeToast": "Unito in {target}.",
+  "mergeAlreadyMissing": "{count, plural, =1{Un’immagine mancava già prima e manca ancora.} other{{count} immagini mancavano già prima e mancano ancora.}}"
 }

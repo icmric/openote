@@ -6680,38 +6680,6 @@ class LPt extends L {
       'Cancelar para depois desta seção. O que já chegou fica.';
 
   @override
-  String get mergeDoneTitle => 'Juntados';
-
-  @override
-  String mergeDoneGroups(int count, String names, String target) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$names agora são grupos em $target.',
-      one: '$names agora é um grupo em $target.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mergeDoneLoose(String names, String target) {
-    return 'As seções de $names agora estão em $target.';
-  }
-
-  @override
-  String mergeDoneBin(int count, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          'Os cadernos anteriores ficam na lixeira por $days dias. Ctrl+Z desfaz tudo.',
-      one:
-          'O caderno anterior fica na lixeira por $days dias. Ctrl+Z desfaz tudo.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mergeDoneLeft(String names) {
     return 'Parou no meio, então o que sobrou em $names fica onde está.';
   }
@@ -6723,11 +6691,6 @@ class LPt extends L {
 
   @override
   String get mergeCancelledNothing => 'Parou antes de mover qualquer coisa.';
-
-  @override
-  String mergeOpen(String name) {
-    return 'Abrir $name';
-  }
 
   @override
   String get mergeFailedTitle => 'Nada foi juntado';
@@ -6806,5 +6769,21 @@ class LPt extends L {
   @override
   String importQueueTitle(int index, int total, String name) {
     return 'Caderno $index de $total: $name';
+  }
+
+  @override
+  String mergeToast(String target) {
+    return 'Juntado em $target.';
+  }
+
+  @override
+  String mergeAlreadyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imagens já estavam faltando antes e continuam faltando.',
+      one: 'Uma imagem já estava faltando antes e continua faltando.',
+    );
+    return '$_temp0';
   }
 }

@@ -130,8 +130,8 @@ void main() {
   });
 
   testWidgets(
-      'merging two into a new notebook: done says where they went, '
-      'and the old ones are in the recycle bin', (tester) async {
+      'merging two into a new notebook: the dialog closes, the new '
+      'notebook opens, and a notice says so, with Undo', (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await open(tester);
     await tester.tap(find.byKey(ValueKey('merge-from-$chem')));
@@ -143,16 +143,22 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('merge-name')), 'Year 12');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('merge-go')));
-    for (var i = 0; i < 100 && find.text('Merged').evaluate().isEmpty; i++) {
+    for (var i = 0;
+        i < 100 && find.text('Merged into Year 12.').evaluate().isEmpty;
+        i++) {
       await tester.runAsync(
           // sleep-ok: the merge runs on real file and database calls
           () => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump();
     }
-    expect(find.text('Merged'), findsOneWidget);
-    expect(find.text('Biology and Chemistry are now groups in Year 12.'),
-        findsOneWidget);
-    expect(find.text('Open Year 12'), findsOneWidget);
+    expect(find.text('Merged into Year 12.'), findsOneWidget,
+        reason: 'a notice, not a screen to click through');
+    expect(find.text('Undo'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300)); // its closing fade
+    expect(find.byType(MergeDialog), findsNothing, reason: 'it has gone');
+    expect(app.notebooks.firstWhere((n) => n.id == app.notebookId).title,
+        'Year 12',
+        reason: 'the merged notebook is open');
     expect(app.trashedNotebooks.map((n) => n.title).toSet(),
         {'Biology', 'Chemistry'});
     final made = app.notebooks.firstWhere((n) => n.title == 'Year 12').id;

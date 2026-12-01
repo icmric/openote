@@ -1677,14 +1677,9 @@
   "mergeWorkingTitle": "正在合并到{name}",
   "mergeWorkingLine": "第 {done} 个分区，共 {total} 个",
   "mergeWorkingNote": "取消会在这个分区之后停止。已移入的内容会保留。",
-  "mergeDoneTitle": "已合并",
-  "mergeDoneGroups": "{count, plural, other{{names}现在是{target}中的分组。}}",
-  "mergeDoneLoose": "{names}的分区现在在{target}中。",
-  "mergeDoneBin": "{count, plural, other{原来的笔记本会在回收站中保留 {days} 天。按 Ctrl+Z 可全部撤销。}}",
   "mergeDoneLeft": "中途已停止，{names}中剩下的内容保持原样。",
   "mergeDoneProblem": "无法移动{name}，合并在这里停止。它和之后的内容都保持原样。",
   "mergeCancelledNothing": "在移动任何内容之前已停止。",
-  "mergeOpen": "打开{name}",
   "mergeFailedTitle": "没有合并任何内容",
   "mergeUnreadable": "{notebook} ▸ {page} 中有一张图片或一个文件无法读取，所以没有移动任何内容。",
   "mergeUnreadableHint": "打开那一页查看是哪一个，或者取消勾选{notebook}，合并其他笔记本。",
@@ -1704,5 +1699,7 @@
   "oneNoteNotMerged": "{name}没有完成，所以没有合并任何内容。已导入的内容暂时在各自的笔记本中。",
   "oneNoteQueueStopped": "{name}没有完成，所以之后的笔记本没有开始导入。",
   "oneNoteMergeFailed": "笔记本已导入，但无法合并。它们暂时是各自独立的笔记本。",
-  "importQueueTitle": "第 {index} 个笔记本，共 {total} 个：{name}"
+  "importQueueTitle": "第 {index} 个笔记本，共 {total} 个：{name}",
+  "mergeToast": "已合并到{target}。",
+  "mergeAlreadyMissing": "{count, plural, other{有 {count} 张图片在此之前就已缺失，现在仍然缺失。}}"
 }

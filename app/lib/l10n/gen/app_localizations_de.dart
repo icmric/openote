@@ -6706,38 +6706,6 @@ class LDe extends L {
       'Abbrechen hält nach diesem Abschnitt an. Was schon da ist, bleibt.';
 
   @override
-  String get mergeDoneTitle => 'Zusammengeführt';
-
-  @override
-  String mergeDoneGroups(int count, String names, String target) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$names sind jetzt Gruppen in $target.',
-      one: '$names ist jetzt eine Gruppe in $target.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mergeDoneLoose(String names, String target) {
-    return 'Die Abschnitte von $names sind jetzt in $target.';
-  }
-
-  @override
-  String mergeDoneBin(int count, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          'Die alten Notizbücher liegen $days Tage im Papierkorb. Strg+Z macht alles rückgängig.',
-      one:
-          'Das alte Notizbuch liegt $days Tage im Papierkorb. Strg+Z macht alles rückgängig.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mergeDoneLeft(String names) {
     return 'Unterwegs angehalten, daher bleibt der Rest von $names, wo er ist.';
   }
@@ -6750,11 +6718,6 @@ class LDe extends L {
   @override
   String get mergeCancelledNothing =>
       'Angehalten, bevor etwas verschoben wurde.';
-
-  @override
-  String mergeOpen(String name) {
-    return '$name öffnen';
-  }
 
   @override
   String get mergeFailedTitle => 'Nichts wurde zusammengeführt';
@@ -6834,5 +6797,21 @@ class LDe extends L {
   @override
   String importQueueTitle(int index, int total, String name) {
     return 'Notizbuch $index von $total: $name';
+  }
+
+  @override
+  String mergeToast(String target) {
+    return 'In $target zusammengeführt.';
+  }
+
+  @override
+  String mergeAlreadyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bilder fehlten schon vorher und fehlen weiterhin.',
+      one: 'Ein Bild fehlte schon vorher und fehlt weiterhin.',
+    );
+    return '$_temp0';
   }
 }

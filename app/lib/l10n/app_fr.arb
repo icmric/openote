@@ -1677,14 +1677,9 @@
   "mergeWorkingTitle": "Fusion dans {name}",
   "mergeWorkingLine": "Section {done} sur {total}",
   "mergeWorkingNote": "Annuler s’arrête après cette section. Ce qui est arrivé reste.",
-  "mergeDoneTitle": "Fusionnés",
-  "mergeDoneGroups": "{count, plural, =1{{names} est maintenant un groupe dans {target}.} other{{names} sont maintenant des groupes dans {target}.}}",
-  "mergeDoneLoose": "Les sections de {names} sont maintenant dans {target}.",
-  "mergeDoneBin": "{count, plural, =1{L’ancien carnet est dans la corbeille pendant {days} jours. Ctrl+Z annule tout.} other{Les anciens carnets sont dans la corbeille pendant {days} jours. Ctrl+Z annule tout.}}",
   "mergeDoneLeft": "Arrêté en cours de route : ce qui restait dans {names} reste où il est.",
   "mergeDoneProblem": "{name} n’a pas pu être déplacé, la fusion s’est donc arrêtée là. Il reste où il était, avec tout ce qui suivait.",
   "mergeCancelledNothing": "Arrêté avant que quoi que ce soit ne soit déplacé.",
-  "mergeOpen": "Ouvrir {name}",
   "mergeFailedTitle": "Rien n’a été fusionné",
   "mergeUnreadable": "Une image ou un fichier dans {notebook} ▸ {page} est illisible, rien n’a donc été déplacé.",
   "mergeUnreadableHint": "Ouvrez cette page pour voir lequel, ou décochez {notebook} et fusionnez les autres.",
@@ -1704,5 +1699,7 @@
   "oneNoteNotMerged": "{name} n’a pas terminé, rien n’a donc été fusionné. Ce qui est arrivé est pour l’instant dans des carnets séparés.",
   "oneNoteQueueStopped": "{name} n’a pas terminé, les suivants n’ont donc pas été commencés.",
   "oneNoteMergeFailed": "Les carnets sont arrivés, mais n’ont pas pu être fusionnés. Ils restent séparés pour l’instant.",
-  "importQueueTitle": "Carnet {index} sur {total} : {name}"
+  "importQueueTitle": "Carnet {index} sur {total} : {name}",
+  "mergeToast": "Fusionné dans {target}.",
+  "mergeAlreadyMissing": "{count, plural, =1{Une image manquait déjà avant, et manque toujours.} other{{count} images manquaient déjà avant, et manquent toujours.}}"
 }

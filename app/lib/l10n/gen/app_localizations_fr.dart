@@ -6711,38 +6711,6 @@ class LFr extends L {
       'Annuler s’arrête après cette section. Ce qui est arrivé reste.';
 
   @override
-  String get mergeDoneTitle => 'Fusionnés';
-
-  @override
-  String mergeDoneGroups(int count, String names, String target) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$names sont maintenant des groupes dans $target.',
-      one: '$names est maintenant un groupe dans $target.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mergeDoneLoose(String names, String target) {
-    return 'Les sections de $names sont maintenant dans $target.';
-  }
-
-  @override
-  String mergeDoneBin(int count, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          'Les anciens carnets sont dans la corbeille pendant $days jours. Ctrl+Z annule tout.',
-      one:
-          'L’ancien carnet est dans la corbeille pendant $days jours. Ctrl+Z annule tout.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mergeDoneLeft(String names) {
     return 'Arrêté en cours de route : ce qui restait dans $names reste où il est.';
   }
@@ -6755,11 +6723,6 @@ class LFr extends L {
   @override
   String get mergeCancelledNothing =>
       'Arrêté avant que quoi que ce soit ne soit déplacé.';
-
-  @override
-  String mergeOpen(String name) {
-    return 'Ouvrir $name';
-  }
 
   @override
   String get mergeFailedTitle => 'Rien n’a été fusionné';
@@ -6839,5 +6802,21 @@ class LFr extends L {
   @override
   String importQueueTitle(int index, int total, String name) {
     return 'Carnet $index sur $total : $name';
+  }
+
+  @override
+  String mergeToast(String target) {
+    return 'Fusionné dans $target.';
+  }
+
+  @override
+  String mergeAlreadyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images manquaient déjà avant, et manquent toujours.',
+      one: 'Une image manquait déjà avant, et manque toujours.',
+    );
+    return '$_temp0';
   }
 }

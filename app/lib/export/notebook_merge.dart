@@ -100,6 +100,7 @@ class MergeOutcome {
     this.problemNotebookId,
     this.neededBytes = 0,
     this.cancelled = false,
+    this.missing = 0,
   });
 
   final String? targetId;
@@ -122,6 +123,9 @@ class MergeOutcome {
   final int neededBytes;
 
   final bool cancelled;
+
+  /// Pictures that were already gone before the merge, and still are.
+  final int missing;
 
   /// Nothing moved at all.
   bool get nothingMoved => merged.isEmpty && left.isEmpty;
@@ -216,6 +220,8 @@ Future<MergeOutcome> mergeNotebooks(
           if (!seen.add(h)) continue;
           final bytes = app.blobOf(nb, h);
           if (bytes == null) {
+            // A picture that was already gone moves as the words naming it.
+            if (app.pictureGoneForGood(nb, h)) continue;
             return refuse(MergeRefusal.unreadable, nb: nb, pageId: pg.id);
           }
           needed += bytes.length;
@@ -280,6 +286,7 @@ Future<MergeOutcome> mergeNotebooks(
   MergeRefusal? stoppedBy;
   String? stoppedAt;
   var cancelled = false;
+  var missing = 0;
 
   final taken = {
     for (final n in app.importNodes(target))
@@ -328,6 +335,7 @@ Future<MergeOutcome> mergeNotebooks(
         break;
       }
       moves.add([nb, target, top.id]);
+      missing += r.missing;
       movedHere++;
       done++;
       onProgress?.call(
@@ -342,6 +350,9 @@ Future<MergeOutcome> mergeNotebooks(
     final rest = _topLevel(app, nb);
     if (rest.isEmpty) {
       final wasOpen = nb == app.notebookId;
+      // The open one: over to where its sections went, not to whichever
+      // notebook happens to be first.
+      if (wasOpen) await app.selectNotebook(target);
       if (await app.deleteNotebook(nb)) {
         binned.add([nb, wasOpen]);
         merged.add(ref.title);
@@ -383,5 +394,6 @@ Future<MergeOutcome> mergeNotebooks(
     refusal: stoppedBy,
     problemNotebook: stoppedAt,
     cancelled: cancelled,
+    missing: missing,
   );
 }

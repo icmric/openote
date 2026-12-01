@@ -1677,14 +1677,9 @@
   "mergeWorkingTitle": "Wird in {name} zusammengeführt",
   "mergeWorkingLine": "Abschnitt {done} von {total}",
   "mergeWorkingNote": "Abbrechen hält nach diesem Abschnitt an. Was schon da ist, bleibt.",
-  "mergeDoneTitle": "Zusammengeführt",
-  "mergeDoneGroups": "{count, plural, =1{{names} ist jetzt eine Gruppe in {target}.} other{{names} sind jetzt Gruppen in {target}.}}",
-  "mergeDoneLoose": "Die Abschnitte von {names} sind jetzt in {target}.",
-  "mergeDoneBin": "{count, plural, =1{Das alte Notizbuch liegt {days} Tage im Papierkorb. Strg+Z macht alles rückgängig.} other{Die alten Notizbücher liegen {days} Tage im Papierkorb. Strg+Z macht alles rückgängig.}}",
   "mergeDoneLeft": "Unterwegs angehalten, daher bleibt der Rest von {names}, wo er ist.",
   "mergeDoneProblem": "{name} konnte nicht verschoben werden, daher hat das Zusammenführen dort angehalten. Es und alles danach bleiben, wo sie waren.",
   "mergeCancelledNothing": "Angehalten, bevor etwas verschoben wurde.",
-  "mergeOpen": "{name} öffnen",
   "mergeFailedTitle": "Nichts wurde zusammengeführt",
   "mergeUnreadable": "Ein Bild oder eine Datei in {notebook} ▸ {page} kann nicht gelesen werden, daher wurde nichts verschoben.",
   "mergeUnreadableHint": "Öffne diese Seite, um zu sehen, welche es ist, oder entferne den Haken bei {notebook} und führe die anderen zusammen.",
@@ -1704,5 +1699,7 @@
   "oneNoteNotMerged": "{name} wurde nicht fertig, daher wurde nichts zusammengeführt. Was angekommen ist, liegt vorerst in getrennten Notizbüchern.",
   "oneNoteQueueStopped": "{name} wurde nicht fertig, daher wurden die folgenden nicht gestartet.",
   "oneNoteMergeFailed": "Die Notizbücher sind angekommen, konnten aber nicht zusammengeführt werden. Sie sind vorerst getrennt.",
-  "importQueueTitle": "Notizbuch {index} von {total}: {name}"
+  "importQueueTitle": "Notizbuch {index} von {total}: {name}",
+  "mergeToast": "In {target} zusammengeführt.",
+  "mergeAlreadyMissing": "{count, plural, =1{Ein Bild fehlte schon vorher und fehlt weiterhin.} other{{count} Bilder fehlten schon vorher und fehlen weiterhin.}}"
 }

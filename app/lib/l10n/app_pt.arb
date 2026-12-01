@@ -1677,14 +1677,9 @@
   "mergeWorkingTitle": "Juntando em {name}",
   "mergeWorkingLine": "Seção {done} de {total}",
   "mergeWorkingNote": "Cancelar para depois desta seção. O que já chegou fica.",
-  "mergeDoneTitle": "Juntados",
-  "mergeDoneGroups": "{count, plural, =1{{names} agora é um grupo em {target}.} other{{names} agora são grupos em {target}.}}",
-  "mergeDoneLoose": "As seções de {names} agora estão em {target}.",
-  "mergeDoneBin": "{count, plural, =1{O caderno anterior fica na lixeira por {days} dias. Ctrl+Z desfaz tudo.} other{Os cadernos anteriores ficam na lixeira por {days} dias. Ctrl+Z desfaz tudo.}}",
   "mergeDoneLeft": "Parou no meio, então o que sobrou em {names} fica onde está.",
   "mergeDoneProblem": "Não foi possível mover {name}, então a junção parou aí. Isso e tudo o que vinha depois ficam onde estavam.",
   "mergeCancelledNothing": "Parou antes de mover qualquer coisa.",
-  "mergeOpen": "Abrir {name}",
   "mergeFailedTitle": "Nada foi juntado",
   "mergeUnreadable": "Não é possível ler uma imagem ou um arquivo em {notebook} ▸ {page}, então nada foi movido.",
   "mergeUnreadableHint": "Abra essa página para ver qual é, ou desmarque {notebook} e junte os outros.",
@@ -1704,5 +1699,7 @@
   "oneNoteNotMerged": "{name} não terminou, então nada foi juntado. O que chegou está, por enquanto, em cadernos separados.",
   "oneNoteQueueStopped": "{name} não terminou, então os seguintes não foram iniciados.",
   "oneNoteMergeFailed": "Os cadernos chegaram, mas não puderam ser juntados. Por enquanto são cadernos separados.",
-  "importQueueTitle": "Caderno {index} de {total}: {name}"
+  "importQueueTitle": "Caderno {index} de {total}: {name}",
+  "mergeToast": "Juntado em {target}.",
+  "mergeAlreadyMissing": "{count, plural, =1{Uma imagem já estava faltando antes e continua faltando.} other{{count} imagens já estavam faltando antes e continuam faltando.}}"
 }

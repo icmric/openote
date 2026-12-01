@@ -49,11 +49,16 @@ enum NodeMoveRefusal {
 }
 
 class NodeMoveOutcome {
-  const NodeMoveOutcome({this.title, this.refusal});
+  const NodeMoveOutcome({this.title, this.refusal, this.missing = 0});
 
   /// The moved section's or group's name.
   final String? title;
   final NodeMoveRefusal? refusal;
+
+  /// Pictures that were already gone before the move
+  /// ([AppState.pictureGoneForGood]). Their names moved with the words; there
+  /// were no bytes to move.
+  final int missing;
   bool get done => refusal == null;
 }
 
@@ -200,9 +205,17 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
   // before a node or page has been written; the ones already carried are
   // content-addressed bytes that nothing refers to, which are tidied away later
   // like any other unused picture.
+  var missing = 0;
   for (final e in blobs.entries) {
     final bytes = app.blobOf(fromNb, e.key);
-    if (bytes == null) return refuse(NodeMoveRefusal.unreadable, title);
+    if (bytes == null) {
+      // Already gone, before this move: nothing here can lose it.
+      if (app.pictureGoneForGood(fromNb, e.key)) {
+        missing++;
+        continue;
+      }
+      return refuse(NodeMoveRefusal.unreadable, title);
+    }
     // Content-addressed, so a picture the other notebook already holds is
     // written again as the same bytes under the same name.
     app.importBlob(toNb, Uint8List.fromList(bytes), e.value);
@@ -320,5 +333,5 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
   // copy goes into the other notebook's.
   if (recordUndo) app.pushMoveUndo(fromNb: fromNb, toNb: toNb, nodeId: top.id);
   app.refresh();
-  return NodeMoveOutcome(title: title);
+  return NodeMoveOutcome(title: title, missing: missing);
 }

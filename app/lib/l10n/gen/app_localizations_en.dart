@@ -6629,38 +6629,6 @@ class LEn extends L {
       'Cancel stops after this section. What has arrived stays.';
 
   @override
-  String get mergeDoneTitle => 'Merged';
-
-  @override
-  String mergeDoneGroups(int count, String names, String target) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$names are now groups in $target.',
-      one: '$names is now a group in $target.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mergeDoneLoose(String names, String target) {
-    return 'The sections of $names are now in $target.';
-  }
-
-  @override
-  String mergeDoneBin(int count, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          'The old notebooks are in the recycle bin for $days days. Ctrl+Z puts everything back.',
-      one:
-          'The old notebook is in the recycle bin for $days days. Ctrl+Z puts everything back.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mergeDoneLeft(String names) {
     return 'Stopped partway, so what was left in $names stays where it is.';
   }
@@ -6672,11 +6640,6 @@ class LEn extends L {
 
   @override
   String get mergeCancelledNothing => 'Stopped before anything moved.';
-
-  @override
-  String mergeOpen(String name) {
-    return 'Open $name';
-  }
 
   @override
   String get mergeFailedTitle => 'Nothing was merged';
@@ -6755,5 +6718,21 @@ class LEn extends L {
   @override
   String importQueueTitle(int index, int total, String name) {
     return 'Notebook $index of $total: $name';
+  }
+
+  @override
+  String mergeToast(String target) {
+    return 'Merged into $target.';
+  }
+
+  @override
+  String mergeAlreadyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pictures were already missing before this, and still are.',
+      one: 'One picture was already missing before this, and still is.',
+    );
+    return '$_temp0';
   }
 }

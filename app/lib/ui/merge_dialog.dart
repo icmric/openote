@@ -15,11 +15,11 @@ import '../l10n/l10n.dart';
 import '../l10n/labels.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import 'notebook_details.dart' show detailsHeading;
 import 'onote_dialog.dart';
+import 'toast.dart';
 
 /// Open the merge dialog, with [from] already ticked.
 Future<void> showMergeDialog(BuildContext context, AppState app,
@@ -30,7 +30,7 @@ Future<void> showMergeDialog(BuildContext context, AppState app,
       builder: (_) => MergeDialog(app: app, from: from),
     );
 
-enum _Step { choose, merging, done, failed }
+enum _Step { choose, merging, failed }
 
 class MergeDialog extends StatefulWidget {
   const MergeDialog({super.key, required this.app, this.from});
@@ -106,18 +106,44 @@ class _MergeDialogState extends State<MergeDialog> {
     );
     if (!mounted) return;
     if (r.targetTitle.isNotEmpty) _targetTitle = r.targetTitle;
-    setState(() {
-      _outcome = r;
-      _step = r.nothingMoved && r.refusal != null ? _Step.failed : _Step.done;
-    });
+    // Nothing moved because of a problem: stay, and say what it was, since
+    // there is something to do about it.
+    if (r.nothingMoved && r.refusal != null) {
+      setState(() {
+        _outcome = r;
+        _step = _Step.failed;
+      });
+      return;
+    }
+    await _finish(r);
   }
 
-  Future<void> _openTarget() async {
-    final id = _outcome?.targetId;
+  /// **No screen to click through after a merge** (owner, 1 Dec): the bar
+  /// goes, the merged notebook opens, and a notice at the bottom says so,
+  /// with Undo. Anything that did not go to plan is a sentence in the same
+  /// notice.
+  Future<void> _finish(MergeOutcome r) async {
+    final l = L.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
     Navigator.of(context).pop();
-    if (id != null && app.notebooks.any((n) => n.id == id)) {
+    final id = r.targetId;
+    final moved = !r.nothingMoved;
+    if (moved && id != null && app.notebooks.any((n) => n.id == id)) {
       await app.selectNotebook(id);
     }
+    final text = [
+      if (moved) l.mergeToast(_targetTitle) else l.mergeCancelledNothing,
+      if (r.left.isNotEmpty) l.mergeDoneLeft(listIn(l, r.left)),
+      if (r.refusal == MergeRefusal.failed && r.problemNotebook != null)
+        l.mergeDoneProblem(r.problemNotebook!),
+      if (r.missing > 0) l.mergeAlreadyMissing(r.missing),
+    ].join(' ');
+    messenger?.showToast(SnackBar(
+      content: Text(text),
+      action: moved
+          ? SnackBarAction(label: l.navUndo, onPressed: app.undoLastMerge)
+          : null,
+    ));
   }
 
   Future<void> _openProblemPage() async {
@@ -136,7 +162,6 @@ class _MergeDialogState extends State<MergeDialog> {
     return switch (_step) {
       _Step.choose => _choose(l),
       _Step.merging => _merging(l),
-      _Step.done => _done(l),
       _Step.failed => _failed(l),
     };
   }
@@ -348,64 +373,6 @@ class _MergeDialogState extends State<MergeDialog> {
           onPressed: _cancel ? null : () => setState(() => _cancel = true),
           child: Text(l.commonCancel),
         ),
-      ],
-    );
-  }
-
-  // ── Done ──────────────────────────────────────────────────────────────
-
-  Widget _done(L l) {
-    final r = _outcome!;
-    final days = app.recycleRetentionDays;
-    final open =
-        r.targetId != null && app.notebooks.any((n) => n.id == r.targetId);
-    return AlertDialog(
-      title: Text(r.merged.isEmpty && r.left.isEmpty
-          ? l.mergeFailedTitle
-          : l.mergeDoneTitle),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (r.merged.isNotEmpty) ...[
-              _say(
-                  Icons.check_circle_outline,
-                  _asGroups
-                      ? l.mergeDoneGroups(
-                          r.merged.length, listIn(l, r.merged), _targetTitle)
-                      : l.mergeDoneLoose(listIn(l, r.merged), _targetTitle),
-                  colour: OnoteColors.success),
-              _say(Icons.delete_outline, l.mergeDoneBin(r.merged.length, days)),
-            ],
-            if (r.left.isNotEmpty)
-              _say(Icons.info_outline, l.mergeDoneLeft(listIn(l, r.left))),
-            if (r.refusal == MergeRefusal.failed && r.problemNotebook != null)
-              _say(Icons.warning_amber_rounded,
-                  l.mergeDoneProblem(r.problemNotebook!),
-                  colour: context.surfaces.warning),
-            if (r.merged.isEmpty && r.left.isEmpty && r.cancelled)
-              _say(Icons.info_outline, l.mergeCancelledNothing),
-          ],
-        ),
-      ),
-      actions: [
-        if (open) ...[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l.commonClose),
-          ),
-          FilledButton(
-            key: const ValueKey('merge-open'),
-            onPressed: _openTarget,
-            child: Text(l.mergeOpen(_targetTitle)),
-          ),
-        ] else
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l.commonClose),
-          ),
       ],
     );
   }

@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:openote/export/notebook_merge.dart';
 import 'package:openote/model/models.dart';
@@ -97,6 +98,19 @@ void main() {
     app.reloadNodes();
   }
 
+  /// A picture whose file is there but cannot be trusted (its bytes do not
+  /// match its name), so it cannot be read: the case a move must refuse,
+  /// unlike a picture that was already gone.
+  String unreadableIn(String nb) {
+    final hash = 'a' * 64;
+    final ref = repo.notebooks.firstWhere((n) => n.id == nb);
+    final f = File(p.join(ref.logDirPath, 'blobs', '$hash.blob'));
+    f.parent.createSync(recursive: true);
+    f.writeAsBytesSync([1, 2, 3]);
+    repo.holdBlobUntilVerified(nb, hash);
+    return hash;
+  }
+
   bool binned(String id) => app.trashedNotebooks.any((n) => n.id == id);
   bool live(String id) => app.notebooks.any((n) => n.id == id);
   List<TreeNode> tree(String nb) {
@@ -180,7 +194,8 @@ void main() {
       'moved at all', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await build();
-    app.importPage(beta, betaPage, [picture('pic-2', 'f' * 64)], PageProps());
+    app.importPage(
+        beta, betaPage, [picture('pic-2', unreadableIn(beta))], PageProps());
     final count = app.notebooks.length;
     final r =
         await mergeNotebooks(app, sources: [alpha, beta], newTitle: 'Year 12');
@@ -192,6 +207,34 @@ void main() {
     expect(tree(alpha).any((n) => n.id == alphaSection), isTrue,
         reason: 'Biology, checked first and fine, did not move either');
     expect(live(alpha) && live(beta), isTrue);
+  });
+
+  test(
+      'a picture that was already gone does not stop it: the words naming '
+      'it move, and it is counted', () async {
+    // The owner's edge-case page (1 Dec): `![a picture](sha256:000…)` in a
+    // text box, a picture that never had bytes, stopped every merge.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    final text = '![a picture](sha256:${'0' * 64})';
+    app.importPage(
+        beta,
+        betaPage,
+        [
+          Block(
+              id: 'text-gone',
+              type: BlockType.text,
+              x: 44,
+              y: 100,
+              content: {'text': text}),
+        ],
+        PageProps());
+    final r = await mergeNotebooks(app, sources: [alpha, beta], intoId: gamma);
+    expect(r.refusal, isNull);
+    expect(r.merged, ['Biology', 'Chemistry']);
+    expect(r.missing, 1);
+    expect(app.readPageOf(gamma, betaPage).blocks.single.content['text'], text,
+        reason: 'the words are exactly as they were, name and all');
   });
 
   test('not enough room, or room that cannot be measured: nothing moves',

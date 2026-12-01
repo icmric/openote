@@ -559,6 +559,18 @@ class AppState extends ChangeNotifier
   /// notebooks; [blob] is the open notebook's, with its fetch-on-demand).
   Uint8List? blobOf(String nb, String hash) => _repo.getBlob(nb, hash);
 
+  /// **A picture that was already gone**, so moving the words that name it
+  /// loses nothing: [nb] is not in a cloud or shared folder (where a missing
+  /// picture may still be on its way from another device), and there is no
+  /// file for it and no copy in the notebook file. A file that is there but
+  /// cannot be read is NOT this: that one could still be lost.
+  ///
+  /// Found on the owner's edge-case page (1 Dec): a text box holding
+  /// `![a picture](sha256:000…)`, a picture that never had any bytes, stopped
+  /// a whole merge however many real pictures were removed.
+  bool pictureGoneForGood(String nb, String hash) =>
+      !livesInSharedFolder(nb) && _repo.blobAbsentEverywhere(nb, hash);
+
   /// The workspace folder, where a new notebook is made. A merge into a new
   /// notebook measures the room left here.
   String get workspacePath => _repo.workspaceDir.path;
@@ -10169,12 +10181,16 @@ class AppState extends ChangeNotifier
   Future<bool> deleteNotebook(String id) async {
     if (_repo.notebooks.length <= 1) return false;
     await flushSave();
-    final wasCurrent = id == notebookId;
-    await _repo.trashNotebook(id);
-    if (wasCurrent) {
-      notebookId = _repo.notebooks.first.id;
+    // **Away from it first, then into the bin.** The other way round left a
+    // moment, while the bin was being written, in which the open notebook was
+    // one no longer listed: any frame drawn then (the Study and Planner
+    // badges, the recycle bin's count) asked it for data and threw, and the
+    // window flashed overflow stripes. Found merging notebooks (1 Dec).
+    if (id == notebookId) {
+      notebookId = _repo.notebooks.firstWhere((n) => n.id != id).id;
       await _loadNotebook();
     }
+    await _repo.trashNotebook(id);
     notifyListeners();
     return true;
   }
@@ -12617,6 +12633,13 @@ class AppState extends ChangeNotifier
     }));
     if (_undo.length > 100) _undo.removeAt(0);
     _redo.clear();
+  }
+
+  /// What the "Merged" notice's **Undo** presses: the merge, while it is
+  /// still the last thing done. After something else, Ctrl+Z reaches it in
+  /// its turn; the button does nothing rather than undo something else.
+  void undoLastMerge() {
+    if (_undo.isNotEmpty && _mergeOf(_undo.last) != null) undo();
   }
 
   static Map<String, dynamic>? _mergeOf(String entry) {

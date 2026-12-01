@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:openote/export/notebook_move.dart';
 import 'package:openote/l10n/l10n.dart';
@@ -26,6 +27,19 @@ void main() {
   late String alpha, beta;
   late String section, page, group;
   late String hash;
+
+  /// A picture whose file is there but cannot be trusted (its bytes do not
+  /// match its name), so it cannot be read: the case a move must refuse,
+  /// unlike a picture that was already gone.
+  String unreadableIn(String nb) {
+    final hash = 'a' * 64;
+    final ref = repo.notebooks.firstWhere((n) => n.id == nb);
+    final f = File(p.join(ref.logDirPath, 'blobs', '$hash.blob'));
+    f.parent.createSync(recursive: true);
+    f.writeAsBytesSync([1, 2, 3]);
+    repo.holdBlobUntilVerified(nb, hash);
+    return hash;
+  }
 
   Future<void> build() async {
     final tmp = Directory.systemTemp.createTempSync('onote_move_');
@@ -143,8 +157,9 @@ void main() {
       'written', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await build();
-    // The page names a picture the notebook does not hold.
-    final other = 'f' * 64;
+    // The page names a picture whose file is there but cannot be read. One
+    // that was already gone is the next test.
+    final other = unreadableIn(alpha);
     app.importPage(
         alpha,
         page,
@@ -163,6 +178,29 @@ void main() {
         reason: 'nothing was written to the other notebook');
     expect(app.nodes.any((n) => n.id == section), isTrue,
         reason: 'and nothing was taken from this one');
+  });
+
+  test('a picture that was already gone moves as the words naming it',
+      () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    final gone = 'sha256:${'0' * 64}';
+    app.importPage(
+        alpha,
+        page,
+        [
+          Block(
+              id: 'pic-gone',
+              type: BlockType.image,
+              x: 44,
+              y: 100,
+              content: {'blob': gone}),
+        ],
+        PageProps());
+    final r = await moveNodeToNotebook(app, section, beta);
+    expect(r.done, isTrue);
+    expect(r.missing, 1);
+    expect(app.readPageOf(beta, page).blocks.single.content['blob'], gone);
   });
 
   test('onto the notebook it is already in does nothing', () async {

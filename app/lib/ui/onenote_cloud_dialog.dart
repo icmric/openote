@@ -34,7 +34,7 @@ import 'package:flutter/material.dart';
 
 import '../export/onenote_queue.dart';
 import '../l10n/l10n.dart';
-import '../l10n/labels.dart' show graphProblemIn, listIn;
+import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
 import '../state/app_state.dart';
@@ -214,7 +214,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
           : l.oneNoteQueueStopped(r.stoppedAt!);
     } else if (r.merge case final m?) {
       text = m.merged.length == names.length
-          ? l.mergeDoneGroups(names.length, listIn(l, names), m.targetTitle)
+          ? l.mergeToast(m.targetTitle)
           : l.oneNoteMergeFailed;
     } else {
       text = null;

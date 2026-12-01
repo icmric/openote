@@ -4114,6 +4114,16 @@ class Repository {
     return _blobStore(notebookId).readBlob(bare);
   }
 
+  /// Whether [hash] has no bytes anywhere this device can see: no file in the
+  /// notebook's folder (not even one waiting to be checked) and no copy in
+  /// the notebook file. Not the same as [getBlob] returning null, which also
+  /// covers a file that is there but cannot be read right now.
+  bool blobAbsentEverywhere(String notebookId, String hash) {
+    final bare = hash.replaceFirst('sha256:', '').toLowerCase();
+    return !_blobStore(notebookId).hasBlob(bare) &&
+        containerBlob(notebookId, bare) == null;
+  }
+
   /// Keep [hash]'s file out of the read path until its bytes verify.
   ///
   /// **This exists so the sync pull never deletes in the shared folder.**

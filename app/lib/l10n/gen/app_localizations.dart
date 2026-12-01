@@ -10169,30 +10169,6 @@ abstract class L {
   /// **'Cancel stops after this section. What has arrived stays.'**
   String get mergeWorkingNote;
 
-  /// Merge dialog when it has finished.
-  ///
-  /// In en, this message translates to:
-  /// **'Merged'**
-  String get mergeDoneTitle;
-
-  /// Done screen (and a notice after a merged OneNote import). names are the old notebooks.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{{names} is now a group in {target}.} other{{names} are now groups in {target}.}}'**
-  String mergeDoneGroups(int count, String names, String target);
-
-  /// Done screen, when sections went in loose.
-  ///
-  /// In en, this message translates to:
-  /// **'The sections of {names} are now in {target}.'**
-  String mergeDoneLoose(String names, String target);
-
-  /// Done screen.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{The old notebook is in the recycle bin for {days} days. Ctrl+Z puts everything back.} other{The old notebooks are in the recycle bin for {days} days. Ctrl+Z puts everything back.}}'**
-  String mergeDoneBin(int count, int days);
-
   /// Done screen, after Cancel or a problem: notebooks only partly moved.
   ///
   /// In en, this message translates to:
@@ -10210,12 +10186,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Stopped before anything moved.'**
   String get mergeCancelledNothing;
-
-  /// Done screen, the main button. name is the notebook they went into.
-  ///
-  /// In en, this message translates to:
-  /// **'Open {name}'**
-  String mergeOpen(String name);
 
   /// Merge dialog when nothing was merged.
   ///
@@ -10336,6 +10306,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Notebook {index} of {total}: {name}'**
   String importQueueTitle(int index, int total, String name);
+
+  /// The notice at the bottom once a merge is done (with Undo). target is the notebook they went into.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged into {target}.'**
+  String mergeToast(String target);
+
+  /// Added to a merge or move notice: pictures that had no bytes before it started, which it could not have lost.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One picture was already missing before this, and still is.} other{{count} pictures were already missing before this, and still are.}}'**
+  String mergeAlreadyMissing(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

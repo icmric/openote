@@ -6682,38 +6682,6 @@ class LEs extends L {
       'Cancelar se detiene después de esta sección. Lo que ya llegó se queda.';
 
   @override
-  String get mergeDoneTitle => 'Combinados';
-
-  @override
-  String mergeDoneGroups(int count, String names, String target) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$names ahora son grupos en $target.',
-      one: '$names ahora es un grupo en $target.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mergeDoneLoose(String names, String target) {
-    return 'Las secciones de $names ahora están en $target.';
-  }
-
-  @override
-  String mergeDoneBin(int count, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          'Los cuadernos anteriores están en la papelera durante $days días. Ctrl+Z lo deshace todo.',
-      one:
-          'El cuaderno anterior está en la papelera durante $days días. Ctrl+Z lo deshace todo.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mergeDoneLeft(String names) {
     return 'Se detuvo a mitad, así que lo que quedaba en $names se queda donde está.';
   }
@@ -6725,11 +6693,6 @@ class LEs extends L {
 
   @override
   String get mergeCancelledNothing => 'Se detuvo antes de mover nada.';
-
-  @override
-  String mergeOpen(String name) {
-    return 'Abrir $name';
-  }
 
   @override
   String get mergeFailedTitle => 'No se combinó nada';
@@ -6809,5 +6772,21 @@ class LEs extends L {
   @override
   String importQueueTitle(int index, int total, String name) {
     return 'Cuaderno $index de $total: $name';
+  }
+
+  @override
+  String mergeToast(String target) {
+    return 'Combinado en $target.';
+  }
+
+  @override
+  String mergeAlreadyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imágenes ya faltaban antes y siguen faltando.',
+      one: 'Una imagen ya faltaba antes y sigue faltando.',
+    );
+    return '$_temp0';
   }
 }

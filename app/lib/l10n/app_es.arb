@@ -1677,14 +1677,9 @@
   "mergeWorkingTitle": "Combinando en {name}",
   "mergeWorkingLine": "Sección {done} de {total}",
   "mergeWorkingNote": "Cancelar se detiene después de esta sección. Lo que ya llegó se queda.",
-  "mergeDoneTitle": "Combinados",
-  "mergeDoneGroups": "{count, plural, =1{{names} ahora es un grupo en {target}.} other{{names} ahora son grupos en {target}.}}",
-  "mergeDoneLoose": "Las secciones de {names} ahora están en {target}.",
-  "mergeDoneBin": "{count, plural, =1{El cuaderno anterior está en la papelera durante {days} días. Ctrl+Z lo deshace todo.} other{Los cuadernos anteriores están en la papelera durante {days} días. Ctrl+Z lo deshace todo.}}",
   "mergeDoneLeft": "Se detuvo a mitad, así que lo que quedaba en {names} se queda donde está.",
   "mergeDoneProblem": "No se pudo mover {name}, así que la combinación se detuvo ahí. Eso y todo lo que venía después se queda donde estaba.",
   "mergeCancelledNothing": "Se detuvo antes de mover nada.",
-  "mergeOpen": "Abrir {name}",
   "mergeFailedTitle": "No se combinó nada",
   "mergeUnreadable": "No se puede leer una imagen o un archivo en {notebook} ▸ {page}, así que no se movió nada.",
   "mergeUnreadableHint": "Abre esa página para ver cuál es, o desmarca {notebook} y combina los demás.",
@@ -1704,5 +1699,7 @@
   "oneNoteNotMerged": "{name} no terminó, así que no se combinó nada. Lo que llegó está por ahora en cuadernos separados.",
   "oneNoteQueueStopped": "{name} no terminó, así que los siguientes no se empezaron.",
   "oneNoteMergeFailed": "Los cuadernos llegaron, pero no se pudieron combinar. Por ahora son cuadernos separados.",
-  "importQueueTitle": "Cuaderno {index} de {total}: {name}"
+  "importQueueTitle": "Cuaderno {index} de {total}: {name}",
+  "mergeToast": "Combinado en {target}.",
+  "mergeAlreadyMissing": "{count, plural, =1{Una imagen ya faltaba antes y sigue faltando.} other{{count} imágenes ya faltaban antes y siguen faltando.}}"
 }

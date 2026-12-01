@@ -6697,38 +6697,6 @@ class LIt extends L {
       'Annulla si ferma dopo questa sezione. Ciò che è arrivato resta.';
 
   @override
-  String get mergeDoneTitle => 'Uniti';
-
-  @override
-  String mergeDoneGroups(int count, String names, String target) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$names ora sono gruppi in $target.',
-      one: '$names ora è un gruppo in $target.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mergeDoneLoose(String names, String target) {
-    return 'Le sezioni di $names ora sono in $target.';
-  }
-
-  @override
-  String mergeDoneBin(int count, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          'I vecchi quaderni sono nel cestino per $days giorni. Ctrl+Z annulla tutto.',
-      one:
-          'Il vecchio quaderno è nel cestino per $days giorni. Ctrl+Z annulla tutto.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mergeDoneLeft(String names) {
     return 'Interrotto a metà, quindi ciò che restava in $names resta dov’è.';
   }
@@ -6740,11 +6708,6 @@ class LIt extends L {
 
   @override
   String get mergeCancelledNothing => 'Interrotto prima di spostare qualcosa.';
-
-  @override
-  String mergeOpen(String name) {
-    return 'Apri $name';
-  }
 
   @override
   String get mergeFailedTitle => 'Non è stato unito nulla';
@@ -6824,5 +6787,21 @@ class LIt extends L {
   @override
   String importQueueTitle(int index, int total, String name) {
     return 'Quaderno $index di $total: $name';
+  }
+
+  @override
+  String mergeToast(String target) {
+    return 'Unito in $target.';
+  }
+
+  @override
+  String mergeAlreadyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count immagini mancavano già prima e mancano ancora.',
+      one: 'Un’immagine mancava già prima e manca ancora.',
+    );
+    return '$_temp0';
   }
 }

@@ -6353,34 +6353,6 @@ class LZh extends L {
   String get mergeWorkingNote => '取消会在这个分区之后停止。已移入的内容会保留。';
 
   @override
-  String get mergeDoneTitle => '已合并';
-
-  @override
-  String mergeDoneGroups(int count, String names, String target) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$names现在是$target中的分组。',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mergeDoneLoose(String names, String target) {
-    return '$names的分区现在在$target中。';
-  }
-
-  @override
-  String mergeDoneBin(int count, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '原来的笔记本会在回收站中保留 $days 天。按 Ctrl+Z 可全部撤销。',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mergeDoneLeft(String names) {
     return '中途已停止，$names中剩下的内容保持原样。';
   }
@@ -6392,11 +6364,6 @@ class LZh extends L {
 
   @override
   String get mergeCancelledNothing => '在移动任何内容之前已停止。';
-
-  @override
-  String mergeOpen(String name) {
-    return '打开$name';
-  }
 
   @override
   String get mergeFailedTitle => '没有合并任何内容';
@@ -6472,5 +6439,20 @@ class LZh extends L {
   @override
   String importQueueTitle(int index, int total, String name) {
     return '第 $index 个笔记本，共 $total 个：$name';
+  }
+
+  @override
+  String mergeToast(String target) {
+    return '已合并到$target。';
+  }
+
+  @override
+  String mergeAlreadyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 张图片在此之前就已缺失，现在仍然缺失。',
+    );
+    return '$_temp0';
   }
 }

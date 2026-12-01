@@ -3439,7 +3439,9 @@ Future<void> _moveAcross(BuildContext context, AppState app, String id,
       intoGroupId: intoGroupId, besideId: besideId, after: after);
   final name = r.title ?? '';
   final text = switch (r.refusal) {
-    null => l.navMoveDone(name, into),
+    null => r.missing > 0
+        ? '${l.navMoveDone(name, into)} ${l.mergeAlreadyMissing(r.missing)}'
+        : l.navMoveDone(name, into),
     NodeMoveRefusal.sameNotebook => null,
     NodeMoveRefusal.unreadable => l.navMoveUnreadable(name),
     NodeMoveRefusal.readOnly => l.navMoveReadOnly,
