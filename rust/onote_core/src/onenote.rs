@@ -3945,7 +3945,9 @@ fn collect_tree(
     out: &mut Vec<Line>,
     guard: &mut HashSet<usize>,
 ) {
+    let from = out.len();
     collect_inner(r, o, res, depth, false, String::new(), out, guard);
+    number_lists(&mut out[from..]);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -4176,6 +4178,128 @@ fn collect_inner(
     }
 }
 
+/// The placeholder in a numbered item's bullet where its number goes.
+const NUMBER_SLOT: char = '\u{FFFD}';
+
+/// A NumberListNode's bullet string, ready to show. A bulleted item's is the
+/// bullet itself. A **numbered** item's is a pattern: [NUMBER_SLOT], then a
+/// style code (a control character: 0 = 1 2 3, 1 = I II III, 2 = i ii iii,
+/// 3 = A B C, 4 = a b c, as Word numbers lists), then punctuation such as "."
+/// or ")". The number itself is not stored; [number_lists] works it out from
+/// the item's place. Until then the code is kept, as `NUMBER_SLOT` plus a
+/// digit, and every other control character is dropped. Owner, 1 Dec 2026:
+/// "1. 2. … a. b. c." came in as the replacement-character diamond.
+fn bullet_text(raw: &str) -> String {
+    let mut out = String::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == NUMBER_SLOT {
+            let code = match chars.peek() {
+                Some(&c) if c.is_control() => {
+                    chars.next();
+                    c as u32
+                }
+                _ => 0,
+            };
+            out.push(NUMBER_SLOT);
+            out.push(char::from_digit(code.min(9), 10).unwrap_or('0'));
+        } else if !ch.is_control() {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+/// One number in a list style ([bullet_text]'s codes). A style Openote doesn't
+/// know is written as plain numbers: still in order, never a blank or a glyph.
+fn list_number(n: usize, code: u32) -> String {
+    fn letters(mut n: usize, base: u8) -> String {
+        // 1 = a, 26 = z, 27 = aa, as Word does.
+        let mut s = Vec::new();
+        while n > 0 {
+            let d = (n - 1) % 26;
+            s.push((base + d as u8) as char);
+            n = (n - 1) / 26;
+        }
+        s.iter().rev().collect()
+    }
+    fn roman(mut n: usize) -> String {
+        const T: [(usize, &str); 13] = [
+            (1000, "m"),
+            (900, "cm"),
+            (500, "d"),
+            (400, "cd"),
+            (100, "c"),
+            (90, "xc"),
+            (50, "l"),
+            (40, "xl"),
+            (10, "x"),
+            (9, "ix"),
+            (5, "v"),
+            (4, "iv"),
+            (1, "i"),
+        ];
+        let mut s = String::new();
+        for (v, r) in T {
+            while n >= v {
+                s.push_str(r);
+                n -= v;
+            }
+        }
+        s
+    }
+    match code {
+        1 => roman(n).to_uppercase(),
+        2 => roman(n),
+        3 => letters(n, b'A'),
+        4 => letters(n, b'a'),
+        _ => n.to_string(),
+    }
+}
+
+/// Put the numbers into numbered items, counting each depth separately: an
+/// item counts on from the last one at its depth, a deeper item starts its own
+/// count, and the count at a depth starts again after anything at that depth
+/// or shallower that isn't a numbered item (a paragraph, a bullet). Blank
+/// lines don't interrupt a list.
+fn number_lists(lines: &mut [Line]) {
+    // (depth, count), shallow to deep.
+    let mut counts: Vec<(usize, usize)> = Vec::new();
+    for l in lines.iter_mut() {
+        if l.is_blank() {
+            continue;
+        }
+        let numbered = l.is_list && l.bullet.contains(NUMBER_SLOT);
+        // Deeper counts end at any line above them; a numbered line keeps the
+        // count at its own depth.
+        counts.retain(|&(d, _)| d < l.depth || (numbered && d == l.depth));
+        if !numbered {
+            continue;
+        }
+        let n = match counts.last_mut() {
+            Some((d, c)) if *d == l.depth => {
+                *c += 1;
+                *c
+            }
+            _ => {
+                counts.push((l.depth, 1));
+                1
+            }
+        };
+        let mut out = String::new();
+        let mut chars = l.bullet.chars();
+        while let Some(ch) = chars.next() {
+            if ch == NUMBER_SLOT {
+                let code = chars.next().and_then(|c| c.to_digit(10)).unwrap_or(0);
+                out.push_str(&list_number(n, code));
+            } else {
+                out.push(ch);
+            }
+        }
+        l.bullet = out;
+    }
+}
+
 /// If any child is a NumberListNode, return its bullet string (control chars
 /// stripped; empty → a plain dash). None if the paragraph isn't a list item.
 fn list_bullet(r: &Reader, children: &[u32], res: &Resolver, rev: usize) -> Option<String> {
@@ -4186,10 +4310,7 @@ fn list_bullet(r: &Reader, children: &[u32], res: &Resolver, rev: usize) -> Opti
                 let mut bullet = String::new();
                 for (pid, bytes) in string_props(r, c.stp, c.cb) {
                     if pid == PID_BULLET {
-                        bullet = decode_utf16(&bytes)
-                            .chars()
-                            .filter(|ch| !ch.is_control() && *ch != '\0')
-                            .collect();
+                        bullet = bullet_text(&decode_utf16(&bytes));
                         break;
                     }
                 }
@@ -6086,6 +6207,86 @@ mod tests {
             table: None,
             image: None,
         }
+    }
+
+    /// A numbered item as OneNote stores it: the number's slot, the style
+    /// code, then the punctuation (see [bullet_text]).
+    fn numbered(depth: usize, code: char, text: &str) -> Line {
+        let mut l = text_line(depth, text, true);
+        l.bullet = bullet_text(&format!("\u{FFFD}{code}."));
+        l
+    }
+
+    fn bullets(lines: &[Line]) -> Vec<String> {
+        lines.iter().map(|l| l.bullet.clone()).collect()
+    }
+
+    /// Owner, 1 Dec 2026: a list of 1. 2. with a. b. c. under it came in as
+    /// the replacement-character diamond.
+    #[test]
+    fn numbered_items_get_their_numbers_and_letters() {
+        let mut lines = vec![
+            numbered(0, '\u{0}', "First"),
+            numbered(1, '\u{4}', "a"),
+            numbered(1, '\u{4}', "b"),
+            numbered(1, '\u{4}', "c"),
+            numbered(0, '\u{0}', "Second"),
+            numbered(1, '\u{4}', "a again"),
+        ];
+        number_lists(&mut lines);
+        assert_eq!(bullets(&lines), ["1.", "a.", "b.", "c.", "2.", "a."]);
+        assert!(lines.iter().all(|l| !l.bullet.contains('\u{FFFD}')));
+    }
+
+    #[test]
+    fn every_numbering_style_and_none_left_as_a_glyph() {
+        let mut lines: Vec<Line> = ['\u{0}', '\u{1}', '\u{2}', '\u{3}', '\u{4}', '\u{17}']
+            .iter()
+            .enumerate()
+            .flat_map(|(i, &c)| {
+                // A paragraph between styles, so each starts at one.
+                [numbered(0, c, "x"), numbered(0, c, "y"), numbered(0, c, "z"), text_line(0, &format!("p{i}"), false)]
+            })
+            .collect();
+        number_lists(&mut lines);
+        let got: Vec<String> = lines.iter().filter(|l| l.is_list).map(|l| l.bullet.clone()).collect();
+        assert_eq!(
+            got,
+            [
+                "1.", "2.", "3.", "I.", "II.", "III.", "i.", "ii.", "iii.", "A.", "B.", "C.", "a.",
+                "b.", "c.",
+                // A style Openote doesn't know: plain numbers, never a glyph.
+                "1.", "2.", "3."
+            ]
+        );
+    }
+
+    #[test]
+    fn a_paragraph_restarts_the_count_and_a_blank_does_not() {
+        let mut lines = vec![
+            numbered(0, '\u{0}', "one"),
+            blank_line(0),
+            numbered(0, '\u{0}', "two"),
+            text_line(0, "Something else", false),
+            numbered(0, '\u{0}', "one again"),
+        ];
+        number_lists(&mut lines);
+        assert_eq!(bullets(&lines), ["1.", "", "2.", "", "1."]);
+    }
+
+    #[test]
+    fn plain_bullets_are_left_as_they_are() {
+        let mut lines = vec![text_line(0, "dot", true), numbered(0, '\u{0}', "n")];
+        lines[0].bullet = bullet_text("\u{2022}");
+        number_lists(&mut lines);
+        assert_eq!(bullets(&lines), ["\u{2022}", "1."]);
+    }
+
+    #[test]
+    fn letters_carry_on_past_z() {
+        assert_eq!(list_number(26, 4), "z");
+        assert_eq!(list_number(27, 4), "aa");
+        assert_eq!(list_number(1994, 1), "MCMXCIV");
     }
 
     fn blank_line(depth: usize) -> Line {
