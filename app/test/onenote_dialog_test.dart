@@ -222,4 +222,84 @@ void main() {
     // The status code is present but subordinate — never the headline.
     expect(find.textContaining('403'), findsOneWidget);
   });
+
+  // ── Several at once (owner, 1 Dec) ─────────────────────────────────────
+
+  Future<void> listOf(WidgetTester tester, List<String> names) async {
+    SecretStore.debugBackend!['onenote.graph.refresh'] = 'GOOD';
+    GraphAuth.debugTokenEndpoint =
+        (body) async => (200, {'access_token': 'AT', 'expires_in': 3600});
+    final rows = [
+      for (var i = 0; i < names.length; i++)
+        '{"id":"nb$i","displayName":"${names[i]}"}'
+    ].join(',');
+    GraphClient.debugFetch =
+        (url) async => (200, '{"value":[$rows]}', <String, String>{});
+    await open(tester);
+    await goToList(tester);
+  }
+
+  ButtonStyleButton importButton(WidgetTester t) =>
+      t.widget<ButtonStyleButton>(find.byKey(const ValueKey('onenote-import')));
+
+  testWidgets('notebooks are ticked, not tapped, and Import waits for one',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await listOf(tester, ['Physics', 'History']);
+    expect(find.text('Which notebooks?'), findsOneWidget);
+    expect(find.byType(CheckboxListTile), findsNWidgets(2));
+    expect(importButton(tester).onPressed, isNull);
+
+    await tester.tap(find.text('Physics'));
+    await tester.pump();
+    expect(importButton(tester).onPressed, isNotNull);
+    expect(find.text('Bring them in as'.toUpperCase()), findsNothing,
+        reason: 'one ticked behaves as it always has');
+  });
+
+  testWidgets('two ticked: separate notebooks to start with, and one notebook '
+      'asks for its name', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await listOf(tester, ['Physics', 'History']);
+    await tester.tap(find.text('Physics'));
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Separate notebooks'), findsOneWidget);
+    expect(find.text('One notebook'), findsOneWidget);
+    final choice =
+        tester.widget<RadioGroup<bool>>(find.byType(RadioGroup<bool>));
+    expect(choice.groupValue, isFalse, reason: 'never merges unless asked');
+    expect(find.byKey(const ValueKey('onenote-merge-name')), findsNothing);
+    expect(importButton(tester).onPressed, isNotNull);
+
+    await tester.tap(find.text('One notebook'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('onenote-merge-name')), findsOneWidget);
+    expect(importButton(tester).onPressed, isNull,
+        reason: 'the new notebook needs a name');
+    await tester.enterText(
+        find.byKey(const ValueKey('onenote-merge-name')), 'Year 12');
+    await tester.pump();
+    expect(importButton(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('more than three: Select all, then Clear', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await listOf(tester, ['Physics', 'History', 'English', 'Maths']);
+    await tester.tap(find.text('Select all'));
+    await tester.pump();
+    final boxes = tester
+        .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+        .map((b) => b.value);
+    expect(boxes, everyElement(isTrue));
+    expect(find.text('Clear'), findsOneWidget);
+    await tester.tap(find.text('Clear'));
+    await tester.pump();
+    expect(
+        tester
+            .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+            .map((b) => b.value),
+        everyElement(isFalse));
+  });
 }

@@ -16,6 +16,7 @@ import '../theme/festive.dart';
 import '../theme/onote_theme.dart';
 import 'exam_date.dart';
 import 'export_dialog.dart';
+import 'merge_dialog.dart';
 import 'icon_tap.dart';
 import 'notebook_details.dart' show colourName;
 import 'notebook_manager.dart';
@@ -3681,6 +3682,9 @@ class _NotebookRowState extends State<_NotebookRow> {
         const PopupMenuDivider(),
         item('details', Icons.sync, l.navNotebookDetails),
         item('export', Icons.ios_share_outlined, l.navMenuExport),
+        // Only when there is somewhere else for it to go.
+        if (app.notebooks.length >= 2)
+          item('merge', Icons.merge_type, l.mergeMenu),
         const PopupMenuDivider(),
         item('hide', hidden ? Icons.visibility_outlined
             : Icons.visibility_off_outlined,
@@ -3709,6 +3713,8 @@ class _NotebookRowState extends State<_NotebookRow> {
       case 'export':
         // Opened for the length of the dialog and put back after.
         await showExportDialogForNotebook(context, app, notebook.id);
+      case 'merge':
+        await showMergeDialog(context, app, from: notebook.id);
       case 'hide':
         app.setNotebookHidden(notebook.id, !hidden);
       case 'delete':

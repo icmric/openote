@@ -2018,7 +2018,7 @@ abstract class L {
   /// Heading above the list of notebooks found in the signed-in account.
   ///
   /// In en, this message translates to:
-  /// **'Which notebook?'**
+  /// **'Which notebooks?'**
   String get oneNotePickTitle;
 
   /// Body for the Microsoft sign-in import route.
@@ -10042,6 +10042,300 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{id, select, frac{fraction} power{power} subscript{subscript} subsup{power and subscript} sqrt{square root} nthroot{nth root} cbrt{cube root} sum{sum} int{integral} iint{double integral} oint{closed integral} prod{product} sumin{sum from i = 1 to n} suminf{sum to infinity} prodin{product from i = 1 to n} intdx{definite integral, with dx} limx0{limit as x goes to 0} limxinf{limit as x goes to infinity} lim{limit} ddx{derivative} partial{partial derivative} paren{brackets that fit} abs{absolute value} floor{floor} ceil{ceiling} cases{piecewise} matrix{matrix} determinant{determinant} binom{choose} bar{bar} hat{hat} vec{vector arrow} dot{dot} tilde{tilde} prime{prime} words{words} pm{plus or minus} times{times} div{divide} cdot{times} neq{not equal} approx{roughly equal} leq{less than or equal} geq{greater than or equal} lt{less than} gt{greater than} percent{percent} degree{degrees} infty{infinity} factorial{factorial} propto{proportional to} ldots{and so on} equiv{identical to} eq{equals} cong{congruent to} ll{much less than} gg{much greater than} to{goes to} gets{left arrow} leftrightarrow{both ways} implies{implies} impliedby{is implied by} iff{if and only if} mapsto{maps to} therefore{therefore} because{because} in{is in} notin{is not in} subset{subset of} subseteq{subset of or equal} notsubset{not a subset of} cup{union} cap{intersection} emptyset{empty set} setminus{without} naturals{natural numbers} integers{integers} rationals{rational numbers} reals{real numbers} complex{complex numbers} forall{for all} exists{there exists} lnot{not} land{and} lor{or} oplus{exclusive or} mid{divides} nmid{does not divide} xbar{sample mean} xhat{estimate} sim{is distributed as} mu{mean} sigma_sym{standard deviation} variance{variance} prob{probability} expect{expected value} given{given} angle{angle} triangle{triangle} parallel{parallel to} perp{perpendicular to} similar{similar to} congruent{congruent to} rlharp{reversible reaction} Delta_sci{change in} rho{density} lambda_sci{wavelength} hbar{reduced Planck constant} nabla{gradient} fn_arcsin{sin inverse} fn_arccos{cos inverse} fn_arctan{tan inverse} fn_gcd{greatest common divisor} fn_lcm{lowest common multiple} fn_max{larger of} fn_min{smaller of} fn_nCr{combinations} fn_nPr{permutations} fn_logbase{log to a base} fn_etox{e to the power} fn_mod{remainder} fn_dx{with respect to x} nless{not less than} ngtr{not greater than} nleq{not less than or equal} ngeq{not greater than or equal} nsim{not similar to} ncong{not congruent to} nequiv{not identical to} nparallel{not parallel to} nsubseteq{not a subset of or equal} nsupset{does not contain} nsupseteq{does not contain or equal} nexists{there is no} nrightarrow{does not go to} nimplies{does not imply} niff{not equivalent to} mp{minus or plus} ast{star operator} circ{composed with} bullet{bullet} otimes{tensor product} odot{circled dot} surd{root sign} partial_sym{partial} vdots{vertical dots} cdots{middle dots} ddots{diagonal dots} simeq{asymptotically equal} doteq{approaches the limit} models{models} vdash{proves} supset{contains} supseteq{contains or equals} subsetneq{strictly a subset of} ni{contains the element} varnothing{the empty set} aleph{aleph} primes{prime numbers} uparrow{up arrow} downarrow{down arrow} longrightarrow{long arrow} hookrightarrow{injects into} nearrow{increasing} searrow{decreasing} measuredangle{measured angle} square_shape{square} diamond{diamond} rightangle{right angle} propto_sci{proportional to} ell{length} Re{real part} Im{imaginary part} mho{sample space} binomial{binomial distribution} normal{normal distribution} other{}}'**
   String mathSymbolName(String id);
+
+  /// Right-click a notebook in the sidebar: opens the merge dialog with it ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge into another notebook'**
+  String get mergeMenu;
+
+  /// A notebook's details on the Notebooks screen: opens the merge dialog. Also the dialog's main button.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get mergeButton;
+
+  /// Title of the merge dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge notebooks'**
+  String get mergeTitle;
+
+  /// Merge dialog: heading over the notebooks to tick.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in'**
+  String get mergeBringIn;
+
+  /// Merge dialog: heading over the notebook they all go into.
+  ///
+  /// In en, this message translates to:
+  /// **'Into'**
+  String get mergeInto;
+
+  /// Merge dialog: heading over how they arrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange'**
+  String get mergeArrange;
+
+  /// Merge dialog, the Into choice: make a new notebook for them.
+  ///
+  /// In en, this message translates to:
+  /// **'A new notebook'**
+  String get mergeNewNotebook;
+
+  /// Empty name field for the new notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the new notebook'**
+  String get mergeNameHint;
+
+  /// Arrange choice (the default): each old notebook becomes one group.
+  ///
+  /// In en, this message translates to:
+  /// **'Each as a group'**
+  String get mergeAsGroups;
+
+  /// Under Each as a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Each notebook becomes a group, holding its sections.'**
+  String get mergeAsGroupsLine;
+
+  /// Arrange choice: the sections go straight in.
+  ///
+  /// In en, this message translates to:
+  /// **'As loose sections'**
+  String get mergeLoose;
+
+  /// Under As loose sections.
+  ///
+  /// In en, this message translates to:
+  /// **'The sections go straight in, after the ones already there.'**
+  String get mergeLooseLine;
+
+  /// Merge dialog: under the notebook chosen in Into, which cannot also be ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging into this one'**
+  String get mergeIntoThis;
+
+  /// Merge dialog: why a notebook cannot be ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish bringing it in from OneNote first'**
+  String get mergeWhyImporting;
+
+  /// Merge dialog: why a notebook cannot be ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by a newer Openote, so it can\'t be changed here'**
+  String get mergeWhyReadOnly;
+
+  /// Merge dialog: under each notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{sections, plural, =1{1 section} other{{sections} sections}} · {pages, plural, =1{1 page} other{{pages} pages}}'**
+  String mergeCounts(int sections, int pages);
+
+  /// Merge dialog, a warning before Merge: names are the ticked notebooks that live in a cloud folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{names} is in a cloud folder. Its sections will leave it on your other devices too.} other{{names} are in a cloud folder. Their sections will leave them on your other devices too.}}'**
+  String mergeCloud(int count, String names);
+
+  /// Merge dialog, always shown before Merge: the ticked notebooks go to the recycle bin once emptied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{names} then goes to the recycle bin, empty, for {days} days.} other{{names} then go to the recycle bin, empty, for {days} days.}}'**
+  String mergeToBin(int count, String names, int days);
+
+  /// Merge dialog while it works. name is the notebook they go into.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging into {name}'**
+  String mergeWorkingTitle(String name);
+
+  /// Under the bar while merging: sections and groups of the notebook moving now.
+  ///
+  /// In en, this message translates to:
+  /// **'Section {done} of {total}'**
+  String mergeWorkingLine(int done, int total);
+
+  /// Under the bar while merging.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel stops after this section. What has arrived stays.'**
+  String get mergeWorkingNote;
+
+  /// Merge dialog when it has finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged'**
+  String get mergeDoneTitle;
+
+  /// Done screen (and a notice after a merged OneNote import). names are the old notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{names} is now a group in {target}.} other{{names} are now groups in {target}.}}'**
+  String mergeDoneGroups(int count, String names, String target);
+
+  /// Done screen, when sections went in loose.
+  ///
+  /// In en, this message translates to:
+  /// **'The sections of {names} are now in {target}.'**
+  String mergeDoneLoose(String names, String target);
+
+  /// Done screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The old notebook is in the recycle bin for {days} days. Ctrl+Z puts everything back.} other{The old notebooks are in the recycle bin for {days} days. Ctrl+Z puts everything back.}}'**
+  String mergeDoneBin(int count, int days);
+
+  /// Done screen, after Cancel or a problem: notebooks only partly moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped partway, so what was left in {names} stays where it is.'**
+  String mergeDoneLeft(String names);
+
+  /// A section or group could not be moved, so the merge stopped. name is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} couldn\'t be moved, so the merge stopped there. It and everything after it stay where they were.'**
+  String mergeDoneProblem(String name);
+
+  /// Merge dialog: cancelled before anything moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped before anything moved.'**
+  String get mergeCancelledNothing;
+
+  /// Done screen, the main button. name is the notebook they went into.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}'**
+  String mergeOpen(String name);
+
+  /// Merge dialog when nothing was merged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was merged'**
+  String get mergeFailedTitle;
+
+  /// Nothing merged: a picture or file could not be read. notebook ▸ page says where.
+  ///
+  /// In en, this message translates to:
+  /// **'A picture or file in {notebook} ▸ {page} can\'t be read, so nothing was moved.'**
+  String mergeUnreadable(String notebook, String page);
+
+  /// Under the unreadable message.
+  ///
+  /// In en, this message translates to:
+  /// **'Open that page to see which one, or untick {notebook} and merge the others.'**
+  String mergeUnreadableHint(String notebook);
+
+  /// Nothing merged: opens the page with the unreadable picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the page'**
+  String get mergeOpenPage;
+
+  /// Nothing merged: not enough room on the device. size is like 1.2 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'There isn\'t enough room on this device, so nothing was moved. Merging needs about {size} free.'**
+  String mergeNoRoom(String size);
+
+  /// Nothing merged: the free space could not be checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn\'t check how much room is left on this device, so nothing was moved.'**
+  String get mergeCannotMeasure;
+
+  /// Nothing merged: a notebook is still coming in from OneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{notebook} is still coming in from OneNote, so nothing was moved.'**
+  String mergeImportingRefusal(String notebook);
+
+  /// Nothing merged: a notebook was made by a newer Openote.
+  ///
+  /// In en, this message translates to:
+  /// **'{notebook} was made by a newer Openote and can\'t be changed here, so nothing was moved.'**
+  String mergeReadOnlyRefusal(String notebook);
+
+  /// OneNote list: the main button, brings in what is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get oneNoteImport;
+
+  /// OneNote list, above it when there are more than three.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get oneNoteSelectAll;
+
+  /// OneNote list: replaces Select all once everything is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get oneNoteClearAll;
+
+  /// OneNote list, with two or more ticked: heading over the two choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring them in as'**
+  String get oneNoteBringAs;
+
+  /// OneNote list choice (the default): one notebook each.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate notebooks'**
+  String get oneNoteSeparate;
+
+  /// Under Separate notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'One Openote notebook for each, as they are in OneNote.'**
+  String get oneNoteSeparateLine;
+
+  /// OneNote list choice: all of them in one new notebook, which is then named.
+  ///
+  /// In en, this message translates to:
+  /// **'One notebook'**
+  String get oneNoteAsOne;
+
+  /// Under One notebook. The name field follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Each becomes a group in a new notebook.'**
+  String get oneNoteAsOneLine;
+
+  /// Notice: several ticked to come in as one notebook, and one did not finish.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn\'t finish, so nothing was merged. What came in is in separate notebooks for now.'**
+  String oneNoteNotMerged(String name);
+
+  /// Notice: several ticked, and one did not finish, so the rest were not started.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn\'t finish, so the ones after it weren\'t started.'**
+  String oneNoteQueueStopped(String name);
+
+  /// Notice: all came in, but the merge into one notebook could not run.
+  ///
+  /// In en, this message translates to:
+  /// **'The notebooks came in, but couldn\'t be merged. They are separate notebooks for now.'**
+  String get oneNoteMergeFailed;
+
+  /// The import card while several OneNote notebooks come in one after another.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook {index} of {total}: {name}'**
+  String importQueueTitle(int index, int total, String name);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

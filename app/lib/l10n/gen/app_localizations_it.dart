@@ -1228,7 +1228,7 @@ class LIt extends L {
   String get oneNoteFileTitle => 'Usa un file esportato';
 
   @override
-  String get oneNotePickTitle => 'Quale blocco appunti?';
+  String get oneNotePickTitle => 'Quali blocchi appunti?';
 
   @override
   String get oneNoteSignInBody =>
@@ -6591,5 +6591,238 @@ class LIt extends L {
       },
     );
     return '$_temp0';
+  }
+
+  @override
+  String get mergeMenu => 'Unisci a un altro quaderno';
+
+  @override
+  String get mergeButton => 'Unisci';
+
+  @override
+  String get mergeTitle => 'Unisci quaderni';
+
+  @override
+  String get mergeBringIn => 'Da unire';
+
+  @override
+  String get mergeInto => 'In';
+
+  @override
+  String get mergeArrange => 'Disposizione';
+
+  @override
+  String get mergeNewNotebook => 'Un nuovo quaderno';
+
+  @override
+  String get mergeNameHint => 'Nome del nuovo quaderno';
+
+  @override
+  String get mergeAsGroups => 'Ognuno come gruppo';
+
+  @override
+  String get mergeAsGroupsLine =>
+      'Ogni quaderno diventa un gruppo con le sue sezioni.';
+
+  @override
+  String get mergeLoose => 'Come sezioni sciolte';
+
+  @override
+  String get mergeLooseLine =>
+      'Le sezioni entrano direttamente, dopo quelle già presenti.';
+
+  @override
+  String get mergeIntoThis => 'Si uniscono in questo';
+
+  @override
+  String get mergeWhyImporting => 'Prima finisci di importarlo da OneNote';
+
+  @override
+  String get mergeWhyReadOnly =>
+      'Creato con un Openote più recente, quindi qui non si può modificare';
+
+  @override
+  String mergeCounts(int sections, int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sections,
+      locale: localeName,
+      other: '$sections sezioni',
+      one: '1 sezione',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pagine',
+      one: '1 pagina',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String mergeCloud(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$names sono in una cartella cloud. Le loro sezioni li lasceranno anche sugli altri tuoi dispositivi.',
+      one:
+          '$names è in una cartella cloud. Le sue sezioni lo lasceranno anche sugli altri tuoi dispositivi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeToBin(int count, String names, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Poi $names vanno nel cestino, vuoti, per $days giorni.',
+      one: 'Poi $names va nel cestino, vuoto, per $days giorni.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeWorkingTitle(String name) {
+    return 'Unione in $name';
+  }
+
+  @override
+  String mergeWorkingLine(int done, int total) {
+    return 'Sezione $done di $total';
+  }
+
+  @override
+  String get mergeWorkingNote =>
+      'Annulla si ferma dopo questa sezione. Ciò che è arrivato resta.';
+
+  @override
+  String get mergeDoneTitle => 'Uniti';
+
+  @override
+  String mergeDoneGroups(int count, String names, String target) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names ora sono gruppi in $target.',
+      one: '$names ora è un gruppo in $target.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeDoneLoose(String names, String target) {
+    return 'Le sezioni di $names ora sono in $target.';
+  }
+
+  @override
+  String mergeDoneBin(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'I vecchi quaderni sono nel cestino per $days giorni. Ctrl+Z annulla tutto.',
+      one:
+          'Il vecchio quaderno è nel cestino per $days giorni. Ctrl+Z annulla tutto.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeDoneLeft(String names) {
+    return 'Interrotto a metà, quindi ciò che restava in $names resta dov’è.';
+  }
+
+  @override
+  String mergeDoneProblem(String name) {
+    return 'Non è stato possibile spostare $name, quindi l’unione si è fermata lì. Quello e tutto ciò che seguiva restano dov’erano.';
+  }
+
+  @override
+  String get mergeCancelledNothing => 'Interrotto prima di spostare qualcosa.';
+
+  @override
+  String mergeOpen(String name) {
+    return 'Apri $name';
+  }
+
+  @override
+  String get mergeFailedTitle => 'Non è stato unito nulla';
+
+  @override
+  String mergeUnreadable(String notebook, String page) {
+    return 'Un’immagine o un file in $notebook ▸ $page non si può leggere, quindi non è stato spostato nulla.';
+  }
+
+  @override
+  String mergeUnreadableHint(String notebook) {
+    return 'Apri quella pagina per vedere quale, oppure togli la spunta a $notebook e unisci gli altri.';
+  }
+
+  @override
+  String get mergeOpenPage => 'Apri la pagina';
+
+  @override
+  String mergeNoRoom(String size) {
+    return 'Non c’è abbastanza spazio su questo dispositivo, quindi non è stato spostato nulla. Per unire servono circa $size liberi.';
+  }
+
+  @override
+  String get mergeCannotMeasure =>
+      'Openote non è riuscito a controllare quanto spazio resta su questo dispositivo, quindi non è stato spostato nulla.';
+
+  @override
+  String mergeImportingRefusal(String notebook) {
+    return '$notebook è ancora in arrivo da OneNote, quindi non è stato spostato nulla.';
+  }
+
+  @override
+  String mergeReadOnlyRefusal(String notebook) {
+    return '$notebook è stato creato con un Openote più recente e qui non si può modificare, quindi non è stato spostato nulla.';
+  }
+
+  @override
+  String get oneNoteImport => 'Importa';
+
+  @override
+  String get oneNoteSelectAll => 'Seleziona tutto';
+
+  @override
+  String get oneNoteClearAll => 'Deseleziona';
+
+  @override
+  String get oneNoteBringAs => 'Importali come';
+
+  @override
+  String get oneNoteSeparate => 'Quaderni separati';
+
+  @override
+  String get oneNoteSeparateLine =>
+      'Un quaderno Openote per ciascuno, come in OneNote.';
+
+  @override
+  String get oneNoteAsOne => 'Un solo quaderno';
+
+  @override
+  String get oneNoteAsOneLine =>
+      'Ognuno diventa un gruppo in un nuovo quaderno.';
+
+  @override
+  String oneNoteNotMerged(String name) {
+    return '$name non è finito, quindi non è stato unito nulla. Ciò che è arrivato per ora è in quaderni separati.';
+  }
+
+  @override
+  String oneNoteQueueStopped(String name) {
+    return '$name non è finito, quindi i successivi non sono stati avviati.';
+  }
+
+  @override
+  String get oneNoteMergeFailed =>
+      'I quaderni sono arrivati, ma non è stato possibile unirli. Per ora sono quaderni separati.';
+
+  @override
+  String importQueueTitle(int index, int total, String name) {
+    return 'Quaderno $index di $total: $name';
   }
 }

@@ -113,6 +113,12 @@ abstract final class OnoteColors {
   static const danger = Color(0xFFC63838);
   static const success = Color(0xFF2E8B57);
 
+  /// Reversible caution (style guide §3.5): a sentence to read before acting
+  /// that is not about loss. Always with an icon. Read it through
+  /// `context.surfaces.warning`, which picks the light or dark one.
+  static const warning = Color(0xFFC67A12);
+  static const warningDark = Color(0xFFF0B03E);
+
   /// Default content-ink pen colors (style guide §3.6).
   static const penColors = <Color>[
     graphite900,

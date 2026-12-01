@@ -207,6 +207,12 @@ class ImportJob extends ChangeNotifier {
   /// The OneNote notebook this import is reading, when it is a cloud one.
   String? graphNotebookId;
 
+  /// Which of several notebooks ticked together this is, counting from 0, and
+  /// how many there are (`onenote_queue.dart`). One on its own is 0 of 1, and
+  /// the card says nothing about a queue.
+  int queueIndex = 0;
+  int queueTotal = 1;
+
   /// An existing notebook to write into, when finishing an earlier attempt.
   String? intoNotebook;
 

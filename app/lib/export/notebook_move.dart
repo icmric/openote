@@ -61,7 +61,7 @@ const _octet = 'application/octet-stream';
 
 /// What [b] says each of its blobs is, so the copy is stored as the original
 /// was. A blob with no known kind is plain bytes, as a pasted one is.
-Map<String, String> _blobMimes(Block b) {
+Map<String, String> blobMimesOf(Block b) {
   final out = <String, String>{};
   String bare(Object? h) => '$h'.replaceFirst('sha256:', '').toLowerCase();
   final mime = b.content['mime'];
@@ -108,6 +108,10 @@ String? _positionBeside(List<TreeNode> siblings, TreeNode sibling, bool after) {
 /// Move [nodeId] (a section or a section group) into [toNb], at the end of its
 /// sections, inside [intoGroupId] when that is given, or just before or after
 /// the section [besideId] (a section, in whatever group it sits).
+///
+/// [titleAs] names it differently on arrival (a merge's *(2)*), and
+/// [recordUndo] false leaves the undo step to a caller that moves several
+/// things as one (a merge, `notebook_merge.dart`).
 Future<NodeMoveOutcome> moveNodeToNotebook(
   AppState app,
   String nodeId,
@@ -115,6 +119,8 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
   String? intoGroupId,
   String? besideId,
   bool after = true,
+  String? titleAs,
+  bool recordUndo = true,
 }) async {
   NodeMoveOutcome refuse(NodeMoveRefusal r, [String? title]) =>
       NodeMoveOutcome(title: title, refusal: r);
@@ -149,9 +155,9 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
       : toTree
           .where((n) => n.id == besideId && n.kind == NodeKind.section)
           .firstOrNull;
-  final parentId = beside != null
-      ? beside.parentId
-      : (top.kind == NodeKind.section ? intoGroupId : null);
+  // A group can go into a group too (groups nest), which is how a merge puts
+  // one notebook's groups under the group named after it.
+  final parentId = beside != null ? beside.parentId : intoGroupId;
   final there = {for (final n in toTree) n.id};
   if (subtree.any((n) => there.contains(n.id))) {
     return refuse(NodeMoveRefusal.alreadyThere, title);
@@ -177,7 +183,7 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
     final d = open ? PageData(app.blocks, app.pageProps) : app.readPageOf(fromNb, pg.id);
     data[pg.id] = d;
     for (final b in d.blocks) {
-      for (final e in _blobMimes(b).entries) {
+      for (final e in blobMimesOf(b).entries) {
         blobs.putIfAbsent(e.key, () => e.value);
       }
       media.addAll(mediaOfBlock(b));
@@ -270,7 +276,7 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
               id: n.id,
               kind: n.kind,
               parentId: isTop ? parentId : n.parentId,
-              title: n.title,
+              title: isTop ? (titleAs ?? n.title) : n.title,
               position: isTop ? position : n.position,
               color: n.color,
               level: n.level,
@@ -312,7 +318,7 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
   app.setNotebookUnfolded(toNb, true);
   // Ctrl+Z takes it back: the original comes out of its recycle bin and the
   // copy goes into the other notebook's.
-  app.pushMoveUndo(fromNb: fromNb, toNb: toNb, nodeId: top.id);
+  if (recordUndo) app.pushMoveUndo(fromNb: fromNb, toNb: toNb, nodeId: top.id);
   app.refresh();
   return NodeMoveOutcome(title: title);
 }

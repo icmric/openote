@@ -247,7 +247,10 @@ class _Card extends StatelessWidget {
               Expanded(
                 child: Text(
                   running
-                      ? L.of(context).onboardingImportingFile(job.fileName)
+                      ? job.queueTotal > 1
+                          ? L.of(context).importQueueTitle(
+                              job.queueIndex + 1, job.queueTotal, job.fileName)
+                          : L.of(context).onboardingImportingFile(job.fileName)
                       : failed
                           ? L.of(context).importFailedTitle
                           : job.state == ImportJobState.cancelled

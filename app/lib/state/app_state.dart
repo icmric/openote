@@ -559,6 +559,10 @@ class AppState extends ChangeNotifier
   /// notebooks; [blob] is the open notebook's, with its fetch-on-demand).
   Uint8List? blobOf(String nb, String hash) => _repo.getBlob(nb, hash);
 
+  /// The workspace folder, where a new notebook is made. A merge into a new
+  /// notebook measures the room left here.
+  String get workspacePath => _repo.workspaceDir.path;
+
   /// The notebook whose tree holds [nodeId], or null. Ids are unique, so this
   /// is what lets a dragged section say where it came from.
   String? notebookOfNode(String nodeId) {
@@ -5321,11 +5325,17 @@ class AppState extends ChangeNotifier
   /// carries on. Everything difficult lives in `onenote/` — this is the seam
   /// the UI presses, and it exists so a dialog never has to hold a Graph
   /// client or a token.
-  Future<void> importFromOneNoteCloud({
+  /// Start bringing [notebook] in. Returns the job, or null when another
+  /// import is still running. [queueIndex] and [queueTotal] say which of
+  /// several ticked notebooks this is (`export/onenote_queue.dart`), for the
+  /// card's title.
+  Future<ImportJob?> importFromOneNoteCloud({
     required GraphAuth auth,
     required GraphNotebook notebook,
+    int queueIndex = 0,
+    int queueTotal = 1,
   }) async {
-    ImportJob.startFromCloud(this, notebook.name,
+    final job = ImportJob.startFromCloud(this, notebook.name,
         (sink, onProgress, shouldCancel) async {
       final client = GraphClient(token: auth.accessToken, words: strings);
       try {
@@ -5340,6 +5350,10 @@ class AppState extends ChangeNotifier
         client.close();
       }
     }, graphNotebookId: notebook.id);
+    job
+      ?..queueIndex = queueIndex
+      ..queueTotal = queueTotal;
+    return job;
   }
 
   // ── An import that stopped before it finished ──────────────────────────
@@ -12551,16 +12565,106 @@ class AppState extends ChangeNotifier
   Future<void> _runSwap(Map<String, dynamic> m) async {
     final r = (m['restore'] as List).cast<String>();
     final d = (m['delete'] as List).cast<String>();
-    if (r[0] == notebookId) {
-      await restoreDeleted(r[1]);
-    } else if (!notebookIsReadOnly(r[0])) {
-      _repo.restoreNode(r[0], r[1]);
-      _recorderFor(r[0])?.nodeRestored(r[1]);
+    await _restoreNodeIn(r[0], r[1]);
+    await _binNodeIn(d[0], d[1]);
+    forgetTrees();
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// [id] back out of [nb]'s recycle bin, without an undo step of its own.
+  Future<void> _restoreNodeIn(String nb, String id) async {
+    if (nb == notebookId) {
+      await restoreDeleted(id);
+    } else if (!notebookIsReadOnly(nb)) {
+      _repo.restoreNode(nb, id);
+      _recorderFor(nb)?.nodeRestored(id);
     }
-    if (d[0] == notebookId) {
-      await deleteNode(d[1], record: false);
+  }
+
+  /// [id] into [nb]'s recycle bin, without an undo step of its own.
+  Future<void> _binNodeIn(String nb, String id) async {
+    if (nb == notebookId) {
+      await deleteNode(id, record: false);
     } else {
-      await deleteNodeIn(d[0], d[1]);
+      await deleteNodeIn(nb, id);
+    }
+  }
+
+  /// **A whole merge, as one step** (`export/notebook_merge.dart`).
+  ///
+  /// [moves] are `[from, to, nodeId]` for every section and group that moved,
+  /// [groups] `[notebook, groupId]` for the groups the merge made, [binned]
+  /// `[notebookId, wasOpen]` for the emptied notebooks it sent to the recycle
+  /// bin, and [created] the notebook it made, if it made one. Ctrl+Z brings
+  /// the old notebooks back with their sections; redo merges again. Kept
+  /// across notebook switches, as a notebook put in the bin is.
+  static const _kMerge = 'merge';
+
+  void pushMergeUndo({
+    required List<List<String>> moves,
+    required List<List<String>> groups,
+    required List<List<Object>> binned,
+    String? created,
+  }) {
+    _undo.add(jsonEncode({
+      _kMerge: {
+        'moves': moves,
+        'groups': groups,
+        'binned': binned,
+        'created': created,
+      }
+    }));
+    if (_undo.length > 100) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  static Map<String, dynamic>? _mergeOf(String entry) {
+    if (!entry.startsWith('{"$_kMerge"')) return null;
+    return ((jsonDecode(entry) as Map<String, dynamic>)[_kMerge] as Map)
+        .cast<String, dynamic>();
+  }
+
+  /// Take a merge back: the old notebooks out of the bin first, so their
+  /// sections have somewhere to come back to, then each section back home,
+  /// then the groups and the notebook the merge made, which are empty by then.
+  Future<void> _undoMerge(Map<String, dynamic> m) async {
+    final binned = (m['binned'] as List).cast<List>();
+    for (final b in binned) {
+      final id = b[0] as String;
+      if (trashedNotebooks.any((n) => n.id == id)) await restoreNotebook(id);
+    }
+    for (final mv in (m['moves'] as List).cast<List>().reversed) {
+      await _restoreNodeIn(mv[0] as String, mv[2] as String);
+      await _binNodeIn(mv[1] as String, mv[2] as String);
+    }
+    for (final g in (m['groups'] as List).cast<List>()) {
+      await _binNodeIn(g[0] as String, g[1] as String);
+    }
+    final created = m['created'] as String?;
+    if (created != null) await deleteNotebook(created);
+    final open = binned.where((b) => b[1] == true).firstOrNull;
+    if (open != null) await selectNotebook(open[0] as String);
+    forgetTrees();
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// Merge again, after an undo: the same steps forwards.
+  Future<void> _redoMerge(Map<String, dynamic> m) async {
+    final created = m['created'] as String?;
+    if (created != null && trashedNotebooks.any((n) => n.id == created)) {
+      await restoreNotebook(created);
+    }
+    for (final g in (m['groups'] as List).cast<List>()) {
+      await _restoreNodeIn(g[0] as String, g[1] as String);
+    }
+    for (final mv in (m['moves'] as List).cast<List>()) {
+      await _restoreNodeIn(mv[1] as String, mv[2] as String);
+      await _binNodeIn(mv[0] as String, mv[2] as String);
+    }
+    for (final b in (m['binned'] as List).cast<List>()) {
+      await deleteNotebook(b[0] as String);
     }
     forgetTrees();
     navRevision++;
@@ -12602,7 +12706,8 @@ class AppState extends ChangeNotifier
       entry.startsWith('{"$_kCreatedNode"') ||
       entry.startsWith('{"$_kRestoreNode"') ||
       entry.startsWith('{"$_kSwapNode"') ||
-      entry.startsWith('{"$_kTrashNotebook"');
+      entry.startsWith('{"$_kTrashNotebook"') ||
+      entry.startsWith('{"$_kMerge"');
 
   /// The notebook the undo and redo stacks belong to.
   String? _undoNotebook;
@@ -12621,7 +12726,8 @@ class AppState extends ChangeNotifier
     if (notebookId != _undoNotebook) {
       // Its nodes are not this one's, but a notebook put in the bin still is
       // what it was, wherever the person is standing.
-      bool notANotebookStep(String e) => _notebookStepOf(e) == null;
+      bool notANotebookStep(String e) =>
+          _notebookStepOf(e) == null && _mergeOf(e) == null;
       _undo.removeWhere(notANotebookStep);
       _redo.removeWhere(notANotebookStep);
       _undoNotebook = notebookId;
@@ -12684,6 +12790,12 @@ class AppState extends ChangeNotifier
           undo: [..._undo], redo: [..._redo, _swapEntry(swap)]);
       return;
     }
+    final merge = _mergeOf(entry);
+    if (merge != null) {
+      _treeStep(() => _undoMerge(merge),
+          undo: [..._undo], redo: [..._redo, entry]);
+      return;
+    }
     final nbStep = _notebookStepOf(entry);
     if (nbStep != null) {
       final id = nbStep['id'] as String;
@@ -12732,6 +12844,12 @@ class AppState extends ChangeNotifier
     if (swap != null) {
       _treeStep(() => _runSwap(swap),
           undo: [..._undo, _swapEntry(swap)], redo: [..._redo]);
+      return;
+    }
+    final merge = _mergeOf(entry);
+    if (merge != null) {
+      _treeStep(() => _redoMerge(merge),
+          undo: [..._undo, entry], redo: [..._redo]);
       return;
     }
     final nbStep = _notebookStepOf(entry);

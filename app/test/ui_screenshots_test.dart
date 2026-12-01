@@ -29,6 +29,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/store/free_space.dart';
+import 'package:openote/onenote/graph_client.dart';
+import 'package:openote/onenote/graph_auth.dart';
+import 'package:openote/core/secret_store.dart';
+import 'package:openote/ui/onenote_cloud_dialog.dart';
+import 'package:openote/ui/merge_dialog.dart';
 import 'package:openote/core/onote_text.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
@@ -126,7 +132,11 @@ void main() {
   });
 
   /// A believable student notebook: three pages, tags, a due date, an exam.
-  Future<AppState> seed(WidgetTester tester) async {
+  /// [more] are extra empty notebooks, made here with the rest because a
+  /// notebook made after the app is on screen waits on a save the test's
+  /// clock never lets finish.
+  Future<AppState> seed(WidgetTester tester,
+      {List<String> more = const []}) async {
     late AppState app;
     late Repository repo;
     final tmp = Directory.systemTemp.createTempSync('onote_shot_');
@@ -139,6 +149,9 @@ void main() {
     await tester.runAsync(() async {
       repo = await Repository.openAt(tmp);
       final nb = await repo.createNotebook('Discrete Maths');
+      for (final m in more) {
+        await repo.createNotebook(m);
+      }
       app = AppState(repo)..notebookId = nb.id;
       app.reloadNodes();
       final section = app.nodes.firstWhere((n) => n.kind == NodeKind.section).id;
@@ -696,8 +709,9 @@ void main() {
     Brightness b = Brightness.light,
     bool touch = true,
     Future<void> Function(WidgetTester t, AppState app, BuildContext shell)? act,
+    List<String> more = const [],
   }) async {
-    final app = await seed(t);
+    final app = await seed(t, more: more);
     app.systemLocale = () => const Locale('en', 'AU');
     final tablet = size.shortestSide >= 600;
     final pad = tablet
@@ -922,6 +936,51 @@ void main() {
             details: 'details'))),
     'lock': (t, app, c) async =>
         unawaited(askNewPasscode(c, 'Week 3')),
+    // Merging notebooks: opened from the open notebook, a second ticked,
+    // into a new notebook with its name typed.
+    'merge': (t, app, c) async {
+      FreeSpace.overrideForTest = (_) => 1 << 40;
+      addTearDown(() => FreeSpace.overrideForTest = null);
+      unawaited(showMergeDialog(c, app, from: app.notebookId));
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(
+          of: find.byType(MergeDialog), matching: find.text('Chemistry')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('merge-name')), 'Year 12');
+      // A blinking cursor never lets the picture settle.
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
+    // The OneNote list with two ticked and One notebook chosen.
+    'onenote-several': (t, app, c) async {
+      SecretStore.debugBackend = {'onenote.graph.refresh': 'GOOD'};
+      GraphAuth.debugTokenEndpoint =
+          (body) async => (200, {'access_token': 'AT', 'expires_in': 3600});
+      GraphClient.debugFetch = (url) async => (
+            200,
+            '{"value":[{"id":"nb1","displayName":"Physics"},'
+                '{"id":"nb2","displayName":"History"},'
+                '{"id":"nb3","displayName":"English"}]}',
+            <String, String>{}
+          );
+      addTearDown(() {
+        SecretStore.debugBackend = null;
+        GraphAuth.debugTokenEndpoint = null;
+        GraphClient.debugFetch = null;
+      });
+      unawaited(showOneNoteCloudDialog(c, app));
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining(app.strings.oneNoteCloudContinue));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Physics'));
+      await t.tap(find.text('History'));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.oneNoteAsOne));
+      await t.pumpAndSettle();
+      await t.enterText(
+          find.byKey(const ValueKey('onenote-merge-name')), 'Year 12');
+      // A blinking cursor never lets the picture settle.
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
   };
   for (final d in dialogs.entries) {
     for (final size in const [Size(1920, 1025), Size(1366, 768)]) {
@@ -929,7 +988,9 @@ void main() {
         if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
         if (!haveSqlite) return markTestSkipped('sqlite unavailable');
         await device(t, 'dialog_${d.key}_${size.width.toInt()}', size,
-            touch: false, act: d.value);
+            touch: false,
+            act: d.value,
+            more: d.key == 'merge' ? const ['Chemistry', 'School'] : const []);
       });
     }
   }

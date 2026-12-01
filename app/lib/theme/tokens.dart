@@ -283,6 +283,7 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     required this.textStrong,
     required this.textSecondary,
     required this.textDisabled,
+    this.warning = OnoteColors.warning,
   });
 
   /// The page itself — and **nothing else**. Keeping this exclusive is what
@@ -322,6 +323,10 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
   /// Disabled and decorative only, where the 4.5:1 text rule does not apply.
   final Color textDisabled;
 
+  /// Reversible caution (style guide §3.5), the icon beside a sentence to
+  /// read before acting. Never a button.
+  final Color warning;
+
   static const light = OnoteSurfaces(
     canvas: OnoteColors.paper0,
     chrome: OnoteColors.paper50,
@@ -346,6 +351,7 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     textStrong: OnoteColors.moon100,
     textSecondary: OnoteColors.moon300,
     textDisabled: OnoteColors.moon400,
+    warning: OnoteColors.warningDark,
   );
 
   /// Midnight: a true black page, chrome a step above it.
@@ -360,6 +366,7 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     textStrong: OnoteColors.moon100,
     textSecondary: OnoteColors.moon300,
     textDisabled: OnoteColors.moon400,
+    warning: OnoteColors.warningDark,
   );
 
   /// High contrast, light: black on white, firm lines.
@@ -388,6 +395,7 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     textStrong: Color(0xFFFFFFFF),
     textSecondary: OnoteColors.moon100,
     textDisabled: OnoteColors.moon300,
+    warning: OnoteColors.warningDark,
   );
 
   @override
@@ -402,6 +410,7 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     Color? textStrong,
     Color? textSecondary,
     Color? textDisabled,
+    Color? warning,
   }) =>
       OnoteSurfaces(
         canvas: canvas ?? this.canvas,
@@ -414,6 +423,7 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
         textStrong: textStrong ?? this.textStrong,
         textSecondary: textSecondary ?? this.textSecondary,
         textDisabled: textDisabled ?? this.textDisabled,
+        warning: warning ?? this.warning,
       );
 
   @override
@@ -430,6 +440,7 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
       textStrong: Color.lerp(textStrong, other.textStrong, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textDisabled: Color.lerp(textDisabled, other.textDisabled, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
     );
   }
 }

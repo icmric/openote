@@ -1165,7 +1165,7 @@ class LZh extends L {
   String get oneNoteFileTitle => '使用导出的文件';
 
   @override
-  String get oneNotePickTitle => '选择哪个笔记本？';
+  String get oneNotePickTitle => '选择哪些笔记本？';
 
   @override
   String get oneNoteSignInBody => '选择一个笔记本。无需先导出。';
@@ -6257,5 +6257,220 @@ class LZh extends L {
       },
     );
     return '$_temp0';
+  }
+
+  @override
+  String get mergeMenu => '合并到另一个笔记本';
+
+  @override
+  String get mergeButton => '合并';
+
+  @override
+  String get mergeTitle => '合并笔记本';
+
+  @override
+  String get mergeBringIn => '要并入的';
+
+  @override
+  String get mergeInto => '并入';
+
+  @override
+  String get mergeArrange => '排列方式';
+
+  @override
+  String get mergeNewNotebook => '一个新笔记本';
+
+  @override
+  String get mergeNameHint => '新笔记本的名称';
+
+  @override
+  String get mergeAsGroups => '每个作为一个分组';
+
+  @override
+  String get mergeAsGroupsLine => '每个笔记本成为一个分组，里面是它的分区。';
+
+  @override
+  String get mergeLoose => '作为单独的分区';
+
+  @override
+  String get mergeLooseLine => '分区直接放入，排在已有分区之后。';
+
+  @override
+  String get mergeIntoThis => '将并入这个笔记本';
+
+  @override
+  String get mergeWhyImporting => '请先完成从 OneNote 的导入';
+
+  @override
+  String get mergeWhyReadOnly => '由更新版本的 Openote 创建，无法在这里更改';
+
+  @override
+  String mergeCounts(int sections, int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sections,
+      locale: localeName,
+      other: '$sections 个分区',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages 页',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String mergeCloud(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names在云文件夹中。它们的分区也会从你其他设备上的这些笔记本中移走。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeToBin(int count, String names, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '之后，$names会清空并放入回收站，保留 $days 天。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeWorkingTitle(String name) {
+    return '正在合并到$name';
+  }
+
+  @override
+  String mergeWorkingLine(int done, int total) {
+    return '第 $done 个分区，共 $total 个';
+  }
+
+  @override
+  String get mergeWorkingNote => '取消会在这个分区之后停止。已移入的内容会保留。';
+
+  @override
+  String get mergeDoneTitle => '已合并';
+
+  @override
+  String mergeDoneGroups(int count, String names, String target) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names现在是$target中的分组。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeDoneLoose(String names, String target) {
+    return '$names的分区现在在$target中。';
+  }
+
+  @override
+  String mergeDoneBin(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '原来的笔记本会在回收站中保留 $days 天。按 Ctrl+Z 可全部撤销。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeDoneLeft(String names) {
+    return '中途已停止，$names中剩下的内容保持原样。';
+  }
+
+  @override
+  String mergeDoneProblem(String name) {
+    return '无法移动$name，合并在这里停止。它和之后的内容都保持原样。';
+  }
+
+  @override
+  String get mergeCancelledNothing => '在移动任何内容之前已停止。';
+
+  @override
+  String mergeOpen(String name) {
+    return '打开$name';
+  }
+
+  @override
+  String get mergeFailedTitle => '没有合并任何内容';
+
+  @override
+  String mergeUnreadable(String notebook, String page) {
+    return '$notebook ▸ $page 中有一张图片或一个文件无法读取，所以没有移动任何内容。';
+  }
+
+  @override
+  String mergeUnreadableHint(String notebook) {
+    return '打开那一页查看是哪一个，或者取消勾选$notebook，合并其他笔记本。';
+  }
+
+  @override
+  String get mergeOpenPage => '打开该页';
+
+  @override
+  String mergeNoRoom(String size) {
+    return '这台设备上的空间不足，所以没有移动任何内容。合并大约需要 $size 可用空间。';
+  }
+
+  @override
+  String get mergeCannotMeasure => 'Openote 无法检查这台设备上还剩多少空间，所以没有移动任何内容。';
+
+  @override
+  String mergeImportingRefusal(String notebook) {
+    return '$notebook仍在从 OneNote 导入，所以没有移动任何内容。';
+  }
+
+  @override
+  String mergeReadOnlyRefusal(String notebook) {
+    return '$notebook由更新版本的 Openote 创建，无法在这里更改，所以没有移动任何内容。';
+  }
+
+  @override
+  String get oneNoteImport => '导入';
+
+  @override
+  String get oneNoteSelectAll => '全选';
+
+  @override
+  String get oneNoteClearAll => '取消全选';
+
+  @override
+  String get oneNoteBringAs => '导入方式';
+
+  @override
+  String get oneNoteSeparate => '分开的笔记本';
+
+  @override
+  String get oneNoteSeparateLine => '每个都成为一个 Openote 笔记本，和在 OneNote 中一样。';
+
+  @override
+  String get oneNoteAsOne => '一个笔记本';
+
+  @override
+  String get oneNoteAsOneLine => '每个都成为一个新笔记本中的分组。';
+
+  @override
+  String oneNoteNotMerged(String name) {
+    return '$name没有完成，所以没有合并任何内容。已导入的内容暂时在各自的笔记本中。';
+  }
+
+  @override
+  String oneNoteQueueStopped(String name) {
+    return '$name没有完成，所以之后的笔记本没有开始导入。';
+  }
+
+  @override
+  String get oneNoteMergeFailed => '笔记本已导入，但无法合并。它们暂时是各自独立的笔记本。';
+
+  @override
+  String importQueueTitle(int index, int total, String name) {
+    return '第 $index 个笔记本，共 $total 个：$name';
   }
 }

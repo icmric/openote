@@ -38,6 +38,7 @@ import '../theme/section_palette.dart';
 import 'compact_choice.dart';
 import 'device_class.dart' show isTouchPlatform;
 import 'export_dialog.dart';
+import 'merge_dialog.dart';
 import 'icon_tap.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
@@ -766,6 +767,17 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                   icon: const Icon(Icons.ios_share_outlined, size: 16),
                   label: Text(l.navMenuExport),
                 ),
+                // Into another notebook, as one group (owner, 1 Dec). Only
+                // when there is another notebook to merge with.
+                if (app.notebooks.length >= 2)
+                  OutlinedButton.icon(
+                    key: const ValueKey('nbd-merge'),
+                    onPressed: _busy
+                        ? null
+                        : () => showMergeDialog(context, app, from: nb),
+                    icon: const Icon(Icons.merge_type, size: 16),
+                    label: Text(l.mergeButton),
+                  ),
                 if (shared)
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _askRemove,

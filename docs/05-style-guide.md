@@ -157,7 +157,8 @@ Dark-mode interactive uses `ink-400`; dark-mode accent uses `brass-400`. Both ar
 | Sync-live | `ink-500` | `ink-400` | active sync / collaboration presence |
 
 > Implementation note (2026-08-05): `danger` and `success` exist in
-> `OnoteColors`; `warning` and `info` are specified here but not yet defined in
+> `OnoteColors`; `warning` is in code since 1 Dec (`OnoteColors.warning` / `warningDark`,
+> read through `context.surfaces.warning`); `info` is specified here but not yet defined in
 > code — add them to `tokens.dart` when first needed rather than inventing
 > near-misses inline.
 
@@ -238,7 +239,7 @@ colour: ask first and add it here.
 | **Brass** (`secondary`) | the accent: a tool switched on (pen, highlighter), a highlight, one data series, a small celebration | **buttons**, backgrounds, text, status |
 | **Danger red** | destructive actions and the confirmation of one, errors, the *Delete* row at the end of a menu | decoration, "important", anything that is not about loss or failure |
 | **Success green** | saved, synced, a tick that something worked | buttons, decoration |
-| **Warning** / **Info** | reversible caution / neutral information (not yet defined in code: add to `tokens.dart` at first use) | buttons |
+| **Warning** / **Info** | reversible caution / neutral information. Warning is `context.surfaces.warning` (1 Dec); Info is not yet in code: add to `tokens.dart` at first use | buttons |
 | **Section colours** (the eight) | a section's or notebook's own mark, chosen by the person | button or chrome colour; they label content, they do not style the app |
 | **Paper / night surfaces** (§3.7) | regions, by role | text, or a status |
 | **Graphite / moon text** | body, secondary and disabled text by role | a data colour |
@@ -540,6 +541,8 @@ sure", as its confirm. Red is for loss and failure; it is never decoration.
 - **Pickers over ~10 options are searchable** (font picker). Lists render each option in its own value where meaningful (fonts in their face, colours as swatches).
 - Enter = confirm/primary, Esc = cancel, focus starts in the search field where present.
 - **Colour picker standard** (built 30 Nov; `ui/color_picker.dart`, board *Colour picker*): a **panel that drops under the button** that opened it (a sheet from the bottom under 600 px wide), not a dialog. Top to bottom: the way back (*Automatic* for text and pen, *No highlight*, *No background*), **Suggested** (Openote's own colours for the job: the pen colours, or the highlighter's), one grid of ten hues in a pale, full and dark shade plus six greys, **My colours** (made on the wheel, newest first, sixteen at most, each with a × on hover and *Remove* on right-click or long press, Undo in the panel, ending in a dashed + that opens the wheel), and **More colours**: a wheel, one Brightness slider, the colour shown as it will look, the hex code, and one primary button, **Use**, which applies the colour and keeps it in My colours. One click on a swatch applies and closes; with the wheel open a swatch loads it and a second click uses it. No RGB or transparency sliders; a stored `RRGGBBAA` colour still reads and writes.
+- **One of several, explained: a choice card** (`ui/choice_card.dart`). A bordered card with a radio, a name and one line saying what it means; the chosen one is outlined in the ink hue on a faint tint. Used by Export's formats, a merge's *Each as a group* / *As loose sections*, and the OneNote import's *Separate notebooks* / *One notebook*. Not for two words that need no line under them (use a segmented control).
+- **Merge notebooks** (built 1 Dec; `ui/merge_dialog.dart`, board *Merging notebooks*): **Bring in** (tick boxes; a notebook that cannot take part is greyed with the reason, never hidden), **Into** (*A new notebook* with a name field, or a notebook not ticked), **Arrange** (choice cards, *Each as a group* first), then two sentences only when they apply: a cloud folder's sections leave it on the other devices (warning colour), and the old notebooks go to the recycle bin (always, before Merge). Then a bar, then *Merged* with *Open …* as the primary button, or *Nothing was merged* with the reason and *Back*.
 
 ### 7a.4 Shortcuts
 - Shortcuts are **accelerators only** — never the sole route to a function (the colour-flick Ctrl+Shift+C accelerates the picker's last-used value; the picker is the primary path).
@@ -988,6 +991,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **History** | The record of changes that sync relies on | change log |
 | **Earlier version** | A page, section or group as it was at an earlier time, from the history. Buttons: **Restore** (one thing), **Restore all**, **Restore as a copy** | page version, snapshot |
 | **Recycle bin** | Where deleted things wait before they are gone | bin, deleted items |
+| **Merge** | Put one or more notebooks into another, each as a group (or as loose sections); the emptied ones go to the recycle bin. Menu item: *Merge into another notebook* | combine, join |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
 
 **Study and planner**
@@ -1077,7 +1081,7 @@ stages produce the two artifacts this section has asked for since v0.1:
    shape is visible anywhere (buttons, menus, dialogs, pickers, toasts,
    checkboxes, focus, hover, splash).
 
-Known gaps, 26 November: `warning` and `info` colours are not in code (§3.5);
+Known gaps, 26 November: the `info` colour is not in code (§3.5; `warning` is, since 1 Dec);
 `brass-300` is not in code (§3.2); several older dialogs still set their own
 button sizes with `styleFrom` (allowed for size, not colour or shape); the
 translation of about 200 older English strings is the next piece of work.

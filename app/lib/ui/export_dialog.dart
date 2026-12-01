@@ -28,6 +28,7 @@ import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'choice_card.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 
@@ -315,7 +316,6 @@ class _ExportDialogState extends State<_ExportDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
     final plan = _plan;
     final busy = _progress != null;
     final page = _of(NodeKind.page);
@@ -404,31 +404,12 @@ class _ExportDialogState extends State<_ExportDialog> {
                 },
                 child: Column(children: [
                   for (final (f, name, line) in formats)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Material(
-                        color: _format == f
-                            ? scheme.primary.withValues(alpha: .10)
-                            : Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          side: BorderSide(
-                              color: _format == f ? scheme.primary : s.border),
-                        ),
-                        child: RadioListTile<ExportFormat>(
-                          key: ValueKey('export-format-${f.name}'),
-                          value: f,
-                          dense: true,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8)),
-                          title: Text(name,
-                              style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w600)),
-                          subtitle: Text(line,
-                              style: TextStyle(
-                                  fontSize: 11, color: s.textSecondary)),
-                        ),
-                      ),
+                    ChoiceCard<ExportFormat>(
+                      tileKey: ValueKey('export-format-${f.name}'),
+                      value: f,
+                      selected: _format == f,
+                      title: name,
+                      line: line,
                     ),
                 ]),
               ),
