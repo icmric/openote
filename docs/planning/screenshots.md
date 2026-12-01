@@ -1,7 +1,10 @@
 # Screenshots for the README and the site (M5)
 
-Planned and **first taken 1 December 2026** ([v1.0.3 M5](v1.0.3.md#must)). Not yet placed in the
-README or on the site.
+Planned and **first taken 1 December 2026** ([v1.0.3 M5](v1.0.3.md#must)). **Placed 1 Dec:** the
+README has the hero and shots 2, 3, 4, 6, 7 and 9 (PNG in `docs/images/`); the site has the hero, 3,
+8 and 9 under *What it does* and 2, 4, 6 and 7 under a new *Only in Openote* (WebP in `site/img/`).
+Both are made by `tools/site_images.py` from the full-size set. The site goes live when this reaches
+`master`. The README's words are to be reworked: [readme-rework.md](readme-rework.md).
 
 ## Taking them
 

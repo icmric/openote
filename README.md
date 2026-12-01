@@ -8,6 +8,10 @@ Freeform canvas, pen, maths and Markdown — in a documented format, on your own
 
 Windows · macOS · Linux
 
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/01-hero-dark.png"><img src="docs/images/01-hero-light.png" alt="A Biology page in Openote: lecture slides with highlighting and a circled answer, typed notes, a chemical equation, a labelled cell diagram and a flashcard, with the notebook and its sections in the sidebar"></picture>
+
 </div>
 
 ---
@@ -52,6 +56,57 @@ commit.
 - **Linux** — no warning
 
 ## What it does
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/02-earlier-versions-dark.png"><img src="docs/images/02-earlier-versions-light.png" alt="The Earlier versions window: yesterday's version of a page drawn beside the list of versions, with a changed and a removed box marked and Restore box offered on one of them"></picture>
+
+**See a page as it was**, and bring back just one box.
+
+</td>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/03-maths-dark.png"><img src="docs/images/03-maths-light.png" alt="A definite integral typed in a line and shown in 2-D, a substitution worked through, a graph of x squared, and a box that plugs x = 3 into F = x cubed over 3"></picture>
+
+**Maths typed in a line**, read in 2-D, solved and graphed.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/04-code-dark.png"><img src="docs/images/04-code-light.png" alt="A table of pendulum lengths and times, and an SQL box that reads it and works out g, with its results underneath"></picture>
+
+**Code that runs** on the page, reading the page's own tables.
+
+</td>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/06-flashcards-dark.png"><img src="docs/images/06-flashcards-light.png" alt="Flashcards on a Biology page, and the study panel open beside it asking what osmosis is"></picture>
+
+**Flashcards from your own notes**, studied beside the page.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/07-board-planner-dark.png"><img src="docs/images/07-board-planner-light.png" alt="A task board of assignments in To do, Doing and Done columns, and the planner listing what is due and an exam"></picture>
+
+**A task board on any page**, and a planner of what's due.
+
+</td>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/09-onenote-import-dark.png"><img src="docs/images/09-onenote-import-light.png" alt="The OneNote import asking which notebooks to bring in, with three ticked, as separate notebooks or one"></picture>
+
+**Bring your OneNote notebooks**, several at once.
+
+</td>
+</tr>
+</table>
 
 - **Infinite freeform canvas.** Click anywhere, put anything there. Free
   placement or snap-to-grid.

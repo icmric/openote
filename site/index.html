@@ -6,8 +6,8 @@
 <title>Openote — your notes, your format, every platform</title>
 <!-- Inline, because a browser requests /favicon.ico unprompted and a page with
      no icon answers it with a 404 in every visitor's console. A data URI keeps
-     the "no third-party requests, and no requests at all beyond this file"
-     property that the rest of the page is built on.
+     the "no third-party requests" property that the rest of the page is built
+     on. (The screenshots in img/ are the other requests, from this same site.)
 
      The real icon, app/assets/icon/openote_icon.png, scaled down and
      palette-encoded — it is flat colours and one gradient, so 64 colours are
@@ -36,7 +36,8 @@
 <meta name="twitter:card" content="summary_large_image">
 
 <!--
-  Deliberately one file, no build step, and NO third-party requests — no
+  Deliberately one file (plus its screenshots in img/, from this same site), no
+  build step, and NO third-party requests — no
   Google Fonts, no analytics, no CDN. A site for a local-first app that says
   "nothing is uploaded anywhere" should not phone home to render its own
   headline. The type is the system UI stack, which is what the app itself used
@@ -188,6 +189,37 @@
   ul.feat li::before { content:"—"; position:absolute; left:0; color:var(--primary); }
   ul.feat b { color:var(--text); font-weight:600; }
 
+  /* ── Screenshots ──────────────────────────────────────────────────── */
+  /* Wider than the text: a screenshot at the text's 860px is too small to
+     read. Each one is light or dark to match the visitor, and carries its
+     size so nothing jumps while it loads. */
+  .wide { max-width:1120px; margin:0 auto; padding:0 24px; }
+  img.shot {
+    display:block; width:100%; height:auto;
+    border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow);
+    background:var(--surface);
+  }
+  .hero-shot { margin-top:28px; }
+  .hero-shot img.shot { box-shadow:0 12px 40px rgba(20,18,30,.14); }
+  @media (prefers-color-scheme: dark) {
+    .hero-shot img.shot { box-shadow:0 12px 40px rgba(0,0,0,.5); }
+  }
+  /* Text beside a picture, alternating sides; stacked on a narrow screen. */
+  .row {
+    display:grid; grid-template-columns:1fr 2fr; gap:32px; align-items:center;
+    margin:0 0 44px;
+  }
+  .row:nth-of-type(even) { grid-template-columns:2fr 1fr; }
+  .row:nth-of-type(even) .row-text { order:2; }
+  .row h3 { font-size:18px; margin:0 0 6px; }
+  .row p { margin:0; color:var(--text-2); font-size:15.5px; }
+  .row-narrow img.shot { max-width:420px; margin:0 auto; }
+  .wide > .sub { margin-bottom:28px; }
+  @media (max-width:760px) {
+    .row, .row:nth-of-type(even) { grid-template-columns:1fr; gap:14px; margin-bottom:36px; }
+    .row:nth-of-type(even) .row-text { order:0; }
+  }
+
   footer {
     border-top:1px solid var(--border); margin-top:32px; padding:26px 0 60px;
     color:var(--text-2); font-size:14.5px; text-align:center;
@@ -212,6 +244,13 @@
     <p class="try">
       <a href="/demo/" target="_blank" rel="noopener">Try it in your browser →</a>
     </p>
+  </div>
+  <div class="wide hero-shot">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="img/01-hero-dark.webp">
+      <img class="shot" src="img/01-hero-light.webp" width="2160" height="1350" fetchpriority="high" decoding="async"
+           alt="A Biology page in Openote: lecture slides with highlighting and a circled answer, typed notes, a chemical equation, a labelled cell diagram and a flashcard, with the notebook and its sections in the sidebar">
+    </picture>
   </div>
 </header>
 
@@ -303,19 +342,99 @@ sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></
 </section>
 
 <section>
-  <div class="wrap">
+  <div class="wide">
     <h2>What it does</h2>
     <p class="sub">Early, but real — and honest about which parts are which.</p>
+    <div class="row">
+      <div class="row-text">
+        <h3>Maths you type in a line and read in 2-D</h3>
+        <p>Fractions, integrals, sums and matrices build into real notation as you type. It solves them and graphs them too, offline.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/03-maths-dark.webp">
+        <img class="shot" src="img/03-maths-light.webp" width="1560" height="936" loading="lazy" decoding="async"
+             alt="A definite integral typed in a line and shown in 2-D, a substitution worked through, a graph of x squared, and a box that plugs x = 3 into F = x cubed over 3">
+      </picture>
+    </div>
+    <div class="row">
+      <div class="row-text">
+        <h3>Pen and handwriting</h3>
+        <p>Pressure-sensitive ink, a highlighter, shapes and a lasso, on top of anything on the page, slides included.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/08-pen-dark.webp">
+        <img class="shot" src="img/08-pen-light.webp" width="2160" height="1350" loading="lazy" decoding="async"
+             alt="The Draw tab open on a squared page, with pens, a highlighter, an eraser, a lasso, shapes and colours, and "you can also draw!" handwritten in several colours">
+      </picture>
+    </div>
+    <div class="row row-narrow">
+      <div class="row-text">
+        <h3>Bring your OneNote notebooks</h3>
+        <p>Pages, pictures, ink, tables and tags, from real <code>.one</code> and <code>.onepkg</code> files. Tick several notebooks and keep them apart or merge them into one.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/09-onenote-import-dark.webp">
+        <img class="shot" src="img/09-onenote-import-light.webp" width="810" height="848" loading="lazy" decoding="async"
+             alt="The OneNote import asking which notebooks to bring in, with three ticked, as separate notebooks or one">
+      </picture>
+    </div>
     <ul class="feat">
       <li><b>A genuine freeform canvas.</b> Click anywhere, put anything there, pan and zoom in every direction.</li>
       <li><b>The hierarchy you know.</b> Notebooks, section groups, sections, pages, subpages.</li>
-      <li><b>Pen and handwriting</b> with pressure, plus maths that builds into real notation as you type.</li>
       <li><b>An open file format.</b> Documented, versioned, and readable without us.</li>
-      <li><b>Imports your OneNote notebooks</b> — pages, images, ink, tables and tags, from real <code>.one</code> files.</li>
       <li><b>Sync through a folder you already have.</b> Dropbox, OneDrive, Drive, Syncthing, a NAS. No account, no server of ours.</li>
-      <li><b>Flashcards from your own notes</b> — tag a line and it becomes a card, on a spaced-repetition schedule.</li>
-      <li><b>A planner</b> for exam dates, deadlines, reminders and your university timetable.</li>
     </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wide">
+    <h2>Only in Openote</h2>
+    <p class="sub">Not a copy of OneNote. These are things it has no version of.</p>
+    <div class="row">
+      <div class="row-text">
+        <h3>See a page as it was</h3>
+        <p>An earlier version is drawn as a page, beside today&rsquo;s, with what changed marked. Bring back one box, a few changes, or the whole page.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/02-earlier-versions-dark.webp">
+        <img class="shot" src="img/02-earlier-versions-light.webp" width="1548" height="1218" loading="lazy" decoding="async"
+             alt="The Earlier versions window: yesterday's version of a page drawn beside the list of versions, with a changed and a removed box marked and Restore box offered on one of them">
+      </picture>
+    </div>
+    <div class="row">
+      <div class="row-text">
+        <h3>Code that runs</h3>
+        <p>JavaScript and SQL boxes run on the page, with the output under them. SQL can read the page&rsquo;s own tables.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/04-code-dark.webp">
+        <img class="shot" src="img/04-code-light.webp" width="1590" height="710" loading="lazy" decoding="async"
+             alt="A table of pendulum lengths and times, and an SQL box that reads it and works out g, with its results underneath">
+      </picture>
+    </div>
+    <div class="row">
+      <div class="row-text">
+        <h3>Flashcards from your own notes</h3>
+        <p>Tag a line and it becomes a card, on a spaced-repetition schedule. Study beside the page, and export to Anki.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/06-flashcards-dark.webp">
+        <img class="shot" src="img/06-flashcards-light.webp" width="2160" height="1350" loading="lazy" decoding="async"
+             alt="Flashcards on a Biology page, and the study panel open beside it asking &quot;What is osmosis?&quot;">
+      </picture>
+    </div>
+    <div class="row">
+      <div class="row-text">
+        <h3>A task board and a planner</h3>
+        <p>A board of cards you drag, on any page. The planner gathers due dates and exams from every page, with a countdown.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/07-board-planner-dark.webp">
+        <img class="shot" src="img/07-board-planner-light.webp" width="2160" height="1350" loading="lazy" decoding="async"
+             alt="A task board of assignments in To do, Doing and Done columns, and the planner listing what is due and an exam">
+      </picture>
+    </div>
   </div>
 </section>
 
