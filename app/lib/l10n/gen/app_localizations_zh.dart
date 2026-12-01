@@ -6455,4 +6455,12 @@ class LZh extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String mergeWouldHide(String notebook) {
+    return '$notebook的一部分位于侧边栏无法显示的位置，所以没有移动任何内容。';
+  }
+
+  @override
+  String get mergeWouldHideAfter => '有一部分会落在侧边栏无法显示的位置，所以合并已撤销。没有任何改变。';
 }

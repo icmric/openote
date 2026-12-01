@@ -6814,4 +6814,13 @@ class LDe extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String mergeWouldHide(String notebook) {
+    return 'Ein Teil von $notebook liegt an einer Stelle, die die Seitenleiste nicht anzeigen kann, daher wurde nichts verschoben.';
+  }
+
+  @override
+  String get mergeWouldHideAfter =>
+      'Ein Teil wäre an einer Stelle gelandet, die die Seitenleiste nicht anzeigen kann, daher wurde das Zusammenführen rückgängig gemacht. Nichts hat sich geändert.';
 }

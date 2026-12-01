@@ -6735,4 +6735,13 @@ class LEn extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String mergeWouldHide(String notebook) {
+    return 'Part of $notebook is somewhere the sidebar can\'t show, so nothing was moved.';
+  }
+
+  @override
+  String get mergeWouldHideAfter =>
+      'Part of it would have ended up where the sidebar can\'t show it, so the merge was undone. Nothing has changed.';
 }

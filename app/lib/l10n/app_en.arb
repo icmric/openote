@@ -8736,5 +8736,18 @@
         "type": "int"
       }
     }
+  },
+  "mergeWouldHide": "Part of {notebook} is somewhere the sidebar can't show, so nothing was moved.",
+  "@mergeWouldHide": {
+    "description": "Nothing merged: a chosen notebook already has a group inside a group, which the sidebar cannot show, and the merge would carry it over hidden.",
+    "placeholders": {
+      "notebook": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeWouldHideAfter": "Part of it would have ended up where the sidebar can't show it, so the merge was undone. Nothing has changed.",
+  "@mergeWouldHideAfter": {
+    "description": "Nothing merged: the check at the end found something the sidebar could not show, so the whole merge was taken back."
   }
 }

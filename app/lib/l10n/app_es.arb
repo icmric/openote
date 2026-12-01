@@ -1701,5 +1701,7 @@
   "oneNoteMergeFailed": "Los cuadernos llegaron, pero no se pudieron combinar. Por ahora son cuadernos separados.",
   "importQueueTitle": "Cuaderno {index} de {total}: {name}",
   "mergeToast": "Combinado en {target}.",
-  "mergeAlreadyMissing": "{count, plural, =1{Una imagen ya faltaba antes y sigue faltando.} other{{count} imágenes ya faltaban antes y siguen faltando.}}"
+  "mergeAlreadyMissing": "{count, plural, =1{Una imagen ya faltaba antes y sigue faltando.} other{{count} imágenes ya faltaban antes y siguen faltando.}}",
+  "mergeWouldHide": "Una parte de {notebook} está en un lugar que la barra lateral no puede mostrar, así que no se movió nada.",
+  "mergeWouldHideAfter": "Una parte habría quedado donde la barra lateral no puede mostrarla, así que la combinación se deshizo. No ha cambiado nada."
 }

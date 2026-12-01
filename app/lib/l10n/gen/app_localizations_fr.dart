@@ -6819,4 +6819,13 @@ class LFr extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String mergeWouldHide(String notebook) {
+    return 'Une partie de $notebook se trouve à un endroit que la barre latérale ne peut pas afficher, rien n’a donc été déplacé.';
+  }
+
+  @override
+  String get mergeWouldHideAfter =>
+      'Une partie se serait retrouvée là où la barre latérale ne peut pas l’afficher, la fusion a donc été annulée. Rien n’a changé.';
 }

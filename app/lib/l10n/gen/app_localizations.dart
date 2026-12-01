@@ -10318,6 +10318,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{One picture was already missing before this, and still is.} other{{count} pictures were already missing before this, and still are.}}'**
   String mergeAlreadyMissing(int count);
+
+  /// Nothing merged: a chosen notebook already has a group inside a group, which the sidebar cannot show, and the merge would carry it over hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of {notebook} is somewhere the sidebar can\'t show, so nothing was moved.'**
+  String mergeWouldHide(String notebook);
+
+  /// Nothing merged: the check at the end found something the sidebar could not show, so the whole merge was taken back.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of it would have ended up where the sidebar can\'t show it, so the merge was undone. Nothing has changed.'**
+  String get mergeWouldHideAfter;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

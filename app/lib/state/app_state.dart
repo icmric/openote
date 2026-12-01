@@ -11546,12 +11546,24 @@ class AppState extends ChangeNotifier
   /// touched: this only decides what a section made from now on starts with.
   static final _sectionColors = [for (final h in sectionPalette) h.token];
 
-  Future<void> addSection({String? groupId}) async {
+  /// [afterId] (a section's own menu, owner 1 Dec: "anywhere in a notebook
+  /// section list i right click id like to be able to create a new section
+  /// and have it inserted there") puts it just below that section, in its
+  /// group.
+  ///
+  /// [nameIt] opens the new row's name for typing; the sidebar's buttons and
+  /// menus ask for it. Anything else (the phone layout, a script) does not, so
+  /// no name field opens later in a window that did not ask.
+  Future<void> addSection(
+      {String? groupId, String? afterId, bool nameIt = false}) async {
     final count = nodes.where((n) => n.kind == NodeKind.section).length;
     // A new section goes just below the one being worked in, and into its
     // group if it is in one, rather than at the very end of the notebook. An
     // explicit [groupId] (made from a group's own menu) goes at that group's end.
-    final here = groupId == null ? activeSection : null;
+    final asked = afterId == null ? null : node(afterId);
+    final here = groupId != null
+        ? null
+        : (asked?.kind == NodeKind.section ? asked : activeSection);
     final into = groupId ?? (here?.kind == NodeKind.section ? here?.parentId : null);
     final n = _putNode(
         notebookId!,
@@ -11561,16 +11573,30 @@ class AppState extends ChangeNotifier
             title: strings.defaultSectionName(count + 1),
             color: _sectionColors[count % _sectionColors.length],
             position: _nextPosition()));
+    // A name nobody chose is a name to change: the row opens for typing, as a
+    // new group's does (owner, 1 Dec: "have the carret in the section title
+    // box"). Set before the row is first drawn, which happens during the page
+    // switch below.
+    if (nameIt) sectionToRename = n.id;
     reloadNodes();
     if (here != null && here.kind == NodeKind.section) {
       reorderNode(n.id, here.id, after: true, undoable: false);
     }
-    // The section and its first page are one step: undo takes both away.
-    await addPage(sectionId: n.id, recordUndo: false);
+    // The section and its first page are one step: undo takes both away. The
+    // page's title is not opened for typing: the section's name is.
+    await addPage(sectionId: n.id, recordUndo: false, focusTitle: false);
     pushCreateUndo(n.id);
   }
 
-  void addSectionGroup() {
+  /// The section the navigator should open for renaming the next time it
+  /// draws that row, then forget; see [groupToRename].
+  String? sectionToRename;
+
+  /// [afterId], a group or a section, puts the new group just below that
+  /// group, or below the group that section is in. Groups are only ever at
+  /// the top (`model/tree_shape.dart`), so from a loose section it goes last
+  /// among the groups, which is where a new one always went.
+  void addSectionGroup({String? afterId}) {
     final count = nodes.where((n) => n.kind == NodeKind.sectionGroup).length;
     final g = _putNode(
         notebookId!,
@@ -11579,6 +11605,13 @@ class AppState extends ChangeNotifier
             title: strings.defaultGroupName(count + 1),
             position: _nextPosition()));
     reloadNodes();
+    final at = afterId == null ? null : node(afterId);
+    final besideGroup = at?.kind == NodeKind.sectionGroup
+        ? at
+        : (at?.parentId == null ? null : node(at!.parentId!));
+    if (besideGroup != null && besideGroup.kind == NodeKind.sectionGroup) {
+      reorderNode(g.id, besideGroup.id, after: true, undoable: false);
+    }
     // A name nobody chose is a name to change: open it for typing.
     groupToRename = g.id;
     pushCreateUndo(g.id);
@@ -11664,7 +11697,8 @@ class AppState extends ChangeNotifier
     if (shape != null) importPage(notebookId!, newPageId, const <Block>[], shape);
   }
 
-  Future<void> addPage({String? sectionId, bool recordUndo = true}) async {
+  Future<void> addPage(
+      {String? sectionId, bool recordUndo = true, bool focusTitle = true}) async {
     sectionId ??= sectionOf(pageId) ??
         nodes.where((n) => n.kind == NodeKind.section).firstOrNull?.id;
     if (sectionId == null) return;
@@ -11715,7 +11749,9 @@ class AppState extends ChangeNotifier
       setPageLayout('paged',
           paper: pageProps.paperSize, landscape: pageProps.landscape);
     }
-    pendingTitleEdit = n.id; // cursor lands in the title (OneNote behaviour)
+    // Cursor lands in the title (OneNote behaviour), unless the page came
+    // with a new section, whose name is the one to type.
+    if (focusTitle) pendingTitleEdit = n.id;
     // After the page switch, which clears the stack (see [deleteNode]).
     if (recordUndo) pushCreateUndo(n.id);
     notifyListeners();
@@ -12672,6 +12708,21 @@ class AppState extends ChangeNotifier
     navRevision++;
     notifyListeners();
   }
+
+  /// Take back a merge that has not been recorded as a step: its own check
+  /// found something it would have hidden (`notebook_merge.dart`).
+  Future<void> takeBackMerge({
+    required List<List<String>> moves,
+    required List<List<String>> groups,
+    required List<List<Object>> binned,
+    String? created,
+  }) =>
+      _undoMerge({
+        'moves': moves,
+        'groups': groups,
+        'binned': binned,
+        'created': created,
+      });
 
   /// Merge again, after an undo: the same steps forwards.
   Future<void> _redoMerge(Map<String, dynamic> m) async {

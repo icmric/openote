@@ -160,9 +160,12 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
       : toTree
           .where((n) => n.id == besideId && n.kind == NodeKind.section)
           .firstOrNull;
-  // A group can go into a group too (groups nest), which is how a merge puts
-  // one notebook's groups under the group named after it.
-  final parentId = beside != null ? beside.parentId : intoGroupId;
+  // A group always goes to the top: the sidebar shows one level of groups, so
+  // a group inside a group would be in the file and on no screen
+  // (`model/tree_shape.dart`).
+  final parentId = beside != null
+      ? beside.parentId
+      : (top.kind == NodeKind.section ? intoGroupId : null);
   final there = {for (final n in toTree) n.id};
   if (subtree.any((n) => there.contains(n.id))) {
     return refuse(NodeMoveRefusal.alreadyThere, title);

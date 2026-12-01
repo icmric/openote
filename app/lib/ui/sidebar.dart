@@ -848,21 +848,62 @@ class _GroupHeaderState extends State<_GroupHeader> {
     super.dispose();
   }
 
+  /// Where a dragged GROUP hovers on this one: the top half puts it above,
+  /// the bottom half below (owner, 1 Dec: "We also currently cant order
+  /// groups"). Sections dropped here still go into the group.
+  _DropZone _zone = _DropZone.none;
+
+  bool _isOwnGroup(String id) =>
+      id != group.id && app.node(id)?.kind == NodeKind.sectionGroup;
+
+  _DropZone _halfAt(Offset globalOffset) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.height <= 0) {
+      return _DropZone.after;
+    }
+    return box.globalToLocal(globalOffset).dy < box.size.height / 2
+        ? _DropZone.before
+        : _DropZone.after;
+  }
+
   @override
   Widget build(BuildContext context) {
     final collapsed = app.collapsedGroups.contains(group.id);
     final scheme = Theme.of(context).colorScheme;
     final l = L.of(context);
-    // Drop a section ONTO a group → move it into the group (ORG-1).
+    // Drop a section ONTO a group → move it into the group (ORG-1). Drop a
+    // group on it → above or below it, by which half.
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) =>
           app.node(d.data)?.kind == NodeKind.section ||
-          _sectionOutside(app, d.data, app.notebookId!),
-      onMove: (d) => _DropPill.show(
-          context, d.offset, l.dropMoveIntoGroup, Icons.folder_outlined),
-      onLeave: (_) => _DropPill.hide(),
+          _sectionOutside(app, d.data, app.notebookId!) ||
+          _isOwnGroup(d.data),
+      onMove: (d) {
+        if (_isOwnGroup(d.data)) {
+          final zone = _halfAt(d.offset);
+          if (zone != _zone) setState(() => _zone = zone);
+          _DropPill.show(
+              context,
+              d.offset,
+              zone == _DropZone.before ? l.dropMoveAbove : l.dropMoveBelow,
+              Icons.drag_indicator);
+          return;
+        }
+        _DropPill.show(
+            context, d.offset, l.dropMoveIntoGroup, Icons.folder_outlined);
+      },
+      onLeave: (_) {
+        _DropPill.hide();
+        if (_zone != _DropZone.none) setState(() => _zone = _DropZone.none);
+      },
       onAcceptWithDetails: (d) {
         _DropPill.hide();
+        final zone = _zone;
+        setState(() => _zone = _DropZone.none);
+        if (_isOwnGroup(d.data)) {
+          app.reorderNode(d.data, group.id, after: zone != _DropZone.before);
+          return;
+        }
         if (app.node(d.data) == null) {
           _moveAcross(context, app, d.data, app.notebookId!,
               intoGroupId: group.id);
@@ -871,78 +912,103 @@ class _GroupHeaderState extends State<_GroupHeader> {
         app.moveSectionToGroup(d.data, group.id);
       },
       builder: (ctx, cand, rej) {
-        final target = cand.isNotEmpty;
-        final labelStyle = TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            fontStyle: target ? FontStyle.italic : FontStyle.normal,
-            color: target ? scheme.primary : null);
-        return InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          focusNode: _rowFocus,
-          onFocusChange: (has) {
-            if (has) _keyboardEnteredRow(app);
-          },
-          // No onDoubleTap — it deferred every click (see _DoubleTapGate).
-          onTap: _renaming
-              ? null
-              : () {
-                  if (_taps.tap()) {
-                    setState(() => _renaming = true);
-                    return;
-                  }
-                  // The click is what aims the keyboard at this row; an InkWell
-                  // does not take focus on tap of its own accord.
-                  _rowFocus.requestFocus();
-                  app.toggleGroupCollapsed(group.id);
-                },
-          onTapDown: (d) => _downPos = d.globalPosition,
-          onSecondaryTapUp: (d) => showNodeMenu(context, app, group,
-              canIndent: false,
-              position: d.globalPosition,
-              onRename: _startRename),
-          onLongPress: () => showNodeMenu(context, app, group,
-              canIndent: false, position: _downPos, onRename: _startRename),
-          child: Container(
-            decoration: target
-                ? BoxDecoration(
-                    border: Border.all(color: scheme.primary, width: 1.5),
-                    borderRadius: BorderRadius.circular(6),
-                    color: scheme.primary.withValues(alpha: .06))
-                : null,
-            padding: const EdgeInsets.fromLTRB(8, 10, 8, 2),
-            child: Row(
-              children: [
-                _FoldCaret(open: !collapsed),
-                const SizedBox(width: 6),
-                // A small folder in the group's colour, not a dot: a dot beside
-                // a name is what "unread" and "unsaved" look like.
-                Icon(Icons.folder_outlined,
-                    size: 14,
-                    color: _groupColor(app, group,
-                        Theme.of(context).brightness == Brightness.dark)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _renaming
-                      ? _InlineRename(
-                          initial: group.title,
-                          style: labelStyle,
-                          onSubmit: (v) {
-                            app.renameNode(group.id, v);
-                            if (mounted) setState(() => _renaming = false);
-                          },
-                          onCancel: () {
-                            if (mounted) setState(() => _renaming = false);
-                          },
-                        )
-                      : Text(group.title,
-                          overflow: TextOverflow.ellipsis, style: labelStyle),
-                ),
-              ],
-            ),
-          ),
+        final over = cand.isNotEmpty;
+        final reordering = over && _isOwnGroup(cand.first!);
+        final target = over && !reordering;
+        final header = _header(context, collapsed, scheme, target);
+        if (_renaming) return header;
+        // The group itself is draggable: above or below the other groups.
+        final row = Draggable<String>(
+          data: group.id,
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          feedback: dragChip(context, group.title, Icons.folder_outlined),
+          childWhenDragging:
+              Opacity(opacity: .4, child: _header(context, collapsed, scheme, false)),
+          child: header,
         );
+        if (!reordering) return row;
+        final line = Container(
+            height: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: scheme.primary);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_zone == _DropZone.before) line,
+          row,
+          if (_zone == _DropZone.after) line,
+        ]);
       },
+    );
+  }
+
+  Widget _header(BuildContext context, bool collapsed, ColorScheme scheme,
+      bool target) {
+    final labelStyle = TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        fontStyle: target ? FontStyle.italic : FontStyle.normal,
+        color: target ? scheme.primary : null);
+    return InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
+      focusNode: _rowFocus,
+      onFocusChange: (has) {
+        if (has) _keyboardEnteredRow(app);
+      },
+      // No onDoubleTap — it deferred every click (see _DoubleTapGate).
+      onTap: _renaming
+          ? null
+          : () {
+              if (_taps.tap()) {
+                setState(() => _renaming = true);
+                return;
+              }
+              // The click is what aims the keyboard at this row; an InkWell
+              // does not take focus on tap of its own accord.
+              _rowFocus.requestFocus();
+              app.toggleGroupCollapsed(group.id);
+            },
+      onTapDown: (d) => _downPos = d.globalPosition,
+      onSecondaryTapUp: (d) => showNodeMenu(context, app, group,
+          canIndent: false, position: d.globalPosition, onRename: _startRename),
+      onLongPress: () => showNodeMenu(context, app, group,
+          canIndent: false, position: _downPos, onRename: _startRename),
+      child: Container(
+        decoration: target
+            ? BoxDecoration(
+                border: Border.all(color: scheme.primary, width: 1.5),
+                borderRadius: BorderRadius.circular(6),
+                color: scheme.primary.withValues(alpha: .06))
+            : null,
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 2),
+        child: Row(
+          children: [
+            _FoldCaret(open: !collapsed),
+            const SizedBox(width: 6),
+            // A small folder in the group's colour, not a dot: a dot beside
+            // a name is what "unread" and "unsaved" look like.
+            Icon(Icons.folder_outlined,
+                size: 14,
+                color: _groupColor(app, group,
+                    Theme.of(context).brightness == Brightness.dark)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _renaming
+                  ? _InlineRename(
+                      initial: group.title,
+                      style: labelStyle,
+                      onSubmit: (v) {
+                        app.renameNode(group.id, v);
+                        if (mounted) setState(() => _renaming = false);
+                      },
+                      onCancel: () {
+                        if (mounted) setState(() => _renaming = false);
+                      },
+                    )
+                  : Text(group.title,
+                      overflow: TextOverflow.ellipsis, style: labelStyle),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1160,7 +1226,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
     if (mounted) setState(() => _open = false);
     switch (chosen) {
       case 'section':
-        await app.addSection();
+        await app.addSection(nameIt: true);
       case 'group':
         app.addSectionGroup();
       case 'notebook':
@@ -1732,6 +1798,16 @@ class _SectionHeaderState extends State<_SectionHeader> {
   AppState get app => widget.app;
   TreeNode get section => widget.section;
   bool get dark => widget.dark;
+
+  @override
+  void initState() {
+    super.initState();
+    // A section that has just been made opens for its name to be typed over.
+    if (app.sectionToRename == section.id) {
+      app.sectionToRename = null;
+      _renaming = true;
+    }
+  }
 
   @override
   void dispose() {
@@ -3039,8 +3115,13 @@ Future<void> showNavCreateMenu(BuildContext context, AppState app,
       position.dy,
     ),
     items: [
-      if (section != null)
+      if (section != null) ...[
         _nodeItem('page', Icons.note_add_outlined, l.navMenuNewPage),
+        // The page list is where the pages are sorted (owner, 1 Dec).
+        _nodeItem('sortaz', Icons.sort_by_alpha, l.navMenuSortAZ),
+        _nodeItem('sortdate', Icons.schedule, l.navMenuSortEdited),
+        const PopupMenuDivider(),
+      ],
       _nodeItem('section', Icons.add_box_outlined, l.navNewSection),
       _nodeItem('group', Icons.create_new_folder_outlined, l.navNewSectionGroup),
       const PopupMenuDivider(),
@@ -3052,8 +3133,12 @@ Future<void> showNavCreateMenu(BuildContext context, AppState app,
   switch (action) {
     case 'page':
       await app.addPage(sectionId: section!.id);
+    case 'sortaz':
+      app.sortSection(section!.id, byTitle: true);
+    case 'sortdate':
+      app.sortSection(section!.id, byTitle: false);
     case 'section':
-      await app.addSection();
+      await app.addSection(nameIt: true);
     case 'group':
       app.addSectionGroup();
     case 'notebook':
@@ -3099,6 +3184,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
   final l = L.of(context);
   final isPage = node.kind == NodeKind.page;
   final isSection = node.kind == NodeKind.section;
+  final isGroup = node.kind == NodeKind.sectionGroup;
   final overlay =
       Overlay.of(context).context.findRenderObject() as RenderBox?;
   final action = await showMenu<String>(
@@ -3117,9 +3203,23 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       // would mean copying every page in it, which is a different question.
       if (isPage)
         _nodeItem('duplicate', Icons.copy_all_outlined, l.navMenuDuplicate),
+      // Made HERE, from wherever in the section list the right-click was
+      // (owner, 1 Dec): a section below this one, or in this group.
+      if (isSection || isGroup) ...[
+        const PopupMenuDivider(),
+        _nodeItem('newsection', Icons.add_box_outlined, l.navNewSection),
+        _nodeItem(
+            'newgroup', Icons.create_new_folder_outlined, l.navNewSectionGroup),
+      ],
       const PopupMenuDivider(),
       _nodeItem('up', Icons.keyboard_arrow_up, l.navMenuMoveUp),
       _nodeItem('down', Icons.keyboard_arrow_down, l.navMenuMoveDown),
+      // Sorting is about the PAGES, so it lives with the pages (owner, 1 Dec):
+      // a page's menu sorts the section it is in.
+      if (isPage) ...[
+        _nodeItem('sortaz', Icons.sort_by_alpha, l.navMenuSortAZ),
+        _nodeItem('sortdate', Icons.schedule, l.navMenuSortEdited),
+      ],
       if (isSection) ...[
         const PopupMenuDivider(),
         // The colour chip is the obvious thing to right-click, so this is
@@ -3136,8 +3236,6 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         // section, and this covers the rest.
         _nodeItem('newpage', Icons.note_add_outlined, l.navMenuNewPage),
         _nodeItem('togroup', Icons.drive_file_move_outline, l.navMenuMoveToGroup),
-        _nodeItem('sortaz', Icons.sort_by_alpha, l.navMenuSortAZ),
-        _nodeItem('sortdate', Icons.schedule, l.navMenuSortEdited),
         // The navigator is where a student thinks in subjects rather than in
         // decks, so it is the more natural of the two places an exam date is
         // set. The label carries the current value: a menu that says only
@@ -3215,10 +3313,20 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       app.moveNode(node.id, 1);
     case 'newpage':
       await app.addPage(sectionId: node.id);
+    case 'newsection':
+      await (isGroup
+          ? app.addSection(groupId: node.id, nameIt: true)
+          : app.addSection(afterId: node.id, nameIt: true));
+    case 'newgroup':
+      app.addSectionGroup(afterId: node.id);
     case 'sortaz':
-      app.sortSection(node.id, byTitle: true);
+      if (node.parentId case final section?) {
+        app.sortSection(section, byTitle: true);
+      }
     case 'sortdate':
-      app.sortSection(node.id, byTitle: false);
+      if (node.parentId case final section?) {
+        app.sortSection(section, byTitle: false);
+      }
     case 'exam':
       await pickExamDate(context, app, node.id);
     case 'examclear':
@@ -3705,7 +3813,7 @@ class _NotebookRowState extends State<_NotebookRow> {
       case 'section':
         if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
         app.setNotebookUnfolded(notebook.id, true);
-        await app.addSection();
+        await app.addSection(nameIt: true);
       case 'group':
         if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
         app.setNotebookUnfolded(notebook.id, true);

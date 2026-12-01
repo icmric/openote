@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:openote/export/notebook_merge.dart';
 import 'package:openote/model/models.dart';
+import 'package:openote/model/tree_shape.dart';
 import 'package:openote/onenote/unfinished_import.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/free_space.dart';
@@ -139,15 +140,22 @@ void main() {
     expect(r.targetTitle, 'Year 12');
 
     final t = tree(nb);
-    final groups =
-        t.where((n) => n.kind == NodeKind.sectionGroup && n.parentId == null);
-    expect([for (final g in groups) g.title]..sort(), ['Biology', 'Chemistry']);
+    final groups = t
+        .where((n) => n.kind == NodeKind.sectionGroup && n.parentId == null)
+        .toList()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    expect(
+        [for (final g in groups) g.title], ['Biology', 'Year 10', 'Chemistry'],
+        reason: "each notebook's group, then its own groups, then the next");
     final bio = groups.firstWhere((g) => g.title == 'Biology').id;
     expect(t.firstWhere((n) => n.id == alphaSection).parentId, bio,
         reason: 'a section goes under the group named after its notebook');
-    expect(t.firstWhere((n) => n.id == alphaGroup).parentId, bio,
-        reason: 'a group goes under it too: groups nest');
+    expect(t.firstWhere((n) => n.id == alphaGroup).parentId, isNull,
+        reason: 'a group never goes inside a group: the sidebar shows one '
+            'level, so it would be hidden (owner, 1 Dec)');
     expect(t.where((n) => n.parentId == alphaGroup).length, 2);
+    expect(hiddenInSidebar(t), isEmpty,
+        reason: 'everything that arrived can be seen');
     expect(t.any((n) => n.id == alphaPage), isTrue,
         reason: 'ids are kept, so flashcards and passcodes follow');
     expect(t.any((n) => n.id == betaPage), isTrue);
@@ -159,6 +167,49 @@ void main() {
     expect(binned(alpha), isTrue);
     expect(binned(beta), isTrue);
     expect(live(gamma), isTrue, reason: 'only the chosen ones');
+  });
+
+  test('anything that would end up hidden takes the whole merge back',
+      () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    // A group already inside a group (what the first build of the merge left
+    // behind): it would arrive hidden, so nothing may move.
+    final inner = app
+        .importNode(
+            alpha,
+            TreeNode(
+                kind: NodeKind.sectionGroup,
+                parentId: alphaGroup,
+                title: 'Hidden'))
+        .id;
+    app.reloadNodes();
+    final r =
+        await mergeNotebooks(app, sources: [alpha, beta], newTitle: 'Year 12');
+    expect(r.refusal, MergeRefusal.wouldHide);
+    expect(r.problemNotebook, 'Biology');
+    expect(live(alpha) && live(beta), isTrue, reason: 'nothing moved');
+    expect(tree(alpha).any((n) => n.id == alphaSection), isTrue);
+    expect(tree(alpha).any((n) => n.id == inner), isTrue);
+    expect(tree(beta).any((n) => n.id == betaPage), isTrue);
+    expect(app.notebooks.any((n) => n.title == 'Year 12'), isFalse,
+        reason: 'the notebook it made has gone again');
+  });
+
+  test('a notebook with only groups gets no empty group of its own', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    // Biology down to its group alone.
+    app.importPurgeNode(alpha, alphaSection);
+    app.reloadNodes();
+    final r = await mergeNotebooks(app, sources: [alpha], intoId: gamma);
+    expect(r.refusal, isNull);
+    final titles = [
+      for (final g in tree(gamma))
+        if (g.kind == NodeKind.sectionGroup) g.title
+    ];
+    expect(titles, ['Year 10'], reason: 'no empty "Biology" group');
+    expect(hiddenInSidebar(tree(gamma)), isEmpty);
   });
 
   test(

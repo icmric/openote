@@ -6804,4 +6804,13 @@ class LIt extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String mergeWouldHide(String notebook) {
+    return 'Una parte di $notebook si trova in un punto che la barra laterale non può mostrare, quindi non è stato spostato nulla.';
+  }
+
+  @override
+  String get mergeWouldHideAfter =>
+      'Una parte sarebbe finita dove la barra laterale non può mostrarla, quindi l’unione è stata annullata. Non è cambiato nulla.';
 }

@@ -398,6 +398,10 @@ class _MergeDialogState extends State<MergeDialog> {
       MergeRefusal.importing => (l.mergeImportingRefusal(nb), null),
       MergeRefusal.readOnly => (l.mergeReadOnlyRefusal(nb), null),
       MergeRefusal.failed => (l.mergeDoneProblem(nb), null),
+      MergeRefusal.wouldHide => (
+          nb.isEmpty ? l.mergeWouldHideAfter : l.mergeWouldHide(nb),
+          null
+        ),
       _ => (l.mergeCancelledNothing, null),
     };
     return AlertDialog(

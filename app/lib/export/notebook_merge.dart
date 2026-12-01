@@ -26,6 +26,7 @@ library;
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../model/models.dart';
+import '../model/tree_shape.dart';
 import '../state/app_state.dart';
 import '../store/free_space.dart';
 import '../store/media_store.dart';
@@ -58,6 +59,10 @@ enum MergeRefusal {
 
   /// A section could not be moved. What moved before it stays moved.
   failed,
+
+  /// Something would have ended up where the sidebar cannot show it, so the
+  /// whole merge was taken back (`model/tree_shape.dart`).
+  wouldHide,
 }
 
 /// Why [nb] cannot be part of a merge at all, or null when it can. Asked by
@@ -146,6 +151,18 @@ List<TreeNode> _topLevel(AppState app, String nb) {
   return top;
 }
 
+/// Whether [n] is one of [ids] or sits somewhere under one of them in
+/// [nb]'s tree.
+bool _within(AppState app, String nb, TreeNode n, Set<String> ids) {
+  final byId = {for (final x in app.importNodes(nb)) x.id: x};
+  TreeNode? at = n;
+  while (at != null) {
+    if (ids.contains(at.id)) return true;
+    at = at.parentId == null ? null : byId[at.parentId];
+  }
+  return false;
+}
+
 /// [title], or *title (2)*, *(3)*… so it is not one of [taken].
 String _freeName(String title, Set<String> taken) {
   if (!taken.contains(title)) return title;
@@ -202,6 +219,14 @@ Future<MergeOutcome> mergeNotebooks(
 
   // What is typed on the open page is written before anything is read.
   await app.flushSave();
+
+  // A notebook with something the sidebar already cannot show would carry it
+  // over hidden. Said before anything moves, naming the notebook.
+  for (final nb in chosen) {
+    if (hiddenInSidebar(app.importNodes(nb)).isNotEmpty) {
+      return refuse(MergeRefusal.wouldHide, nb: nb);
+    }
+  }
 
   // ── Read everything first. ───────────────────────────────────────────
   // The same reads the move makes, done for every notebook before the first
@@ -292,14 +317,39 @@ Future<MergeOutcome> mergeNotebooks(
     for (final n in app.importNodes(target))
       if (n.parentId == null && !starter.contains(n.id)) n.title
   };
-  var groupStamp = nowMs();
+
+  /// A position after every group already at the top of [target], so groups
+  /// keep the order they arrive in: one notebook's group, then its own
+  /// groups, then the next notebook's.
+  String nextGroupPosition() {
+    var last = nowMs();
+    for (final n in app.importNodes(target)) {
+      if (n.kind != NodeKind.sectionGroup || n.parentId != null) continue;
+      final v = int.tryParse(n.position.replaceFirst('a', ''));
+      if (v != null && v >= last) last = v + 1;
+    }
+    return 'a${last.toString().padLeft(15, '0')}';
+  }
 
   for (final nb in chosen) {
     if (stoppedBy != null || cancelled) break;
     final ref = refs[nb]!;
     final tops = _topLevel(app, nb);
+    // **Groups do not go inside groups**: the sidebar shows one level, so a
+    // group inside the one named after its notebook would be in the file and
+    // on no screen (owner, 1 Dec). The notebook's group takes its loose
+    // sections; its own groups follow straight after it, at the top, in their
+    // order. With no loose sections there is no notebook group to make.
+    final loose = [
+      for (final t in tops)
+        if (t.kind == NodeKind.section) t
+    ];
+    final ownGroups = [
+      for (final t in tops)
+        if (t.kind == NodeKind.sectionGroup) t
+    ];
     String? groupId;
-    if (asGroups && tops.isNotEmpty) {
+    if (asGroups && loose.isNotEmpty) {
       final title = _freeName(ref.title, taken);
       taken.add(title);
       final g = app.importNode(
@@ -307,7 +357,7 @@ Future<MergeOutcome> mergeNotebooks(
           TreeNode(
             kind: NodeKind.sectionGroup,
             title: title,
-            position: 'a${(groupStamp++).toString().padLeft(15, '0')}',
+            position: nextGroupPosition(),
           ));
       groupId = g.id;
       groups.add([target, g.id]);
@@ -316,19 +366,25 @@ Future<MergeOutcome> mergeNotebooks(
     var movedHere = 0;
     onProgress
         ?.call(MergeProgress(notebook: ref.title, done: 0, total: tops.length));
-    for (final top in tops) {
+    for (final top in [...loose, ...ownGroups]) {
       if (shouldCancel?.call() ?? false) {
         cancelled = true;
         break;
       }
+      final isGroup = top.kind == NodeKind.sectionGroup;
+      // Inside the notebook's group, a name only has to differ from its
+      // neighbours there, which came from the same notebook. At the top it
+      // must differ from what is already at the top.
       String? titleAs;
-      if (!asGroups) {
+      if (isGroup || !asGroups) {
         titleAs = _freeName(top.title, taken);
         taken.add(titleAs);
         if (titleAs == top.title) titleAs = null;
       }
       final r = await moveNodeToNotebook(app, top.id, target,
-          intoGroupId: groupId, titleAs: titleAs, recordUndo: false);
+          intoGroupId: isGroup ? null : groupId,
+          titleAs: titleAs,
+          recordUndo: false);
       if (!r.done) {
         stoppedBy = MergeRefusal.failed;
         stoppedAt = top.title;
@@ -380,6 +436,20 @@ Future<MergeOutcome> mergeNotebooks(
   }
 
   app.forgetTrees();
+  // **Can it all be seen?** The move checks that every node arrived in the
+  // file; this checks that the sidebar can show each of them, which is what
+  // the person actually relies on. If anything would be hidden, the whole
+  // merge is taken back rather than left half-visible.
+  final hidden = hiddenInSidebar(app.importNodes(target));
+  final movedIds = {for (final m in moves) m[2]};
+  final lost = app
+      .importNodes(target)
+      .where((n) => hidden.contains(n.id) && _within(app, target, n, movedIds));
+  if (lost.isNotEmpty) {
+    await app.takeBackMerge(
+        moves: moves, groups: groups, binned: binned, created: created);
+    return MergeOutcome(refusal: MergeRefusal.wouldHide);
+  }
   app.setNotebookUnfolded(target, true);
   if (moves.isNotEmpty || binned.isNotEmpty) {
     app.pushMergeUndo(

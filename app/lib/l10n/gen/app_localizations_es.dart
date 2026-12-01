@@ -6789,4 +6789,13 @@ class LEs extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String mergeWouldHide(String notebook) {
+    return 'Una parte de $notebook está en un lugar que la barra lateral no puede mostrar, así que no se movió nada.';
+  }
+
+  @override
+  String get mergeWouldHideAfter =>
+      'Una parte habría quedado donde la barra lateral no puede mostrarla, así que la combinación se deshizo. No ha cambiado nada.';
 }

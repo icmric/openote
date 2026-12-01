@@ -6786,4 +6786,13 @@ class LPt extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String mergeWouldHide(String notebook) {
+    return 'Uma parte de $notebook está num lugar que a barra lateral não consegue mostrar, então nada foi movido.';
+  }
+
+  @override
+  String get mergeWouldHideAfter =>
+      'Uma parte teria ficado onde a barra lateral não consegue mostrá-la, então a junção foi desfeita. Nada mudou.';
 }

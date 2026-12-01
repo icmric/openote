@@ -1701,5 +1701,7 @@
   "oneNoteMergeFailed": "Les carnets sont arrivés, mais n’ont pas pu être fusionnés. Ils restent séparés pour l’instant.",
   "importQueueTitle": "Carnet {index} sur {total} : {name}",
   "mergeToast": "Fusionné dans {target}.",
-  "mergeAlreadyMissing": "{count, plural, =1{Une image manquait déjà avant, et manque toujours.} other{{count} images manquaient déjà avant, et manquent toujours.}}"
+  "mergeAlreadyMissing": "{count, plural, =1{Une image manquait déjà avant, et manque toujours.} other{{count} images manquaient déjà avant, et manquent toujours.}}",
+  "mergeWouldHide": "Une partie de {notebook} se trouve à un endroit que la barre latérale ne peut pas afficher, rien n’a donc été déplacé.",
+  "mergeWouldHideAfter": "Une partie se serait retrouvée là où la barre latérale ne peut pas l’afficher, la fusion a donc été annulée. Rien n’a changé."
 }

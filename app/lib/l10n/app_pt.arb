@@ -1701,5 +1701,7 @@
   "oneNoteMergeFailed": "Os cadernos chegaram, mas não puderam ser juntados. Por enquanto são cadernos separados.",
   "importQueueTitle": "Caderno {index} de {total}: {name}",
   "mergeToast": "Juntado em {target}.",
-  "mergeAlreadyMissing": "{count, plural, =1{Uma imagem já estava faltando antes e continua faltando.} other{{count} imagens já estavam faltando antes e continuam faltando.}}"
+  "mergeAlreadyMissing": "{count, plural, =1{Uma imagem já estava faltando antes e continua faltando.} other{{count} imagens já estavam faltando antes e continuam faltando.}}",
+  "mergeWouldHide": "Uma parte de {notebook} está num lugar que a barra lateral não consegue mostrar, então nada foi movido.",
+  "mergeWouldHideAfter": "Uma parte teria ficado onde a barra lateral não consegue mostrá-la, então a junção foi desfeita. Nada mudou."
 }

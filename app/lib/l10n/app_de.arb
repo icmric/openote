@@ -1701,5 +1701,7 @@
   "oneNoteMergeFailed": "Die Notizbücher sind angekommen, konnten aber nicht zusammengeführt werden. Sie sind vorerst getrennt.",
   "importQueueTitle": "Notizbuch {index} von {total}: {name}",
   "mergeToast": "In {target} zusammengeführt.",
-  "mergeAlreadyMissing": "{count, plural, =1{Ein Bild fehlte schon vorher und fehlt weiterhin.} other{{count} Bilder fehlten schon vorher und fehlen weiterhin.}}"
+  "mergeAlreadyMissing": "{count, plural, =1{Ein Bild fehlte schon vorher und fehlt weiterhin.} other{{count} Bilder fehlten schon vorher und fehlen weiterhin.}}",
+  "mergeWouldHide": "Ein Teil von {notebook} liegt an einer Stelle, die die Seitenleiste nicht anzeigen kann, daher wurde nichts verschoben.",
+  "mergeWouldHideAfter": "Ein Teil wäre an einer Stelle gelandet, die die Seitenleiste nicht anzeigen kann, daher wurde das Zusammenführen rückgängig gemacht. Nichts hat sich geändert."
 }
