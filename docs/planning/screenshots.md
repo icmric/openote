@@ -1,7 +1,27 @@
 # Screenshots for the README and the site (M5)
 
-A plan, written 1 December 2026; **nothing is taken yet.** Take them last, from the release
-candidate ([v1.0.3 M5](v1.0.3.md#must)), so they show what people will get.
+Planned and **first taken 1 December 2026** ([v1.0.3 M5](v1.0.3.md#must)). Not yet placed in the
+README or on the site.
+
+## Taking them
+
+`app/test/site_screenshots_test.dart` draws the real app at 1440 × 900 (saved at twice that), light
+and dark, from the screenshot notebook alone in a workspace of its own. No other notebook's name can
+appear, and nothing on screen is touched. From `app/`:
+
+```bash
+ONOTE_SITE_SHOTS=<folder> ONOTE_SITE_NOTEBOOK=<notebook .onote> flutter test test/site_screenshots_test.dart
+```
+
+- The notebook may be a packed file, or a workspace notebook with its folder beside it. It is copied.
+- Slides are drawn from `pdf-pages/<hash>_<page>.png` beside it, since pdfium doesn't run in tests.
+- `ONOTE_SITE_CLOUD` names a folder to stand for Google Drive in shot 10, so the path shown is tidy.
+- The planner's dates are in the notebook. Move them forward before a later run.
+- The first set is in `local-samples/screenshots/` (not committed).
+
+Differences from the plan below: shot 8 uses the Welcome page's handwriting (take it again with more
+pen work), shot 9 is the import list only, shot 11 uses the pendulum page so each theme shows, and the
+toolbar shows icons without names at this width.
 
 ## What they are for
 

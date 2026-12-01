@@ -77,6 +77,12 @@ abstract final class PdfPages {
   /// Cached synchronously, for paint paths that cannot await.
   static Uint8List? cached(String hash, int page) => _pages['$hash#$page'];
 
+  /// A page already drawn, for pictures taken under `flutter test`, where
+  /// pdfium does not run (`test/support/pdfium.dart`).
+  @visibleForTesting
+  static void debugSeed(String hash, int page, Uint8List png) =>
+      _pages['$hash#$page'] = png;
+
   /// How many pages the stored PDF has, or null when it cannot be opened.
   static Future<int?> pageCount(AppState app, String hash) async {
     final doc = await _open(app, hash);

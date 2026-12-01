@@ -216,7 +216,13 @@ CloudFolder describeChosenFolder(String path) {
 @visibleForTesting
 bool detectCloudFoldersInTests = false;
 
+/// Stand-ins for this machine's cloud folders, for a test or a screenshot
+/// that has to show one. Only these are reported, and nothing real is read.
+@visibleForTesting
+List<CloudFolder>? debugCloudFolders;
+
 List<CloudFolder> detectCloudFolders() {
+  if (debugCloudFolders case final stand?) return stand;
   final home = _home;
   final out = <CloudFolder>[];
   if (home == null) return out;
