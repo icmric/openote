@@ -162,6 +162,11 @@
   @media (prefers-color-scheme: dark) { .btn { color:var(--night-0); } }
   .alt { display:block; margin-top:10px; font-size:13.5px; color:var(--text-2); text-align:center; }
   .alt a { color:var(--text-2); }
+  /* Shown only on a Mac older than the build supports (see oldMac below). */
+  .old-mac {
+    margin:12px 0 0; font-size:13.5px; color:var(--text-2); flex:none;
+    border-left:3px solid var(--brass-400); padding:6px 0 6px 10px;
+  }
 
   /* ── Notes / warnings ─────────────────────────────────────────────── */
   .note {
@@ -226,10 +231,12 @@
 
       <div class="card" id="card-macos">
         <h3>macOS</h3>
-        <p>Apple Silicon and Intel. Drag it to Applications. The least-tested
+        <p>macOS 10.15 (Catalina) or later, Apple Silicon and Intel. Drag it
+           to Applications. The least-tested
            build, honestly: <a href="https://github.com/icmric/openote/issues">tell us what breaks</a>.</p>
         <a class="btn" id="dl-macos" href="https://github.com/icmric/openote/releases/latest">Download for macOS</a>
         <span class="alt" id="alt-macos"></span>
+        <p class="old-mac" id="old-mac" hidden></p>
       </div>
 
       <div class="card" id="card-linux">
@@ -341,6 +348,30 @@ sudo dnf install ./openote-*-linux-x86_64.rpm  # Fedora, RHEL, openSUSE</code></
     tag.textContent = 'You';
     card.querySelector('h3').appendChild(tag);
     card.parentNode.insertBefore(card, card.parentNode.firstChild);
+  }
+  // A Mac older than 10.15 gets a plain warning on its card. Browsers stopped
+  // reporting versions past 10.15 (every newer Mac says 10_15_7), but an
+  // older Mac still reports its own, and Chromium's client hints give the
+  // real one. Unknown means no note: never warn on a guess.
+  function oldMac(version) {
+    var m = /^(\d+)[._](\d+)/.exec(version || '');
+    if (!m) return;
+    var major = +m[1], minor = +m[2];
+    if (major !== 10 || minor >= 15) return;
+    var note = document.getElementById('old-mac');
+    note.textContent = 'Your Mac seems to be running macOS ' + major + '.' +
+      minor + '. Openote needs 10.15 (Catalina) or later, so it may not ' +
+      'work properly on this Mac, or at all.';
+    note.hidden = false;
+  }
+  if (mine === 'macos') {
+    var uaMac = /Mac OS X (\d+[._]\d+)/.exec(ua);
+    oldMac(uaMac && uaMac[1]);
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(['platformVersion'])
+        .then(function (v) { oldMac(v.platformVersion); })
+        .catch(function () {});
+    }
   }
 
   function bytes(n) {

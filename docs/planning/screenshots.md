@@ -44,7 +44,6 @@ The README and the site pick one or the other to match the reader's own setting,
 | 9 | **Bring your OneNote notebooks** | The import dialog with several notebooks ticked, then the imported page beside it. Don't show OneNote's own window or logo. | Two crops | Both |
 | 10 | **Your folder, your sync** | The notebook's details: syncing through a cloud folder, the backup switch, Restore. | Dialog crop | Site, next to the format and sync wording |
 | 11 | **Themes** | Four slices of the same page (light, dark, True Black, high contrast) cut on the diagonal. | Collage | Site |
-| 12 | **Three systems** | The same page on Windows, macOS and Linux, each small, one on each download card. | Three small shots | Site download section |
 
 ## Where they go
 
@@ -63,7 +62,6 @@ The README and the site pick one or the other to match the reader's own setting,
 - **A new "Only in Openote" section** after it: shots 2, 4, 5, 6 and 7, with the wording taken from
   `differences-from-onenote.md`, one line each. This is where the "it's its own thing" message lands.
 - **Themes:** shot 11, a thin strip.
-- **Download:** shot 12, one on each card.
 - WebP for the site (`site/img/`), with `width` and `height` set so nothing jumps while loading, and alt text
   that says what's on screen.
 - `og.png` (link previews) stays as it is unless shot 1 makes a better one. That's a separate decision.
@@ -79,10 +77,12 @@ the still frame as a fallback:
 
 Skip them if they make the page slow: keep each under about 1 MB.
 
-## Decisions for the owner
+## Decided (owner, 1 December)
 
-1. The subjects in the notebook (the plan above uses Biology, Calculus and Physics), and whether it also becomes the demo notebook.
-2. Whether shot 5 waits for the window rework or the site goes out without it.
-3. Clips or stills only.
-4. Whether the Mac and Linux shots (12) are worth the setup, or one Windows shot plus the words "also on macOS
-   and Linux" will do.
+- **Subjects:** Biology, Calculus and Physics.
+- **No Mac or Linux shots.** The app looks the same on all three systems.
+- **Clips are wanted but optional.** They show off the motion and the subtle animations, and the stills come first.
+- **Shot 5 (a window onto another page)** is left out until the window rework. That rework isn't in this release.
+- **The README gets reworked around a features list** with most of the shots: it's stale anyway, and the pictures need new places.
+  The site stays shorter: the hero, then a few crops (shots 3, 8 and 9 under *What it does*; 2, 4, 6 and 7 under *Only in Openote*).
+- **Order:** rework the demo notebook first and make it look good, then use it for the screenshots.
