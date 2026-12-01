@@ -80,10 +80,11 @@ pub unsafe extern "C" fn onote_core_page_hash(mirror: *const c_char) -> *mut c_c
 /// leftover field marker (the `﷟` and friends) is stripped. Text with no field
 /// characters is returned unchanged. Caller frees the result.
 ///
-/// Also unwraps inline `$…$` around spans that never needed to be maths: a
-/// character from OneNote's symbol palette arrives as a maths run, and those
-/// used to be wrapped unconditionally, so an imported page shows `$∀$` the
-/// moment you click into it.
+/// Also unwraps inline `$…$` around a lone symbol: a character from OneNote's
+/// symbol palette arrives as a maths run, and those used to be wrapped
+/// unconditionally, so an imported page shows `$∀$` the moment you click into
+/// it. Nothing else between dollars is touched, since typed pages come through
+/// here too (`unwrap_needless_math`).
 ///
 /// Exists because fixing the importer does nothing for notes that were already
 /// imported — the junk is stored user data by then, and asking a student to

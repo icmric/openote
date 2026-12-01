@@ -3142,7 +3142,7 @@ fn func_cmd(name: &str) -> String {
     }
 }
 
-/// Unwrap inline `$…$` spans that never needed to be maths.
+/// Unwrap inline `$…$` around a lone symbol.
 ///
 /// **For notes that were imported before the fix.** A character inserted from
 /// OneNote's symbol palette arrives as a maths run, and every maths run used to
@@ -3150,10 +3150,13 @@ fn func_cmd(name: &str) -> String {
 /// find `$∀$` in the middle of your sentence. Fixing the importer does nothing
 /// for a notebook already on disk; by then the delimiters are stored user data.
 ///
-/// The test is the same one the importer now applies: a span whose content is
-/// character-for-character what it would render as is not notation, it is a
-/// character. Anything containing a backslash command, a script marker or a
-/// brace is left exactly alone, so real equations are never touched.
+/// **This runs on every page that is opened, typed ones included**, and nothing
+/// says whether a `$` came from an import. So it takes only what cannot be
+/// anything else: one symbol outside ASCII between two dollars. It used to take
+/// every pair with no backslash, script marker or brace between them, which
+/// turned *"$5 and the bus $3"* into *"5 and the bus 3"* and a typed `$x=5$`
+/// into plain text, saved and synced. A longer import left wrapped still reads
+/// as maths; a dollar taken wrongly is gone.
 pub fn unwrap_needless_math(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
@@ -3175,8 +3178,11 @@ pub fn unwrap_needless_math(text: &str) -> String {
         match chars[i + 1..].iter().position(|c| *c == '$') {
             Some(rel) => {
                 let inner: String = chars[i + 1..i + 1 + rel].iter().collect();
-                if inner.is_empty() || is_real_notation(&inner) {
-                    // The WHOLE equation is kept, closing dollar included.
+                if is_lone_symbol(&inner) {
+                    out.push_str(&inner);
+                    i += rel + 2;
+                } else {
+                    // The WHOLE pair is kept, closing dollar included.
                     // Pushing only the opener and rescanning let the closing
                     // `$` re-pair with the NEXT equation's opener: two
                     // equations in one block merged into one, and when the
@@ -3186,9 +3192,6 @@ pub fn unwrap_needless_math(text: &str) -> String {
                     out.push('$');
                     out.push_str(&inner);
                     out.push('$');
-                    i += rel + 2;
-                } else {
-                    out.push_str(&inner);
                     i += rel + 2;
                 }
             }
@@ -3202,13 +3205,14 @@ pub fn unwrap_needless_math(text: &str) -> String {
     out
 }
 
-/// Does this span actually need typesetting?
-fn is_real_notation(inner: &str) -> bool {
-    inner.contains('\\')
-        || inner.contains('^')
-        || inner.contains('_')
-        || inner.contains('{')
-        || inner.contains('}')
+/// One character from outside ASCII, such as `∀` or `θ`: what OneNote's symbol
+/// palette inserts, and nothing a price, a shell variable or a typed `x` is.
+fn is_lone_symbol(inner: &str) -> bool {
+    let mut chars = inner.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) => !c.is_ascii() && !c.is_whitespace() && !c.is_control(),
+        _ => false,
+    }
 }
 
 /// Wrap prose words (≥2 consecutive letters) in `\text{…}`, grouping runs of
@@ -6194,10 +6198,12 @@ mod tests {
     #[test]
     fn healing_unwraps_a_symbol_but_never_an_equation() {
         // What an already-imported page looks like.
-        assert_eq!(
-            unwrap_needless_math("for all $∀$ x in $S$"),
-            "for all ∀ x in S"
-        );
+        for sym in ["∀", "∈", "ℝ", "θ", "≤", "∑", "𝑥"] {
+            assert_eq!(
+                unwrap_needless_math(&format!("for all ${sym}$ here")),
+                format!("for all {sym} here")
+            );
+        }
         // Real notation keeps its delimiters, whatever else is on the line.
         for eq in [
             "$\\frac{a}{b}$",
@@ -6208,7 +6214,9 @@ mod tests {
             assert_eq!(unwrap_needless_math(eq), eq, "{eq} must stay maths");
         }
         // Display maths is a different dialect and is left alone.
-        assert_eq!(unwrap_needless_math("$$x^2$$"), "$$x^2$$");
+        for display in ["$$x^2$$", "$$θ$$"] {
+            assert_eq!(unwrap_needless_math(display), display);
+        }
 
         // TWO equations in one block stay two. The keep-branch used to push
         // only the opening dollar and rescan, so the first equation's CLOSER
@@ -6218,16 +6226,9 @@ mod tests {
         // flashcards; this runs on every page open.
         let two = "a $x^2$ b $y^2$ c";
         assert_eq!(unwrap_needless_math(two), two);
-        // `$1$` unwrapping to `1` is this function's designed job — the
-        // corruption was the FIRST equation losing its closer to it.
-        assert_eq!(
-            unwrap_needless_math(
-                "What is $\\frac{1}{2}+\\frac{1}{2}$? It is $1$."
-            ),
-            "What is $\\frac{1}{2}+\\frac{1}{2}$? It is 1."
-        );
-        // A lone dollar is a dollar.
-        assert_eq!(unwrap_needless_math("costs $5 today"), "costs $5 today");
+        // And the same with only a symbol between them.
+        let between = "$a$θ$b$";
+        assert_eq!(unwrap_needless_math(between), between);
         // Mixed line: unwrap the symbol, keep the equation.
         assert_eq!(
             unwrap_needless_math("if $θ$ then $x^2$"),
@@ -6235,11 +6236,33 @@ mod tests {
         );
     }
 
+    /// Typed notes go through this on every open, so everything a student types
+    /// with a dollar in it comes out as it went in.
     #[test]
-    fn healing_leaves_ordinary_prose_untouched() {
-        for s in ["nothing here", "", "a $ b $ c"] {
-            let out = unwrap_needless_math(s);
-            assert!(out.len() <= s.len() + 1, "{s:?} -> {out:?}");
+    fn healing_leaves_typed_text_untouched() {
+        for s in [
+            "nothing here",
+            "",
+            "a $ b $ c",
+            "costs $5 today",
+            "Lunch was $5 and the bus $3",
+            "It was $5-$10",
+            "US$ and A$",
+            "echo $HOME and $PATH",
+            // Typed with Alt+=.
+            "so $v$ here",
+            "$x=5$",
+            "$F=ma$",
+            "$v=u+at$",
+            "$2+3$",
+            "What is $\\frac{1}{2}+\\frac{1}{2}$? It is $1$.",
+            // An equation still empty, and two symbols in one.
+            "$$",
+            "$ θ $",
+            "$θφ$",
+            "costs $5 and $∀$",
+        ] {
+            assert_eq!(unwrap_needless_math(s), s);
         }
     }
 
