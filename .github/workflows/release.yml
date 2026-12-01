@@ -889,10 +889,9 @@ jobs:
             ### Both warnings below are expected. Here is exactly why.
 
             Openote is not code-signed. Signing certificates cost a few hundred
-            dollars a year each, and while the project is this young that money
-            is better spent on nothing at all. Nothing about the warnings says
-            the software is unsafe — only that we have not paid to tell your
-            operating system who we are. Every build here is produced by the
+            dollars a year each, and Openote is free, so that money isn't spent.
+            Nothing about the warnings says the software is unsafe. It only
+            says we have not paid to tell your operating system who we are. Every build here is produced by the
             public workflow in this repository, from the tagged commit, and you
             can read both.
 
@@ -913,5 +912,5 @@ jobs:
 
                 xattr -cr /Applications/openote.app
 
-            Your notes never leave your machine either way — see the project's
+            Your notes never leave your device either way. See the project's
             local-first principles.

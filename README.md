@@ -99,7 +99,7 @@ OneNote notebooks across, and keep your notes in files on your own device.
 - **Import from OneNote**, from your Microsoft account or from `.one` and `.onepkg` files: text,
   pictures, handwriting, equations, tables and tags.
 - **Export** a page or a whole notebook to PDF, Markdown or a single Openote file.
-- **Themes**, including True Black and high contrast, and the whole window from 75 to 200 per cent.
+- **Themes**, including Midnight and high contrast, and the whole window from 75 to 200 per cent.
 - **AI helpers**, if you want one: a local server lets an assistant you choose read and write your
   notes on your own device.
 
