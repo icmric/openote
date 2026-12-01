@@ -126,12 +126,21 @@ void main() {
     expect(app.notebookId, beta);
     final pageBefore = app.nodes.where((n) => n.kind == NodeKind.page).length;
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
-    await settle(tester);
+    // Not [settle]: its pumpAndSettle moves the test clock on for as long as
+    // anything still animates, and on a slow machine a save still under way
+    // carried it past the notice's 4 seconds, so the notice had closed before
+    // it was looked for (CI, 1 December 2026). Wait in real time instead, and
+    // look while it is up.
+    final notice = find.text('Moved “Beta” to the recycle bin.');
+    for (var i = 0; i < 50 && notice.evaluate().isEmpty; i++) {
+      await settleOnce(tester);
+    }
+    await tester.pump(const Duration(milliseconds: 300)); // slides in
+    expect(notice, findsOneWidget);
     expect(app.trashedNotebooks.map((n) => n.id), [beta]);
     expect(app.notebookId, alpha, reason: 'falls back to the other notebook');
     expect(app.nodes.where((n) => n.kind == NodeKind.page).length, pageBefore,
         reason: 'no page was deleted');
-    expect(find.text('Moved “Beta” to the recycle bin.'), findsOneWidget);
     await tester.tap(find.text(L.of(tester.element(find.byType(Sidebar))).navUndo));
     await settle(tester);
     expect(app.trashedNotebooks, isEmpty);

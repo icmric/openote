@@ -217,7 +217,8 @@ jobs:
 
       - name: Build (Linux)
         if: runner.os == 'Linux'
-        run: flutter build linux --${{ matrix.build }}
+        # Retries only a plugin's broken download; see the tool's header.
+        run: dart run tool/build_desktop.dart linux --${{ matrix.build }}
 
       - name: Build (macOS)
         if: runner.os == 'macOS'
@@ -232,7 +233,7 @@ jobs:
 
       - name: Build (Windows)
         if: runner.os == 'Windows'
-        run: flutter build windows --${{ matrix.build }}
+        run: dart run tool/build_desktop.dart windows --${{ matrix.build }}
 
       # Flutter's desktop build never subsets the Material icon font, because
       # `tool_backend.dart` passes `-dTreeShakeIcons="true"` WITH the quotes

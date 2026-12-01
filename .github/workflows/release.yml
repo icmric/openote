@@ -133,7 +133,9 @@ jobs:
           # openote.exe: it used to be a separate download fetched the first
           # time somebody played a video, and the owner chose one download
           # over the smaller first one (30 Nov 2026).
-          flutter build windows --release --build-name=$env:VERSION
+          # Retries only a plugin's broken download; see the tool's header.
+          dart run tool/build_desktop.dart windows --release --build-name=$env:VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dart run tool/shake_icons.dart windows
 
       # The video player must BE in the bundle: without it a video plays only
@@ -452,7 +454,7 @@ jobs:
           flutter pub get
           dart run pdfrx:remove_wasm_modules
           dart run tool/strip_web_assets.dart
-          flutter build linux --release --build-name="$VERSION"
+          dart run tool/build_desktop.dart linux --release --build-name="$VERSION"
           dart run tool/shake_icons.dart linux
 
       # Loader contract: libonote_core.so next to the 'openote' binary. The
