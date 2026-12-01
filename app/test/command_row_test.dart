@@ -107,7 +107,12 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t, 1600);
     expect(rowHeight(t), 60);
-    expect(find.text(l.barTag), findsOneWidget, reason: 'Home names Tag');
+    // Home has no names: nothing on it had one but Tag, which stood out
+    // (owner, 1 Dec 2026). Its icons grow into the row instead.
+    expect(find.text(l.barTag), findsNothing);
+    final bold = t.getSize(find.ancestor(
+        of: find.byIcon(Icons.format_bold), matching: find.byType(IconButton)));
+    expect(bold.height, 36);
     await tab(t, l.barTabInsert);
     expect(find.text(l.insertPicture), findsOneWidget);
     await tab(t, l.barTabDraw);

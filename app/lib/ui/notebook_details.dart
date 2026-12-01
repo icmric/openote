@@ -1096,6 +1096,10 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   Widget _mirrorSection() {
     final targets = app.mirrorsFor(nb);
     final l = L.of(context);
+    final own = targets.where((t) => t.isDefault).firstOrNull;
+    final ownCopies = app.defaultBackupFolder == null
+        ? null
+        : app.backupCopiesAt(nb, app.defaultBackupFolder!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1109,7 +1113,45 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               fontSize: 12, height: 1.4, color: context.surfaces.textSecondary),
         ),
         const SizedBox(height: 6),
+        // **The backup on this device: one switch.** Off until turned on
+        // (owner, 1 Dec 2026: "most people wont want them, although they
+        // should be super easy to turn on and off"). Off keeps the copies
+        // already made, so Restore stays while there are any.
+        if (app.defaultBackupFolder != null) ...[
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.history, size: 18),
+            title: Text(l.backupOnThisDevice,
+                style: const TextStyle(fontSize: 13)),
+            value: own != null,
+            onChanged: (on) => app.setBackupOnThisDevice(nb, on),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 40),
+            child: Wrap(spacing: 12, children: [
+              if (own != null) ..._backupChoices(own),
+              if (ownCopies != null && ownCopies.count > 0)
+                TextButton(
+                  onPressed: () => showBackupsOf(context, app, ownCopies.holder),
+                  child: Text(l.navRestore),
+                ),
+            ]),
+          ),
+          if (app.mirrorTroubleFor(nb)[own?.path] case final why?)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 40),
+              child: Text(
+                l.syncMirrorUnreachable(why),
+                style: TextStyle(
+                    fontSize: 11, color: Theme.of(context).colorScheme.error),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
         for (final t in targets)
+          if (!t.isDefault || app.defaultBackupFolder == null)
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
@@ -1135,20 +1177,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                 // third setting for it.
                 if (t.isBackup)
                   Wrap(spacing: 12, children: [
-                    compactChoice<Duration>(
-                      context,
-                      MirrorTarget.backupEveryChoices,
-                      t.every,
-                      (v) => app.updateMirror(nb, t.path, every: v),
-                      (v) => backupEveryLabel(l, v),
-                    ),
-                    compactChoice<int>(
-                      context,
-                      MirrorTarget.backupKeepChoices,
-                      t.keepVersions,
-                      (v) => app.updateMirror(nb, t.path, keepVersions: v),
-                      l.backupKeepCopies,
-                    ),
+                    ..._backupChoices(t),
                     // **The way back.** A whole notebook is restored from
                     // here, as a new notebook beside this one; before this it
                     // was only reachable by browsing to the backup folder
@@ -1226,6 +1255,28 @@ class _NotebookDetailsState extends State<NotebookDetails> {
         ]),
       ],
     );
+  }
+
+  /// How often, and how many: the spread between the copies follows from
+  /// these (`backupsToRemove`), so there is no third setting for it.
+  List<Widget> _backupChoices(MirrorTarget t) {
+    final l = L.of(context);
+    return [
+      compactChoice<Duration>(
+        context,
+        MirrorTarget.backupEveryChoices,
+        t.every,
+        (v) => app.updateMirror(nb, t.path, every: v),
+        (v) => backupEveryLabel(l, v),
+      ),
+      compactChoice<int>(
+        context,
+        MirrorTarget.backupKeepChoices,
+        t.keepVersions,
+        (v) => app.updateMirror(nb, t.path, keepVersions: v),
+        l.backupKeepCopies,
+      ),
+    ];
   }
 
   /// [label], with a spinner turning in the middle of it while [working].

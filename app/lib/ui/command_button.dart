@@ -43,8 +43,18 @@ const double kRibbonSlimHeight = 44;
 const TextStyle kCommandNameStyle =
     TextStyle(fontSize: 11, height: 13 / 11, fontWeight: FontWeight.w400);
 
-/// The width of one [CommandIcon], its margin included.
+/// The width of one [CommandIcon], its margin included: on the slim row, and
+/// on the named row, where the icons grow into the height the names give it
+/// (owner, 1 Dec 2026: Home has no names under its icons, so at the named
+/// height they sat in dead space).
 const double kCommandIconWidth = 32;
+const double kCommandIconWidthNamed = 38;
+
+/// The side of a [CommandIcon]'s square, and its icon, on each row.
+double commandIconSide(BuildContext context) =>
+    RibbonNames.of(context) ? 36 : 30;
+double commandIconGlyph(BuildContext context) =>
+    RibbonNames.of(context) ? 22 : 18;
 
 /// The selection tint behind a command that is on.
 Color commandOnFill(BuildContext context) =>
@@ -191,7 +201,8 @@ class CommandIcon extends StatelessWidget {
     required this.onPressed,
     this.selected = false,
     this.child,
-    this.size = 30,
+    this.size,
+    this.dropdown = false,
   });
 
   final IconData icon;
@@ -199,8 +210,12 @@ class CommandIcon extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool selected;
 
-  /// The square's side: 30 on the row, smaller in a two-row grid.
-  final double size;
+  /// The square's side: [commandIconSide] on the row, smaller in a two-row
+  /// grid.
+  final double? size;
+
+  /// Opens a menu: a small ▾ beside the icon, the button that much wider.
+  final bool dropdown;
 
   /// Drawn in place of [icon], for a glyph that is not an icon.
   final Widget? child;
@@ -209,11 +224,20 @@ class CommandIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
+    final size = this.size ?? commandIconSide(context);
+    final glyph = size < 26 ? 15.0 : commandIconGlyph(context);
+    final width = dropdown ? size + 12 : size;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 1),
       child: IconButton(
-        icon: child ?? Icon(icon),
-        iconSize: size < 26 ? 15 : 18,
+        icon: child ??
+            (dropdown
+                ? Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: glyph),
+                    const Icon(Icons.arrow_drop_down, size: 13),
+                  ])
+                : Icon(icon)),
+        iconSize: glyph,
         tooltip: tooltip,
         isSelected: selected,
         onPressed: onPressed,
@@ -221,8 +245,8 @@ class CommandIcon extends StatelessWidget {
           foregroundColor: s.textPrimary,
           disabledForegroundColor: s.textDisabled,
           backgroundColor: selected ? commandOnFill(context) : null,
-          minimumSize: Size(size, size),
-          fixedSize: Size(size, size),
+          minimumSize: Size(width, size),
+          fixedSize: Size(width, size),
           padding: EdgeInsets.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -283,7 +307,8 @@ ToolbarControl glyphControl(
         IconData icon, String tooltip, VoidCallback? onPressed,
         {required String label, bool selected = false, int? foldRank}) =>
     ToolbarControl(
-      width: kCommandIconWidth,
+      width: kCommandIconWidthNamed,
+      slimWidth: kCommandIconWidth,
       icon: icon,
       label: label,
       selected: selected,

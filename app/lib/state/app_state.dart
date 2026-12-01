@@ -3384,9 +3384,6 @@ class AppState extends ChangeNotifier
   }
 
   void removeMirror(String nb, String path) {
-    final gone = _mirrors[nb]?.where((t) => t.path == path).toList() ?? const [];
-    // Taken off by the person: it is not put back on its own.
-    if (gone.any((t) => t.isDefault)) _repo.setSetting(_noDefaultKey(nb), true);
     _mirrors[nb]?.removeWhere((t) => t.path == path);
     _saveMirrors();
     _invalidateSyncStatus();
@@ -3395,15 +3392,15 @@ class AppState extends ChangeNotifier
 
   // ── The default backup (restore plan, step C) ─────────────────────────
   //
-  // Every notebook backs up on this device without anyone setting it up, to
-  // a folder beside the workspace's own: `<workspace>/.backups`. That is
+  // Off until the person turns it on, with one switch (owner, 1 Dec 2026:
+  // "backups should be off by default as most people wont want them, although
+  // they should be super easy to turn on and off"). When on, copies go to a
+  // folder beside the workspace's own: `<workspace>/.backups`. That is
   // outside every notebook and, the workspace being in the app's data
   // folder, outside every cloud folder (owner: "a default folder that just
   // works, outside the notebook and outside any cloud folder"). It shows in
   // the notebook's backups as *On this device*, with the same two dropdowns,
   // and can be removed like any other.
-
-  static String _noDefaultKey(String nb) => 'noDefaultBackup:$nb';
 
   /// Where default backups go, or null when that folder would be inside a
   /// cloud folder (a workspace kept in a synced Documents folder): then there
@@ -3413,12 +3410,19 @@ class AppState extends ChangeNotifier
     return cloudFolderContaining(dir, also: _syncRoots) == null ? dir : null;
   }
 
-  /// Give [nb] its default backup, unless it has one or the person removed it
-  /// (or the tests turned default backups off: `default_backup_switch.dart`).
-  void _ensureDefaultBackup(String nb) {
-    if (!defaultBackupsOn) return;
-    if (_repo.getSetting(_noDefaultKey(nb)) == true) return;
-    if (mirrorsFor(nb).any((t) => t.isDefault)) return;
+  /// Whether [nb] backs up on this device.
+  bool backsUpOnThisDevice(String nb) => mirrorsFor(nb).any((t) => t.isDefault);
+
+  /// Turn [nb]'s backup on this device on (five copies, one a day) or off.
+  /// Off keeps the copies already made: they can still be restored.
+  void setBackupOnThisDevice(String nb, bool on) {
+    if (!on) {
+      for (final t in mirrorsFor(nb).where((t) => t.isDefault).toList()) {
+        removeMirror(nb, t.path);
+      }
+      return;
+    }
+    if (backsUpOnThisDevice(nb)) return;
     if (!_repo.notebooks.any((n) => n.id == nb)) return;
     final folder = defaultBackupFolder;
     if (folder == null) return;
@@ -3427,6 +3431,8 @@ class AppState extends ChangeNotifier
         keepVersions: MirrorTarget.defaultBackupKeep,
         label: MirrorTarget.defaultLabel));
     _saveMirrors();
+    notifyListeners();
+    unawaited(runMirrors(nb, force: true));
   }
 
   static const _backupsGitDroppedKey = 'backupsGitDropped';
@@ -3534,7 +3540,6 @@ class AppState extends ChangeNotifier
   }
 
   Future<void> _runMirrors(String nb, {bool force = false}) async {
-    _ensureDefaultBackup(nb);
     final targets = mirrorsFor(nb);
     if (targets.isEmpty) return;
     final now = nowMs();
@@ -9486,9 +9491,9 @@ class AppState extends ChangeNotifier
     }
     // Backups no longer carry the Git history; take it out of the ones that
     // did. In the background, after start-up, until it has finished once.
-    // Not in the test suite, where default backups are off too
-    // (`default_backup_switch.dart`), so no test ends with this timer pending.
-    if (defaultBackupsOn && _repo.getSetting(_backupsGitDroppedKey) != true) {
+    // Not in the test suite (`default_backup_switch.dart`), so no test ends
+    // with this timer pending.
+    if (backupTidyOn && _repo.getSetting(_backupsGitDroppedKey) != true) {
       _backupTidyTimer = Timer(const Duration(seconds: 20),
           () => unawaited(_dropGitFromBackups()));
     }

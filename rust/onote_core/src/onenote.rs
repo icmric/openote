@@ -1494,7 +1494,7 @@ kind: "table".into(),
                 w: table_width(grid),
                 markdown: String::new(),
                 latex: String::new(),
-                cells: grid.cells.clone(),
+                cells: grid.cells_with(img_idx),
                 col_w: grid.col_w.clone(),
                 flow,
                 font: None,
@@ -2037,7 +2037,7 @@ struct MathObj {
 }
 
 /// One styled span of text within a paragraph.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct SRun {
     text: String,
     style: Style,
@@ -3480,6 +3480,7 @@ pub struct ParaTag {
     pub shape: u32,
 }
 
+#[derive(Clone)]
 struct Line {
     depth: usize,
     is_list: bool,
@@ -3575,6 +3576,7 @@ fn parse_table(
         }
     }
     let mut grid: Vec<Vec<String>> = Vec::new();
+    let mut grid_lines: Vec<Vec<Vec<Line>>> = Vec::new();
     for rid in ps.oids(0x001C20) {
         let Some(ri) = res.get(rid, o.rev) else { continue };
         let row = res.obj(ri);
@@ -3583,6 +3585,7 @@ fn parse_table(
         }
         let row_ps = read_propset(r, row.stp, row.cb);
         let mut cells: Vec<String> = Vec::new();
+        let mut row_lines: Vec<Vec<Line>> = Vec::new();
         for cid in row_ps.oids(0x001C20) {
             let Some(ci) = res.get(cid, row.rev) else { continue };
             let cell = res.obj(ci);
@@ -3594,9 +3597,11 @@ fn parse_table(
             collect_tree(r, cell, res, 0, &mut lines, &mut guard);
             let refs: Vec<&Line> = lines.iter().collect();
             cells.push(outline_markdown(&refs, img_idx, None).trim().to_string());
+            row_lines.push(lines);
         }
         if !cells.is_empty() {
             grid.push(cells);
+            grid_lines.push(row_lines);
         }
     }
     if grid.is_empty() {
@@ -3634,7 +3639,7 @@ fn parse_table(
             Some(w)
         })
         .unwrap_or_default();
-    TableGrid { cells: grid, col_w }
+    TableGrid { cells: grid, col_w, lines: grid_lines }
 }
 
 /// A parsed table: rectangular cell grid plus the column widths OneNote
@@ -3645,11 +3650,31 @@ struct TableGrid {
     cells: Vec<Vec<String>>,
     /// Page px, one per column of `cells`. Empty when unrecorded.
     col_w: Vec<f32>,
+    /// Each cell's own lines, kept so its Markdown can be written again once
+    /// the page's pictures are known. A table in an outline is read before
+    /// they are, so its cells lost their pictures; the leftover-table pass
+    /// then saw a grid that differed and added the whole table a second time,
+    /// below everything, with them (owner, 1 Dec 2026).
+    lines: Vec<Vec<Vec<Line>>>,
 }
 
 impl TableGrid {
     fn is_empty(&self) -> bool {
         self.cells.is_empty()
+    }
+
+    /// The cells, written with [img_idx]: the same grid, its pictures in place.
+    fn cells_with(&self, img_idx: &HashMap<u32, String>) -> Vec<Vec<String>> {
+        let mut cells = self.cells.clone();
+        for (r, row) in self.lines.iter().enumerate() {
+            for (c, lines) in row.iter().enumerate() {
+                if let Some(cell) = cells.get_mut(r).and_then(|row| row.get_mut(c)) {
+                    let refs: Vec<&Line> = lines.iter().collect();
+                    *cell = outline_markdown(&refs, img_idx, None).trim().to_string();
+                }
+            }
+        }
+        cells
     }
 }
 
@@ -5898,6 +5923,35 @@ fn fmt_pval(v: &PVal) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A table read before the page's pictures are known is written again
+    /// with them, so the leftover-table pass sees the same grid and does not
+    /// add it twice.
+    #[test]
+    fn table_cells_get_their_pictures_once_known() {
+        let picture = Line {
+            depth: 0,
+            is_list: false,
+            tags: Vec::new(),
+            bullet: String::new(),
+            runs: Vec::new(),
+            math: None,
+            table: None,
+            image: Some(7),
+        };
+        let grid = TableGrid {
+            cells: vec![vec![String::new(), "text".into()]],
+            col_w: Vec::new(),
+            lines: vec![vec![vec![picture]]],
+        };
+        let idx = HashMap::from([(7u32, "![image](onote-img://0 =10x10)".to_string())]);
+        assert_eq!(
+            grid.cells_with(&idx),
+            vec![vec!["![image](onote-img://0 =10x10)".to_string(), "text".into()]]
+        );
+        // Unknown pictures: the cell is as it was read.
+        assert_eq!(grid.cells_with(&HashMap::new())[0][1], "text");
+    }
 
     /// Build one object property set the way MS-ONESTORE lays it out, so the
     /// property walk can be exercised without a real file.

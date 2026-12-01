@@ -1271,7 +1271,8 @@ class _CommandBarState extends State<CommandBar>
       // Split buttons (§7a.2): the main half applies the current colour, the
       // arrow opens the picker.
       ToolbarControl(
-        width: _ColourSplit.width + 2,
+        width: _ColourSplit.widthNamed + 2,
+        slimWidth: _ColourSplit.width + 2,
         icon: Icons.format_color_text,
         label: l.barTextColour,
         onPressed: canFormat ? pickColour : null,
@@ -1284,7 +1285,8 @@ class _CommandBarState extends State<CommandBar>
         ),
       ),
       ToolbarControl(
-        width: _ColourSplit.width + 2,
+        width: _ColourSplit.widthNamed + 2,
+        slimWidth: _ColourSplit.width + 2,
         icon: Icons.border_color,
         label: l.barHighlight,
         onPressed: canFormat ? pickHighlight : null,
@@ -1311,14 +1313,16 @@ class _CommandBarState extends State<CommandBar>
       line(Icons.horizontal_rule, l.barLine, app.insertLineBelow),
       _divider,
       // Tags (TEXT-5). OneNote users organise around these, so they get a
-      // named place on Home rather than a submenu. No card button beside it
-      // (owner, 30 Nov): Insert > Flashcard makes a card, and Tag > Question
-      // or Definition turns a line into one.
-      namedControl(
-        context,
+      // place of their own on Home rather than a submenu. No name under the
+      // icon (owner, 1 Dec 2026): nothing else on Home has one, so it stood
+      // out, and the tooltip names it. No card button beside it (owner,
+      // 30 Nov): Insert > Flashcard makes a card, and Tag > Question or
+      // Definition turns a line into one.
+      ToolbarControl(
+        width: kCommandIconWidthNamed + 12,
+        slimWidth: kCommandIconWidth + 12,
         icon: Icons.label_outline,
         label: l.barTag,
-        dropdown: true,
         inline: _TagButton(app: app),
         submenu: [
           for (final k in TagKind.pickable)
@@ -1845,11 +1849,10 @@ class _TagButton extends StatelessWidget {
     final active = app.tagsAtCaret();
     // A tag belongs to a LINE of a text box, so it stays off on a card's side.
     final enabled = app.inTextBox;
+    final icon = active.isEmpty ? Icons.label_outline : active.first.icon;
     return MenuAnchor(
-      builder: (context, controller, _) => CommandButton(
-        icon: active.isEmpty ? Icons.label_outline : active.first.icon,
-        iconColor: active.isEmpty ? null : active.first.color,
-        label: l.barTag,
+      builder: (context, controller, _) => CommandIcon(
+        icon: icon,
         dropdown: true,
         tooltip: !enabled
             ? l.barClickIntoTextBox
@@ -1859,6 +1862,15 @@ class _TagButton extends StatelessWidget {
         onPressed: enabled
             ? () => controller.isOpen ? controller.close() : controller.open()
             : null,
+        // The tag on the caret's line shows in its own colour.
+        child: active.isEmpty || !enabled
+            ? null
+            : Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon,
+                    size: commandIconGlyph(context),
+                    color: active.first.color),
+                const Icon(Icons.arrow_drop_down, size: 13),
+              ]),
       ),
       menuChildren: [
         for (final k in TagKind.pickable)
@@ -2369,10 +2381,13 @@ class _ColourSplit extends StatelessWidget {
   final bool lit;
 
   static const double width = 42;
+  static const double widthNamed = 50;
 
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final named = RibbonNames.of(context);
+    final side = commandIconSide(context);
     final enabled = onApply != null;
     final fg = !enabled
         ? s.textDisabled
@@ -2383,8 +2398,8 @@ class _ColourSplit extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: SizedBox(
-        width: width,
-        height: 30,
+        width: named ? widthNamed : width,
+        height: side,
         child: Row(children: [
           InkWell(
             mouseCursor: WidgetStateMouseCursor.clickable,
@@ -2392,14 +2407,14 @@ class _ColourSplit extends StatelessWidget {
             borderRadius: const BorderRadius.horizontal(left: Radius.circular(6)),
             onTap: onApply,
             child: SizedBox(
-              width: 28,
-              height: 30,
+              width: named ? 34 : 28,
+              height: side,
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 17, color: fg),
+                    Icon(icon, size: named ? 21 : 17, color: fg),
                     Container(
-                        width: 16,
+                        width: named ? 19 : 16,
                         height: 3,
                         margin: const EdgeInsets.only(top: 1),
                         decoration: BoxDecoration(
@@ -2416,7 +2431,7 @@ class _ColourSplit extends StatelessWidget {
             onTap: onPick == null ? null : () => onPick!(context),
             child: SizedBox(
               width: 14,
-              height: 30,
+              height: side,
               child: Icon(Icons.arrow_drop_down, size: 14, color: fg),
             ),
           ),

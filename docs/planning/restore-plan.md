@@ -189,10 +189,16 @@ The owner found 250 MB of backups across their notebooks, 30 MB a copy for a
   background, 20 seconds after start (`AppState._dropGitFromBackups`). Only a
   `.git` directly inside a folder named as a date Openote wrote is removed; it
   is marked done only when every backup folder was reached.
-- **Default: on, 5 copies, once a day** (owner: "more helpful for a normal
-  person"). A default backup still at the old ten copies every two days was
-  never changed by anyone and moves to the new one (`isUntouchedOldDefault`);
-  one someone changed keeps its numbers.
+- **Off until turned on, then 5 copies, once a day** (owner, 1 December:
+  "backups should be off by default as most people wont want them, although
+  they should be super easy to turn on and off"). One switch, **On this
+  device**, under *Backups* in the notebook's *Files and space*; its two
+  dropdowns and **Restore** sit under it. Turning it off keeps the copies
+  already made, and **Restore** stays while there are any. Default backups
+  were never in a release, so nobody is switched off: a notebook that has one
+  keeps it. One still at the old ten copies every two days was never changed by
+  anyone and moves to five a day (`isUntouchedOldDefault`); one someone changed
+  keeps its numbers.
 - **Restore** is on each backup row in the notebook's *Files and space*, when
   that backup has copies, and **Restore a backup** is in *Add notebook* (which
   notebook first, skipped when there is only one, and notebooks deleted for
@@ -235,10 +241,10 @@ notebooks piling up. B gives a working restore soonest, and C and D build on it.
   checked), `backupDue` (not before its time, and not when nothing changed),
   `_collectStore` (a stored file goes only when no copy lists it, never while a
   list can't be read, never within a day of being stored) and `unpackBackup`.
-  The default backup is `AppState._ensureDefaultBackup`, into
-  `<workspace>/.backups`; it is off for the test suite
-  (`test/flutter_test_config.dart`) and on in `backup_store_test.dart`. A
-  missed copy is taken when the notebook is next opened.
+  The backup on this device is `AppState.setBackupOnThisDevice`, into
+  `<workspace>/.backups`. The background tidy of old backups is off for the
+  test suite (`test/flutter_test_config.dart`). A missed copy is taken when
+  the notebook is next opened.
 
 Differences from the board, and why:
 

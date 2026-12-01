@@ -13,7 +13,6 @@ import 'package:path/path.dart' as p;
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
-import 'package:openote/sync/default_backup_switch.dart';
 import 'package:openote/sync/mirrors.dart';
 
 import 'support/sqlite.dart';
@@ -220,9 +219,7 @@ void main() {
     late Repository repo;
     late AppState app;
 
-    setUp(() => defaultBackupsOn = true);
     tearDown(() {
-      defaultBackupsOn = false;
       app.dispose();
       repo.dispose();
       try {
@@ -237,6 +234,9 @@ void main() {
       app = AppState(repo)..notebookId = nb;
       app.reloadNodes();
       await app.selectPage(app.nodes.firstWhere((n) => n.kind == NodeKind.page).id);
+      // Off until it is turned on: nothing is written anywhere on its own.
+      expect(app.mirrorsFor(nb), isEmpty);
+      expect(app.backsUpOnThisDevice(nb), isFalse);
       // Something written, so the notebook has a history to back up.
       app.blocks = [
         Block(type: BlockType.text, x: 50, y: 100, content: {'text': 'cells'})
@@ -244,15 +244,15 @@ void main() {
       app.markDirty();
       await app.flushSave();
       await app.awaitMirrorRun(nb);
+      expect(app.mirrorsFor(nb), isEmpty);
+      app.setBackupOnThisDevice(nb, true);
+      await app.awaitMirrorRun(nb);
       return nb;
     }
 
-    test('every notebook backs up on this device without being set up',
+    test('one switch turns on a backup on this device',
         () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      // The save in boot() ran the backups on its own; nothing is forced here.
-      // (A forced run would add a second copy whenever the clock ticked over
-      // a second in between, which is right for the app and flaky for a count.)
       final nb = await boot();
       expect(app.mirrorTroubleFor(nb), isEmpty);
 
@@ -290,13 +290,16 @@ void main() {
           [backupHolderOf(t.path, app.notebookLogDir(nb)!)]);
     });
 
-    test('removed by the person, it is not put back', () async {
+    test('switched off, it stays off and its copies stay restorable',
+        () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final nb = await boot();
-      await app.runMirrors(nb, force: true);
-      app.removeMirror(nb, app.mirrorsFor(nb).single.path);
+      final holder = app.backupFoldersWithCopies().single;
+      app.setBackupOnThisDevice(nb, false);
       await app.runMirrors(nb, force: true);
       expect(app.mirrorsFor(nb), isEmpty);
+      expect(app.backsUpOnThisDevice(nb), isFalse);
+      expect(app.backupFoldersWithCopies(), [holder]);
     });
   });
 
