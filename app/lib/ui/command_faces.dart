@@ -37,6 +37,7 @@ import '../theme/tokens.dart';
 import 'click_cursor.dart';
 import 'command_button.dart';
 import 'compacting_toolbar.dart';
+import 'line_icons.dart';
 import 'math_bar.dart';
 
 /// The palette, while an equation is being written.
@@ -150,6 +151,9 @@ List<ToolbarControl> pageControls(BuildContext context, AppState app) {
     namedControl(
       context,
       icon: Icons.grid_goldenratio,
+      // The board's Snap, two corners and the point they meet at: parity
+      // with the board (owner, 1 Dec 2026). The Material icon stays for More.
+      glyph: const LineIcon(LineGlyph.snap),
       label: l.pageSnap,
       tooltip: app.snapToGrid ? l.objectRowSnapOn : l.objectRowSnapOff,
       selected: app.snapToGrid,

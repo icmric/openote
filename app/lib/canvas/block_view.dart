@@ -82,10 +82,60 @@ const double _kChromePad = 8;
 /// ever used a text box.
 const double _kBarH = 16;
 
+/// The box's corner radius (`xl`), which the bar's top corners share.
+const double _kBoxRadius = 12;
+
+/// The bar: filled, and outlined on three sides in the box's frame, its top
+/// corners rounded as the box's are. The open bottom runs into the box's
+/// sides; its fill covers the box's top edge, so no line parts the two.
+class _BarPainter extends CustomPainter {
+  _BarPainter({required this.frame, required this.width, required this.fill});
+  final Color frame;
+  final double width;
+  final Color fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = _kBoxRadius;
+    final body = RRect.fromRectAndCorners(Offset.zero & size,
+        topLeft: const Radius.circular(r), topRight: const Radius.circular(r));
+    canvas.drawRRect(body, Paint()..color = fill);
+    if (frame.a == 0) return;
+    // Inside the edge by half the stroke, as `Border.all` draws the box's.
+    final h = width / 2;
+    final ri = r - h;
+    final edge = Path()
+      ..moveTo(h, size.height)
+      ..lineTo(h, r)
+      ..arcToPoint(Offset(r, h), radius: Radius.circular(ri))
+      ..lineTo(size.width - r, h)
+      ..arcToPoint(Offset(size.width - h, r), radius: Radius.circular(ri))
+      ..lineTo(size.width - h, size.height);
+    canvas.drawPath(
+        edge,
+        Paint()
+          ..color = frame
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width);
+  }
+
+  @override
+  bool shouldRepaint(_BarPainter old) =>
+      old.frame != frame || old.width != width || old.fill != fill;
+}
+
 class _BlockViewState extends State<BlockView> {
   bool _hoverBody = false;
   bool _hoverChrome = false;
-  bool get _hover => _hoverBody || _hoverChrome;
+
+  /// Over a resize handle, whose outer half lies outside the box.
+  bool _hoverHandle = false;
+
+  /// A resize drag is under way: the handles stay while it lasts, wherever
+  /// the pointer has gone, or the handle being dragged would vanish (now that
+  /// they show on hover, a box nobody chose has nothing else holding them).
+  bool _resizing = false;
+  bool get _hover => _hoverBody || _hoverChrome || _hoverHandle || _resizing;
 
   /// **Rebuild for hover only when hover can change what is drawn.**
   ///
@@ -108,14 +158,22 @@ class _BlockViewState extends State<BlockView> {
   /// Over the part of the menu that overlaps this block the pointer re-enters
   /// and the loop continues; over the part hanging past the block's edge there
   /// is nothing to enter, so it settles.
-  void _setHover({bool? body, bool? chrome}) {
+  void _setHover({bool? body, bool? chrome, bool? handle}) {
     if (body != null) _hoverBody = body;
     if (chrome != null) _hoverChrome = chrome;
+    if (handle != null) _hoverHandle = handle;
     if (editing || selected) return;
     setState(() {});
   }
   bool _dragUndoPushed = false;
   bool _resizeUndoPushed = false;
+
+  void _resizeStart(DragStartDetails _) => setState(() => _resizing = true);
+
+  void _resizeEnd([DragEndDetails? _]) {
+    _resizeUndoPushed = false;
+    if (mounted) setState(() => _resizing = false);
+  }
 
   /// Whether the in-progress body drag is allowed to move the block. Editable
   /// blocks say no unless Alt is held — see [_bodyDragStart].
@@ -528,8 +586,23 @@ class _BlockViewState extends State<BlockView> {
   /// also gives block actions a home that isn't sitting on top of the block's
   /// own first line of text, and clicking it selects the whole container,
   /// which is the reliable way to get a text box into a multi-selection.
-  Widget _moveBar(BuildContext context, Color primaryColor, bool dark) {
-    final live = selected || editing;
+  ///
+  /// **It is the top of the box, not a slab on it** (owner, 1 Dec 2026: "It
+  /// isnt formed to the box at all, feels a bit weird and out of style"). It
+  /// was a solid accent strip with tighter corners than the box under it, so
+  /// the box's own corners curved away beneath its square bottom. Now one
+  /// outline runs round both, in the box's own colour, weight and radius; the
+  /// bar is the selection tint inside it, with no line between bar and box;
+  /// and the grip sits in the middle, where a handle is looked for, with
+  /// Duplicate and Delete at the right in the accent rather than white.
+  Widget _moveBar(BuildContext context,
+      {required Color frame,
+      required double frameWidth,
+      required Color fill,
+      required bool live}) {
+    final ink = live
+        ? Theme.of(context).colorScheme.primary
+        : context.surfaces.textSecondary;
     return MouseRegion(
       onEnter: (_) => _setHover(chrome: true),
       onExit: (_) => _setHover(chrome: false),
@@ -554,31 +627,40 @@ class _BlockViewState extends State<BlockView> {
         onSecondaryTapUp: (d) => showBlockMenu(context, app, b, d.globalPosition),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: _kChromePad),
-          child: Container(
-            decoration: BoxDecoration(
-              color: live
-                  ? primaryColor.withValues(alpha: .85)
-                  : (context.surfaces.border),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-            ),
-            child: Row(
+          child: CustomPaint(
+            painter: _BarPainter(
+                frame: frame, width: frameWidth, fill: fill),
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                const SizedBox(width: 6),
-                Icon(Icons.drag_indicator,
-                    size: 12,
-                    color: live
-                        ? Theme.of(context).colorScheme.onPrimary
-                        : context.surfaces.textDisabled),
-                const Spacer(),
-                if (primary) ...[
-                  _barButton(context, Icons.copy_all_outlined,
-                      L.of(context).canvasDuplicate,
-                      () => app.duplicateBlock(b.id), live),
-                  _barButton(context, Icons.close,
-                      L.of(context).canvasDeleteSelection,
-                      () => app.removeSelected(), live),
-                  const SizedBox(width: 2),
-                ],
+                // Six dots across: a handle, the way a sheet's is drawn.
+                RotatedBox(
+                  quarterTurns: 1,
+                  child: Icon(Icons.drag_indicator, size: 13, color: ink),
+                ),
+                // On hover as well as when chosen (owner, 1 Dec 2026), so a
+                // box can be copied or removed without choosing it first.
+                // Not on a box that is one of several chosen but not the
+                // first: the selection's own bin deletes those, and one thing
+                // never offers two deletes (selection_delete_test.dart).
+                if (primary || !selected)
+                Positioned(
+                    right: 3,
+                    top: 0,
+                    bottom: 0,
+                    child: Row(children: [
+                      _barButton(context, Icons.copy_all_outlined,
+                          L.of(context).canvasDuplicate,
+                          () => app.duplicateBlock(b.id), ink),
+                      _barButton(context, Icons.close,
+                          L.of(context).canvasDeleteSelection,
+                          // Chosen, it goes with whatever else is chosen, as
+                          // Delete does; only hovered, it goes on its own.
+                          () => selected
+                              ? app.removeSelected()
+                              : app.removeBlock(b.id), ink),
+                    ]),
+                  ),
               ],
             ),
           ),
@@ -588,19 +670,16 @@ class _BlockViewState extends State<BlockView> {
   }
 
   Widget _barButton(BuildContext context, IconData icon, String tip,
-          VoidCallback onTap, bool live) =>
+          VoidCallback onTap, Color ink) =>
       Tooltip(
         message: tip,
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
+          borderRadius: BorderRadius.circular(4),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: Icon(icon,
-                size: 11,
-                color: live
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : context.surfaces.textDisabled),
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+            child: Icon(icon, size: 12, color: ink),
           ),
         ),
       );
@@ -804,6 +883,31 @@ class _BlockViewState extends State<BlockView> {
         !_pendingEmpty &&
         (_hover || selected || editing);
 
+    // The frame, shared by the box and its bar so the two are one outline.
+    final frameWidth = primary && !editing ? 2.0 : 1.0;
+    final frameColor = editing
+        ? primaryColor.withValues(alpha: .55)
+        : selected
+            ? primaryColor
+            : _hover
+                ? (context.surfaces.borderStrong)
+                : Colors.transparent;
+    final boxFill = dark ? OnoteColors.night50 : OnoteColors.paper0;
+    // The resize handles: the accent when the box is chosen, the hover
+    // frame's own colour when it is only pointed at, so they belong to the
+    // outline they sit on.
+    // Solid, so the line they sit on does not show through them.
+    final handleColor =
+        selected || editing ? primaryColor : context.surfaces.borderStrong;
+    // The bar's fill: the selection tint when the box is chosen, a quieter
+    // one on hover. Opaque, because it covers the box's top edge where the
+    // two meet.
+    final barFill = Color.alphaBlend(
+        (selected || editing ? primaryColor : context.surfaces.textPrimary)
+            .withValues(
+            alpha: selected || editing ? (dark ? .24 : .14) : (dark ? .08 : .05)),
+        boxFill);
+
     const devices = {
       // Trackpad two-finger scrolls arrive as PointerPanZoom events, which
       // drag recognizers would otherwise claim — hovering a block and
@@ -871,19 +975,15 @@ class _BlockViewState extends State<BlockView> {
                       // up, and it is a shape the page will never print. The border
                       // below already says "this one", which is what hover is for.
                       (editing || selected
-                          ? (dark ? OnoteColors.night50 : OnoteColors.paper0)
+                          ? boxFill
                           : Colors.transparent),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    width: primary && !editing ? 2 : 1,
-                    color: editing
-                        ? primaryColor.withValues(alpha: .55)
-                        : selected
-                            ? primaryColor
-                            : _hover
-                                ? (context.surfaces.borderStrong)
-                                : Colors.transparent,
-                  ),
+                  // Square at the top while the bar is there: the bar's own
+                  // corners are the box's, so the two read as one shape.
+                  borderRadius: showChrome
+                      ? const BorderRadius.vertical(
+                          bottom: Radius.circular(_kBoxRadius))
+                      : BorderRadius.circular(_kBoxRadius),
+                  border: Border.all(width: frameWidth, color: frameColor),
                 )
               // OneNote-style: no visible box at all until the first
               // keystroke — not even the faint hover/selection tint.
@@ -969,9 +1069,14 @@ class _BlockViewState extends State<BlockView> {
                   left: 0,
                   right: 0,
                   top: 0,
-                  height: _kBarH,
+                  // Down over the box's top edge, so no line parts them.
+                  height: showChrome ? _kBarH + frameWidth : _kBarH,
                   child: showChrome
-                      ? _moveBar(context, primaryColor, dark)
+                      ? _moveBar(context,
+                          frame: frameColor,
+                          frameWidth: frameWidth,
+                          fill: barFill,
+                          live: selected || editing)
                       : MouseRegion(
                           onEnter: (_) => _setHover(chrome: true),
                           onExit: (_) => _setHover(chrome: false),
@@ -982,14 +1087,24 @@ class _BlockViewState extends State<BlockView> {
               // box, each handle's full visual extent is grabbable instead of
               // the 4px sliver that was all the old negative offsets left
               // inside the box.
-              if (primary && !_locked && !_pendingEmpty) ...[
+              // On hover as well as when chosen (owner, 1 Dec 2026), and
+              // **centred on the frame's line**: the box's edge is
+              // `_kChromePad` in from the strip's edge, and the line is
+              // `frameWidth` thick inside that, so a strip twice as wide as
+              // the distance to the line's middle puts its centre on it. They
+              // used to sit a couple of pixels outside it, and off its middle
+              // along it too, the bar's and the bottom padding's heights
+              // being counted as part of the edge.
+              if (showChrome) ...[
                 Positioned(
                   right: 0,
                   top: _kBarH,
-                  bottom: 0,
-                  width: _kChromePad + 6,
+                  bottom: _kChromePad,
+                  width: 2 * _kChromePad + frameWidth,
                   child: MouseRegion(
                     cursor: SystemMouseCursors.resizeLeftRight,
+                    onEnter: (_) => _setHover(handle: true),
+                    onExit: (_) => _setHover(handle: false),
                     child: GestureDetector(
                       // Opaque, or the strip is grabbable only over the pill:
                       // the default deferToChild hit-tests only where a child
@@ -999,14 +1114,16 @@ class _BlockViewState extends State<BlockView> {
                       // unless I'm directly over the grab bar".
                       behavior: HitTestBehavior.opaque,
                       supportedDevices: devices,
+                      onPanStart: _resizeStart,
                       onPanUpdate: _resize,
-                      onPanEnd: (_) => _resizeUndoPushed = false,
+                      onPanEnd: _resizeEnd,
+                      onPanCancel: _resizeEnd,
                       child: Center(
                         child: Container(
                           width: 10,
                           height: 28,
                           decoration: BoxDecoration(
-                            color: primaryColor.withValues(alpha: .85),
+                            color: handleColor,
                             borderRadius: BorderRadius.circular(5),
                           ),
                         ),
@@ -1020,24 +1137,30 @@ class _BlockViewState extends State<BlockView> {
                 // would be a control that appears not to work.
                 if (_canResizeHeight) ...[
                   Positioned(
-                    left: _kChromePad,
+                    // Clear of the corner at both ends, so the pill is in the
+                    // middle of the edge.
+                    left: _kChromePad + 12,
                     right: _kChromePad + 12,
                     bottom: 0,
-                    height: _kChromePad + 6,
+                    height: 2 * _kChromePad + frameWidth,
                     child: MouseRegion(
                       cursor: SystemMouseCursors.resizeUpDown,
+                      onEnter: (_) => _setHover(handle: true),
+                      onExit: (_) => _setHover(handle: false),
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque, // whole strip, as above
                         supportedDevices: devices,
+                        onPanStart: _resizeStart,
                         onPanUpdate: (d) =>
                             _resizeBy(d, width: false, height: true),
-                        onPanEnd: (_) => _resizeUndoPushed = false,
+                        onPanEnd: _resizeEnd,
+                        onPanCancel: _resizeEnd,
                         child: Center(
                           child: Container(
                             width: 28,
                             height: 10,
                             decoration: BoxDecoration(
-                              color: primaryColor.withValues(alpha: .85),
+                              color: handleColor,
                               borderRadius: BorderRadius.circular(5),
                             ),
                           ),
@@ -1046,20 +1169,25 @@ class _BlockViewState extends State<BlockView> {
                     ),
                   ),
                   Positioned(
-                    right: 1,
-                    bottom: 1,
+                    // Its middle on the corner of the frame's line.
+                    right: _kChromePad + frameWidth / 2 - 7,
+                    bottom: _kChromePad + frameWidth / 2 - 7,
                     child: MouseRegion(
                       cursor: SystemMouseCursors.resizeDownRight,
+                      onEnter: (_) => _setHover(handle: true),
+                      onExit: (_) => _setHover(handle: false),
                       child: GestureDetector(
                         supportedDevices: devices,
+                        onPanStart: _resizeStart,
                         onPanUpdate: (d) =>
                             _resizeBy(d, width: true, height: true),
-                        onPanEnd: (_) => _resizeUndoPushed = false,
+                        onPanEnd: _resizeEnd,
+                        onPanCancel: _resizeEnd,
                         child: Container(
                           width: 14,
                           height: 14,
                           decoration: BoxDecoration(
-                            color: primaryColor,
+                            color: handleColor,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),

@@ -486,7 +486,7 @@ These standardise what every menu, button, and click does, so the UI stays consi
 One rule for every tab: **a control shows its name, shows its value, or is a glyph every text editor uses.**
 
 - **Named commands** (Graph, Pen, Blank, every Insert command) are `CommandButton`: the icon on top and its name under it, 11px, at least 54px wide and 52px tall, `radius-md`+1 (7px), ink foreground. On, it takes the selection tint and the accent; a command that opens a menu has a small ▾ beside its icon, and a click opens the menu (its first entry is the command itself when it has one). **The name is centred under the icon, not under icon and ▾** (owner, 1 December): it is moved by half the ▾'s width when painted, so no button grows. Names are one word where one will do (*Snap*, not *Snap to grid*; the tooltip says it in full).
-- **Icons are one line weight**: Material outlined icons, and anything drawn to sit beside them, use 2 units in 24. The Equation tab's family symbols (±, ≤, ∫, α, ∈, f(x)) are drawn as line icons at that weight (`mathFamilyGlyph`), not set in the maths font, whose ±, ≤, ∫ and ∈ are hairlines and have no bold.
+- **Icons are one line weight**: Material outlined icons use 2 units in 24; a symbol drawn to sit beside them (`ui/line_icons.dart`) uses 2.4, as a lone symbol has less ink than an icon with a frame. **Where the board draws an icon Material does not have, the app draws the board's** (Snap, Subjects), so the two never disagree. The Equation tab's family symbols (±, ≤, ∫, α, ∈, f(x)) are drawn as line icons at that weight (`mathFamilyGlyph`), not set in the maths font, whose ±, ≤, ∫ and ∈ are hairlines and have no bold.
 - **Value controls** (Style, Font, Size) are fields: a 30px box with a 1px border showing the current value and a ▾. They need no name; the tooltip carries it.
 - **Glyph controls** (bold, italic, lists, the colour buttons, Tag, zoom) are 30px square with an 18px icon on the 44px row, and 36px with a 22px icon on the 60px row, so a tab of glyphs fills the height the names give it rather than sitting in dead space (owner, 1 December). Their name is a tooltip. A colour button has a 3px bar under its glyph in the colour it will use and an arrow for the picker. Tag has a ▾ and shows the caret line's tag in its own colour. Home has no names: Tag had the only one, and it stood out.
 - Small controls sit in the middle of the row. Groups are divided by the bar's hairline.
@@ -730,6 +730,21 @@ the app and most of it is invisible until pointed at.
   size, so overflowed chrome is ungrabbable (§8.1).
 - **The move bar** is the only chrome that is always visible on a hovered
   block, because it is the only affordance that has no other discoverable path.
+  **It is the top of the box, not a slab on it** (owner, 1 December): one
+  outline runs round bar and box in the frame's own colour and weight, the bar's
+  top corners take the box's `xl` radius and the box's top corners go square
+  beneath it, and no line parts the two. The bar is a tint inside the outline
+  (`primary` at .14, .24 in dark, when chosen; `textPrimary` at .05, .08 in
+  dark, on hover), never a solid accent. A six-dot grip sits in the middle;
+  Duplicate and Delete sit at the right in `primary` (in `textSecondary` on
+  hover). Same 16px strip, same place. **Everything a box offers is there on
+  hover**, not only once it is chosen: the bar, Duplicate, Delete and the resize
+  handles (owner, 1 December). Delete on a box only hovered removes that box;
+  chosen, it removes the selection. A box that is one of several chosen, but
+  not the first, shows no buttons of its own, as the selection's bin covers it.
+  The resize handles are solid and **centred on the frame's line**, in
+  `primary` when chosen and `borderStrong` (the hover frame's colour) when only
+  pointed at; they stay for the whole of a resize drag.
 - **Media blocks** (image, PDF slide, attachment) carry no frame of their own;
   the block frame above is the whole treatment. An attachment shows its icon,
   filename in `ui`, and size in `caption`/`textSecondary`.

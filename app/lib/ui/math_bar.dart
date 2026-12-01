@@ -39,6 +39,7 @@ import '../math/math_view.dart';
 import '../theme/tokens.dart';
 import 'command_button.dart';
 import 'keyboard_map.dart' show keysIn;
+import 'line_icons.dart';
 
 /// The shapes that stay on the bar, in this order, forever.
 ///
@@ -983,128 +984,21 @@ class _FadeState extends State<_Fade> with SingleTickerProviderStateMixin {
 
 /// A family's own symbol, standing in for its icon (§7a.2c): what is in it.
 ///
-/// **Drawn as line icons, at the icons' own weight.** They were the maths
-/// font's own glyphs, and that font draws ±, ≤, ∫ and ∈ with hairlines: beside
-/// Structures and the Material icons they looked faint (owner, 1 Dec 2026:
-/// "really thin compared to the rest of the icons"). Its bold has no bold ±, ≤,
-/// ∫ or ∈, so the symbols are drawn here instead, with the stroke a Material
-/// outlined icon has: 2 units in 24.
+/// **Drawn as line icons** ([LineIcon]), as the design board draws them. They
+/// were the maths font's own glyphs, which draws ±, ≤, ∫ and ∈ with hairlines
+/// and has no bold for them: beside Structures they looked faint (owner,
+/// 1 Dec 2026: "really thin compared to the rest of the icons").
 Widget mathFamilyGlyph(String id) => switch (id) {
       'shapes' => const Icon(Icons.dashboard_customize_outlined),
-      'subjects' => const Icon(Icons.science_outlined),
-      _ => _FamilyGlyph(switch (id) {
-          'operators' => _Family.plusMinus,
-          'compare' => _Family.lessOrEqual,
-          'calculus' => _Family.integral,
-          'greek' => _Family.alpha,
-          'sets' => _Family.elementOf,
-          'functions' => _Family.function,
-          _ => _Family.box,
-        }),
+      'subjects' => const LineIcon(LineGlyph.subjects),
+      'operators' => const LineIcon(LineGlyph.plusMinus),
+      'compare' => const LineIcon(LineGlyph.lessOrEqual),
+      'calculus' => const LineIcon(LineGlyph.integral),
+      'greek' => const LineIcon(LineGlyph.alpha),
+      'sets' => const LineIcon(LineGlyph.elementOf),
+      'functions' => const LineIcon(LineGlyph.function),
+      _ => const LineIcon(LineGlyph.box),
     };
-
-enum _Family { plusMinus, lessOrEqual, integral, alpha, elementOf, function, box }
-
-class _FamilyGlyph extends StatelessWidget {
-  const _FamilyGlyph(this.kind);
-  final _Family kind;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = IconTheme.of(context);
-    final size = t.size ?? 24;
-    return IgnorePointer(
-      child: CustomPaint(
-        size: Size.square(size),
-        painter: _FamilyPainter(kind, t.color ?? context.surfaces.textPrimary),
-      ),
-    );
-  }
-}
-
-class _FamilyPainter extends CustomPainter {
-  _FamilyPainter(this.kind, this.color);
-  final _Family kind;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Drawn on a 24-unit square, as Material's icons are.
-    canvas.scale(size.width / 24);
-    final pen = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final path = Path();
-    switch (kind) {
-      case _Family.plusMinus:
-        path
-          ..moveTo(6, 10)
-          ..lineTo(18, 10)
-          ..moveTo(12, 4)
-          ..lineTo(12, 16)
-          ..moveTo(6, 20)
-          ..lineTo(18, 20);
-      case _Family.lessOrEqual:
-        path
-          ..moveTo(18, 4)
-          ..lineTo(6, 10)
-          ..lineTo(18, 16)
-          ..moveTo(6, 20)
-          ..lineTo(18, 20);
-      case _Family.integral:
-        path
-          ..moveTo(16.5, 4.5)
-          ..cubicTo(15.5, 2.8, 12.5, 3.2, 12.5, 6.5)
-          ..lineTo(11.5, 17.5)
-          ..cubicTo(11.5, 20.8, 8.5, 21.2, 7.5, 19.5);
-      case _Family.alpha:
-        path
-          ..moveTo(19, 18)
-          ..cubicTo(16.5, 18, 15.2, 15, 14.2, 12)
-          ..cubicTo(13.2, 9, 11.8, 7, 9.2, 7)
-          ..cubicTo(6.6, 7, 5, 9.5, 5, 12.5)
-          ..cubicTo(5, 15.5, 6.8, 18, 9.2, 18)
-          ..cubicTo(12, 18, 14.5, 14.5, 15.5, 11)
-          ..lineTo(16.8, 7);
-      case _Family.elementOf:
-        path
-          ..moveTo(18, 5)
-          ..lineTo(12, 5)
-          ..arcToPoint(const Offset(12, 19),
-              radius: const Radius.circular(7), clockwise: false)
-          ..lineTo(18, 19)
-          ..moveTo(5.5, 12)
-          ..lineTo(16, 12);
-      case _Family.function:
-        path
-          // f
-          ..moveTo(6.8, 5)
-          ..cubicTo(5.9, 3.8, 4, 4.2, 4, 6.5)
-          ..lineTo(4, 19)
-          ..moveTo(2, 10)
-          ..lineTo(6.2, 10)
-          // ( x )
-          ..moveTo(11.6, 7)
-          ..quadraticBezierTo(9.2, 12.5, 11.6, 18)
-          ..moveTo(13.4, 10)
-          ..lineTo(17.2, 16)
-          ..moveTo(17.2, 10)
-          ..lineTo(13.4, 16)
-          ..moveTo(19.2, 7)
-          ..quadraticBezierTo(21.6, 12.5, 19.2, 18);
-      case _Family.box:
-        path.addRRect(RRect.fromLTRBR(5, 5, 19, 19, const Radius.circular(2)));
-    }
-    canvas.drawPath(path, pen);
-  }
-
-  @override
-  bool shouldRepaint(_FamilyPainter old) =>
-      old.kind != kind || old.color != color;
-}
 
 /// How wide the Equation tab's row is, so the command bar can tell whether
 /// every tab keeps its names (§7a.2c). With [families] false, the families

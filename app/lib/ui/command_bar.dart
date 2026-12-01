@@ -22,6 +22,7 @@ import 'color_picker.dart';
 import 'command_faces.dart';
 import 'command_button.dart';
 import 'compacting_toolbar.dart';
+import 'line_icons.dart';
 import 'math_bar.dart' show mathBarWidth;
 import 'export_dialog.dart';
 import 'count_badge.dart';
@@ -895,9 +896,7 @@ class _CommandBarState extends State<CommandBar>
                   ),
                   _SheetTile(
                     width: null,
-                    icon: app.snapToGrid
-                        ? Icons.grid_goldenratio
-                        : Icons.grid_off,
+                    glyph: const LineIcon(LineGlyph.snap),
                     label: l.pageSheetSnap,
                     selected: app.snapToGrid,
                     onTap: app.toggleSnap,
@@ -2788,6 +2787,7 @@ Future<void> _showExactPenSize(BuildContext context, AppState app) {
 class _SheetTile extends StatelessWidget {
   const _SheetTile({
     this.icon,
+    this.glyph,
     this.text,
     this.label,
     required this.onTap,
@@ -2798,6 +2798,9 @@ class _SheetTile extends StatelessWidget {
   });
   final double? width;
   final IconData? icon;
+
+  /// Drawn in place of [icon], for a symbol Material does not have.
+  final Widget? glyph;
   final String? text;
   /// The name under the glyph and for a screen reader; the glyph's own text
   /// when there is none (H2, H3).
@@ -2842,7 +2845,10 @@ class _SheetTile extends StatelessWidget {
             border: Border.all(color: selected ? scheme.primary : s.border),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (icon != null)
+            if (glyph != null)
+              IconTheme.merge(
+                  data: IconThemeData(size: 24, color: fg), child: glyph!)
+            else if (icon != null)
               Icon(icon, size: 24, color: fg)
             else
               Text(text ?? '',

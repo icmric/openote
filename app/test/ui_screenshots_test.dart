@@ -241,6 +241,16 @@ void main() {
     await shot(tester, app, brightness, name, appearance: appearance);
   }
 
+  // **The box and its bar, chosen** (owner, 1 Dec 2026: the bar "isnt formed
+  // to the box at all"). One outline round both, the bar a tint inside it.
+  for (final b in Brightness.values) {
+    testWidgets('box chosen ${b.name}',
+        (t) => run(t, 'box_chosen_${b.name}',
+            brightness: b,
+            arrange: (app) => app.select(app.blocks
+                .firstWhere((x) => x.type == BlockType.text)
+                .id)));
+  }
   testWidgets('shell light', (t) => run(t, 'shell_light'));
   testWidgets('shell dark',
       (t) => run(t, 'shell_dark', brightness: Brightness.dark));
