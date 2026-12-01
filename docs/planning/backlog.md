@@ -218,7 +218,10 @@ be fixed, this will come in the next version."* The tools are in `app/lib/api/mc
 | **Check every block that is written** | S–M | Types outside the schema (ink, frame, embed, file, video) are accepted as sent, and `describe_block_types` does not give their keys. A window written with `width` and `height` for `w` and `h` was accepted, then showed *Update Openote* |
 | **Read a large page in parts** | S | `read_page` has no paging. A page with thousands of strokes came back as 1.3 million characters, even as `layout`: one entry per stroke |
 
-## Heavy handwriting pages open slowly (found 1 December, not placed)
+## Pages open slower than wanted (1 December, not placed)
+
+Owner, 1 Dec: *"Pages are still a bit slower to load than id like, but thats a seperate issue not
+for now."* Heavy handwriting is the worst case measured.
 
 Every loose stroke is its own object, and opening a page also writes the whole of it out as text to
 take its fingerprint (`RustEngine.loadPage`). Measured on a debug build under test: 1,000 strokes
