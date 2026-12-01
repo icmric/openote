@@ -51,7 +51,9 @@ The notes were accurate and thorough, but they read like the changelog with the 
   student who has never opened a terminal.
 - **Honest without apologising.** A limit is stated once, as a fact, where it applies ("Markdown
   can't hold handwriting, so export a PDF for that"). Never "young", "early", "still rough".
-- **Credit contributors** by name in the item they made, without an @ in the overview.
+- **Credit every outside contributor the same way**: "Thanks to @name ([#n](link))" at the end of
+  the item their pull request made, in Also new or Fixed, never in What's new. The @ is the GitHub
+  convention: it notifies them and puts them in the release's contributor list.
 
 ## Length
 

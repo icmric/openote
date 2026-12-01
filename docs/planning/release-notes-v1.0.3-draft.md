@@ -1,8 +1,6 @@
 <!-- Draft: review. The What's new below was written with the
      tag, from CHANGELOG.md's 1.0.3 section. Then publish. -->
 
-*Better flashcards, all your notebooks, and a time machine.*
-
 ## What's new
 
 - **Flashcards, rebuilt**: write each side like a page, with maths, lists and pictures.
@@ -80,13 +78,12 @@ file** is the whole thing in one file that a friend opens as a new notebook, not
 
 **Looks and the rest**
 
-- New themes: **Midnight** (a black page) and **high contrast**, light and dark.
+- New themes: **Midnight** (a black page) and **high contrast**, light and dark. Thanks to
+  @setzor, whose theme groundwork made room for them ([#22](https://github.com/icmric/openote/pull/22)).
 - **Interface size** in Settings ▸ Appearance makes the whole window bigger or smaller.
 - Code blocks ask before they run.
 - On Windows, videos play straight away, with nothing extra to download.
 - On a Mac, Openote has its own icon at last.
-- From 18 December, a small hat turns up on your notebook icon. It leaves after the 28th, or
-  sooner in Settings ▸ Appearance.
 
 ## Fixed
 
@@ -99,7 +96,8 @@ file** is the whole thing in one file that a friend opens as a new notebook, not
 - **PDFs over about 1 MB open on Windows**, by every route.
 - **Older Intel Macs (macOS 10.15) open Openote again**, and typing in a flashcard or table cell
   on a Mac keeps every letter.
-- **Closing waits for your last save**, and says so if it can't finish. Thanks to Noxy229 for this.
+- **Closing waits for your last save**, and says so if it can't finish. Thanks to
+  @Noxy229 ([#9](https://github.com/icmric/openote/pull/9)).
 - **Paste pastes what you copied**, right where the pointer is.
 - **OneNote imports** keep numbered lists' numbers and pictures in table cells, without a second
   copy of the table.
