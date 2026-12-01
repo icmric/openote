@@ -934,12 +934,6 @@ class LFr extends L {
   String get nbImportMarkdown => 'Dossier Markdown';
 
   @override
-  String get nbImportOne => 'Section OneNote (.one)';
-
-  @override
-  String get nbImportOnepkg => 'Carnet OneNote (.onepkg)';
-
-  @override
   String get nbImportStarted =>
       'Importation en arrière-plan — continuez ; la carte dans le coin préviendra quand ce sera fini.';
 
@@ -1197,15 +1191,7 @@ class LFr extends L {
   String get oneNoteCloudEmpty => 'Aucun carnet sur ce compte.';
 
   @override
-  String get oneNoteCloudIntro =>
-      'Openote lit seulement vos carnets. Il ne peut pas les modifier.';
-
-  @override
   String get oneNoteCloudLoading => 'Recherche de vos carnets…';
-
-  @override
-  String get oneNoteCloudNoInk =>
-      'La largeur des tableaux, la couleur du texte et les polices peuvent changer.';
 
   @override
   String get oneNoteCloudOther => 'Utiliser un autre compte';
@@ -1221,7 +1207,7 @@ class LFr extends L {
 
   @override
   String get oneNoteFileBody =>
-      'La copie la plus fidèle, sans connexion. Exportez-le d’abord avec OneNote sous Windows.';
+      'Sans connexion. Exportez d’abord un bloc-notes ou une section depuis OneNote sous Windows.';
 
   @override
   String get oneNoteFileTitle => 'Utiliser un fichier exporté';
@@ -1231,7 +1217,7 @@ class LFr extends L {
 
   @override
   String get oneNoteSignInBody =>
-      'Choisissez un carnet. Rien à exporter avant.';
+      'Fonctionne avec un compte Microsoft personnel.';
 
   @override
   String get penButtonEraser => 'Gomme';
@@ -3997,9 +3983,6 @@ class LFr extends L {
   String get nbmOpenCopy => 'Ouvrir un fichier Openote';
 
   @override
-  String get nbmOneNoteAccount => 'Compte OneNote';
-
-  @override
   String copyArrived(String title) {
     return '« $title » a été ouvert comme nouveau carnet.';
   }
@@ -4406,19 +4389,6 @@ class LFr extends L {
   @override
   String versionsCopiedNotice(String name, String date) {
     return '« $name » copié tel qu’il était le $date.';
-  }
-
-  @override
-  String get backupOpenAsNew => 'Ouvrir comme nouveau carnet';
-
-  @override
-  String backupsOfTitle(String name) {
-    return 'Sauvegardes de « $name »';
-  }
-
-  @override
-  String backupsOfBody(String folder) {
-    return '$folder. Chacune s’ouvre comme un nouveau carnet. La sauvegarde n’est pas modifiée.';
   }
 
   @override
@@ -6843,4 +6813,32 @@ class LFr extends L {
   String navMoveChangedCopy(String name, String notebook) {
     return 'Une copie antérieure de « $name » dans la corbeille de $notebook contient des modifications, rien n’a donc été déplacé. Restaurez d’abord cette copie ou supprimez-la.';
   }
+
+  @override
+  String get nbmOneNote => 'OneNote';
+
+  @override
+  String get nbOneNoteFileType => 'Bloc-notes ou section OneNote';
+
+  @override
+  String get nbmRestoreBackup => 'Restaurer une sauvegarde';
+
+  @override
+  String get backupPickNotebook => 'Quel bloc-notes ?';
+
+  @override
+  String get backupNone => 'Aucune sauvegarde sur cet appareil pour l’instant.';
+
+  @override
+  String backupRestoreTitle(String name) {
+    return 'Restaurer « $name »';
+  }
+
+  @override
+  String get backupRestoreNote =>
+      'Il revient comme un nouveau bloc-notes. Rien d’autre ne change.';
+
+  @override
+  String get oneNoteSignInNote =>
+      'Les comptes scolaires et professionnels doivent généralement d’abord être autorisés par leur service informatique.';
 }

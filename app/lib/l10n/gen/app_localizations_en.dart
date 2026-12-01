@@ -929,12 +929,6 @@ class LEn extends L {
   String get nbImportMarkdown => 'Markdown folder';
 
   @override
-  String get nbImportOne => 'OneNote section (.one)';
-
-  @override
-  String get nbImportOnepkg => 'OneNote notebook (.onepkg)';
-
-  @override
   String get nbImportStarted =>
       'Importing in the background — keep working, the card in the corner will say when it\'s done.';
 
@@ -1192,15 +1186,7 @@ class LEn extends L {
   String get oneNoteCloudEmpty => 'No notebooks on this account.';
 
   @override
-  String get oneNoteCloudIntro =>
-      'Openote only reads your notebooks. It can’t change them.';
-
-  @override
   String get oneNoteCloudLoading => 'Looking for your notebooks…';
-
-  @override
-  String get oneNoteCloudNoInk =>
-      'Table widths, text colour and fonts may change.';
 
   @override
   String get oneNoteCloudOther => 'Use another account';
@@ -1216,7 +1202,7 @@ class LEn extends L {
 
   @override
   String get oneNoteFileBody =>
-      'The closest copy, with no sign-in. First export it with OneNote on Windows.';
+      'No sign-in. Export a notebook or section from OneNote on Windows first.';
 
   @override
   String get oneNoteFileTitle => 'Use an exported file';
@@ -1225,8 +1211,7 @@ class LEn extends L {
   String get oneNotePickTitle => 'Which notebooks?';
 
   @override
-  String get oneNoteSignInBody =>
-      'Choose a notebook. There’s nothing to export first.';
+  String get oneNoteSignInBody => 'Works with a personal Microsoft account.';
 
   @override
   String get penButtonEraser => 'Eraser';
@@ -3963,9 +3948,6 @@ class LEn extends L {
   String get nbmOpenCopy => 'Open Openote file';
 
   @override
-  String get nbmOneNoteAccount => 'OneNote account';
-
-  @override
   String copyArrived(String title) {
     return 'Opened “$title” as a new notebook.';
   }
@@ -4365,19 +4347,6 @@ class LEn extends L {
   @override
   String versionsCopiedNotice(String name, String date) {
     return 'Copied “$name” as it was on $date.';
-  }
-
-  @override
-  String get backupOpenAsNew => 'Open as a new notebook';
-
-  @override
-  String backupsOfTitle(String name) {
-    return 'Backups of “$name”';
-  }
-
-  @override
-  String backupsOfBody(String folder) {
-    return '$folder. Each opens as a new notebook. The backup isn’t changed.';
   }
 
   @override
@@ -6759,4 +6728,32 @@ class LEn extends L {
   String navMoveChangedCopy(String name, String notebook) {
     return 'An earlier copy of “$name” in the recycle bin of $notebook has changes, so it wasn’t moved. Restore that copy or delete it there first.';
   }
+
+  @override
+  String get nbmOneNote => 'OneNote';
+
+  @override
+  String get nbOneNoteFileType => 'OneNote notebook or section';
+
+  @override
+  String get nbmRestoreBackup => 'Restore a backup';
+
+  @override
+  String get backupPickNotebook => 'Which notebook?';
+
+  @override
+  String get backupNone => 'No backups on this device yet.';
+
+  @override
+  String backupRestoreTitle(String name) {
+    return 'Restore “$name”';
+  }
+
+  @override
+  String get backupRestoreNote =>
+      'It comes back as a new notebook. Nothing else changes.';
+
+  @override
+  String get oneNoteSignInNote =>
+      'School and work accounts usually need their IT team to allow Openote first.';
 }

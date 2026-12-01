@@ -932,12 +932,6 @@ class LEs extends L {
   String get nbImportMarkdown => 'Carpeta de Markdown';
 
   @override
-  String get nbImportOne => 'Sección de OneNote (.one)';
-
-  @override
-  String get nbImportOnepkg => 'Cuaderno de OneNote (.onepkg)';
-
-  @override
   String get nbImportStarted =>
       'Importando en segundo plano — sigue trabajando; la tarjeta de la esquina avisará cuando termine.';
 
@@ -1194,15 +1188,7 @@ class LEs extends L {
   String get oneNoteCloudEmpty => 'No hay cuadernos en esta cuenta.';
 
   @override
-  String get oneNoteCloudIntro =>
-      'Openote solo lee tus cuadernos. No puede cambiarlos.';
-
-  @override
   String get oneNoteCloudLoading => 'Buscando tus cuadernos…';
-
-  @override
-  String get oneNoteCloudNoInk =>
-      'Pueden cambiar el ancho de las tablas, el color del texto y las fuentes.';
 
   @override
   String get oneNoteCloudOther => 'Usar otra cuenta';
@@ -1218,7 +1204,7 @@ class LEs extends L {
 
   @override
   String get oneNoteFileBody =>
-      'La copia más fiel, sin iniciar sesión. Primero expórtalo con OneNote en Windows.';
+      'Sin iniciar sesión. Exporta antes un bloc de notas o una sección desde OneNote en Windows.';
 
   @override
   String get oneNoteFileTitle => 'Usar un archivo exportado';
@@ -1228,7 +1214,7 @@ class LEs extends L {
 
   @override
   String get oneNoteSignInBody =>
-      'Elige un cuaderno. No hay que exportar nada antes.';
+      'Funciona con una cuenta personal de Microsoft.';
 
   @override
   String get penButtonEraser => 'Borrador';
@@ -3986,9 +3972,6 @@ class LEs extends L {
   String get nbmOpenCopy => 'Abrir archivo de Openote';
 
   @override
-  String get nbmOneNoteAccount => 'Cuenta de OneNote';
-
-  @override
   String copyArrived(String title) {
     return 'Se abrió «$title» como un cuaderno nuevo.';
   }
@@ -4393,19 +4376,6 @@ class LEs extends L {
   @override
   String versionsCopiedNotice(String name, String date) {
     return 'Se copió «$name» como era el $date.';
-  }
-
-  @override
-  String get backupOpenAsNew => 'Abrir como cuaderno nuevo';
-
-  @override
-  String backupsOfTitle(String name) {
-    return 'Copias de seguridad de «$name»';
-  }
-
-  @override
-  String backupsOfBody(String folder) {
-    return '$folder. Cada una se abre como un cuaderno nuevo. La copia de seguridad no cambia.';
   }
 
   @override
@@ -6813,4 +6783,33 @@ class LEs extends L {
   String navMoveChangedCopy(String name, String notebook) {
     return 'Una copia anterior de «$name» en la papelera de $notebook tiene cambios, así que no se movió. Primero restaura esa copia o elimínala allí.';
   }
+
+  @override
+  String get nbmOneNote => 'OneNote';
+
+  @override
+  String get nbOneNoteFileType => 'Bloc de notas o sección de OneNote';
+
+  @override
+  String get nbmRestoreBackup => 'Restaurar una copia de seguridad';
+
+  @override
+  String get backupPickNotebook => '¿Qué bloc de notas?';
+
+  @override
+  String get backupNone =>
+      'Todavía no hay copias de seguridad en este dispositivo.';
+
+  @override
+  String backupRestoreTitle(String name) {
+    return 'Restaurar «$name»';
+  }
+
+  @override
+  String get backupRestoreNote =>
+      'Vuelve como un bloc de notas nuevo. Nada más cambia.';
+
+  @override
+  String get oneNoteSignInNote =>
+      'Las cuentas de centros educativos y del trabajo suelen necesitar antes el permiso de su equipo de informática.';
 }

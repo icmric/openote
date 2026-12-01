@@ -279,6 +279,17 @@ void main() {
       expect(app.backupCopiesAt(nb, '/somewhere/else'), isNull);
     });
 
+    test('Restore a backup lists it, and leaves out a folder with no copies',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final nb = await boot();
+      final t = app.mirrorsFor(nb).single;
+      // Something in Openote's own backup folder that holds no dated copy.
+      Directory(p.join(t.path, 'Empty.onotebook')).createSync(recursive: true);
+      expect(app.backupFoldersWithCopies(),
+          [backupHolderOf(t.path, app.notebookLogDir(nb)!)]);
+    });
+
     test('removed by the person, it is not put back', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final nb = await boot();

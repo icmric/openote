@@ -888,12 +888,6 @@ class LZh extends L {
   String get nbImportMarkdown => 'Markdown 文件夹';
 
   @override
-  String get nbImportOne => 'OneNote 分区 (.one)';
-
-  @override
-  String get nbImportOnepkg => 'OneNote 笔记本 (.onepkg)';
-
-  @override
   String get nbImportStarted => '正在后台导入 — 你可以继续做别的，完成后角落的卡片会提示。';
 
   @override
@@ -1138,13 +1132,7 @@ class LZh extends L {
   String get oneNoteCloudEmpty => '此账户中没有笔记本。';
 
   @override
-  String get oneNoteCloudIntro => 'Openote 只读取你的笔记本，无法更改它们。';
-
-  @override
   String get oneNoteCloudLoading => '正在查找你的笔记本…';
-
-  @override
-  String get oneNoteCloudNoInk => '表格宽度、文字颜色和字体可能会改变。';
 
   @override
   String get oneNoteCloudOther => '使用其他账户';
@@ -1159,7 +1147,7 @@ class LZh extends L {
   String get oneNoteCloudTitle => '从 OneNote 导入笔记本';
 
   @override
-  String get oneNoteFileBody => '最接近原样的副本，无需登录。请先在 Windows 上用 OneNote 导出。';
+  String get oneNoteFileBody => '无需登录。请先在 Windows 版 OneNote 中导出笔记本或分区。';
 
   @override
   String get oneNoteFileTitle => '使用导出的文件';
@@ -1168,7 +1156,7 @@ class LZh extends L {
   String get oneNotePickTitle => '选择哪些笔记本？';
 
   @override
-  String get oneNoteSignInBody => '选择一个笔记本。无需先导出。';
+  String get oneNoteSignInBody => '适用于个人 Microsoft 账户。';
 
   @override
   String get penButtonEraser => '橡皮擦';
@@ -3802,9 +3790,6 @@ class LZh extends L {
   String get nbmOpenCopy => '打开 Openote 文件';
 
   @override
-  String get nbmOneNoteAccount => 'OneNote 账户';
-
-  @override
   String copyArrived(String title) {
     return '已将“$title”作为新笔记本打开。';
   }
@@ -4184,19 +4169,6 @@ class LZh extends L {
   @override
   String versionsCopiedNotice(String name, String date) {
     return '已复制“$name”在 $date 时的样子。';
-  }
-
-  @override
-  String get backupOpenAsNew => '作为新笔记本打开';
-
-  @override
-  String backupsOfTitle(String name) {
-    return '“$name”的备份';
-  }
-
-  @override
-  String backupsOfBody(String folder) {
-    return '$folder。每份都会作为新笔记本打开。备份不会被更改。';
   }
 
   @override
@@ -6478,4 +6450,30 @@ class LZh extends L {
   String navMoveChangedCopy(String name, String notebook) {
     return '$notebook回收站里“$name”的较早副本有更改，所以没有移动。请先在那里恢复或删除该副本。';
   }
+
+  @override
+  String get nbmOneNote => 'OneNote';
+
+  @override
+  String get nbOneNoteFileType => 'OneNote 笔记本或分区';
+
+  @override
+  String get nbmRestoreBackup => '从备份恢复';
+
+  @override
+  String get backupPickNotebook => '哪个笔记本？';
+
+  @override
+  String get backupNone => '此设备上还没有备份。';
+
+  @override
+  String backupRestoreTitle(String name) {
+    return '恢复“$name”';
+  }
+
+  @override
+  String get backupRestoreNote => '它会作为新笔记本恢复，其他内容不变。';
+
+  @override
+  String get oneNoteSignInNote => '学校和工作账户通常需要其 IT 部门先允许 Openote。';
 }

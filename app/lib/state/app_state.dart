@@ -10219,6 +10219,32 @@ class AppState extends ChangeNotifier
 
   /// The backup folders of the open notebook that hold copies of it: each
   /// `<backup folder>/<Name>.onotebook`.
+  /// Every backup folder on this device that holds at least one dated copy,
+  /// for *Restore a backup* (owner, 1 Dec 2026). The notebooks' own backups,
+  /// in the bin too, and everything in the default backup folder, which also
+  /// holds the copies of notebooks deleted for good: restoring one of those
+  /// is what a backup is for.
+  List<String> backupFoldersWithCopies() {
+    final out = <String>{};
+    for (final n in [..._repo.notebooks, ..._repo.trashedNotebooks]) {
+      for (final b in _backupPlacesOf(n.id)) {
+        out.add(backupHolderOf(b.target, b.notebookDir));
+      }
+    }
+    final own = defaultBackupFolder;
+    if (own != null) {
+      try {
+        for (final d in Directory(own).listSync().whereType<Directory>()) {
+          out.add(d.path);
+        }
+      } catch (_) {}
+    }
+    return [
+      for (final h in out)
+        if (datedCopiesIn(h).isNotEmpty) h
+    ]..sort((a, b) => p.basename(a).toLowerCase().compareTo(p.basename(b).toLowerCase()));
+  }
+
   List<String> backupFoldersOfOpenNotebook() {
     final nb = notebookId;
     if (nb == null) return const [];

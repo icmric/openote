@@ -194,9 +194,13 @@ The owner found 250 MB of backups across their notebooks, 30 MB a copy for a
   never changed by anyone and moves to the new one (`isUntouchedOldDefault`);
   one someone changed keeps its numbers.
 - **Restore** is on each backup row in the notebook's *Files and space*, when
-  that backup has copies, and opens the list of dated copies (screen 8). Each
-  opens as a new notebook. Before this it was only reachable by choosing the
-  backup folder in *Open from folder*.
+  that backup has copies, and **Restore a backup** is in *Add notebook* (which
+  notebook first, skipped when there is only one, and notebooks deleted for
+  good are listed by their backups). Both open *Restore "name"*: one line,
+  *It comes back as a new notebook. Nothing else changes.*, then each date with
+  its own **Restore** (owner: "Open" read as if it would restore over the
+  notebook). Before this it was only reachable by choosing the backup folder in
+  *Open from folder*, which still works.
 - **Compaction on close.** On the way out, any notebook opened this run whose
   file is at least 2 MB and a quarter empty space is compacted
   (`Repository.notebooksWorthCompacting`).

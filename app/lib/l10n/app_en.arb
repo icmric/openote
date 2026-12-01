@@ -1256,14 +1256,6 @@
   "@nbImportMarkdown": {
     "description": "Import choice: a folder of .md files. Markdown is a format name."
   },
-  "nbImportOne": "OneNote section (.one)",
-  "@nbImportOne": {
-    "description": "Import choice. Not translated."
-  },
-  "nbImportOnepkg": "OneNote notebook (.onepkg)",
-  "@nbImportOnepkg": {
-    "description": "Import choice. OneNote is a product name and .onepkg a file extension."
-  },
   "nbImportStarted": "Importing in the background — keep working, the card in the corner will say when it's done.",
   "@nbImportStarted": {
     "description": "Message when an import starts."
@@ -1598,17 +1590,9 @@
   "@oneNoteCloudEmpty": {
     "description": "Shown when the signed-in account has no OneNote notebooks."
   },
-  "oneNoteCloudIntro": "Openote only reads your notebooks. It can’t change them.",
-  "@oneNoteCloudIntro": {
-    "description": "Reassurance shown before signing in: the import is read-only."
-  },
   "oneNoteCloudLoading": "Looking for your notebooks…",
   "@oneNoteCloudLoading": {
     "description": "Shown while the notebook list is being fetched."
-  },
-  "oneNoteCloudNoInk": "Table widths, text colour and fonts may change.",
-  "@oneNoteCloudNoInk": {
-    "description": "Honest note that page nesting is not available over the internet import. Handwriting IS imported."
   },
   "oneNoteCloudOther": "Use another account",
   "@oneNoteCloudOther": {
@@ -1626,9 +1610,9 @@
   "@oneNoteCloudTitle": {
     "description": "Dialog title for importing from OneNote over the internet."
   },
-  "oneNoteFileBody": "The closest copy, with no sign-in. First export it with OneNote on Windows.",
+  "oneNoteFileBody": "No sign-in. Export a notebook or section from OneNote on Windows first.",
   "@oneNoteFileBody": {
-    "description": "Body for the file import route. 'OneNote' is a product name."
+    "description": "Body for the exported-file import route: no sign-in, and where the file comes from."
   },
   "oneNoteFileTitle": "Use an exported file",
   "@oneNoteFileTitle": {
@@ -1638,9 +1622,9 @@
   "@oneNotePickTitle": {
     "description": "Heading above the list of notebooks found in the signed-in account."
   },
-  "oneNoteSignInBody": "Choose a notebook. There’s nothing to export first.",
+  "oneNoteSignInBody": "Works with a personal Microsoft account.",
   "@oneNoteSignInBody": {
-    "description": "Body for the Microsoft sign-in import route."
+    "description": "Body for the Microsoft sign-in import route: which accounts work."
   },
   "penButtonEraser": "Eraser",
   "@penButtonEraser": {
@@ -5314,10 +5298,6 @@
   "@nbmOpenCopy": {
     "description": "Item in Add a notebook: open a file someone exported from Openote, as a new notebook."
   },
-  "nbmOneNoteAccount": "OneNote account",
-  "@nbmOneNoteAccount": {
-    "description": "Menu item under Import from: bring notebooks over by signing in to OneNote."
-  },
   "copyArrived": "Opened “{title}” as a new notebook.",
   "@copyArrived": {
     "description": "After opening an Openote file.",
@@ -5811,28 +5791,6 @@
         "type": "String"
       },
       "date": {
-        "type": "String"
-      }
-    }
-  },
-  "backupOpenAsNew": "Open as a new notebook",
-  "@backupOpenAsNew": {
-    "description": "Button beside a dated backup copy."
-  },
-  "backupsOfTitle": "Backups of “{name}”",
-  "@backupsOfTitle": {
-    "description": "Title of the window listing one notebook's backups.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "backupsOfBody": "{folder}. Each opens as a new notebook. The backup isn’t changed.",
-  "@backupsOfBody": {
-    "description": "Under that title. {folder} is where the backups are.",
-    "placeholders": {
-      "folder": {
         "type": "String"
       }
     }
@@ -8782,5 +8740,42 @@
         "type": "String"
       }
     }
+  },
+  "nbmOneNote": "OneNote",
+  "@nbmOneNote": {
+    "description": "Menu item under Import from: bring notebooks over from OneNote, from an exported file or by signing in."
+  },
+  "nbOneNoteFileType": "OneNote notebook or section",
+  "@nbOneNoteFileType": {
+    "description": "File-type name in the operating system's file picker beside .onepkg and .one."
+  },
+  "nbmRestoreBackup": "Restore a backup",
+  "@nbmRestoreBackup": {
+    "description": "Menu item in Add notebook: bring back a whole notebook as it was in one of its backups, as a new notebook."
+  },
+  "backupPickNotebook": "Which notebook?",
+  "@backupPickNotebook": {
+    "description": "Title of the window that lists notebooks with backups, before choosing a date."
+  },
+  "backupNone": "No backups on this device yet.",
+  "@backupNone": {
+    "description": "Shown when no notebook on this device has a backup yet."
+  },
+  "backupRestoreTitle": "Restore “{name}”",
+  "@backupRestoreTitle": {
+    "description": "Title of the window listing the dates a notebook can be restored to. {name} is the notebook.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupRestoreNote": "It comes back as a new notebook. Nothing else changes.",
+  "@backupRestoreNote": {
+    "description": "One line under that title: what pressing Restore beside a date does."
+  },
+  "oneNoteSignInNote": "School and work accounts usually need their IT team to allow Openote first.",
+  "@oneNoteSignInNote": {
+    "description": "Small print on the Microsoft sign-in import route: a school or work account usually cannot be used."
   }
 }

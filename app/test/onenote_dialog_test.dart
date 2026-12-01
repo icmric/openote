@@ -95,25 +95,18 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await open(tester);
 
-    // Each route admits what it costs, and the costs keep changing as the
-    // sign-in route grows. It once could not carry handwriting; then it
-    // could. It once could not nest subpages; then it could — the service
-    // will filter on a `level` it never sends, which is how that fell.
-    //
-    // What is left is real and unlikely to fall: OneNote sends no table
-    // column widths at all, so they are fitted rather than reproduced, and
-    // colour and font are deliberately dropped. Against that the file route
-    // needs Windows and an export. Both caveats have to be on screen for the
-    // choice to be an honest one.
-    expect(find.textContaining('Table widths'), findsWidgets);
+    // Each route says what it costs in a line (owner, 1 Dec 2026: "far too
+    // much writing"). The file route needs Windows and an export; the
+    // sign-in route works with a personal account, and a school or work
+    // account usually needs its IT team to allow Openote first, which most
+    // won't. Saying so before anyone tries is the point.
     expect(find.textContaining('OneNote on Windows'), findsOneWidget);
-    // And the claim that is now FALSE must be gone, in every language: it
-    // was in all seven .arb files, telling six sets of users something
-    // untrue about their own notebooks.
+    expect(find.textContaining('personal Microsoft account'), findsOneWidget);
+    expect(find.textContaining('School and work accounts'), findsOneWidget);
+    // The claim that became false stays gone, in every language: it was in
+    // all seven .arb files, telling six sets of users something untrue about
+    // their own notebooks.
     expect(find.textContaining('arrive as ordinary pages'), findsNothing);
-    // And the reassurance that matters most to a hesitant person is on the
-    // card they are deciding about.
-    expect(find.textContaining('can’t change them'), findsOneWidget);
   });
 
   testWidgets('signing in leads to a list of notebooks and nothing else',

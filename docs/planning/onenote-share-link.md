@@ -76,7 +76,16 @@ list the files — with no sign-in at all.
   opened the session. If they do, the browser is only needed to list the files and the 184 MB comes
   down through a normal download.
 
-### C. Ask the person to download it themselves — untested idea
+### C. Ask the person to download it themselves — ruled out for school accounts (1 December)
+
+The owner checked on a university Microsoft 365 account: the notebook shows in
+OneNote on the web, but OneDrive shows **no folder of `.one` files** and offers
+no download of it. For those accounts the only file route is OneNote on Windows,
+*File > Export*, which the importer already takes (`.onepkg` or `.one`). The
+sign-in route's card now says a school or work account usually needs its IT
+team to allow Openote first.
+
+*Original note:*
 
 OneDrive's own **Download** on a shared folder may hand over a zip of the `.one` files, which an
 "import a folder of `.one` files" step could take. It would be sign-in-free and risk-free, and costs

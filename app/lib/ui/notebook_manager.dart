@@ -24,6 +24,7 @@ import 'notebook_details.dart';
 import 'onenote_cloud_dialog.dart';
 import 'icon_tap.dart';
 import 'onote_dialog.dart';
+import 'backups_dialog.dart' show showRestoreBackup;
 import 'open_notebook.dart';
 import 'sidebar.dart' show showRecycleBin;
 import 'toast.dart';
@@ -700,6 +701,10 @@ class _AddNotebookButton extends StatelessWidget {
         // A file someone exported from Openote (v1.0.3 S12): a new notebook.
         item(Icons.file_open_outlined, l.nbmOpenCopy,
             () => closeThen((m, _) => openOpenoteCopyWithFeedback(m, app))),
+        // A whole notebook as it was on a day, beside the one there is now
+        // (owner, 1 Dec 2026: restoring from a backup had no way in).
+        item(Icons.history, l.nbmRestoreBackup,
+            () => closeThen((_, c) => showRestoreBackup(c, app))),
         const Divider(height: 8),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
@@ -707,15 +712,10 @@ class _AddNotebookButton extends StatelessWidget {
               style: TextStyle(
                   fontSize: 11, color: context.surfaces.textSecondary)),
         ),
-        item(Icons.cloud_sync_outlined, l.nbmOneNoteAccount,
+        // One item: its window asks file or sign-in, and the file route takes
+        // a notebook or a section (owner, 1 Dec 2026).
+        item(Icons.library_books_outlined, l.nbmOneNote,
             () => closeThen((m, c) => showOneNoteCloudDialog(c, app)),
-            needs: Capability.onenoteImport),
-        item(Icons.library_books_outlined, l.nbImportOnepkg,
-            () => closeThen((m, _) => importOneNotePackageWithFeedback(m, app)),
-            needs: Capability.onenoteImport),
-        item(Icons.upload_file_outlined, l.nbImportOne,
-            () => closeThen(
-                (m, c) => importOneNoteSectionWithFeedback(c, app, messenger: m)),
             needs: Capability.onenoteImport),
         item(Icons.drive_folder_upload_outlined, l.nbImportMarkdown,
             () => closeThen((m, _) => importMarkdownWithFeedback(m, app))),
@@ -949,6 +949,33 @@ Future<void> importOneNotePackageWithFeedback(
   }
 }
 
+/// **One picker for a file exported from OneNote**: a whole notebook
+/// (`.onepkg`) comes in as a new notebook, a section (`.one`) into the open
+/// one. Owner, 1 Dec 2026: one OneNote item in the menu, not three, as its
+/// window already asks whether to use a file or to sign in.
+///
+/// [context] must outlive the caller (the root navigator's), as for
+/// [importOneNoteSectionWithFeedback].
+Future<void> importOneNoteExportWithFeedback(
+    BuildContext context, AppState app, ScaffoldMessengerState messenger,
+    {Future<XFile?> Function()? pickFile}) async {
+  final l = L.of(messenger.context);
+  final file = await (pickFile?.call() ??
+      openFile(acceptedTypeGroups: [
+        XTypeGroup(
+            label: l.nbOneNoteFileType, extensions: const ['onepkg', 'one'])
+      ]));
+  if (file == null) return;
+  if (p.extension(file.name).toLowerCase() == '.one') {
+    if (!context.mounted) return;
+    await importOneNoteSectionWithFeedback(context, app,
+        messenger: messenger, chosen: file);
+  } else {
+    await importOneNotePackageWithFeedback(messenger, app,
+        pickFile: () async => file);
+  }
+}
+
 /// Import a single `.one` section into the current notebook.
 ///
 /// Still modal: a section is small, and its parse now happens in an isolate
@@ -957,11 +984,12 @@ Future<void> importOneNotePackageWithFeedback(
 /// progress dialog silently does not appear. [messenger] carries the result
 /// even if that context has gone by the time the import finishes.
 Future<void> importOneNoteSectionWithFeedback(BuildContext context, AppState app,
-    {ScaffoldMessengerState? messenger}) async {
+    {ScaffoldMessengerState? messenger, XFile? chosen}) async {
   final m = messenger ?? ScaffoldMessenger.of(context);
   final l = L.of(context);
   try {
-    final count = await importOneNoteFile(app, progressContext: context);
+    final count = await importOneNoteFile(app,
+        progressContext: context, chosen: chosen);
     if (count == null) return;
     _say(
         m,

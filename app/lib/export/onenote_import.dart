@@ -479,14 +479,17 @@ double _textHeight(
 /// Import a single `.one` section into the CURRENT notebook as a new section.
 /// Pass [progressContext] to show a busy dialog while parsing.
 Future<int?> importOneNoteFile(AppState app,
-    {BuildContext? progressContext}) async {
+    {BuildContext? progressContext, XFile? chosen}) async {
   if (app.notebookId == null) return null;
   final core = OnoteCore.instance;
   if (core == null) throw OneNoteUnavailable();
 
-  final file = await openFile(acceptedTypeGroups: [
-    XTypeGroup(label: app.strings.importOneNoteSection, extensions: ['one'])
-  ]);
+  // [chosen]: already picked, by the one OneNote file picker that takes a
+  // notebook or a section.
+  final file = chosen ??
+      await openFile(acceptedTypeGroups: [
+        XTypeGroup(label: app.strings.importOneNoteSection, extensions: ['one'])
+      ]);
   if (file == null) return null;
 
   final Uint8List bytes = await file.readAsBytes();

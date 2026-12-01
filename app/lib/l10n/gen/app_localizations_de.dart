@@ -934,12 +934,6 @@ class LDe extends L {
   String get nbImportMarkdown => 'Markdown-Ordner';
 
   @override
-  String get nbImportOne => 'OneNote-Abschnitt (.one)';
-
-  @override
-  String get nbImportOnepkg => 'OneNote-Notizbuch (.onepkg)';
-
-  @override
   String get nbImportStarted =>
       'Import läuft im Hintergrund — arbeite weiter; die Karte in der Ecke meldet sich, wenn er fertig ist.';
 
@@ -1198,15 +1192,7 @@ class LDe extends L {
   String get oneNoteCloudEmpty => 'Keine Notizbücher in diesem Konto.';
 
   @override
-  String get oneNoteCloudIntro =>
-      'Openote liest deine Notizbücher nur. Es kann sie nicht ändern.';
-
-  @override
   String get oneNoteCloudLoading => 'Deine Notizbücher werden gesucht…';
-
-  @override
-  String get oneNoteCloudNoInk =>
-      'Tabellenbreiten, Textfarbe und Schriftarten können sich ändern.';
 
   @override
   String get oneNoteCloudOther => 'Ein anderes Konto verwenden';
@@ -1222,7 +1208,7 @@ class LDe extends L {
 
   @override
   String get oneNoteFileBody =>
-      'Die genaueste Kopie, ohne Anmeldung. Exportiere es zuerst mit OneNote unter Windows.';
+      'Ohne Anmeldung. Exportiere zuerst ein Notizbuch oder einen Abschnitt mit OneNote unter Windows.';
 
   @override
   String get oneNoteFileTitle => 'Eine exportierte Datei verwenden';
@@ -1232,7 +1218,7 @@ class LDe extends L {
 
   @override
   String get oneNoteSignInBody =>
-      'Wähle ein Notizbuch. Du musst vorher nichts exportieren.';
+      'Funktioniert mit einem privaten Microsoft-Konto.';
 
   @override
   String get penButtonEraser => 'Radierer';
@@ -3999,9 +3985,6 @@ class LDe extends L {
   String get nbmOpenCopy => 'Openote-Datei öffnen';
 
   @override
-  String get nbmOneNoteAccount => 'OneNote-Konto';
-
-  @override
   String copyArrived(String title) {
     return '„$title“ wurde als neues Notizbuch geöffnet.';
   }
@@ -4408,19 +4391,6 @@ class LDe extends L {
   @override
   String versionsCopiedNotice(String name, String date) {
     return '„$name“ wie am $date kopiert.';
-  }
-
-  @override
-  String get backupOpenAsNew => 'Als neues Notizbuch öffnen';
-
-  @override
-  String backupsOfTitle(String name) {
-    return 'Sicherungen von „$name“';
-  }
-
-  @override
-  String backupsOfBody(String folder) {
-    return '$folder. Jede öffnet sich als neues Notizbuch. Die Sicherung bleibt unverändert.';
   }
 
   @override
@@ -6838,4 +6808,32 @@ class LDe extends L {
   String navMoveChangedCopy(String name, String notebook) {
     return 'Eine frühere Kopie von „$name“ im Papierkorb von $notebook enthält Änderungen, daher wurde nichts verschoben. Stelle diese Kopie zuerst wieder her oder lösche sie dort.';
   }
+
+  @override
+  String get nbmOneNote => 'OneNote';
+
+  @override
+  String get nbOneNoteFileType => 'OneNote-Notizbuch oder -Abschnitt';
+
+  @override
+  String get nbmRestoreBackup => 'Sicherung wiederherstellen';
+
+  @override
+  String get backupPickNotebook => 'Welches Notizbuch?';
+
+  @override
+  String get backupNone => 'Auf diesem Gerät gibt es noch keine Sicherungen.';
+
+  @override
+  String backupRestoreTitle(String name) {
+    return '„$name“ wiederherstellen';
+  }
+
+  @override
+  String get backupRestoreNote =>
+      'Es kommt als neues Notizbuch zurück. Sonst ändert sich nichts.';
+
+  @override
+  String get oneNoteSignInNote =>
+      'Schul- und Arbeitskonten brauchen meist zuerst die Freigabe ihrer IT.';
 }

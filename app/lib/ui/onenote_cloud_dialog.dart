@@ -181,8 +181,11 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
 
   Future<void> _chooseFile() async {
     final messenger = ScaffoldMessenger.of(context);
+    // The root's context: a section's progress shows over the app, after this
+    // window has closed.
+    final root = Navigator.of(context, rootNavigator: true).context;
     Navigator.of(context).pop();
-    await importOneNotePackageWithFeedback(messenger, widget.app);
+    await importOneNoteExportWithFeedback(root, widget.app, messenger);
   }
 
   /// Start the import of what is ticked, then close. One notebook goes as
@@ -312,9 +315,11 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
             // stays-english: BETA is the same tag in every language
             title: '${_auth.hasStoredSignIn ? l.oneNoteCloudContinue : l.oneNoteCloudSignIn} (BETA)',
             body: l.oneNoteSignInBody,
-            // The reassurance belongs on the card you press, at the moment
-            // you are deciding — not in a paragraph above both of them.
-            note: '${l.oneNoteCloudIntro} ${l.oneNoteCloudNoInk}',
+            // **Which accounts work, before anyone tries.** A school or work
+            // account usually needs its IT team to allow the app, and most
+            // won't (owner, 1 Dec 2026: "make it clear that personal accounts
+            // will work"). Two short lines, where there used to be four.
+            note: l.oneNoteSignInNote,
             icon: Icons.cloud_outlined,
             enabled: !_busy,
             onTap: _continue,

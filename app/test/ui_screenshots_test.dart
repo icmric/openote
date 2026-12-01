@@ -33,6 +33,7 @@ import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/core/secret_store.dart';
+import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
 import 'package:openote/ui/onenote_cloud_dialog.dart';
 import 'package:openote/ui/merge_dialog.dart';
 import 'package:openote/core/onote_text.dart';
@@ -949,6 +950,28 @@ void main() {
       await t.enterText(find.byKey(const ValueKey('merge-name')), 'Year 12');
       // A blinking cursor never lets the picture settle.
       FocusManager.instance.primaryFocus?.unfocus();
+    },
+    // The OneNote window's first screen: a file, or signing in, and which
+    // accounts can sign in.
+    'onenote': (t, app, c) async => unawaited(showOneNoteCloudDialog(c, app)),
+    // Add notebook, open: one OneNote item, and Restore a backup.
+    'add-notebook': (t, app, c) async {
+      unawaited(showNotebookManager(c, app));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.nbmAdd));
+    },
+    // Restoring a notebook: its dates, each with Restore.
+    'restore-backup': (t, app, c) async {
+      final dir = await t.runAsync(
+          () => Directory.systemTemp.createTemp('onote_shot_restore_'));
+      addTearDown(() => dir!.delete(recursive: true).catchError((_) => dir));
+      final holder = '${dir!.path}${Platform.pathSeparator}Biology 101.onotebook';
+      for (final d in const ['2026-11-30_093000', '2026-11-28_164500',
+          '2026-11-21_101500']) {
+        Directory('$holder${Platform.pathSeparator}$d')
+            .createSync(recursive: true);
+      }
+      unawaited(showBackupsOf(c, app, holder));
     },
     // The OneNote list with two ticked and One notebook chosen.
     'onenote-several': (t, app, c) async {

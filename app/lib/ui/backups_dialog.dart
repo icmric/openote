@@ -26,8 +26,10 @@ String backupNotebookName(String holder) {
       : name;
 }
 
-/// The list of dated copies in [holder], newest first, each with *Open as a
-/// new notebook*.
+/// The list of dated copies in [holder], newest first, each with its own
+/// *Restore*: the date is the choice and the button beside it is the action
+/// (owner, 1 Dec 2026: "Open" read as if it would restore over the notebook,
+/// and picking a version should take few words, if any).
 class BackupCopiesList extends StatefulWidget {
   const BackupCopiesList(
       {super.key, required this.app, required this.holder, this.dense = false});
@@ -92,8 +94,8 @@ class _BackupCopiesListState extends State<BackupCopiesList> {
             else
               OutlinedButton.icon(
                 onPressed: _opening != null ? null : () => _open(c),
-                icon: const Icon(Icons.open_in_new, size: 16),
-                label: Text(l.backupOpenAsNew),
+                icon: const Icon(Icons.restore, size: 16),
+                label: Text(l.navRestore),
               ),
           ]),
         ),
@@ -101,7 +103,8 @@ class _BackupCopiesListState extends State<BackupCopiesList> {
   }
 }
 
-/// The window for one backup folder of one notebook.
+/// The window for one backup folder of one notebook: its dates, each with
+/// *Restore*, under one line saying what restoring does.
 Future<void> showBackupsOf(BuildContext context, AppState app, String holder) =>
     showOnoteDialog<void>(
       context: context,
@@ -109,13 +112,13 @@ Future<void> showBackupsOf(BuildContext context, AppState app, String holder) =>
         final l = L.of(ctx);
         final s = ctx.surfaces;
         return AlertDialog(
-          title: Text(l.backupsOfTitle(backupNotebookName(holder))),
+          title: Text(l.backupRestoreTitle(backupNotebookName(holder))),
           content: SizedBox(
-            width: 520,
+            width: 460,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 440),
               child: ListView(shrinkWrap: true, children: [
-                Text(l.backupsOfBody(holder),
+                Text(l.backupRestoreNote,
                     style: TextStyle(fontSize: 12, color: s.textSecondary)),
                 const SizedBox(height: 8),
                 BackupCopiesList(app: app, holder: holder),
@@ -129,3 +132,49 @@ Future<void> showBackupsOf(BuildContext context, AppState app, String holder) =>
         );
       },
     );
+
+/// *Restore a backup*, from the notebooks menu: straight to the dates when
+/// only one notebook has backups, otherwise which notebook first. A notebook
+/// deleted for good is listed too, by the name its backups were kept under.
+Future<void> showRestoreBackup(BuildContext context, AppState app) async {
+  final holders = app.backupFoldersWithCopies();
+  if (holders.length == 1) return showBackupsOf(context, app, holders.single);
+  final picked = await showOnoteDialog<String>(
+    context: context,
+    builder: (ctx) {
+      final l = L.of(ctx);
+      final s = ctx.surfaces;
+      return AlertDialog(
+        title: Text(l.backupPickNotebook),
+        content: SizedBox(
+          width: 420,
+          child: holders.isEmpty
+              ? Text(l.backupNone,
+                  style: TextStyle(fontSize: 13, color: s.textSecondary))
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 440),
+                  child: ListView(shrinkWrap: true, children: [
+                    for (final h in holders)
+                      ListTile(
+                        dense: true,
+                        mouseCursor: SystemMouseCursors.click,
+                        leading: const Icon(Icons.history, size: 20),
+                        title: Text(backupNotebookName(h),
+                            overflow: TextOverflow.ellipsis),
+                        trailing: const Icon(Icons.chevron_right, size: 18),
+                        onTap: () => Navigator.pop(ctx, h),
+                      ),
+                  ]),
+                ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l.commonCancel)),
+        ],
+      );
+    },
+  );
+  if (picked == null || !context.mounted) return;
+  await showBackupsOf(context, app, picked);
+}

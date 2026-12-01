@@ -1571,18 +1571,6 @@ abstract class L {
   /// **'Markdown folder'**
   String get nbImportMarkdown;
 
-  /// Import choice. Not translated.
-  ///
-  /// In en, this message translates to:
-  /// **'OneNote section (.one)'**
-  String get nbImportOne;
-
-  /// Import choice. OneNote is a product name and .onepkg a file extension.
-  ///
-  /// In en, this message translates to:
-  /// **'OneNote notebook (.onepkg)'**
-  String get nbImportOnepkg;
-
   /// Message when an import starts.
   ///
   /// In en, this message translates to:
@@ -1961,23 +1949,11 @@ abstract class L {
   /// **'No notebooks on this account.'**
   String get oneNoteCloudEmpty;
 
-  /// Reassurance shown before signing in: the import is read-only.
-  ///
-  /// In en, this message translates to:
-  /// **'Openote only reads your notebooks. It can’t change them.'**
-  String get oneNoteCloudIntro;
-
   /// Shown while the notebook list is being fetched.
   ///
   /// In en, this message translates to:
   /// **'Looking for your notebooks…'**
   String get oneNoteCloudLoading;
-
-  /// Honest note that page nesting is not available over the internet import. Handwriting IS imported.
-  ///
-  /// In en, this message translates to:
-  /// **'Table widths, text colour and fonts may change.'**
-  String get oneNoteCloudNoInk;
 
   /// Button signing out and starting the sign-in again.
   ///
@@ -2003,10 +1979,10 @@ abstract class L {
   /// **'Bring a notebook over from OneNote'**
   String get oneNoteCloudTitle;
 
-  /// Body for the file import route. 'OneNote' is a product name.
+  /// Body for the exported-file import route: no sign-in, and where the file comes from.
   ///
   /// In en, this message translates to:
-  /// **'The closest copy, with no sign-in. First export it with OneNote on Windows.'**
+  /// **'No sign-in. Export a notebook or section from OneNote on Windows first.'**
   String get oneNoteFileBody;
 
   /// Import route that needs no Microsoft sign-in, using an exported .onepkg file.
@@ -2021,10 +1997,10 @@ abstract class L {
   /// **'Which notebooks?'**
   String get oneNotePickTitle;
 
-  /// Body for the Microsoft sign-in import route.
+  /// Body for the Microsoft sign-in import route: which accounts work.
   ///
   /// In en, this message translates to:
-  /// **'Choose a notebook. There’s nothing to export first.'**
+  /// **'Works with a personal Microsoft account.'**
   String get oneNoteSignInBody;
 
   /// Option: the pen side button acts as the eraser.
@@ -6353,12 +6329,6 @@ abstract class L {
   /// **'Open Openote file'**
   String get nbmOpenCopy;
 
-  /// Menu item under Import from: bring notebooks over by signing in to OneNote.
-  ///
-  /// In en, this message translates to:
-  /// **'OneNote account'**
-  String get nbmOneNoteAccount;
-
   /// After opening an Openote file.
   ///
   /// In en, this message translates to:
@@ -6820,24 +6790,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Copied “{name}” as it was on {date}.'**
   String versionsCopiedNotice(String name, String date);
-
-  /// Button beside a dated backup copy.
-  ///
-  /// In en, this message translates to:
-  /// **'Open as a new notebook'**
-  String get backupOpenAsNew;
-
-  /// Title of the window listing one notebook's backups.
-  ///
-  /// In en, this message translates to:
-  /// **'Backups of “{name}”'**
-  String backupsOfTitle(String name);
-
-  /// Under that title. {folder} is where the backups are.
-  ///
-  /// In en, this message translates to:
-  /// **'{folder}. Each opens as a new notebook. The backup isn’t changed.'**
-  String backupsOfBody(String folder);
 
   /// When a backup copy holds no notebook file.
   ///
@@ -10348,6 +10300,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'An earlier copy of “{name}” in the recycle bin of {notebook} has changes, so it wasn’t moved. Restore that copy or delete it there first.'**
   String navMoveChangedCopy(String name, String notebook);
+
+  /// Menu item under Import from: bring notebooks over from OneNote, from an exported file or by signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'OneNote'**
+  String get nbmOneNote;
+
+  /// File-type name in the operating system's file picker beside .onepkg and .one.
+  ///
+  /// In en, this message translates to:
+  /// **'OneNote notebook or section'**
+  String get nbOneNoteFileType;
+
+  /// Menu item in Add notebook: bring back a whole notebook as it was in one of its backups, as a new notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get nbmRestoreBackup;
+
+  /// Title of the window that lists notebooks with backups, before choosing a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Which notebook?'**
+  String get backupPickNotebook;
+
+  /// Shown when no notebook on this device has a backup yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups on this device yet.'**
+  String get backupNone;
+
+  /// Title of the window listing the dates a notebook can be restored to. {name} is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore “{name}”'**
+  String backupRestoreTitle(String name);
+
+  /// One line under that title: what pressing Restore beside a date does.
+  ///
+  /// In en, this message translates to:
+  /// **'It comes back as a new notebook. Nothing else changes.'**
+  String get backupRestoreNote;
+
+  /// Small print on the Microsoft sign-in import route: a school or work account usually cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'School and work accounts usually need their IT team to allow Openote first.'**
+  String get oneNoteSignInNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
