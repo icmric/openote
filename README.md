@@ -63,7 +63,7 @@ commit.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/02-earlier-versions-dark.png"><img src="docs/images/02-earlier-versions-light.png" alt="The Earlier versions window: yesterday's version of a page drawn beside the list of versions, with a changed and a removed box marked and Restore box offered on one of them"></picture>
 
-**See a page as it was**, and bring back just one box.
+**Visual history**: an earlier version drawn beside today's, with every change marked.
 
 </td>
 <td width="50%" valign="top">
@@ -77,9 +77,9 @@ commit.
 <tr>
 <td width="50%" valign="top">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/04-code-dark.png"><img src="docs/images/04-code-light.png" alt="A table of pendulum lengths and times, and an SQL box that reads it and works out g, with its results underneath"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/04-code-dark.png"><img src="docs/images/04-code-light.png" alt="A table of pendulum timings from three lab groups, and an SQL box that groups them by length and works out the average period and g, with the results underneath"></picture>
 
-**Code that runs** on the page, reading the page's own tables.
+**Query your tables** with SQL, and see the answer underneath.
 
 </td>
 <td width="50%" valign="top">

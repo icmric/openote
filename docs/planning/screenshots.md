@@ -1,7 +1,7 @@
 # Screenshots for the README and the site (M5)
 
 Planned and **first taken 1 December 2026** ([v1.0.3 M5](v1.0.3.md#must)). **Placed 1 Dec:** the README has the hero and shots 2, 3, 4, 6, 7 and 9 (`docs/images/`). The site
-(`site/img/`) has the hero, then 3, 2, 6, 7 and 4 under *What it does*, and 9 beside the OneNote
+(`site/img/`) has the hero, then 3, 4, 2, 6 and 7 under *What it does*, and 9 beside the OneNote
 import. Shot 8 (pen) is not used: the hero already shows writing on slides. The site was reworded
 the same day (owner: less about being young, no comparisons with OneNote, no drop shadows).
 `tools/site_images.py` makes both sets from the full-size shots, crops 6 and 7 to the part that

@@ -20,7 +20,7 @@ is invented: no real names, addresses or anything from a real notebook, and noth
 | | ↳ Formula sheet | A short table of rules, small enough to read through a window | |
 | | Differentiation | Rules, an example and its graph | |
 | **Physics** | Projectile motion | The equations, a solver, JavaScript that prints a trajectory | 4 |
-| | ↳ Pendulum lab | A results table and SQL that queries it | 4 |
+| | ↳ Pendulum lab | Results from three lab groups, and SQL that groups and averages them | 4 |
 
 Section colours come from the app, in order. Calculus gets an exam date about three weeks out, for
 the planner. Earlier versions (shot 2) uses Cell structure after a later edit made on purpose.

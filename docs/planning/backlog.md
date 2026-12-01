@@ -227,3 +227,14 @@ Every loose stroke is its own object, and opening a page also writes the whole o
 take its fingerprint (`RustEngine.loadPage`). Measured on a debug build under test: 1,000 strokes
 open in about 0.2 s, 4,000 in 0.9 s, 8,000 in 1.4 s. A release build should be quicker; measure one
 before deciding.
+
+## SQL over the tables on a page (owner, 1 December, not placed)
+
+The owner's aim, not to be said on the site: a teacher can teach SQL in Openote, and anyone can do
+quick sums over a table. Today every table on a page is mounted as a real SQLite table, named by its
+first column heading (`editor/code_cell.dart`, `code/code_runner.dart`).
+
+| Item | Size | Notes |
+|---|---|---|
+| **Name a table by the heading above it** | S–M | The first column heading is an odd name to teach with: a results table whose first column is `student` is queried as `FROM student`. Keep today's name working, so existing pages still run |
+| **Let a query change the table on the page** | M–L | `INSERT`, `UPDATE`, `DELETE` and `ORDER BY` only change a scratch copy now. Writing back needs a clear, undoable step (and a guard for cells holding formatting), never a silent rewrite |

@@ -145,10 +145,11 @@
   .feature { margin:0 0 64px; }
   .feature p { color:var(--text-2); margin:0 0 20px; max-width:640px; }
   .feature.side {
-    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:48px; align-items:center;
+    display:grid; grid-template-columns:minmax(320px,1fr) minmax(0,2fr);
+    gap:48px; align-items:center;
   }
   .feature.side p { margin:0; }
-  @media (max-width:760px) {
+  @media (max-width:900px) {
     .feature.side { grid-template-columns:1fr; gap:20px; }
   }
 
@@ -244,68 +245,63 @@
     <h2>What it does</h2>
 
     <div class="feature">
-      <h3>Maths you can type</h3>
+      <h3>Typed maths</h3>
       <p>Type <code>1/2</code> or <code>x^2</code> and it becomes real notation as you go. Solve equations, plug in values and draw graphs right on the page, all offline.</p>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="img/03-maths-dark.webp">
-        <img class="shot" src="img/03-maths-light.webp" width="1040" height="604" loading="lazy" decoding="async"
+        <img class="shot" src="img/03-maths-light.webp" width="1040" height="604" decoding="async"
              alt="A definite integral written out in 2-D, a substitution worked through, a graph of x squared, and a box that plugs x = 3 into F = x cubed over 3">
       </picture>
     </div>
-
     <div class="feature">
-      <h3>Go back to any earlier version</h3>
-      <p>Openote keeps every page&rsquo;s history. Open an earlier version beside the page as it is now, see what changed, and bring back one box or the whole page.</p>
+      <h3>Query your tables</h3>
+      <p>Every table on a page works as a database. Sort, filter, group and average it with SQL, and the answer appears underneath. JavaScript can read your tables too.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/04-code-dark.webp">
+        <img class="shot" src="img/04-code-light.webp" width="1060" height="485" decoding="async"
+             alt="A table of pendulum timings from three lab groups, and an SQL box that groups them by length and works out the average period and g, with the results underneath">
+      </picture>
+    </div>
+    <div class="feature">
+      <h3>Visual history</h3>
+      <p>See any earlier version of a page drawn exactly as it was, side by side with today&rsquo;s, with every change marked. Pick one box to bring back, or restore the whole page.</p>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="img/02-earlier-versions-dark.webp">
-        <img class="shot window" src="img/02-earlier-versions-light.webp" width="1002" height="780" loading="lazy" decoding="async"
+        <img class="shot window" src="img/02-earlier-versions-light.webp" width="1002" height="780" decoding="async"
              alt="The Earlier versions window: yesterday&rsquo;s version of a page beside the list of versions, with a changed box and a removed box marked, and Restore box offered on one of them">
       </picture>
     </div>
-
     <div class="feature side">
       <div>
-        <h3>Study from your own notes</h3>
+        <h3>Built-in flashcards</h3>
         <p>Make flashcards as you take notes and study them beside the page they came from. Openote spaces out the reviews, so each card comes back when it&rsquo;s due. Cards export to Anki too.</p>
       </div>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="img/06-flashcards-dark.webp">
-        <img class="shot" src="img/06-flashcards-light.webp" width="684" height="512" loading="lazy" decoding="async"
+        <img class="shot" src="img/06-flashcards-light.webp" width="684" height="512" decoding="async"
              alt="Two flashcards on a Biology page, and the study panel beside them showing the question &ldquo;What is osmosis?&rdquo; with a Show answer button">
       </picture>
     </div>
-
     <div class="feature">
-      <h3>Every deadline in one place</h3>
+      <h3>Deadlines, sorted</h3>
       <p>Give a to-do a date on any page and it appears in the planner, alongside exam dates and your timetable. A task board keeps assignments moving.</p>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="img/07-board-planner-dark.webp">
-        <img class="shot" src="img/07-board-planner-light.webp" width="1115" height="468" loading="lazy" decoding="async"
+        <img class="shot" src="img/07-board-planner-light.webp" width="1115" height="468" decoding="async"
              alt="A page of assignments with due dates and a task board in To do, Doing and Done columns, and the planner beside it listing what is due this week and later">
       </picture>
     </div>
-
-    <div class="feature">
-      <h3>Code that runs</h3>
-      <p>Write JavaScript or SQL in your notes, run it, and see the results underneath. SQL can query the tables on the page.</p>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="img/04-code-dark.webp">
-        <img class="shot" src="img/04-code-light.webp" width="1060" height="453" loading="lazy" decoding="async"
-             alt="A table of pendulum lengths and swing times, and an SQL box that reads it and works out g, with its results underneath">
-      </picture>
-    </div>
-
-    <h3>Also included</h3>
+    <h3>And more</h3>
     <ul class="feat">
       <li><b>Write anywhere.</b> Click anywhere on the page and type, or give a page a set paper size.</li>
       <li><b>Handwriting.</b> A pressure-sensitive pen, highlighter, shapes and lasso, over text, pictures and slides. Hold the pen still to erase.</li>
       <li><b>Lecture slides.</b> Add a PDF and write over its pages like a printout.</li>
-      <li><b>Formatting as you type.</b> Headings, lists, bold and tables format themselves as you write.</li>
+      <li><b>Live formatting.</b> Headings, lists, bold and tables format themselves as you write.</li>
       <li><b>Spelling and grammar</b> in Australian, British, Canadian, Indian or American English, with every suggestion on the page in one list.</li>
       <li><b>Pictures, video and files</b>, placed anywhere on the page.</li>
       <li><b>Search and tags</b> to find anything again.</li>
       <li><b>Themes.</b> Light, dark, True Black, high contrast and more, with the whole window from 75 to 200 per cent.</li>
-      <li><b>AI helpers, if you want them.</b> Connect an assistant you choose, including one that runs on your own device, to read and write your notes.</li>
+      <li><b>AI helpers.</b> If you want one, connect an assistant you choose, including one that runs on your own device, to read and write your notes.</li>
       <li><b>Export</b> a page or a whole notebook to PDF, Markdown or a single Openote file.</li>
     </ul>
   </div>
@@ -315,12 +311,12 @@
   <div class="wrap">
     <div class="feature side">
       <div>
-        <h2>Bring your OneNote notebooks</h2>
+        <h2>Leaving OneNote?</h2>
         <p>Sign in to your Microsoft account and choose the notebooks to bring across, or import <code>.one</code> and <code>.onepkg</code> files. Pages arrive with their text, pictures, handwriting, equations, tables and tags. Bring several at once, as separate notebooks or merged into one.</p>
       </div>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="img/09-onenote-import-dark.webp">
-        <img class="shot window" src="img/09-onenote-import-light.webp" width="508" height="533" loading="lazy" decoding="async"
+        <img class="shot window" src="img/09-onenote-import-light.webp" width="508" height="533" decoding="async"
              alt="The OneNote import asking which notebooks to bring across, with three ticked, and a choice of separate notebooks or one">
       </picture>
     </div>
@@ -329,13 +325,13 @@
 
 <section>
   <div class="wrap">
-    <h2>Your notes stay yours</h2>
+    <h2>Yours to keep</h2>
     <p class="sub">No account to make, and Openote never sends what you write anywhere.</p>
     <ul class="feat">
-      <li><b>Files you can read.</b> A notebook is a folder on your device, in a
+      <li><b>Open files.</b> A notebook is a folder on your device, in a
         <a href="https://github.com/icmric/openote/blob/master/docs/specs/10-file-format-spec.md">documented format</a>
         that other programs can open without Openote.</li>
-      <li><b>Sync through your own cloud.</b> Put a notebook in OneDrive, Google Drive,
+      <li><b>Your own sync.</b> Put a notebook in OneDrive, Google Drive,
         Dropbox or any folder that syncs, and every device stays up to date. No Openote
         server is involved.</li>
       <li><b>Backups.</b> Turn on daily copies on your device, and restore one in a couple
@@ -378,7 +374,7 @@
     </div>
 
     <div class="note">
-      <h3>The first time you open it</h3>
+      <h3>First launch</h3>
       <p>
         Windows and macOS warn about apps that don&rsquo;t carry a paid signing
         certificate, and Openote doesn&rsquo;t have one. Every download here is built
