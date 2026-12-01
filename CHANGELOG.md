@@ -4,10 +4,99 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
-### Added — spelling and grammar in your own English
+### Added: flashcards, rebuilt
 
-- **Grammar is checked as well as spelling**, in the English your computer is
-  set to — Australian, British, Canadian, Indian or American — or the one you
+- **A card is an object with two sides**, in a box of its own or inside a
+  paragraph. Insert ▸ Flashcard makes one, opened ready to type. Each side is
+  written with the text box's own editor, so bold, lists, maths, code, tables
+  and pictures all work, with the same buttons and the same paste as the rest
+  of the page. Both sides are the size of the taller one, and a tap turns it.
+- **The study panel shows the same card**, and Show answer or Space turns it.
+  A card with no answer yet is still studied, and says so.
+- **Old one-line cards upgrade themselves**, the page you are on first and the
+  rest of the notebook in the background. Each keeps its review schedule, which
+  is copied across only after the page is safely written. Anything the
+  converter cannot prove is left exactly as it was.
+- **The Study badge counts only reviews you asked for**: cards you have studied
+  that are due again, not every card never seen.
+- Review writing checks a card's question and answer, and cards go into every
+  export.
+
+### Added: every notebook in one sidebar
+
+- **The navigator is a tree of notebooks.** Each folds open to its sections,
+  with its own colour and icon. Drag notebooks into your order, hide the ones
+  you rarely use, and click a section in another notebook to open it there.
+- **Drag a section or group into another notebook**, to a chosen spot among its
+  sections. Ctrl+Z puts it back.
+- **The notebook manager, rebuilt.** Click *Notebooks* for every notebook in
+  your order, where each lives and how much room it takes, by kind (pages,
+  pictures, history). Rename, colour, hide, duplicate, remove from this device
+  or move to the bin from one place. *Delete everywhere* lives only in the
+  recycle bin, and asks twice.
+- **One name for this device**, used by every notebook, in Settings ▸
+  Connections.
+- **One recycle bin** for notebooks, sections, groups and pages, each marked
+  with what it is. Deleting a notebook moves it there with an Undo.
+- **Merge notebooks**, from a notebook's menu. Each chosen notebook moves into
+  another, or a new one, as a group named after it or as loose sections. Every
+  picture and file is read and the room checked before anything moves, and one
+  Ctrl+Z takes the whole merge back.
+- **Import several OneNote notebooks at once**, ticked in one list, as
+  separate notebooks or merged into one.
+
+### Added: earlier versions and backups
+
+- **Earlier versions** of a page, section or group, from its menu in the
+  sidebar. Pick a stretch of work from any of your devices and see the page
+  drawn as it was beside how it is now, with every change marked. Restore all
+  of it, or one box, page or section, or restore it as a copy. Zoom in and out
+  (Ctrl+scroll, a pinch, or Ctrl+= and Ctrl+-) and scroll both ways.
+- Every restore is ordinary edits, so it syncs and stays in the history. Undo
+  refuses when someone has changed the same things since, so a classmate's
+  later edit is never taken away. Before anything is offered, the history is
+  replayed and compared with the notebook; if they disagree, the backups are
+  offered instead.
+- **Backups**, one switch per notebook in Files and space, off for new
+  notebooks. Choose how often and how many; recent copies are kept closer
+  together and older ones spread out. A copy is written whole before anything
+  older is removed, and folders Openote did not write are never touched.
+  *Restore* opens a dated copy as a new notebook, from Files and space or Add
+  a notebook.
+- Backups no longer copy the notebook's Git history, which was 30 MB in every
+  dated copy of a 2 MB notebook. Existing copies lose it once, in the
+  background.
+
+### Added: export
+
+- **One Export window** for a page, a page and its subpages, a section, a
+  group or a whole notebook, from any right-click menu. **PDF** flows onto
+  sheets, with a bookmark for each section and page. **Markdown** is a folder
+  or a zip of plain files. An **Openote file** (`.openote`) is the whole thing
+  in one file, pictures and videos included, and opens on any device as a new
+  notebook.
+- The size is shown before saving, a file is written whole before it is named,
+  and locked pages are left out and listed.
+
+### Added: themes and looks
+
+- **Midnight** (a black page) and **high contrast**, light and dark, with the
+  contrast of every appearance measured. Settings shows the looks as a gallery,
+  with one switch to follow your device. Built on the theme registry
+  contributed by @setzor in #22.
+- **A new colour picker**: a panel under its button, with Openote's own colours
+  for the job, a grid of hues, *My colours* for sixteen of your own, and a
+  wheel with a brightness slider and the hex code for anything else.
+- **The command row names its commands** on every tab, at one height, so
+  switching tabs never moves the page. Home gains Style, Font and Size, subscript
+  and superscript, Clear formatting and Line.
+- Sections take the next of eight colours, marked by an open ring.
+- The Mac app has Openote's own icon.
+
+### Added: spelling and grammar in your own English
+
+- **Grammar is checked as well as spelling**, in the English your device is
+  set to (Australian, British, Canadian, Indian or American) or the one you
   choose in Settings ▸ Writing. Spelling is a wavy line, grammar a double
   line, punctuation a dotted one, in colours that stay distinct for
   colour-blind eyes. Names, dates, contractions and most of this decade are no
@@ -23,7 +112,7 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   page while you look at it. Only offered when you write in English.
 - None of it touches notes in other languages: there it is simply off.
 
-### Added — the navigator
+### Added: the navigator
 
 - **One plus for sections** at the top of the list, and a new section takes
   the next of eight colours, marked by an open ring.
@@ -38,12 +127,12 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   back — even after you have opened another page.
 - **Move to group offers a new group**, made where the section stood.
 
-### Added — elsewhere
+### Added: elsewhere
 
 - **Interface size** in Settings ▸ Appearance, from 75 to 200 per cent. A size
   the window cannot hold is held back so Settings can always be reached.
 - **Deleting a notebook that lives in a shared folder** asks whether to remove
-  it from this computer (the default: it stays in the folder and on your other
+  it from this device (the default: it stays in the folder and on your other
   devices) or delete it everywhere, which asks a second time.
 - **Settings ▸ Help links to the issue tracker**, to report a problem or share
   an idea.
@@ -52,16 +141,51 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 - **Hold Space and drag to move round the page**, with a pen, a mouse or a
   finger, over a box or empty page, whatever tool is in hand — the way to pan
   for a graphics tablet, which has no middle button or wheel. (#20)
+- **Hold the pen still to erase.** A stylus held still for a moment before it
+  moves becomes the eraser until it is lifted. A mouse or finger never does.
+  Settings ▸ Pen and touch, on by default. (#34)
+- **Copy or cut blocks, paste into Word or Google Docs.** Text, code, tables
+  and pictures go on the clipboard as formatted HTML, and as Markdown for
+  anything that reads that. Handwriting, graphs and boards have no text form.
+- **Code boxes ask before they run**, since code is not fully sandboxed. Tick
+  the box to stop asking.
+- **AI helpers can see which page is open**, unless a passcode covers it.
+
+### Security
+
+- **A SQL box can no longer write files.** `ATTACH DATABASE` and `VACUUM INTO`
+  are switched off for code boxes, and any one value is capped at 16 MB. If
+  those limits cannot be confirmed, the SQL is not run.
 
 ### Fixed
 
+- **Opening a page no longer deletes dollar signs or undoes typed equations.**
+  A repair meant for maths imported from OneNote unwrapped any pair of `$`, so
+  "$5 and $3" lost both signs and `$x=5$` became plain text. It now unwraps
+  only a lone symbol. Text already changed is not put back; Earlier versions
+  has the original.
+- **Handwriting no longer multiplies.** Saving a page that was not open (a
+  planner tick, Duplicate, a PDF lock, an AI helper's edit) could copy its
+  strokes many times over: 20 became 400, then 8,000. Pages already affected,
+  including by 1.0.2, are put right as they are read. Erasing all but one
+  stroke of a drawing no longer brings the others back.
+- **Older Intel Macs (macOS 10.15) open Openote again.** Flutter 3.44 built a
+  framework they could not load. CI now relinks it after every Mac build.
+- **On a Mac, every letter reaches a flashcard or a table cell**, not just the
+  first.
+- **Windows needs nothing extra.** The Visual C++ runtime and the video player
+  ship beside the app, in the installer and the zip.
+- **OneNote imports**: numbered lists keep their numbers (1, I, i, A, a);
+  pictures in table cells arrive and show; a table is no longer added a second
+  time below the page; a cell's paragraphs, attachments and nested tables come
+  through.
 - **PDFs over about 1 MB open on Windows.** Above that size pdfrx handed pdfium
   a reader that could lose its wake-up on Windows and wait for ever — the
   bigger the file, the surer — which is why decks of 4 MB and more would not
   open by any route. Openote now gives pdfium the whole file at once. (#33)
 - **Closing waits for the last save**, and a save that failed is no longer
   remembered as written. If saving cannot work at all, closing says why and a
-  second close leaves. (Contributed in #9.)
+  second close leaves. (Contributed by @Noxy229 in #9.)
 - **Dragging is smooth on a busy page.** A drag used to rebuild every box on
   the page for every movement of the pointer; now only what is being dragged
   moves, and the page is updated once when you let go.
@@ -109,14 +233,12 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Removed
 
-- **The page's "Recent changes" menu entry and window.** The history it read
-  is kept, since sync uses it.
-
-### Added — copy into other apps
-
-- **Copy or cut blocks, paste into Word or Google Docs.** Text, code, tables
-  and pictures go on the clipboard as formatted HTML, and as Markdown for
-  anything that reads that. Handwriting, graphs and boards have no text form.
+- **The page's "Recent changes" menu entry and window.** Earlier versions does
+  its job. The history it read is kept, since sync uses it.
+- **The old one-line flashcard form**, once upgraded, and the card button on
+  Home. Insert ▸ Flashcard makes a card.
+- **The colour picker's red, green, blue and transparency sliders.** A stored
+  colour with transparency still reads and writes.
 
 ## [1.0.2] — 2026-11-01
 
