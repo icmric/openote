@@ -5,6 +5,7 @@
 // while a text field is focused, which is the whole point of it.
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,18 +85,59 @@ void main() {
         final l = lookupL(locale);
         final why = '${locale.languageCode}: the tooltip and the shortcuts '
             'list must name the key the same way';
-        expect(l.barBold, contains('${l.keyCtrl}+B'), reason: why);
-        expect(l.barFindOnPageTip, contains('${l.keyCtrl}+F'), reason: why);
-        expect(l.canvasUngroupSelection,
+        // The keys are a placeholder now, filled by keysIn itself, so this
+        // checks each sentence keeps its slot and gets the list's spelling.
+        expect(l.barBold(keysIn(l, 'Ctrl+B')), contains('${l.keyCtrl}+B'),
+            reason: why);
+        expect(l.barFindOnPageTip(keysIn(l, 'Ctrl+F')),
+            contains('${l.keyCtrl}+F'),
+            reason: why);
+        expect(l.canvasUngroupSelection(keysIn(l, 'Ctrl+Shift+G')),
             contains('${l.keyCtrl}+${l.keyShift}+G'),
             reason: why);
-        expect(l.canvasDeleteSelection, contains('(${l.menuDeleteKey})'),
+        expect(l.canvasDeleteSelection(keysIn(l, 'Del')),
+            contains('(${l.menuDeleteKey})'),
             reason: why);
-        expect(l.shellNextMatch, contains('(${l.keyEnter})'), reason: why);
-        expect(l.shellPreviousMatch, contains('(${l.keyShift}+${l.keyEnter})'),
+        expect(l.shellNextMatch(keysIn(l, 'Enter')),
+            contains('(${l.keyEnter})'),
             reason: why);
-        expect(l.shellCloseEsc, contains('(${l.keyEsc})'), reason: why);
+        expect(l.shellPreviousMatch(keysIn(l, 'Shift+Enter')),
+            contains('(${l.keyShift}+${l.keyEnter})'),
+            reason: why);
+        expect(l.shellCloseEsc(keysIn(l, 'Esc')), contains('(${l.keyEsc})'),
+            reason: why);
       }
+    });
+
+    test('a Mac is shown its own symbols, not Ctrl and Alt', () {
+      final en = lookupL(const Locale('en'));
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        expect(keysIn(en, 'Ctrl+B'), '⌘B');
+        expect(keysIn(en, 'Ctrl+Shift+G'), '⇧⌘G');
+        expect(keysIn(en, 'Ctrl+Alt+='), '⌥⌘=');
+        expect(keysIn(en, 'Shift+Enter'), '⇧↩');
+        expect(keysIn(en, 'Esc'), '⎋');
+        expect(keysIn(en, 'Del'), '⌫', reason: "a Mac's delete key");
+        expect(keysIn(en, 'Ctrl+/'), '⌘/');
+        expect(keysIn(en, 'Ctrl+= / Ctrl+-'), '⌘= / ⌘-');
+        expect(keysIn(en, 'Ctrl+1 … Ctrl+5'), '⌘1 … ⌘5');
+        expect(keysIn(en, 'Ctrl+Tab / Ctrl+Shift+Tab'), '⌃⇥ / ⌃⇧⇥',
+            reason: 'Cmd+Tab is the system app switcher, so this is Control');
+        expect(keysIn(en, 'Tab / Shift+Tab'), '⇥ / ⇧⇥');
+        expect(redoKeys, 'Ctrl+Shift+Z');
+        final all = [
+          for (final s in keyboardMapIn(en))
+            for (final b in s.bindings) b.keys
+        ].join(' ');
+        expect(all, isNot(contains('Ctrl')));
+        expect(all, isNot(contains('Alt')));
+        expect(all, isNot(contains('Shift')));
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+      expect(keysIn(en, 'Ctrl+B'), 'Ctrl+B', reason: 'and only on a Mac');
+      expect(redoKeys, 'Ctrl+Y');
     });
 
     test('the German list says Strg, all the way through', () {

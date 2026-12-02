@@ -33,6 +33,7 @@ import 'review_panel.dart';
 import 'side_panel.dart';
 import 'protect_dialog.dart';
 import 'save_problem_dialog.dart';
+import 'keyboard_map.dart' show keysIn;
 import 'shortcut_overlay.dart';
 import 'sidebar.dart';
 import '../export/print_page.dart';
@@ -864,6 +865,25 @@ class _AppShellState extends State<AppShell> {
             control: true, shift: true): _NudgeIntent(0, -1, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowDown,
             control: true, shift: true): _NudgeIntent(0, 1, fine: true),
+        // The same with Cmd, which is what Ctrl means on a Mac everywhere else
+        // in the app, and what the shortcut list shows there. Control+arrows
+        // are taken by macOS for switching desktops.
+        SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true):
+            _NudgeIntent(-1, 0, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowRight, meta: true):
+            _NudgeIntent(1, 0, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowUp, meta: true):
+            _NudgeIntent(0, -1, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowDown, meta: true):
+            _NudgeIntent(0, 1, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true, shift: true):
+            _NudgeIntent(-1, 0, fine: true),
+        SingleActivator(LogicalKeyboardKey.arrowRight, meta: true, shift: true):
+            _NudgeIntent(1, 0, fine: true),
+        SingleActivator(LogicalKeyboardKey.arrowUp, meta: true, shift: true):
+            _NudgeIntent(0, -1, fine: true),
+        SingleActivator(LogicalKeyboardKey.arrowDown, meta: true, shift: true):
+            _NudgeIntent(0, 1, fine: true),
       },
       child: Actions(
         // _CanvasAction gates every binding on THE CANVAS NODE ITSELF
@@ -1842,13 +1862,15 @@ class _FindBarState extends State<_FindBar> {
           IconButton(
             icon: Icon(Icons.keyboard_arrow_up, size: 18),
             visualDensity: VisualDensity.compact,
-            tooltip: L.of(context).shellPreviousMatch,
+            tooltip: L.of(context).shellPreviousMatch(
+                keysIn(L.of(context), 'Shift+Enter')), // stays-english: key name, swapped by keysIn
             onPressed: app.findMatches.isEmpty ? null : () => app.findNext(-1),
           ),
           IconButton(
             icon: Icon(Icons.keyboard_arrow_down, size: 18),
             visualDensity: VisualDensity.compact,
-            tooltip: L.of(context).shellNextMatch,
+            tooltip: L.of(context).shellNextMatch(
+                keysIn(L.of(context), 'Enter')), // stays-english: key name, swapped by keysIn
             onPressed: app.findMatches.isEmpty ? null : () => app.findNext(1),
           ),
           IconButton(
@@ -1863,7 +1885,8 @@ class _FindBarState extends State<_FindBar> {
           IconButton(
             icon: Icon(Icons.close, size: 16),
             visualDensity: VisualDensity.compact,
-            tooltip: L.of(context).shellCloseEsc,
+            tooltip: L.of(context).shellCloseEsc(
+                keysIn(L.of(context), 'Esc')), // stays-english: key name, swapped by keysIn
             onPressed: app.toggleFind,
           ),
         ],

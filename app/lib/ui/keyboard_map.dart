@@ -13,6 +13,8 @@
 /// same names the toolbar's tooltips use.
 library;
 
+import 'package:flutter/foundation.dart';
+
 import '../editor/key_chords.dart' show altChordModifiers;
 import '../l10n/l10n.dart';
 
@@ -40,6 +42,7 @@ final _keyWord = RegExp(r'Menu key|Right-click|'
 /// [keys], written the English way, with each key name as it is printed on
 /// keyboards in [l]'s language. Arrows, letters, digits and symbols stay.
 String keysIn(L l, String keys) {
+  if (defaultTargetPlatform == TargetPlatform.macOS) return _macKeys(l, keys);
   final names = {
     'Ctrl': l.keyCtrl,
     'Shift': l.keyShift,
@@ -56,6 +59,55 @@ String keysIn(L l, String keys) {
     'Right-click': l.keyRightClick,
   };
   return keys.replaceAllMapped(_keyWord, (m) => names[m[0]]!);
+}
+
+/// A chord written the English way: one or more modifiers, then the key.
+final _chord = RegExp(r'((?:Ctrl\+|Alt\+|Shift\+)+)(\S+)');
+
+/// [keys] the way a Mac writes them: symbols, modifiers in Apple's order
+/// (⌃⌥⇧⌘) and no plus signs, so `Ctrl+Shift+N` is `⇧⌘N`. A Mac has no Ctrl or
+/// Alt key with those names.
+///
+/// Ctrl is ⌘ because every Ctrl chord in the app also takes Cmd there. The
+/// one exception is Ctrl+Tab: Cmd+Tab belongs to macOS (it switches apps), so
+/// that chord is Control, ⌃.
+String _macKeys(L l, String keys) {
+  const symbols = {
+    'Enter': '↩', // stays-english: key name, swapped by keysIn
+    'Esc': '⎋', // stays-english: key name, swapped by keysIn
+    // A Mac's delete key is ⌫, and Openote takes it wherever it takes Del.
+    'Del': '⌫', // stays-english: key name, swapped by keysIn
+    'Backspace': '⌫', // stays-english: key name, swapped by keysIn
+    'Tab': '⇥', // stays-english: key name, swapped by keysIn
+    'PgUp': '⇞', // stays-english: key name, swapped by keysIn
+    'PgDn': '⇟', // stays-english: key name, swapped by keysIn
+    'Home': '↖', // stays-english: key name, swapped by keysIn
+    'End': '↘', // stays-english: key name, swapped by keysIn
+  };
+  // stays-english: key name, swapped by keysIn
+  String key(String k) => symbols[k] ?? (k == 'Space' ? l.keySpace : k);
+  final chorded = keys.replaceAllMapped(_chord, (m) {
+    final mods = m[1]!;
+    final k = m[2]!;
+    final ctrl = mods.contains('Ctrl+');
+    final control = ctrl && k == 'Tab'; // stays-english: key name, swapped by keysIn
+    return '${control ? '⌃' : ''}'
+        '${mods.contains('Alt+') ? '⌥' : ''}'
+        '${mods.contains('Shift+') ? '⇧' : ''}'
+        '${ctrl && !control ? '⌘' : ''}'
+        '${key(k)}';
+  });
+  return chorded.replaceAllMapped(_keyWord, (m) {
+    final w = m[0]!;
+    return switch (w) {
+      'Menu key' => l.keyMenu, // stays-english: key name, swapped by keysIn
+      'Right-click' => l.keyRightClick, // stays-english: key name, swapped by keysIn
+      'Space' => l.keySpace, // stays-english: key name, swapped by keysIn
+      'Ctrl' => '⌘', // stays-english: key name, swapped by keysIn
+      'Shift' => '⇧', // stays-english: key name, swapped by keysIn
+      _ => symbols[w] ?? w,
+    };
+  }).replaceAll(RegExp(r'\bTab\b'), '⇥');
 }
 
 /// The whole map in [l]'s language, in the order the overlay shows it: the
@@ -178,3 +230,10 @@ List<KeySection> keyboardMapIn(L l) {
     ]),
   ];
 }
+
+/// Redo as each system writes it: Ctrl+Y on Windows and Linux, and
+/// Shift+Cmd+Z on a Mac, where Cmd+Y means something else in most apps. Both
+/// work everywhere in Openote.
+String get redoKeys => defaultTargetPlatform == TargetPlatform.macOS
+    ? 'Ctrl+Shift+Z' // stays-english: key names, swapped by keysIn
+    : 'Ctrl+Y'; // stays-english: key names, swapped by keysIn

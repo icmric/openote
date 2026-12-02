@@ -33,9 +33,15 @@
       }
     }
   },
-  "barBold": "Bold (Ctrl+B)",
+  "barBold": "Bold ({keys})",
   "@barBold": {
-    "description": "Tooltip on the bold button. Keep the shortcut as typed."
+    "description": "Tooltip on the bold button. Keep the shortcut as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "barBulletList": "Bullet list",
   "@barBulletList": {
@@ -109,9 +115,15 @@
   "@barFindOnPage": {
     "description": "Opens the search bar for the open page."
   },
-  "barFindOnPageTip": "Find on page (Ctrl+F)",
+  "barFindOnPageTip": "Find on page ({keys})",
   "@barFindOnPageTip": {
-    "description": "Tooltip. Keep the shortcut in brackets as typed; the two spaces separate it from the words."
+    "description": "Tooltip. Keep the shortcut in brackets as typed; the two spaces separate it from the words. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "barFontSizeDefault": "Default",
   "@barFontSizeDefault": {
@@ -159,9 +171,15 @@
   "@barInlineCode": {
     "description": "Tooltip: format the selected words as computer code, in a monospaced face."
   },
-  "barItalic": "Italic (Ctrl+I)",
+  "barItalic": "Italic ({keys})",
   "@barItalic": {
-    "description": "Tooltip. Keep the shortcut as typed."
+    "description": "Tooltip. Keep the shortcut as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "barLassoHint": "Draw around a drawing to select it",
   "@barLassoHint": {
@@ -215,9 +233,15 @@
   "@barQuote": {
     "description": "Tooltip: set the line off as a quotation."
   },
-  "barRedo": "Redo (Ctrl+Y)",
+  "barRedo": "Redo ({keys})",
   "@barRedo": {
-    "description": "Tooltip. Keep the shortcut in brackets as typed."
+    "description": "Tooltip. Keep the shortcut in brackets as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "barRemindersWaiting": "{count, plural, =1{1 reminder} other{{count} reminders}} waiting",
   "@barRemindersWaiting": {
@@ -346,25 +370,55 @@
   "@barToolText": {
     "description": "Tooltip. Keep the key in brackets as typed."
   },
-  "barUnderline": "Underline (Ctrl+U)",
+  "barUnderline": "Underline ({keys})",
   "@barUnderline": {
-    "description": "Tooltip. Keep the shortcut as typed."
+    "description": "Tooltip. Keep the shortcut as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
-  "barUndo": "Undo (Ctrl+Z)",
+  "barUndo": "Undo ({keys})",
   "@barUndo": {
-    "description": "Tooltip. Keep the shortcut in brackets as typed."
+    "description": "Tooltip. Keep the shortcut in brackets as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
-  "canvasDeleteSelection": "Delete (Del)",
+  "canvasDeleteSelection": "Delete ({keys})",
   "@canvasDeleteSelection": {
-    "description": "Tooltip on the button that appears above a selection. Keep the key name in brackets as the local keyboard spells it."
+    "description": "Tooltip on the button that appears above a selection. Keep the key name in brackets as the local keyboard spells it. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
-  "canvasGroupSelection": "Group (Ctrl+G)",
+  "canvasGroupSelection": "Group ({keys})",
   "@canvasGroupSelection": {
-    "description": "Tooltip on the Group button above a selection. Keep the shortcut in brackets as the local keyboard spells it."
+    "description": "Tooltip on the Group button above a selection. Keep the shortcut in brackets as the local keyboard spells it. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
-  "canvasUngroupSelection": "Ungroup (Ctrl+Shift+G)",
+  "canvasUngroupSelection": "Ungroup ({keys})",
   "@canvasUngroupSelection": {
-    "description": "Tooltip on the Ungroup button above a selection. Keep the shortcut in brackets as the local keyboard spells it."
+    "description": "Tooltip on the Ungroup button above a selection. Keep the shortcut in brackets as the local keyboard spells it. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "commandNotInDemo": "Not in the web demo",
   "@commandNotInDemo": {
@@ -1450,13 +1504,25 @@
   "@objectRowZoomFit": {
     "description": "Tooltip: choose the zoom that puts everything written on the page on screen at once."
   },
-  "objectRowZoomIn": "Zoom in (Ctrl+=)",
+  "objectRowZoomIn": "Zoom in ({keys})",
   "@objectRowZoomIn": {
-    "description": "Tooltip. Keep the shortcut in brackets as typed."
+    "description": "Tooltip. Keep the shortcut in brackets as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
-  "objectRowZoomOut": "Zoom out (Ctrl+-)",
+  "objectRowZoomOut": "Zoom out ({keys})",
   "@objectRowZoomOut": {
-    "description": "Tooltip. Keep the shortcut in brackets as typed; the two spaces before it separate it from the words."
+    "description": "Tooltip. Keep the shortcut in brackets as typed; the two spaces before it separate it from the words. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "objectRowZoomPercent": "{percent}%",
   "@objectRowZoomPercent": {
@@ -1468,9 +1534,15 @@
       }
     }
   },
-  "objectRowZoomReset": "Reset zoom (Ctrl+0)",
+  "objectRowZoomReset": "Reset zoom ({keys})",
   "@objectRowZoomReset": {
-    "description": "Tooltip on the zoom percentage, which is itself a button."
+    "description": "Tooltip on the zoom percentage, which is itself a button. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "onboardingCloudAction": "Sign in",
   "@onboardingCloudAction": {
@@ -1742,10 +1814,6 @@
   "@settingsShortcuts": {
     "description": "Row label."
   },
-  "settingsShortcutsHint": "Ctrl+/",
-  "@settingsShortcutsHint": {
-    "description": "Supporting line. Keep the shortcut in brackets as typed."
-  },
   "settingsReportProblem": "Report a problem or share an idea",
   "@settingsReportProblem": {
     "description": "Row in Settings, Help. Opens the project's issues page on GitHub in the browser."
@@ -1872,9 +1940,15 @@
   "@shellAlreadyUpToDate": {
     "description": "Result of a manual sync that found nothing new."
   },
-  "shellCloseEsc": "Close (Esc)",
+  "shellCloseEsc": "Close ({keys})",
   "@shellCloseEsc": {
-    "description": "Tooltip on the find bar's close button. Esc is the Escape key."
+    "description": "Tooltip on the find bar's close button. Esc is the Escape key. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "shellCreateFirstPage": "New page",
   "@shellCreateFirstPage": {
@@ -1904,9 +1978,15 @@
   "@shellLinksTo": {
     "description": "Heading in the links panel: pages this one points at."
   },
-  "shellNextMatch": "Next match (Enter)",
+  "shellNextMatch": "Next match ({keys})",
   "@shellNextMatch": {
-    "description": "Tooltip. Keep the key as typed."
+    "description": "Tooltip. Keep the key as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "shellNoBacklinks": "No pages link here yet.",
   "@shellNoBacklinks": {
@@ -1932,9 +2012,15 @@
   "@shellNothingReplaced": {
     "description": "Result of Replace All when the search text was not on the page."
   },
-  "shellPreviousMatch": "Previous match (Shift+Enter)",
+  "shellPreviousMatch": "Previous match ({keys})",
   "@shellPreviousMatch": {
-    "description": "Tooltip. Keep the keys as typed."
+    "description": "Tooltip. Keep the keys as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "shellPulled": "{count, plural, =1{Received 1 change.} other{Received {count} changes.}}",
   "@shellPulled": {
@@ -6465,9 +6551,15 @@
       }
     }
   },
-  "canvasDuplicate": "Duplicate (Ctrl+D)",
+  "canvasDuplicate": "Duplicate ({keys})",
   "@canvasDuplicate": {
-    "description": "Button on a selected box."
+    "description": "Button on a selected box. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "tableHeader": "Header",
   "@tableHeader": {
@@ -6968,9 +7060,15 @@
       }
     }
   },
-  "pdfViewerKeys": "Page Up and Page Down turn pages. Drag to select, Ctrl+C to copy.",
+  "pdfViewerKeys": "Page Up and Page Down turn pages. Drag to select, {keys} to copy.",
   "@pdfViewerKeys": {
-    "description": "The PDF viewer’s hint at the top."
+    "description": "The PDF viewer’s hint at the top. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Ctrl+B"
+      }
+    }
   },
   "@importFailedTitle": {
     "description": "Heading of the import card when the import failed."

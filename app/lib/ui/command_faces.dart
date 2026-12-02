@@ -39,6 +39,7 @@ import 'command_button.dart';
 import 'compacting_toolbar.dart';
 import 'line_icons.dart';
 import 'math_bar.dart';
+import 'keyboard_map.dart' show keysIn;
 
 /// The palette, while an equation is being written.
 ///
@@ -160,23 +161,23 @@ List<ToolbarControl> pageControls(BuildContext context, AppState app) {
       onPressed: app.toggleSnap,
     ),
     divider,
-    glyphControl(Icons.remove, l.objectRowZoomOut,
+    glyphControl(Icons.remove, l.objectRowZoomOut(keysIn(l, 'Ctrl+-')),
         () => app.canvas.setZoom(app.canvas.scale / 1.2),
-        label: l.objectRowZoomOut),
+        label: l.objectRowZoomOut(keysIn(l, 'Ctrl+-'))),
     ToolbarControl(
       width: 56,
       icon: Icons.center_focus_strong_outlined,
-      label: l.objectRowZoomReset,
+      label: l.objectRowZoomReset(keysIn(l, 'Ctrl+0')),
       onPressed: app.canvas.reset,
       // Listened to directly: the zoom changes with every pinch, and the
       // command bar does not rebuild for that.
       inline: AnimatedBuilder(
         animation: app.canvas,
         builder: (context, _) => Tooltip(
-          message: l.objectRowZoomReset,
+          message: l.objectRowZoomReset(keysIn(l, 'Ctrl+0')),
           excludeFromSemantics: true,
           child: Semantics(
-            label: l.objectRowZoomReset,
+            label: l.objectRowZoomReset(keysIn(l, 'Ctrl+0')),
             button: true,
             excludeSemantics: true,
             child: SizedBox(
@@ -201,9 +202,9 @@ List<ToolbarControl> pageControls(BuildContext context, AppState app) {
         ),
       ),
     ),
-    glyphControl(Icons.add, l.objectRowZoomIn,
+    glyphControl(Icons.add, l.objectRowZoomIn(keysIn(l, 'Ctrl+=')),
         () => app.canvas.setZoom(app.canvas.scale * 1.2),
-        label: l.objectRowZoomIn),
+        label: l.objectRowZoomIn(keysIn(l, 'Ctrl+='))),
     glyphControl(Icons.fit_screen_outlined, l.objectRowZoomFit,
         () => app.canvas.fitTo(app.contentBounds().inflate(24)),
         label: l.objectRowZoomFit),

@@ -17,6 +17,10 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   Ctrl+Alt+X** (Ctrl being Control or Cmd). Option+= and Option+X type `≠`
   and `≈` there, and the Alt chords had taken them. The shortcut list, the
   Insert tooltip and the welcome tour show the Mac keys.
+- **A Mac shows its own key symbols.** Shortcuts read `⇧⌘N`, `⌥⌘=` and `↩`
+  in the shortcut list and every tooltip, not Ctrl, Alt and Enter. Redo shows
+  `⇧⌘Z`. The shortcuts that took only Ctrl (moving a box with the arrows, a
+  new line in a table cell, zoom in a past version) now take Cmd as well.
 - **`^` for a power works with a dead key** (German, French and other
   keyboards where `^` waits for the next key). On Windows, `x`, `^`, `2` in an
   equation gave a second `^` and lost the 2; on a Mac it typed nothing.

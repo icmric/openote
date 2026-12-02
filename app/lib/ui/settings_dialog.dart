@@ -21,6 +21,7 @@ import 'notebook_details.dart' show ComputerNameField, PullChangesSetting;
 import 'notebook_manager.dart';
 import 'theme_gallery.dart';
 import 'update_dialog.dart';
+import 'keyboard_map.dart' show keysIn;
 
 /// The centralised settings page (PLANNING "Consistency/UX"): one place
 /// holding every app-wide preference and door — previously each lived only
@@ -510,7 +511,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             _door(Icons.school_outlined, l.settingsWelcomeTour,
                 l.settingsWelcomeTourHint, () => showOnboarding(context, app)),
             _door(Icons.keyboard_outlined, l.settingsShortcuts,
-                l.settingsShortcutsHint, () => showShortcutOverlay(context)),
+                keysIn(l, 'Ctrl+/'), () => showShortcutOverlay(context)),
             // The project's issues page. No email address on purpose: a
             // public page gets a reply anyone can read and build on, and
             // does not make one person's inbox the support desk.

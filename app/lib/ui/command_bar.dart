@@ -40,6 +40,7 @@ import 'onote_dialog.dart';
 import 'pen_size_button.dart';
 import 'review_panel.dart' show ReviewChip;
 import '../canvas/ink_shapes.dart';
+import 'keyboard_map.dart' show keysIn, redoKeys;
 
 /// The tabbed command bar (style guide §7 revised): Home · Insert · Draw ·
 /// View. OneNote's few-clicks accessibility in Openote's calm language — a
@@ -354,12 +355,12 @@ class _CommandBarState extends State<CommandBar>
                 // did, so they belong where nothing hides them.
                 _MiniIcon(
                   icon: Icons.undo,
-                  tooltip: l.barUndo,
+                  tooltip: l.barUndo(keysIn(l, 'Ctrl+Z')),
                   onPressed: app.canUndo ? app.undo : null,
                 ),
                 _MiniIcon(
                   icon: Icons.redo,
-                  tooltip: l.barRedo,
+                  tooltip: l.barRedo(keysIn(l, redoKeys)),
                   onPressed: app.canRedo ? app.redo : null,
                 ),
                 const SizedBox(width: 6),
@@ -535,7 +536,7 @@ class _CommandBarState extends State<CommandBar>
                         onPressed: app.toggleFind,
                         inline: IconButton(
                           icon: const Icon(Icons.search, size: 18),
-                          tooltip: l.barFindOnPageTip,
+                          tooltip: l.barFindOnPageTip(keysIn(l, 'Ctrl+F')),
                           isSelected: app.findOpen,
                           visualDensity: VisualDensity.compact,
                           onPressed: app.toggleFind,
@@ -646,11 +647,11 @@ class _CommandBarState extends State<CommandBar>
           const SizedBox(width: 2),
           _MiniIcon(
               icon: Icons.undo,
-              tooltip: l.barUndo,
+              tooltip: l.barUndo(keysIn(l, 'Ctrl+Z')),
               onPressed: app.canUndo ? app.undo : null),
           _MiniIcon(
               icon: Icons.redo,
-              tooltip: l.barRedo,
+              tooltip: l.barRedo(keysIn(l, redoKeys)),
               onPressed: app.canRedo ? app.redo : null),
           Container(
               width: 1,
@@ -689,11 +690,11 @@ class _CommandBarState extends State<CommandBar>
             const SizedBox(width: 2),
             _MiniIcon(
                 icon: Icons.undo,
-                tooltip: l.barUndo,
+                tooltip: l.barUndo(keysIn(l, 'Ctrl+Z')),
                 onPressed: app.canUndo ? app.undo : null),
             _MiniIcon(
                 icon: Icons.redo,
-                tooltip: l.barRedo,
+                tooltip: l.barRedo(keysIn(l, redoKeys)),
                 onPressed: app.canRedo ? app.redo : null),
             Container(
                 width: 1,
@@ -790,11 +791,11 @@ class _CommandBarState extends State<CommandBar>
           onPressed: canFormat ? fn : null,
         );
     return Row(children: [
-      fmt(Icons.format_bold, l.barBold, () => app.wrapSelection('**'),
+      fmt(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')), () => app.wrapSelection('**'),
           MdInline.bold),
-      fmt(Icons.format_italic, l.barItalic, () => app.wrapSelection('*'),
+      fmt(Icons.format_italic, l.barItalic(keysIn(l, 'Ctrl+I')), () => app.wrapSelection('*'),
           MdInline.italic),
-      fmt(Icons.format_underlined, l.barUnderline,
+      fmt(Icons.format_underlined, l.barUnderline(keysIn(l, 'Ctrl+U')),
           () => app.wrapSelection('++'), MdInline.underline),
       const _Div(),
       fmt(Icons.format_list_bulleted, l.barBulletList,
@@ -993,11 +994,11 @@ class _CommandBarState extends State<CommandBar>
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                 group([
-                  tile(Icons.format_bold, l.barBold, () => app.wrapSelection('**'),
+                  tile(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')), () => app.wrapSelection('**'),
                       mark: MdInline.bold),
-                  tile(Icons.format_italic, l.barItalic,
+                  tile(Icons.format_italic, l.barItalic(keysIn(l, 'Ctrl+I')),
                       () => app.wrapSelection('*'), mark: MdInline.italic),
-                  tile(Icons.format_underlined, l.barUnderline,
+                  tile(Icons.format_underlined, l.barUnderline(keysIn(l, 'Ctrl+U')),
                       () => app.wrapSelection('++'), mark: MdInline.underline),
                   tile(Icons.strikethrough_s, l.barStrikethrough,
                       () => app.wrapSelection('~~'), mark: MdInline.strike),
@@ -1258,10 +1259,10 @@ class _CommandBarState extends State<CommandBar>
       ),
       _divider,
       // Bold, italic and underline stay to the last.
-      mark(Icons.format_bold, l.barBold, '**', MdInline.bold, foldRank: -3),
-      mark(Icons.format_italic, l.barItalic, '*', MdInline.italic,
+      mark(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')), '**', MdInline.bold, foldRank: -3),
+      mark(Icons.format_italic, l.barItalic(keysIn(l, 'Ctrl+I')), '*', MdInline.italic,
           foldRank: -2),
-      mark(Icons.format_underlined, l.barUnderline, '++', MdInline.underline,
+      mark(Icons.format_underlined, l.barUnderline(keysIn(l, 'Ctrl+U')), '++', MdInline.underline,
           foldRank: -1),
       mark(Icons.strikethrough_s, l.barStrikethrough, '~~', MdInline.strike),
       mark(Icons.subscript, l.barSubscript, '~', MdInline.subscript),

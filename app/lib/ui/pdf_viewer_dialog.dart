@@ -9,6 +9,7 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
+import 'keyboard_map.dart' show keysIn;
 
 /// The popup PDF viewer: the whole document behind a card or a slide, with
 /// REAL text — select it, copy it — because the pages in here are drawn by
@@ -57,7 +58,7 @@ Future<void> showPdfViewerDialog(
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall),
                 ),
-                Text(L.of(context).pdfViewerKeys,
+                Text(L.of(context).pdfViewerKeys(keysIn(L.of(context), 'Ctrl+C')),
                     style: TextStyle(
                         fontSize: 11, color: context.surfaces.textDisabled)),
                 const SizedBox(width: 8),
