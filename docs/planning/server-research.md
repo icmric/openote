@@ -2,7 +2,7 @@
 
 Written 2 December 2026, before anything is built and before the grilling session. It sits beside
 benschi11's design ([school-server.md on their fork](https://github.com/benschi11/openote/blob/feature/server-docu/docs/planning/school-server.md),
-with ADR-0009 to 0011 and protocol spec 15 there), and the review of it in this session.
+with ADR-0009 to 0011 and protocol spec 15 there).
 
 **The owner's brief (2 December):** for any school in theory. As simple to set up as possible:
 ideally a non-technical teacher could do it, but at least a school sets up **one central instance**
