@@ -1,0 +1,53 @@
+# Checks that the release environment's OPENOTE_SIGNING_KEY is the private
+# half of packaging/signing/openote-signing.pub.pem: signs a fixed line with
+# the secret and verifies it with the committed public key. Never prints the
+# key. Runs when this file changes, or by hand (Actions > check signing key).
+# The release environment needs the owner's approval, so it waits for that.
+# packaging/signing/README.md.
+name: check signing key
+
+on:
+  push:
+    paths:
+      - .github/workflows/check-signing.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: packaging/signing
+
+      - name: Sign and verify a test line
+        env:
+          SIGNING_KEY: ${{ secrets.OPENOTE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SIGNING_KEY:-}" ]; then
+            echo "::error::OPENOTE_SIGNING_KEY is empty or not visible to this job."
+            exit 1
+          fi
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          if ! openssl pkey -in "$key" -noout 2>/dev/null; then
+            echo "::error::OPENOTE_SIGNING_KEY is not a readable private key. Paste the whole openote-signing.pem, including the BEGIN and END lines."
+            exit 1
+          fi
+          echo "openote signing check" > probe.txt
+          openssl pkeyutl -sign -rawin -inkey "$key" -in probe.txt -out probe.sig
+          if openssl pkeyutl -verify -rawin -pubin \
+               -inkey packaging/signing/openote-signing.pub.pem \
+               -in probe.txt -sigfile probe.sig; then
+            echo "The secret matches openote-signing.pub.pem."
+          else
+            echo "::error::The secret is a valid key but NOT the one in openote-signing.pub.pem (is it the spare?)."
+            exit 1
+          fi
