@@ -6298,6 +6298,11 @@ class LFr extends L {
   }
 
   @override
+  String mathCommaGroup(String number, String whole, String decimal) {
+    return '$number, c’est $whole ou $decimal ? Écris celui que tu veux dire.';
+  }
+
+  @override
   String mathNeedsBrackets(String name) {
     return '$name a besoin de parenthèses, comme $name(a, b).';
   }

@@ -194,7 +194,7 @@ String _nodeToLinear(MNode n) => switch (n) {
           : '((${rowToLinear(n.radicand)})^(1/(${rowToLinear(n.degree!)})))',
       MDelim() => _delimToLinear(n),
       // `gcd(a,b)` reads across to the calculator exactly as it is written.
-      MCall() => '${n.name}(${n.args.map(rowToLinear).join(',')})',
+      MCall() => '${n.name}(${n.args.map(rowToLinear).join(n.separator)})',
       // A choose, a matrix, an accent, a words box: no single number to be.
       MBinom() => _veto,
       MMatrix() => _veto,

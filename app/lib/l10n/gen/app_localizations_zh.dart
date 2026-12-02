@@ -5957,6 +5957,11 @@ class LZh extends L {
   }
 
   @override
+  String mathCommaGroup(String number, String whole, String decimal) {
+    return '$number 是 $whole 还是 $decimal？请写出你想要的那个。';
+  }
+
+  @override
   String mathNeedsBrackets(String name) {
     return '$name 需要括号，例如 $name(a, b)。';
   }

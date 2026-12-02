@@ -40,13 +40,20 @@ const int kDefaultSigFigs = 10;
 
 /// The result of evaluating an expression, or why it couldn't be.
 class EvalResult {
-  const EvalResult.ok(this.value, {this.unit = EvalUnit.none})
+  const EvalResult.ok(this.value,
+      {this.unit = EvalUnit.none, this.decimalComma = false})
       : error = null,
         isOk = true;
   const EvalResult.err(this.error)
       : value = 0,
         unit = EvalUnit.none,
+        decimalComma = false,
         isOk = false;
+
+  /// True when the working wrote its decimals with a comma (`2,5`), so the
+  /// answer is written the same way. [display] itself always uses a point:
+  /// it is read back as a number in several places.
+  final bool decimalComma;
 
   final double value;
   final String? error;
@@ -128,6 +135,7 @@ EvalResult evaluateLinear(String input) {
     if (!p.atEnd) return EvalResult.err(MathProblem.unexpected.code([p.rest]));
     return EvalResult.ok(
       expr(const <String, double>{}),
+      decimalComma: p.usedDecimalComma,
       unit: !p.angleOut
           ? EvalUnit.none
           : mathAngleMode == AngleMode.degrees
@@ -377,10 +385,32 @@ class _UnknownName extends _EvalError {
 ///
 /// Precedence, lowest first: `+ -` · `* / × ÷ ·` and implicit multiplication ·
 /// unary `-` · `^` (right-associative) · postfix `!` · atoms.
+/// What a comma between two digits means where the parser is.
+enum _Comma {
+  /// A decimal comma, `2,5`, unless it could be a thousands group.
+  decimal,
+
+  /// A decimal comma, said so by the `;` between the values of this list.
+  stated,
+
+  /// Between the values of a list written with commas, `max(2,5)`.
+  separator,
+}
+
 class _Parser {
   _Parser(this.s);
   final String s;
   int i = 0;
+
+  /// **Both ways of writing a decimal are read.** `2.5` and `2,5` are the
+  /// same number, and a list of values takes `,` between them or, when its
+  /// decimals have commas, `;`: `max(2.5, 3)` and `max(2,5; 3)`, the way
+  /// German, French and Spanish school maths and spreadsheets write it.
+  /// No language setting decides it; the `;` does.
+  _Comma _comma = _Comma.decimal;
+
+  /// Set when a comma was read as a decimal point anywhere in the input.
+  bool usedDecimalComma = false;
 
   /// True when the value just produced is an ANGLE -- an inverse trig result,
   /// with nothing done to it since that would make it something else.
@@ -578,9 +608,22 @@ class _Parser {
 
   MathExpr _parseNumber() {
     final start = i;
-    while (i < s.length && (_isDigit(s[i]) || s[i] == '.')) {
-      i++;
+    var commas = 0;
+    while (i < s.length) {
+      final c = s[i];
+      if (_isDigit(c) || c == '.') {
+        i++;
+      } else if (c == ',' &&
+          _comma != _Comma.separator &&
+          i + 1 < s.length &&
+          _isDigit(s[i + 1])) {
+        commas++;
+        i++;
+      } else {
+        break;
+      }
     }
+    final mantissa = s.substring(start, i);
     // Exponent form: 1e-3, 2.5E6.
     if (i < s.length && (s[i] == 'e' || s[i] == 'E')) {
       final save = i;
@@ -594,7 +637,28 @@ class _Parser {
         i = save; // `2e` is 2 × e, not a malformed exponent
       }
     }
-    final v = double.tryParse(s.substring(start, i));
+    var written = s.substring(start, i);
+    if (commas > 0) {
+      // One mark per number: `1,000,000` and `1.000,5` are thousands
+      // groups, which this calculator does not read.
+      if (commas > 1 || mantissa.contains('.')) {
+        throw _EvalError(MathProblem.badNumber.code([written]));
+      }
+      // **`1,000` is not guessed at.** It is a thousand to some readers and
+      // one to others, and nothing on the page says which. A list that uses
+      // `;` has said so, and so has `0,125` or `2,50`.
+      if (_comma == _Comma.decimal &&
+          RegExp(r'^[1-9][0-9]{0,2},[0-9]{3}$').hasMatch(mantissa)) {
+        throw _EvalError(MathProblem.commaGroup.code([
+          mantissa,
+          mantissa.replaceFirst(',', ''),
+          mantissa.replaceFirst(',', '.'),
+        ]));
+      }
+      written = written.replaceFirst(',', '.');
+      usedDecimalComma = true;
+    }
+    final v = double.tryParse(written);
     if (v == null) throw _EvalError(MathProblem.badNumber.code([s.substring(start, i)]));
     angleOut = false;
     return (_) => v;
@@ -631,14 +695,24 @@ class _Parser {
         throw _EvalError(MathProblem.needsBrackets.code([name]));
       }
       i++;
-      final parts = <MathExpr>[parseExpression()];
-      skipSpace();
-      while (!atEnd && s[i] == ',') {
-        i++;
+      // `;` anywhere between this call's brackets means its values are
+      // parted by `;` and its decimals may have commas.
+      final sep = _listUsesSemicolons() ? ';' : ',';
+      final outer = _comma;
+      _comma = sep == ';' ? _Comma.stated : _Comma.separator;
+      final parts = <MathExpr>[];
+      try {
         parts.add(parseExpression());
         skipSpace();
+        while (!atEnd && s[i] == sep) {
+          i++;
+          parts.add(parseExpression());
+          skipSpace();
+        }
+        if (!_eat(')')) throw _EvalError(MathProblem.missing.code([')']));
+      } finally {
+        _comma = outer;
       }
-      if (!_eat(')')) throw _EvalError(MathProblem.missing.code([')']));
       if (parts.length < many.min) {
         throw _EvalError(MathProblem.needsNumbers.code([name, '${many.min}']));
       }
@@ -701,6 +775,24 @@ class _Parser {
     final src = s.substring(from, i);
     angleOut = givesAngle;
     return (v) => _outAngle(givesAngle, fn(_asAngle(name, arg(v), src)));
+  }
+
+  /// Whether a `;` stands between the brackets this call opened, at their
+  /// own level: `max(2,5; 3)` but not `max(f(1;2), 3)`.
+  bool _listUsesSemicolons() {
+    var depth = 0;
+    for (var j = i; j < s.length; j++) {
+      final c = s[j];
+      if (c == '(') {
+        depth++;
+      } else if (c == ')') {
+        if (depth == 0) return false;
+        depth--;
+      } else if (c == ';' && depth == 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// One argument, bracketed or not — the same rule the ordinary call path

@@ -6267,6 +6267,11 @@ class LPt extends L {
   }
 
   @override
+  String mathCommaGroup(String number, String whole, String decimal) {
+    return '$number é $whole ou $decimal? Escreve o que queres dizer.';
+  }
+
+  @override
   String mathNeedsBrackets(String name) {
     return '$name precisa de parênteses, como $name(a, b).';
   }

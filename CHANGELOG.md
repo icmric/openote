@@ -21,6 +21,20 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   in the shortcut list and every tooltip, not Ctrl, Alt and Enter. Redo shows
   `⇧⌘Z`. The shortcuts that took only Ctrl (moving a box with the arrows, a
   new line in a table cell, zoom in a past version) now take Cmd as well.
+- **Decimal commas in maths.** `2,5` is two and a half, and a list of values
+  is parted by `;` when its decimals have commas: `max(2,5; 3)` as well as
+  `max(2.5, 3)`. The answer is written the way the working was (`3,5`), and a
+  decimal comma draws without a gap after it. `1,000` could be a thousand or
+  one, so it asks which rather than guessing.
+- **`gcd(12,18)` types straight through.** In a `gcd( , )`, `max( , )` and the
+  rest, a comma moves on to the next box and `)` leaves it; everything used to
+  land in the first box.
+- **Chinese punctuation works in an equation.** A Chinese input method's
+  full-width marks (`（ ）＋＝，。`, and `、` on the backslash key) are read as the
+  marks on the key. Words inside an equation keep theirs.
+- **The shortcut list opens with F1 too, and Ctrl+/ works on any keyboard.**
+  On a German keyboard `/` is Shift+7, so Ctrl+Shift+7 now opens the list;
+  F1 is the same key everywhere.
 - **`^` for a power works with a dead key** (German, French and other
   keyboards where `^` waits for the next key). On Windows, `x`, `^`, `2` in an
   equation gave a second `^` and lost the 2; on a Mac it typed nothing.

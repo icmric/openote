@@ -387,12 +387,20 @@ class MCall extends MNode {
   @override
   List<MRow> get slots => args;
 
+  /// What parts one value from the next: `,`, or `;` once a value has a
+  /// decimal comma in it, so `max(2,5; 3)` keeps two values and does not
+  /// become three.
+  String get separator => args.any((a) =>
+          a.children.any((n) => n is MSym && n.tex == ','))
+      ? ';'
+      : ',';
+
   /// The same spacing [MDelim] uses, so the two round-trip identically and a
   /// second serialisation is byte-for-byte the first.
   @override
   String texOf(MathTexCtx c) =>
       '\\mathrm{$name}\\left( '
-      '${args.map((a) => rowToTex(a, c)).join(',')}'
+      '${args.map((a) => rowToTex(a, c)).join(separator)}'
       '\\right) ';
 }
 
@@ -760,13 +768,28 @@ String rowToTex(MRow r, MathTexCtx c) {
     // the whole equation falls back to a grey box of source. An empty group
     // between them is the standard fix and costs nothing on screen.
     if (prevEndsScript && n is MSym && n.startsScript) b.write('{}');
-    b.write(n.texOf(c));
+    // **A decimal comma sits tight.** TeX spaces a comma as punctuation, so
+    // `2,5` drew as `2, 5`. Braced, it is an ordinary symbol, the standard
+    // way to write one, and the parser reads `{,}` back as the same comma.
+    if (n is MSym &&
+        n.tex == ',' &&
+        i > 0 &&
+        i + 1 < r.children.length &&
+        _isDigitSym(r.children[i - 1]) &&
+        _isDigitSym(r.children[i + 1])) {
+      b.write('{,}');
+    } else {
+      b.write(n.texOf(c));
+    }
     if (selHere && i + 1 == c.selectionEnd) b.write(c.selectionClose);
     prevEndsScript = n is MScript || (n is MSym && n.startsScript);
   }
   if (caretHere && c.caretIndex >= r.children.length) b.write(c.caretTex);
   return b.toString();
 }
+
+bool _isDigitSym(MNode n) =>
+    n is MSym && n.tex.length == 1 && n.cls == MClass.digit;
 
 /// Every row in the tree, in document order — the order Tab walks.
 List<MRow> allRows(MRow root) {

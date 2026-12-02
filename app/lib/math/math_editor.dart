@@ -702,6 +702,8 @@ class MathEditor {
   /// One typed character. Returns false only when nothing at all happened.
   bool insertChar(String ch) {
     if (ch.isEmpty) return false;
+    // Words inside `\text{…}` keep their own punctuation.
+    if (_openText == null) ch = halfWidth(ch);
     // **An opening bracket wraps a highlight; everything else replaces it.**
     // Before the delete, because the delete is what used to throw the
     // student's selected working away — see [wrapSelection].
@@ -769,9 +771,41 @@ class MathEditor {
         return true;
       case ')':
         // Closing a grower from inside finishes it, which is what typing the
-        // bracket means; anywhere else it's an ordinary character.
+        // bracket means; anywhere else it's an ordinary character. The same
+        // for the last box of `gcd( , )`: its bracket is already drawn.
         if (caretRow.owner is MDelim && caretIndex == caretRow.length) {
           return _exit(forward: true);
+        }
+        if (_callSlot() case (final call, final k)
+            when k == call.args.length - 1 && caretIndex == caretRow.length) {
+          _commaHop = null;
+          return _exit(forward: true);
+        }
+      case ',':
+        // **`gcd(12,18)` types straight through.** A comma at the end of a
+        // box that is not the last moves on to the next, as the template
+        // shows. It may be a decimal comma (`max(2,5;3)`); the `;` after it
+        // says so, and puts it back (below).
+        if (_callSlot() case (final call, final k)
+            when k < call.args.length - 1 && caretIndex == caretRow.length) {
+          _commaHop = (call: call, slot: k + 1);
+          return _exit(forward: true);
+        }
+      case ';':
+        // `;` parts the values when they have decimal commas.
+        if (_callSlot() case (final call, final k)) {
+          final hop = _commaHop;
+          _commaHop = null;
+          if (hop != null && identical(hop.call, call) && hop.slot == k) {
+            // The comma that moved on was a decimal comma: `2`, `,`, `5`
+            // then `;` is 2,5 in the first box, and the next box is next.
+            final before = call.args[k - 1];
+            before.add(MSym(',', cls: classOf(',')));
+            before.addAll(caretRow.drain());
+            caretIndex = 0;
+            return true;
+          }
+          if (k < call.args.length - 1) return _exit(forward: true);
         }
     }
 
@@ -793,6 +827,42 @@ class MathEditor {
     caretRow.insert(caretIndex, MSym(ch, cls: cls));
     caretIndex++;
     return true;
+  }
+
+  /// The `gcd( , )` the caret is in and which of its boxes, when it is
+  /// directly in one.
+  (MCall, int)? _callSlot() {
+    final owner = caretRow.owner;
+    if (owner is! MCall) return null;
+    final k = owner.args.indexWhere((r) => identical(r, caretRow));
+    return k < 0 ? null : (owner, k);
+  }
+
+  /// The box a comma just moved the caret into, so a `;` typed there can
+  /// tell that comma was a decimal one. See [insertChar].
+  ({MCall call, int slot})? _commaHop;
+
+  /// **Chinese punctuation is maths punctuation in an equation.** A Chinese
+  /// input method in Chinese mode types full-width marks: `（` for `(`, `，`
+  /// for `,`, `＋` for `+`, `。` for `.`, and `、` on the backslash key. None
+  /// of them means anything else in maths, so each becomes the mark the key
+  /// shows. The usual habit of pressing Shift for English mode still works
+  /// and is still the surest way.
+  static String halfWidth(String ch) {
+    if (ch.length != 1) return ch;
+    final u = ch.codeUnitAt(0);
+    // The full-width forms of `!` to `~`, which mirror ASCII in order.
+    if (u >= 0xFF01 && u <= 0xFF5E) return String.fromCharCode(u - 0xFEE0);
+    return switch (ch) {
+      '　' => ' ', // ideographic space
+      '。' => '.',
+      '、' => r'\',
+      '《' => '<',
+      '》' => '>',
+      '【' => '[',
+      '】' => ']',
+      _ => ch,
+    };
   }
 
   /// The letters immediately before the caret, and the index of the BACKSLASH
@@ -982,9 +1052,11 @@ class MathEditor {
     // The unit rides on whichever form is written. It used to ride on the
     // decimal alone, so asking for 22.5° as a fraction handed back 45/2 — a
     // number in RADIANS, and nothing on the page to say the ring had gone.
+    final text = sigFigs == null ? r.display : r.displayAt(sigFigs);
+    // **Written the way the working was.** `2,5 + 1 =` answers `3,5`.
     final row = rat != null
         ? _fractionRow(rat)
-        : _digits(sigFigs == null ? r.display : r.displayAt(sigFigs));
+        : _digits(r.decimalComma ? text.replaceFirst('.', ',') : text);
     for (final n in _unitNodes(r.unit)) {
       row.add(n);
     }
@@ -1036,11 +1108,14 @@ class MathEditor {
 
   /// The digits an answer is showing, or null when it is not a plain number
   /// (a fraction, or a value written with a power of ten).
-  static String? _writtenDigits(MRow content) {
+  ///
+  /// A decimal comma comes back as a point, so the result always reads as a
+  /// number; [asShown] keeps it for the clipboard.
+  static String? _writtenDigits(MRow content, {bool asShown = false}) {
     final b = StringBuffer();
     for (final n in content.children) {
-      if (n is MSym && (RegExp(r'^[0-9.]$').hasMatch(n.tex) || n.tex == '-')) {
-        b.write(n.tex);
+      if (n is MSym && (RegExp(r'^[0-9.,]$').hasMatch(n.tex) || n.tex == '-')) {
+        b.write(n.tex == ',' && !asShown ? '.' : n.tex);
         continue;
       }
       if (_isUnitNode(n)) continue;
@@ -1146,10 +1221,17 @@ class MathEditor {
   /// notation and a student reads straight past it. Big answers were being
   /// REFUSED outright before this (the digits-only test threw them away), so
   /// `20!` and `2^100` produced no answer at all.
-  static MRow _digits(String text) {
+  static MRow _digits(String written) {
+    // A decimal comma is handled as a point and put back as each digit is
+    // written, so the power-of-ten form below needs no second spelling.
+    final comma = written.contains(',');
+    final text = comma ? written.replaceFirst(',', '.') : written;
+    MSym d(String ch) => ch == '.' && comma
+        ? MSym(',', cls: classOf(','))
+        : MSym(ch, cls: classOf(ch));
     final e = RegExp(r'^(-?[0-9.]+)e([+-]?)([0-9]+)$').firstMatch(text);
     if (e == null) {
-      return MRow([for (final ch in text.split('')) MSym(ch, cls: classOf(ch))]);
+      return MRow([for (final ch in text.split('')) d(ch)]);
     }
     var mantissa = e.group(1)!;
     if (mantissa.contains('.')) {
@@ -1161,7 +1243,7 @@ class MathEditor {
     final neg = e.group(2) == '-';
     final exp = e.group(3)!;
     return MRow([
-      for (final ch in mantissa.split('')) MSym(ch, cls: classOf(ch)),
+      for (final ch in mantissa.split('')) d(ch),
       MSym(r'\times', cls: MClass.op),
       MScript(
         base: MRow([MSym('1'), MSym('0')]),
@@ -1300,7 +1382,8 @@ class MathEditor {
   /// The digits themselves, for the clipboard. What you would paste into a
   /// calculator, a spreadsheet or a message — not LaTeX.
   String answerPlainText(MAnswer a) =>
-      _writtenDigits(a.content) ?? rowToLinear(a.content).trim();
+      _writtenDigits(a.content, asShown: true) ??
+      rowToLinear(a.content).trim();
 
   /// **Would this answer be a different number in the other angle mode?**
   ///

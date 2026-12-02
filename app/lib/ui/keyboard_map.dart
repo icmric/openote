@@ -130,6 +130,7 @@ List<KeySection> keyboardMapIn(L l) {
   return [
     KeySection(l.kmAnywhere, [
       k('Ctrl+/', l.kmThisList),
+      k('F1', l.kmThisList),
       k('Ctrl+PgDn / Ctrl+PgUp', l.kmNextPrevPage),
       k('Ctrl+Tab / Ctrl+Shift+Tab', l.kmNextPrevSection),
       k('Ctrl+N', l.kmNewPage),

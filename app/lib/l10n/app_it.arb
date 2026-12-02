@@ -1610,6 +1610,7 @@
   "mathMissing": "Manca {mark}.",
   "mathUnexpected": "Openote non si aspettava «{text}» qui.",
   "mathBadNumber": "«{text}» non è un numero.",
+  "mathCommaGroup": "{number} è {whole} o {decimal}? Scrivi quello che intendi.",
   "mathNeedsBrackets": "{name} ha bisogno di parentesi, come {name}(a, b).",
   "mathNeedsNumbers": "{name} ha bisogno di {count} numeri.",
   "mathUnknownName": "Openote non conosce «{name}».",

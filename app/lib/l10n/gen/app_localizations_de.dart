@@ -6294,6 +6294,11 @@ class LDe extends L {
   }
 
   @override
+  String mathCommaGroup(String number, String whole, String decimal) {
+    return 'Ist $number $whole oder $decimal? Schreib die Zahl, die du meinst.';
+  }
+
+  @override
   String mathNeedsBrackets(String name) {
     return '$name braucht Klammern, etwa $name(a, b).';
   }

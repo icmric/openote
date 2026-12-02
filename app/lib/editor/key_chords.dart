@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../core/key_alone.dart';
+
 /// **Is this key press a Ctrl (or Cmd) shortcut, or is it typing?**
 ///
 /// Ask this instead of reading `isControlPressed || isMetaPressed` directly
@@ -69,3 +71,22 @@ bool isAltChord(KeyEvent e) {
   if (altChordsNeedCtrl) return ctrl;
   return !ctrl;
 }
+
+/// **Is [e] the key that types [char] on this keyboard?** For a chord named
+/// by its character, like Ctrl+/ for the shortcut list.
+///
+/// Flutter names a key by where it sits on a US keyboard, but `/` is
+/// Shift+7 on a German keyboard and Shift+: on a French one. So the key
+/// counts when it is [key], when the event carries [char], or when Windows
+/// says this key, with the Shift held now, types [char]. A character only
+/// reached with AltGr stays out of reach: AltGr is Ctrl+Alt on Windows, and
+/// that chord is the person typing, not a shortcut.
+bool keyTypes(KeyEvent e, LogicalKeyboardKey key, String char) =>
+    e.logicalKey == key ||
+    e.character == char ||
+    chordKeyAlone(e) == char;
+
+/// What a key types on its own; [characterOfKeyAlone] unless a test says
+/// otherwise.
+@visibleForTesting
+String? Function(KeyEvent e) chordKeyAlone = characterOfKeyAlone;
