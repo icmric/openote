@@ -372,6 +372,11 @@ expect. A team can be made private, which turns it back on.
 A teacher makes a **request**: a title, a due date, who it is for, and optionally a **starting page**.
 It appears in each student's **To do**.
 
+**Requests reach the planner.** A request's due date shows in each student's planner beside their own
+plans, and a teacher can also set dates with no work attached (a test, an excursion). The planner is
+reworked as part of this: it gets a choice of which day the week starts on (Monday or Sunday), taken
+from the device's region until someone changes it.
+
 **Each student's own app copies the starting page** into their part, the next time it opens the class,
 with no tap. Giving work to a class is instant, the teacher's device does no extra work, and a student
 who joins later still gets it. If the teacher improves the starting page, students who have not got it
