@@ -23,7 +23,7 @@ import '../markdown/md_syntax.dart';
 
 /// The running app's version. pubspec.yaml is the source of truth;
 /// app_update_test.dart fails the build the moment the two drift.
-const kAppVersion = '1.0.2';
+const kAppVersion = '1.0.3';
 
 const _kLatestReleaseApi =
     'https://api.github.com/repos/icmric/openote/releases/latest';
