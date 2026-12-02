@@ -193,6 +193,9 @@ organisation. Change or add:
 
 ## 6. For the grilling session
 
+Answered on 2 December. The answers and the plan that follows from them are in
+[server-plan.md](server-plan.md).
+
 1. **Who sets it up?** An IT person at a school, a confident teacher, or anyone? (It decides whether
    Docker without a proxy, or only the Cloudflare button, is the "easy" path.)
 2. **The first version:** sharing notebooks with people and groups only, or with the school layer
