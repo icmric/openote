@@ -8,9 +8,10 @@ protocol spec 15, on [their fork](https://github.com/benschi11/openote/blob/feat
 
 ## 1. What it is
 
-An optional server that lets a school share Openote notebooks between teachers and students: one
-server per school, set up once, that teachers and students join with a code. Openote without it
-stays exactly as it is today.
+An optional server that lets an organisation share Openote notebooks between its people: one server
+per school or business, set up once, that people join with a code. It is built first for schools,
+sharing between teachers and students, and works for a business as well. Openote without it stays
+exactly as it is today.
 
 Principles:
 
@@ -26,6 +27,45 @@ Principles:
 - **Simple enough for a non-technical person to set up**, with clear guides; realistically used by
   school IT teams and confident teachers.
 - **One codebase** for both ways of hosting it.
+
+### Schools and businesses
+
+One product with one set of features. The setup page asks what kind of organisation it is, and the
+choice sets the **words** people see and the **defaults**; it changes nothing underneath, and an admin
+can change any default later. Schools stay the lead case: the guides, the screenshots and the rest of
+this plan are written for them, so a school reading it sees itself first.
+
+Underneath, everything has a neutral name: an **organisation** with **members**; a **space** (a class,
+or a team) that some members **lead**; **shared notebooks** in it; **requests** with due dates;
+**submitting** work for feedback; **templates**. The app shows these words:
+
+| Underneath | School | Business |
+|---|---|---|
+| Space | Class | Team |
+| Leads a space | Teacher | Owner |
+| Member of a space | Student | Member |
+| Space notebook | Class notebook | Team notebook |
+| Submit | Hand in | Submit for review |
+| Template | Scaffold | Template |
+
+The defaults that differ:
+
+| | School | Business |
+|---|---|---|
+| Who leads a space | One teacher, who can add co-teachers | Several owners from the start, and an admin can hand a space to someone else when its owner leaves |
+| Suggested layout for a new space | Class: teacher's material, each student's own part, shared and group pages, To do | Team: shared pages everyone edits, with optional private pages per member |
+| Members see each other's work | No (§5) | Yes; a space can be made private |
+| Seeing others' cursors | The teacher's only | Everyone's |
+| Moving between spaces | People belong to the classes they joined | Members can be in many teams, and pages and notebooks move or link between teams |
+| Submitting | On: requests, hand-in, marking | Off by default; comments and feedback stay, and a space can switch it on (reports, onboarding work) |
+| Student IDs, CSV checks | Available | Hidden |
+| Follow me | On | On, for presenting in meetings |
+| Writing history for the lead | On (§6.9) | Off; the page's own history is enough |
+
+None of this needs a second design. Seeing everyone's cursors and members seeing each other's work
+were already planned as switches (§6.6, §5); a business server just starts with them on. The one
+real addition is **several owners per space with a hand-over**, which the people model below builds
+in from the start.
 
 ## 2. Hosting and setup
 
@@ -46,8 +86,8 @@ Two ways, one program:
    the person creates it and pastes it into Openote.
 3. Openote downloads the signed server release, checks its signature, and uploads it with its storage
    through Cloudflare's API.
-4. The setup page opens: name the school, make the admin account, save the recovery code, and the
-   **Update automatically** tick box (ticked by default).
+4. The setup page opens: name the organisation, choose **School** or **Business**, make the admin
+   account, save the recovery code, and the **Update automatically** tick box (ticked by default).
 
 (Cloudflare's own "Deploy" button was ruled out: it needs a GitHub account and leaves updates to be
 done by hand.)
@@ -75,14 +115,14 @@ Updates will be rare and mostly security fixes, so they must arrive without anyo
 2. It downloads the new version and checks its **signature** against public keys built into it. A file
    that fails is never installed.
 3. It installs, checks the new version starts and answers, and **rolls back** if not.
-4. The admin page shows what happened. Unticking **Update automatically** means updating only when
+4. The Organisation area in the app, and the status page, show what happened. Unticking **Update automatically** means updating only when
    the admin chooses.
 
 - **Cloudflare:** the server uploads the new version through Cloudflare's API with the access key from
   setup, kept as a secret; Cloudflare keeps earlier versions for rollback.
 - **Docker:** the container runs a small launcher, which runs the newest verified server program kept
   in the data folder. No access to Docker itself is needed (that would be a large security risk). The
-  container's base image still needs an occasional `docker compose pull`, which the admin page
+  container's base image still needs an occasional `docker compose pull`, which the Organisation area
   reminds about.
 
 **Signing** is already in place: releases carry `SHA256SUMS` and an Ed25519 signature over it, made in
@@ -108,10 +148,10 @@ Docker. Only storage differs. Why TypeScript:
 - If the server ever needs to read pages (it does not now), `onote_core` (Rust) can be compiled to
   WebAssembly and called from TypeScript.
 
-### One owner per notebook
+### One actor per notebook
 
-The server is organised as **one actor per server notebook**: a single owner of that notebook's logs
-that handles its requests in order.
+The server is organised as **one actor per server notebook**: a single process that owns that
+notebook's logs and handles its requests in order.
 
 - **Cloudflare:** each notebook is a Durable Object with its own SQLite; files in R2; the school's
   people, classes and hand-in records in separate objects.
@@ -221,9 +261,26 @@ handling and multi-process, and a cost calculator for the docs.
 
 ## 4. People and joining
 
-**Roles:** **Admin** (made on the setup page; approves teachers, sets school-wide options, handles
-erasure; has a recovery code), **Teacher** (joins with the school's staff code, approved by an admin),
-**Student** (joins a class with its class code).
+**Roles:**
+
+- **Admin.** The first is made on the setup page, usually someone in IT; they can make others.
+  Admins approve staff, make spaces and hand them over, set organisation-wide options, handle
+  erasure, and see every space's settings (not its pages, unless they are also in it).
+- **Lead** (teacher, or team owner). Joins with the organisation's staff code and is approved by an
+  admin. Makes spaces, runs their codes and settings, and can add other leads to a space. In a school,
+  teachers can share material between their classes and with each other.
+- **Member** (student, or team member). Joins a space with its code, or is added by a lead or admin.
+
+**Run from inside Openote.** All of it is done in the app: an **Organisation** area appears in
+Settings for admins only, and a lead's controls sit in the space itself. There is no separate admin
+website to learn. That is the norm for self-hosted single products (Mattermost's System Console,
+Nextcloud's and Discourse's admin pages all live in the app people already use); a separate console
+is what suites like Google Workspace or Microsoft 365 need, because they run many products. The server
+itself has only the setup page, a status page (version, health, last update) for IT, and:
+
+- **Recovery** for the one case the app cannot handle, every admin's device lost: the recovery code
+  from setup, entered on the server's own page, makes a new admin. Docker also has a command for it.
+- **Exporting the organisation** (people, spaces, settings) for a move between Cloudflare and Docker.
 
 **No passwords and no single sign-on.** When someone joins, their device makes a secret key; once
 approved, the device proves who it is by itself, like an app that stays signed in. Single sign-on is
@@ -268,6 +325,9 @@ leak. In practice:
 - In a group, members see each other's names. On a page the whole class edits, the names of its
   editors are shown.
 - The server enforces it by never sending the data.
+
+On a business server this is off by default (§1): team members see each other's work, as colleagues
+expect. A team can be made private, which turns it back on.
 
 ## 6. Classes
 
@@ -364,7 +424,7 @@ forgotten, never stored, and only reach people who can read that notebook.
   before deciding the teacher has gone, and a reconnect within that time just carries on.
 - Who may see whose pointer is a rule on the server: everyone sees teachers, teachers see everyone,
   students see no students. Students seeing each other (say within a group) can be enabled later by
-  changing that rule.
+  changing that rule. On a business server the rule starts as "everyone sees everyone in the team".
 
 ### 6.7 Scaffolds
 
@@ -494,7 +554,7 @@ limits:** [Workers pricing](https://developers.cloudflare.com/workers/platform/p
 | Largest upload | 100 MB per request | same | Large files go up in pieces |
 
 A free-plan limit, once reached, fails until **00:00 UTC**, which is 10 or 11 am in eastern Australia;
-the app keeps working offline and retries, and the admin page warns before the limit.
+the app keeps working offline and retries, and the Organisation area warns before the limit.
 
 **Rough cost (estimate, to be checked against a real bill in the load tests):** about 150 students busy
 on a day fit the free plan; a school of 1,000 on the paid plan is roughly US$5 to US$15 a month
@@ -517,10 +577,12 @@ Each step is usable on its own.
 1. **The spec and the shared test suite.** Rewrite protocol spec 15 to describe behaviour rather than
    a folder layout, and add joining, requests, hand-ins, updates and erasure.
 2. **Comments** in the app (no server needed; ships with the rest).
-3. **Server core, both builds:** setup page, admin page, people, devices, codes and approval,
+3. **Server core, both builds:** setup page (with School or Business), status and recovery pages,
+   people and spaces with several leads, devices, codes and approval,
    notebooks with Read, Write and Owner, logs and files with sealing, the live channel, signed
    self-updates, and setting up a Cloudflare server from the app.
-4. **The app:** joining by link, code or QR; the server as a sync transport (the existing
+4. **The app:** the Organisation area for admins; joining by link, code or QR; the server as a sync
+   transport (the existing
    `FolderBridge` pattern); read-only notebooks; names on who wrote what; the minimum version check.
 5. **Load tests** (§3).
 6. **Classes:** class material, students' parts, shared and group pages, To do and starting pages,
@@ -555,6 +617,8 @@ per school; AGPL; the protocol specified in this repository so neither side's co
 2. The design round for scaffold layers (§6.7).
 3. The optimisation review (§3), before building.
 4. Whether R2 needs a payment method on a free Cloudflare account (§2).
+5. The business words in §1 (Team, Owner, Member, Submit for review, Template), and whether other
+   kinds of organisation (a club, a tutoring group) need a third choice or fit one of the two.
 
 Ideas deliberately left for later (a web version, students seeing each other's pointers, linked
 scaffolds, paste sources, compaction, a Windows Server build, more devices per student) are listed in
