@@ -447,9 +447,6 @@ class LEs extends L {
   String get insertEquation => 'Ecuación';
 
   @override
-  String get insertEquationTip => 'Alt+=';
-
-  @override
   String get insertFile => 'Archivo';
 
   @override
@@ -1155,8 +1152,9 @@ class LEs extends L {
   String get onboardingStep1Title => 'Escribe donde quieras';
 
   @override
-  String get onboardingStep2Body =>
-      'Pulsa Alt+= para una ecuación, y 1/2 se convierte en una fracción. Dibuja con lápiz, dedo o ratón desde la pestaña Dibujar.';
+  String onboardingStep2Body(String keys) {
+    return 'Pulsa $keys para una ecuación, y 1/2 se convierte en una fracción. Dibuja con lápiz, dedo o ratón desde la pestaña Dibujar.';
+  }
 
   @override
   String get onboardingStep2Title => 'Matemáticas y dibujo';

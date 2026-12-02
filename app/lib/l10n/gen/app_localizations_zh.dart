@@ -430,9 +430,6 @@ class LZh extends L {
   String get insertEquation => '公式';
 
   @override
-  String get insertEquationTip => 'Alt+=';
-
-  @override
   String get insertFile => '文件';
 
   @override
@@ -1099,8 +1096,9 @@ class LZh extends L {
   String get onboardingStep1Title => '随处书写';
 
   @override
-  String get onboardingStep2Body =>
-      '按 Alt+= 插入公式，输入 1/2 会变成分数。在“绘图”选项卡中用笔、手指或鼠标绘图。';
+  String onboardingStep2Body(String keys) {
+    return '按 $keys 插入公式，输入 1/2 会变成分数。在“绘图”选项卡中用笔、手指或鼠标绘图。';
+  }
 
   @override
   String get onboardingStep2Title => '公式与手绘';

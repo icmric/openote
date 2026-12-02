@@ -17,6 +17,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -651,6 +652,36 @@ void main() {
       expect(app.editingBlockId, maths.single.id,
           reason: 'ready to type, not merely created');
       await settle(tester);
+    });
+
+    // On a Mac, Option+= types `≠`, so the chord is Ctrl+Alt+= there and a
+    // plain Option+= is left to type (key_chords.dart, `isAltChord`).
+    testWidgets('on a Mac, Option+= is left to type', (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        await pumpShell(tester);
+        expect(await key(tester, LogicalKeyboardKey.equal, alt: true),
+            isFalse);
+        expect(app.blocks.where((b) => b.type == BlockType.math), isEmpty);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('on a Mac, Ctrl+Alt+= starts the equation', (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        await pumpShell(tester);
+        expect(
+            await key(tester, LogicalKeyboardKey.equal, ctrl: true, alt: true),
+            isTrue);
+        expect(app.blocks.where((b) => b.type == BlockType.math), hasLength(1));
+        await settle(tester);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
 
     testWidgets('Alt+= with words selected makes them maths WHERE THEY ARE',

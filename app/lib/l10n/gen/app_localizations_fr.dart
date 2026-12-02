@@ -448,9 +448,6 @@ class LFr extends L {
   String get insertEquation => 'Équation';
 
   @override
-  String get insertEquationTip => 'Alt+=';
-
-  @override
   String get insertFile => 'Fichier';
 
   @override
@@ -1157,8 +1154,9 @@ class LFr extends L {
   String get onboardingStep1Title => 'Écrivez où vous voulez';
 
   @override
-  String get onboardingStep2Body =>
-      'Appuyez sur Alt+= pour une équation, et 1/2 devient une fraction. Dessinez au stylet, au doigt ou à la souris depuis l’onglet Dessin.';
+  String onboardingStep2Body(String keys) {
+    return 'Appuyez sur $keys pour une équation, et 1/2 devient une fraction. Dessinez au stylet, au doigt ou à la souris depuis l’onglet Dessin.';
+  }
 
   @override
   String get onboardingStep2Title => 'Maths et dessin';

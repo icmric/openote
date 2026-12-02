@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// **Is this key press a Ctrl (or Cmd) shortcut, or is it typing?**
@@ -31,6 +32,9 @@ bool isShortcutChord(KeyEvent e) {
 /// True when Ctrl and Alt are held together and the key still produced a
 /// printable character: AltGr on Windows (see [isShortcutChord]).
 bool isAltGrTyping(KeyEvent e) {
+  // A Mac types with Option alone, so Control+Option is always a chord there,
+  // even when macOS reports a character for it.
+  if (defaultTargetPlatform == TargetPlatform.macOS) return false;
   final hw = HardwareKeyboard.instance;
   if (!hw.isControlPressed || !hw.isAltPressed || hw.isMetaPressed) {
     return false;
@@ -38,4 +42,29 @@ bool isAltGrTyping(KeyEvent e) {
   final c = e.character;
   if (c == null || c.isEmpty) return false;
   return c.runes.every((r) => r > 0x20 && r != 0x7f);
+}
+
+/// **The Alt chords (Alt+= for an equation, Alt+X for a character code) on
+/// a Mac are Ctrl+Alt.**
+///
+/// On a Mac, Option is how characters are typed: Option+= is `≠` and Option+X
+/// is `≈` on a US Mac, and most other layouts put `@`, `[` or `\` there. A
+/// plain Option chord would take those away, so there the same chords need
+/// Ctrl (Control or Cmd, as every Ctrl chord in the app accepts) as well.
+/// Control+Option+= is also PowerPoint for Mac's equation key, and
+/// Cmd+Option+X is LibreOffice's character-code key on a Mac.
+bool get altChordsNeedCtrl => defaultTargetPlatform == TargetPlatform.macOS;
+
+/// The modifier part of an Alt chord as the shortcut list writes it:
+/// `Alt` or, on a Mac, `Ctrl+Alt` (see [altChordsNeedCtrl]).
+String get altChordModifiers => altChordsNeedCtrl ? 'Ctrl+Alt' : 'Alt';
+
+/// True when the held modifiers make an Alt chord on this platform: Alt
+/// alone, or Ctrl+Alt on a Mac. Never AltGr typing.
+bool isAltChord(KeyEvent e) {
+  final hw = HardwareKeyboard.instance;
+  if (!hw.isAltPressed) return false;
+  final ctrl = hw.isControlPressed || hw.isMetaPressed;
+  if (altChordsNeedCtrl) return ctrl;
+  return !ctrl;
 }

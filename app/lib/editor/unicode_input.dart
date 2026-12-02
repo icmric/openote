@@ -23,6 +23,8 @@ library;
 
 import 'package:flutter/services.dart';
 
+import 'key_chords.dart';
+
 /// A resolved edit: the replacement text and where the caret lands.
 class UnicodeEdit {
   const UnicodeEdit(this.text, this.selection);
@@ -149,10 +151,9 @@ UnicodeEdit _replace(String text, int start, int end, String with_) {
   );
 }
 
-/// True for the Alt+X chord, on any platform and either Alt key.
+/// True for the Alt+X chord, with either Alt key. On a Mac it is Ctrl+Alt+X,
+/// because Option+X types `≈` there (see `isAltChord`).
 bool isAltXChord(KeyEvent event) =>
     event is KeyDownEvent &&
     event.logicalKey == LogicalKeyboardKey.keyX &&
-    (HardwareKeyboard.instance.isAltPressed) &&
-    !HardwareKeyboard.instance.isControlPressed &&
-    !HardwareKeyboard.instance.isMetaPressed;
+    isAltChord(event);

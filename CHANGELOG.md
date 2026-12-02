@@ -13,6 +13,10 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   Portuguese `@`, German `~`, Polish `ń` and Hungarian `{` were taken as
   shortcuts: they tagged the line, made subscript or a new page, or turned on
   bold. Each is now typed. Macs and Linux were not affected.
+- **On a Mac, a new equation is Ctrl+Alt+= and a character code is
+  Ctrl+Alt+X** (Ctrl being Control or Cmd). Option+= and Option+X type `≠`
+  and `≈` there, and the Alt chords had taken them. The shortcut list, the
+  Insert tooltip and the welcome tour show the Mac keys.
 
 ## [1.0.3] — 2026-12-02
 

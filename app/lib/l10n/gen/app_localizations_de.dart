@@ -450,9 +450,6 @@ class LDe extends L {
   String get insertEquation => 'Formel';
 
   @override
-  String get insertEquationTip => 'Alt+=';
-
-  @override
   String get insertFile => 'Datei';
 
   @override
@@ -1158,8 +1155,9 @@ class LDe extends L {
   String get onboardingStep1Title => 'Schreib überall';
 
   @override
-  String get onboardingStep2Body =>
-      'Drücke Alt+= für eine Formel, und aus 1/2 wird ein Bruch. Zeichne mit Stift, Finger oder Maus über den Tab „Zeichnen“.';
+  String onboardingStep2Body(String keys) {
+    return 'Drücke $keys für eine Formel, und aus 1/2 wird ein Bruch. Zeichne mit Stift, Finger oder Maus über den Tab „Zeichnen“.';
+  }
 
   @override
   String get onboardingStep2Title => 'Formeln und Zeichnen';

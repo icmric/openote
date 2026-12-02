@@ -30,6 +30,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../editor/key_chords.dart' show altChordModifiers;
 import '../export/import_job.dart';
 import '../export/onenote_import.dart' show OneNoteUnavailable;
 import '../l10n/l10n.dart';
@@ -39,6 +40,7 @@ import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'keyboard_map.dart' show keysIn;
 import 'onenote_cloud_dialog.dart';
 import 'onote_dialog.dart';
 import 'notebook_details.dart' show findExistingNotebooks;
@@ -331,7 +333,7 @@ class _OnboardingState extends State<_Onboarding>
 
   String _body(L l) => switch (_step) {
         0 => l.onboardingStep1Body,
-        1 => l.onboardingStep2Body,
+        1 => l.onboardingStep2Body(keysIn(l, '$altChordModifiers+=')),
         _ => l.onboardingStep3Body,
       };
 

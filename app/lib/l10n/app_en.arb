@@ -577,10 +577,6 @@
   "@insertEquation": {
     "description": "Insert item: a mathematical equation."
   },
-  "insertEquationTip": "Alt+=",
-  "@insertEquationTip": {
-    "description": "The keyboard shortcut, shown as the item's tooltip. Not translated unless the shortcut itself differs in this language."
-  },
   "insertFile": "File",
   "@insertFile": {
     "description": "Insert item: attach any file to the page."
@@ -1550,9 +1546,15 @@
   "@onboardingStep1Title": {
     "description": "Welcome flow, step 1 of 3. Heading over an animation of clicking on an empty page and typing."
   },
-  "onboardingStep2Body": "Press Alt+= for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.",
+  "onboardingStep2Body": "Press {keys} for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.",
   "@onboardingStep2Body": {
-    "description": "Welcome flow, step 2 of 3. 'Alt+=' is a keyboard shortcut and must stay as typed. '1/2' is literally what the user types to get a fraction."
+    "description": "Welcome flow, step 2 of 3. {keys} is the keyboard shortcut for a new equation (Alt+=, or Ctrl+Alt+= on a Mac), already in the reader's key names. '1/2' is literally what the user types to get a fraction.",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "Alt+="
+      }
+    }
   },
   "onboardingStep2Title": "Maths and drawing",
   "@onboardingStep2Title": {

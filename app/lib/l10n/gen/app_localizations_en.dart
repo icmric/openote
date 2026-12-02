@@ -445,9 +445,6 @@ class LEn extends L {
   String get insertEquation => 'Equation';
 
   @override
-  String get insertEquationTip => 'Alt+=';
-
-  @override
   String get insertFile => 'File';
 
   @override
@@ -1152,8 +1149,9 @@ class LEn extends L {
   String get onboardingStep1Title => 'Write anywhere';
 
   @override
-  String get onboardingStep2Body =>
-      'Press Alt+= for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.';
+  String onboardingStep2Body(String keys) {
+    return 'Press $keys for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.';
+  }
 
   @override
   String get onboardingStep2Title => 'Maths and drawing';
