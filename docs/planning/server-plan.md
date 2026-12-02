@@ -19,6 +19,20 @@ some of them change benschi11's ADR-0009 to 0011 and need a conversation with th
 | Docker and Cloudflare | Open to building both. **Share as much logic as possible**, and split only if that works better. |
 | Limits | The docs should give Cloudflare's limits and what they mean for Openote, and send people to Cloudflare's own pages for current prices and limits. |
 
+**Second round, the same day:**
+
+| Question | Answer |
+|---|---|
+| Cloudflare setup | No GitHub account, and no updates by hand: a missed security fix is not acceptable. (§2, §2a) |
+| Scale | Aim for about 1,000 people working at once in a large organisation, if realistic; not at any cost at the start. (§3a) |
+| Codebases | One codebase, shared as far as realistic, for the same reason the app is Flutter. (§3) |
+| Joining | Teacher approval by default, or "anyone with the code" for big classes. (§4) |
+| Comments | Teachers highlight text or drop a pin, and write a note for the student. (§5.5a) |
+| Handing in | A frozen copy, and the app says so. The student's page then locks; the student can take it back. (§5.3) |
+| Old devices | A minimum app version for class features is fine. |
+| End of year | Most teachers will just delete; "delete student names" is a good extra. (§5.6) |
+| Data in Australia | Not needed now. A stated limitation of Cloudflare, with a disclaimer; Docker for anyone who must. (§2) |
+
 ## 2. Which is easier to set up: Cloudflare or Docker
 
 **Short answer: Cloudflare is easier for a person on their own. Docker is easier for a school IT team
@@ -26,23 +40,31 @@ that already runs servers, and is the only choice where data must stay on the sc
 a particular country.** Both lead to the same first-run setup page, so the guide splits only for the
 first few steps.
 
-### Cloudflare, step by step
+### Cloudflare, step by step (revised 2 December, second round)
 
-1. Make a Cloudflare account (email, verify it).
-2. Click **Deploy to Cloudflare** on our site. That also needs a **GitHub or GitLab account**, because
-   the button copies our repository into the person's own account and builds from there
-   ([deploy button](https://developers.cloudflare.com/workers/configuration/deploy-button/)).
-3. Wait a few minutes. The server is live at an `https://….workers.dev` address with a certificate.
-   There is no machine, no ports and no domain to buy.
-4. Open the address: the setup page (name the school, make the admin, save the recovery code).
+Cloudflare's **Deploy to Cloudflare** button needs a GitHub or GitLab account as well, because it
+copies the code into that account and builds from the copy
+([deploy button](https://developers.cloudflare.com/workers/configuration/deploy-button/)). Updates
+then mean updating that copy by hand, so a security fix would not reach servers whose owners never
+do it. The owner rejected both. **Proposed instead: the Openote app sets the server up, and the server
+updates itself.**
 
-What makes it harder than it looks:
+1. Make a Cloudflare account (email, verify it). Ideally a new account just for this server.2. In Openote, choose **Set up a server**, then **Cloudflare**. The app opens Cloudflare's page for
+   making an access key with the right permissions already ticked: Cloudflare supports links that
+   pre-fill the key's permissions
+   ([token template links](https://developers.cloudflare.com/fundamentals/api/how-to/account-owned-token-template)).
+   The person clicks **Create** and pastes the key into Openote.
+3. Openote downloads the server from our signed release, checks the signature, and uploads it to the
+   person's account through Cloudflare's API, with its storage. No GitHub, no command line.
+4. Openote opens the new address: the setup page (name the school, make the admin, save the recovery
+   code).
 
-- **Two accounts** before anything happens, and GitHub is unfamiliar to many teachers.
-- **Updates.** The button copies the code once. A later version means updating that copy. Plan: the
-  admin page says when an update exists and walks through it, and the guide covers it with pictures.
-  A small command-line deploy tool (sign in to Cloudflare in the browser, no GitHub) is an alternative
-  for people who prefer it.
+The access key is kept by the server as a secret, which is what lets it update itself (§2a). The
+app never sends the key anywhere except Cloudflare. A key that can change Workers can change every
+Worker on that Cloudflare account, which is why the guide recommends a separate account.
+
+What still makes it harder than it looks:
+
 - **A card may be needed.** R2, Cloudflare's file store, is free up to 10 GB, but enabling it may ask
   for a payment method. I could not confirm this from the docs. Check it on a fresh account before
   deciding. If it does, the server could keep files inside the notebook's own database on small setups
@@ -50,8 +72,15 @@ What makes it harder than it looks:
 - **School web filters** sometimes block `workers.dev` addresses. The guide should show how to use the
   school's own domain name.
 - **Where the data lives.** Cloudflare can keep Durable Objects and R2 inside the EU (its
-  "jurisdiction" settings), but I found no Australian option. A state school whose department requires
-  data held in Australia cannot use it. **Verify** both points before the guide promises anything.
+  "jurisdiction" settings, to be verified), but I found no Australian option. **Decided (owner, 2
+  December):** list it as a limitation of the Cloudflare path. The guide says data on Cloudflare is
+  subject to Cloudflare's own privacy policy and terms, that Openote is not affiliated with Cloudflare
+  and makes no guarantees about it, and that anyone who must keep data in Australia should use Docker
+  on equipment or a host they choose. For comparison, Microsoft does not promise Australian storage
+  to every school either: its terms say an Education tenant outside the EU without its Advanced Data
+  Residency add-on may have data stored in the EU or North America
+  ([Microsoft product terms](https://learn.microsoft.com/microsoft-365/enterprise/m365-dr-product-terms-dr),
+  [ASD blueprint](https://blueprint.asd.gov.au/design/shared-services/microsoft-365/residency)).
 
 ### Docker, step by step
 
@@ -66,6 +95,32 @@ What makes it harder than it looks:
 For an IT team this is a normal afternoon. For a teacher alone, steps 1, 2 and 5 are the hard part,
 and no amount of polish removes them.
 
+### 2a. Updates that happen on their own (Proposed)
+
+The owner's concern: a server that waits for someone to update it by hand will miss security fixes.
+So both servers update themselves by default, the same way:
+
+1. Once a day the server checks our releases on GitHub (the same place the app's updater looks).
+2. It downloads the new version and **checks its signature** against a public key built into the
+   server. A file that fails the check is never installed.
+3. It installs the new version, checks that it starts and answers, and **goes back to the old
+   version** if not.
+4. The admin page shows what happened. An admin can switch to "ask me first" for normal updates;
+   security fixes are still installed unless automatic updates are switched off entirely.
+
+- **On Cloudflare** the server uploads the new version through Cloudflare's API with the access key
+  from setup, on a daily timer. Cloudflare keeps earlier versions, so going back is one call.
+- **On Docker** the container starts a small launcher, which runs the newest verified server program
+  kept in the data folder. Updating is downloading the next program and restarting it. This needs no
+  access to Docker itself (giving a container control of Docker is a large security risk). The
+  container's own system files still need an occasional `docker compose pull`, which the admin page
+  reminds about; a minimal base image keeps those rare.
+
+**The risk this adds:** whoever holds our signing key could push code to every server. The key must
+live only in the release workflow's secrets, never on a developer's device, and the app's updater
+should move to the same signature (today it checks a SHA-256 file from the same release, which
+proves the download is whole but not who made it).
+
 ### What the guide should look like
 
 One page per path, each with screenshots, a time estimate, a "what you need before you start" list
@@ -74,23 +129,72 @@ and a "how to check it worked" step. A short chooser at the top:
 - **"I'm on my own and want it working today"**: Cloudflare.
 - **"Our IT team runs servers" or "data must stay on our own equipment"**: Docker.
 
-## 3. One codebase for both
+## 3. One codebase for both, and which language
 
-The owner wants the logic shared. The options:
+The owner wants **one codebase**, for the same reason the app is Flutter: one thing to maintain.
+Running a .NET server for Docker beside a separate Worker for Cloudflare means every rule written
+twice, so it is out. Running the Cloudflare code in Docker through Cloudflare's open-source runtime
+(`workerd`) shares everything, but that runtime keeps Durable Objects on one machine's disk and
+Cloudflare describes it as fit for testing and small services
+([Deno joins Cloudflare](https://blog.cloudflare.com/deno-joins-cloudflare/)); the projects that make
+it production-ready are young. Too risky for a school's only copy of its data.
 
-| Option | Shared logic | Cost |
-|---|---|---|
-| **A. One TypeScript server with two storage adapters** (Proposed) | Everything: accounts, joining, classes, hand-ins, permissions, sync rules. Only storage differs: Durable Objects, D1 and R2 on Cloudflare; SQLite files and a folder in Docker (Node or Bun). A small web framework such as Hono runs unchanged on both. | Two adapters and one test suite run against both. Not .NET, so it changes benschi11's ADR-0009 §27. |
-| B. Run the Cloudflare code in Docker through `workerd` | All of it, without adapters. | Cloudflare's own runtime keeps Durable Objects on one machine's disk, which it describes as fine for small services but not as a production database ([Deno joins Cloudflare](https://blog.cloudflare.com/deno-joins-cloudflare/)). Projects that make it production-ready (celld, WDL) are young. Risky for a school's only copy of its data. |
-| C. benschi11's .NET server for Docker, a separate Worker for Cloudflare | Only the spec and a shared test suite. | Two implementations of every rule, which the project's "no duplicate implementations" rule argues against. Every feature lands twice and they drift. |
+So: **one server program, built two ways**, with only storage differing. The language decides how
+well that works.
 
-**Proposed: A.** One server, one set of rules, two thin storage layers, one conformance suite that
-both must pass. It is also the shape that keeps the hard parts (permissions, joining, hand-in) written
-once. Dart on the server was considered: it would share a few model classes with the app, but it does
-not run natively on Workers, and the server never reads notes anyway, so there is little to share.
+| Language | Cloudflare | Docker | Shared with the app | Notes |
+|---|---|---|---|---|
+| **Rust** (Proposed) | Official `worker` crate: SQLite Durable Objects, sleeping WebSocket connections and R2 uploads in pieces are all there (crate 0.9; its README warns of "rough edges") ([workers-rs](https://github.com/cloudflare/workers-rs), [docs](https://docs.rs/worker/latest/worker/)) | One small native program, very fast, little memory | **Already a project language.** `onote_core` (page model, merge, content hashing) is Rust, so the server can use the same hashing and, later, the same page model | Slower to write than TypeScript. The Cloudflare layer must stay thin, so a missing API can be filled with a few lines of JavaScript |
+| TypeScript | First-class, every example is in it | Node or Bun, fine | Nothing (the site's Worker is JavaScript, but that is a page) | A new language for the project; fast to write |
+| Dart | Only through an experimental package compiled to JavaScript ([cloudflare_workers](https://pub.dev/packages/cloudflare_workers)) | Native, good | Some model classes | Too experimental on Workers |
+| .NET | No | Good | Nothing | Docker only, so it cannot be the one codebase |
 
-This is the biggest open question for benschi11, who planned .NET. Their protocol work (logs as opaque
-bytes, offsets the server records, the device bound to a person) carries over unchanged.
+**Proposed: Rust.** It is the only option that is native on both, already in the project, and shares
+real code with the app. It also leaves the most headroom for the owner's 1,000-user goal (§3a).
+
+benschi11 planned .NET and would need to agree. Their protocol work (logs as opaque bytes, offsets the
+server records, every device bound to a person) carries over unchanged.
+
+### How the two builds differ
+
+The server is organised as **one actor per notebook**: a single owner of that notebook's logs that
+handles its requests in order.
+
+- **On Cloudflare** each notebook actor is a Durable Object with its own SQLite; files go to R2 (or into
+  the object's own database on small setups, see §2); the school's people, classes and hand-in records
+  live in one more Durable Object.
+- **In Docker** each notebook actor is a task inside the one program, with its own SQLite file in the
+  data folder; files go in a folder.
+
+Everything else (permissions, joining, classes, hand-in, erasure) is the same code. One test suite runs
+against both builds, and a release cannot ship unless both pass.
+
+### 3a. A thousand people at once
+
+The owner's aim: comfortably more than OneNote's practical limit, ideally 1,000 people working at
+the same time in a large organisation. **Realistic, because the server only passes logs along.** It
+never opens a page, so a change costs it about one database row and a few notifications. What makes
+it hold:
+
+- **Tell, do not send.** When a log grows, the server tells the people who have that notebook open
+  "there is more", at most about once a second per notebook, and each app fetches what it lacks. One
+  student typing does not mean 400 copies of every keystroke.
+- **Connections that sleep.** On Cloudflare a notebook's open connections cost nothing while idle;
+  one Durable Object can hold up to 32,768 of them
+  ([WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets)), and it
+  takes about 1,000 requests a second before slowing. In Docker, a Rust program holds a few thousand
+  idle connections in little memory.
+- **Spread by notebook.** A school's load is many notebooks, each with its own actor, so they do not
+  queue behind each other.
+
+**The real limit is the app, not the server.** Every device that writes in a notebook adds one log to
+it. A shared notebook with 400 students on two devices each is 800 logs for every app to read and
+merge, which Openote has never been tested with. So:
+
+- Plan large classes so that most notebooks have few writers: material written by teachers, a
+  notebook per student, and **shared notebooks per group** rather than one for 400 people.
+- Before release, a **load test**: a tool that acts as 1,000 devices against both builds, plus the
+  app opening a notebook with hundreds of logs. Optimise what it finds, not before.
 
 ## 4. People and joining
 
@@ -107,6 +211,14 @@ No email, no password, no single sign-on. A person is a name the school can see,
 approved for them. That is also the data-protection answer: we collect as little as possible about
 children.
 
+**What "no password" means**, since the first summary was unclear: a student never makes or types a
+password for the server. When they join, their device makes a secret key and keeps it; the server
+remembers that key belongs to them once approved. From then on the device proves who it is by itself,
+like a phone app that stays signed in. The catch is that anyone using that device is that student.
+On a shared lab device that is handled by signing out (below); on a student's own device it is the
+same as any app that stays signed in. Whether a student can also set a password, for a new device
+when no teacher is around, is open (§10).
+
 ### Joining
 
 1. The teacher opens the class and shows the **code, link and QR code** (on the board, in a message).
@@ -117,8 +229,16 @@ children.
 4. The teacher sees the request (name, when, device type) and **approves** or **declines**, one at a
    time or all at once. The student's app opens the class.
 
-Teacher controls on the class: **pause** the code, **make a new code** (the old one stops), **rename**
-a student, **remove** a student, **merge** two requests that are the same person.
+**Two ways to join (decided, owner, 2 December).** Each class has a setting:
+
+- **Ask me to approve** (the default): as above.
+- **Anyone with the code**: the student is in straight away. For a lecture of 400, where approving one
+  by one would be a chore. The teacher sees everyone who joined and can remove anyone. Two safety
+  nets are worth offering with it: stop accepting after a date, and stop after a number of people.
+
+Teacher controls on the class: **pause** the code, **make a new code** (the old one stops), switch
+between the two ways, **rename** a student, **remove** a student, **merge** two requests that are the
+same person.
 
 Codes are short and typeable (eight characters, no look-alike letters), and the server limits
 attempts. A code is useless without approval, so it can be shared openly.
@@ -162,22 +282,40 @@ and optionally a **starting page** from the class notebook.
   already handed out.)
 - A student can also hand in work nobody asked for, which goes to the teacher as **Other work**.
 
-### 5.3 Handing in (Proposed, replaces ADR-0011's mechanism)
+### 5.3 Handing in (decided in outline, 2 December; replaces ADR-0011's mechanism)
 
 A student chooses **Hand in** on a page (it brings the subpages) or a section, from the page's menu
-or from To do. The app asks which request it answers, if any, and confirms.
+or from To do. The app asks which request it answers, if any, and confirms. The confirmation says
+plainly that **the teacher gets a copy of the page as it is now**, and that the page is locked until
+it comes back.
 
 **What gets handed in is a frozen copy**, made by the student's app in the same way as the Openote
-file export (the current pages only, no history), and uploaded. The server stores it whole and
-records the time by its own clock, the student and the request. It never reads it.
+file export (the current pages only, no history), and uploaded. It keeps the pages' own block ids, so
+feedback written on the copy lands in the right place on the student's page later. The server stores
+it whole and records the time by its own clock, the student and the request. It never reads it.
+
+**Then the student's page locks (decided).** The page, its subpages or the section become read-only
+for the student while handed in. This keeps one version of the work: when feedback comes back it is
+written onto the same, unchanged page, so there are never two copies of the page to reconcile.
+
+- **Take back.** The student can unlock it and take the hand-in back, in case they handed in too
+  early. The teacher's side must handle that well: if the teacher has not opened it, it simply goes
+  back to "started"; if the teacher has started feedback, they are told, their unfinished feedback is
+  kept with that version, and the request shows "taken back" until it is handed in again.
+- **Return** writes the teacher's feedback (comments and ink, §5.5a) onto the student's own page and
+  unlocks it. The frozen copy with the feedback stays with the teacher as the record.
+- **Enforced by the app, with a minimum version.** The server only stores notebooks, so the lock is
+  kept by the app. The server tells apps the oldest version allowed to join a class; an older app is
+  asked to update before it can open the class. Very old devices eventually lose support, as they
+  would with OneNote sooner. A student with a tampered app could still edit a locked page, but it
+  changes nothing that matters: the teacher marks the frozen copy, not the live page.
 
 Why a frozen copy instead of benschi11's Submit grant pinned to a byte offset:
 
-- **It is frozen by nature.** Nothing can change it after the upload, so there is nothing to lock and
-  nothing for a tampering app to slip in.
+- **It is frozen by nature.** Nothing can change it after the upload, so the server needs no
+  byte-offset pinning and nothing a tampering app does can alter what the teacher sees.
 - **No history is shared.** The teacher sees the work, not every deleted draft.
-- **The student keeps working.** Their own page stays editable. The teacher sees "changed since handed
-  in" and the student can hand in again, which makes a new version.
+- **Handing in again** after a take-back makes a new version; the teacher sees each one.
 - **It is the same thing share links need** (§7), so it is built once.
 - Pictures and PDFs are not uploaded twice: the copy refers to files the server already has.
 
@@ -185,12 +323,13 @@ Why a frozen copy instead of benschi11's Submit grant pinned to a byte offset:
 records when the student pressed Hand in, and the teacher sees both. A teacher can **close** a request
 so no more hand-ins are taken.
 
-### 5.4 What "page locking" means, and why we do not need it
+### 5.4 How this differs from OneNote's page locking
 
-In OneNote Class Notebook, **page locking** makes a distributed page read-only for the student, for
-example after the due date or while the teacher marks it, so the work cannot change under the
-teacher. OneNote needs it because the teacher marks the student's live page. With a frozen copy, the
-teacher marks the copy, so the student's page never has to be locked.
+In OneNote Class Notebook, **page locking** makes a distributed page read-only for the student after
+the due date or while the teacher marks it, because the teacher marks the student's live page; it
+depends on every student's OneNote version. Ours locks too, but for a different reason (one version
+of the page for feedback to land on), the teacher marks a frozen copy, and the student can take it
+back. The minimum app version settles the version problem.
 
 ### 5.5 Marking and giving work back
 
@@ -198,16 +337,39 @@ teacher marks the copy, so the student's page never has to be locked.
   (not started, started, handed in, late, returned, excused). Click a cell to open that hand-in.
 - **Review:** open a request and step through every student's hand-in with next and previous. This is
   the screen teachers live in, the one thing OneNote gets most right.
-- **Feedback:** the teacher writes and draws on the hand-in. **Return** puts a copy with the feedback
-  into the student's notebook and marks it returned. The original hand-in stays with the teacher as
-  the record.
+- **Feedback:** the teacher writes, draws and leaves comments (§5.5a) on the hand-in. **Return**
+  writes that feedback onto the student's own locked page and unlocks it (§5.3).
 - **No marks or grades in the first version** (as ADR-0009 §22).
+
+### 5.5a Comments (new, owner's idea, 2 December)
+
+A teacher **highlights text, or drops a pin on a spot on the page**, and writes a note for the
+student. Useful well beyond marking: on any shared page, between teachers, and in group work.
+
+- **Anchors.** A comment on text remembers the block and the words it covers, and keeps the quoted
+  words so it can find them again if the text moves. A pin remembers a point on the page. If the
+  anchor's text is deleted, the comment stays, shown at the nearest remaining spot, never dropped
+  (content must never be lost).
+- **Replies and resolving.** The student can reply; either side can mark it resolved. Resolved
+  comments fold away but stay in history.
+- **Who can comment** follows who can write, plus one extra: a student can reply to a comment on their
+  own page even while it is locked.
+- **Stored as ordinary changes in the notebook**, written by the commenter's device, so they sync,
+  show who wrote them, and survive offline like everything else. Nothing new on the server.
+- Not on the server only: comments are a normal app feature, so they work in local and folder-synced
+  notebooks too, and can ship before the server.
 
 ### 5.6 The end of the year
 
-Archiving a class makes everything read-only and hides it. Each student is offered **Keep a copy**,
-which turns their class notebook and returned work into an ordinary notebook on their own device. A
-teacher copies the class notebook into next year's class in one step.
+The owner expects most teachers simply to **delete** a class's notebooks at the end of the year, so
+that is the plain, first option. Also offered:
+
+- **Archive:** everything read-only and hidden.
+- **Delete student names:** keeps the pages, replaces each student's name with "Former student". It
+  does not remove what they wrote, and the screen says so (see §6).
+- **Keep a copy**, offered to each student before deletion or archiving: their class notebook and
+  returned work become an ordinary notebook on their own device.
+- **Reuse:** copy the class notebook into next year's class in one step.
 
 ### 5.7 Other ideas worth considering later
 
@@ -333,31 +495,42 @@ school day (a check a minute while open for six hours, plus uploads while writin
 
 Each step is usable on its own.
 
-1. **Decisions and the spec.** Settle §3 and §5.3 with benschi11. Rewrite protocol spec 15 to describe
-   behaviour, not a folder layout, and add joining, requests, hand-ins and erasure. Write the shared
-   test suite before either server.
-2. **The server core**, both adapters: setup page, admin page, people and devices, codes and approval,
-   notebooks with Read, Write and Owner, logs and files.
-3. **The app:** join by link, code or QR; the server as a sync transport (the `FolderBridge` pattern);
-   read-only notebooks; names on who wrote what.
-4. **Classes:** the three notebooks, To do, requests and Start, Hand in, the class view, Review, Return.
-5. **Erasure, retention, a person's data copy, year-end archive.** Before any school uses it for real.
-6. **Push updates.**
-7. **Share links.**
-8. **The setup guides**, written and tested on a fresh account and a fresh machine by someone who has
+1. **Decisions and the spec.** Settle the language (§3) and hand-in (§5.3) with benschi11. Rewrite
+   protocol spec 15 to describe behaviour, not a folder layout, and add joining, requests, hand-ins,
+   updates and erasure. Write the shared test suite before either build.
+2. **Comments in the app** (§5.5a). Needs no server, so it can ship in an ordinary release first.
+3. **The server core**, both builds: setup page, admin page, people and devices, codes and approval,
+   notebooks with Read, Write and Owner, logs and files, **signed self-updates**, and setting up a
+   Cloudflare server from the app.
+4. **The app:** join by link, code or QR; the server as a sync transport (the `FolderBridge` pattern);
+   read-only notebooks; names on who wrote what; the minimum version check.
+5. **Load test** against both builds (§3a), before classes add more on top.
+6. **Classes:** the three notebooks, To do, requests and Start, Hand in with the lock and Take back,
+   the class view, Review, Return.
+7. **Erasure, retention, a person's data copy, end of year.** Before any school uses it for real.
+8. **Share links.**
+9. **The setup guides**, written and tested on a fresh account and a fresh machine by someone who has
    never done it.
+
+Live updates over sleeping connections are part of step 3, not a later extra: §3a and the Cloudflare
+costs in §8 both depend on them.
 
 ## 10. For the next grilling round
 
-1. **One TypeScript server for both (§3)**, instead of benschi11's .NET? This needs their agreement.
-2. **Hand-in as a frozen copy (§5.3)**, instead of the Submit grant pinned to a byte offset?
+Answered on 2 December: frozen-copy hand-in (yes, with a lock), Australia (a stated limitation).
+Still open:
+
+1. **Rust for the one server (§3)**, instead of benschi11's .NET? This needs their agreement, and
+   the owner's view on adding Rust server work to a mostly-Dart project.
+2. **Self-updating servers (§2a)**: automatic by default, with "ask me first" for normal updates? And
+   moving the app's own updater to signed releases at the same time?
 3. **Start copies the page in the student's app (§5.2)**, instead of the teacher's app pushing a copy
    into every student's notebook?
-4. **Students with no password at all**, only approved devices, plus "Add a device" and the teacher's
-   "New sign-in code"? Or a short password as well, for home devices?
+4. **Students' sign-in (§4)**: approved devices only, with "Add a device" and the teacher's "New sign-in
+   code"? Or an optional password as well, for a new device when no teacher is around?
 5. **One person across the school**, or a separate identity per class?
-6. **Data in Australia:** does any school we have in mind need it? If so, Docker is their only path.
-7. **Erasure:** are "erase a person" (whole logs) and "remove the name only" enough for the first
+6. **Comments (§5.5a)**: build them first, in an ordinary release, before any server work?
+7. **Erasure:** are "erase a person" (whole logs) and "delete student names" enough for the first
    version, with partial wipes left to compaction?
 8. **Live share links** refreshed by the owner's app: is "shows the last copy when the owner's devices
    are all off" acceptable?
