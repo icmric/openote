@@ -33,6 +33,19 @@ some of them change benschi11's ADR-0009 to 0011 and need a conversation with th
 | End of year | Most teachers will just delete; "delete student names" is a good extra. (§5.6) |
 | Data in Australia | Not needed now. A stated limitation of Cloudflare, with a disclaimer; Docker for anyone who must. (§2) |
 
+**Third round, the same day:**
+
+| Question | Answer |
+|---|---|
+| Real use | Mostly 20 to 30 people in a notebook at once, some 50 to 80, rarely over 100. 1,000 is a stretch goal. (§3a) |
+| Language | Asked for the real difference; TypeScript now proposed. (§3) |
+| Updates | Automatic by default; "update only when I choose" offered at setup. Docker too if possible (it is). (§2a) |
+| Second device | Nice to have; a code is fine; no second approval, since the account is already approved. (§4) |
+| Identity | One person across the school, with a class nickname that teachers can see past. (§4) |
+| Comments | Can wait for the server release; everything ships together. (§9) |
+| Erasure, share links | The proposals are enough for now. (§6, §7) |
+| New ideas | The teacher's cursor and caret, "bring everyone here" and "follow me" (§5.8); templates, and deleting a notebook with a 7-day bin (§5.9); logs sealed into files (§3b); the web and Chromebooks (§10). |
+
 ## 2. Which is easier to set up: Cloudflare or Docker
 
 **Short answer: Cloudflare is easier for a person on their own. Docker is easier for a school IT team
@@ -105,8 +118,12 @@ So both servers update themselves by default, the same way:
    server. A file that fails the check is never installed.
 3. It installs the new version, checks that it starts and answers, and **goes back to the old
    version** if not.
-4. The admin page shows what happened. An admin can switch to "ask me first" for normal updates;
-   security fixes are still installed unless automatic updates are switched off entirely.
+4. The admin page shows what happened.
+
+**Decided (third round):** automatic updates are the default. The setup page offers **update only
+when I choose** as the one alternative, and it can be changed later on the admin page. Updates will
+be rare and mostly security fixes, so they should go out quickly. Docker updates itself too, by the
+launcher below.
 
 - **On Cloudflare** the server uploads the new version through Cloudflare's API with the access key
   from setup, on a daily timer. Cloudflare keeps earlier versions, so going back is one call.
@@ -115,6 +132,16 @@ So both servers update themselves by default, the same way:
   access to Docker itself (giving a container control of Docker is a large security risk). The
   container's own system files still need an occasional `docker compose pull`, which the admin page
   reminds about; a minimal base image keeps those rare.
+
+**Signing needs no certificate authority.** A certificate authority is only needed for an operating
+system to trust a program (Windows' SmartScreen, Apple's notarisation), which is a separate matter.
+Here the server trusts one key we choose, so the owner makes the key pair themselves, for free, with a
+small tool such as `minisign` (Ed25519 signatures, a public key of one line;
+[minisign](https://github.com/jedisct1/minisign)). The public key is built into the server and the
+app. The release workflow signs each release with the private key, kept as a GitHub Actions secret
+([an existing action](https://github.com/thomasdesr/minisign-action)). If the key is ever lost or
+leaked, a new one has to reach every server through one last update signed with the old one, so a
+spare key should be made now and its public half built in from the start.
 
 **The risk this adds:** whoever holds our signing key could push code to every server. The key must
 live only in the release workflow's secrets, never on a developer's device, and the app's updater
@@ -144,13 +171,29 @@ well that works.
 
 | Language | Cloudflare | Docker | Shared with the app | Notes |
 |---|---|---|---|---|
-| **Rust** (Proposed) | Official `worker` crate: SQLite Durable Objects, sleeping WebSocket connections and R2 uploads in pieces are all there (crate 0.9; its README warns of "rough edges") ([workers-rs](https://github.com/cloudflare/workers-rs), [docs](https://docs.rs/worker/latest/worker/)) | One small native program, very fast, little memory | **Already a project language.** `onote_core` (page model, merge, content hashing) is Rust, so the server can use the same hashing and, later, the same page model | Slower to write than TypeScript. The Cloudflare layer must stay thin, so a missing API can be filled with a few lines of JavaScript |
-| TypeScript | First-class, every example is in it | Node or Bun, fine | Nothing (the site's Worker is JavaScript, but that is a page) | A new language for the project; fast to write |
+| Rust | Official `worker` crate: SQLite Durable Objects, sleeping WebSocket connections and R2 uploads in pieces are all there (crate 0.9; its README warns of "rough edges") ([workers-rs](https://github.com/cloudflare/workers-rs), [docs](https://docs.rs/worker/latest/worker/)) | One small native program, very fast, little memory | **Already a project language.** `onote_core` (page model, merge, content hashing) is Rust, so the server can use the same hashing and, later, the same page model | Slower to write than TypeScript. The Cloudflare layer must stay thin, so a missing API can be filled with a few lines of JavaScript |
+| **TypeScript** (Proposed) | First-class, every example is in it | Node or Bun, fine | Nothing directly (the site's Worker is already JavaScript); `onote_core` can be called as WebAssembly | Fast to write, most contributors |
 | Dart | Only through an experimental package compiled to JavaScript ([cloudflare_workers](https://pub.dev/packages/cloudflare_workers)) | Native, good | Some model classes | Too experimental on Workers |
 | .NET | No | Good | Nothing | Docker only, so it cannot be the one codebase |
 
-**Proposed: Rust.** It is the only option that is native on both, already in the project, and shares
-real code with the app. It also leaves the most headroom for the owner's 1,000-user goal (§3a).
+**Revised (third round): TypeScript.** The owner asked what the difference would really be. At the
+sizes that matter (20 to 30 people in a notebook at once, sometimes 50 to 80, rarely over 100):
+
+- **None you would notice.** The server's work is waiting on storage and the network, not
+  computing. Any of the three handles a few hundred connections on one small machine.
+- **TypeScript and JavaScript are the same thing when running.** TypeScript is JavaScript with type
+  checks that catch mistakes before it runs. There is no reason to write plain JavaScript.
+- **On Cloudflare, Rust can even be slower.** Rust runs there compiled to WebAssembly, which is
+  bigger than the JavaScript equivalent and takes longer to start
+  ([Cloudflare on WebAssembly](https://developers.cloudflare.com/workers/runtime-apis/webassembly/)).
+  JavaScript is what Workers are built for.
+- **Rust would only show** with thousands of people on one cheap Docker machine (less memory), or if
+  the server ever had to read pages itself (§10).
+- **The real differences are people and time.** TypeScript is quicker to write, every Cloudflare
+  example and guide uses it, and far more people can contribute to it.
+
+The one thing Rust offered, sharing `onote_core`, is not lost: `onote_core` can be compiled to
+WebAssembly and called from TypeScript if the server ever needs to read pages.
 
 benschi11 planned .NET and would need to agree. Their protocol work (logs as opaque bytes, offsets the
 server records, every device bound to a person) carries over unchanged.
@@ -169,6 +212,33 @@ handles its requests in order.
 Everything else (permissions, joining, classes, hand-in, erasure) is the same code. One test suite runs
 against both builds, and a release cannot ship unless both pass.
 
+### 3b. Storing logs on Cloudflare without running up row reads
+
+The owner's father asked whether reading a long history from a Durable Object, which charges per row
+read, would burn through limits when a student joins, and suggested keeping the bulk in a file and
+only recent changes in the Durable Object.
+
+**Row reads are not the problem, if a row holds a batch.** The plan already stores each upload (a
+batch of changes) as one row, not each change. A notebook with 10 MB of history in rows of about
+64 KB is roughly 160 rows, so a student joining reads about 160 rows. The free plan allows 5 million
+row reads a day and the paid plan 25 billion a month
+([pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)). It would only become
+a problem with one row per change.
+
+**The idea is still right, for other reasons**, and it works without the server reading anything:
+
+- **Sealing.** When a device's log in a notebook has grown by about 1 MB since it was last sealed, the
+  Durable Object writes those bytes, exactly as they are, to a file in R2 and deletes the rows. The log
+  is unchanged byte for byte, so every offset stays valid. This is not compaction: nothing is
+  shortened or rewritten.
+- **Joining** downloads the sealed files from R2 and only the recent part from the Durable Object.
+- **Why it helps:** R2 storage costs about a thirteenth of Durable Object storage, R2 downloads are
+  free, big downloads do not use the Durable Object's time, and a notebook never nears the per-object
+  size limit (1 GB on the free plan).
+- **Without R2** (if it needs a card, §2) the sealed parts stay in the Durable Object as larger rows,
+  which still works for small setups.
+- **In Docker** the log is simply a file on disk, so none of this is needed there.
+
 ### 3a. A thousand people at once
 
 The owner's aim: comfortably more than OneNote's practical limit, ideally 1,000 people working at
@@ -182,8 +252,12 @@ it hold:
 - **Connections that sleep.** On Cloudflare a notebook's open connections cost nothing while idle;
   one Durable Object can hold up to 32,768 of them
   ([WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets)), and it
-  takes about 1,000 requests a second before slowing. In Docker, a Rust program holds a few thousand
-  idle connections in little memory.
+  takes about 1,000 requests a second before slowing. In Docker, one Node program holds a few
+  thousand idle connections.
+
+**Expected use (owner, third round):** most notebooks will have 20 to 30 people at once, some 50 to
+80, rarely over 100 and very rarely over 150. So the 1,000 figure is a stretch goal for the load test,
+not something to optimise for up front.
 - **Spread by notebook.** A school's load is many notebooks, each with its own actor, so they do not
   queue behind each other.
 
@@ -217,7 +291,7 @@ remembers that key belongs to them once approved. From then on the device proves
 like a phone app that stays signed in. The catch is that anyone using that device is that student.
 On a shared lab device that is handled by signing out (below); on a student's own device it is the
 same as any app that stays signed in. Whether a student can also set a password, for a new device
-when no teacher is around, is open (§10).
+when no teacher is around, is open (§11).
 
 ### Joining
 
@@ -245,11 +319,14 @@ attempts. A code is useless without approval, so it can be shared openly.
 
 ### Proposed details
 
-- **A second device** (school laptop and home device): from a device already in, **Add a device** shows
-  a one-time code or QR; the new device scans it and is in, no approval needed. If every device is lost,
-  the teacher taps **New sign-in code** on that student, which joins a device to the existing person.
-- **Several classes:** a device already known to the server, opening another class's code, asks
-  "Join as Sam?" so one student is one person across the school, not one per class.
+- **A second device** (school laptop and home device), nice to have: from a device already in, **Add a
+  device** shows a one-time code or QR; the new device enters or scans it and is in as the same
+  person. **No approval needed (decided):** it belongs to an account that is already approved. If
+  every device is lost, the teacher taps **New sign-in code** on that student, which joins a device to
+  the existing person.
+- **One person across the school (decided).** A device already known to the server, opening another
+  class's code, asks "Join as Sam?". A teacher can give a student a **class nickname**, which is what
+  that class shows; the name the student set is always one click away for teachers.
 - **Shared lab devices:** signing out removes that person's server notebooks from the device (as in
   ADR-0009 §12).
 - **Teachers' devices** work the same way, with a staff code and admin approval.
@@ -275,11 +352,20 @@ A teacher makes a **request**: a title, a due date, who it is for (the class, or
 and optionally a **starting page** from the class notebook.
 
 - The request appears in each student's **To do**.
-- **Start** copies the starting page into the student's own notebook, made by the student's own app.
-  The teacher's device never writes thirty copies, so giving work to a class is instant.
-- If the teacher improves the starting page, students who have not started get the new one. Students
-  who have started are offered the change. (OneNote cannot do this: a change never reaches copies
-  already handed out.)
+- **How the starting page reaches each student (revised, third round).** The owner asked what "Start
+  copies the page" meant. There are two ways to put a worksheet into thirty students' notebooks:
+  1. **The teacher's app writes thirty copies**, one into each student's notebook, the moment the
+     teacher gives it out. This is what OneNote does. It is slow with a big class, the teacher's
+     device has to hold every student's notebook, and students who join later miss it.
+  2. **Each student's app makes its own copy.** The worksheet sits once in the class notebook. The
+     next time a student's app opens the class, it copies the worksheet into that student's notebook
+     by itself, with no tap. Giving it out is instant, the teacher's device does nothing more, and a
+     student who joins in week five gets it too.
+
+  **Proposed: the second.** To the student it looks the same: the page is just there.
+- If the teacher improves the starting page, students whose app has not copied it yet get the new
+  one, and students who already have it are offered the change. (OneNote cannot do this: a change
+  never reaches copies already handed out.)
 - A student can also hand in work nobody asked for, which goes to the teacher as **Other work**.
 
 ### 5.3 Handing in (decided in outline, 2 December; replaces ADR-0011's mechanism)
@@ -377,6 +463,72 @@ that is the plain, first option. Also offered:
   devices, as now.
 - Groups inside a class, each with its own shared notebook.
 - Co-teachers, invited to a class by another teacher.
+
+### 5.8 Seeing the teacher, and following them (third round)
+
+Two of the owner's ideas, built on the same thing:
+
+- **The teacher's cursor and typing position**, shown to students when the teacher switches it on, as
+  in Miro or Google Docs: a pointer with the teacher's name, and a coloured caret where they are
+  typing.
+- **Bring everyone here.** The teacher sends their place (notebook, page, scroll position) and each
+  student's app offers **Go there**, or goes straight there if the teacher chose that.
+- **Follow me.** While on, students' apps move with the teacher from page to page; a student can stop
+  following at any time, and **Back to the teacher** brings them back.
+
+How it works: a **live channel per notebook**, beside the logs. Messages on it ("the teacher's
+pointer is here", "the teacher is on this page") are passed on and forgotten, never stored, so they
+add nothing to the notebook or its history. The server only passes them to people who can read that
+notebook. If the teacher is on a page a student cannot see, the student is told so instead of being
+moved.
+
+Cost on Cloudflare: messages into a Durable Object count as one request per 20, and messages out are
+free ([pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)). A teacher's
+pointer sent ten times a second for an hour is 36,000 messages, billed as 1,800 requests: fine even on
+the free plan. Students seeing **each other** is thirty times that per class, which would use up a
+free day's allowance in a couple of lessons, so leaving it out for now (as the owner suggested) is also
+right on cost. In Docker there is no per-message cost.
+
+### 5.9 Templates, and deleting a notebook (third round)
+
+**Deleting a notebook entirely** is a first-class action for its owner: everything on the server, all
+history and files. It goes to a **bin for 7 days** and is then gone for good; an admin can empty the
+bin at once (and must, for an erasure request, §6). Devices are told to remove their copies, as a
+courtesy.
+
+**A template** (working name; the word list decides) is the owner's "skeleton": a saved version of a
+class that next year's class starts from. For example, "Year 9 Maths" with the teacher's notes and
+slides, and the layout and starting pages of the student notebooks.
+
+**What goes in.** The hard part is telling lasting material from this year's notes. Proposed:
+
+- **Everything in the class notebook is in, unless marked.** A teacher marks a page or a section **This
+  year only** (temporary notes, a notice about an excursion), and it is left out.
+- **From student notebooks, only the layout:** section names and starting pages, never what students
+  wrote. The same for the shared notebook.
+- **Requests come along** with their starting pages; due dates become "week 3" style, relative to the
+  start of the class.
+- Saving shows a tree with ticks, already set by these rules, so the teacher sees and can change
+  exactly what goes in before saving.
+
+**Saving and updating.** **Save as template** stores a frozen copy (the same format as a hand-in)
+on the server. Saving again later makes a new version; earlier versions are kept. A template can be
+shared with other teachers at the school, for example a whole department.
+
+**Using it:**
+
+- **New class from a template** (the expected way each year): new notebooks, new code, nothing from
+  last year. The old class can then be deleted or kept.
+- **Reset a class to its template:** replaces the class's notebooks with the template, removing every
+  student's work and every "This year only" page. Safeguards, because this destroys a year of work:
+  only the class's owning teacher can do it; it lists what will be removed, with numbers of students
+  and pages; the teacher types the class's name to confirm; students are offered **Keep a copy** first
+  and given a short time to take it; and the old notebooks go to the **7-day bin**, so it can be
+  undone within a week.
+
+**Linked templates** (changes to the template flowing out to classes made from it): not in the first
+version. It is the "update the copies" problem again, across classes. A later, safer step is
+**Compare with template**, which shows the teacher what changed and lets them bring in chosen pages.
 
 ## 6. Erasure and other privacy law
 
@@ -498,16 +650,19 @@ Each step is usable on its own.
 1. **Decisions and the spec.** Settle the language (§3) and hand-in (§5.3) with benschi11. Rewrite
    protocol spec 15 to describe behaviour, not a folder layout, and add joining, requests, hand-ins,
    updates and erasure. Write the shared test suite before either build.
-2. **Comments in the app** (§5.5a). Needs no server, so it can ship in an ordinary release first.
+2. **Comments in the app** (§5.5a). Needs no server, so it is built first, but ships with the rest
+   (owner: the server is for the next release, and everything comes together).
 3. **The server core**, both builds: setup page, admin page, people and devices, codes and approval,
-   notebooks with Read, Write and Owner, logs and files, **signed self-updates**, and setting up a
-   Cloudflare server from the app.
+   notebooks with Read, Write and Owner, logs and files (sealed into R2 on Cloudflare, §3b), the live
+   channel (§5.8), **signed self-updates**, and setting up a Cloudflare server from the app.
 4. **The app:** join by link, code or QR; the server as a sync transport (the `FolderBridge` pattern);
    read-only notebooks; names on who wrote what; the minimum version check.
 5. **Load test** against both builds (§3a), before classes add more on top.
-6. **Classes:** the three notebooks, To do, requests and Start, Hand in with the lock and Take back,
-   the class view, Review, Return.
-7. **Erasure, retention, a person's data copy, end of year.** Before any school uses it for real.
+6. **Classes:** the three notebooks, To do, requests and starting pages, Hand in with the lock and
+   Take back, the class view, Review, Return; the teacher's cursor, "bring everyone here" and
+   "follow me".
+7. **Erasure, retention, a person's data copy, end of year, deleting with the 7-day bin, templates.**
+   Before any school uses it for real.
 8. **Share links.**
 9. **The setup guides**, written and tested on a fresh account and a fresh machine by someone who has
    never done it.
@@ -515,22 +670,52 @@ Each step is usable on its own.
 Live updates over sleeping connections are part of step 3, not a later extra: §3a and the Cloudflare
 costs in §8 both depend on them.
 
-## 10. For the next grilling round
+## 10. Devices: the web and Chromebooks (third round)
 
-Answered on 2 December: frozen-copy hand-in (yes, with a lock), Australia (a stated limitation).
-Still open:
+**The app first (decided).** The server is for the installed app. A fuller web version may come later.
 
-1. **Rust for the one server (§3)**, instead of benschi11's .NET? This needs their agreement, and
-   the owner's view on adding Rust server work to a mostly-Dart project.
-2. **Self-updating servers (§2a)**: automatic by default, with "ask me first" for normal updates? And
-   moving the app's own updater to signed releases at the same time?
-3. **Start copies the page in the student's app (§5.2)**, instead of the teacher's app pushing a copy
-   into every student's notebook?
-4. **Students' sign-in (§4)**: approved devices only, with "Add a device" and the teacher's "New sign-in
-   code"? Or an optional password as well, for a new device when no teacher is around?
-5. **One person across the school**, or a separate identity per class?
-6. **Comments (§5.5a)**: build them first, in an ordinary release, before any server work?
-7. **Erasure:** are "erase a person" (whole logs) and "delete student names" enough for the first
-   version, with partial wipes left to compaction?
-8. **Live share links** refreshed by the owner's app: is "shows the last copy when the owner's devices
-   are all off" acceptable?
+**A web version later.** Flutter already builds Openote for the browser (the demo), and a server means
+nothing has to be saved to the device's files, so it is possible. Two things to solve first:
+
+- **Memory.** The demo reads a whole notebook into memory, and many school laptops have only a few GB.
+  A web version would have to load a section or a page at a time. The server cannot cut a notebook
+  into pages without reading it, so either the teacher's app uploads ready-made copies per section,
+  as it does for share links, or the server learns to read pages using `onote_core` compiled to
+  WebAssembly. That second option is the one real reason the server might one day read notes.
+- **Loading everything every time.** Browsers can keep files between visits (the Origin Private File
+  System, IndexedDB), so a web version need not start from nothing each time.
+
+**Chromebooks.** Flutter has no separate Chromebook build: Chromebooks run Android apps from Google
+Play, and Flutter's Android build is how a Flutter app reaches them
+([Flutter on ChromeOS](https://docs.flutter.dev/platform-integration/android/chromeos)). Openote's
+Android build is under way ([android.md](android.md)) but not released. So the path is:
+
+1. Release the Android app on Google Play.
+2. Test it on a Chromebook: keyboard and mouse, a stylus, resizing windows.
+3. Schools put apps on managed Chromebooks through Google's admin console, so it must be available
+   there too.
+
+Linux apps on Chromebooks also exist, but schools usually switch them off on managed Chromebooks, so
+they are not the route.
+
+**The opening is real.** Microsoft withdrew OneNote and its other Android apps from Chromebooks in
+2021 and sent users to the web versions, which do not work offline
+([TechCrunch](https://techcrunch.com/2021/08/27/microsoft-is-discontinuing-its-office-apps-for-chromebook-users-in-favor-of-web-versions/),
+[Android Police](https://www.androidpolice.com/2021/08/25/microsoft-is-ending-support-for-android-office-apps-on-chromebooks/)).
+An installed notes app that works offline on a Chromebook, with a class server behind it, is
+something schools with Chromebooks do not have.
+
+## 11. For the next grilling round
+
+Answered in rounds two and three: hand-in, Australia, updates, identity, the second device,
+comments, erasure and share links. Still open:
+
+1. **TypeScript for the one server (§3)**, instead of benschi11's .NET? Needs their agreement.
+2. **Signed releases for the app's updater too (§2a)**, at the same time as the server's?
+3. **Each student's app copies the starting page by itself (§5.2)**, instead of the teacher's app
+   writing a copy into every student's notebook?
+4. **Templates (§5.9):** "everything in, unless marked This year only" as the rule? And is "template"
+   the word?
+5. **"Follow me" (§5.8):** should students be moved straight away, or always asked first?
+6. **Chromebooks (§10):** release the Android app on Google Play as part of the server release, or
+   after it?
