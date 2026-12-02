@@ -65,6 +65,24 @@ some of them change benschi11's ADR-0009 to 0011 and need a conversation with th
 | Android | Sooner rather than later, as it is also Chromebook support, but not tied to the server release. (§10) |
 | Web version | Later. (§10) |
 
+**Fifth round, the same day:**
+
+| Question | Answer |
+|---|---|
+| Language | **TypeScript, decided.** A realistic ceiling researched, and efficiency across many notebooks on one server, idle ones costing nothing. (§3c, §8) |
+| Paste sources | Record where a paste came from; add OneNote's "link to the source" when pasting from the web. (§5.10) |
+| Writing history | Only from when the student got the page; the teacher's edits to a student's page shown too. Timeline plus pastes is the right amount. (§5.10) |
+| Bring everyone here | A countdown, no option to refuse; students may go back afterwards. (§5.8) |
+| Pointer | Ten updates a second; greyed after 30 seconds still; gone when sharing stops or the app closes. (§5.8) |
+| Groups | Per lesson, a shared page each, not a whole notebook. (§5.7) |
+| Scaffolds | Only what is done in Edit scaffold is saved to it. (§5.9) |
+| View as student | Wanted: see and try the class as a student, with nothing saved. (§5.9a) |
+| Starting pages | "Not opened yet" is useful, not a problem. Teachers must reach handed-in work with the student offline (they do: hand-ins are on the server). (§5.2) |
+| Devices | One per student for now; the back end ready for more. (§4) |
+| Student details | Students' devices never get the class list; group members and whole-class page editors are the exceptions. (§5.2a) |
+| Deleted classes | Stay exactly as they were on students' devices, classmates' names becoming "Classmate"; removing one from a device must say it deletes nothing. (§5.6) |
+| Student ID | Admins can require an ID (with a pattern) or an email; teachers can then add students by ID. (§4) |
+
 ## 2. Which is easier to set up: Cloudflare or Docker
 
 **Short answer: Cloudflare is easier for a person on their own. Docker is easier for a school IT team
@@ -263,6 +281,67 @@ handles its requests in order.
 Everything else (permissions, joining, classes, hand-in, erasure) is the same code. One test suite runs
 against both builds, and a release cannot ship unless both pass.
 
+### 3c. How many people one server takes before it slows (fifth round)
+
+**Decided: TypeScript.** The owner asked for a realistic ceiling, and for the design to stay efficient
+with many notebooks on one server, for example **800 students working at once, mostly in different
+notebooks**, without holding resources for notebooks nobody is using.
+
+**What one active student costs.** While typing, the app sends a batch of changes every couple of
+seconds; people pause, so call it about **one message every 3 seconds per student**, plus the server
+telling anyone else in that notebook "there is more" (at most once a second per notebook) and their
+fetch. For 800 active students that is roughly **300 writes and 300 to 600 reads a second** in total.
+
+**Docker, one Node process (an estimate, to be proven by the load test):**
+
+- Per message the server checks a session it already holds in memory, appends one row to that
+  notebook's SQLite file, and notifies. That is a fraction of a millisecond of work. SQLite in WAL mode
+  takes thousands of small appends a second
+  ([better-sqlite3 benchmarks](https://github.com/WiseLibs/better-sqlite3/blob/master/docs/benchmark.md)).
+- So 800 active students use somewhere around half of one processor core. HTTPS itself is handled by
+  Caddy, on another core.
+- **Realistic ceiling before people would notice** (the server's own delay climbing past about 50 ms):
+  in the region of **1,500 to 2,000 students actively writing at once** on one fast core with an SSD,
+  or about **1,000 with comfortable headroom on a small 2-core, 4 GB machine**. These are estimates
+  from the parts, not measurements.
+- **Beyond that**, run several Node processes, each owning a share of the notebooks. The design keeps
+  that possible from day one: a notebook is only ever handled by one process, and nothing assumes the
+  whole school is in one process's memory.
+- **Writes are grouped here too**: a notebook passes each batch on at once but writes to disk every
+  few seconds, with the app keeping everything until confirmed (§8 explains why that loses nothing).
+- **The weak spot is the disk, not the language.** Hundreds of small writes a second are nothing for
+  an SSD but can drag on an old NAS with spinning disks. The guide asks for an SSD.
+
+**Cloudflare:** each notebook is its own Durable Object on Cloudflare's machines, so 800 notebooks
+spread out by themselves; there is no single server to fill. One notebook slows at around 1,000
+requests a second, far beyond a class. Two design rules keep it that way:
+
+- **No central bottleneck.** Every request must not ask the school's directory (people, classes) for
+  permission. Sessions are signed tokens a notebook can check on its own, and each notebook keeps its
+  own copy of who may read and write it, updated when that changes.
+- **Changes travel over the live connection, not as separate web requests.** Messages into a Durable
+  Object over an open connection are billed at one request per 20, and a Worker does not count them
+  at all ([pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)). Sending each
+  batch as its own web request would cost about 40 times as much.
+- **Notebooks must be able to sleep**: no timers, no held outgoing connections, and database writes
+  grouped every few seconds. Both rules are about the bill more than speed (§8).
+
+**Not holding resources for quiet notebooks:**
+
+- **Cloudflare** does it for us: a Durable Object with no activity is taken out of memory and costs
+  nothing, while its connections stay open (hibernation).
+- **Docker** does the same by hand: a notebook is opened (its SQLite file, its list of who is
+  connected) on its first request and **closed after about 10 minutes with no activity**. There is a cap
+  on how many are open at once, closing the least recently used first, and each open notebook gets a
+  small memory budget. An idle open connection costs a few kilobytes.
+- **Apps connect only to notebooks they have open.** Other notebooks are checked now and then, not held
+  open.
+
+**The load test (before classes are built):** a tool that acts as 800 to 1,000 students across 800
+notebooks, plus 30 classes with a shared notebook each, against both builds. Pass mark: the server's
+own delay stays under 50 ms for 99 messages in 100, on a 2-core, 4 GB Docker machine, and nothing is
+lost when the server is stopped mid-test.
+
 ### 3b. Storing logs on Cloudflare without running up row reads
 
 The owner's father asked whether reading a long history from a Durable Object, which charges per row
@@ -398,11 +477,24 @@ attempts. A code is useless without approval, so it can be shared openly.
 
 ### Proposed details
 
-- **A second device** (school laptop and home device), nice to have: from a device already in, **Add a
-  device** shows a one-time code or QR; the new device enters or scans it and is in as the same
-  person. **No approval needed (decided):** it belongs to an account that is already approved. If
-  every device is lost, the teacher taps **New sign-in code** on that student, which joins a device to
-  the existing person.
+- **One device per student in the first version; the back end ready for more (decided, fifth
+  round).** Later, from a device already in, **Add a device** shows a one-time code or QR; the new
+  device enters or scans it and is in as the same person, with **no approval** (it belongs to an
+  account already approved). If every device is lost, the teacher taps **New sign-in code** on that
+  student, which joins a device to the existing person. What the back end must already do: a person
+  has a list of devices, each with its own key, log and session, revocable one at a time; and
+  nothing assumes one device per person. Two devices of one student then stay in step the same way any
+  two writers do: each writes its own log and fetches the other's on connecting.
+- **A school identifier as well as a name (fifth round).** An admin can require each student to give
+  a **student ID** when joining, with a pattern the admin sets (numbers only, exactly 7 digits,
+  letters and numbers, and so on), and optionally an **email**. Teachers then know exactly who is who,
+  and once a student has an account, a teacher can **add them to a class by ID**, with no code and
+  no joining step.
+  - **Mistyped or borrowed IDs:** an ID can belong to one account only; a second account claiming it
+    is stopped and the admin is told. An admin can also import the school's list of IDs and names
+    (CSV), so a join with an ID that is not on the list, or whose name does not match, is flagged.
+  - **Privacy:** IDs and emails are seen by teachers and admins only, never sent to other students'
+    devices, and are erased with the person (§6). Only ask for what the school actually needs.
 - **One person across the school (decided).** A device already known to the server, opening another
   class's code, asks "Join as Sam?". A teacher can give a student a **class nickname**, which is what
   that class shows; the name the student set is always one click away for teachers.
@@ -463,14 +555,20 @@ and optionally a **starting page** from the class notebook.
 
 ### 5.2a No student sees another student's details by default (fourth round)
 
-A rule for every copy, view and message: **nothing a student receives carries another student's name
-or work**, unless the teacher put them together on purpose (a group, or the class's shared notebook,
-where seeing who did what is the point). In practice:
+A rule for every copy, view and message: **nothing a student's device receives carries another
+student's name or work**, unless the teacher put them together on purpose (a group, or a page the
+whole class edits, where seeing who did what is the point). The owner's reasoning (fifth round): even
+though students sit in the same room, never sending this data to a student's device means less to
+attack and less to leak by accident. In practice:
 
+- **The class list is never sent to students.** A student's app knows the teachers' names and,
+  in a group, the group's members; nothing more.
 - Starting pages, returns and feedback carry only the teacher's content.
 - The class view, hand-ins, review and writing history are for teachers only.
 - Live messages (§5.8) from students go to teachers only, until a future setting allows more.
-- Names in group or shared notebooks are visible to that group only.
+- In a group, members see each other's names. On a page the whole class edits, the names of the
+  people who edited it are shown (decided).
+- The server enforces this, not the app: it simply never sends the data.
 
 ### 5.3 Handing in (decided in outline, 2 December; replaces ADR-0011's mechanism)
 
@@ -561,15 +659,21 @@ that is the plain, first option. Also offered:
   returned work become an ordinary notebook on their own device.
 - **Reuse:** see scaffolds (§5.9).
 
-**Students keep their own copy (decided, fourth round).** When a teacher deletes a class or a
-notebook, a student's app does **not** remove it. It keeps it as an ordinary notebook on that device,
-no longer synced, and says so. A student may want their year's notes for reference. What is kept:
+**Students keep their own copy (decided, fourth and fifth rounds).** When a teacher deletes a class
+or a notebook, a student's app does **not** remove it. It keeps it **exactly as it was** on that
+device, as an ordinary notebook no longer synced, and says so. A student may want their year's notes
+for reference. What is kept:
 
 - **Their own notebook**, whole, with its history.
 - **The class notebook** (the teacher's material) as it stood, **without history**, so the teacher's
   deleted drafts do not come along.
-- **Group and shared notebooks**: open (§11). Keeping them keeps classmates' work and names, which
-  clashes with §5.2a. Proposed: keep them with other people's names replaced by "Classmate".
+- **Group and shared pages**: kept, with other people's names replaced by **"Classmate"** (decided).
+
+**When a student removes a class notebook from their device**, it must be clear that this is not
+deleting: their work and the class are untouched. The owner suggested "Leave class notebook". The word
+list already has **Remove from this device** for exactly this meaning, so proposed: that label, with
+the line "Your work stays in the class. You can add it again from your classes." "Leave class" would
+then mean actually leaving the class, which is a separate, rarer action (§11).
 
 Two exceptions: an **erasure** (§6) still withdraws the erased person's logs from other devices, and a
 school may switch keeping off on its server, for schools whose rules require it.
@@ -578,11 +682,14 @@ school may switch keeping off on its server, for schools whose rules require it.
 
 - Flashcards in the class notebook that students study. Their study schedules stay on their own
   devices, as now.
-- **Groups (wanted, fourth round).** The teacher splits a class into groups (by hand, or at random,
-  then drags people between them). Each group gets a shared notebook only its members and the
-  teachers can open, and its members see who wrote what. Because permissions are per notebook, a
-  group is a notebook, not a page; for "a page the group shares", the group's notebook can simply
-  hold one page.
+- **Groups (wanted; per lesson, fifth round).** Groups are usually for one lesson. The teacher splits
+  the class (by hand, or at random, then drags people between them) and gives each group **a page to
+  work on together**, from a starting page or blank. Members see each other's names and who wrote what;
+  nobody else in the class sees the group or its page. Afterwards the teacher can end the groups, and
+  each member is offered a copy of their group's page in their own notebook.
+  - Under the hood, permissions are per notebook, so each group page is a tiny notebook of its own on
+    the server. The app shows it as a page under the lesson, never as a notebook. Notebooks are cheap
+    (a quiet one costs nothing, §3c), so a class making ten group pages a week is no burden.
 - Co-teachers, invited to a class by another teacher.
 
 ### 5.8 Seeing the teacher, and following them (third and fourth rounds)
@@ -595,7 +702,9 @@ school may switch keeping off on its server, for schools whose rules require it.
   When it runs out they are taken to the teacher's page. Once following, they move with the teacher
   from page to page until they choose **Stop following** or the teacher ends it. A student who
   stopped can rejoin with **Follow the teacher**.
-- **Bring everyone here**: a one-off version, the same countdown, no following afterwards.
+- **Bring everyone here (decided, fifth round)**: a one-off move. Students see a short countdown, but
+  **cannot refuse**: when it ends they are on the teacher's page. Nothing stops them going back
+  afterwards, and they are not kept following.
 - **Make everyone follow**: the teacher can also force it, with no way out until they end it. Not the
   default, tucked away in a menu, and its description says when it is meant for (a test, a
   demonstration to the whole room). Nothing a student is typing is lost when moved: it is saved as it
@@ -612,7 +721,18 @@ notebook; if the teacher is on a page a student cannot see, the student is told 
   costs nothing during those minutes.
 - While moving, at most about ten updates a second; the students' apps glide between them, so it
   still looks smooth.
-- A quiet "still here" every 30 seconds or so, so students' apps know the teacher has not gone.
+- When the pointer has not moved, a quiet **"still here" every 10 to 15 seconds**, so students' apps
+  know the teacher has not gone. Nothing extra while it moves.
+
+**How the pointer looks (decided, fifth round):**
+
+- Still for **30 seconds**: it stays, clearly visible, but **greyed slightly** to show it is idle. It
+  comes back to full colour the moment it moves.
+- It **disappears** when the teacher stops sharing it or closes the app. A clean close sends a
+  goodbye, and the server also sees the connection close at once, so it vanishes straight away. If the
+  device drops off without a goodbye (lid shut, Wi-Fi lost), it vanishes once the "still here"
+  messages stop, about **30 seconds** later. The shorter 10 to 15 second "still here" is what makes
+  that work; it is a small addition.
 
 Cost on Cloudflare: messages into a Durable Object count as one request per 20, and messages out are
 free ([pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)). A teacher's
@@ -681,6 +801,23 @@ year layer and student notebooks go to the **7-day bin**, so it can be undone wi
 **Saving a scaffold from an existing notebook** (a teacher who has been using Openote without one):
 **Make a scaffold from this**, with a tree of ticks so they choose which pages and sections go in.
 
+**Only what is done in Edit scaffold goes into the scaffold (confirmed, fifth round).** Notes and ink
+the teacher added to a page during the year stay in the year layer, even if the teacher later edits
+that same page in Edit scaffold mode. With layers (option A) this is automatic: the two are stored
+apart.
+
+### 5.9a Viewing as a student (fifth round)
+
+A teacher can switch to **View as student** and see the class exactly as a student does: what they can
+open, what is read-only, their starting pages, To do. The teacher can type and draw where a student
+could, to check it works, but **nothing is saved**: leaving the mode throws it all away, and nothing
+reaches the server or any student.
+
+- It must use the **same rules the server uses**: the app asks the server "what would a student in
+  this class receive?" and builds the view from that answer, so it cannot drift from the real thing.
+- The writing happens in a temporary copy in memory, clearly framed, with **Stop viewing as student**
+  always visible.
+
 ### 5.10 Writing history, and AI (fourth round)
 
 **How a page was written.** With AI, a teacher may want to see whether an essay was written over two
@@ -688,13 +825,36 @@ weeks or pasted in at once and lightly edited. The owner does not want a keystro
 which would be invasive. Proposed: a **writing history** on a student's page, for teachers:
 
 - A timeline: when the page was worked on, and roughly how much was added each time.
-- **Pastes marked**, with their size and time ("1,800 characters pasted, 9:14 Tuesday"), not their
-  source. The app knows when something was pasted, so it records that fact with the change.
+- **Only from when the student got the page (decided, fifth round).** What the teacher did before
+  the student received it is not part of the student's history.
+- **The teacher's own edits to a student's page are shown too**, the same way as the student's.
+- **Pastes marked**, with their size and time ("1,800 characters pasted, 9:14 Tuesday"), and where it
+  came from when the device knows (below).
 - Content from the teacher (starting pages, §5.2) shown as the teacher's, never as the student's.
 - **The student can see exactly what the teacher sees**, on their own pages. Fairness, and no hidden
   surveillance.
 - The screen says plainly that this is a signal, not proof: people legitimately paste from their own
   drafts.
+
+**Where a paste came from (fifth round).** Yes, often. When text is copied from a web browser, the
+browser puts the page's address on the clipboard alongside it: in the HTML clipboard format's
+`SourceURL` on Windows, and in browser-specific formats (Chrome and Edge's "source URL", Firefox's
+`text/x-moz-url-priv`) elsewhere
+([Microsoft: HTML clipboard format](https://learn.microsoft.com/en-ie/Windows/Win32/dataxchg/html-clipboard-format),
+[W3C discussion](https://lists.w3.org/Archives/Public/public-webapps-github/2025Nov/0179.html)). Copying
+from another app (Word, a PDF reader) usually carries no address, and Android's clipboard carries
+none. The app already uses a clipboard plugin that can read these formats; which ones each platform
+actually provides needs checking on each.
+
+That makes two features:
+
+1. **Add the source link when pasting from the web**, a setting, as OneNote has
+   ([OneNote options](https://support.microsoft.com/en-us/office/onenote-options-advanced-928d1b3f-f580-479b-aa0b-47ac512bd827)).
+   Pasting from a web page adds a small "Pasted from" link under it. Useful to everyone, not only
+   schools: the owner's PhD friend relies on it to track sources. Not tied to the server; it can ship
+   in any release. Proposed default: on.
+2. **The writing history records the source** when known ("pasted from chatgpt.com"), whether or not
+   the link was kept on the page. The student sees the same history, so nothing is hidden from them.
 
 **This decides how far history can be shortened.** The owner would like old history compacted (few
 people ever need to undo a change from months ago). If compaction comes, it should keep a **coarse
@@ -811,14 +971,32 @@ prices and limits:** [Workers pricing](https://developers.cloudflare.com/workers
 which is **10 or 11 in the morning in eastern Australia**, in the middle of the school day. The app
 must keep working offline and retry, and the admin page should warn before the limit is hit.
 
-**Rough sizes (our estimate, not Cloudflare's).** Assume a student's app makes about 600 requests on a
-school day (a check a minute while open for six hours, plus uploads while writing):
+**Rough sizes (revised fifth round; our estimate, not Cloudflare's).** The design now sends changes
+over sleeping live connections (§3c), which changes the sums. Assume a student actively writes for
+about two hours on a school day, sending a batch every 3 seconds or so while writing:
 
-- **Free:** about **150 students active on a day**, so a teacher with a few classes.
-- **Paid:** the base covers several hundred students. A school of 1,000 students would be roughly
-  **US$5 to US$20 a month** including files, depending on how much they use pictures, PDFs and video.
-  Push updates over a connection that sleeps when idle, instead of checking every minute, would lower
-  this a lot, and is worth building early for that reason.
+- **Time billed:** a Durable Object that could sleep is **not billed for time**, even before it has
+  gone to sleep; only the moments it is actually handling a message count
+  ([pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/),
+  [lifecycle](https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/)).
+  A few milliseconds per message is tiny. **Design rule:** the server code in a notebook must never use
+  timers (`setTimeout`, `setInterval`) or hold outgoing connections, because either keeps it awake and
+  billed for every second; anything timed uses Cloudflare's alarms instead. Cloudflare's own example of
+  an always-awake object costs over a hundred dollars a month where the sleeping version costs about
+  twenty.
+- **Requests:** about 2,400 messages a student a day, billed as about 120 requests, plus opening
+  connections and fetching pictures. Fine on both plans.
+- **Rows written are the free plan's real limit** (100,000 a day). One row per batch would allow only
+  about 40 busy students a day. So a notebook **passes each batch on to the others at once, but writes
+  to its database at most every 5 seconds** (or when 64 KB has built up). Nothing can be lost: the
+  student's app keeps every change in its own log until the server confirms it is written, and sends
+  again anything unconfirmed after a reconnect. That cuts rows several times over.
+- **Free:** roughly **150 students busy on a day**, so a teacher with a few classes, or a small school
+  that writes little.
+- **Paid:** a school of 1,000 students would be roughly **US$5 to US$15 a month** including files,
+  depending on how much they use pictures, PDFs and video.
+
+All of this is to be checked against a real Cloudflare bill during the load test (§3c).
 
 ## 9. Implementation plan (Proposed, nothing to build yet)
 
@@ -910,10 +1088,9 @@ something schools with Chromebooks do not have.
 Answered in rounds two and three: hand-in, Australia, updates, identity, the second device,
 comments, erasure and share links. Still open:
 
-1. **TypeScript for the one server (§3)**: the owner is to put it to benschi11.
-2. **The signing key (§2a)**: make it now, and sign the app's own releases from the next one?
+1. **TypeScript (§3)**: decided by the owner; to be put to benschi11.
+2. **The signing key (§2a)**: being made by the owner; then sign the app's own releases too.
 3. **Scaffolds (§5.9)**: layers (A) or copies kept in step (B)? Needs its own design round.
-4. **Shared and group notebooks kept on a student's device after deletion (§5.6)**: with classmates'
-   names replaced by "Classmate", or not kept at all?
-5. **Writing history (§5.10)**: is "timeline plus pastes marked, visible to the student too" the right
-   amount?
+4. **"Remove from this device" vs "Leave class" (§5.6)**: two separate actions, with those words?
+5. **Source links on pastes (§5.10)**: on by default? And should it come in an ordinary release
+   before the server?
