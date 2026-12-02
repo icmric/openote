@@ -188,11 +188,14 @@ launcher below.
 
 **Signing needs no certificate authority.** A certificate authority is only needed for an operating
 system to trust a program (Windows' SmartScreen, Apple's notarisation), which is a separate matter.
-Here the server trusts one key we choose, so the owner makes the key pair themselves, for free, with a
-small tool such as `minisign` (Ed25519 signatures, a public key of one line;
-[minisign](https://github.com/jedisct1/minisign)). The public key is built into the server and the
-app. The release workflow signs each release with the private key, kept as a GitHub Actions secret
-([an existing action](https://github.com/thomasdesr/minisign-action)). If the key is ever lost or
+Here the server trusts one key we choose, so the owner makes the key pair themselves, for free.
+
+**Tool (revised, seventh round): OpenSSL, not minisign.** The Chocolatey `minisign` package is version
+0.8 from 2018, a 32-bit build, and failed on the owner's device. OpenSSL comes with Git for Windows and
+is on every GitHub runner, makes plain Ed25519 keys, and those signatures are checked natively by
+Cloudflare Workers and Node (WebCrypto) with no extra library, which minisign's format would need.
+The public key is built into the server and the app. The release workflow signs each release with the
+private key, kept as a GitHub Actions secret in an environment that needs the owner's approval. If the key is ever lost or
 leaked, a new one has to reach every server through one last update signed with the old one, so a
 spare key should be made now and its public half built in from the start.
 
@@ -420,6 +423,38 @@ slow connection.
   the newest changes come before old history.
 - **Testing on bad networks** is part of the load test (§3c): slow, lossy and dropping connections.
 
+**Slowing down gracefully when a notebook is busy (seventh round, owner's idea).** When hundreds of
+people write in one server notebook, nobody needs each change within a second. So the server can tell
+apps how often to send: normally every couple of seconds, and when the notebook gets busy, **every 5
+seconds or so**, going back to normal when it calms down. Fewer, larger batches mean far fewer
+messages for the same writing, and nothing is lost, because the changes are already safe in each
+device's own log. The same signal can stretch the "there is more" notices. This turns the "300 to 400
+people" edge above into a soft slope rather than a cliff.
+
+**Optimistic by default (seventh round).** The app assumes the connection will come back and lets
+people keep working; it only says something when it is clear the device is really offline (§3d). Two
+cases need a defined answer, because the latest version from the server may differ from what the
+student was typing on:
+
+- **Typing where someone else has since added content** (both wrote into the same text box): the
+  text model already merges per block, last writer wins inside one block (ADR-0006). For a class,
+  the plan is to show both when they clash rather than silently keep one, so no one's words vanish.
+- **Editing a box that has since been deleted** by someone else: the edit must not be lost (content is
+  never lost). The box comes back, marked so the people involved can see why, rather than the edit
+  being dropped.
+
+Both need tests that simulate exactly this: two devices, one offline, conflicting edits.
+
+**Not swamping a server that has just come back (seventh round).** Beyond the random spread in §3d:
+
+- **The server sets the pace.** When busy it answers new connections with "try again in N seconds",
+  and the app waits that long. A resume (which needs little) goes ahead of a first download (which
+  needs a lot).
+- **Limits per person and per address**, so one broken or hostile device cannot hog the server.
+- **Big downloads are spread out**: files are fetched only when a page needs them, a few at a time.
+- On Cloudflare much of this is absorbed by its size, but the app's behaviour is the same, so a Docker
+  server on a small machine is protected too.
+
 ### 3e. To review before building: usage, cost and storage (sixth round)
 
 The owner wants every optimisation in this plan reviewed and refined before any building, mainly for
@@ -435,7 +470,7 @@ with measurements:
 3. **Changes over the live connection**, not separate requests (§3c).
 4. **Sealing old log bytes into compressed files** in R2, and the safe-move rules (§3b).
 5. **Notifications** coalesced to once a second per notebook; how far that can stretch before it feels
-   slow.
+   slow. And the server-set send rate for busy notebooks (§3c).
 6. **Pointer and presence messages** (§5.8): only on change, ten a second at most.
 7. **Files:** each stored once, compressed where it helps, fetched only when shown.
 8. **History size:** whether old detail can be dropped while keeping the coarse writing history
