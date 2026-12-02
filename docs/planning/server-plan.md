@@ -247,8 +247,9 @@ Estimates from the parts, to be proven by the load tests below:
   critical work and only while work is pending, and no outgoing connection is held open.
 - **Docker** opens a notebook on first use, closes it after about 10 minutes idle, caps how many are
   open at once, and gives each a small memory budget.
-- **Storage limits per person.** An admin sets how much each person may store and the largest file
-  (defaults: 1 GB a student, 10 GB a teacher, 200 MB a file). The app says so before uploading
+- **Storage limits per person.** An admin sets how much each person may store and the largest file,
+  for everyone, for a role, or for one person (defaults: 1 GB a student, 10 GB a teacher, 200 MB a
+  file; an admin can raise, lower or remove any of them). The app says so before uploading
   something too large, and the Organisation area shows who uses what. Without a limit, one student's
   videos could fill a free Cloudflare account or a school's disk.
 - **Apps connect only to notebooks they have open.**
@@ -690,10 +691,9 @@ per school; AGPL; the protocol specified in this repository so neither side's co
 2. The design round for scaffold layers (§6.7).
 3. The optimisation review (§3), before building.
 4. Whether R2 needs a payment method on a free Cloudflare account (§2).
-5. Proposals made in the review of 2 December, to confirm: storage limits and their defaults (§3);
-   current pages only when a notebook joins the server or moves between spaces (§4); the
-   organisation's time zone for due dates and no push notifications at first (§6.2); members making
-   teams only when an admin allows it (§1).
+5. Current pages only when a notebook joins the server or moves between spaces (§4), proposed in
+   the review of 2 December. (Storage limits, the time zone, notices and who makes teams were
+   agreed then.)
 
 Ideas deliberately left for later (a web version, students seeing each other's pointers, linked
 scaffolds, paste sources, compaction, a Windows Server build, more devices per student) are listed in
