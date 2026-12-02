@@ -4,6 +4,8 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [1.0.3] — 2026-12-02
+
 ### Added: flashcards, rebuilt
 
 - **A card is an object with two sides**, in a box of its own or inside a
