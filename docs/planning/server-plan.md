@@ -21,7 +21,9 @@ Principles:
 - **The server passes notes along without reading them.** It stores each device's change log as
   opaque bytes and enforces who may read and write each notebook. It never opens a page. This is not
   end-to-end encryption: data is encrypted on the way (HTTPS) and at rest by the host, but whoever runs
-  the server could read it with effort, as with any shared drive. The guides say so.
+  the server could read it with effort, as with any shared drive. The guides say so. End-to-end
+  encryption is not built now, but nothing may rule it out later (§3, "Ready for end-to-end
+  encryption").
 - **Permissions are enforced by the server**, by never sending data to someone who may not see it and
   refusing writes they may not make. What the app shows is convenience, not protection.
 - **Nothing is ever lost.** Content in a notebook is never silently dropped, by a conflict, a
@@ -92,7 +94,8 @@ Two ways, one program:
 3. Openote downloads the signed server release, checks its signature, and uploads it with its storage
    through Cloudflare's API.
 4. The setup page opens: name the organisation, choose **School** or **Business**, make the admin
-   account, save the recovery code, and the **Update automatically** tick box (ticked by default).
+   account, save the recovery code, the **Update automatically** tick box (ticked by default), and
+   the time updates install (midnight by default, in the organisation's time zone).
 
 (Cloudflare's own "Deploy" button was ruled out: it needs a GitHub account and leaves updates to be
 done by hand.)
@@ -119,12 +122,19 @@ to check it worked; tested on a fresh account and a fresh machine by someone who
 
 Updates will be rare and mostly security fixes, so they must arrive without anyone acting:
 
-1. Once a day the server checks the project's GitHub releases.
+1. Once a day the server checks the project's GitHub releases, and installs what it finds at the time
+   chosen at setup, when a restart disturbs nobody.
 2. It downloads the new version and checks its **signature** against public keys built into it. A file
    that fails is never installed.
 3. It installs, checks the new version starts and answers, and **rolls back** if not.
 4. The Organisation area in the app, and the status page, show what happened. Unticking **Update automatically** means updating only when
    the admin chooses.
+
+**Urgent security fixes do not wait.** A release can be marked urgent when it closes a serious
+security hole. With automatic updates on, an urgent release installs as soon as it has been checked,
+whatever the time; everything else waits for the chosen time. The Organisation area says when a fix
+was installed early and why. Urgent releases are kept for real emergencies, so the chosen time holds
+almost always.
 
 - **Cloudflare:** the server uploads the new version through Cloudflare's API with the access key from
   setup, kept as a secret; Cloudflare keeps earlier versions for rollback.
@@ -197,6 +207,37 @@ a school's own server) runs the Docker build unchanged. A host with its own acto
 set of the same five pieces, a few hundred lines, with the shared tests saying whether it is right.
 Only a host with neither (serverless functions alone, such as AWS Lambda) would need a different
 design, and it is not worth one.
+
+**Ready for several processes.** The first Docker version is one process, which is far more than a
+school needs (OneNote's class notebooks stop at a few hundred people); a slow disk or the network would
+limit a server before the process did. Growing to several later is a contained job, perhaps a week or
+two, as long as these hold from the start:
+
+- Notebooks share nothing in memory. Anything one notebook needs from another, or from the
+  organisation's records, goes through the five interfaces, never a shared variable.
+- The organisation's own records (people, spaces, class statuses) live in their own actors, the way
+  they already do on Cloudflare, so they can sit in one process while notebooks spread over others.
+- Sessions are signed tokens any process can check, so no process keeps a list of who is signed in.
+
+The later work is then a small router that sends each notebook's connections to the process that
+owns it, and a way to move a notebook between processes. The shared test suite runs against a
+two-process build at that point.
+
+**Ready for end-to-end encryption.** Not built now. To keep it possible without converting stored data
+later:
+
+- Every batch of changes travels and is stored in an envelope with room for a key id and a nonce,
+  empty for now. The server never looks inside a batch, so it needs no change when batches are
+  encrypted.
+- Files are stored and fetched by an id the app gives, not by the server hashing their contents, so
+  encrypted files work the same way.
+- Each device already has its own key pair from joining. That is what a notebook key would later be
+  locked to, one copy per member's device, stored by the server without it being able to open them.
+- Nothing on the server (search, previews, checks) may come to depend on reading content.
+
+The hard part, left for its own design, is recovery: if every device holding a notebook's key is lost,
+nobody can read it, so the organisation would keep a recovery key. Removing someone means a new key
+for what is written afterwards.
 
 **What a "class notebook" is underneath.** Teachers and students see one class notebook. On the
 server it is several notebooks (the teacher's material, one per student, shared and group pages),
@@ -367,8 +408,9 @@ notebooks from the device.
 
 **Notebooks on the server.** A personal notebook goes onto the server with **Share with the
 organisation**, choosing where it goes. It is uploaded as **current pages only**, like a hand-in,
-because its history holds deleted drafts that others would otherwise receive; the owner's own device
-keeps the full history locally. The same applies when a page or notebook moves from one space to
+because its history holds deleted drafts that others would otherwise receive. History on the server
+starts at that moment. The owner's own device keeps the older history locally, and nothing older is
+needed anywhere else: others have no need to see how the pages looked before they were shared. The same applies when a page or notebook moves from one space to
 another (a business moving work between teams): the destination gets the current pages, the source
 keeps its history, and the original goes to the source's 7-day bin. **Linking** a page into another
 team is an ordinary page link, which opens it for anyone who can already read it.
@@ -691,9 +733,6 @@ per school; AGPL; the protocol specified in this repository so neither side's co
 2. The design round for scaffold layers (§6.7).
 3. The optimisation review (§3), before building.
 4. Whether R2 needs a payment method on a free Cloudflare account (§2).
-5. Current pages only when a notebook joins the server or moves between spaces (§4), proposed in
-   the review of 2 December. (Storage limits, the time zone, notices and who makes teams were
-   agreed then.)
 
 Ideas deliberately left for later (a web version, students seeing each other's pointers, linked
 scaffolds, paste sources, compaction, a Windows Server build, more devices per student) are listed in

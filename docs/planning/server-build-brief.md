@@ -52,6 +52,11 @@ Setting up a Cloudflare server from the app is step 3 in the plan but needs the 
   knows nothing of either host. It talks only to the five interfaces: actor and queue, database,
   files, live connections, timers. `cloudflare/` and `node/` each implement those five and nothing
   more. If an adapter starts holding a rule, move the rule into `core`.
+- **Keep the later options open** (plan §3): notebooks share nothing in memory, the organisation's
+  records live in their own actors, and sessions are signed tokens, so the Node build can grow to
+  several processes; every batch sits in an envelope with an empty key id and nonce, and files are
+  addressed by the id the app gives, so end-to-end encryption can come later without converting
+  stored data. Neither is built now. A test pins each of these.
 - **One test suite for both.** The shared suite runs against the Node build and against the
   Cloudflare build on Miniflare. A piece is not done until it passes on both.
 - **Tests first** for every rule in the plan that can be tested: permissions, sealing's safe-move
@@ -79,15 +84,16 @@ log.
 5. **Notebooks and logs:** per-device logs as opaque bytes, Read, Write and Manage, write grouping,
    resume from offsets, the server never sending a notebook to someone who may not read it. Done:
    the permission tests, including a revoked device getting nothing new.
-6. **Files and sealing:** files by content hash, storage limits per person (admin-set), and on
+6. **Files and sealing:** files by the id the app gives, storage limits per person (admin-set), and on
    Cloudflare the sealing of old log bytes into R2 with the five safe-move rules. Done: the
    stop-at-every-step tests pass and no byte is ever missing to a reader.
 7. **The live channel:** per-notebook messages passed on and never stored, pointer rules (who sees
    whom), the 30-second grace before someone counts as gone. Done: tests with fake clocks.
 8. **Pages and updates:** the setup, status and recovery pages; the daily update check, signature
-   check, install, health check and rollback, against a local fake release signed with a test key
-   made in the test. Done: a bad signature is never installed, and a version that fails its health
-   check is rolled back.
+   check, install at the time chosen at setup, health check and rollback, against a local fake
+   release signed with a test key made in the test. Done: a bad signature is never installed, a
+   version that fails its health check is rolled back, an ordinary release waits for the chosen time
+   and a release marked urgent does not.
 9. **Moving the organisation:** export and import of everything, and the Moved state that tells apps
    the new address. Done: an organisation exported from one build imports into the other and every
    test still passes against it.
