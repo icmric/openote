@@ -57,7 +57,8 @@ bool get altChordsNeedCtrl => defaultTargetPlatform == TargetPlatform.macOS;
 
 /// The modifier part of an Alt chord as the shortcut list writes it:
 /// `Alt` or, on a Mac, `Ctrl+Alt` (see [altChordsNeedCtrl]).
-String get altChordModifiers => altChordsNeedCtrl ? 'Ctrl+Alt' : 'Alt';
+String get altChordModifiers =>
+    altChordsNeedCtrl ? 'Ctrl+Alt' : 'Alt'; // stays-english: key names, swapped by keysIn
 
 /// True when the held modifiers make an Alt chord on this platform: Alt
 /// alone, or Ctrl+Alt on a Mac. Never AltGr typing.

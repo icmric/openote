@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
+import '../core/key_alone.dart';
 import '../editor/key_chords.dart';
 import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
@@ -35,6 +36,11 @@ import '../ui/toast.dart';
 enum MathExit { left, right, done }
 
 class MathField extends StatefulWidget {
+  /// What a key types on its own, for the dead-key echo (see the state's
+  /// notes on dead keys). Windows only; replaced in tests.
+  @visibleForTesting
+  static String? Function(KeyEvent) keyAlone = characterOfKeyAlone;
+
   const MathField({
     super.key,
     required this.editor,
@@ -234,11 +240,74 @@ class MathFieldState extends State<MathField> {
   /// The character a key produced, if any. Keyed off `event.character` and not
   /// the physical key, because `^` is Shift+6 and `_` is Shift+minus — the
   /// same reason `app_shell` reads it this way for the Markdown chords.
+  ///
+  /// It can be more than one character. On a Mac a dead key's own press
+  /// carries nothing, and the key after it carries the lot: `^` then `2` on a
+  /// German Mac is one press of `2` carrying `^2`. Taking only single
+  /// characters typed nothing at all there.
   static String? _character(KeyEvent e) {
     final c = e.character;
-    if (c != null && _printable(c)) return c;
+    if (c == null || c.isEmpty) return null;
+    if (_printable(c)) return c;
+    final runes = c.runes.toList();
+    if (runes.length > 1 &&
+        runes.length <= 4 &&
+        runes.every((r) => r > 0x20 && r != 0x7f)) {
+      return c;
+    }
     return null;
   }
+
+  // ───────────────────────────────────────────────────────────── dead keys
+  //
+  // On a German or French keyboard `^` is a DEAD key: it waits for the next
+  // key. Windows reports the dead key's own press with its character, so `^`
+  // is typed (and the exponent opens) at once. But when the next key does not
+  // combine with it (`2`, or a space), Windows sends that key carrying `^`
+  // AGAIN, and the key's own character only as text input, which this field
+  // does not read (Flutter's Windows test `DeadKeyThatDoesNotCombine`). So
+  // `x`, `^`, `2` gave x to the power of another `^`, and no 2.
+  //
+  // The echo is recognised by its shape: an accent character, straight after
+  // the same accent from a DIFFERENT key. No two keys type `^`, so it cannot
+  // be the person typing it twice. The echo is dropped, and the key's own
+  // character asked of Windows ([MathField.keyAlone]). A space after a dead key means
+  // the accent alone, which is already there.
+
+  /// Characters a keyboard can have on a dead key.
+  static const _accents = {
+    '^', '`', '´', '~', '¨', "'", '"', '°', 'ˇ', '˘', '˙', '˝', '¸', '˛', '¯', //
+  };
+
+  /// The key and accent just typed, while the next key could be its echo.
+  ({PhysicalKeyboardKey key, String accent})? _deadEcho;
+
+  /// True when [e] is the echo of the accent just typed, and it has been
+  /// dealt with: dropped, and the key's own character typed instead.
+  bool _swallowDeadEcho(
+      ({PhysicalKeyboardKey key, String accent})? echo, KeyEvent e, String ch) {
+    if (echo == null || ch != echo.accent || e.physicalKey == echo.key) {
+      return false;
+    }
+    if (e.logicalKey != LogicalKeyboardKey.space) {
+      final own = MathField.keyAlone(e);
+      if (own != null && _printable(own) && _e.insertChar(own)) _changed();
+    }
+    return true;
+  }
+
+  static final _modifiers = {
+    LogicalKeyboardKey.shiftLeft,
+    LogicalKeyboardKey.shiftRight,
+    LogicalKeyboardKey.controlLeft,
+    LogicalKeyboardKey.controlRight,
+    LogicalKeyboardKey.altLeft,
+    LogicalKeyboardKey.altRight,
+    LogicalKeyboardKey.altGraph,
+    LogicalKeyboardKey.metaLeft,
+    LogicalKeyboardKey.metaRight,
+    LogicalKeyboardKey.capsLock,
+  };
 
   // ─────────────────────────────────────────────── the pointer (v0.20 E.3)
   //
@@ -464,6 +533,10 @@ class MathFieldState extends State<MathField> {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
+    // Any key but a modifier ends the chance of a dead-key echo; Shift is
+    // held for the key after a dead key often enough (Shift+2 on French).
+    final echo = _deadEcho;
+    if (!_modifiers.contains(e.logicalKey)) _deadEcho = null;
     final keys = HardwareKeyboard.instance;
     // Not `isControlPressed`: AltGr on Windows arrives as Ctrl+Alt, so read
     // that way every AltGr character (`\ { } [ ] | ~ @` on a German keyboard)
@@ -636,13 +709,21 @@ class MathFieldState extends State<MathField> {
 
     final ch = _character(e);
     if (ch != null) {
+      if (_swallowDeadEcho(echo, e, ch)) return KeyEventResult.handled;
       // `&` inside a matrix means "next column", exactly as it does in the
       // LaTeX the matrix serialises to. Anywhere else it is a character.
       if (ch == '&' && _e.addMatrixColumn()) {
         _changed();
         return KeyEventResult.handled;
       }
-      if (_e.insertChar(ch)) _changed();
+      var typed = false;
+      for (final r in ch.runes) {
+        if (_e.insertChar(String.fromCharCode(r))) typed = true;
+      }
+      if (typed) _changed();
+      if (_accents.contains(ch) && e is KeyDownEvent) {
+        _deadEcho = (key: e.physicalKey, accent: ch);
+      }
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.space) {

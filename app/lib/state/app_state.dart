@@ -20,6 +20,7 @@ import '../canvas/ink_shapes.dart';
 import '../core/engine.dart';
 import '../core/ids.dart';
 import '../core/onote_ffi.dart';
+import '../core/text_fold.dart';
 import '../core/secret_store.dart';
 import '../core/open_target.dart'
     show isOpenoteWorkingCopy, notebookFolderNamedBy;
@@ -14117,12 +14118,11 @@ class AppState extends ChangeNotifier
 
   void setFindQuery(String q) {
     findQuery = q;
-    final needle = q.toLowerCase();
-    findMatches = needle.isEmpty
+    findMatches = q.isEmpty
         ? []
         : [
             for (final b in blocks)
-              if (_blockText(b).toLowerCase().contains(needle)) b.id
+              if (containsIgnoringCase(_blockText(b), q)) b.id
           ];
     findIndex = 0;
     if (findMatches.isNotEmpty) _jumpToMatch();
@@ -14157,27 +14157,28 @@ class AppState extends ChangeNotifier
         : findMatches;
     if (targets.isEmpty) return 0;
     pushUndo();
-    final needle = find.toLowerCase();
     var count = 0;
 
     /// One pass over one piece of text. Returns the text and how many times
     /// the needle was in it.
+    ///
+    /// Positions come from [caseInsensitiveMatches], in the text itself. They
+    /// used to come from `src.toLowerCase()`, which is longer than `src` when
+    /// it holds a Turkish `İ`, so every replace after one landed a character
+    /// off: a letter cut, half the word left behind.
     (String, int) swap(String src) {
+      final hits = caseInsensitiveMatches(src, find);
+      if (hits.isEmpty) return (src, 0);
       final out = StringBuffer();
-      var i = 0, n = 0;
-      while (i < src.length) {
-        final at = src.toLowerCase().indexOf(needle, i);
-        if (at < 0) {
-          out.write(src.substring(i));
-          break;
-        }
+      var i = 0;
+      for (final (start, end) in hits) {
         out
-          ..write(src.substring(i, at))
+          ..write(src.substring(i, start))
           ..write(replacement);
-        i = at + find.length;
-        n++;
+        i = end;
       }
-      return (out.toString(), n);
+      out.write(src.substring(i));
+      return (out.toString(), hits.length);
     }
 
     for (final id in targets) {

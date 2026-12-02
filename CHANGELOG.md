@@ -17,6 +17,17 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   Ctrl+Alt+X** (Ctrl being Control or Cmd). Option+= and Option+X type `≠`
   and `≈` there, and the Alt chords had taken them. The shortcut list, the
   Insert tooltip and the welcome tour show the Mac keys.
+- **`^` for a power works with a dead key** (German, French and other
+  keyboards where `^` waits for the next key). On Windows, `x`, `^`, `2` in an
+  equation gave a second `^` and lost the 2; on a Mac it typed nothing.
+- **Replace no longer cuts letters after a Turkish `İ`** in the browser
+  version, where lowercasing `İ` makes it two characters and every match after
+  it was replaced one character off.
+- **Exports keep two files whose names differ only in capitals**
+  (`Lecture.mp4`, `lecture.mp4`); one used to overwrite the other on Windows
+  and Macs. A long title is no longer cut through the middle of an emoji.
+- **Yesterday's versions no longer say Today** on the day after the clocks go
+  forward.
 
 ## [1.0.3] — 2026-12-02
 
