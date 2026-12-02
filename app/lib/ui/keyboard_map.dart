@@ -13,6 +13,7 @@
 /// same names the toolbar's tooltips use.
 library;
 
+import '../editor/key_chords.dart' show altChordModifiers;
 import '../l10n/l10n.dart';
 
 /// One binding: the keys as the user reads them, and what they do.
@@ -82,8 +83,8 @@ List<KeySection> keyboardMapIn(L l) {
       k('Ctrl+N', l.kmNewPage),
       k('Ctrl+Shift+N', l.kmNewSubpage),
       k('Ctrl+\\', l.kmSidebar),
-      k('Alt+=', l.kmNewEquation),
-      k('Alt+Shift+=', l.kmNewEquationLine),
+      k('$altChordModifiers+=', l.kmNewEquation),
+      k('$altChordModifiers+Shift+=', l.kmNewEquationLine),
       k('F6 / Shift+F6', l.kmMoveAround),
       k('F7', l.kmReview(l.reviewTitle, l.keyEnter, l.menuDeleteKey)),
       k('Shift+F10 / Menu key', l.kmMenu),
@@ -98,7 +99,7 @@ List<KeySection> keyboardMapIn(L l) {
       k('Ctrl+Shift+C', l.kmColour),
       k('Ctrl+1 … Ctrl+5', l.kmTagLine(tags)),
       k('Ctrl+V', l.kmPaste),
-      k('Alt+X', l.kmUnicode),
+      k('$altChordModifiers+X', l.kmUnicode),
       w(l.kmKeysWrap, l.kmWrap),
     ]),
     KeySection(l.kmPage, [
@@ -120,7 +121,7 @@ List<KeySection> keyboardMapIn(L l) {
       k('Ctrl+0', l.kmResetZoom),
     ]),
     KeySection(l.kmEquations, [
-      k('Alt+=', l.kmEqStart),
+      k('$altChordModifiers+=', l.kmEqStart),
       k('Esc', l.kmEqFinish),
       k('Tab / Shift+Tab', l.kmEqNextEmpty),
       k('← →', l.kmEqLeftRight),

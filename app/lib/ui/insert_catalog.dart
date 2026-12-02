@@ -46,6 +46,7 @@ import 'package:flutter/material.dart';
 
 import '../canvas/media_drop.dart';
 import '../editor/board_block_view.dart';
+import '../editor/key_chords.dart' show altChordModifiers;
 import '../export/csv_import.dart';
 import '../export/pdf_import.dart';
 import '../model/models.dart';
@@ -54,6 +55,7 @@ import '../core/capabilities.dart';
 import '../state/app_state.dart';
 import '../store/media_store.dart';
 import 'insert_portal_dialog.dart';
+import 'keyboard_map.dart' show keysIn;
 import 'link_dialog.dart';
 import 'media_link_dialog.dart';
 import 'onote_dialog.dart';
@@ -317,7 +319,7 @@ final List<InsertGroup> kInsertGroups = [
       id: 'equation',
       icon: Icons.functions,
       label: (l) => l.insertEquation,
-      tooltip: (l) => l.insertEquationTip,
+      tooltip: (l) => keysIn(l, '$altChordModifiers+='),
       size: const Size(360, 60),
       run: (context, app, at) async {
         // Writing a card: the equation goes into the side, at the caret.

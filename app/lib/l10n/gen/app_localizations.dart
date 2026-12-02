@@ -761,12 +761,6 @@ abstract class L {
   /// **'Equation'**
   String get insertEquation;
 
-  /// The keyboard shortcut, shown as the item's tooltip. Not translated unless the shortcut itself differs in this language.
-  ///
-  /// In en, this message translates to:
-  /// **'Alt+='**
-  String get insertEquationTip;
-
   /// Insert item: attach any file to the page.
   ///
   /// In en, this message translates to:
@@ -1889,11 +1883,11 @@ abstract class L {
   /// **'Write anywhere'**
   String get onboardingStep1Title;
 
-  /// Welcome flow, step 2 of 3. 'Alt+=' is a keyboard shortcut and must stay as typed. '1/2' is literally what the user types to get a fraction.
+  /// Welcome flow, step 2 of 3. {keys} is the keyboard shortcut for a new equation (Alt+=, or Ctrl+Alt+= on a Mac), already in the reader's key names. '1/2' is literally what the user types to get a fraction.
   ///
   /// In en, this message translates to:
-  /// **'Press Alt+= for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.'**
-  String get onboardingStep2Body;
+  /// **'Press {keys} for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.'**
+  String onboardingStep2Body(String keys);
 
   /// Welcome flow, step 2 of 3. Heading over a rendered equation and a pen stroke.
   ///

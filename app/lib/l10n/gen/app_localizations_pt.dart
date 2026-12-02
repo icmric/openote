@@ -447,9 +447,6 @@ class LPt extends L {
   String get insertEquation => 'Equação';
 
   @override
-  String get insertEquationTip => 'Alt+=';
-
-  @override
   String get insertFile => 'Arquivo';
 
   @override
@@ -1154,8 +1151,9 @@ class LPt extends L {
   String get onboardingStep1Title => 'Escreva em qualquer lugar';
 
   @override
-  String get onboardingStep2Body =>
-      'Pressione Alt+= para uma equação, e 1/2 vira uma fração. Desenhe com caneta, dedo ou mouse na aba Desenhar.';
+  String onboardingStep2Body(String keys) {
+    return 'Pressione $keys para uma equação, e 1/2 vira uma fração. Desenhe com caneta, dedo ou mouse na aba Desenhar.';
+  }
 
   @override
   String get onboardingStep2Title => 'Matemática e desenho';

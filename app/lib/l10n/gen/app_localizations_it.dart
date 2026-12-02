@@ -448,9 +448,6 @@ class LIt extends L {
   String get insertEquation => 'Equazione';
 
   @override
-  String get insertEquationTip => 'Alt+=';
-
-  @override
   String get insertFile => 'File';
 
   @override
@@ -1158,8 +1155,9 @@ class LIt extends L {
   String get onboardingStep1Title => 'Scrivi ovunque';
 
   @override
-  String get onboardingStep2Body =>
-      'Premi Alt+= per un’equazione, e 1/2 diventa una frazione. Disegna con penna, dito o mouse dalla scheda Disegna.';
+  String onboardingStep2Body(String keys) {
+    return 'Premi $keys per un’equazione, e 1/2 diventa una frazione. Disegna con penna, dito o mouse dalla scheda Disegna.';
+  }
 
   @override
   String get onboardingStep2Title => 'Matematica e disegno';

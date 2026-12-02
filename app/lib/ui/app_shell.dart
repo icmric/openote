@@ -574,12 +574,12 @@ class _AppShellState extends State<AppShell> {
     // navigator chords, BEFORE the typing early-return: that return lets only
     // Ctrl accelerators through, and reaching for an equation mid-sentence is
     // the whole point of the shortcut. Alt plus a printable key produces no
-    // character on any desktop we ship, so nothing is taken away from the
-    // field — and `_routeOnTop` keeps it out of a dialog's own text fields.
-    // `!altGr` as well as `!ctrl`: German `~` is AltGr on the `+` key, which
-    // Windows reports as Ctrl+Alt+=. That is typing, not this chord.
-    if (HardwareKeyboard.instance.isAltPressed &&
-        !ctrl &&
+    // character on Windows or Linux, so nothing is taken away from the field
+    // — and `_routeOnTop` keeps it out of a dialog's own text fields. On a
+    // Mac, Option+= types `≠`, so there it is Ctrl+Alt+= (`isAltChord`).
+    // `!altGr`: German `~` is AltGr on the `+` key, which Windows reports as
+    // Ctrl+Alt+=. That is typing, not this chord.
+    if (isAltChord(e) &&
         !altGr &&
         _isEqualsKey(k) &&
         !_routeOnTop &&
