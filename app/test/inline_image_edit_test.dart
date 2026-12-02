@@ -16,11 +16,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/editor/live_markdown_controller.dart';
-import 'package:openote/editor/flashcard_view.dart';
+import 'package:openote/editor/card_view.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/markdown/md_render.dart';
 import 'package:openote/theme/tokens.dart';
@@ -221,39 +222,21 @@ void main() {
     });
   });
 
-  group('a flashcard in the same box as the writing', () {
-    // "Ideally id like to be able to have everything in a single box at once."
-    // Same placeholder arithmetic as the picture, so the same invariant has to
-    // hold: the laid-out paragraph must have exactly as many code units as the
-    // raw text, or every caret offset after the card is wrong.
-    testWidgets('renders as a card among the prose', (t) async {
+  group('a card written the old one-line way is just text now', () {
+    // The old `?[front](back)` line is converted when a page is opened or a box
+    // is left (see card_upgrade_test.dart) and is never drawn or read as a
+    // card by the editor again — what reaches the screen before that is the
+    // text it is. The paragraph arithmetic still has to hold for it.
+    testWidgets('the editor shows the line as it was typed', (t) async {
       await edit(t, 'Notes above\n?[What is 7x8?](56)\nNotes below');
-      expect(find.byType(FlipCard), findsOneWidget);
-      expect(find.text('What is 7x8?'), findsOneWidget);
-      expect(find.text('56'), findsNothing, reason: 'the answer is hidden');
-    });
-
-    testWidgets('the paragraph is still exactly as long as the raw text',
-        (t) async {
-      await edit(t, 'Notes above\n?[Q](A)\nNotes below');
+      expect(find.byType(CardFlip), findsNothing);
       expect(laidOut(t).length, controller.text.length);
     });
 
-    testWidgets('the caret after it still lands where the character is',
-        (t) async {
-      await edit(t, '?[Q](A)\nhello');
-      final at = controller.text.indexOf('hello');
-      final caret = tester(t)
-          .renderEditable
-          .getLocalRectForCaret(TextPosition(offset: at));
-      expect(caret.left, lessThan(2.0));
-    });
-
-    testWidgets('and it reads the same when you are not editing', (t) async {
-      // Both renderers, or the box visibly changes on entering edit mode.
+    testWidgets('and so does the reading view', (t) async {
       await t.pumpWidget(const MaterialApp(
-      localizationsDelegates: kOnoteLocalizations,
-      supportedLocales: kOnoteLocales,
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
         home: Scaffold(
           body: MarkdownView(
             text: 'Notes above\n?[What is 7x8?](56)\nNotes below',
@@ -262,8 +245,9 @@ void main() {
         ),
       ));
       await t.pumpAndSettle();
-      expect(find.byType(FlipCard), findsOneWidget);
-      expect(find.text('What is 7x8?'), findsOneWidget);
+      expect(find.byType(CardFlip), findsNothing);
+      expect(find.textContaining('What is 7x8?', findRichText: true),
+          findsOneWidget);
     });
   });
 
@@ -434,6 +418,33 @@ void main() {
       final m = RegExp(r'=(\d+)x(\d+)').firstMatch(controller.text)!;
       expect(int.parse(m.group(1)!), closeTo(200, 12),
           reason: 'back to roughly the width it began at');
+    });
+
+    testWidgets('the caret stays put while the grip is dragged', (t) async {
+      // The owner: "when scaling the image gets repeatedly selected and
+      // unselected … i think its because the cursor is still trying to select
+      // stuff while i click and drag". The field's own tap and selection
+      // recognisers acted on the press until the grip claimed the pointer.
+      await edit(t, 'Words before\n![](sha256:abc123 =200x100)\nafter');
+      controller.selection = const TextSelection.collapsed(offset: 3);
+      await t.pump();
+      final seen = <TextSelection>{};
+      void watch() => seen.add(controller.selection);
+      controller.addListener(watch);
+      final g = await t.startGesture(
+          t.getCenter(find.byIcon(Icons.south_east)),
+          kind: PointerDeviceKind.mouse);
+      await t.pump(const Duration(milliseconds: 40));
+      for (var i = 0; i < 5; i++) {
+        await g.moveBy(const Offset(-6, 0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.pumpAndSettle();
+      controller.removeListener(watch);
+      expect(seen.where((s) => s.baseOffset != 3 || !s.isCollapsed), isEmpty,
+          reason: 'the drag never moved the caret or selected anything');
+      expect(controller.text, contains('=170x85'));
     });
 
     testWidgets('it cannot be dragged away to nothing', (t) async {

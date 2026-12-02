@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 
 import '../model/models.dart';
 import '../ink/ink_codec.dart';
+import '../l10n/l10n.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'device_identity.dart';
 import 'materializer.dart';
@@ -83,6 +84,7 @@ class BlobProof {
   int get holes => missing.length + damaged.length;
 
   @override
+  // stays-english: a technical line for logs
   String toString() => 'checked $checked, missing ${missing.length}, '
       'wrong bytes repaired ${repaired.length} '
       '(${salvaged.length} from renamed files), '
@@ -139,6 +141,12 @@ class SyncRecorder {
   int _lamport;
   int _seq;
 
+  /// The last change this device wrote, as `(lamport, device, seq)`: how a
+  /// restore says where it ended, so its Undo can tell whether anyone has
+  /// changed the same things since.
+  ({int lamport, String device, int seq}) get lastWritten =>
+      (lamport: _lamport, device: device.id, seq: _seq);
+
   /// Ops written this session, for diagnostics and the verification report.
   int get opsWritten => _written;
   int _written = 0;
@@ -162,7 +170,11 @@ class SyncRecorder {
     bool materialiseBlobs = true,
   }) {
     final store = OpLogStore.forNotebook(notebookPath, logDir: logDir);
-    store.ensureInitialised(notebookId: notebookId, title: title);
+    store.ensureInitialised(
+        notebookId: notebookId,
+        title: title,
+        words: onoteStrings(
+            onoteParseLocale(readSetting('uiLocale') as String?)));
     final device = DeviceIdentity.resolve(
       store: store,
       notebookId: notebookId,
@@ -237,7 +249,11 @@ class SyncRecorder {
     bool materialiseBlobs = true,
   }) async {
     final store = OpLogStore.forNotebook(notebookPath, logDir: logDir);
-    store.ensureInitialised(notebookId: notebookId, title: title);
+    store.ensureInitialised(
+        notebookId: notebookId,
+        title: title,
+        words: onoteStrings(
+            onoteParseLocale(readSetting('uiLocale') as String?)));
 
     // One pass over the logs, off-thread. Everything it produces is plain
     // data (maps, sets, lists of ops), which is what makes the O(1) handoff
@@ -531,6 +547,7 @@ class SyncRecorder {
   /// and any repair.
   Future<BlobProof> proveBlobs({
     Uint8List? Function(String hash)? read,
+    bool tidyAll = false,
   }) async {
     // Per proof, so a test can count this run's batches without having to
     // remember to reset first.
@@ -639,7 +656,13 @@ class SyncRecorder {
     // notebook that repaired nothing has nothing to tidy from: stray copies
     // only exist where a cloud client has been renaming, and renaming is what
     // puts a hash in `repaired` in the first place.
-    final tidied = repaired.isEmpty
+    //
+    // **Except for copies a repair left before this tidy existed** (backlog
+    // §1.12): 17 files on the owner's notebook, all from one repair, and with
+    // nothing left to repair no later open would ever look for them — nor
+    // retry a copy a cloud client had locked. [tidyAll] is the one look for
+    // those, which the app asks for once per notebook.
+    final tidied = repaired.isEmpty && !tidyAll
         ? 0
         : store.tidyRenamedCopies(
             [...present, ...repaired].where((h) => !damaged.contains(h)));
@@ -1240,20 +1263,16 @@ class SyncRecorder {
   String? verifyPage(String pageId, List<Block> blocks, PageProps props) {
     final fresh = Materializer()..applyAll(store.readAll());
     final fromLog = canonicalJson(fresh.pageMirror(pageId));
-    final ids = [for (final b in blocks) b.id]..sort();
-    final byId = {for (final b in blocks) b.id: b.toJson()};
-    final fromContainer = canonicalJson({
-      'schema': 'onote-page/1',
-      'pageId': pageId,
-      'page': props.toJson(),
-      'blocks': [for (final id in ids) byId[id]],
-    });
+    final fromContainer =
+        canonicalJson(containerPageMirror(pageId, blocks, props));
     if (fromLog == fromContainer) return null;
     if (fresh.skipped.isNotEmpty) {
+      // stays-english: a technical line
       return 'page $pageId differs, but the log contains '
           '${fresh.skipped.length} op(s) this version cannot apply — '
           'inconclusive rather than incomplete';
     }
+    // stays-english: a technical line
     return 'page $pageId: rebuild-from-log does not match the container';
   }
 }

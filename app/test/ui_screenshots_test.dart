@@ -20,21 +20,49 @@
 // skeleton placeholder bars, which they never were. Math symbols (∧ ∨) still
 // box because they come from the *OS* fallback chain (`onoteFontFallback`),
 // which no test environment has. That one is a known artifact, not an app bug.
+import 'dart:async' show unawaited;
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/store/free_space.dart';
+import 'package:openote/onenote/graph_client.dart';
+import 'package:openote/onenote/graph_auth.dart';
+import 'package:openote/core/secret_store.dart';
+import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
+import 'package:openote/ui/onenote_cloud_dialog.dart';
+import 'package:openote/ui/merge_dialog.dart';
+import 'package:openote/core/onote_text.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/model/tags.dart';
+import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/export/import_job.dart';
+import 'package:openote/export/import_status.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/sync/earlier_versions.dart';
+import 'package:openote/sync/mirrors.dart';
+import 'package:openote/sync/op_log.dart';
+import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/app_shell.dart';
+import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
+import 'package:openote/ui/earlier_versions_dialog.dart';
+import 'package:openote/ui/onote_dialog.dart';
+import 'package:openote/ui/notebook_manager.dart';
 import 'package:openote/ui/onboarding.dart';
+import 'package:openote/ui/join_git_dialog.dart';
+import 'package:openote/ui/open_notebook.dart';
+import 'package:openote/ui/open_notice_dialog.dart';
+import 'package:openote/ui/phone_shell.dart';
+import 'package:openote/ui/protect_dialog.dart';
+import 'package:openote/ui/settings_dialog.dart';
+import 'package:openote/ui/ui_scale_host.dart';
 
 import 'support/sqlite.dart';
 
@@ -72,6 +100,30 @@ Future<void> _loadFonts() async {
   }
 }
 
+/// The open notebook's latest change: a version to come back to.
+VersionCut _lastChange(AppState app) => VersionCut.of(
+    OpLogStore(Directory(app.notebookLogDir(app.notebookId!)!)).readAll().last);
+
+/// A list of times for a screenshot: the version at [cut] yesterday, and two
+/// older ones, so the list looks as it would after a few days' work.
+VersionList _fakeTimes(AppState app, VersionCut cut) {
+  final now = DateTime.now();
+  final y = DateTime(now.year, now.month, now.day - 1, 14, 15);
+  VersionPoint at(DateTime start, int minutes, {bool made = false}) =>
+      VersionPoint(
+          startMs: start.millisecondsSinceEpoch,
+          endMs: start.add(Duration(minutes: minutes)).millisecondsSinceEpoch,
+          devices: [app.localDeviceId()],
+          cut: cut,
+          pages: 2,
+          made: made);
+  return VersionList([
+    at(y, 45),
+    at(y.subtract(const Duration(hours: 5)), 40),
+    at(y.subtract(const Duration(days: 4)), 85, made: true),
+  ]);
+}
+
 void main() {
   var haveSqlite = false;
   setUpAll(() async {
@@ -81,7 +133,11 @@ void main() {
   });
 
   /// A believable student notebook: three pages, tags, a due date, an exam.
-  Future<AppState> seed(WidgetTester tester) async {
+  /// [more] are extra empty notebooks, made here with the rest because a
+  /// notebook made after the app is on screen waits on a save the test's
+  /// clock never lets finish.
+  Future<AppState> seed(WidgetTester tester,
+      {List<String> more = const []}) async {
     late AppState app;
     late Repository repo;
     final tmp = Directory.systemTemp.createTempSync('onote_shot_');
@@ -94,6 +150,9 @@ void main() {
     await tester.runAsync(() async {
       repo = await Repository.openAt(tmp);
       final nb = await repo.createNotebook('Discrete Maths');
+      for (final m in more) {
+        await repo.createNotebook(m);
+      }
       app = AppState(repo)..notebookId = nb.id;
       app.reloadNodes();
       final section = app.nodes.firstWhere((n) => n.kind == NodeKind.section).id;
@@ -139,7 +198,8 @@ void main() {
   }
 
   Future<void> shot(WidgetTester tester, AppState app, Brightness b,
-      String name) async {
+      String name,
+      {OnoteAppearance? appearance}) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -152,8 +212,12 @@ void main() {
       // language the same way `main.dart` does — otherwise a screenshot
       // "in Spanish" is a screenshot in English.
       locale: app.uiLocale,
-      theme: onoteTheme(b),
-      darkTheme: onoteTheme(Brightness.dark),
+      theme: b == Brightness.light && appearance != null
+          ? appearance.buildTheme()
+          : onoteTheme(Brightness.light),
+      darkTheme: b == Brightness.dark && appearance != null
+          ? appearance.buildTheme()
+          : onoteTheme(Brightness.dark),
       themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
       debugShowCheckedModeBanner: false,
       home: RepaintBoundary(key: key, child: AppShell(app: app)),
@@ -168,51 +232,182 @@ void main() {
 
   Future<void> run(WidgetTester tester, String name,
       {Brightness brightness = Brightness.light,
+      OnoteAppearance? appearance,
       void Function(AppState app)? arrange}) async {
     if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final app = await seed(tester);
     arrange?.call(app);
-    await shot(tester, app, brightness, name);
+    await shot(tester, app, brightness, name, appearance: appearance);
   }
 
+  // **The box and its bar, chosen** (owner, 1 Dec 2026: the bar "isnt formed
+  // to the box at all"). One outline round both, the bar a tint inside it.
+  for (final b in Brightness.values) {
+    testWidgets('box chosen ${b.name}',
+        (t) => run(t, 'box_chosen_${b.name}',
+            brightness: b,
+            arrange: (app) => app.select(app.blocks
+                .firstWhere((x) => x.type == BlockType.text)
+                .id)));
+  }
   testWidgets('shell light', (t) => run(t, 'shell_light'));
   testWidgets('shell dark',
       (t) => run(t, 'shell_dark', brightness: Brightness.dark));
+  // The catalogue's other looks, so each can be judged by eye.
+  for (final id in ['midnight', 'high-contrast-light', 'high-contrast-dark']) {
+    final a = appearances.firstWhere((x) => x.id == id);
+    testWidgets('shell $id',
+        (t) => run(t, 'shell_${id.replaceAll("-", "_")}', brightness: a.brightness, appearance: a));
+  }
   testWidgets('study panel',
       (t) => run(t, 'shell_study', arrange: (a) => a.toggleStudyPanel()));
   testWidgets('planner panel',
       (t) => run(t, 'shell_planner', arrange: (a) => a.togglePlannerPanel()));
   testWidgets('tags panel',
-      (t) => run(t, 'shell_tags', arrange: (a) => a.toggleTagsPanel()));
+      (t) => run(t, 'shell_tags', arrange: (a) => a.togglePanel(SidePanelKind.tags)));
 
-  // The Insert tab is rendered on its own because it is the one tab that used
-  // a different control family, and so the one tab where "does this look like
-  // the same app" can only be answered by looking (§7a.2 — a label does not
-  // change a command's colour).
-  testWidgets('insert tab', (t) async {
-    if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
-    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final app = await seed(t);
-    t.view.physicalSize = const Size(1440, 900);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final key = GlobalKey();
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: kOnoteLocalizations,
-      supportedLocales: kOnoteLocales,
-      theme: onoteTheme(Brightness.light),
-      debugShowCheckedModeBanner: false,
-      home: RepaintBoundary(key: key, child: AppShell(app: app)),
-    ));
-    for (var i = 0; i < 2; i++) {
-      await t.pump(const Duration(milliseconds: 800));
-      await t.pumpAndSettle();
+  // **The command row, every tab, at three widths** (§7a.2c): wide enough
+  // for every name, the names off (44px), and narrow enough to fold into
+  // More. Home is shown with a text box open, so its controls are live.
+  // German too, for the longest words: each named command is as wide as
+  // its name, so the names go sooner and nothing is cut off.
+  for (final (lang, w) in [('en', 1440.0), ('en', 1100.0), ('en', 900.0), ('de', 1440.0)]) {
+    for (final tab in ['Home', 'Insert', 'Draw', 'Page', 'Equation']) {
+      testWidgets('command row $tab ${w.round()} $lang', (t) async {
+        if (!_enabled) {
+          return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        }
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.markOnboardingSeen();
+        if (lang != 'en') app.setUiLocale(Locale(lang));
+        final words = lookupL(Locale(lang));
+        final tabName = switch (tab) {
+          'Insert' => words.barTabInsert,
+          'Draw' => words.barTabDraw,
+          'Page' => words.barTabPage,
+          _ => tab,
+        };
+        final maths = Block(
+            type: BlockType.math,
+            x: 620,
+            y: 140,
+            w: 300,
+            content: {'latex': 'x^2+1'});
+        app.addBlock(maths, recordUndo: false);
+        t.view.physicalSize = Size(w, 700);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final key = GlobalKey();
+        await t.pumpWidget(MaterialApp(
+          localizationsDelegates: kOnoteLocalizations,
+          supportedLocales: kOnoteLocales,
+          locale: app.uiLocale,
+          theme: onoteTheme(Brightness.light),
+          debugShowCheckedModeBanner: false,
+          home: RepaintBoundary(key: key, child: AppShell(app: app)),
+        ));
+        for (var i = 0; i < 2; i++) {
+          await t.pump(const Duration(milliseconds: 800));
+          await t.pumpAndSettle();
+        }
+        if (tab == 'Equation') {
+          app.select(maths.id, edit: true);
+        } else {
+          app.select(
+              app.blocks.firstWhere((b) => b.type == BlockType.text).id,
+              edit: true);
+          await t.pump(const Duration(milliseconds: 100));
+          if (tab != 'Home') await t.tap(find.text(tabName).first);
+        }
+        for (var i = 0; i < 4; i++) {
+          await t.pump(const Duration(milliseconds: 200));
+        }
+        app.refreshChrome();
+        for (var i = 0; i < 4; i++) {
+          await t.pump(const Duration(milliseconds: 200));
+        }
+        app.cancelPendingSave();
+        await expectLater(find.byKey(key),
+            matchesGoldenFile('goldens/row_${tab.toLowerCase()}_${w.round()}'
+                '${lang == 'en' ? '' : '_$lang'}.png'));
+      });
     }
-    await t.tap(find.text('Insert'));
-    await t.pumpAndSettle();
-    await expectLater(find.byKey(key), matchesGoldenFile('goldens/insert_tab.png'));
-  });
+  }
+
+  // **The colour picker** (§7a.3): Home's text colour arrow, the panel as it
+  // drops, and with the wheel open; in German, and in dark.
+  for (final (name, lang, dark, wheel) in const [
+    ('picker_text', 'en', false, false),
+    ('picker_wheel', 'en', false, true),
+    ('picker_wheel_dark', 'en', true, true),
+    ('picker_wheel_de', 'de', false, true),
+    ('picker_highlight', 'en', false, false),
+  ]) {
+    testWidgets('colour picker $name', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      if (lang != 'en') app.uiLocale = Locale(lang);
+      app.rememberCustomColor('1F7A8C');
+      app.rememberCustomColor('B5523B');
+      app.rememberCustomColor('8A6FD1');
+      t.view.physicalSize = const Size(1440, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final key = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        locale: app.uiLocale,
+        theme: onoteTheme(Brightness.light),
+        darkTheme: onoteTheme(Brightness.dark),
+        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+        debugShowCheckedModeBanner: false,
+        // Around the navigator, so the panel's own route is in the picture.
+        builder: (_, child) => RepaintBoundary(key: key, child: child),
+        home: AppShell(app: app),
+      ));
+      for (var i = 0; i < 2; i++) {
+        await t.pump(const Duration(milliseconds: 800));
+        await t.pumpAndSettle();
+      }
+      app.select(app.blocks.firstWhere((b) => b.type == BlockType.text).id,
+          edit: true);
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      app.refreshChrome();
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      // The arrows of Text colour and Highlight are the row's first two
+      // small drop-downs after the Style and Size fields' own.
+      final l = lookupL(Locale(lang));
+      final split = find.ancestor(
+          of: find.byIcon(name == 'picker_highlight'
+              ? Icons.border_color
+              : Icons.format_color_text),
+          matching: find.byType(Row));
+      await t.tap(find.descendant(
+          of: split.first, matching: find.byIcon(Icons.arrow_drop_down)));
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      if (wheel) {
+        await t.tap(find.text(l.colourMore));
+        await t.pump(const Duration(milliseconds: 200));
+        await t.enterText(find.byType(TextField).last, '1F7A8C');
+        // The glide (150ms) starts on the next frame, and ends on a later one.
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      app.cancelPendingSave();
+      await expectLater(
+          find.byKey(key), matchesGoldenFile('goldens/$name.png'));
+    });
+  }
 
   // The import progress card, mid-import and completed — states that only
   // exist while a real .onepkg is streaming in, so a screenshot is the only
@@ -223,7 +418,8 @@ void main() {
     final app = await seed(t);
     final job = ImportJob.debugCreate(app, 'Discrete Maths.onepkg')
       ..state = ImportJobState.writing
-      ..message = 'Importing "Week 6 — Graphs"…'
+      ..status = const ImportStatus(ImportStage.writingSection,
+          name: 'Week 6 — Graphs')
       ..pagesDone = 118
       ..pagesTotal = 324;
     ImportJob.current = job;
@@ -250,7 +446,8 @@ void main() {
 
     job
       ..state = ImportJobState.done
-      ..message = 'Imported 324 pages, 372 images and 64,616 ink strokes.';
+      ..status = const ImportStatus(ImportStage.fileImported,
+          arrival: (pages: 324, images: 372, strokes: 64616, tags: 0));
     job.debugNotify();
     await t.pump(const Duration(milliseconds: 400));
     await t.pumpAndSettle();
@@ -323,5 +520,614 @@ void main() {
           find.byKey(key), matchesGoldenFile('goldens/onboarding_$step.png'));
       app.cancelPendingSave();
     });
+  }
+
+  // ── The navigator (S7): groups, the plus menu, the bin, a drag in flight ──
+  //
+  // Drawn at a small window so the navigator is most of the picture, and with
+  // the boundary ABOVE the navigator's overlay, so menus, the bin's panel and
+  // the drag pill are in the image.
+  Future<GlobalKey> mountNav(WidgetTester t, AppState app, Brightness b,
+      {Size size = const Size(900, 640)}) async {
+    t.view.physicalSize = size;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final key = GlobalKey();
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      theme: onoteTheme(b),
+      darkTheme: onoteTheme(Brightness.dark),
+      themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+      debugShowCheckedModeBanner: false,
+      builder: (c, child) => RepaintBoundary(key: key, child: child),
+      home: AppShell(app: app),
+    ));
+    for (var i = 0; i < 2; i++) {
+      await t.pump(const Duration(milliseconds: 800));
+      await t.pumpAndSettle();
+    }
+    return key;
+  }
+
+  Future<void> snap(WidgetTester t, GlobalKey key, String name) =>
+      expectLater(find.byKey(key), matchesGoldenFile('goldens/$name.png'));
+
+  for (final b in [Brightness.light, Brightness.dark]) {
+    testWidgets('navigator states ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      await t.runAsync(() async {
+        for (var i = 0; i < 4; i++) {
+          await app.addSection();
+        }
+        final secs =
+            app.nodes.where((n) => n.kind == NodeKind.section).toList();
+        app.groupSectionsTogether(secs[2].id, secs[3].id);
+        app.groupToRename = null;
+        final pages =
+            app.nodes.where((n) => n.kind == NodeKind.page).toList();
+        await app.deleteNode(pages.last.id);
+        await app.deleteNode(secs.last.id);
+        await app.selectPage(
+            app.nodes.firstWhere((n) => n.kind == NodeKind.page).id);
+      });
+      final key = await mountNav(t, app, b);
+      await snap(t, key, 'nav_${b.name}_resting');
+
+      // The plus beside the section list.
+      await t.tap(find.byKey(const ValueKey('nav-add-section')));
+      await t.pumpAndSettle();
+      await snap(t, key, 'nav_${b.name}_plus_menu');
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+
+      // The bin's panel.
+      await t.tap(find.text('Recycle bin'));
+      await t.pumpAndSettle();
+      await snap(t, key, 'nav_${b.name}_bin');
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+
+      // A section's right-click menu.
+      final loose = app.nodes
+          .where((n) => n.kind == NodeKind.section && n.parentId == null)
+          .toList();
+      expect(loose.length, greaterThanOrEqualTo(2));
+      await t.tap(find.text(loose.first.title).first,
+          buttons: kSecondaryButton);
+      await t.pumpAndSettle();
+      await snap(t, key, 'nav_${b.name}_row_menu');
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+
+      // A section carried over the middle of another: "Group together".
+      final from = find.text(loose.first.title).first;
+      final to = find.text(loose.last.title).first;
+      final g = await t.startGesture(t.getCenter(from));
+      await g.moveBy(const Offset(0, 6));
+      await t.pump();
+      await g.moveTo(t.getCenter(to));
+      await t.pump();
+      await snap(t, key, 'nav_${b.name}_drag_group');
+      await g.moveTo(t.getTopLeft(to) + const Offset(20, -6));
+      await t.pump();
+      await snap(t, key, 'nav_${b.name}_drag_above');
+      await g.cancel();
+      await t.pumpAndSettle();
+      app.cancelPendingSave();
+    });
+  }
+
+  // Narrow navigators: the places row gives up its words, then its numbers'
+  // place, then everything but the icons.
+  for (final w in [150.0, 190.0, 232.0]) {
+    testWidgets('navigator places at ${w.toInt()}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      await t.runAsync(() async {
+        final pages =
+            app.nodes.where((n) => n.kind == NodeKind.page).toList();
+        await app.deleteNode(pages.last.id);
+        await app.selectPage(pages.first.id);
+      });
+      app.navSectionsCollapsed = true;
+      app.navPagesW = w;
+      final key = await mountNav(t, app, Brightness.light);
+      await snap(t, key, 'nav_places_${w.toInt()}');
+      app.cancelPendingSave();
+    });
+  }
+
+  // ── The phone layout: the page, and the drawer ─────────────────────────────
+  for (final drawer in [false, true]) {
+    testWidgets('phone ${drawer ? 'drawer' : 'page'}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.systemLocale = () => const Locale('en', 'AU');
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      t.view.padding = const FakeViewPadding(top: 36, bottom: 20);
+      t.view.viewPadding = const FakeViewPadding(top: 36, bottom: 20);
+      addTearDown(t.view.reset);
+      final key = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        theme: onoteTheme(Brightness.light),
+        debugShowCheckedModeBanner: false,
+        builder: (c, child) => RepaintBoundary(key: key, child: child),
+        home: AppShell(app: app),
+      ));
+      for (var i = 0; i < 2; i++) {
+        await t.pump(const Duration(milliseconds: 800));
+        await t.pumpAndSettle();
+      }
+      if (drawer) {
+        t.state<ScaffoldState>(find.byType(Scaffold).first).openDrawer();
+        await t.pumpAndSettle();
+      }
+      await expectLater(find.byKey(key),
+          matchesGoldenFile('goldens/phone_${drawer ? 'drawer' : 'page'}.png'));
+      app.cancelPendingSave();
+    });
+  }
+
+  for (final which in ['Insert', 'format']) {
+    testWidgets('phone sheet $which', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.systemLocale = () => const Locale('en', 'AU');
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      t.view.padding = const FakeViewPadding(top: 36, bottom: 20);
+      t.view.viewPadding = const FakeViewPadding(top: 36, bottom: 20);
+      addTearDown(t.view.reset);
+      final key = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        theme: onoteTheme(Brightness.light),
+        debugShowCheckedModeBanner: false,
+        builder: (c, child) => RepaintBoundary(key: key, child: child),
+        home: AppShell(app: app),
+      ));
+      for (var i = 0; i < 2; i++) {
+        await t.pump(const Duration(milliseconds: 800));
+        await t.pumpAndSettle();
+      }
+      if (which == 'Insert') {
+        await t.tap(find.text('Insert'));
+      } else {
+        await t.tap(find.byIcon(Icons.text_format));
+      }
+      await t.pumpAndSettle();
+      await expectLater(find.byKey(key),
+          matchesGoldenFile('goldens/phone_sheet_$which.png'));
+      app.cancelPendingSave();
+    });
+  }
+
+  // ── Every phone and tablet screen, light and dark ─────────────────────────
+  Future<void> device(
+    WidgetTester t,
+    String name,
+    Size size, {
+    Brightness b = Brightness.light,
+    bool touch = true,
+    Future<void> Function(WidgetTester t, AppState app, BuildContext shell)? act,
+    List<String> more = const [],
+  }) async {
+    final app = await seed(t, more: more);
+    app.systemLocale = () => const Locale('en', 'AU');
+    final tablet = size.shortestSide >= 600;
+    final pad = tablet
+        ? const FakeViewPadding(top: 24, bottom: 16)
+        : const FakeViewPadding(top: 36, bottom: 20);
+    t.view.physicalSize = size;
+    t.view.devicePixelRatio = 1;
+    t.view.padding = pad;
+    t.view.viewPadding = pad;
+    addTearDown(t.view.reset);
+    if (touch) debugTouchPlatform = true;
+    try {
+      final key = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        theme: onoteTheme(b),
+        debugShowCheckedModeBanner: false,
+        builder: (c, child) => RepaintBoundary(
+            key: key, child: UiScaleHost(app: app, child: child!)),
+        home: AppShell(app: app),
+      ));
+      for (var i = 0; i < 2; i++) {
+        await t.pump(const Duration(milliseconds: 800));
+        await t.pumpAndSettle();
+      }
+      if (act != null) {
+        await act(t, app, t.element(find.byType(AppShell)));
+        await t.pumpAndSettle();
+      }
+      await expectLater(find.byKey(key), matchesGoldenFile('goldens/$name.png'));
+    } finally {
+      debugTouchPlatform = null;
+    }
+    app.cancelPendingSave();
+  }
+
+  Future<void> openDrawer(WidgetTester t, AppState app, BuildContext c) async {
+    t.state<ScaffoldState>(find.byType(Scaffold).first).openDrawer();
+    await t.pumpAndSettle();
+  }
+
+  final screens = <String, (Size, Brightness, Future<void> Function(WidgetTester, AppState, BuildContext)?)>{
+    'phone_page_dark': (const Size(390, 844), Brightness.dark, null),
+    'phone_drawer_dark': (const Size(390, 844), Brightness.dark, openDrawer),
+    'phone_drawer_recent': (const Size(390, 844), Brightness.light,
+        (t, app, c) async {
+      await openDrawer(t, app, c);
+      await t.tap(find.byKey(const ValueKey('phone-nav-recent')));
+    }),
+    'phone_drawer_search': (const Size(390, 844), Brightness.light,
+        (t, app, c) async {
+      await openDrawer(t, app, c);
+      await t.enterText(
+          find.descendant(
+              of: find.byType(PhoneNavigator), matching: find.byType(TextField)),
+          'a');
+    }),
+    'phone_sheet_Page': (const Size(390, 844), Brightness.light,
+        (t, app, c) async => await t.tap(find.text('Page'))),
+    'phone_sheet_Share': (const Size(390, 844), Brightness.light,
+        (t, app, c) async {
+      await t.tap(find.text('Insert'));
+      await t.pumpAndSettle();
+      await t.tap(find.byIcon(Icons.ios_share));
+    }),
+    'phone_notebooks': (const Size(390, 844), Brightness.light,
+        (t, app, c) async {
+      unawaited(showNotebookManager(c, app));
+    }),
+    'phone_landscape': (const Size(844, 390), Brightness.light, null),
+    'tablet_landscape': (const Size(1280, 800), Brightness.light, null),
+    'tablet_landscape_dark': (const Size(1280, 800), Brightness.dark, null),
+    'tablet_portrait': (const Size(800, 1280), Brightness.light, null),
+    'tablet_portrait_drawer': (const Size(800, 1280), Brightness.light, openDrawer),
+  };
+  for (final e in screens.entries) {
+    testWidgets('screen ${e.key}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await device(t, e.key, e.value.$1, b: e.value.$2, act: e.value.$3);
+    });
+  }
+
+  // ── Desktop dialogs (#41, #42) ─────────────────────────────────────────────
+  //
+  // The two reports were about dialogs: buttons drawn too thin to aim at, and a
+  // cramped Sync window whose scroll bar sat on its controls. Rendered with a
+  // mouse rather than touch, at the reporter's own window size and a small
+  // laptop's, so the comfort pass can be looked at rather than assumed.
+  final dialogs = <String, Future<void> Function(WidgetTester, AppState, BuildContext)>{
+    'notebooks': (t, app, c) async => unawaited(showNotebookManager(c, app)),
+    'sync': (t, app, c) async => unawaited(showNotebookManager(c, app, focusId: app.notebookId)),
+    // Both folds open: Files and space, and Advanced (owner, 25 Nov).
+    'sync-folds': (t, app, c) async {
+      unawaited(showNotebookManager(c, app, focusId: app.notebookId));
+      await t.pumpAndSettle();
+      for (final fold in ['Files and space', 'Advanced']) {
+        await t.ensureVisible(find.text(fold));
+        await t.pumpAndSettle();
+        await t.tap(find.text(fold));
+        await t.pumpAndSettle();
+      }
+      // The measuring moves only as frames are pumped, so wait in steps until
+      // the line under the sizes is there.
+      for (var i = 0;
+          i < 30 && find.text(app.strings.nbdSpaceKeep).evaluate().isEmpty;
+          i++) {
+        // sleep-ok: the sizes are measured on the real disk, outside fake time.
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Files and space'));
+    },
+    'sync-advanced': (t, app, c) async {
+      // Answered here so the section does not go looking for git itself.
+      app.gitAvailable = true;
+      unawaited(showNotebookManager(c, app, focusId: app.notebookId));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Advanced'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Advanced'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(app.strings.syncGhConnect));
+    },
+    // Earlier versions of the open page: one box reworded since, one removed.
+    'versions-page': (t, app, c) async {
+      final pid = app.pageId!;
+      final view = await t.runAsync(() async {
+        final cut = _lastChange(app);
+        final texts = app.blocks.where((b) => b.type == BlockType.text).toList();
+        texts.first.content['text'] = 'Reworded since: ${texts.first.content['text']}';
+        if (texts.length > 1) app.blocks.remove(texts.last);
+        app.markDirty();
+        await app.flushSave();
+        return app.earlierVersion(pid, cut);
+      });
+      unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => EarlierVersionsWindow(
+          app: app,
+          node: app.node(pid)!,
+          messenger: ScaffoldMessenger.of(c),
+          debugList: _fakeTimes(app, view!.cut),
+          debugView: view,
+        ),
+      ));
+    },
+    // Earlier versions of a section: a page edited and one added since.
+    'versions-section': (t, app, c) async {
+      final section = app.node(app.pageId)!.parentId!;
+      final view = await t.runAsync(() async {
+        final cut = _lastChange(app);
+        app.blocks.add(Block(
+            type: BlockType.text, x: 60, y: 900, content: {'text': 'Added later'}));
+        app.markDirty();
+        await app.flushSave();
+        // Through the import path: a new page, and none of the interactive
+        // timers `addPage` starts, which outlive a screenshot.
+        final nb = app.notebookId!;
+        final added = app.importNode(
+            nb,
+            TreeNode(
+                kind: NodeKind.page,
+                parentId: section,
+                title: 'Week 4 — Recurrences',
+                position: 'zzz'));
+        app.importPage(nb, added.id, [], PageProps());
+        app.reloadNodes();
+        return app.earlierVersion(section, cut);
+      });
+      await t.pumpAndSettle();
+      unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => EarlierVersionsWindow(
+          app: app,
+          node: app.node(section)!,
+          messenger: ScaffoldMessenger.of(c),
+          debugList: _fakeTimes(app, view!.cut),
+          debugView: view,
+        ),
+      ));
+    },
+    // A backup row with its two dropdowns, how often and how many.
+    'sync-backup': (t, app, c) async {
+      final nb = app.notebookId!;
+      final dir = await t.runAsync(
+          () => Directory.systemTemp.createTemp('onote_shot_backup_'));
+      addTearDown(() => dir!.delete(recursive: true).catchError((_) => dir));
+      app.addMirror(
+          nb,
+          MirrorTarget(
+              path: dir!.path,
+              keepVersions: MirrorTarget.defaultBackupKeep,
+              every: const Duration(hours: 6)));
+      // The copy itself is not waited for: this shows the row, and the copy
+      // runs file work that the test's fake clock never lets finish.
+      unawaited(showNotebookManager(c, app, focusId: nb));
+      await t.pumpAndSettle();
+      // The copies are at the foot of Files and space.
+      await t.ensureVisible(find.text(app.strings.nbdSpaceTitle));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.nbdSpaceTitle));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(app.strings.syncAddBackup));
+      await t.pumpAndSettle();
+    },
+    'settings': (t, app, c) async => unawaited(showSettingsDialog(c, app)),
+    'settings-connections': (t, app, c) async {
+      unawaited(showSettingsDialog(c, app));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.settingsConnections));
+    },
+    'open-git': (t, app, c) async => unawaited(showJoinFromGitDialog(c, app)),
+    'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
+        messenger: ScaffoldMessenger.of(c))),
+    'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(
+        c,
+        OpenNotebookResult(
+            OpenNotebookOutcome.failed, app.strings.openBusy('Biology 101'),
+            details: 'details'))),
+    'lock': (t, app, c) async =>
+        unawaited(askNewPasscode(c, 'Week 3')),
+    // Merging notebooks: opened from the open notebook, a second ticked,
+    // into a new notebook with its name typed.
+    'merge': (t, app, c) async {
+      FreeSpace.overrideForTest = (_) => 1 << 40;
+      addTearDown(() => FreeSpace.overrideForTest = null);
+      unawaited(showMergeDialog(c, app, from: app.notebookId));
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(
+          of: find.byType(MergeDialog), matching: find.text('Chemistry')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('merge-name')), 'Year 12');
+      // A blinking cursor never lets the picture settle.
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
+    // The OneNote window's first screen: a file, or signing in, and which
+    // accounts can sign in.
+    'onenote': (t, app, c) async => unawaited(showOneNoteCloudDialog(c, app)),
+    // Add notebook, open: one OneNote item, and Restore a backup.
+    'add-notebook': (t, app, c) async {
+      unawaited(showNotebookManager(c, app));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.nbmAdd));
+    },
+    // Restoring a notebook: its dates, each with Restore.
+    'restore-backup': (t, app, c) async {
+      final dir = await t.runAsync(
+          () => Directory.systemTemp.createTemp('onote_shot_restore_'));
+      addTearDown(() => dir!.delete(recursive: true).catchError((_) => dir));
+      final holder = '${dir!.path}${Platform.pathSeparator}Biology 101.onotebook';
+      for (final d in const ['2026-11-30_093000', '2026-11-28_164500',
+          '2026-11-21_101500']) {
+        Directory('$holder${Platform.pathSeparator}$d')
+            .createSync(recursive: true);
+      }
+      unawaited(showBackupsOf(c, app, holder));
+    },
+    // The OneNote list with two ticked and One notebook chosen.
+    'onenote-several': (t, app, c) async {
+      SecretStore.debugBackend = {'onenote.graph.refresh': 'GOOD'};
+      GraphAuth.debugTokenEndpoint =
+          (body) async => (200, {'access_token': 'AT', 'expires_in': 3600});
+      GraphClient.debugFetch = (url) async => (
+            200,
+            '{"value":[{"id":"nb1","displayName":"Physics"},'
+                '{"id":"nb2","displayName":"History"},'
+                '{"id":"nb3","displayName":"English"}]}',
+            <String, String>{}
+          );
+      addTearDown(() {
+        SecretStore.debugBackend = null;
+        GraphAuth.debugTokenEndpoint = null;
+        GraphClient.debugFetch = null;
+      });
+      unawaited(showOneNoteCloudDialog(c, app));
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining(app.strings.oneNoteCloudContinue));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Physics'));
+      await t.tap(find.text('History'));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.oneNoteAsOne));
+      await t.pumpAndSettle();
+      await t.enterText(
+          find.byKey(const ValueKey('onenote-merge-name')), 'Year 12');
+      // A blinking cursor never lets the picture settle.
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
+  };
+  for (final d in dialogs.entries) {
+    for (final size in const [Size(1920, 1025), Size(1366, 768)]) {
+      testWidgets('dialog ${d.key} ${size.width.toInt()}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        await device(t, 'dialog_${d.key}_${size.width.toInt()}', size,
+            touch: false,
+            act: d.value,
+            more: d.key == 'merge' ? const ['Chemistry', 'School'] : const []);
+      });
+    }
+  }
+
+  // ── The marker under a word the app corrected ──────────────────────────────
+  for (final b in [Brightness.light, Brightness.dark]) {
+    testWidgets('autocorrect marker ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.systemLocale = () => const Locale('en', 'AU');
+      final blk = Block(
+          id: 'fx',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          w: 380,
+          content: {
+            'text': 'We went to the lab and I think we dont',
+            'autoWidth': false
+          });
+      app.editingBlockId = 'fx';
+      t.view.physicalSize = const Size(460, 150);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final key = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        theme: onoteTheme(b),
+        debugShowCheckedModeBanner: false,
+        builder: (c, child) => RepaintBoundary(key: key, child: child),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(24),
+            child: SizedBox(
+                width: 380, child: TextBlockView(block: blk, app: app)),
+          ),
+        ),
+      ));
+      await t.showKeyboard(find.byType(TextField));
+      const before = 'We went to the lab and I think we dont';
+      t.testTextInput.updateEditingValue(const TextEditingValue(
+          text: before, selection: TextSelection.collapsed(offset: before.length)));
+      await t.pump();
+      t.testTextInput.updateEditingValue(const TextEditingValue(
+          text: '$before ',
+          selection: TextSelection.collapsed(offset: before.length + 1)));
+      await t.pump();
+      await t.pump();
+      await t.pump();
+      await expectLater(
+          find.byKey(key), matchesGoldenFile('goldens/autocorrect_marker_${b.name}.png'));
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+      app.cancelPendingSave();
+    });
+  }
+
+  // ── Review writing: the panel on a wide window, the sheet on a tall one ──
+  for (final narrow in [false, true]) {
+    for (final b in [Brightness.light, Brightness.dark]) {
+      testWidgets('review writing ${narrow ? 'sheet' : 'panel'} ${b.name}',
+          (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        await t.runAsync(() async {
+          final blk = app.blocks.firstWhere((x) => x.type == BlockType.text);
+          blk.content['text'] = 'The lecture covered how cells recieve signals '
+              'from outside. Its a process called signalling, and their are '
+              'three main types.\n\nRemember to check definately before the '
+              'exam, but we seperated the samples anyway .';
+          app.docRevision++;
+          await OnoteText.warmUp(EnglishDialect.australian);
+          app.systemLocale = () => const Locale('en', 'AU');
+          await app.review.refresh();
+        });
+        t.view.physicalSize = narrow ? const Size(900, 1200) : const Size(1440, 900);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final key = GlobalKey();
+        await t.pumpWidget(MaterialApp(
+          localizationsDelegates: kOnoteLocalizations,
+          supportedLocales: kOnoteLocales,
+          theme: onoteTheme(b),
+          darkTheme: onoteTheme(Brightness.dark),
+          themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+          debugShowCheckedModeBanner: false,
+          builder: (c, child) => RepaintBoundary(key: key, child: child),
+          home: AppShell(app: app),
+        ));
+        for (var i = 0; i < 2; i++) {
+          await t.pump(const Duration(milliseconds: 800));
+          await t.pumpAndSettle();
+        }
+        app.toggleReview();
+        await t.pumpAndSettle();
+        app.review.openFirst();
+        await t.pumpAndSettle();
+        await expectLater(find.byKey(key),
+            matchesGoldenFile('goldens/review_${narrow ? 'sheet' : 'panel'}_${b.name}.png'));
+        app.cancelPendingSave();
+      });
+    }
   }
 }

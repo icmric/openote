@@ -86,6 +86,8 @@ class TableBlockView extends StatelessWidget {
         dark: dark,
         revision: app,
         maxWidth: cons.maxWidth.isFinite ? cons.maxWidth : null,
+        imageResolver: (src) =>
+            src.startsWith('sha256:') ? app.blob(src) : null,
       );
     });
   }

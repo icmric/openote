@@ -396,11 +396,12 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      expect(find.text('3 words'), findsOneWidget);
+      // The word count moved to the right of the status bar (owner, 25 Nov),
+      // swapping with the spell-check pill; nothing of it is left up here.
+      expect(find.text('3 words'), findsNothing);
       await tester.tap(find.text('Draw'));
       await tester.pumpAndSettle();
-      expect(find.text('3 words'), findsOneWidget,
-          reason: 'a number checked twenty times an hour is not behind a tab');
+      expect(find.text('3 words'), findsNothing);
       app.cancelPendingSave();
     });
   });
@@ -423,22 +424,26 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.byType(PageFace), findsNothing,
+      expect(find.text('Snap'), findsNothing,
           reason: 'not until somebody asks for it');
       await tester.tap(find.text('Page'));
       await tester.pumpAndSettle();
-      expect(find.byType(PageFace), findsOneWidget);
+      // Named commands (§7a.2c): the sheets and Snap carry their names.
+      for (final name in ['Blank', 'Grid', 'Dots', 'Ruled', 'Snap']) {
+        expect(find.text(name), findsOneWidget, reason: name);
+      }
+      // The zoom glyphs have no name on the row, so the hover gives it,
+      // with the shortcut; the percentage says it resets.
       for (final tip in [
-        'Background: blank',
-        'Background: grid',
-        'Zoom in  (Ctrl+=)',
-        'Zoom out  (Ctrl+-)',
-        'Zoom to fit content',
+        'Zoom in (Ctrl+=)',
+        'Zoom out (Ctrl+-)',
+        'Zoom to fit',
+        'Reset zoom (Ctrl+0)',
       ]) {
         expect(find.byTooltip(tip), findsOneWidget, reason: tip);
       }
       // And it acts on the page.
-      await tester.tap(find.byTooltip('Background: grid'));
+      await tester.tap(find.text('Grid'));
       await tester.pumpAndSettle();
       expect(app.pageProps.background, 'grid');
       app.cancelPendingSave();

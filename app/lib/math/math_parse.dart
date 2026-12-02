@@ -92,6 +92,11 @@ const _fontWrappers = {
   r'\mathsf', r'\mathtt', r'\boldsymbol', r'\operatorname',
 };
 
+/// What [MathParseResult.unknown] holds when brackets nest past the limit. A
+/// marker, not words: the editor says it as [MathProblem.tooDeep].
+const String kParseTooDeep = 'tooDeep';
+
+// stays-english: LaTeX environment names
 const _matrixEnvs = {'pmatrix', 'bmatrix', 'vmatrix', 'Vmatrix', 'Bmatrix', 'matrix', 'cases'};
 
 /// Delimiters `\left`/`\right` accept.
@@ -214,7 +219,7 @@ class _Parser {
         break;
       }
       if (depth > 40) {
-        _fail('nesting too deep');
+        _fail(kParseTooDeep);
         break;
       }
       _parseOne(row, depth);

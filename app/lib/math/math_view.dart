@@ -103,7 +103,7 @@ class OnoteMath extends StatelessWidget {
         mathStyle: MathStyle.display,
         onErrorFallback: (e) => MathSourceFallback(
           tex: tex,
-          note: mathDisplayProblem(e),
+          note: mathDisplayProblem(L.of(context), e),
           compact: compact,
         ),
       ),

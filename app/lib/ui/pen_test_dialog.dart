@@ -212,7 +212,8 @@ class _PenTestDialogState extends State<_PenTestDialog> {
   }
 
   String get _report => [
-        'Openote pen & touch test',
+        // stays-english: the readings are pasted into bug reports (wording sheet 10, Q1)
+        'Pen and touch test',
         _runnerLine,
         'kinds seen: ${_kinds.map((k) => k.name).join(', ')}',
         'button bits seen: 0x${_buttonBits.toRadixString(16)}',
@@ -241,9 +242,7 @@ class _PenTestDialogState extends State<_PenTestDialog> {
         width: 560,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(
-            'Draw in the box with your pen, hover it, and press each of its '
-            'buttons — then copy this and paste it into the issue. Every line '
-            'is one event the app was handed.',
+            l.penTestInstructions,
             style: TextStyle(fontSize: 12, color: context.surfaces.textSecondary),
           ),
           const SizedBox(height: 8),
@@ -262,7 +261,7 @@ class _PenTestDialogState extends State<_PenTestDialog> {
                 color: context.surfaces.canvas,
               ),
               alignment: Alignment.center,
-              child: Text('press, draw and hover here',
+              child: Text(l.penTestDrawHere,
                   style: TextStyle(
                       fontSize: 12, color: context.surfaces.textSecondary)),
             ),

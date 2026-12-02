@@ -126,7 +126,7 @@ void main() {
       await expectLater(
         c.pages('s1'),
         throwsA(isA<GraphException>()
-            .having((e) => e.message, 'message', contains('sign-in'))),
+            .having((e) => e.problem, 'problem', GraphProblem.signedOut)),
       );
       expect(n, 1);
     });
@@ -140,9 +140,8 @@ void main() {
 
       await expectLater(
         c.pages('s1'),
-        throwsA(isA<GraphException>().having((e) => e.message, 'message',
-            allOf(contains('Microsoft is having trouble'),
-                contains('nothing already imported has been lost')))),
+        throwsA(isA<GraphException>()
+            .having((e) => e.problem, 'problem', GraphProblem.busy)),
       );
     });
   });

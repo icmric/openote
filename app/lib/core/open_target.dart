@@ -23,6 +23,8 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../l10n/l10n.dart';
+
 // The container's identity, defined once. A second copy of "ONOT" and of the
 // format major here would be a second chance to disagree with the file that
 // WRITES them, and `isOpenoteWorkingCopy` below is only correct while the two
@@ -55,6 +57,7 @@ const notebookPointerExtension = '.onotelink';
 /// renamed notebook must not leave a second stale pointer beside the first —
 /// and because nothing ever reads this name to find the notebook. The folder
 /// the file SITS IN is the notebook; the name is a label for a human.
+// stays-english: a file name; translating it would leave two (wording sheet 13, Q1)
 const notebookPointerFileName = 'Open this notebook$notebookPointerExtension';
 
 /// The container's name once it is a working copy (v0.17 Step 8). Matched
@@ -139,18 +142,11 @@ bool isOpenoteWorkingCopy(String path) {
 /// directory that must survive a cloud client's worst day. It also means the
 /// title below going stale after a rename costs nothing but a wrong word, and
 /// the last line says so rather than pretending otherwise.
-String notebookPointerText(String title) => '''
-Openote notebook — "$title"
-
-Double-click this file to open the notebook in Openote.
-
-The notebook is this whole folder, not any one file in it. Keep the folder
-together, and keep it in the folder you sync (Drive, OneDrive, Dropbox) if you
-want your notes on more than one computer.
-
-Openote only needs to know which folder this file is in. You can change or
-delete the words above and it will still open.
-''';
+///
+/// Written in [words], the language in use at the time (the device's when
+/// nothing is passed). The file's name stays the same in every language.
+String notebookPointerText(String title, [L? words]) =>
+    '${(words ?? onoteStrings(null)).notebookPointerNote(title)}\n';
 
 /// Put the pointer file in [folder] if it is not already there.
 ///
@@ -162,11 +158,11 @@ delete the words above and it will still open.
 /// Never rewritten once present: this file lives in the synced folder, so
 /// rewriting it on every open would be a write every other device has to pull
 /// for no change anybody asked for.
-void ensureNotebookPointer(String folder, {required String title}) {
+void ensureNotebookPointer(String folder, {required String title, L? words}) {
   try {
     final f = File(p.join(folder, notebookPointerFileName));
     if (f.existsSync()) return;
-    f.writeAsStringSync(notebookPointerText(title), flush: true);
+    f.writeAsStringSync(notebookPointerText(title, words), flush: true);
   } catch (_) {
     // See above: a notebook that saves is worth more than a shortcut that does.
   }

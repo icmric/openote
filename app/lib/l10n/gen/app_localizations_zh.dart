@@ -28,13 +28,7 @@ class LZh extends L {
   }
 
   @override
-  String get barBlankOut => '把选中的内容挖空';
-
-  @override
-  String get barBlankOutNeedsSelection => '请先选中要挖空的文字。';
-
-  @override
-  String get barBold => '加粗  (Ctrl+B)';
+  String get barBold => '加粗 (Ctrl+B)';
 
   @override
   String get barBulletList => '项目符号列表';
@@ -43,13 +37,10 @@ class LZh extends L {
   String get barCheckbox => '复选框';
 
   @override
-  String get barClickIntoTextBox => '点进文本框才能设置格式';
+  String get barClickIntoTextBox => '请先点进文本框';
 
   @override
-  String get barDefinitionCard => '定义卡';
-
-  @override
-  String get barDueDateChange => '修改截止日期…';
+  String get barDueDateChange => '修改截止日期';
 
   @override
   String get barDueDateClear => '清除截止日期';
@@ -61,16 +52,16 @@ class LZh extends L {
   String get barDueDatePickerTitle => '截止日期';
 
   @override
-  String get barDueDateSet => '截止日期…';
+  String get barDueDateSet => '截止日期';
 
   @override
   String get barEquationBadge => '公式';
 
   @override
-  String get barEraserSplit => '从擦过的地方把笔画断开';
+  String get barEraserSplit => '只擦掉擦过的地方';
 
   @override
-  String get barEraserWhole => '碰到哪一笔就整笔擦掉';
+  String get barEraserWhole => '整笔擦除';
 
   @override
   String get barEscWhenDone => '完成后按 Esc';
@@ -79,47 +70,22 @@ class LZh extends L {
   String get barExport => '导出';
 
   @override
-  String get barExportCanvas => '用于 Obsidian Canvas (.canvas)';
+  String get barExportCanvas => 'Obsidian Canvas (.canvas)';
 
   @override
-  String get barExportInk => '只导出手写 (.inkml)';
+  String get barExportInk => '仅绘图 (.inkml)';
 
   @override
-  String get barExportMarkdown => 'Markdown (.md)';
+  String get barExportPdfPicture => 'PDF（图片）';
 
   @override
-  String get barExportNotebook => '把整个笔记本保存为文件夹和文件…';
-
-  @override
-  String get barExportNotebookBusy => '正在保存笔记本…';
-
-  @override
-  String barExportPageProgress(int done, int total) {
-    return '第 $done 页，共 $total 页…';
-  }
-
-  @override
-  String get barExportPdf => 'PDF (.pdf)';
-
-  @override
-  String get barExportPdfPicture => 'PDF — 页面图像';
-
-  @override
-  String get barExportPrint => '打印…';
-
-  @override
-  String get barExportTip => '导出页面…';
-
-  @override
-  String barExportedTo(String path) {
-    return '已导出到 $path';
-  }
+  String get barExportPrint => '打印';
 
   @override
   String get barFindOnPage => '在页面中查找';
 
   @override
-  String get barFindOnPageTip => '在页面中查找  (Ctrl+F)';
+  String get barFindOnPageTip => '在页面中查找 (Ctrl+F)';
 
   @override
   String get barFontSizeDefault => '默认';
@@ -139,47 +105,31 @@ class LZh extends L {
   String get barInkColourTitle => '笔的颜色';
 
   @override
-  String get barInkDefaultColour => '默认墨迹 — 跟随页面';
-
-  @override
   String get barInkHighlighterColourTitle => '荧光笔的颜色';
 
   @override
-  String get barInkMoreColours => '更多颜色…';
+  String get barInkMoreColours => '更多颜色';
 
   @override
   String get barInkPickColour => '从页面上拾取颜色';
 
   @override
-  String get barInkPickingHint => '点击页面上的任意内容以使用它的颜色';
+  String get barInkPickingHint => '点击页面即可拾取颜色。';
 
   @override
   String get barInlineCode => '行内代码';
 
   @override
-  String get barItalic => '斜体  (Ctrl+I)';
+  String get barItalic => '斜体 (Ctrl+I)';
 
   @override
-  String get barLassoHint => '圈住手写内容即可选中 — 然后拖动或删除';
-
-  @override
-  String get barMakeCardFromLine => '把这一行做成记忆卡';
-
-  @override
-  String get barNewCard => '新建记忆卡';
+  String get barLassoHint => '圈住绘图即可选中';
 
   @override
   String get barNumberedList => '编号列表';
 
   @override
-  String get barOpenStudyPanel => '打开复习面板';
-
-  @override
   String get barPageOverview => '页面总览';
-
-  @override
-  String get barPenProximity =>
-      '触控笔靠近页面时自动切换到手写。\n笔悬停时若改选其他工具，会一直保持，直到笔离开\n再回来。笔的尾端（或绘制时按住的笔杆按键）用来擦除。';
 
   @override
   String barPenSize(String size) {
@@ -187,32 +137,26 @@ class LZh extends L {
   }
 
   @override
-  String get barPenSizeExact => '精确大小…';
+  String get barPenSizeExact => '精确大小';
 
   @override
   String get barPlanner => '日程';
 
   @override
-  String get barPlannerEmpty => '日程 — 所有日期集中在一处';
-
-  @override
   String barPlannerOverdue(int count) {
-    return '日程 — 今天或已逾期 $count 项';
+    return '日程：今天或已逾期 $count 项';
   }
 
   @override
   String barPlannerToday(int count) {
-    return '日程 — 今天 $count 项';
+    return '日程：今天 $count 项';
   }
-
-  @override
-  String get barQuestionCard => '问题卡';
 
   @override
   String get barQuote => '引用';
 
   @override
-  String get barRedo => '重做  (Ctrl+Y)';
+  String get barRedo => '重做 (Ctrl+Y)';
 
   @override
   String barRemindersWaiting(int count) {
@@ -226,14 +170,11 @@ class LZh extends L {
 
   @override
   String barSaveFailed(String reason) {
-    return '无法保存：$reason';
+    return '无法保存文件。$reason';
   }
 
   @override
   String get barSettings => '设置';
-
-  @override
-  String get barSettingsTip => '设置…';
 
   @override
   String get barStrikethrough => '删除线';
@@ -246,13 +187,13 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: '$total 张卡片',
+      other: '$total 张记忆卡',
     );
     return '本节共 $_temp0，其中 $due 张待复习$countdown';
   }
 
   @override
-  String get barStudyEmpty => '复习 — 把某一行标记为问题或定义，就能做成卡片';
+  String get barStudyEmpty => '把一行标记为“问题”或“定义”即可制作记忆卡';
 
   @override
   String barStudyExamCountdown(String when) {
@@ -272,7 +213,7 @@ class LZh extends L {
   String get barTabPage => '页面';
 
   @override
-  String get barTagLine => '标记这一行（待办、重要、问题…）';
+  String get barTagLine => '标记这一行';
 
   @override
   String barTagged(String tags) {
@@ -280,54 +221,46 @@ class LZh extends L {
   }
 
   @override
-  String get barTextColour => '设置文字颜色';
+  String get barTextColour => '文字颜色';
 
   @override
-  String get barTextFont => '文字字体…';
+  String get barTextFont => '字体';
 
   @override
-  String get barTextSize => '文字大小（磅）';
+  String get barTextSize => '文字大小';
 
   @override
-  String get barTextSizeDisabled => '点进文本框才能改字号';
+  String get barToolEraser => '橡皮擦 (E)';
 
   @override
-  String get barToolEraser => '橡皮擦  (E)';
+  String get barToolHighlighter => '荧光笔 (H)';
 
   @override
-  String get barToolHighlighter => '荧光笔  (H)';
+  String get barToolLasso => '套索';
 
   @override
-  String get barToolLasso => '套索选择手写内容';
+  String get barToolPen => '钢笔 (P)';
 
   @override
-  String get barToolPen => '钢笔  (P)';
+  String get barToolSelect => '选择 (V)';
 
   @override
-  String get barToolSelect => '选择／移动  (V)';
+  String get barToolText => '文字 (T)';
 
   @override
-  String get barToolText => '文字  (T)';
+  String get barUnderline => '下划线 (Ctrl+U)';
 
   @override
-  String get barUnderline => '下划线  (Ctrl+U)';
+  String get barUndo => '撤销 (Ctrl+Z)';
 
   @override
-  String get barUndo => '撤销  (Ctrl+Z)';
+  String get canvasDeleteSelection => '删除 (Del)';
 
   @override
-  String barUpdateTo(String version) {
-    return '更新到 $version…';
-  }
+  String get canvasGroupSelection => '组合 (Ctrl+G)';
 
   @override
-  String get canvasDeleteSelection => '删除  (Del)';
-
-  @override
-  String get canvasGroupSelection => '组合  (Ctrl+G)';
-
-  @override
-  String get canvasUngroupSelection => '取消组合  (Ctrl+Shift+G)';
+  String get canvasUngroupSelection => '取消组合 (Ctrl+Shift+G)';
 
   @override
   String get commandNotInDemo => '网页演示版中不可用';
@@ -343,9 +276,6 @@ class LZh extends L {
 
   @override
   String get commonCopy => '复制';
-
-  @override
-  String get commonDelete => '删除';
 
   @override
   String get commonDetailsAdvanced => '详细信息（进阶）';
@@ -366,14 +296,11 @@ class LZh extends L {
   String get commonOpen => '打开';
 
   @override
-  String get commonOpenEllipsis => '打开…';
-
-  @override
   String get commonSkip => '跳过';
 
   @override
   String importBringingIn(String name, int done, int total) {
-    return '正在导入“$name” — $total 页中的第 $done 页…';
+    return '正在导入“$name”：$done / $total 页…';
   }
 
   @override
@@ -394,13 +321,13 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已导入 $count 页，但无法导入 $detail。',
+      other: '已导入 $count 个页面。未导入：$detail。',
     );
     return '$_temp0';
   }
 
   @override
-  String get importEmptyNotebook => '该笔记本中没有页面。';
+  String get importEmptyNotebook => '该笔记本没有页面。';
 
   @override
   String get importFailedGeneric => '无法导入该笔记本。';
@@ -410,7 +337,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '共 $count 页要导入。开始…',
+      other: '要导入 $count 个页面。正在开始…',
     );
     return '$_temp0';
   }
@@ -420,20 +347,20 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '找到 $count 个分区 — 正在查看内容…',
+      other: '找到 $count 个分区。正在检查…',
     );
     return '$_temp0';
   }
 
   @override
-  String get importLookingAround => '正在查看您的笔记本…';
+  String get importLookingAround => '正在检查笔记本…';
 
   @override
   String importPartialBroke(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '中途出了点问题，但已导入的 $count 页在这里。Openote 稍后会自行完成其余部分。',
+      other: '出了点问题。已有 $count 个页面，Openote 稍后会完成其余部分。',
     );
     return '$_temp0';
   }
@@ -443,7 +370,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$detail 已导入的 $count 页在这里。Openote 稍后会自行完成其余部分，您也可以随时重新开始。',
+      other: '$detail 已有 $count 个页面。Openote 稍后会完成其余部分。',
     );
     return '$_temp0';
   }
@@ -459,7 +386,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已停止 — 保留了已导入的 $count 页。您可以随时完成。',
+      other: '已停止。已导入 $count 个页面。你可以稍后继续完成。',
     );
     return '$_temp0';
   }
@@ -469,12 +396,11 @@ class LZh extends L {
 
   @override
   String importThrottled(int seconds) {
-    return 'Microsoft 要求 Openote 放慢速度 — $seconds 秒后继续。已导入的内容不会丢失。';
+    return 'Microsoft 要求 Openote 放慢速度。$seconds 秒后继续。';
   }
 
   @override
-  String get importThrottledSoon =>
-      'Microsoft 要求 Openote 放慢速度 — 稍后继续。已导入的内容不会丢失。';
+  String get importThrottledSoon => 'Microsoft 要求 Openote 放慢速度。即将继续。';
 
   @override
   String importWritingPages(int count) {
@@ -516,7 +442,7 @@ class LZh extends L {
   String get insertGroupBringIn => '引入';
 
   @override
-  String get insertGroupLinkUp => '关联';
+  String get insertGroupLinkUp => '链接';
 
   @override
   String get insertGroupWrite => '书写';
@@ -525,18 +451,20 @@ class LZh extends L {
   String get insertLinkToPage => '链接到页面';
 
   @override
-  String get insertPageLink => '页面链接';
+  String get insertPageLink => '链接';
 
   @override
-  String get insertPageWindow => '页面窗口';
+  String get insertPageWindow => '窗口';
 
   @override
-  String get insertPdfAsCard => '作为卡片 — 在弹窗中打开';
+  String get insertPdfAsCard => '在弹出的查看器中';
 
   @override
-  String insertPdfFailed(String reason) {
-    return 'PDF 导入失败：$reason';
-  }
+  String get insertPdfAsCardTip =>
+      '在页面上放一个小按钮。点击它，即可在 Openote 自带的查看器中阅读 PDF，浮在笔记之上。';
+
+  @override
+  String get insertPdfFailed => '无法导入该 PDF。';
 
   @override
   String insertPdfImported(int count, String where) {
@@ -545,7 +473,7 @@ class LZh extends L {
       locale: localeName,
       other: '已导入 $count 张幻灯片',
     );
-    return '$_temp0$where — 拿起笔就能在上面写。幻灯片里的文字可以搜索。';
+    return '$_temp0$where。可以用笔在上面书写，也可以搜索其中的文字。';
   }
 
   @override
@@ -558,7 +486,7 @@ class LZh extends L {
   String get insertPdfPrintout => '作为讲义放在本页';
 
   @override
-  String get insertPdfSlides => 'PDF 幻灯片';
+  String get insertPdfSlides => 'PDF';
 
   @override
   String get insertPdfUnreadable => '无法读取该 PDF。';
@@ -585,16 +513,10 @@ class LZh extends L {
   String get insertTableFromFileTip => 'CSV 或 Excel';
 
   @override
-  String get insertTextBox => '文本框';
-
-  @override
   String get insertVideo => '视频';
 
   @override
   String get insertVideoTip => '课堂录像，或任意网页链接';
-
-  @override
-  String get linkEdit => '编辑链接…';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -602,146 +524,198 @@ class LZh extends L {
   }
 
   @override
-  String navAllCount(int total) {
-    return '全部 $total 项';
-  }
-
-  @override
   String get navBinEmpty => '没有已删除的内容。';
 
   @override
-  String get navBinItems => '项目';
-
-  @override
-  String get navBinNotebooks => '笔记本';
-
-  @override
   String navBinRetention(int days) {
-    return '这里的内容会在 $days 天后被彻底删除。';
+    return '项目会在 $days 天后被彻底删除。';
   }
-
-  @override
-  String get navClose => '关闭';
-
-  @override
-  String get navCollapse => '收起导航栏  (Ctrl+\\)';
 
   @override
   String get navColour => '颜色';
 
   @override
-  String get navColourDefault => '默认';
-
-  @override
   String get navComingUp => '即将到来';
 
   @override
-  String get navDeleteForever => '永久删除';
-
-  @override
-  String navDeleteForeverBody(String title, String caveat) {
-    return '“$title”及其所有页面都将被永久删除，无法撤销。$caveat';
+  String navDeleteForeverTitle(String title) {
+    return '彻底删除“$title”？';
   }
-
-  @override
-  String get navDeleteForeverTitle => '彻底删除？';
 
   @override
   String get navDeletePermanently => '彻底删除';
 
   @override
-  String navDeletedGroup(String title) {
-    return '已删除分区组“$title”';
+  String get navSectionsHeader => '分区';
+
+  @override
+  String get navNewSectionOrGroup => '新建分区或分区组';
+
+  @override
+  String get dropMoveAbove => '移到上方';
+
+  @override
+  String get dropMoveBelow => '移到下方';
+
+  @override
+  String get dropGroupTogether => '归为一组';
+
+  @override
+  String get dropMoveIntoGroup => '移入该组';
+
+  @override
+  String get dropMoveToSection => '移到分区';
+
+  @override
+  String get navBinEmptyAction => '清空';
+
+  @override
+  String get navBinEmptyTitle => '清空回收站？';
+
+  @override
+  String get navBinEmptyBody => '其中的所有内容都会被彻底删除。此操作无法撤销。';
+
+  @override
+  String get navBinEmptySharedNote => '云端文件夹中的笔记本只会从这台设备上移除。';
+
+  @override
+  String get navBinDeleteOneBody => '此操作无法撤销。';
+
+  @override
+  String get navBinKeepsCloudCopy => '它位于云端文件夹中，因此你的其他设备会保留各自的副本。';
+
+  @override
+  String get navBinDeleteNotebookBody => '其中的所有页面也会被删除。此操作无法撤销。';
+
+  @override
+  String get navBinKindPage => '页面';
+
+  @override
+  String get navBinKindSection => '分区';
+
+  @override
+  String get navBinKindGroup => '分组';
+
+  @override
+  String get navBinKindNotebook => '笔记本';
+
+  @override
+  String navBinItemLine(String kind, String when) {
+    return '$kind · $when';
   }
 
   @override
-  String navDeletedPage(String title) {
-    return '已删除页面“$title”';
+  String get reviewTitle => '检查';
+
+  @override
+  String reviewChip(int count) {
+    return '$count 项待检查';
   }
 
   @override
-  String navDeletedSection(String title) {
-    return '已删除分区“$title”';
+  String get reviewChecking => '正在检查…';
+
+  @override
+  String fixNoticeRevert(String word) {
+    return '还原为“$word”';
   }
 
   @override
-  String navDeletesInDays(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days 天后删除',
-    );
-    return '$_temp0';
+  String reviewSubtitle(int count, String language) {
+    return '本页 · $count 项待检查 · $language';
   }
 
   @override
-  String get navDeletesSoon => '即将删除';
+  String get reviewSpelling => '拼写';
 
   @override
-  String navExamCountdown(String when, String countdown) {
-    return '考试 $when · $countdown…';
+  String get reviewGrammar => '语法';
+
+  @override
+  String get reviewPunctuation => '标点';
+
+  @override
+  String get reviewFixAll => '全部修正';
+
+  @override
+  String get reviewAccept => '接受';
+
+  @override
+  String get reviewIgnore => '忽略';
+
+  @override
+  String get reviewAddToDictionary => '添加到词典';
+
+  @override
+  String get reviewNotInDictionary => '不在词典中';
+
+  @override
+  String get reviewRemove => '删除';
+
+  @override
+  String get reviewAllClear => '没有需要检查的内容。';
+
+  @override
+  String reviewFixedSpelling(int count) {
+    return '已修正 $count 处拼写错误。';
   }
 
   @override
-  String get navExpand => '展开导航栏  (Ctrl+\\)';
+  String reviewFixedGrammar(int count) {
+    return '已修正 $count 处语法错误。';
+  }
 
   @override
-  String get navHideSections => '隐藏分区列表';
+  String reviewFixedPunctuation(int count) {
+    return '已修正 $count 处标点错误。';
+  }
 
   @override
-  String get navHome => '主页';
+  String get navHideSections => '隐藏分区';
 
   @override
-  String get navHomeEmpty => '这里还什么都没有。\n\n右键点击页面并选择「收藏」即可固定；你打开过的页面会出现在「最近」里。';
+  String get navRecent => '最近';
 
   @override
-  String get navHomeTip => '主页 — 收藏与最近';
+  String get navFavourites => '收藏';
 
   @override
-  String get navInPageContent => '在页面内容中';
+  String get navHomeEmpty => '打开过的页面会显示在这里。可在页面菜单中将页面加入收藏。';
 
   @override
-  String get navLinkCopied => '链接已复制 — 可以粘贴到任何页面';
+  String get navRecentTip => '最近的页面和收藏';
+
+  @override
+  String get navInPageContent => '页面内容';
+
+  @override
+  String get navLinkCopied => '链接已复制。';
 
   @override
   String navLockedCannotDelete(String title) {
-    return '“$title”已锁定。请先移除密码再删除。';
-  }
-
-  @override
-  String navLockedNotEncrypted(String title) {
-    return '“$title”已锁定。它只是在 Openote 里被隐藏，文件本身并未加密。';
+    return '“$title”已锁定。请先移除密码。';
   }
 
   @override
   String get navMenuAddFavourite => '加入收藏';
 
   @override
-  String get navMenuCopyLink => '复制页面链接';
-
-  @override
-  String get navMenuDelete => '删除';
+  String get navMenuCopyLink => '复制链接';
 
   @override
   String get navMenuDuplicate => '复制';
 
   @override
-  String get navMenuExportSectionPdf => '把分区导出为 PDF…';
-
-  @override
-  String get navMenuLock => '用密码锁定…';
-
-  @override
   String get navMenuMakeSubpage => '设为子页面';
 
   @override
-  String get navMenuMoveBackOut => '取消子页面';
+  String get navMenuMoveBackOut => '提升一级';
 
   @override
   String get navMenuMoveDown => '下移';
 
   @override
-  String get navMenuMoveToGroup => '移动到分区组…';
+  String get navMenuMoveToGroup => '移动到分区组';
 
   @override
   String get navMenuMoveUp => '上移';
@@ -750,13 +724,10 @@ class LZh extends L {
   String get navMenuNewPage => '新建页面';
 
   @override
-  String get navMenuPrint => '打印…';
+  String get navMenuPrint => '打印';
 
   @override
-  String get navMenuPrintSection => '打印分区…';
-
-  @override
-  String get navMenuRecentChanges => '最近的修改…';
+  String get navMenuPrintSection => '打印分区';
 
   @override
   String get navMenuRemoveExam => '移除考试日期';
@@ -765,25 +736,19 @@ class LZh extends L {
   String get navMenuRemoveFavourite => '取消收藏';
 
   @override
-  String get navMenuRemovePasscode => '移除密码…';
+  String get navMenuRemovePasscode => '移除密码';
 
   @override
   String get navMenuRename => '重命名';
 
   @override
-  String get navMenuSetExam => '设置考试日期…';
+  String get navMenuSetExam => '设置考试日期';
 
   @override
-  String get navMenuSharePdf => '以 PDF 分享…';
-
-  @override
-  String get navMenuSortAZ => '按标题排序';
+  String get navMenuSortAZ => '按名称排序';
 
   @override
   String get navMenuSortEdited => '按最后修改时间排序';
-
-  @override
-  String get navMoveSectionTo => '把分区移动到…';
 
   @override
   String navNewPageIn(String section) {
@@ -794,10 +759,10 @@ class LZh extends L {
   String get navNewSection => '新建分区';
 
   @override
-  String get navNewSectionGroup => '新建分区组';
+  String get navNewSectionGroup => '新建分组';
 
   @override
-  String get navNoGroupTopLevel => '（不属于任何组 — 顶层）';
+  String get navNoGroupTopLevel => '不分组';
 
   @override
   String navNoMatches(String query) {
@@ -808,13 +773,13 @@ class LZh extends L {
   String get navNoPages => '还没有页面';
 
   @override
-  String get navNoSections => '还没有分区。\n新建一个即可开始。';
-
-  @override
-  String get navNotebooksTip => '笔记本 — 切换、重命名、复制、导入';
+  String get navNoSections => '还没有分区';
 
   @override
   String get navOpen => '打开';
+
+  @override
+  String get navSeeAll => '查看全部';
 
   @override
   String navPasscodeRemoved(String title) {
@@ -828,27 +793,42 @@ class LZh extends L {
   String get navRestore => '还原';
 
   @override
-  String get navSave => '保存';
+  String get navSearchHint => '搜索';
 
   @override
-  String navSavedTo(String path) {
-    return '已保存到 $path';
-  }
-
-  @override
-  String get navSearchHint => '搜索或跳转到…';
-
-  @override
-  String get navSection => '分区';
-
-  @override
-  String get navShowSections => '显示分区列表';
+  String get navShowSections => '显示分区';
 
   @override
   String get navUndo => '撤销';
 
   @override
+  String navMovedToBin(String title) {
+    return '已将“$title”移至回收站。';
+  }
+
+  @override
   String get navUntitled => '无标题';
+
+  @override
+  String get defaultNotebookName => '我的笔记本';
+
+  @override
+  String defaultSectionName(int number) {
+    return '分区 $number';
+  }
+
+  @override
+  String defaultGroupName(int number) {
+    return '分组 $number';
+  }
+
+  @override
+  String get defaultPageName => '无标题页面';
+
+  @override
+  String defaultCopyName(String name) {
+    return '$name 副本';
+  }
 
   @override
   String nbCheckingPageProgress(int done, int total) {
@@ -859,7 +839,23 @@ class LZh extends L {
   String get nbCheckingPages => '正在检查页面…';
 
   @override
-  String get nbConfirmBin => '移到回收站？之后可以从这里还原。';
+  String get nbRemoveFromComputer => '从这台设备移除';
+
+  @override
+  String get nbDeleteEverywhere => '在所有位置删除';
+
+  @override
+  String nbDeleteEverywhereTitle(String title) {
+    return '到处删除“$title”？';
+  }
+
+  @override
+  String get nbDeleteEverywhereBody => '它会从云盘文件夹和所有使用该文件夹的设备上删除。无法撤销。';
+
+  @override
+  String nbRemoveSharedTitle(String title) {
+    return '从这台设备移除“$title”？';
+  }
 
   @override
   String get nbCoreMissing =>
@@ -872,39 +868,24 @@ class LZh extends L {
   String get nbDuplicate => '复制';
 
   @override
-  String nbDuplicateGroup(int copies, String title, int pages, String size) {
-    return '“$title”有 $copies 份副本 · 每份 $pages 页 · 可释放 $size';
+  String nbDuplicateGroup(int copies, String title, String size) {
+    return '“$title” · $copies 份副本 · 可释放 $size';
   }
 
   @override
-  String get nbDuplicates => '可能重复 · 标题相同且页数相同';
+  String get nbDuplicates => '可能重复';
 
   @override
-  String get nbDuplicatesHint => '保留最大的那个 — 较小的通常是中途中断的导入。删除的副本会进入回收站。';
-
-  @override
-  String get nbGetStarted => '开始使用';
-
-  @override
-  String get nbImport => '导入';
+  String get nbDuplicatesHint => '它们名称和页数相同。请保留最大的那个，较小的可能是未完成的导入。';
 
   @override
   String get nbImportBusy => '已经有一个导入在进行 — 一次只能导入一个。';
 
   @override
-  String get nbImportGit => '从 git 地址导入';
-
-  @override
-  String get nbImportInto => '导入到新的笔记本';
+  String get nbImportGit => 'git 地址';
 
   @override
   String get nbImportMarkdown => 'Markdown 文件夹';
-
-  @override
-  String get nbImportOne => 'OneNote 分区 (.one)';
-
-  @override
-  String get nbImportOnepkg => 'OneNote 笔记本 (.onepkg)';
 
   @override
   String get nbImportStarted => '正在后台导入 — 你可以继续做别的，完成后角落的卡片会提示。';
@@ -912,11 +893,6 @@ class LZh extends L {
   @override
   String nbImportedFromOneNote(String what, String strokeNote) {
     return '已从 OneNote 导入 $what。$strokeNote';
-  }
-
-  @override
-  String nbImportedNamed(String name) {
-    return '已导入 $name';
   }
 
   @override
@@ -940,27 +916,10 @@ class LZh extends L {
   }
 
   @override
-  String nbImportedProgress(String done) {
-    return '已导入 $done';
-  }
-
-  @override
-  String nbInBin(int days) {
-    return '在回收站中 · $days 天后删除';
-  }
-
-  @override
   String get nbMoveToBin => '移到回收站';
 
   @override
   String get nbNameHint => '笔记本名称';
-
-  @override
-  String get nbNeedsNativeCore =>
-      'OneNote 导入需要 Rust 内核 — 请编译 onote_core.dll 并放在程序旁边。';
-
-  @override
-  String get nbNew => '新建';
 
   @override
   String get nbNewTitle => '新建笔记本';
@@ -969,21 +928,13 @@ class LZh extends L {
   String get nbNoMarkdown => '那个文件夹里没有找到 Markdown 文件。';
 
   @override
-  String get nbNothingToRepair => '没有需要修复的内容 — 所有页面都是最新的。';
+  String get nbNothingToRepair => '没有需要修复的内容。';
 
   @override
   String get nbOneFileEmpty => '没能从那个 .one 文件里读出任何内容。';
 
   @override
   String get nbOnePkgFileType => 'OneNote 笔记本包';
-
-  @override
-  String nbOpenCount(int count) {
-    return '已打开 $count 个';
-  }
-
-  @override
-  String get nbOpenThis => '打开这个笔记本';
 
   @override
   String nbReadFileFailed(String reason) {
@@ -1000,9 +951,6 @@ class LZh extends L {
 
   @override
   String get nbRename => '重命名';
-
-  @override
-  String get nbRepair => '修复';
 
   @override
   String nbRepairFailed(String reason) {
@@ -1038,26 +986,6 @@ class LZh extends L {
   String get nbTitle => '笔记本';
 
   @override
-  String objectRowBackground(String kind) {
-    return '背景：$kind';
-  }
-
-  @override
-  String get objectRowBackgroundBlank => '空白';
-
-  @override
-  String get objectRowBackgroundDotted => '点阵';
-
-  @override
-  String get objectRowBackgroundGrid => '方格';
-
-  @override
-  String get objectRowBackgroundRuled => '横线';
-
-  @override
-  String get objectRowCanvasMode => '画布模式：无边界 — 点击切换到分页';
-
-  @override
   String get objectRowCharacters => '字符';
 
   @override
@@ -1067,16 +995,8 @@ class LZh extends L {
   String get objectRowLandscape => '横向';
 
   @override
-  String get objectRowLandscapeSuffix => ' 横向';
-
-  @override
   String objectRowMinutes(int n) {
     return '$n 分钟';
-  }
-
-  @override
-  String objectRowPageMode(String paper, String landscape) {
-    return '分页模式：$paper$landscape — 点击切换到画布';
   }
 
   @override
@@ -1086,13 +1006,13 @@ class LZh extends L {
   String get objectRowReadingTime => '阅读时间';
 
   @override
-  String get objectRowSnapOff => '对齐网格：关 — 自由摆放';
+  String get objectRowSnapOff => '对齐网格：关';
 
   @override
-  String get objectRowSnapOn => '对齐网格：开（拖动时显示网格）';
+  String get objectRowSnapOn => '对齐网格：开';
 
   @override
-  String get objectRowWordCount => '本页字数 — 点击查看字符数和阅读时间';
+  String get objectRowWordCount => '字数统计';
 
   @override
   String objectRowWordTally(int count, String formatted) {
@@ -1109,13 +1029,13 @@ class LZh extends L {
   String get objectRowWords => '字数';
 
   @override
-  String get objectRowZoomFit => '缩放以显示全部内容';
+  String get objectRowZoomFit => '缩放至合适大小';
 
   @override
-  String get objectRowZoomIn => '放大  (Ctrl+=)';
+  String get objectRowZoomIn => '放大 (Ctrl+=)';
 
   @override
-  String get objectRowZoomOut => '缩小  (Ctrl+-)';
+  String get objectRowZoomOut => '缩小 (Ctrl+-)';
 
   @override
   String objectRowZoomPercent(int percent) {
@@ -1123,33 +1043,22 @@ class LZh extends L {
   }
 
   @override
-  String get objectRowZoomReset => '回到 100% 并回到页首  (Ctrl+0)';
+  String get objectRowZoomReset => '重置缩放 (Ctrl+0)';
 
   @override
   String get onboardingCloudAction => '登录';
 
   @override
-  String get onboardingCloudBody => '登录 Microsoft 并选择一个笔记本。无需先导出，任何电脑都能用。';
+  String get onboardingCloudBody => '选择导出的文件，或登录 Microsoft。';
 
   @override
-  String get onboardingCloudTitle => '从 OneNote 导入笔记';
+  String get onboardingCloudTitle => '从 OneNote 导入';
 
   @override
-  String get onboardingExportMacNote =>
-      '如果用的是 Mac，或者只有商店版：可以一个分区一个分区地导出为 .one，或者找一台 Windows 电脑生成 .onepkg。Openote 从不登录你的 Microsoft 账号 — 它只读取你交给它的文件。';
+  String get onboardingFreshAction => '创建';
 
   @override
-  String get onboardingExportSteps =>
-      '1. 打开 Windows 版 OneNote（桌面版 — 商店版和网页版无法导出）。\n2. 等笔记本同步完成，确保内容都在这台电脑上。\n3. 文件 ▸ 导出 ▸ 笔记本 ▸ OneNote 程序包 (*.onepkg)，然后点导出。\n4. 回到这里选择那个文件。';
-
-  @override
-  String get onboardingExportTitle => '从 OneNote 导出';
-
-  @override
-  String get onboardingFreshAction => '从空白开始';
-
-  @override
-  String get onboardingFreshBody => '一个空白笔记本，可以直接开始写。之后随时可以导入笔记。';
+  String get onboardingFreshBody => '一个空白笔记本。你可以稍后导入笔记。';
 
   @override
   String get onboardingFreshTitle => '新建笔记本';
@@ -1158,7 +1067,7 @@ class LZh extends L {
   String get onboardingImportDone => '你的笔记本准备好了';
 
   @override
-  String get onboardingImportRunning => '继续做你的事 — 这在后台进行，完成后角落的卡片会提示。';
+  String get onboardingImportRunning => '请继续。角落里的卡片会在完成时提示。';
 
   @override
   String onboardingImportingFile(String fileName) {
@@ -1166,68 +1075,52 @@ class LZh extends L {
   }
 
   @override
-  String get onboardingNoNativeCore => 'OneNote 导入需要原生内核，而这个版本没有包含它。';
+  String get onboardingNoNativeCore => '此版本的 Openote 无法导入 OneNote 文件。';
 
   @override
-  String get onboardingOneNoteAction => '选择文件…';
-
-  @override
-  String get onboardingOneNoteBody =>
-      '从 .onepkg 导入页面、格式、图片、手写和标记。在后台进行 — 你可以继续做别的。';
-
-  @override
-  String get onboardingOneNoteHideSteps => '隐藏步骤';
-
-  @override
-  String get onboardingOneNoteHowTo => '怎么导出？';
-
-  @override
-  String get onboardingOneNoteTitle => '把笔记从 OneNote 搬过来';
+  String get onboardingOneNoteAction => '选择文件';
 
   @override
   String get onboardingOnePkgFileType => 'OneNote 笔记本包';
 
   @override
-  String get onboardingOpenFailed => 'Openote 无法打开那个笔记本。';
+  String get onboardingOpenFailed => '无法打开那个笔记本。';
 
   @override
-  String onboardingReadFailed(String reason) {
-    return '无法读取该文件：$reason';
-  }
+  String get onboardingReadFailed => '无法读取该文件。';
 
   @override
   String get onboardingStartWriting => '开始书写';
 
   @override
-  String get onboardingStep1Body =>
-      '在任意位置点击就能开始写 — 文本框出现在你点击的地方，而且只有你开始输入时才出现。用顶部的横条移动它，图片可以从任何地方拖进来。';
+  String get onboardingStep1Body => '在任意位置点击并输入。拖动顶部栏移动框，也可以把图片拖进来。';
 
   @override
-  String get onboardingStep1Title => '页面就是一块画布';
+  String get onboardingStep1Title => '随处书写';
 
   @override
   String get onboardingStep2Body =>
-      '输入 1/2 或按 Alt+=，边写边生成真正的数学排版，既可以单独成框，也可以写在句子中间。「绘图」标签支持触控笔、手指和鼠标。';
+      '按 Alt+= 插入公式，输入 1/2 会变成分数。在“绘图”选项卡中用笔、手指或鼠标绘图。';
 
   @override
-  String get onboardingStep2Title => '公式和手写，就在文字中间';
+  String get onboardingStep2Title => '公式与手绘';
 
   @override
   String get onboardingStep3Body =>
-      '每个笔记本就是一个开放、可读的文件 — 不用账号，也不会被绑定。把它放进云盘已经在同步的文件夹里，所有设备就能保持一致。';
+      '每个笔记本都是一个开放格式的文件夹，无需账户。把它放进云盘文件夹，就能在其他设备上使用。';
 
   @override
-  String get onboardingStep3Title => '笔记是属于你自己的文件';
+  String get onboardingStep3Title => '笔记归你所有';
 
   @override
-  String get onboardingSyncAction => '去设置…';
+  String get onboardingSyncAction => '设置';
 
   @override
   String get onboardingSyncBodyAlso => '都不是？那就自己选一个文件夹。';
 
   @override
   String get onboardingSyncBodyFirst =>
-      'Drive、OneDrive、iCloud、Dropbox、Syncthing、NAS — 或者一个 GitHub 仓库。';
+      'Google Drive、OneDrive、iCloud、Dropbox、Syncthing 或 GitHub。';
 
   @override
   String get onboardingSyncTitle => '与另一台设备同步';
@@ -1236,16 +1129,10 @@ class LZh extends L {
   String get oneNoteCloudContinue => '继续使用 Microsoft';
 
   @override
-  String get oneNoteCloudEmpty => '此账户下未找到任何笔记本。';
-
-  @override
-  String get oneNoteCloudIntro => 'Openote 将读取你在 OneNote 中的笔记本，不会修改它们。';
+  String get oneNoteCloudEmpty => '此账户中没有笔记本。';
 
   @override
   String get oneNoteCloudLoading => '正在查找你的笔记本…';
-
-  @override
-  String get oneNoteCloudNoInk => '表格会适应页面宽度，而不是保留原有宽度；文字颜色和字体也不会导入。';
 
   @override
   String get oneNoteCloudOther => '使用其他账户';
@@ -1260,17 +1147,16 @@ class LZh extends L {
   String get oneNoteCloudTitle => '从 OneNote 导入笔记本';
 
   @override
-  String get oneNoteFileBody =>
-      '无需登录，且最为完整：表格会保留原有宽度。需要先在 Windows 版 OneNote 中导出笔记本。';
+  String get oneNoteFileBody => '无需登录。请先在 Windows 版 OneNote 中导出笔记本或分区。';
 
   @override
   String get oneNoteFileTitle => '使用导出的文件';
 
   @override
-  String get oneNotePickTitle => '选择哪个笔记本？';
+  String get oneNotePickTitle => '选择哪些笔记本？';
 
   @override
-  String get oneNoteSignInBody => '选择一个笔记本即可直接导入，无需事先导出。任何电脑都能用。';
+  String get oneNoteSignInBody => '适用于个人 Microsoft 账户。';
 
   @override
   String get penButtonEraser => '橡皮擦';
@@ -1291,10 +1177,10 @@ class LZh extends L {
   String get settingsAi => 'AI 访问';
 
   @override
-  String get settingsAiOff => '关 — 可连接 Claude 或其他 AI 助手。';
+  String get settingsAiOff => '关闭。连接 Claude 或其他 AI 助手。';
 
   @override
-  String get settingsAiOn => '已开启 — 本机上的 AI 可以读取你的笔记。';
+  String get settingsAiOn => '开启。此设备上的 AI 助手可以读取你的笔记。';
 
   @override
   String get settingsAppearance => '外观';
@@ -1312,10 +1198,21 @@ class LZh extends L {
   String get settingsHelp => '帮助';
 
   @override
+  String get settingsUiScale => '界面大小';
+
+  @override
+  String get settingsUiScaleHint => '放大或缩小整个窗口。';
+
+  @override
+  String settingsUiScaleLimited(String size) {
+    return '当前显示为 $size：此窗口太小，无法再放大。';
+  }
+
+  @override
   String get settingsLanguage => '语言';
 
   @override
-  String get settingsLanguageAuto => '与电脑一致';
+  String get settingsLanguageAuto => '系统默认';
 
   @override
   String get settingsLanguageContribute => '如何添加或修正一种语言';
@@ -1327,7 +1224,13 @@ class LZh extends L {
   String get settingsPenButton => '触控笔侧键';
 
   @override
-  String get settingsPenButtonHint => '按住即可临时使用该工具。';
+  String get settingsPenButtonHint => '按住时使用的工具。';
+
+  @override
+  String get settingsHoldToErase => '停住即擦除';
+
+  @override
+  String get settingsHoldToEraseHint => '抬起触控笔前一直擦除。';
 
   @override
   String get settingsPenTest => '触控笔与触摸测试';
@@ -1342,25 +1245,56 @@ class LZh extends L {
   String get settingsShortcutsHint => 'Ctrl+/';
 
   @override
+  String get settingsReportProblem => '报告问题或提出想法';
+
+  @override
+  String get settingsReportProblemHint => '打开 GitHub，需要一个免费的 GitHub 账号。';
+
+  @override
   String get settingsSpellCheck => '拼写检查';
 
   @override
-  String get settingsSync => '同步';
+  String get appearanceNightInk => '夜墨';
 
   @override
-  String get settingsSyncHint => '将此笔记本备份到 GitHub 或文件夹。';
+  String get appearanceMidnight => '午夜';
 
   @override
-  String get settingsTheme => '主题';
+  String get appearanceHighContrast => '高对比度';
+
+  @override
+  String get settingsMatchComputer => '跟随我的设备';
+
+  @override
+  String get settingsMatchComputerHint => '浅色或深色，与设备一致。';
+
+  @override
+  String get settingsWhenLight => '设备为浅色时';
+
+  @override
+  String get settingsWhenDark => '设备为深色时';
+
+  @override
+  String get settingsThemeGallery => '主题';
+
+  @override
+  String settingsThemeFollowingLight(String name) {
+    return '你的设备现在是浅色，因此 Openote 显示“$name”。';
+  }
+
+  @override
+  String settingsThemeFollowingDark(String name) {
+    return '你的设备现在是深色，因此 Openote 显示“$name”。';
+  }
+
+  @override
+  String get settingsFestive => '节日装饰';
 
   @override
   String get settingsThemeDark => '深色';
 
   @override
   String get settingsThemeLight => '浅色';
-
-  @override
-  String get settingsThemeSystem => '跟随系统';
 
   @override
   String get settingsTitle => '设置';
@@ -1373,7 +1307,7 @@ class LZh extends L {
 
   @override
   String settingsUpToDate(String version) {
-    return '已是最新版本（$version 就是最新版）。';
+    return '已是最新版本（$version）。';
   }
 
   @override
@@ -1385,7 +1319,7 @@ class LZh extends L {
   String get settingsWelcomeTour => '新手导览';
 
   @override
-  String get settingsWelcomeTourHint => '三分钟了解画布的用法。';
+  String get settingsWelcomeTourHint => 'Openote 简短导览。';
 
   @override
   String get settingsWhatsNew => '更新内容';
@@ -1394,32 +1328,25 @@ class LZh extends L {
   String get settingsWriting => '书写与绘图';
 
   @override
-  String get shellAlreadyUpToDate => '已经是最新的了。';
-
-  @override
-  String get shellCheatSheet =>
-      'V 选择 · T 文字 · P 钢笔 · H 荧光笔 · E 擦除 · Ctrl+Z 撤销 · Ctrl+滚轮 缩放';
+  String get shellAlreadyUpToDate => '已是最新。';
 
   @override
   String get shellCloseEsc => '关闭 (Esc)';
 
   @override
-  String get shellCreateFirstPage => '创建第一页';
+  String get shellCreateFirstPage => '新建页面';
 
   @override
-  String get shellDemoNothingSaved => '演示版 — 内容不会保存';
+  String get shellDemoNothingSaved => '演示版。不会保存任何内容。';
 
   @override
   String get shellEmptyBody => '你在这里做的一切都留在自己的设备上，\n用的是属于你自己的开放格式。';
 
   @override
-  String get shellEmptyTitle => '一页空白，等你来写';
+  String get shellEmptyTitle => '还没有页面';
 
   @override
-  String get shellFindOnThisPage => '在本页中查找…';
-
-  @override
-  String get shellHeadingsHint => '在行首输入 # 就能变成标题 — 大纲会在你书写时自动生成。';
+  String get shellHeadingsHint => '在行首输入 # 即可创建标题。';
 
   @override
   String get shellLinkedFrom => '被链接自';
@@ -1446,12 +1373,7 @@ class LZh extends L {
   String get shellNoTags => '这个笔记本里还没有标记。';
 
   @override
-  String get shellNothingReplaced => '没有替换任何内容';
-
-  @override
-  String shellPageLocked(String title) {
-    return '“$title”已锁定';
-  }
+  String get shellNothingReplaced => '没有替换任何内容。';
 
   @override
   String get shellPreviousMatch => '上一个匹配 (Shift+Enter)';
@@ -1461,7 +1383,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已获取 $count 处改动',
+      other: '已收到 $count 处改动。',
     );
     return '$_temp0';
   }
@@ -1470,34 +1392,23 @@ class LZh extends L {
   String get shellReplace => '替换';
 
   @override
-  String get shellReplaceAll => '全部';
+  String get shellReplaceAll => '全部替换';
 
   @override
-  String get shellReplaceWith => '替换为…';
+  String get shellReplaceWith => '替换为';
 
   @override
   String shellReplaced(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已替换 $count 处',
+      other: '已替换 $count 处。',
     );
     return '$_temp0';
   }
 
   @override
-  String shellRustLinked(String build) {
-    return 'Rust 内核（onote-core）已链接，保存时会计算本页内容的哈希值。\n$build';
-  }
-
-  @override
-  String get shellRustMissing => '正在使用纯 Dart 引擎。编译 onote-core 库即可链接 Rust 内核。';
-
-  @override
-  String get shellSavedLocally => '这一页已保存到你本地的 .onote 文件中。';
-
-  @override
-  String get shellSavedOnDevice => '已保存在本机';
+  String get shellChangesSaved => '更改已保存';
 
   @override
   String get shellSaving => '正在保存…';
@@ -1508,11 +1419,7 @@ class LZh extends L {
   }
 
   @override
-  String get shellTagTheLine => '标记当前所在的行';
-
-  @override
-  String get shellTagsHint =>
-      '标记用来标注某一行 — 待办、重要、问题、定义 — 方便你以后找回、复习，或者给它加个截止日期。';
+  String get shellTagsHint => '标记一行，方便再次找到、复习或设置截止日期。';
 
   @override
   String get shellUnlock => '解锁';
@@ -1566,7 +1473,7 @@ class LZh extends L {
   String get touchDrawAlways => '总是';
 
   @override
-  String get touchDrawAuto => '自动（以笔为准）';
+  String get touchDrawAuto => '自动';
 
   @override
   String get touchDrawNever => '从不';
@@ -1590,13 +1497,10 @@ class LZh extends L {
   }
 
   @override
-  String get updateSavedClosing => '你的笔记已保存。Openote 会关闭、完成更新，然后自动重新打开。';
+  String get updateWillRestart => '会先保存你的笔记。然后 Openote 关闭、更新并重新打开。';
 
   @override
-  String get updateWillRestart => '系统会先保存你的笔记。安装更新时 Openote 会关闭，完成后自动重新打开。';
-
-  @override
-  String get updateInstallYourself => '你需要自己下载并安装。';
+  String get updateInstallYourself => '请自行下载并安装。';
 
   @override
   String get updateNotNow => '暂不更新';
@@ -1606,4 +1510,4970 @@ class LZh extends L {
 
   @override
   String get updateDownload => '前往下载';
+
+  @override
+  String get settingsGrammarCheck => '检查语法';
+
+  @override
+  String get settingsAutoCorrect => '修正小的拼写错误';
+
+  @override
+  String get settingsAutoCapitalize => '句首自动大写';
+
+  @override
+  String get settingsSpellLanguage => '拼写检查语言';
+
+  @override
+  String get settingsSpellLanguageSystem => '系统默认';
+
+  @override
+  String get settingsSpellLanguageOther => '其他语言（不检查）';
+
+  @override
+  String get settingsEnglishAU => '英语（澳大利亚）';
+
+  @override
+  String get settingsEnglishGB => '英语（英国）';
+
+  @override
+  String get settingsEnglishUS => '英语（美国）';
+
+  @override
+  String get settingsEnglishCA => '英语（加拿大）';
+
+  @override
+  String get settingsEnglishIN => '英语（印度）';
+
+  @override
+  String get settingsWritingEnglishOnly => '语法、拼写修正和大写仅适用于英语。';
+
+  @override
+  String get barTabWrite => '书写';
+
+  @override
+  String get insertNotYet => '暂不支持';
+
+  @override
+  String get barHideKeyboard => '收起键盘';
+
+  @override
+  String get pageSheetBlank => '空白';
+
+  @override
+  String get pageSheetGrid => '方格';
+
+  @override
+  String get pageSheetDots => '点阵';
+
+  @override
+  String get pageSheetRuled => '横线';
+
+  @override
+  String get pageSheetPaper => '纸张';
+
+  @override
+  String get pageSheetCanvas => '画布';
+
+  @override
+  String get pageSheetSnap => '吸附';
+
+  @override
+  String get pageSheetFit => '适应';
+
+  @override
+  String get navOpening => '正在打开笔记本…';
+
+  @override
+  String get openFolderTitle => '从文件夹打开';
+
+  @override
+  String get openFolderBody =>
+      '请选择存放笔记本的文件夹，例如 Google Drive、OneDrive 或 Dropbox 中的文件夹。';
+
+  @override
+  String get openFolderChoose => '选择文件夹';
+
+  @override
+  String get openFolderNone =>
+      '那里没有笔记本。请选择包含它们的文件夹，或某个笔记本自己的文件夹（以 .onotebook 结尾）。';
+
+  @override
+  String get openFolderLooking => '正在查找笔记本…';
+
+  @override
+  String get openFolderReading => '正在读取笔记…';
+
+  @override
+  String get openFolderOpened => '已打开。图片会在浏览到时加载。';
+
+  @override
+  String get openFolderUnreadable => '无法读取该文件夹。请重新选择并允许访问。';
+
+  @override
+  String get openFolderNotNotebook => '该文件夹不是笔记本。请选择以 .onotebook 结尾的文件夹。';
+
+  @override
+  String openFolderReadFailed(String reason) {
+    return '无法读取该笔记本。$reason';
+  }
+
+  @override
+  String get openNoticeNotFound => '找不到笔记本';
+
+  @override
+  String get openNoticeNotNotebook => '不是笔记本';
+
+  @override
+  String get openNoticeAdded => '已添加笔记本';
+
+  @override
+  String get openNoticeFailed => '无法打开笔记本';
+
+  @override
+  String get openNoticeUntouched => '你的其他笔记本没有变化。';
+
+  @override
+  String openMissing(String title) {
+    return '无法打开“$title”，因为找不到它的工作文件。如果它在移动硬盘或 U 盘上，请接入后重试。你的笔记安全地保存在笔记本文件夹中。';
+  }
+
+  @override
+  String openBusy(String title) {
+    return '无法打开“$title”。可能有其他程序正在使用它，或者磁盘已满。你的笔记是安全的。请稍后重试。';
+  }
+
+  @override
+  String get openGone => '它可能已被移动、重命名或删除。';
+
+  @override
+  String get openUnreadable => '无法读取该文件。可能有其他程序正在使用它，或者你没有权限。';
+
+  @override
+  String get openNotNotebook => '该文件不是 Openote 笔记本。';
+
+  @override
+  String get openWorkingFile => '这是工作文件，不是笔记本。请改为打开笔记本文件夹。';
+
+  @override
+  String openCopied(String title) {
+    return '“$title”的副本现已加入你的笔记本。你的更改会保存到副本，而不是你打开的文件。';
+  }
+
+  @override
+  String openAlready(String title) {
+    return '“$title”已经打开。';
+  }
+
+  @override
+  String openDone(String title) {
+    return '已打开“$title”。';
+  }
+
+  @override
+  String notebookPointerNote(String title) {
+    return 'Openote 笔记本：“$title”\n\n双击此文件即可打开。\n\n整个文件夹就是这个笔记本，请不要拆分其中的文件。要在其他设备上使用，请把它放在云盘文件夹中。';
+  }
+
+  @override
+  String get openFolderAndroidHint =>
+      '请选择存放笔记本的文件夹。在 Google Drive 中通常是“Openote”。然后点按“使用此文件夹”。';
+
+  @override
+  String get openFolderFound => '找到的笔记本';
+
+  @override
+  String protectLockTitle(String title) {
+    return '锁定“$title”';
+  }
+
+  @override
+  String protectLockedTitle(String title) {
+    return '“$title”已锁定';
+  }
+
+  @override
+  String get protectReadHint => '输入密码即可阅读。';
+
+  @override
+  String get protectBetaHeadline => '测试版：锁定只会隐藏页面，还不会加密。';
+
+  @override
+  String get protectBetaBody => '能打开笔记本文件的人仍然可以读到它。忘记的密码无法找回。';
+
+  @override
+  String get protectPasscode => '密码';
+
+  @override
+  String get protectPasscodeAgain => '再次输入密码';
+
+  @override
+  String get protectAskAgain => '再次询问';
+
+  @override
+  String get protectLock => '锁定';
+
+  @override
+  String get protectEnterPasscode => '请输入密码。';
+
+  @override
+  String get protectMismatch => '两次输入的密码不一致。';
+
+  @override
+  String get protectWrong => '密码错误。';
+
+  @override
+  String get protectPolicyAlways => '每次';
+
+  @override
+  String get protectPolicyTenMinutes => '10 分钟后';
+
+  @override
+  String get protectPolicyOneHour => '1 小时后';
+
+  @override
+  String get protectPolicySession => 'Openote 重启后';
+
+  @override
+  String get linkTitleNew => '链接';
+
+  @override
+  String get linkTitleEdit => '编辑链接';
+
+  @override
+  String get linkTextToShow => '显示的文字';
+
+  @override
+  String get linkNothingSelected => '没有选中任何内容。';
+
+  @override
+  String get linkAddress => '地址';
+
+  @override
+  String get linkOrPage => '或链接到某个页面';
+
+  @override
+  String get linkRemove => '移除链接';
+
+  @override
+  String get linkUpdate => '更新';
+
+  @override
+  String get linkInsert => '插入';
+
+  @override
+  String get linkNeedWords => '请为链接填写要显示的文字。';
+
+  @override
+  String get linkBadAddress => 'Openote 无法打开这个地址。试试类似 https://example.com 的地址。';
+
+  @override
+  String get linkNoCaret => '请先点击要放链接的位置。';
+
+  @override
+  String get linkOneLine => '请选择同一行中的文字。';
+
+  @override
+  String get linkOnObject => '链接只能加在文字上，不能加在图片、表格或记忆卡上。';
+
+  @override
+  String get linkOnMaths => '链接不能加在公式上。';
+
+  @override
+  String get linkBrackets => '请选择不含方括号的文字。';
+
+  @override
+  String get linkNested => '请选择无格式的文字，或点进链接里编辑它。';
+
+  @override
+  String get alertsTitle => '事件提醒';
+
+  @override
+  String get alertsIntro => 'Openote 可以在事件开始前提醒你。选择要提醒的类型。它会根据事件名称判断类型。';
+
+  @override
+  String get alertsPreset => '上课前 10 分钟提醒我';
+
+  @override
+  String get alertsAllOff => '全部关闭';
+
+  @override
+  String get alertsWhileRunning => '只有 Openote 打开时才会显示提醒。错过的会在这里等你。';
+
+  @override
+  String get alertsAtStart => '开始时';
+
+  @override
+  String alertsMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get eventKindLecture => '讲座课';
+
+  @override
+  String get eventKindTutorial => '辅导课';
+
+  @override
+  String get eventKindLab => '实验 / 实践';
+
+  @override
+  String get eventKindWorkshop => '研讨工作坊';
+
+  @override
+  String get eventKindSeminar => '研讨课';
+
+  @override
+  String get eventKindExam => '考试 / 测验';
+
+  @override
+  String get eventKindMeeting => '会议';
+
+  @override
+  String get eventKindOther => '其他';
+
+  @override
+  String get commonOk => '确定';
+
+  @override
+  String get saveProblemNotAddedShort => '无法添加';
+
+  @override
+  String get saveProblemNotAdded =>
+      '无法保存这张图片或这个文件，所以它不在你的笔记本里。请检查磁盘是否已满或为只读，然后重新添加。';
+
+  @override
+  String get saveProblemNotOnDriveShort => '尚未发送到 Drive';
+
+  @override
+  String get saveProblemNotRecordedShort => '已保存，但未同步';
+
+  @override
+  String get saveProblemNotRecorded =>
+      '你的笔记已保存，但其他设备和备份可能会落后。没有丢失任何内容。\n\n请检查磁盘是否已满或为只读，以及你的云应用是否已处理完毕。每次保存时 Openote 都会重试。';
+
+  @override
+  String get saveProblemPageShort => '无法保存此页面';
+
+  @override
+  String get saveProblemPage =>
+      '你的更改仍在屏幕上。请检查磁盘是否已满，以及是否有其他程序打开了这个笔记本。你输入时 Openote 会重试。\n\n如果你关闭 Openote，它会先保持打开一次。再次关闭，这些更改就会丢失。';
+
+  @override
+  String get saveProblemPicturesShort => '部分图片可能丢失';
+
+  @override
+  String saveProblemPictures(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '这台设备上找不到 $count 张图片或绘图，所以它们显示为空白。如果其他设备同步了它们，或者你重新添加，它们就会恢复。\n\n请检查磁盘是否已满或为只读，然后重新打开笔记本。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get saveProblemListLockedShort => '笔记本列表为只读';
+
+  @override
+  String get saveProblemNewerShort => '只读。请更新 Openote';
+
+  @override
+  String get saveProblemNewer =>
+      '较新的 Openote 更改过这个笔记本。你的笔记是安全的，但你现在输入的内容不会被保留。\n\n请更新 Openote 后再编辑。';
+
+  @override
+  String get saveProblemListShort => '无法保存你的笔记本列表';
+
+  @override
+  String get saveProblemList => '你的笔记本列表和设置未保存。请检查磁盘。如果你关闭 Openote，它会先保持打开一次。';
+
+  @override
+  String get mcpTitle => 'AI 访问';
+
+  @override
+  String get mcpIntro =>
+      '让 Claude 等 AI 助手阅读和搜索你的笔记、给你出题并制作记忆卡。仅在此设备上、Openote 打开时有效。撤销可还原它添加的任何内容。';
+
+  @override
+  String get mcpPasscodeNote =>
+      'AI 助手无法查看或更改任何设有密码的内容，即使已解锁也一样。能打开你设备上文件的工具仍可能读取它。';
+
+  @override
+  String get mcpCouldNotStart => '无法启动 AI 访问。';
+
+  @override
+  String mcpReady(String lastUsed) {
+    return '已就绪。$lastUsed';
+  }
+
+  @override
+  String get mcpNeverUsed => '自 Openote 打开以来还没有 AI 助手使用过。';
+
+  @override
+  String get mcpUsedJustNow => '刚刚被 AI 助手使用过。';
+
+  @override
+  String mcpUsedMinutesAgo(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes 分钟前被 AI 助手使用过。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcpUsedHoursAgo(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours 小时前被 AI 助手使用过。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcpUsedOverADay => '一天多以前被 AI 助手使用过。';
+
+  @override
+  String get mcpRestartHint => '如果你的 AI 助手已经打开，请重新启动它。';
+
+  @override
+  String mcpClientIsSetUp(String name) {
+    return '$name 已设置';
+  }
+
+  @override
+  String mcpSetUpClient(String name) {
+    return '设置 $name';
+  }
+
+  @override
+  String get mcpClaudeApp => 'Claude 应用';
+
+  @override
+  String get mcpChatGptApp => 'ChatGPT 应用';
+
+  @override
+  String get mcpWebsiteNote =>
+      'ChatGPT 和 Gemini 网站无法连接，因为它们访问不到你的设备。请使用它们的应用或命令行工具。';
+
+  @override
+  String get mcpCopyAddress => '复制地址';
+
+  @override
+  String get mcpCopyConfiguration => '复制配置';
+
+  @override
+  String get mcpOtherTools => '其他 AI 工具（高级）';
+
+  @override
+  String get mcpOtherToolsBody => '任何支持 MCP 的工具都可以连接。密钥就是密码，只粘贴到你信任的工具中。';
+
+  @override
+  String mcpListening(String port) {
+    return '正在监听端口 $port，仅限这台设备。';
+  }
+
+  @override
+  String get mcpNotListening => '未在监听。';
+
+  @override
+  String get mcpCliIntro => '命令行工具请运行一次：';
+
+  @override
+  String get mcpCopyCommand => '复制命令';
+
+  @override
+  String get mcpCopied => '已复制。其中包含密码，只粘贴到你自己的工具中。';
+
+  @override
+  String get mcpChatGptUnparsable => 'ChatGPT 的设置文件未作更改。请复制“高级”中的配置并自行添加。';
+
+  @override
+  String get mcpSaveFailed => '无法保存连接。';
+
+  @override
+  String get mcpChatGptSetUp => '已设置。请重新启动 ChatGPT 应用。';
+
+  @override
+  String get mcpChatGptSavedOnly => '已保存。安装 ChatGPT 应用或 Codex 后即可连接。';
+
+  @override
+  String mcpClientUnreadable(String name) {
+    return '无法读取 $name 的设置文件，因此未作更改。请使用“高级”中的信息。';
+  }
+
+  @override
+  String mcpClientSetUp(String name) {
+    return '已设置。如果 $name 已打开，请重新启动，然后试试“就我这周写的内容考考我”。';
+  }
+
+  @override
+  String mcpClientNotInstalled(String name) {
+    return '似乎没有安装 $name。安装后即可连接。';
+  }
+
+  @override
+  String get timeNow => '现在';
+
+  @override
+  String timeMinutesShort(String n) {
+    return '$n 分钟';
+  }
+
+  @override
+  String timeHoursShort(String n) {
+    return '$n 小时';
+  }
+
+  @override
+  String timeDaysShort(String n) {
+    return '$n 天';
+  }
+
+  @override
+  String timeMonthsShort(String n) {
+    return '$n 个月';
+  }
+
+  @override
+  String timeYearsShort(String n) {
+    return '$n 年';
+  }
+
+  @override
+  String get countdownToday => '今天';
+
+  @override
+  String get countdownTomorrow => '明天';
+
+  @override
+  String get countdownYesterday => '昨天';
+
+  @override
+  String countdownDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countdownDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get countdownPassed => '已过';
+
+  @override
+  String get monthsShort => '1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月';
+
+  @override
+  String dateDayMonth(String day, String month) {
+    return '$month$day日';
+  }
+
+  @override
+  String dateDayMonthYear(String day, String month, String year) {
+    return '$year年$month$day日';
+  }
+
+  @override
+  String get gradeAgain => '重来';
+
+  @override
+  String get gradeHard => '困难';
+
+  @override
+  String get gradeGood => '良好';
+
+  @override
+  String get gradeEasy => '简单';
+
+  @override
+  String get deckThisPage => '本页';
+
+  @override
+  String get deckThisSection => '本分区';
+
+  @override
+  String get deckWholeNotebook => '整个笔记本';
+
+  @override
+  String get studyAnkiText => 'Anki 文本';
+
+  @override
+  String studyExported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导出 $count 张记忆卡。在 Anki 中选择“文件 ▸ 导入”。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyForgetTitle => '要重置复习计划吗？';
+
+  @override
+  String studyForgetBody(String scope) {
+    String _temp0 = intl.Intl.selectLogic(
+      scope,
+      {
+        'page': '本页的所有记忆卡都会重新变成新卡。你的笔记不会改变。',
+        'section': '本分区的所有记忆卡都会重新变成新卡。你的笔记不会改变。',
+        'other': '整个笔记本的所有记忆卡都会重新变成新卡。你的笔记不会改变。',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyForget => '重置';
+
+  @override
+  String studyResetCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已重置 $count 张记忆卡。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyEnd => '结束';
+
+  @override
+  String get studyDeckActions => '更多';
+
+  @override
+  String get studyExportAnki => '导出到 Anki';
+
+  @override
+  String get studySetExam => '设置考试日期';
+
+  @override
+  String get studyChangeExam => '修改考试日期';
+
+  @override
+  String get studyRemoveExam => '移除考试日期';
+
+  @override
+  String get studyForgetSchedule => '重置复习计划';
+
+  @override
+  String get studyDue => '张待复习';
+
+  @override
+  String studyCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 张记忆卡',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyNew(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 张新卡',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyReview => '复习';
+
+  @override
+  String get studyAllCaughtUp => '全部完成。';
+
+  @override
+  String studyAllCaughtUpNext(String delay) {
+    return '全部完成。下一张记忆卡 $delay后到期。';
+  }
+
+  @override
+  String get studyPracticeAll => '全部练习';
+
+  @override
+  String get studyPracticeNote => '练习不会改变你的复习计划。';
+
+  @override
+  String get studyThisSection => '学习这个分区';
+
+  @override
+  String studyExamWhen(String when) {
+    return '考试 $when';
+  }
+
+  @override
+  String get studyKeepSchedule => '这些记忆卡保持原有的复习计划。';
+
+  @override
+  String get studyExamGoodLuck => '所有记忆卡都看过了。祝你好运。';
+
+  @override
+  String studyExamUnseenToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '还有 $count 张没看过。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyAllSeen(String count) {
+    return '$count 张都看过了。继续复习。';
+  }
+
+  @override
+  String studyToLearn(String count, String perDay) {
+    return '还要学 $count 张。每天 $perDay 张就能学完。';
+  }
+
+  @override
+  String get studyExamToday => '今天考试';
+
+  @override
+  String get studySeen => '已看过';
+
+  @override
+  String studyNOfM(String n, String total) {
+    return '$n / $total';
+  }
+
+  @override
+  String get studyAddExam => '添加考试日期';
+
+  @override
+  String studyReviewedToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '今天复习了 $count 张',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyNothingToday => '今天还没有复习';
+
+  @override
+  String studyStreakAtRisk(String days) {
+    return '连续 $days 天。今天复习就能保持。';
+  }
+
+  @override
+  String studyStreak(String days, String today) {
+    return '连续 $days 天 · 今天 $today 张';
+  }
+
+  @override
+  String studyActivityTip(String days) {
+    return '最近 $days 天复习的记忆卡';
+  }
+
+  @override
+  String get studyDeck => '卡组';
+
+  @override
+  String get studyNoCards => '还没有记忆卡。';
+
+  @override
+  String get studyRecipeQuestion => '把一行标记为“问题”。在下面缩进写答案。';
+
+  @override
+  String get studyRecipeDefinition => '把一行标记为“定义”，写成“术语 — 含义”。';
+
+  @override
+  String get studyRecipeCloze => '或者高亮已标记行中的一部分，把它变成填空。';
+
+  @override
+  String get studyCardsAreNotes => '修改笔记，它的记忆卡也会随之改变。';
+
+  @override
+  String studyReviewedCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '复习了 $count 张记忆卡。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyStillDue(String count) {
+    return '这个卡组还有 $count 张待复习。';
+  }
+
+  @override
+  String get studyNothingElseDue => '没有其他待复习的了。';
+
+  @override
+  String studyNextCardIn(String delay) {
+    return '下一张卡片 $delay后到期。';
+  }
+
+  @override
+  String studyNeedAnotherLook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 张需要再看一遍。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyExamTodayDot => '今天考试。';
+
+  @override
+  String studyUntilExam(String countdown) {
+    return '距离考试：$countdown。';
+  }
+
+  @override
+  String studyUntilExamUnseen(String countdown, String count) {
+    return '距离考试：$countdown · 还有 $count 张没看过。';
+  }
+
+  @override
+  String studyReviewAgain(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '再复习这些',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyKeepGoing => '继续';
+
+  @override
+  String get studyPracticeBadge => '练习';
+
+  @override
+  String get studyShowAnswer => '显示答案';
+
+  @override
+  String get studyOpenNote => '打开笔记';
+
+  @override
+  String get studyAnswerHidden => '答案已隐藏';
+
+  @override
+  String get studyAnswer => '答案';
+
+  @override
+  String get cardQuestion => '问题';
+
+  @override
+  String get cardAnswer => '答案';
+
+  @override
+  String get cardNoQuestion => '还没有问题';
+
+  @override
+  String get cardNoAnswer => '还没有答案';
+
+  @override
+  String get cardTypeQuestion => '输入问题';
+
+  @override
+  String get cardTypeAnswer => '输入答案';
+
+  @override
+  String get cardEditSide => '编辑这一面';
+
+  @override
+  String get studyFillBlank => '填空';
+
+  @override
+  String studyExamMenu(String when, String countdown) {
+    return '考试 $when · $countdown';
+  }
+
+  @override
+  String get examDateTitle => '考试日期';
+
+  @override
+  String examTitleFor(String section) {
+    return '考试：$section';
+  }
+
+  @override
+  String examRemoved(String date) {
+    return '已移除考试日期（$date）。';
+  }
+
+  @override
+  String get examUseDate => '使用这个日期';
+
+  @override
+  String get examWhatTime => '几点开始？';
+
+  @override
+  String get examDate => '日期';
+
+  @override
+  String get examAddTime => '添加开始时间';
+
+  @override
+  String get examStarts => '开始';
+
+  @override
+  String get examNoTime => '不设时间';
+
+  @override
+  String get examTimeOptional => '可选。';
+
+  @override
+  String get examShownOnDay => '当天显示。';
+
+  @override
+  String get examSet => '设置';
+
+  @override
+  String get weekdaysShort => '周一,周二,周三,周四,周五,周六,周日';
+
+  @override
+  String get weekdayInitials => '一,二,三,四,五,六,日';
+
+  @override
+  String dateDayFull(String weekday, String day, String month) {
+    return '$month$day日 $weekday';
+  }
+
+  @override
+  String planMonthYear(String month, String year) {
+    return '$year年$month';
+  }
+
+  @override
+  String whenInDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天后',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agendaOverdue => '已逾期';
+
+  @override
+  String get agendaToday => '今天';
+
+  @override
+  String get agendaTomorrow => '明天';
+
+  @override
+  String get agendaThisWeek => '本周';
+
+  @override
+  String get agendaLater => '以后';
+
+  @override
+  String get agendaDone => '已完成';
+
+  @override
+  String get planShowList => '显示列表';
+
+  @override
+  String get planShowMonth => '显示月份';
+
+  @override
+  String planRemindersAway(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '你离开期间有 $count 条提醒',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemindersHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条提醒',
+      one: '1 条提醒',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planDoneAll => '全部标为完成';
+
+  @override
+  String planTimetableError(String error) {
+    return '无法更新日历，因此显示上一份副本。$error';
+  }
+
+  @override
+  String planCalendarNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个日历问题',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planShowAll => '显示全部';
+
+  @override
+  String get planNothingOnDay => '这一天没有安排。';
+
+  @override
+  String get planDoneReminder => '标为完成';
+
+  @override
+  String get planEmptyHeadline => '还没有带日期的内容。';
+
+  @override
+  String get planEmptyBody => '考试日期、截止日期、提醒和日历事件都显示在这里。';
+
+  @override
+  String get planAddReminder => '添加提醒';
+
+  @override
+  String get planSubscribe => '添加日历';
+
+  @override
+  String get planAddDate => '添加日期';
+
+  @override
+  String get planMenuReminder => '提醒';
+
+  @override
+  String get planMenuExam => '考试日期';
+
+  @override
+  String get planMenuTask => '本页的截止日期';
+
+  @override
+  String get planSettings => '计划设置';
+
+  @override
+  String get planChangeTimetable => '更换日历';
+
+  @override
+  String get planRemoveTimetable => '移除日历';
+
+  @override
+  String get planTimetable => '日历';
+
+  @override
+  String planRefreshError(String name, String error) {
+    return '$name：$error。刷新';
+  }
+
+  @override
+  String planRefresh(String name) {
+    return '刷新 $name';
+  }
+
+  @override
+  String planRefreshUpdated(String name, String when) {
+    return '刷新 $name（$when更新）';
+  }
+
+  @override
+  String get planMoveToday => '移到今天';
+
+  @override
+  String get planMoveTomorrow => '移到明天';
+
+  @override
+  String get planMoveWeek => '推迟一周';
+
+  @override
+  String get planDeleteReminder => '删除提醒';
+
+  @override
+  String get planClearDate => '清除日期';
+
+  @override
+  String get planReadOnly => '来自你的日历。只读。';
+
+  @override
+  String get planWhichSection => '哪个分区？';
+
+  @override
+  String get planTagFirst => '请先标记本页的一行。';
+
+  @override
+  String get planWhichLine => '哪一行设置截止日期？';
+
+  @override
+  String get planEmptyLine => '空行';
+
+  @override
+  String get planDueDate => '截止日期';
+
+  @override
+  String planReminderSet(String time, String when) {
+    return '已设置 $when $time 的提醒。';
+  }
+
+  @override
+  String get planTimetableAdded => '已添加日历。';
+
+  @override
+  String planCouldNotLoad(String error) {
+    return '无法加载该日历。$error';
+  }
+
+  @override
+  String get planAboutCalendar => '日历问题';
+
+  @override
+  String get planAboutCalendarBody => '这些部分无法准确读取。时间以此设备的时区显示。';
+
+  @override
+  String get planPickDate => '选择日期';
+
+  @override
+  String get planSnooze => '稍后提醒';
+
+  @override
+  String get planSnooze10 => '10 分钟';
+
+  @override
+  String get planSnoozeHour => '1 小时';
+
+  @override
+  String get planSnoozeEvening => '3 小时';
+
+  @override
+  String get planSnoozeTomorrow => '明天';
+
+  @override
+  String get planRemindMe => '提醒我';
+
+  @override
+  String get planReminderHint => '回头看 2.7 的证明';
+
+  @override
+  String get planIn30 => '30 分钟后';
+
+  @override
+  String get planInHour => '1 小时后';
+
+  @override
+  String get planThisEvening => '今晚';
+
+  @override
+  String get planTomorrowMorning => '明天早上';
+
+  @override
+  String get planNudgeNote => 'Openote 打开时会显示提醒。错过的提醒会等你。';
+
+  @override
+  String get planSubscribeBody =>
+      '粘贴你日历的私密地址，可来自课表、Google 日历、Outlook 或 Apple 日历。通常以 .ics 结尾。无需登录。';
+
+  @override
+  String get planReadOnlyNote => 'Openote 只读取你的日历，从不更改它。';
+
+  @override
+  String get planSubscribeButton => '添加';
+
+  @override
+  String get planNow => '现在';
+
+  @override
+  String get planNext => '接下来';
+
+  @override
+  String get planThen => '然后';
+
+  @override
+  String get planUntitledEvent => '无标题事件';
+
+  @override
+  String planJoin(String provider) {
+    return '加入 $provider';
+  }
+
+  @override
+  String planInMinutes(String minutes) {
+    return '$minutes 分钟后';
+  }
+
+  @override
+  String planAtTime(String time) {
+    return '$time';
+  }
+
+  @override
+  String planUntil(String time) {
+    return '到 $time';
+  }
+
+  @override
+  String planCouldNotOpenLink(String url) {
+    return '无法打开该链接：$url';
+  }
+
+  @override
+  String get planPrevMonth => '上个月';
+
+  @override
+  String get planNextMonth => '下个月';
+
+  @override
+  String alertWaiting(String count) {
+    return '$count 条待处理';
+  }
+
+  @override
+  String alertWaitingMore(String count, String hidden) {
+    return '$count 条待处理 · 下面还有 $hidden 条';
+  }
+
+  @override
+  String alertWhileAway(String count) {
+    return '你离开期间有 $count 条';
+  }
+
+  @override
+  String get alertDismissAll => '全部关闭';
+
+  @override
+  String get alertDismiss => '关闭';
+
+  @override
+  String get alertStartingNow => '正在开始';
+
+  @override
+  String alertInMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟后',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertWasDue(String time) {
+    return '原定于 $time';
+  }
+
+  @override
+  String get runWarningTitle => '运行这段代码？';
+
+  @override
+  String get runWarningBody => '代码在你的设备上运行，Openote 无法完全隔离它。只运行你信任的代码。';
+
+  @override
+  String get runWarningRun => '运行';
+
+  @override
+  String get runWarningDontRun => '不运行';
+
+  @override
+  String get runWarningDontShow => '不再显示';
+
+  @override
+  String get studyGettingReady => '正在准备记忆卡…';
+
+  @override
+  String get studyGettingReadyNote => '只需一次，片刻即好。';
+
+  @override
+  String get agoJustNow => '刚刚';
+
+  @override
+  String agoSeconds(int n) {
+    return '$n 秒前';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return '$n 分钟前';
+  }
+
+  @override
+  String agoHours(int n) {
+    return '$n 小时前';
+  }
+
+  @override
+  String sizeBytes(String n) {
+    return '$n B';
+  }
+
+  @override
+  String sizeKB(String n) {
+    return '$n KB';
+  }
+
+  @override
+  String sizeMB(String n) {
+    return '$n MB';
+  }
+
+  @override
+  String sizeGB(String n) {
+    return '$n GB';
+  }
+
+  @override
+  String barBadgeOverflow(int count) {
+    return '$count+';
+  }
+
+  @override
+  String syncMovedToast(String path) {
+    return '笔记本已移到 $path。请在其他设备上从那里打开它。';
+  }
+
+  @override
+  String get syncMovedTitle => '还差一步';
+
+  @override
+  String syncMovedBody(String folder) {
+    return '你的笔记本现在位于 $folder。';
+  }
+
+  @override
+  String get syncOpenFolder => '打开文件夹';
+
+  @override
+  String get syncGotIt => '知道了';
+
+  @override
+  String syncCouldNotOpen(String path) {
+    return '无法打开 $path。';
+  }
+
+  @override
+  String get syncPickerConfirm => '在这里同步';
+
+  @override
+  String get syncPhonePickerFailed => '无法打开文件夹选择器。';
+
+  @override
+  String get syncStarting => '正在开始…';
+
+  @override
+  String get syncDriveDone => '已添加到 Google 云端硬盘。';
+
+  @override
+  String get syncDriveKeepTitle => '保存到 Google 云端硬盘';
+
+  @override
+  String get syncDriveKeepBody =>
+      '在 Google 云端硬盘中选择一个文件夹，然后点按“使用此文件夹”。之后即可在其他设备上打开这个笔记本。无需登录。';
+
+  @override
+  String get syncWorking => '正在处理…';
+
+  @override
+  String get syncNotOnDriveYet => '尚未在云端硬盘中';
+
+  @override
+  String get syncInGoogleDrive => '在 Google 云端硬盘中';
+
+  @override
+  String get syncDriveFailedBody => '你的更改已安全保存在此设备上。能连接到云端硬盘时会发送。';
+
+  @override
+  String get syncCheckingDrive => '正在检查云端硬盘…';
+
+  @override
+  String syncDriveAllIn(String when) {
+    return '已是最新。$when检查过。';
+  }
+
+  @override
+  String syncDevicesEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '过去一个月内有 $count 台设备编辑过它。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStatusBackedUp => '已备份';
+
+  @override
+  String syncTipSyncedWith(String where) {
+    return '已与 $where 同步';
+  }
+
+  @override
+  String syncTipSyncedDelayed(String where) {
+    return '停止输入一分钟后与 $where 同步';
+  }
+
+  @override
+  String syncDevicesEditedTip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '过去一个月内有 $count 台设备编辑过它',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncTipOpenElsewhere => '在另一台设备上打开即可同步';
+
+  @override
+  String get syncTipBackedUp => '已备份，但未同步';
+
+  @override
+  String get syncTipLocal => '仅在此设备上。把它放进云盘文件夹即可在其他设备上使用。';
+
+  @override
+  String syncTipAlsoCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '另外复制到 $count 个位置',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncDriveOpenOnComputer => '要在另一台设备上打开，请在那里使用“从文件夹打开”。';
+
+  @override
+  String get syncCheckDriveNow => '立即检查';
+
+  @override
+  String get driveOpenFirst => '请先打开这个笔记本。';
+
+  @override
+  String get driveAlready => '这个笔记本已在 Google 云端硬盘中。';
+
+  @override
+  String get driveSaving => '正在保存更改…';
+
+  @override
+  String get driveChecking => '正在检查文件夹…';
+
+  @override
+  String get driveCreating => '正在创建文件夹…';
+
+  @override
+  String get driveSendingNotes => '正在发送笔记…';
+
+  @override
+  String driveSendingPicture(int done, int total) {
+    return '正在发送图片 $done/$total…';
+  }
+
+  @override
+  String get driveFolderIsNotebook => '该文件夹是一个笔记本。请选择它所在的文件夹，或其他文件夹。';
+
+  @override
+  String get driveTooMany => '该文件夹中同名笔记本过多。请选择其他文件夹。';
+
+  @override
+  String get driveAddFailed => '无法把笔记本添加到该文件夹。请确认已联网并允许访问，然后重试。';
+
+  @override
+  String get syncBackUpHere => '备份到这里';
+
+  @override
+  String get syncMirrorHere => '镜像到这里';
+
+  @override
+  String get syncNoCloudFolders =>
+      '未找到云盘文件夹。请安装 Google 云端硬盘或 OneDrive 等云盘应用，或选择“其他文件夹”。';
+
+  @override
+  String get syncGitTitle => '用 git 同步';
+
+  @override
+  String get syncAutoPull => '自动接收更改';
+
+  @override
+  String get syncAutoPullHint => '接收其他设备上的更改';
+
+  @override
+  String get syncNoChanges => '还没有更改。';
+
+  @override
+  String syncLastChangeSeen(String when) {
+    return '最后一次更改：$when。';
+  }
+
+  @override
+  String get syncNotWatching => '未在关注更改。';
+
+  @override
+  String get syncWatchingAfterSave => '首次保存后开始关注。';
+
+  @override
+  String get syncWatchFailed => '无法关注该文件夹的更改。';
+
+  @override
+  String syncWorkingFileTitle(String folder) {
+    return '工作文件位于 $folder';
+  }
+
+  @override
+  String get syncWorkingFileBody => '同步这个文件可能损坏笔记本。把它移到此设备上是安全的，笔记仍会继续同步。';
+
+  @override
+  String get syncMoveWorkingFileOut => '移动工作文件';
+
+  @override
+  String get syncWorkingFileDetails =>
+      '容器是一个 WAL 模式的 SQLite 数据库。它的 -wal 和 -shm 附属文件与主文件分开复制，因此不同步复制它们的客户端可能产生一个仍能通过 PRAGMA integrity_check 的撕裂数据库（ADR-0006 §2）。移动时会把文件复制到你的工作区，先对 WAL 做检查点，比较两份副本的 SHA-256，然后才删除原文件及其附属文件。.onotebook 文件夹不受影响。';
+
+  @override
+  String get syncWorkingFileMoved => '已把工作文件移到此设备。';
+
+  @override
+  String syncInYourFolder(String folder) {
+    return '位于 $folder';
+  }
+
+  @override
+  String get syncNoOtherDevice => '要在另一台设备上使用，请在那里从同一文件夹打开。';
+
+  @override
+  String get syncMoveElsewhere => '移到别处';
+
+  @override
+  String get syncBackup => '备份';
+
+  @override
+  String get syncMirror => '镜像';
+
+  @override
+  String syncMirrorUnreachable(String reason) {
+    return '上次复制失败。$reason';
+  }
+
+  @override
+  String get syncRemoveCopy => '不再复制到这里';
+
+  @override
+  String get syncAddMirror => '添加镜像';
+
+  @override
+  String get syncAddBackup => '添加备份';
+
+  @override
+  String syncCopiedTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已复制到 $count 个位置。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncCopiesUnreachable(int bad, int total) {
+    return '$total 个位置中有 $bad 个未能复制。请查看上方列表。';
+  }
+
+  @override
+  String get syncRunNow => '立即复制';
+
+  @override
+  String get syncUse => '使用';
+
+  @override
+  String get syncMeasuring => '正在测量…';
+
+  @override
+  String get syncCouldNotTidy => '无法释放空间。';
+
+  @override
+  String get syncStorageUndo => '撤销存储更新';
+
+  @override
+  String get syncStorageUpdate => '更新存储方式';
+
+  @override
+  String get syncStorageUpdated => '存储方式已更新。';
+
+  @override
+  String get syncStorageReverted => '存储更新已撤销。';
+
+  @override
+  String get syncUpdateTitle => '要更新存储方式吗？';
+
+  @override
+  String get syncUpdateBody =>
+      '工作文件会移到这台设备上的隐藏位置。如果笔记本文件夹没有包含全部内容，则不会做任何更改。\n\n你的页面、文件、回收站、同步、备份和早期版本都保持不变。\n\n每页旧的十分钟副本会被永久删除。其余更改可以在这里撤销。';
+
+  @override
+  String get syncUpdateIt => '更新';
+
+  @override
+  String get syncUndoTitle => '要撤销存储更新吗？';
+
+  @override
+  String get syncUndoBody =>
+      '工作文件会回到旧版 Openote 查找它的位置。你的笔记不会改变。\n\n已删除的页面副本无法恢复。';
+
+  @override
+  String get syncPutBack => '撤销更新';
+
+  @override
+  String get syncNotCreatedYet => '尚未创建';
+
+  @override
+  String get syncThisComputer => '这台设备';
+
+  @override
+  String get syncLookingThroughNotes => '正在检查视频…';
+
+  @override
+  String get syncVideosAllUsed => '没有未使用的视频。';
+
+  @override
+  String syncVideosUnused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个未使用的视频',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncVideosCaveat => '仍在任何地方使用的视频会被保留，最近一个月添加的视频也会保留。此操作无法撤销。';
+
+  @override
+  String syncFreed(String size) {
+    return '已释放 $size。';
+  }
+
+  @override
+  String get syncDeleteVideos => '删除视频';
+
+  @override
+  String get syncLooking => '正在检查文件…';
+
+  @override
+  String get syncNoLeftovers => '没有未使用的文件。';
+
+  @override
+  String syncLeftovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个未使用的文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncSharedFolder => '云端文件夹';
+
+  @override
+  String get syncLeftoversCaveat => '云端文件夹中的文件会被保留，因为其他设备可能在使用它们。';
+
+  @override
+  String get syncDeleteLeftovers => '删除文件';
+
+  @override
+  String get syncGitPublicKey => '这是公钥。请选择末尾没有“.pub”的文件。';
+
+  @override
+  String get syncGitMissing => '从 git-scm.com 安装 git 后即可使用。';
+
+  @override
+  String get syncGitIntro => '在你工作时把笔记发送到 git 仓库。';
+
+  @override
+  String get syncGitSwitch => '用 git 同步';
+
+  @override
+  String get syncGitOrExisting => '或使用你自己的';
+
+  @override
+  String get syncGitRemoteLabel => '远程地址';
+
+  @override
+  String get syncGitRemoteHelper => '留空则仅在此设备上保留历史记录';
+
+  @override
+  String get syncGitUsualKey => '常用密钥';
+
+  @override
+  String get syncGitOtherKey => '选择密钥';
+
+  @override
+  String get syncGitChange => '更改';
+
+  @override
+  String get syncGitUsualKeyBack => '使用常用密钥';
+
+  @override
+  String get syncGitKeyNote => '仅当此服务器使用不同密钥时需要。';
+
+  @override
+  String get syncGitSyncing => '正在同步…';
+
+  @override
+  String get syncGitSyncNow => '立即同步';
+
+  @override
+  String syncGitSignedIn(String login) {
+    return '已以 $login 身份登录。令牌保存在此设备的密码存储中，只会发送给 GitHub。';
+  }
+
+  @override
+  String get syncGitNoPassword => 'Openote 使用此设备上已有的 git 登录。';
+
+  @override
+  String get syncGhTitle => '把这个笔记本放到 GitHub 上';
+
+  @override
+  String get syncGhIntro => 'Openote 可以为你创建仓库。请先在 GitHub 上创建令牌。';
+
+  @override
+  String syncGhNoBrowser(String url) {
+    return '无法打开浏览器。请前往 $url 创建令牌。';
+  }
+
+  @override
+  String get syncGhConnect => '连接 GitHub';
+
+  @override
+  String get syncGhPasteSteps =>
+      '在页面底部按“Generate token”，然后把令牌粘贴到这里。它只请求“repo”权限。';
+
+  @override
+  String get syncGhPasteLabel => '令牌';
+
+  @override
+  String get syncGhChecking => '正在检查…';
+
+  @override
+  String get syncGhConnectButton => '连接';
+
+  @override
+  String get syncGhRepoName => '仓库名称';
+
+  @override
+  String get syncGhPrivate => '私有';
+
+  @override
+  String get syncGhPrivateYes => '只有你能看到';
+
+  @override
+  String get syncGhPublicWarn => '互联网上任何人都能阅读这些笔记。';
+
+  @override
+  String get syncGhCreate => '创建仓库';
+
+  @override
+  String get syncGhSignOut => '退出登录';
+
+  @override
+  String get gitPasteToken => '请粘贴你的 GitHub 令牌。';
+
+  @override
+  String get gitTokenRejected => 'GitHub 未接受该令牌。请确认它完整且未过期。';
+
+  @override
+  String get gitTokenNotSaved => '无法将令牌保存到此设备的密码存储中，因此未登录。';
+
+  @override
+  String get gitTokenNotSavedLinux => '安装“libsecret-tools”通常可以解决。';
+
+  @override
+  String get gitTokenNoCreate => '该令牌无法创建仓库。它需要“repo”权限。';
+
+  @override
+  String get gitConnectFirst => '请先连接 GitHub。';
+
+  @override
+  String get gitOpenFirst => '请先打开一个笔记本。';
+
+  @override
+  String get gitCreating => '正在创建仓库…';
+
+  @override
+  String gitSending(String name) {
+    return '正在发送到 $name…';
+  }
+
+  @override
+  String gitSent(String name) {
+    return '已发送到 $name。';
+  }
+
+  @override
+  String gitCreatedNotSent(String name, String reason) {
+    return '已创建 $name，但无法发送笔记。请按“立即同步”。$reason';
+  }
+
+  @override
+  String gitCreateFailed(String reason) {
+    return '无法创建仓库。$reason';
+  }
+
+  @override
+  String get gitNameTaken => '该名称已被使用。请换一个。';
+
+  @override
+  String gitUnreachable(String reason) {
+    return '无法连接 GitHub。$reason';
+  }
+
+  @override
+  String get gitBadReply => '无法读取 GitHub 的回复。';
+
+  @override
+  String gitRefused(String reason) {
+    return 'GitHub 拒绝了这些信息。$reason';
+  }
+
+  @override
+  String gitHubError(int code, String reason) {
+    return 'GitHub 错误 $code。$reason';
+  }
+
+  @override
+  String gitSyncFailed(String reason) {
+    return '无法同步。$reason';
+  }
+
+  @override
+  String get gitTokenExpired => 'GitHub 拒绝了此设备的令牌。请在“笔记本 ▸ 高级”中重新连接 GitHub。';
+
+  @override
+  String get gitNeedsToken => '要发送更改，请在此设备的“笔记本 ▸ 高级”中连接 GitHub。';
+
+  @override
+  String gitRepoDescription(String title) {
+    return 'Openote 笔记本：$title';
+  }
+
+  @override
+  String get joinGitTitle => '从 git 打开';
+
+  @override
+  String get joinGitBody => '粘贴一个 Openote 笔记本仓库的地址。之后会一直保持同步。';
+
+  @override
+  String get joinGitAddress => '仓库地址';
+
+  @override
+  String joinGitSignedIn(String login) {
+    return '已以 $login 身份登录。';
+  }
+
+  @override
+  String get joinGitNeedsAccount => '私有仓库请先在“笔记本 ▸ 高级”中连接 GitHub。';
+
+  @override
+  String get joinGitDownloading => '正在下载…';
+
+  @override
+  String get joinGitPasteAddress => '请粘贴仓库地址。';
+
+  @override
+  String get joinGitNotNotebook => '该仓库不是 Openote 笔记本。';
+
+  @override
+  String get joinGitNeedsSignIn => '该仓库需要登录。请连接 GitHub 后重试。';
+
+  @override
+  String get joinGitNotFound => '找不到该仓库。请检查地址和已登录的账户。';
+
+  @override
+  String get joinGitUnreachable => '无法访问该地址。请检查网络连接。';
+
+  @override
+  String joinGitFetchFailed(String reason) {
+    return '无法下载。$reason';
+  }
+
+  @override
+  String get syncNameSaveFailed => '无法保存该名称。';
+
+  @override
+  String get deviceWindows => 'Windows 设备';
+
+  @override
+  String get deviceLinux => 'Linux 设备';
+
+  @override
+  String get deviceAndroid => 'Android 设备';
+
+  @override
+  String get deviceApple => 'iPhone 或 iPad';
+
+  @override
+  String get deviceOther => '其他设备';
+
+  @override
+  String get syncNameLabel => '设备名称';
+
+  @override
+  String get syncNameNote => '共享笔记本的人会在你的更改旁看到这个名称。';
+
+  @override
+  String get cloudCaveatGoogleDrive =>
+      '右键点击笔记本文件夹 ▸“离线访问”▸“可离线使用”，笔记打开更快，没有网络也能打开。';
+
+  @override
+  String get cloudCaveatGoogleDriveMac =>
+      '右键点击笔记本文件夹 ▸“可离线使用”，笔记打开更快，没有网络也能打开。';
+
+  @override
+  String get cloudCaveatOneDrive => '右键点击笔记本文件夹 ▸“始终保留在此设备上”，笔记打开更快，没有网络也能打开。';
+
+  @override
+  String get cloudCaveatOneDriveMac =>
+      '右键点击笔记本文件夹 ▸“始终保留在此设备上”，笔记打开更快，没有网络也能打开。';
+
+  @override
+  String get cloudCaveatICloud =>
+      '按住 Control 键点按笔记本文件夹 ▸“保留下载”，笔记打开更快，没有网络也能打开。';
+
+  @override
+  String get cloudCaveatDropbox => '右键点击笔记本文件夹 ▸“设为可离线访问”，笔记打开更快，没有网络也能打开。';
+
+  @override
+  String cloudCaveatOther(String service) {
+    return '在 $service 中让笔记本文件夹保持可离线使用，笔记打开更快，没有网络也能打开。';
+  }
+
+  @override
+  String get nbdDifferentFolder => '其他文件夹';
+
+  @override
+  String get nbdMoveFolder => '移到文件夹';
+
+  @override
+  String get nbdBackups => '备份';
+
+  @override
+  String get nbdAdvanced => '高级';
+
+  @override
+  String get nbdGitOpenFirst => '打开这个笔记本以设置 git。';
+
+  @override
+  String get nbdOnlyHereHint => '把它放进云盘文件夹，就能在其他设备上使用。';
+
+  @override
+  String nbdDuplicateFailed(String reason) {
+    return '无法复制笔记本。$reason';
+  }
+
+  @override
+  String get nbdYourCloud => '你的云盘';
+
+  @override
+  String nbdRemoveBody(String service) {
+    return '它仍保留在 $service 和你的其他设备上。可从“在你的云盘中找到”重新打开。';
+  }
+
+  @override
+  String get nbRemoveElsewhereBody => '它仍保留在你的其他设备上。';
+
+  @override
+  String get nbdOnlyNotebook => '这是你唯一的笔记本。请先添加另一个。';
+
+  @override
+  String get nbdRefuseUnsaved => '无法保存你最近的更改，因此没有移除笔记本。';
+
+  @override
+  String nbdRefuseUnsent(String service) {
+    return '你最近的更改还没有到达 $service，因此没有移除笔记本。联网后再试一次。';
+  }
+
+  @override
+  String get nbdRefuseNotCloud => '没有移除笔记本。它不在云盘文件夹中，移除后将无法再次打开。';
+
+  @override
+  String nbdBinTitle(String title) {
+    return '要把“$title”移到回收站吗？';
+  }
+
+  @override
+  String nbdBinBody(int days) {
+    return '你可以在 $days 天内恢复它。';
+  }
+
+  @override
+  String nbdBinBodyShared(int days, String service) {
+    return '它会在这台设备的回收站保留 $days 天。除非你在所有位置删除它，否则它仍保留在 $service 和你的其他设备上。';
+  }
+
+  @override
+  String get nbdHide => '从侧边栏隐藏';
+
+  @override
+  String get nbdShow => '在侧边栏显示';
+
+  @override
+  String nbdColour(String name) {
+    return '颜色：$name';
+  }
+
+  @override
+  String get colourCoral => '珊瑚';
+
+  @override
+  String get colourBrass => '黄铜';
+
+  @override
+  String get colourLime => '青柠';
+
+  @override
+  String get colourFern => '蕨绿';
+
+  @override
+  String get colourSky => '天蓝';
+
+  @override
+  String get colourInk => '墨蓝';
+
+  @override
+  String get colourOrchid => '兰紫';
+
+  @override
+  String get colourRose => '玫红';
+
+  @override
+  String get nbmOnThisComputer => '这台设备上';
+
+  @override
+  String get nbmFound => '在你的云盘中找到';
+
+  @override
+  String get nbmWhereLooks => 'Openote 的查找位置';
+
+  @override
+  String get nbmLooksIntro => 'Openote 只在勾选的文件夹中查找。取消勾选不会改变文件夹里的内容。';
+
+  @override
+  String get nbmAddFolder => '添加文件夹';
+
+  @override
+  String get nbmThisComputerOnly => '仅这台设备';
+
+  @override
+  String get nbmCheck => '检查笔记本';
+
+  @override
+  String get nbmAdd => '添加笔记本';
+
+  @override
+  String get nbmNewEmpty => '新建笔记本';
+
+  @override
+  String get nbmImportFrom => '导入自';
+
+  @override
+  String get nbmKeepLargest => '最大';
+
+  @override
+  String get nbmOpenNow => '当前打开';
+
+  @override
+  String get settingsNotebooks => '笔记本与同步';
+
+  @override
+  String get settingsNotebooksHint => '每个笔记本存放在哪里，以及如何同步。';
+
+  @override
+  String get navNotebooksHeader => '笔记本';
+
+  @override
+  String get navNotebookDetails => '同步与存储';
+
+  @override
+  String navFoldNotebook(String name) {
+    return '折叠 $name';
+  }
+
+  @override
+  String navUnfoldNotebook(String name) {
+    return '展开 $name';
+  }
+
+  @override
+  String get navNotebookSynced => '已同步';
+
+  @override
+  String get navNotebookMenu => '笔记本菜单';
+
+  @override
+  String get navNotebooksPlace => '管理';
+
+  @override
+  String get navRevealHidden => '显示隐藏的笔记本';
+
+  @override
+  String get navTuckHidden => '重新隐藏';
+
+  @override
+  String get navHidePages => '隐藏侧边栏';
+
+  @override
+  String get navShowPages => '显示页面';
+
+  @override
+  String get nbmDragToReorder => '拖动排序';
+
+  @override
+  String get nbdSpaceTitle => '文件和空间';
+
+  @override
+  String nbdSpaceTotal(String size) {
+    return '共 $size';
+  }
+
+  @override
+  String get nbdPartFiles => '文件';
+
+  @override
+  String get nbdPartVideos => '视频';
+
+  @override
+  String get nbdPartChanges => '更改';
+
+  @override
+  String get nbdPartPages => '页面';
+
+  @override
+  String get nbdSpaceKeep => '请勿自行删除这些文件。这可能会损坏笔记本，导致笔记丢失。';
+
+  @override
+  String nbdHalfSynced(String folder) {
+    return '这个笔记本只有一部分在 $folder 中，因此没有同步。请把它移到其他文件夹。';
+  }
+
+  @override
+  String get nbdTidyUp => '整理';
+
+  @override
+  String get nbdBackupsIntro => 'Openote 从不读取这些副本。';
+
+  @override
+  String get nbdServerHeading => '你自己的服务器';
+
+  @override
+  String get nbdOwnServer =>
+      '将 Syncthing、Nextcloud 或 rsync 指向笔记本的文件夹。任何能复制文件的工具都可以。';
+
+  @override
+  String get nbdLocations => '位置';
+
+  @override
+  String get nbdLocFile => '工作文件';
+
+  @override
+  String get nbdLocFolder => '笔记本文件夹';
+
+  @override
+  String get nbdStorageHeading => '存储';
+
+  @override
+  String get expTitle => '导出';
+
+  @override
+  String get expScopePage => '页面';
+
+  @override
+  String get expScopeSection => '分区';
+
+  @override
+  String get expScopeGroup => '分区组';
+
+  @override
+  String get expScopeNotebook => '笔记本';
+
+  @override
+  String expWholePageGroup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '此页面及其 $count 个子页面',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expNow => '当前状态的副本。';
+
+  @override
+  String get expPdf => 'PDF';
+
+  @override
+  String get expPdfLine => '一个文档，页面按顺序排列。';
+
+  @override
+  String get expMd => 'Markdown';
+
+  @override
+  String get expMdLine => '压缩包中的纯文本文件。不含手写和绘图。';
+
+  @override
+  String get expOpenote => 'Openote 文件';
+
+  @override
+  String get expOpenoteLine => '在 Openote 中作为新笔记本打开。内容完整。';
+
+  @override
+  String get expMore => '单页的更多格式';
+
+  @override
+  String get expSave => '另存为';
+
+  @override
+  String get expNothing => '没有可导出的内容。';
+
+  @override
+  String expLockedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已排除 $count 个锁定的页面。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expMissing => '有些文件尚未从云端同步过来，因此副本中没有它们。';
+
+  @override
+  String expWorking(int done, int total) {
+    return '正在导出第 $done 页，共 $total 页…';
+  }
+
+  @override
+  String get navMenuExport => '导出';
+
+  @override
+  String get nbmOpenCopy => '打开 Openote 文件';
+
+  @override
+  String copyArrived(String title) {
+    return '已将“$title”作为新笔记本打开。';
+  }
+
+  @override
+  String get copyUnreadable => '这不是 Openote 文件，或文件已损坏。未添加任何内容。';
+
+  @override
+  String get copyNewer => '该文件由较新版本的 Openote 创建。请更新 Openote 后再打开。';
+
+  @override
+  String get copyEmpty => '该文件没有页面。未添加任何内容。';
+
+  @override
+  String get nbdFreeUp => '释放空间';
+
+  @override
+  String get nbdFreeingUp => '正在释放空间…';
+
+  @override
+  String get nbdFreeUpTitle => '要释放空间吗？';
+
+  @override
+  String get nbdFreeUpBody =>
+      '这会让工作文件变小。你的页面不会有任何变化。\n\nOpenote 会先检查每张图片是否已安全保存在笔记本文件夹中。\n\n然后列出未使用的视频和文件供你选择。';
+
+  @override
+  String get nbdFreeUpNothing => '没有可释放的空间。';
+
+  @override
+  String dropMoveToNotebook(String notebook) {
+    return '移到“$notebook”';
+  }
+
+  @override
+  String navMoveDone(String name, String notebook) {
+    return '已将“$name”移到“$notebook”。原笔记本的回收站里有一份副本。';
+  }
+
+  @override
+  String navMoveUnreadable(String name) {
+    return '无法移动“$name”，因为其中的一些文件无法读取。没有任何更改。';
+  }
+
+  @override
+  String get navMoveReadOnly => '无法移动。其中一个笔记本由较新的 Openote 创建。请更新 Openote 后再试。';
+
+  @override
+  String navMoveAlreadyThere(String name) {
+    return '无法移动“$name”。该笔记本中已有一份副本。';
+  }
+
+  @override
+  String navMoveFailed(String name) {
+    return '无法移动“$name”。它仍在原处。';
+  }
+
+  @override
+  String dropMoveToEndOfNotebook(String notebook) {
+    return '移到“$notebook”的末尾';
+  }
+
+  @override
+  String expSizeAbout(String size) {
+    return '保存后约 $size';
+  }
+
+  @override
+  String get expMdFolder => '保存为文件夹而不是 zip';
+
+  @override
+  String get nbdPartFilesTip => '你添加的图片、PDF 和其他文件';
+
+  @override
+  String get nbdPartVideosTip => '视频和录音';
+
+  @override
+  String get nbdPartChangesTip => '每次更改，保留用于历史记录和同步';
+
+  @override
+  String get nbdPartPagesTip => '你的页面，可随时打开';
+
+  @override
+  String get syncAddMirrorTip => '放在别处的一份最新副本';
+
+  @override
+  String get syncAddBackupTip => '带日期的副本，越近越密';
+
+  @override
+  String backupEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 分钟',
+      one: '每分钟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 小时',
+      one: '每小时',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 天',
+      one: '每天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 周',
+      one: '每周',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupKeepCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '保留 $count 份',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String binBackupsGoToo(int count, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '它在 $folder 中的 $count 份备份也会被删除。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get binBackupsStay => '它在这台设备上的备份也会保留。';
+
+  @override
+  String get binEmptyBackupsToo => '其中笔记本的备份也会被删除。';
+
+  @override
+  String get versionsTitle => '早期版本';
+
+  @override
+  String versionsOf(String name) {
+    return '“$name”';
+  }
+
+  @override
+  String get versionsNow => '现在';
+
+  @override
+  String get versionsNowBody => '这是现在的样子。选择更早的时间来比较。';
+
+  @override
+  String get versionsYesterday => '昨天';
+
+  @override
+  String versionsWhen(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String versionsTimeRange(String start, String end) {
+    return '$start 至 $end';
+  }
+
+  @override
+  String get versionsPageMade => '页面已创建';
+
+  @override
+  String get versionsSectionMade => '分区已创建';
+
+  @override
+  String get versionsGroupMade => '组已创建';
+
+  @override
+  String versionsPagesTouched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsReading => '正在读取历史记录…';
+
+  @override
+  String get versionsNoneTitle => '还没有早期版本';
+
+  @override
+  String get versionsNoneBody => '内容更改后会显示在这里。';
+
+  @override
+  String versionsLockedTitle(String name) {
+    return '“$name”已锁定';
+  }
+
+  @override
+  String get versionsLockedBody => '解锁后即可查看早期版本。';
+
+  @override
+  String get versionsCantTitle => '无法从历史记录重建';
+
+  @override
+  String get versionsCantBody => '没有更改任何内容。这些备份包含该笔记本，每份都会作为新笔记本打开。';
+
+  @override
+  String get versionsCantNoBackups => '没有更改任何内容。在“文件和空间”中添加备份以保留副本。';
+
+  @override
+  String get versionsSame => '与现在没有不同。';
+
+  @override
+  String versionsBoxesDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '现在有 $count 个框不同。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsPagesDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '现在有 $count 页不同。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsSectionsDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '现在有 $count 个分区不同。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsBoxesAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '此后添加了 $count 个框。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsShowChanges => '显示更改';
+
+  @override
+  String get versionsChanged => '此后已更改';
+
+  @override
+  String get versionsRemoved => '此后已移除';
+
+  @override
+  String get versionsAdded => '此后已添加';
+
+  @override
+  String get versionsMoved => '此后已移动';
+
+  @override
+  String get versionsRestored => '已恢复';
+
+  @override
+  String versionsNowIn(String name) {
+    return '现在位于“$name”';
+  }
+
+  @override
+  String get versionsInBin => '在回收站中';
+
+  @override
+  String versionsAndSubpages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '以及 $count 个子页面',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsInsideDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页不同',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsShow => '显示当时的样子';
+
+  @override
+  String get versionsRestoreCopy => '恢复为副本';
+
+  @override
+  String get versionsRestoreAll => '全部恢复';
+
+  @override
+  String versionsConfirmTitle(String name, String when) {
+    return '将“$name”恢复到 $when？';
+  }
+
+  @override
+  String versionsConfirmBack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页恢复为当时的样子。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsConfirmReturns(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个页面或分区会回来。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsConfirmToBin(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个页面或分区会移到回收站。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsConfirmUndo => '你可以撤销此操作。';
+
+  @override
+  String versionsRestoredNotice(String name, String when) {
+    return '已将“$name”恢复到 $when。';
+  }
+
+  @override
+  String versionsCopyName(String name, String date) {
+    return '$name（$date）';
+  }
+
+  @override
+  String versionsCopiedNotice(String name, String date) {
+    return '已复制“$name”在 $date 时的样子。';
+  }
+
+  @override
+  String get backupNoNotebook => '无法打开此备份，因为它没有笔记本文件。没有更改任何内容。请尝试更新的备份。';
+
+  @override
+  String get backupsHeading => '备份';
+
+  @override
+  String backupCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 份带日期的副本',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsUndoChangedSince => '无法撤销，因为此后已有更改。没有更改任何内容。请改从“早期版本”恢复。';
+
+  @override
+  String get versionsUndoFailed => '无法撤销。没有更改任何内容。请改从“早期版本”恢复。';
+
+  @override
+  String get backupOnThisDevice => '在这台设备上';
+
+  @override
+  String get versionsRestoreBox => '恢复此框';
+
+  @override
+  String get saveProblemListLocked =>
+      '较新的 Openote 最近使用过你的笔记本列表。你现在添加、重命名或删除的笔记本会在下次启动时被忘记。\n\n请更新 Openote 来解决这个问题。';
+
+  @override
+  String get listRepaired => '你的笔记本列表已自动修复。';
+
+  @override
+  String get storageNeedsUpdate => '请先更新 Openote。没有做任何更改。';
+
+  @override
+  String get storageNoFolder => '无法打开笔记本文件夹。没有做任何更改。';
+
+  @override
+  String storagePicturesNotSafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 张图片或绘图尚未安全保存在笔记本文件夹中。请让笔记本保持打开一分钟，然后重试。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageReopen => '请关闭笔记本，再次打开，然后重试。';
+
+  @override
+  String get storageNotOpen => '请先打开笔记本。';
+
+  @override
+  String get storageBusy => 'Openote 正在处理一个笔记本。请等它完成后重试。';
+
+  @override
+  String get storageNoSpaceCheck => '无法检查可用空间，因此没有做任何更改。';
+
+  @override
+  String storageNeedsSpace(String needed, String free) {
+    return '这需要 $needed 可用空间，而磁盘只有 $free。没有做任何更改。';
+  }
+
+  @override
+  String get storageInUse => '有其他程序正在使用这个笔记本。请关闭它，然后重试。';
+
+  @override
+  String get storageFreeUpFailed => '无法完成释放空间。你的图片和绘图是安全的。';
+
+  @override
+  String get storageAlreadyUpdated => '已经更新过了。';
+
+  @override
+  String get storageAlreadyUndone => '已经撤销过了。';
+
+  @override
+  String get storageHistoryUnreadable => '无法读取笔记本的历史记录。没有做任何更改。';
+
+  @override
+  String get storageNoHistory => '还没有历史记录。请先更改一些内容，然后重试。';
+
+  @override
+  String storageHistoryMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '历史记录缺少 $count 个页面或分区，因此没有做任何更改。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageUpdateFailed => '无法更新存储方式。你的笔记没有改变。';
+
+  @override
+  String get storageUndoFailed => '无法撤销更新。你的笔记没有改变。';
+
+  @override
+  String get storagePartUnreadable => '无法读取这个笔记本的部分内容，因此没有移除任何东西。请稍后重试。';
+
+  @override
+  String get storageStillSaving => '仍在保存。请稍后重试。';
+
+  @override
+  String get storageChangesArriving => '仍有更改正在传来。请稍后重试。';
+
+  @override
+  String get storageDeletionsUnreadable => '无法检查最近的删除记录，因此没有移除任何视频。';
+
+  @override
+  String get storageShrinkFailed => '无法压缩手写内容。';
+
+  @override
+  String get storageUpdatingTables => '正在更新表格…';
+
+  @override
+  String get storageShrinkingHandwriting => '正在压缩手写内容…';
+
+  @override
+  String get storageHandwritingShrunk => '手写内容已压缩。';
+
+  @override
+  String get barHeading2 => '标题 2';
+
+  @override
+  String get barHeading3 => '标题 3';
+
+  @override
+  String get eraserArea => '区域';
+
+  @override
+  String get eraserStroke => '笔画';
+
+  @override
+  String get inkShapeFreehand => '手绘';
+
+  @override
+  String get inkShapeLine => '直线（按住 Shift 保持笔直）';
+
+  @override
+  String get inkShapeArrow => '箭头（按住 Shift 保持笔直）';
+
+  @override
+  String get inkShapeRectangle => '矩形（按住 Shift 画正方形）';
+
+  @override
+  String get inkShapeEllipse => '椭圆（按住 Shift 画圆）';
+
+  @override
+  String get inkShapeTriangle => '三角形';
+
+  @override
+  String get colourAutomatic => '自动';
+
+  @override
+  String get colourAutomaticTip => '浅色页面上用深色，深色页面上用浅色';
+
+  @override
+  String get colourMore => '更多颜色';
+
+  @override
+  String get colourSuggested => '推荐';
+
+  @override
+  String get colourGrid => '颜色';
+
+  @override
+  String get colourMine => '我的颜色';
+
+  @override
+  String get colourMineAdd => '调配颜色';
+
+  @override
+  String get colourKept => '会保存在“我的颜色”中';
+
+  @override
+  String get colourUse => '使用';
+
+  @override
+  String get colourRemove => '移除';
+
+  @override
+  String get colourRemoveTip => '从“我的颜色”中移除';
+
+  @override
+  String get colourRemoved => '已移除颜色';
+
+  @override
+  String get colourNoHighlight => '无高亮';
+
+  @override
+  String get colourNoBackground => '无背景';
+
+  @override
+  String get colourBrightness => '亮度';
+
+  @override
+  String get colourWheel => '色轮';
+
+  @override
+  String get colourBlue => '蓝色';
+
+  @override
+  String get colourRed => '红色';
+
+  @override
+  String get colourGreen => '绿色';
+
+  @override
+  String get colourPurple => '紫色';
+
+  @override
+  String get colourGold => '金色';
+
+  @override
+  String get colourYellow => '黄色';
+
+  @override
+  String get colourPink => '粉色';
+
+  @override
+  String get touchDrawAutoTip => '用过笔之后，手指就不再绘图';
+
+  @override
+  String get colourHighlightTitle => '高亮颜色';
+
+  @override
+  String get commonApply => '应用';
+
+  @override
+  String get fontSearch => '搜索字体';
+
+  @override
+  String get fontNoMatch => '没有匹配的字体。';
+
+  @override
+  String get fontDefault => '默认';
+
+  @override
+  String get fontSample => '天地玄黄，宇宙洪荒。日月盈昃，辰宿列张。';
+
+  @override
+  String get objectRowSwitchToCanvas => '切换到画布';
+
+  @override
+  String get objectRowSwitchToPages => '切换到分页';
+
+  @override
+  String get barUpdateOpenote => '更新 Openote';
+
+  @override
+  String get barMore => '更多';
+
+  @override
+  String get menuPin => '固定';
+
+  @override
+  String get menuUnpin => '取消固定';
+
+  @override
+  String get menuPinAllPdf => '固定所有 PDF 页面';
+
+  @override
+  String get menuUnpinAllPdf => '取消固定所有 PDF 页面';
+
+  @override
+  String menuPinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已固定 $count 页。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuUnpinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已取消固定 $count 页。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuSavePicture => '图片另存为';
+
+  @override
+  String get menuOpenPdf => '打开 PDF';
+
+  @override
+  String get menuShowAsWindow => '显示为窗口';
+
+  @override
+  String get menuChangeToLink => '改为链接';
+
+  @override
+  String get menuBackgroundColour => '背景颜色';
+
+  @override
+  String get menuRemoveBackground => '移除背景';
+
+  @override
+  String get menuCut => '剪切';
+
+  @override
+  String get menuPaste => '粘贴';
+
+  @override
+  String get menuGroup => '组合';
+
+  @override
+  String get menuUngroup => '取消组合';
+
+  @override
+  String get menuBringToFront => '置于顶层';
+
+  @override
+  String get menuSendToBack => '置于底层';
+
+  @override
+  String get menuDelete => '删除';
+
+  @override
+  String get menuDeleteKey => 'Del';
+
+  @override
+  String get pageBackground => '页面背景';
+
+  @override
+  String get pictureNotHere => '这张图片还没同步过来。同步完成后再试。';
+
+  @override
+  String get pdfNotHere => '这个 PDF 还没同步过来。同步完成后再试。';
+
+  @override
+  String savedTo(String path) {
+    return '已保存到 $path。';
+  }
+
+  @override
+  String get dropToAdd => '松开即可添加';
+
+  @override
+  String dropAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已添加 $count 项。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dropNoFolders => '无法添加文件夹。请改为拖入文件。';
+
+  @override
+  String get dropFailed => '无法添加。';
+
+  @override
+  String linkCouldNotOpen(String address) {
+    return '无法打开 $address。';
+  }
+
+  @override
+  String get windowTitle => '窗口';
+
+  @override
+  String get windowExplain => '实时显示另一页面的一部分。';
+
+  @override
+  String get windowFindPage => '查找页面';
+
+  @override
+  String get windowNoMatch => '没有匹配的页面。';
+
+  @override
+  String get windowChangePage => '更换页面';
+
+  @override
+  String windowDragOver(String title) {
+    return '在“$title”上拖动，选择要显示的内容。';
+  }
+
+  @override
+  String windowThisPage(String title) {
+    return '$title（本页）';
+  }
+
+  @override
+  String get windowWholePage => '整个页面';
+
+  @override
+  String get windowDragArea => '拖动以选择区域';
+
+  @override
+  String get windowAreaChosen => '已选择区域';
+
+  @override
+  String get windowInsert => '插入窗口';
+
+  @override
+  String get windowNewer => '请更新 Openote 以查看此窗口。';
+
+  @override
+  String get windowPageDeleted => '此窗口的页面已被删除。';
+
+  @override
+  String get windowOwnPage => '窗口无法显示它所在的整个页面。';
+
+  @override
+  String get windowNothingYet => '暂无内容。';
+
+  @override
+  String get windowHasPasscode => '此页面设有密码。';
+
+  @override
+  String windowOpen(String title) {
+    return '打开“$title”';
+  }
+
+  @override
+  String get windowInBin => '此页面在回收站中';
+
+  @override
+  String windowDeletedTitle(String title) {
+    return '$title（已删除）';
+  }
+
+  @override
+  String get windowDeletedPage => '已删除的页面';
+
+  @override
+  String get panelTags => '标记';
+
+  @override
+  String get panelOutline => '大纲';
+
+  @override
+  String get panelLinks => '链接';
+
+  @override
+  String panelClose(String panel) {
+    return '关闭$panel';
+  }
+
+  @override
+  String a11yCodeBox(String code) {
+    return '代码框。$code';
+  }
+
+  @override
+  String a11yEquation(String equation) {
+    return '公式。$equation';
+  }
+
+  @override
+  String a11yFile(String name) {
+    return '文件：$name';
+  }
+
+  @override
+  String a11yFlashcard(String question) {
+    return '记忆卡：$question';
+  }
+
+  @override
+  String a11yGraph(String equation) {
+    return '$equation 的图像';
+  }
+
+  @override
+  String a11yEvaluate(String equation) {
+    return '计算 $equation';
+  }
+
+  @override
+  String get a11yUnknownBox => '未知框';
+
+  @override
+  String get pageTitleHint => '页面标题';
+
+  @override
+  String pageTitleA11y(String title) {
+    return '页面标题：$title';
+  }
+
+  @override
+  String get canvasDuplicate => '复制 (Ctrl+D)';
+
+  @override
+  String get tableHeader => '表头';
+
+  @override
+  String dateDayFullYear(
+      String weekday, String day, String month, String year) {
+    return '$year年$month$day日 $weekday';
+  }
+
+  @override
+  String get exportPageFailed => '此页面无法导出。请在 Openote 中打开它并单独导出。';
+
+  @override
+  String expPagesPictured(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 个页面无法正常绘制，已作为图片导出。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expPagesNotExported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 个页面无法导出。请逐个打开并单独导出。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planUntitledSection => '无标题分区';
+
+  @override
+  String get planRepeats => '重复事件。之后的日期未显示。';
+
+  @override
+  String get planOnline => '在线';
+
+  @override
+  String get calNoAddress => '请粘贴日历地址。';
+
+  @override
+  String get calUnreadableFile => '无法读取该文件。';
+
+  @override
+  String get calNotAddress => '这不是网址。';
+
+  @override
+  String calTooBig(String size) {
+    return '该日历太大。上限为 $size MB。';
+  }
+
+  @override
+  String get calNotCalendar => '该地址不是日历。';
+
+  @override
+  String get calNeedsPassword =>
+      '该日历需要密码。请改用它的私密地址。在 Google 日历中：设置 ▸ 你的日历 ▸“iCal 格式的私密地址”。';
+
+  @override
+  String get calNotFound => '该地址没有内容。请检查它是否已过期。';
+
+  @override
+  String get calBusy => '日历服务器繁忙。请几分钟后重试。';
+
+  @override
+  String get calServerProblem => '日历服务器出现问题。请稍后重试。';
+
+  @override
+  String calStatus(String code) {
+    return '无法加载日历（错误 $code）。';
+  }
+
+  @override
+  String get calUnreachable => '无法访问该地址。请检查地址和网络连接。';
+
+  @override
+  String get calInsecure => '无法安全连接到该服务器。';
+
+  @override
+  String get calTimeout => '服务器响应超时。';
+
+  @override
+  String get calUnfinished => '日历未下载完成。请下载 .ics 文件，并在此粘贴其位置。';
+
+  @override
+  String get calUnknown => '无法加载日历。';
+
+  @override
+  String get exportFolderExists => '该文件夹已存在。';
+
+  @override
+  String get importThisFolder => '导入此文件夹';
+
+  @override
+  String get exportColumn => '列';
+
+  @override
+  String get exportWindowLocked => '指向锁定页面的窗口';
+
+  @override
+  String exportWindowOnto(String title) {
+    return '窗口：$title';
+  }
+
+  @override
+  String get exportMdNoDrawing => 'Markdown 无法显示此页面的绘图。请导出为 PDF 查看。';
+
+  @override
+  String get importTitle => '正在导入笔记';
+
+  @override
+  String get importArriveNote => '页面一到就会出现在侧边栏中，可以立即使用。';
+
+  @override
+  String get importHide => '隐藏';
+
+  @override
+  String get importStop => '停止导入';
+
+  @override
+  String importPagesOf(int done, int total) {
+    return '$done / $total 页';
+  }
+
+  @override
+  String get importFailedTitle => '导入失败';
+
+  @override
+  String get importCancelledTitle => '导入已取消';
+
+  @override
+  String get importReadyTitle => '笔记本已就绪';
+
+  @override
+  String get importOpenNotebook => '打开笔记本';
+
+  @override
+  String get importNoLocation => '无法读取该文件。';
+
+  @override
+  String importFileDone(String what) {
+    return '已导入 $what。';
+  }
+
+  @override
+  String importFileDoneSkipped(String what, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导入 $what。有 $count 个分区无法读取。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importNothingReadable => '该文件中没有可读取的内容。';
+
+  @override
+  String get importFileFailed => '无法导入该文件。';
+
+  @override
+  String importLostSections(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个分区（将重试）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个页面（将重试）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostInk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个页面上的手写内容',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostPictures(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 张图片',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalPages(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n 个页面',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalPictures(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n 张图片',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalStrokes(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n 笔手写',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalTags(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n 个标记',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listAnd(String first, String last) {
+    return '$first和$last';
+  }
+
+  @override
+  String importCsvCapped(int count, int total, int rows, int columns) {
+    return '已导入 $total 行中的 $count 行。表格最多容纳 $rows × $columns。';
+  }
+
+  @override
+  String get importUntitledNotebook => '无标题笔记本';
+
+  @override
+  String get importUnnamedSection => '分区';
+
+  @override
+  String get importUnnamedPage => '导入的页面';
+
+  @override
+  String get importUnnamedFile => '文件';
+
+  @override
+  String get importOneNoteSection => 'OneNote 分区';
+
+  @override
+  String get importReadingSection => '正在读取分区…';
+
+  @override
+  String importPageOf(int done, int total) {
+    return '正在导入第 $done 页，共 $total 页…';
+  }
+
+  @override
+  String unfinishedStopped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '导入已停止，还有 $count 个页面。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unfinishedStoppedSome => '导入已停止，还有一些页面。';
+
+  @override
+  String unfinishedArriving(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '仍在导入：还有 $count 个页面。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unfinishedArrivingSome => '还有一些页面未到。';
+
+  @override
+  String get unfinishedFinishNow => '立即完成';
+
+  @override
+  String get unfinishedLeave => '不完成';
+
+  @override
+  String get graphSignedOut => '你的 Microsoft 登录已过期。请重新登录。';
+
+  @override
+  String get graphNoSignInSetUp => '此版本的 Openote 无法登录 Microsoft。';
+
+  @override
+  String get graphNoBrowser => '无法打开浏览器进行登录。';
+
+  @override
+  String get graphSignInUnfinished => '登录未完成，因此没有导入任何内容。';
+
+  @override
+  String get graphSignInMismatch => '该登录不匹配，已被拒绝。';
+
+  @override
+  String get graphUnreachable => '无法连接 Microsoft。请检查网络。已导入的页面是安全的。';
+
+  @override
+  String get graphUnreadableReply => '无法读取 Microsoft 的回复。';
+
+  @override
+  String get graphNotApproved => '你的组织尚未批准 Openote。可能需要管理员允许。';
+
+  @override
+  String get graphAppRefused => 'Microsoft 拒绝了此版本的 Openote。这不是你账户的问题。请报告此问题。';
+
+  @override
+  String get graphNeedsPermission => 'Openote 需要你的许可才能读取你的笔记本。';
+
+  @override
+  String get graphSignInRefused => 'Microsoft 未完成登录。';
+
+  @override
+  String get graphBusy => 'Microsoft 繁忙。请稍后重试。';
+
+  @override
+  String get graphReadFailed => '无法从 OneNote 读取。';
+
+  @override
+  String get graphNotebookRefused => 'Microsoft 不允许 Openote 读取该笔记本。';
+
+  @override
+  String get graphNotebookGone => '该笔记本已不在 OneNote 中。';
+
+  @override
+  String get graphStopped => '已停止。';
+
+  @override
+  String get graphPageFailed => '登录失败';
+
+  @override
+  String get graphPageSignedIn => '已登录';
+
+  @override
+  String get graphPageClose => '你可以关闭此标签页。';
+
+  @override
+  String get graphPageBack => '你可以关闭此标签页并返回 Openote。';
+
+  @override
+  String graphMicrosoftSaid(String reason) {
+    return 'Microsoft 回复：$reason';
+  }
+
+  @override
+  String get pdfViewerKeys => 'Page Up 和 Page Down 翻页。拖动以选择，Ctrl+C 复制。';
+
+  @override
+  String get updateDownloadBroken => '下载未完成或已损坏，因此没有安装任何内容。请检查网络后重试。';
+
+  @override
+  String get updateInstallerFailed => '无法启动安装程序。';
+
+  @override
+  String get updateReadMore => '在下载页面阅读更多内容。';
+
+  @override
+  String get updateShowMore => '显示更多';
+
+  @override
+  String get updateShowLess => '显示更少';
+
+  @override
+  String shellSaveProblemTip(String problem) {
+    return '$problem 按下查看详情。';
+  }
+
+  @override
+  String get penTestInstructions => '在框中绘图，让笔悬停并按下笔上的按钮。然后把结果复制到你的报告中。';
+
+  @override
+  String get penTestDrawHere => '在此绘图和悬停';
+
+  @override
+  String get keyCtrl => 'Ctrl';
+
+  @override
+  String get keyShift => 'Shift';
+
+  @override
+  String get keyEnter => 'Enter';
+
+  @override
+  String get keyEsc => 'Esc';
+
+  @override
+  String get keySpace => '空格键';
+
+  @override
+  String get keyBackspace => '退格键';
+
+  @override
+  String get keyPageUp => 'PgUp';
+
+  @override
+  String get keyPageDown => 'PgDn';
+
+  @override
+  String get keyHome => 'Home';
+
+  @override
+  String get keyEnd => 'End';
+
+  @override
+  String get keyMenu => '菜单键';
+
+  @override
+  String get keyRightClick => '右键单击';
+
+  @override
+  String get kmAnywhere => '任意位置';
+
+  @override
+  String get kmWriting => '书写';
+
+  @override
+  String get kmPage => '页面';
+
+  @override
+  String get kmEquations => '公式';
+
+  @override
+  String get kmTables => '表格';
+
+  @override
+  String get kmCodeBoxes => '代码框';
+
+  @override
+  String get kmBoards => '看板';
+
+  @override
+  String get kmPdf => 'PDF 查看器';
+
+  @override
+  String get kmFind => '查找';
+
+  @override
+  String get kmKeysAfterWord => '输入单词后按 Tab';
+
+  @override
+  String get kmKeysJustType => '直接开始输入';
+
+  @override
+  String get kmKeysWrap => '选中文本后按 ( \" * …';
+
+  @override
+  String kmKeysSymbol(String space) {
+    return '反斜杠、名称，然后按$space';
+  }
+
+  @override
+  String get kmKeysSlash => '/ 后接数字';
+
+  @override
+  String kmKeysEqualsSpace(String space) {
+    return '= 后按$space';
+  }
+
+  @override
+  String kmKeysLeaveTable(String esc) {
+    return '$esc，或在最后一行按 ↓';
+  }
+
+  @override
+  String kmKeysAddCard(String enter, String label) {
+    return '在“$label”上按 $enter';
+  }
+
+  @override
+  String get boardAddCard => '添加卡片';
+
+  @override
+  String get kmThisList => '此列表';
+
+  @override
+  String get kmNextPrevPage => '下一页 / 上一页';
+
+  @override
+  String get kmNextPrevSection => '下一个 / 上一个分区';
+
+  @override
+  String get kmNewPage => '在此页后新建页面';
+
+  @override
+  String get kmNewSubpage => '新建子页面';
+
+  @override
+  String get kmSidebar => '隐藏或显示侧边栏';
+
+  @override
+  String get kmNewEquation => '新建公式，或把选中的文字变成公式';
+
+  @override
+  String get kmNewEquationLine => '在单独一行新建公式';
+
+  @override
+  String get kmMoveAround => '在侧边栏、工具栏、页面、面板和弹出窗口之间切换';
+
+  @override
+  String kmReview(String review, String enter, String del) {
+    return '$review（仅限英语）。↑ 和 ↓ 移动，$enter 接受，$del 忽略';
+  }
+
+  @override
+  String get kmMenu => '在此处打开菜单，或打开所选框的菜单';
+
+  @override
+  String get kmBack => '返回一步';
+
+  @override
+  String get kmBoldItalicUnderline => '加粗 / 斜体 / 下划线';
+
+  @override
+  String get kmTableOrIndent => '开始表格。在行首则缩进';
+
+  @override
+  String get kmItalicLadder => '斜体。再按为加粗，然后两者兼有';
+
+  @override
+  String get kmMarkdownLadders => '代码 / 下标，然后删除线 / 上标 / 斜体，然后加粗 / 公式';
+
+  @override
+  String get kmSubSuper => '下标 / 上标（H₂O、x²）';
+
+  @override
+  String get kmColour => '为选中内容着色。再按一次移除';
+
+  @override
+  String kmTagLine(String tags) {
+    return '标记这一行：$tags';
+  }
+
+  @override
+  String get kmPaste => '粘贴';
+
+  @override
+  String get kmUnicode => '在字符与其 U+ 代码之间切换';
+
+  @override
+  String get kmWrap => '将它们加在所选内容两侧';
+
+  @override
+  String get kmSelectNextBox => '选择下一个 / 上一个框';
+
+  @override
+  String get kmSelectNearest => '选择该方向上最近的框';
+
+  @override
+  String get kmEditBox => '编辑所选框';
+
+  @override
+  String get kmWriteInBox => '在所选框中书写';
+
+  @override
+  String kmMoveBox(String shift) {
+    return '移动框（加按 $shift 每次 1 像素）';
+  }
+
+  @override
+  String get kmTools => '选择、文字、钢笔、荧光笔、橡皮擦';
+
+  @override
+  String get kmCopyBoxes => '复制 / 剪切 / 粘贴框';
+
+  @override
+  String get kmDuplicateBox => '复制此框';
+
+  @override
+  String get kmGroup => '组合 / 取消组合';
+
+  @override
+  String get kmDelete => '删除所选内容';
+
+  @override
+  String get kmRedo => '重做';
+
+  @override
+  String get kmPrint => '打印页面';
+
+  @override
+  String get kmZoom => '放大 / 缩小';
+
+  @override
+  String get kmResetZoom => '重置缩放';
+
+  @override
+  String get kmEqStart => '新建公式';
+
+  @override
+  String get kmEqFinish => '完成并继续书写';
+
+  @override
+  String get kmEqNextEmpty => '下一个 / 上一个空位';
+
+  @override
+  String get kmEqLeftRight => '逐步移动，可进入分数和根号';
+
+  @override
+  String get kmEqUpDown => '在上下部分或各行之间移动';
+
+  @override
+  String get kmEqSymbols => '按名称输入符号，如 \\alpha 或 \\sqrt';
+
+  @override
+  String get kmEqFraction => '分数，如 1/2';
+
+  @override
+  String get kmEqBecome => '变为 ≤ ≥ ≠ →';
+
+  @override
+  String get kmEqSpace => '空格，或结束符号名称';
+
+  @override
+  String get kmEqBackspace => '删除前先进入分数或根号内部';
+
+  @override
+  String get kmSubSuperShort => '下标 / 上标';
+
+  @override
+  String get kmEqClipboard => '以 LaTeX 复制、剪切或粘贴';
+
+  @override
+  String get kmNewRow => '新建行';
+
+  @override
+  String get kmNewColumn => '新建列';
+
+  @override
+  String get kmEqAnswer => '填入答案';
+
+  @override
+  String get kmTableTab => '下一个 / 上一个单元格。在最后一个会添加一行';
+
+  @override
+  String get kmTableArrows => '在单元格之间移动';
+
+  @override
+  String get kmTableEnter => '下方单元格。在最后一行会添加一行';
+
+  @override
+  String get kmTableNewLine => '在单元格内换行';
+
+  @override
+  String get kmTableLeave => '离开表格';
+
+  @override
+  String get kmTableMenu => '插入或删除行或列';
+
+  @override
+  String get kmIndent => '缩进';
+
+  @override
+  String get kmBoardOpen => '打开看板。再按一次编辑卡片';
+
+  @override
+  String get kmBoardArrows => '在卡片和列之间移动';
+
+  @override
+  String get kmBoardMove => '移动卡片';
+
+  @override
+  String get kmBoardNew => '新建卡片';
+
+  @override
+  String get kmBoardDelete => '删除卡片';
+
+  @override
+  String get kmBoardLeave => '离开看板';
+
+  @override
+  String kmStudyShow(String good) {
+    return '显示答案。再按一次为“$good”';
+  }
+
+  @override
+  String kmStudyGrade(String grades) {
+    return '评分：$grades';
+  }
+
+  @override
+  String get kmStudySave => '保存记忆卡';
+
+  @override
+  String get kmPdfPage => '上一页 / 下一页';
+
+  @override
+  String get kmFirstLast => '第一页 / 最后一页';
+
+  @override
+  String get kmScroll => '滚动';
+
+  @override
+  String get kmSelectAllCopy => '全选 / 复制';
+
+  @override
+  String get kmFindOpen => '打开查找栏';
+
+  @override
+  String get kmFindMatch => '下一个 / 上一个匹配';
+
+  @override
+  String get startBlockedTitle => 'Openote 无法保存到此文件夹';
+
+  @override
+  String get startBlockedGuarded => 'Windows 安全中心的“受控文件夹访问权限”正在阻止 Openote。';
+
+  @override
+  String get startBlockedDenied => 'Openote 无权在此保存。';
+
+  @override
+  String get startBlockedFailed => 'Openote 无法在此保存。';
+
+  @override
+  String get startNotebooksIn => '你的笔记本位于：';
+
+  @override
+  String get startNotesSafe => '你的笔记安全且未被更改。';
+
+  @override
+  String get startCopying => '正在复制你的笔记本…';
+
+  @override
+  String get startCopyNotebooks => '复制笔记本';
+
+  @override
+  String startCopiesTo(String folder) {
+    return '复制到 $folder。原件保留。';
+  }
+
+  @override
+  String get startCopyFailed => '无法复制笔记本。';
+
+  @override
+  String get startAllowHere => '或允许 Openote 在此保存';
+
+  @override
+  String get startAllowSteps =>
+      '1. 打开“Windows 安全中心”，然后打开“病毒和威胁防护”。\n2. 在“勒索软件防护”下，选择“管理勒索软件防护”。\n3. 选择“允许应用通过受控文件夹访问权限”，然后选择“添加允许的应用”，并选择 Openote。\n4. 重新启动 Openote。';
+
+  @override
+  String get startFailedTitle => 'Openote 无法启动';
+
+  @override
+  String get startFailedBody => '你的笔记未受影响。请报告此问题，并附上下面的详细信息。';
+
+  @override
+  String get nbSomeInkLeftOut => '部分手写内容无法读取，已略去。';
+
+  @override
+  String get insertPickerFailed => '无法打开文件选择器。';
+
+  @override
+  String get insertTableNoRows => '该文件中没有任何行。';
+
+  @override
+  String get insertVideoFailed => '无法添加该视频。';
+
+  @override
+  String get insertNoOtherPages => '还没有其他页面。';
+
+  @override
+  String get insertOpeningPdf => '正在打开 PDF…';
+
+  @override
+  String insertImportingPage(int done, int total) {
+    return '正在导入第 $done 页，共 $total 页…';
+  }
+
+  @override
+  String get commonDetails => '详情';
+
+  @override
+  String get fileOpenInApp => '用常用应用打开';
+
+  @override
+  String get commonSaveCopy => '保存副本';
+
+  @override
+  String get pdfOpenToRead => '打开以阅读和复制';
+
+  @override
+  String pdfPagesOpen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页。打开以阅读和复制。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get linkCantOpen => 'Openote 无法打开此链接';
+
+  @override
+  String get linkOpenFailed => '无法打开该链接。';
+
+  @override
+  String get fileMissing => '文件不见了。';
+
+  @override
+  String get fileNoApp => '此设备上没有可以打开此类文件的应用。请改为保存副本。';
+
+  @override
+  String get videoNoApp => '此设备上没有可以打开此类文件的应用。';
+
+  @override
+  String get fileOpenFailed => '无法打开该文件。';
+
+  @override
+  String get fileRunTitle => '要运行此文件吗？';
+
+  @override
+  String get fileRunBody => '此文件是一个程序，打开即会运行。只有在你清楚它是什么、来自哪里时才运行。';
+
+  @override
+  String get fileSaveCopyInstead => '改为保存副本';
+
+  @override
+  String get fileRunIt => '运行';
+
+  @override
+  String get copyFailed => '无法保存副本。';
+
+  @override
+  String get pdfNotHereYet => '还没到。可能仍在同步。';
+
+  @override
+  String get pictureMissing => '图片缺失';
+
+  @override
+  String get videoDefaultName => '录像';
+
+  @override
+  String get videoClosePlayer => '关闭播放器';
+
+  @override
+  String get videoPlayHere => '在此播放';
+
+  @override
+  String get videoOpenInPlayer => '用常用播放器打开';
+
+  @override
+  String get videoWhyCantPlay => '为什么无法在此播放？';
+
+  @override
+  String get videoNoFile => '此视频没有文件';
+
+  @override
+  String get videoNotInCopy => '此视频不在这份笔记本副本中';
+
+  @override
+  String get videoPlayFailed => '无法播放此视频。';
+
+  @override
+  String videoPlaysElsewhere(String size) {
+    return '$size · 在常用播放器中播放';
+  }
+
+  @override
+  String get videoNeedsPackage => '在此播放还需要安装一个软件包';
+
+  @override
+  String videoLinuxAdvice(String commands) {
+    return 'Openote 通过 libmpv 播放视频，但它尚未安装。\n\n$commands\n\n.deb 和 .rpm 安装包会自动安装它。通常只有手动解压 Openote 时才会遇到这种情况。';
+  }
+
+  @override
+  String get mediaLinkTitle => '添加视频或链接';
+
+  @override
+  String get mediaLinkBody => '链接会在浏览器中打开。适用于 Panopto 或 YouTube 上的课程。';
+
+  @override
+  String get mediaLinkNeedsHttp => '请使用以 http 或 https 开头的网址。';
+
+  @override
+  String get mediaLinkName => '名称（可选）';
+
+  @override
+  String get mediaLinkExample => '第 7 讲：真值表';
+
+  @override
+  String get mediaLinkChooseFile => '选择文件';
+
+  @override
+  String get mediaLinkAdd => '添加链接';
+
+  @override
+  String get mediaCopying => '正在复制到笔记本';
+
+  @override
+  String mediaCopyProgress(int percent, String size) {
+    return '$size 中的 $percent%';
+  }
+
+  @override
+  String codeRunTip(String keys) {
+    return '运行 ($keys)';
+  }
+
+  @override
+  String get codeCopy => '复制代码';
+
+  @override
+  String get codeClearOutput => '清除输出';
+
+  @override
+  String codeShowingFirst(int count) {
+    return '显示前 $count 行。';
+  }
+
+  @override
+  String get codeLanguage => '语言';
+
+  @override
+  String get codeOutput => '输出';
+
+  @override
+  String get codeError => '错误';
+
+  @override
+  String get codeGroupRunsHere => '可在此设备上运行';
+
+  @override
+  String get codeGroupCFamily => 'C 系列';
+
+  @override
+  String get codeGroupCommon => '常用语言';
+
+  @override
+  String get codeGroupWeb => '网页';
+
+  @override
+  String get codeGroupData => '数据文件';
+
+  @override
+  String get codeGroupTerminal => '终端';
+
+  @override
+  String get codeGroupPlain => '纯文本';
+
+  @override
+  String get codePlainText => '纯文本';
+
+  @override
+  String get codeRunStartFailed => '无法运行此代码。';
+
+  @override
+  String get codeNothingReadable => '代码没有输出任何可读的内容。';
+
+  @override
+  String codeStopped(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds 秒后已停止。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String codeNoRunner(String language) {
+    return '$language 无法在此设备上运行。';
+  }
+
+  @override
+  String get codeSqlUnsafe => 'SQL 无法在此设备上安全运行，因此没有运行。';
+
+  @override
+  String get codeDone => '完成。';
+
+  @override
+  String get codeDoneNothingPrinted => '完成。没有输出任何内容。';
+
+  @override
+  String codeTablesOnPage(String names) {
+    return '此页面上的表格：$names';
+  }
+
+  @override
+  String get codeNoTablesYet => '还没有。请在此页面添加表格。';
+
+  @override
+  String get codeCantRun => '此版本的 Openote 无法运行代码。';
+
+  @override
+  String codeOutputCut(int size) {
+    return '输出在 $size KB 处截断。';
+  }
+
+  @override
+  String get boardColTodo => '待办';
+
+  @override
+  String get boardColDoing => '进行中';
+
+  @override
+  String get boardColDone => '已完成';
+
+  @override
+  String get boardNewColumn => '新列';
+
+  @override
+  String get boardEditCard => '编辑卡片';
+
+  @override
+  String get boardDeleteCard => '删除卡片';
+
+  @override
+  String get boardAddColumn => '添加一列';
+
+  @override
+  String get boardDeleteEmptyColumn => '删除这一空列';
+
+  @override
+  String get mathDoorShapes => '结构';
+
+  @override
+  String get mathDoorOperators => '运算符';
+
+  @override
+  String get mathDoorCompare => '比较';
+
+  @override
+  String get mathDoorCalculus => '微积分';
+
+  @override
+  String get mathDoorGreek => '希腊字母';
+
+  @override
+  String get mathDoorSets => '集合';
+
+  @override
+  String get mathDoorFunctions => '函数';
+
+  @override
+  String get mathDoorSubjects => '学科';
+
+  @override
+  String get mathTipShapes => '指数、根号、括号、矩阵和重音符号';
+
+  @override
+  String get mathTipOperators => '正负号、乘、除等';
+
+  @override
+  String get mathTipCompare => '等号、不等式和箭头';
+
+  @override
+  String get mathTipCalculus => '导数、积分、极限、求和与求积';
+
+  @override
+  String get mathTipGreek => '全部希腊字母';
+
+  @override
+  String get mathTipSets => '属于、子集、数集和逻辑';
+
+  @override
+  String get mathTipFunctions => 'sin、cos、log 等';
+
+  @override
+  String get mathTipSubjects => '几何、统计和科学';
+
+  @override
+  String get mathCatBuild => '结构';
+
+  @override
+  String get mathCatCommon => '常用';
+
+  @override
+  String get mathCatSets => '集合与逻辑';
+
+  @override
+  String get mathCatStats => '统计';
+
+  @override
+  String get mathCatGeometry => '几何';
+
+  @override
+  String get mathCatScience => '科学';
+
+  @override
+  String get mathSearchHint => '搜索，例如“不等于”或“theta”';
+
+  @override
+  String mathSearchFirst(String enter) {
+    return '按 $enter 选择第一个结果';
+  }
+
+  @override
+  String mathNoButton(String more, String writeLatex) {
+    return '暂时没有对应的按钮。可以通过 $more ▸ $writeLatex 写任何内容。';
+  }
+
+  @override
+  String get mathFindSymbol => '按名称查找符号';
+
+  @override
+  String get mathWriteLatex => '编写 LaTeX';
+
+  @override
+  String get mathWritingLatex => '正在编写 LaTeX。按钮做不到的都可以写在这里。';
+
+  @override
+  String get mathBackToButtons => '返回按钮';
+
+  @override
+  String get mathLatexHint => 'LaTeX 或普通数学写法，例如 \\sum_(n=1)^oo 1/n^2';
+
+  @override
+  String mathTips(String space) {
+    return '1/2 生成分数 · \\sqrt \\sum \\theta · 输入 = 再按$space即可计算 · Tab 跳到下一个空位';
+  }
+
+  @override
+  String get mathButtonsCantShow => '按钮无法显示这个，因此保留为 LaTeX。';
+
+  @override
+  String mathButtonsCantShowBit(String bit) {
+    return '按钮还无法显示“$bit”，因此保留为 LaTeX。';
+  }
+
+  @override
+  String get mathGraph => '图像';
+
+  @override
+  String get mathGraphTip => '在旁边绘制此公式的图像';
+
+  @override
+  String get mathEvaluate => '求值';
+
+  @override
+  String get mathEvaluateTip => '在旁边代入数值试算此公式';
+
+  @override
+  String get mathDegrees => '角度制。点击切换为弧度制。';
+
+  @override
+  String get mathRadians => '弧度制。点击切换为角度制。';
+
+  @override
+  String get mathResetView => '重置视图';
+
+  @override
+  String get mathAsDecimal => '小数形式';
+
+  @override
+  String get mathAsFraction => '分数形式';
+
+  @override
+  String get mathWorkAgain => '重新计算';
+
+  @override
+  String get mathFigures => '有效数字';
+
+  @override
+  String get mathAuto => '自动';
+
+  @override
+  String get mathNothingToGraph => '还没有可绘制的内容。';
+
+  @override
+  String get mathNothingToWorkOut => '还没有可计算的内容。';
+
+  @override
+  String get mathCantWorkOutYet => '这里用到了 Openote 还无法计算的内容。';
+
+  @override
+  String get mathOneEquals => '只能使用一个等号。';
+
+  @override
+  String get mathVerticalNeedsNumber => '竖直线需要一个数，例如 x = 3。';
+
+  @override
+  String get mathXBothSides => '等号两边都有 x，因此无法绘制。';
+
+  @override
+  String get mathStartWithY => '以 y = 开头即可绘制。';
+
+  @override
+  String get mathVerticalNoValue => '竖直线没有可计算的值。';
+
+  @override
+  String get mathCantRead => '无法读取。';
+
+  @override
+  String get mathCantWorkOut => '无法计算。';
+
+  @override
+  String get mathOneSide => '只使用等号的一边。';
+
+  @override
+  String get mathLogBase => '对数的底数必须大于 1。';
+
+  @override
+  String get mathFactorial => '阶乘需要 0 或更大的整数。';
+
+  @override
+  String get mathOneLetterLeft => '先在左边单独留一个字母，再代入数值。';
+
+  @override
+  String get mathTooDeep => '嵌套的括号太多。';
+
+  @override
+  String get mathEndsEarly => '结尾不完整。';
+
+  @override
+  String mathMissing(String mark) {
+    return '缺少 $mark。';
+  }
+
+  @override
+  String mathUnexpected(String text) {
+    return '此处不应出现“$text”。';
+  }
+
+  @override
+  String mathBadNumber(String text) {
+    return '“$text”不是数字。';
+  }
+
+  @override
+  String mathNeedsBrackets(String name) {
+    return '$name 需要括号，例如 $name(a, b)。';
+  }
+
+  @override
+  String mathNeedsNumbers(String name, int count) {
+    return '$name 需要 $count 个数。';
+  }
+
+  @override
+  String mathUnknownName(String name) {
+    return 'Openote 不认识“$name”。';
+  }
+
+  @override
+  String get mathEquationGone => '对应的公式已被删除，因此没有可计算的内容。';
+
+  @override
+  String get mathNoValue => '无值';
+
+  @override
+  String get mathNotInEquation => '不在此公式中';
+
+  @override
+  String mathEnterValues(String names) {
+    return '请输入 $names';
+  }
+
+  @override
+  String mathCantShowEnv(String name) {
+    return 'Openote 还无法显示“$name”。公式已按原样保存。';
+  }
+
+  @override
+  String mathUnknownCommand(String command) {
+    return 'Openote 还不认识 $command。公式已按原样保存。';
+  }
+
+  @override
+  String get mathCantShow => 'Openote 还无法显示此公式。公式已按原样保存。';
+
+  @override
+  String get mathPasteUnreadable => '无法读取该公式，因此没有更改。它仍在剪贴板中。';
+
+  @override
+  String get mathActivateToEdit => '激活以编辑';
+
+  @override
+  String get mathEmpty => '空';
+
+  @override
+  String get listSep => '、';
+
+  @override
+  String get mathEmptyEquation => '空公式。点击以编辑。';
+
+  @override
+  String get barStyle => '样式';
+
+  @override
+  String get barNormalText => '正文';
+
+  @override
+  String get barClearFormatting => '清除格式';
+
+  @override
+  String get barSubscript => '下标';
+
+  @override
+  String get barSuperscript => '上标';
+
+  @override
+  String get barLine => '分隔线';
+
+  @override
+  String get drawSize => '粗细';
+
+  @override
+  String get mathFind => '查找';
+
+  @override
+  String get mathLatex => 'LaTeX';
+
+  @override
+  String get mathDegreesName => '角度';
+
+  @override
+  String get mathRadiansName => '弧度';
+
+  @override
+  String get drawSelect => '选择';
+
+  @override
+  String get drawText => '文字';
+
+  @override
+  String get drawPen => '钢笔';
+
+  @override
+  String get drawHighlighter => '荧光笔';
+
+  @override
+  String get drawEraser => '橡皮擦';
+
+  @override
+  String get drawLasso => '套索';
+
+  @override
+  String get pageSnap => '吸附';
+
+  @override
+  String get barTag => '标记';
+
+  @override
+  String get drawShapes => '形状';
+
+  @override
+  String mathSymbolName(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'frac': '分数',
+        'power': '幂',
+        'subscript': '下标',
+        'subsup': '幂和下标',
+        'sqrt': '平方根',
+        'nthroot': 'n 次方根',
+        'cbrt': '立方根',
+        'sum': '求和',
+        'int': '积分',
+        'iint': '二重积分',
+        'oint': '闭合积分',
+        'prod': '求积',
+        'sumin': '从 i = 1 到 n 求和',
+        'suminf': '求和到无穷',
+        'prodin': '从 i = 1 到 n 求积',
+        'intdx': '定积分（含 dx）',
+        'limx0': 'x 趋于 0 的极限',
+        'limxinf': 'x 趋于无穷的极限',
+        'lim': '极限',
+        'ddx': '导数',
+        'partial': '偏导数',
+        'paren': '自适应括号',
+        'abs': '绝对值',
+        'floor': '向下取整',
+        'ceil': '向上取整',
+        'cases': '分段',
+        'matrix': '矩阵',
+        'determinant': '行列式',
+        'binom': '组合数',
+        'bar': '上横线',
+        'hat': '尖帽',
+        'vec': '向量箭头',
+        'dot': '点',
+        'tilde': '波浪号',
+        'prime': '撇号',
+        'words': '文字',
+        'pm': '正负',
+        'times': '乘',
+        'div': '除',
+        'cdot': '乘',
+        'neq': '不等于',
+        'approx': '约等于',
+        'leq': '小于或等于',
+        'geq': '大于或等于',
+        'lt': '小于',
+        'gt': '大于',
+        'percent': '百分号',
+        'degree': '度',
+        'infty': '无穷',
+        'factorial': '阶乘',
+        'propto': '正比于',
+        'ldots': '等等',
+        'equiv': '恒等于',
+        'eq': '等于',
+        'cong': '全等于',
+        'll': '远小于',
+        'gg': '远大于',
+        'to': '趋于',
+        'gets': '左箭头',
+        'leftrightarrow': '双向箭头',
+        'implies': '推出',
+        'impliedby': '由……推出',
+        'iff': '当且仅当',
+        'mapsto': '映射到',
+        'therefore': '所以',
+        'because': '因为',
+        'in': '属于',
+        'notin': '不属于',
+        'subset': '真子集',
+        'subseteq': '子集',
+        'notsubset': '不是子集',
+        'cup': '并集',
+        'cap': '交集',
+        'emptyset': '空集',
+        'setminus': '差集',
+        'naturals': '自然数',
+        'integers': '整数',
+        'rationals': '有理数',
+        'reals': '实数',
+        'complex': '复数',
+        'forall': '对所有',
+        'exists': '存在',
+        'lnot': '非',
+        'land': '且',
+        'lor': '或',
+        'oplus': '异或',
+        'mid': '整除',
+        'nmid': '不整除',
+        'xbar': '样本均值',
+        'xhat': '估计值',
+        'sim': '服从分布',
+        'mu': '均值',
+        'sigma_sym': '标准差',
+        'variance': '方差',
+        'prob': '概率',
+        'expect': '期望值',
+        'given': '给定',
+        'angle': '角',
+        'triangle': '三角形',
+        'parallel': '平行于',
+        'perp': '垂直于',
+        'similar': '相似于',
+        'congruent': '全等于',
+        'rlharp': '可逆反应',
+        'Delta_sci': '变化量',
+        'rho': '密度',
+        'lambda_sci': '波长',
+        'hbar': '约化普朗克常数',
+        'nabla': '梯度',
+        'fn_arcsin': '反正弦',
+        'fn_arccos': '反余弦',
+        'fn_arctan': '反正切',
+        'fn_gcd': '最大公约数',
+        'fn_lcm': '最小公倍数',
+        'fn_max': '较大值',
+        'fn_min': '较小值',
+        'fn_nCr': '组合',
+        'fn_nPr': '排列',
+        'fn_logbase': '以某数为底的对数',
+        'fn_etox': 'e 的幂',
+        'fn_mod': '余数',
+        'fn_dx': '对 x',
+        'nless': '不小于',
+        'ngtr': '不大于',
+        'nleq': '不小于或等于',
+        'ngeq': '不大于或等于',
+        'nsim': '不相似于',
+        'ncong': '不全等于',
+        'nequiv': '不恒等于',
+        'nparallel': '不平行于',
+        'nsubseteq': '不是子集',
+        'nsupset': '不包含',
+        'nsupseteq': '不包含也不等于',
+        'nexists': '不存在',
+        'nrightarrow': '不趋于',
+        'nimplies': '不能推出',
+        'niff': '不等价于',
+        'mp': '负正',
+        'ast': '星号运算符',
+        'circ': '复合',
+        'bullet': '圆点',
+        'otimes': '张量积',
+        'odot': '圆圈点',
+        'surd': '根号',
+        'partial_sym': '偏',
+        'vdots': '竖省略号',
+        'cdots': '居中省略号',
+        'ddots': '斜省略号',
+        'simeq': '渐近等于',
+        'doteq': '趋近于极限',
+        'models': '模型蕴含',
+        'vdash': '推导出',
+        'supset': '真包含',
+        'supseteq': '包含',
+        'subsetneq': '真子集',
+        'ni': '包含元素',
+        'varnothing': '空集',
+        'aleph': '阿列夫',
+        'primes': '质数',
+        'uparrow': '上箭头',
+        'downarrow': '下箭头',
+        'longrightarrow': '长箭头',
+        'hookrightarrow': '单射到',
+        'nearrow': '递增',
+        'searrow': '递减',
+        'measuredangle': '量角',
+        'square_shape': '正方形',
+        'diamond': '菱形',
+        'rightangle': '直角',
+        'propto_sci': '正比于',
+        'ell': '长度',
+        'Re': '实部',
+        'Im': '虚部',
+        'mho': '样本空间',
+        'binomial': '二项分布',
+        'normal': '正态分布',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeMenu => '合并到另一个笔记本';
+
+  @override
+  String get mergeButton => '合并';
+
+  @override
+  String get mergeTitle => '合并笔记本';
+
+  @override
+  String get mergeBringIn => '要并入的';
+
+  @override
+  String get mergeInto => '并入';
+
+  @override
+  String get mergeArrange => '排列方式';
+
+  @override
+  String get mergeNewNotebook => '一个新笔记本';
+
+  @override
+  String get mergeNameHint => '新笔记本的名称';
+
+  @override
+  String get mergeAsGroups => '每个作为一个分组';
+
+  @override
+  String get mergeAsGroupsLine => '每个笔记本成为一个分组，里面是它的分区。';
+
+  @override
+  String get mergeLoose => '作为单独的分区';
+
+  @override
+  String get mergeLooseLine => '分区直接放入，排在已有分区之后。';
+
+  @override
+  String get mergeIntoThis => '将并入这个笔记本';
+
+  @override
+  String get mergeWhyImporting => '请先完成从 OneNote 的导入';
+
+  @override
+  String get mergeWhyReadOnly => '由更新版本的 Openote 创建，无法在这里更改';
+
+  @override
+  String mergeCounts(int sections, int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sections,
+      locale: localeName,
+      other: '$sections 个分区',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages 页',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String mergeCloud(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names在云文件夹中。它们的分区也会从你其他设备上的这些笔记本中移走。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeToBin(int count, String names, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '之后，$names会清空并放入回收站，保留 $days 天。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeWorkingTitle(String name) {
+    return '正在合并到$name';
+  }
+
+  @override
+  String mergeWorkingLine(int done, int total) {
+    return '第 $done 个分区，共 $total 个';
+  }
+
+  @override
+  String get mergeWorkingNote => '取消会在这个分区之后停止。已移入的内容会保留。';
+
+  @override
+  String mergeDoneLeft(String names) {
+    return '中途已停止，$names中剩下的内容保持原样。';
+  }
+
+  @override
+  String mergeDoneProblem(String name) {
+    return '无法移动$name，合并在这里停止。它和之后的内容都保持原样。';
+  }
+
+  @override
+  String get mergeCancelledNothing => '在移动任何内容之前已停止。';
+
+  @override
+  String get mergeFailedTitle => '没有合并任何内容';
+
+  @override
+  String mergeUnreadable(String notebook, String page) {
+    return '$notebook ▸ $page 中有一张图片或一个文件无法读取，所以没有移动任何内容。';
+  }
+
+  @override
+  String mergeUnreadableHint(String notebook) {
+    return '打开那一页查看是哪一个，或者取消勾选$notebook，合并其他笔记本。';
+  }
+
+  @override
+  String get mergeOpenPage => '打开该页';
+
+  @override
+  String mergeNoRoom(String size) {
+    return '这台设备上的空间不足，所以没有移动任何内容。合并大约需要 $size 可用空间。';
+  }
+
+  @override
+  String get mergeCannotMeasure => 'Openote 无法检查这台设备上还剩多少空间，所以没有移动任何内容。';
+
+  @override
+  String mergeImportingRefusal(String notebook) {
+    return '$notebook仍在从 OneNote 导入，所以没有移动任何内容。';
+  }
+
+  @override
+  String mergeReadOnlyRefusal(String notebook) {
+    return '$notebook由更新版本的 Openote 创建，无法在这里更改，所以没有移动任何内容。';
+  }
+
+  @override
+  String get oneNoteImport => '导入';
+
+  @override
+  String get oneNoteSelectAll => '全选';
+
+  @override
+  String get oneNoteClearAll => '取消全选';
+
+  @override
+  String get oneNoteBringAs => '导入方式';
+
+  @override
+  String get oneNoteSeparate => '分开的笔记本';
+
+  @override
+  String get oneNoteSeparateLine => '每个都成为一个 Openote 笔记本，和在 OneNote 中一样。';
+
+  @override
+  String get oneNoteAsOne => '一个笔记本';
+
+  @override
+  String get oneNoteAsOneLine => '每个都成为一个新笔记本中的分组。';
+
+  @override
+  String oneNoteNotMerged(String name) {
+    return '$name没有完成，所以没有合并任何内容。已导入的内容暂时在各自的笔记本中。';
+  }
+
+  @override
+  String oneNoteQueueStopped(String name) {
+    return '$name没有完成，所以之后的笔记本没有开始导入。';
+  }
+
+  @override
+  String get oneNoteMergeFailed => '笔记本已导入，但无法合并。它们暂时是各自独立的笔记本。';
+
+  @override
+  String importQueueTitle(int index, int total, String name) {
+    return '第 $index 个笔记本，共 $total 个：$name';
+  }
+
+  @override
+  String mergeToast(String target) {
+    return '已合并到$target。';
+  }
+
+  @override
+  String mergeAlreadyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 张图片在此之前就已缺失，现在仍然缺失。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeWouldHide(String notebook) {
+    return '$notebook的一部分位于侧边栏无法显示的位置，所以没有移动任何内容。';
+  }
+
+  @override
+  String get mergeWouldHideAfter => '有一部分会落在侧边栏无法显示的位置，所以合并已撤销。没有任何改变。';
+
+  @override
+  String mergeChangedCopy(String page, String notebook) {
+    return '$notebook的回收站里有“$page”的较早副本，其中的更改会被这次合并替换，所以没有移动任何内容。';
+  }
+
+  @override
+  String mergeChangedCopyHint(String notebook) {
+    return '打开$notebook的回收站，恢复或删除该副本，然后再次合并。';
+  }
+
+  @override
+  String navMoveChangedCopy(String name, String notebook) {
+    return '$notebook回收站里“$name”的较早副本有更改，所以没有移动。请先在那里恢复或删除该副本。';
+  }
+
+  @override
+  String get nbmOneNote => 'OneNote';
+
+  @override
+  String get nbOneNoteFileType => 'OneNote 笔记本或分区';
+
+  @override
+  String get nbmRestoreBackup => '从备份恢复';
+
+  @override
+  String get backupPickNotebook => '哪个笔记本？';
+
+  @override
+  String get backupNone => '此设备上还没有备份。';
+
+  @override
+  String backupRestoreTitle(String name) {
+    return '恢复“$name”';
+  }
+
+  @override
+  String get backupRestoreNote => '它会作为新笔记本恢复，其他内容不变。';
+
+  @override
+  String get oneNoteSignInNote => '学校和工作账户通常需要其 IT 部门先允许 Openote。';
 }

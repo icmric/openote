@@ -8,8 +8,23 @@
 /// observe.
 library;
 
-import '../model/models.dart' show nodeKindFromWire;
+import '../model/models.dart' show Block, PageProps, nodeKindFromWire;
 import 'op.dart';
+
+/// A page as the container holds it, in the shape [Materializer.pageMirror]
+/// gives, so the two compare directly with `canonicalJson`. One function for
+/// every check that asks "does the history reproduce this page?".
+Map<String, dynamic> containerPageMirror(
+    String pageId, List<Block> blocks, PageProps props) {
+  final ids = [for (final b in blocks) b.id]..sort();
+  final byId = {for (final b in blocks) b.id: b.toJson()};
+  return {
+    'schema': 'onote-page/1',
+    'pageId': pageId,
+    'page': props.toJson(),
+    'blocks': [for (final id in ids) byId[id]],
+  };
+}
 
 /// A node as reconstructed from the log.
 class MatNode {
@@ -97,7 +112,7 @@ class Materializer {
     //
     // Strictly `>`: a v1 op is the entire population of every log on disk
     // today and must go straight through.
-    if (op.version > opFormatVersion || op.encryption != 'none') {
+    if (!op.envelopeReadable) {
       unsupported.add(op);
       skipped.add(op);
       return;

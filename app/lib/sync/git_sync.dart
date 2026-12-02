@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../model/models.dart';
+import '../l10n/l10n.dart';
 
 /// Syncing a notebook through a git remote.
 ///
@@ -238,7 +238,8 @@ class GitSync {
   Future<GitResult> _run(List<String> args, {Duration? timeout}) async {
     final git = await gitExecutable();
     if (git == null) {
-      return const GitResult(-1, '', 'git is not installed on this computer');
+      // stays-english: git's side of a technical line
+      return const GitResult(-1, '', 'git is not installed on this device');
     }
     try {
       final r = await Process.run(git, [..._authArgs, ..._sshArgs, ...args],
@@ -283,6 +284,7 @@ class GitSync {
     // success unconditionally, which buried the fresh-machine identity
     // failure (see [_env]) under a green light — the first symptom anyone
     // saw was a repository on GitHub with nothing in it.
+    // stays-english: a commit message
     final committed = await commitAll('Openote: track this notebook');
     if (!committed.ok) return committed;
     return const GitResult(0, '', '');
@@ -392,14 +394,6 @@ media/
         existing == null ? ['remote', 'add', 'origin', url] : ['remote', 'set-url', 'origin', url]);
   }
 
-  /// How many commits are waiting to go out. -1 when it cannot be determined
-  /// (no remote, or never pushed).
-  Future<int> unpushedCount() async {
-    final r = await _run(['rev-list', '--count', '@{u}..HEAD']);
-    if (!r.ok) return -1;
-    return int.tryParse(r.stdout) ?? -1;
-  }
-
   /// Pull, commit, push — the whole automated cycle, in the order that makes
   /// it safe.
   ///
@@ -409,6 +403,7 @@ media/
   /// cycle and is reported — a push that silently did not happen is worse
   /// than one that says so, because the user believes their notes are safe.
   Future<GitResult> syncOnce({required String message}) async {
+    // stays-english: git's own words
     if (!isRepo) return const GitResult(-1, '', 'not a git repository');
     final hasRemote = await remoteUrl() != null;
     if (hasRemote) {
@@ -443,10 +438,12 @@ media/
       {String? token, String? sshKey}) async {
     final git = await gitExecutable();
     if (git == null) {
-      return const GitResult(-1, '', 'git is not installed on this computer');
+      // stays-english: git's side of a technical line
+      return const GitResult(-1, '', 'git is not installed on this device');
     }
     if (Directory(intoDir).existsSync() &&
         Directory(intoDir).listSync().isNotEmpty) {
+      // stays-english: a technical line
       return GitResult(-1, '', 'There is already something at $intoDir');
     }
     // A GitSync over the target, purely to borrow the credential-helper
@@ -502,8 +499,16 @@ class GitResult {
       stderr.isNotEmpty ? stderr : (stdout.isNotEmpty ? stdout : 'failed');
 }
 
-/// The `.onotebook` directory of a notebook, as a git working tree.
-GitSync gitFor(NotebookRef ref) => GitSync(ref.logDirPath);
+/// Whether git's [raw] words say the sign-in was refused or missing.
+bool isGitSignInFailure(String raw) {
+  final t = raw.toLowerCase();
+  return t.contains('terminal prompts disabled') ||
+      t.contains('could not read username') ||
+      t.contains('could not read password') ||
+      t.contains('authentication failed') ||
+      t.contains('permission denied') ||
+      t.contains('403');
+}
 
 /// Turn git's own words into the user's next step.
 ///
@@ -513,22 +518,11 @@ GitSync gitFor(NotebookRef ref) => GitSync(ref.logDirPath);
 /// because the GitHub token lives per-machine (deliberately: it is never
 /// written into the repository) and this machine has none. The raw stderr
 /// is accurate and useless; what the user needs is WHERE the fix is.
-String friendlyGitFailure(String raw, {required bool connected}) {
-  final t = raw.toLowerCase();
-  final authShaped = t.contains('terminal prompts disabled') ||
-      t.contains('could not read username') ||
-      t.contains('could not read password') ||
-      t.contains('authentication failed') ||
-      t.contains('permission denied') ||
-      t.contains('403');
-  if (authShaped) {
-    return connected
-        ? "GitHub rejected this computer's access key — it may have "
-            'expired, or not have permission for this notebook. Open Sync '
-            'and connect GitHub again with a fresh token.'
-        : 'Anyone can read this notebook, but sending changes needs your '
-            'GitHub access key on THIS computer too. Open Sync, press '
-            'Connect GitHub, and sync again.';
+String friendlyGitFailure(String raw,
+    {required bool connected, L? words}) {
+  if (isGitSignInFailure(raw)) {
+    final l = words ?? onoteStrings(null);
+    return connected ? l.gitTokenExpired : l.gitNeedsToken;
   }
   return raw.split('\n').first;
 }

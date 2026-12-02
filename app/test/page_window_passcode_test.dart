@@ -153,7 +153,7 @@ void main() {
 
       await dragOntoCanvas(tester, 'Diary');
       await answer(tester, 'wrong');
-      expect(inPrompt(find.text('That is not the passcode.')), findsOneWidget);
+      expect(inPrompt(find.text('Wrong passcode.')), findsOneWidget);
       await answer(tester, '2468');
       expect(app.blocks.single.type, BlockType.embed);
       expect(secretInAWindow(), findsOneWidget,
@@ -316,7 +316,7 @@ void main() {
         await app.selectPage(hostId);
       });
       await settle(tester);
-      expect(find.text('The page this window pointed at was deleted.'),
+      expect(find.text('This window’s page was deleted.'),
           findsOneWidget);
       expect(find.textContaining('velocity'), findsNothing);
       app.cancelPendingSave();

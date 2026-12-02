@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import '../core/platform_open.dart';
 import '../editor/video_block_view.dart' show formatBytes;
 import '../theme/tokens.dart';
+import '../l10n/l10n.dart';
 
 /// What the media dialog came back with: a link to embed, or "let me pick a
 /// file instead".
@@ -68,7 +69,7 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
     final candidate =
         raw.contains('://') || raw.isEmpty ? raw : 'https://$raw';
     if (!PlatformOpen.isOpenableUrl(candidate)) {
-      setState(() => _error = 'That needs to be an http or https link.');
+      setState(() => _error = L.of(context).mediaLinkNeedsHttp);
       return;
     }
     final label = _name.text.trim();
@@ -81,17 +82,15 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Embed a video or link'),
+      title: Text(L.of(context).mediaLinkTitle),
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'A link gets a card that opens in your browser — right for a '
-              'lecture on Panopto or YouTube, which is a web page rather than '
-              'a file anything here can play.',
+            Text(
+              L.of(context).mediaLinkBody,
               style: TextStyle(fontSize: 12.5, height: 1.4),
             ),
             const SizedBox(height: 14),
@@ -99,7 +98,8 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
               controller: _url,
               autofocus: true,
               decoration: InputDecoration(
-                labelText: 'Link',
+                labelText: L.of(context).linkTitleNew,
+                // stays-english: the start of a web address
                 hintText: 'https://…',
                 errorText: _error,
               ),
@@ -111,9 +111,9 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
             const SizedBox(height: 10),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(
-                labelText: 'Label (optional)',
-                hintText: 'Lecture 7 — Truth Tables',
+              decoration: InputDecoration(
+                labelText: L.of(context).mediaLinkName,
+                hintText: L.of(context).mediaLinkExample,
               ),
               onSubmitted: (_) => _submit(),
             ),
@@ -132,16 +132,17 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
       actions: [
         TextButton.icon(
           icon: const Icon(Icons.video_file_outlined, size: 17),
-          label: const Text('Use a file on this computer…'),
+          label: Text(L.of(context).mediaLinkChooseFile),
           onPressed: () =>
               Navigator.of(context).pop(const MediaChoice.file()),
         ),
         Row(mainAxisSize: MainAxisSize.min, children: [
           TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel')),
+              child: Text(L.of(context).commonCancel)),
           const SizedBox(width: 8),
-          FilledButton(onPressed: _submit, child: const Text('Add link')),
+          FilledButton(
+              onPressed: _submit, child: Text(L.of(context).mediaLinkAdd)),
         ]),
       ],
     );
@@ -182,7 +183,7 @@ class MediaCopyDialog extends StatelessWidget {
       );
 
   Widget _body(BuildContext context) => AlertDialog(
-        title: const Text('Copying into the notebook'),
+        title: Text(L.of(context).mediaCopying),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -199,7 +200,7 @@ class MediaCopyDialog extends StatelessWidget {
                   children: [
                     LinearProgressIndicator(value: v == 0 ? null : v),
                     const SizedBox(height: OnoteSpace.x2),
-                    Text('${(v * 100).round()}% of ${formatBytes(bytes)}',
+                    Text(L.of(context).mediaCopyProgress((v * 100).round(), formatBytes(bytes)),
                         style: OnoteType.small),
                   ],
                 ),
@@ -208,7 +209,8 @@ class MediaCopyDialog extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: onCancel, child: const Text('Cancel')),
+          TextButton(
+              onPressed: onCancel, child: Text(L.of(context).commonCancel)),
         ],
       );
 }

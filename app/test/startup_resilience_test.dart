@@ -153,7 +153,7 @@ void main() {
           reason: 'name the notebook — the user has more than one');
       expect(problem.message, isNot(contains('SqliteException')));
       expect(problem.message, isNot(contains('PRAGMA')));
-      expect(problem.message.toLowerCase(), contains('nothing has been lost'),
+      expect(problem.message.toLowerCase(), contains('your notes are safe'),
           reason: 'the one thing they most need to hear, said plainly');
       expect(problem.details, contains('Sqlite'),
           reason: 'the technical cause is kept, just not put on the screen');

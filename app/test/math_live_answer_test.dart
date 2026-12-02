@@ -256,15 +256,15 @@ void main() {
       }
 
       await pump(AngleMode.degrees);
-      expect(find.text('DEG'), findsOneWidget);
-      expect(find.text('RAD'), findsNothing,
+      expect(find.byTooltip('Degrees. Click for radians.'), findsOneWidget);
+      expect(find.byTooltip('Radians. Click for degrees.'), findsNothing,
           reason: 'a button labelled with its own opposite is a coin flip '
               'every time');
-      await tester.tap(find.text('DEG'));
+      await tester.tap(find.byTooltip('Degrees. Click for radians.'));
       expect(toggled, 1);
 
       await pump(AngleMode.radians);
-      expect(find.text('RAD'), findsOneWidget);
+      expect(find.byTooltip('Radians. Click for degrees.'), findsOneWidget);
     });
 
     testWidgets('and the row still fits the smallest window', (tester) async {
@@ -300,7 +300,7 @@ void main() {
       tester.view.physicalSize = const Size(1280, 900);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'no overflow at 1280');
-      expect(find.text('DEG'), findsOneWidget,
+      expect(find.byTooltip('Degrees. Click for radians.'), findsOneWidget,
           reason: 'a mode you have to be able to SEE does not fold');
     });
   });

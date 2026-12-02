@@ -137,7 +137,7 @@ void main() {
         buttons: kSecondaryButton);
     await settle(tester);
 
-    final entry = find.text('Change to a page link');
+    final entry = find.text('Change to link');
     expect(entry, findsOneWidget,
         reason: 'the two are the same intention at different sizes, and '
             'which one you want is often clear only once the window is '
@@ -204,7 +204,7 @@ void main() {
         buttons: kSecondaryButton);
     await settle(tester);
 
-    final entry = find.text('Show as a page window');
+    final entry = find.text('Show as window');
     expect(entry, findsOneWidget);
     await tester.tap(entry);
     await settle(tester);
@@ -249,9 +249,9 @@ void main() {
         buttons: kSecondaryButton);
     await settle(tester);
 
-    expect(find.text('Edit link…'), findsOneWidget,
+    expect(find.text('Edit link'), findsOneWidget,
         reason: 'it is still a link');
-    expect(find.text('Show as a page window'), findsNothing,
+    expect(find.text('Show as window'), findsNothing,
         reason: 'a web address is not a page in this notebook. `site.wiki` is '
             'recorded rather than guessed from the target, because a page id '
             'is opaque');

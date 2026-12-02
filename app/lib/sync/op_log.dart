@@ -39,6 +39,7 @@ import 'package:path/path.dart' as p;
 // disagree with the one that MINTED these names, and the whole point of
 // [blobBytesMatch] is that the two must be the same function.
 import '../core/open_target.dart' show ensureNotebookPointer;
+import '../l10n/l10n.dart' show L;
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'op.dart';
 
@@ -331,14 +332,15 @@ class OpLogStore {
   bool get exists => dir.existsSync();
 
   /// Create the directory and manifest if absent. Idempotent.
-  void ensureInitialised({required String notebookId, required String title}) {
+  void ensureInitialised(
+      {required String notebookId, required String title, L? words}) {
     opsDir.createSync(recursive: true);
     // The one thing a student can double-click (v0.17 plan, Step 8b). Written
     // HERE because this is the single place every `.onotebook` comes into
     // existence — created fresh, moved into Drive, adopted from a git clone —
     // and a pointer file that only some notebooks had would be worse than none
     // at all. Best-effort and never rewritten; see core/open_target.dart.
-    ensureNotebookPointer(dir.path, title: title);
+    ensureNotebookPointer(dir.path, title: title, words: words);
     if (!manifestFile.existsSync()) {
       _writeManifest({
         'format': {'major': 1, 'minor': 0},
@@ -367,6 +369,18 @@ class OpLogStore {
       // A torn manifest must not block opening a notebook: every field in it is
       // either recoverable from the logs or cosmetic.
       return {};
+    }
+  }
+
+  /// Write [m] as the manifest. False when it could not be written (a
+  /// read-only folder, a cloud client holding the file); the notebook is
+  /// unaffected either way, so callers report it rather than fail over it.
+  bool writeManifest(Map<String, dynamic> m) {
+    try {
+      _writeManifest(m);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

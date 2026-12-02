@@ -246,6 +246,52 @@ void main() {
   });
 
   group('tables', () {
+    // Owner, 1 Dec 2026: pictures in table cells were lost on import, and the
+    // same must hold for anything else a cell can hold. Before this a cell
+    // was read as one run of text: paragraphs joined into one word, and a
+    // picture or an attachment vanished without being counted.
+    test('a cell keeps its lines, pictures, files and equations', () {
+      final r = readGraphPage(
+          wrap('<table><tr>'
+              '<td><p>one</p><p>two</p></td>'
+              '<td><img src="https://g/i" width="100" height="50" />'
+              '<p>after</p></td>'
+              '<td><object data-attachment="notes.pdf" data="https://g/f" '
+              'type="application/pdf" /></td>'
+              '<td><math xmlns="http://www.w3.org/1998/Math/MathML">'
+              '<mi>x</mi><mo>=</mo><mn>2</mn></math></td>'
+              '</tr></table>'),
+          title: 'Page');
+      final boxes = (r.page['boxes'] as List).cast<Map>();
+      final cells = (boxes.single['cells'] as List).single as List;
+      expect(cells[0], 'one\ntwo');
+      expect(cells[1], matches(RegExp(r'^!\[image\]\(onote-img://0 =\d+x\d+\)\nafter$')));
+      expect(r.images, hasLength(1));
+      // The file cannot sit in the cell: it is a file beside the table, and
+      // the cell keeps its name.
+      expect(cells[2], 'notes.pdf');
+      expect(r.files.single.name, 'notes.pdf');
+      final file = (r.page['files'] as List).cast<Map>().single;
+      expect(file['x'] as double,
+          greaterThanOrEqualTo((boxes.single['x'] as double) +
+              (boxes.single['w'] as double)));
+      expect(cells[3], r'$x=2$');
+      expect(r.loss.any, isFalse);
+    });
+
+    test('a table inside a cell becomes lines there, not rows of its own', () {
+      final r = readGraphPage(
+          wrap('<table><tr><td>outer'
+              '<table><tr><td>a</td><td>b</td></tr></table></td>'
+              '<td>c</td></tr></table>'),
+          title: 'Page');
+      final table = (r.page['boxes'] as List)
+          .firstWhere((b) => b['kind'] == 'table');
+      expect(table['cells'], [
+        ['outer\na | b', 'c']
+      ]);
+    });
+
     test('a table becomes a rectangular grid of cell markdown', () {
       final r = readGraphPage(
           wrap('<table><tr><td>a</td><td>b</td></tr>'

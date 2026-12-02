@@ -158,9 +158,10 @@ void main() {
     test('a runaway body is cut at a line boundary, with a pointer to the rest',
         () {
       final raw = List.filled(4000, '- a generated pull-request line').join('\n');
-      final out = tidyReleaseNotes(raw);
+      // The pointer is in the reader's language, so the caller hands it in.
+      final out = tidyReleaseNotes(raw, more: 'Read more on the download page.');
       expect(out.length, lessThan(kReleaseNotesMaxChars + 200));
-      expect(out, endsWith('There is more to read on the download page.'));
+      expect(out, endsWith('Read more on the download page.'));
       expect(out, contains('- a generated pull-request line'));
     });
 

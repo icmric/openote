@@ -1,5 +1,7 @@
+import 'dart:async' show unawaited;
 import 'core/pen_buttons.dart';
 import 'l10n/l10n.dart';
+import 'l10n/labels.dart' show writeProblemIn;
 import 'dart:io' show exit;
 
 import 'store/fs.dart';
@@ -16,8 +18,11 @@ import 'media/video_playback.dart';
 import 'state/app_state.dart';
 import 'store/repository.dart';
 import 'store/sqlite_backend.dart';
+import 'theme/appearances.dart';
 import 'theme/onote_theme.dart';
+import 'ui/advanced_details.dart';
 import 'ui/app_shell.dart';
+import 'ui/ui_scale_host.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -168,8 +173,16 @@ class _OpenoteBootState extends State<OpenoteBoot> {
       // this the last edits before a window close were silently lost — and the
       // SQLite handles never got a clean close (no WAL checkpoint).
       _lifecycle = AppLifecycleListener(
+        // A phone leaves the app without asking: send what is waiting for the
+        // Drive folder now, not on the next timer; and look for what changed
+        // elsewhere when it comes back.
+        onInactive: () => unawaited(app.pushFolderNow()),
+        onResume: () => unawaited(app.pullFolderNow()),
         onExitRequested: () async {
-          await app.shutdown();
+          // Saves first. If that fails, the window stays open ONCE, with the
+          // reason in the status bar; a second, deliberate close leaves.
+          // See AppState.requestExit for why it is not simply "refuse".
+          if (!await app.requestExit()) return AppExitResponse.cancel;
           await widget.instance?.dispose();
           return AppExitResponse.exit;
         },
@@ -219,8 +232,11 @@ class _OpenoteBootState extends State<OpenoteBoot> {
       supportedLocales: kOnoteLocales,
       localeListResolutionCallback: onoteResolveLocale,
       debugShowCheckedModeBanner: false,
-      theme: onoteTheme(Brightness.light),
-      darkTheme: onoteTheme(Brightness.dark),
+      // These pre-AppState shells wear the registry's default pair — the same
+      // two themes they have always worn, now resolved through the catalogue
+      // rather than past it.
+      theme: defaultThemes().light,
+      darkTheme: defaultThemes().dark,
       home: const Scaffold(
         body: Center(
           child: Column(
@@ -251,8 +267,8 @@ class _WorkspaceBlocked {
   /// Somewhere nothing guards, or null when there is nowhere better.
   final Directory? safer;
 
-  /// What went wrong, already in plain words.
-  final String problem;
+  /// What went wrong. Worded on screen, in the reader's language.
+  final WriteProblem problem;
 }
 
 /// **"Openote cannot save here"**, and one button that fixes it.
@@ -293,97 +309,93 @@ class _BlockedWorkspaceState extends State<_BlockedWorkspace> {
       supportedLocales: kOnoteLocales,
       localeListResolutionCallback: onoteResolveLocale,
       debugShowCheckedModeBanner: false,
-      theme: onoteTheme(Brightness.light),
-      darkTheme: onoteTheme(Brightness.dark),
-      home: Scaffold(
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Openote cannot save to this folder',
-                      style: TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 10),
-                  Text(b.problem),
-                  const SizedBox(height: 10),
-                  // Named plainly, because the next paragraph asks them to
-                  // approve moving what is in it.
-                  Text('Your notebooks are in:\n${b.dir.path}',
-                      style: const TextStyle(fontSize: 12)),
-                  const SizedBox(height: 10),
-                  const Text(
-                      'Nothing has been lost and nothing has been changed — '
-                      'Openote can read your notes, it just cannot save into '
-                      'this folder.'),
-                  const SizedBox(height: 18),
-                  if (b.safer != null) ...[
-                    FilledButton.icon(
-                      onPressed: _moving
-                          ? null
-                          : () async {
-                              setState(() {
-                                _moving = true;
-                                _failed = null;
-                              });
-                              final err = await widget.onMove(b);
-                              if (mounted && err != null) {
+      // These pre-AppState shells wear the registry's default pair — the same
+      // two themes they have always worn, now resolved through the catalogue
+      // rather than past it.
+      theme: defaultThemes().light,
+      darkTheme: defaultThemes().dark,
+      home: Builder(builder: (context) {
+        final l = L.of(context);
+        return Scaffold(
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.startBlockedTitle,
+                        style: TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 10),
+                    Text(writeProblemIn(l, b.problem)),
+                    if (b.problem.kind == WriteProblemKind.failed)
+                      AdvancedDetails(b.problem.detail),
+                    const SizedBox(height: 10),
+                    // Named plainly, because the next paragraph asks them to
+                    // approve moving what is in it.
+                    Text('${l.startNotebooksIn}\n${b.dir.path}',
+                        style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 10),
+                    Text(l.startNotesSafe),
+                    const SizedBox(height: 18),
+                    if (b.safer != null) ...[
+                      FilledButton.icon(
+                        onPressed: _moving
+                            ? null
+                            : () async {
                                 setState(() {
-                                  _moving = false;
-                                  _failed = err;
+                                  _moving = true;
+                                  _failed = null;
                                 });
-                              }
-                            },
-                      icon: _moving
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.drive_file_move_outlined,
-                              size: 18),
-                      label: Text(_moving
-                          ? 'Copying your notebooks…'
-                          : 'Copy my notebooks somewhere Openote can save'),
-                    ),
+                                final err = await widget.onMove(b);
+                                if (mounted && err != null) {
+                                  setState(() {
+                                    _moving = false;
+                                    _failed = err;
+                                  });
+                                }
+                              },
+                        icon: _moving
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.drive_file_move_outlined,
+                                size: 18),
+                        label: Text(
+                            _moving ? l.startCopying : l.startCopyNotebooks),
+                      ),
+                      const SizedBox(height: 6),
+                      // Said before they press it, not after: a copy that leaves
+                      // the original behind is the safe choice here, and it is
+                      // also the only one available — removing anything from a
+                      // guarded folder is itself blocked.
+                      Text(l.startCopiesTo(b.safer!.path),
+                          style: const TextStyle(fontSize: 12)),
+                    ],
+                    if (_failed != null) ...[
+                      const SizedBox(height: 12),
+                      Text(l.startCopyFailed,
+                          style: const TextStyle(fontSize: 12)),
+                      AdvancedDetails(_failed!),
+                    ],
+                    const SizedBox(height: 22),
+                    Text(l.startAllowHere,
+                        style: TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
-                    // Said before they press it, not after: a copy that leaves
-                    // the original behind is the safe choice here, and it is
-                    // also the only one available — removing anything from a
-                    // guarded folder is itself blocked.
-                    Text(
-                        'Copies them to ${b.safer!.path}. The originals stay '
-                        'exactly where they are.',
-                        style: const TextStyle(fontSize: 12)),
+                    Text(l.startAllowSteps,
+                        style: const TextStyle(fontSize: 13)),
                   ],
-                  if (_failed != null) ...[
-                    const SizedBox(height: 12),
-                    SelectableText('That did not work: $_failed',
-                        style: const TextStyle(fontSize: 12)),
-                  ],
-                  const SizedBox(height: 22),
-                  const Text('Or allow Openote to save where it is',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 6),
-                  const Text(
-                      '1. Open Windows Security, then Virus & threat '
-                      'protection.\n'
-                      '2. Under Ransomware protection, choose Manage '
-                      'ransomware protection.\n'
-                      '3. Choose Allow an app through Controlled folder '
-                      'access, then Add an allowed app, and pick Openote.\n'
-                      '4. Start Openote again.',
-                      style: TextStyle(fontSize: 13)),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }
@@ -400,32 +412,37 @@ class _StartupError extends StatelessWidget {
       localizationsDelegates: kOnoteLocalizations,
       supportedLocales: kOnoteLocales,
       localeListResolutionCallback: onoteResolveLocale,
-      theme: onoteTheme(Brightness.light),
-      home: Scaffold(
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text("Openote couldn't start",
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  const Text(
-                      'Something failed while opening your workspace. Your notes '
-                      'are not affected. Details below — please report this.'),
-                  const SizedBox(height: 16),
-                  SelectableText('$error\n\n$stack',
-                      style: const TextStyle(fontFamily: 'JetBrains Mono', fontFamilyFallback: onoteFontFallback, fontSize: 12)),
-                ],
+      theme: defaultThemes().light,
+      home: Builder(builder: (context) {
+        final l = L.of(context);
+        return Scaffold(
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.startFailedTitle,
+                        style: const TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Text(l.startFailedBody),
+                    const SizedBox(height: 16),
+                    SelectableText('$error\n\n$stack',
+                        style: const TextStyle(
+                            fontFamily: 'JetBrains Mono',
+                            fontFamilyFallback: onoteFontFallback,
+                            fontSize: 12)),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }
@@ -438,8 +455,13 @@ class OpenoteApp extends StatefulWidget {
   State<OpenoteApp> createState() => _OpenoteAppState();
 }
 
+/// What the root MaterialApp's themes depend on besides the mode.
+String _appearanceKey(AppState app) =>
+    '${app.lightAppearance.id}/${app.darkAppearance.id}';
+
 class _OpenoteAppState extends State<OpenoteApp> {
   ThemeMode? _builtMode;
+  String? _builtAppearance;
   Locale? _builtLocale;
   Widget? _built;
 
@@ -448,16 +470,18 @@ class _OpenoteAppState extends State<OpenoteApp> {
     return ListenableBuilder(
       listenable: widget.app,
       builder: (context, _) {
-        // Rebuild the root MaterialApp ONLY when the theme mode changes.
-        // Content updates ride AppShell's own listener — rebuilding the whole
-        // tree from the root on every notify (each keystroke, drag frame)
-        // doubled per-frame build work.
+        // Rebuild the root MaterialApp ONLY when the theme mode or the
+        // appearance changes. Content updates ride AppShell's own listener —
+        // rebuilding the whole tree from the root on every notify (each
+        // keystroke, drag frame) doubled per-frame build work.
         if (_built != null &&
             _builtMode == widget.app.themeMode &&
+            _builtAppearance == _appearanceKey(widget.app) &&
             _builtLocale == widget.app.uiLocale) {
           return _built!;
         }
         _builtMode = widget.app.themeMode;
+        _builtAppearance = _appearanceKey(widget.app);
         _builtLocale = widget.app.uiLocale;
         return _built = MaterialApp(
           title: 'Openote',
@@ -472,9 +496,15 @@ class _OpenoteAppState extends State<OpenoteApp> {
           // is set here only when the student has picked one in Settings.
           locale: widget.app.uiLocale,
           debugShowCheckedModeBanner: false,
-          theme: onoteTheme(Brightness.light),
-          darkTheme: onoteTheme(Brightness.dark),
+          // The catalogue: the light slot and the dark slot each hold the
+          // appearance the student chose for it. The mode picks between them.
+          theme: themesFor(widget.app.lightAppearance, widget.app.darkAppearance).light,
+          darkTheme: themesFor(widget.app.lightAppearance, widget.app.darkAppearance).dark,
           themeMode: widget.app.themeMode, // Settings: Auto / Light / Dark
+          // The interface size (Settings ▸ Appearance). Under the navigator, so
+          // dialogs and menus grow with the window.
+          builder: (context, child) => UiScaleHost(
+              app: widget.app, child: child ?? const SizedBox.shrink()),
           home: AppShell(app: widget.app),
         );
       },

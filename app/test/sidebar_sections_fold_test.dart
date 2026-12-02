@@ -85,16 +85,20 @@ void main() {
   double navWidth(WidgetTester tester) =>
       tester.getSize(find.byType(Sidebar)).width;
 
-  /// The "Home" row at the top of the sections column.
+  /// The "NOTEBOOKS" heading at the top of the sections column.
   final homeTile = find.descendant(
-      of: find.byType(Sidebar), matching: find.text('Home'));
+      of: find.byType(Sidebar), matching: find.text('NOTEBOOKS'));
+
+  /// The two arrows that fold the navigator one step at a time.
+  const close = ValueKey('nav-step-close');
+  const open = ValueKey('nav-step-open');
 
   testWidgets('the sections column folds away, and the navigator narrows',
       (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(tester);
 
-    // "Home" lives in the sections column and nowhere else in the
+    // "SECTIONS" lives in the sections column and nowhere else in the
     // navigator, so it is the honest marker for whether that column is on
     // screen. Scoped to the Sidebar because the shell draws more than one
     // thing that says it.
@@ -120,21 +124,21 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(tester);
 
-    Future<void> press(String tip) async {
-      final b = find.byTooltip(tip);
-      expect(b, findsOneWidget, reason: tip);
+    Future<void> press(Key key) async {
+      final b = find.byKey(key);
+      expect(b, findsOneWidget, reason: '$key');
       await tester.tap(b);
       await settle(tester);
     }
 
-    await press('Hide the section list');
+    await press(close);
     expect(app.navSectionsCollapsed, isTrue);
     expect(homeTile, findsNothing);
 
     // The button has to still be findable, or folding the sections away is a
     // one-way door. It is in the footer for exactly this reason: the pages
     // pane's own header is not drawn on Home.
-    await press('Show the section list');
+    await press(open);
     expect(app.navSectionsCollapsed, isFalse);
     expect(homeTile, findsOneWidget);
   });
@@ -156,10 +160,10 @@ void main() {
     await shell(tester);
     app.openHome();
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Hide the section list'), findsOneWidget);
-    await tester.tap(find.byTooltip('Hide the section list'));
+    expect(find.byKey(close), findsOneWidget);
+    await tester.tap(find.byKey(close));
     await settle(tester);
-    expect(find.byTooltip('Show the section list'), findsOneWidget,
+    expect(find.byKey(open), findsOneWidget,
         reason: 'still a way back, with the sections column gone AND the '
             'pages pane replaced');
   });

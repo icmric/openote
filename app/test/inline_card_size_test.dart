@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/editor/card_view.dart';
 import 'package:openote/editor/flashcard_view.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
@@ -87,7 +88,7 @@ void main() {
     return app.blocks.single;
   }
 
-  Size cardSize(WidgetTester t) => t.getSize(find.byType(FlipCard));
+  Size cardSize(WidgetTester t) => t.getSize(find.byType(CardFlip));
 
   /// Resize the box the way its handle does: a new width, through the normal
   /// update path.
@@ -155,9 +156,9 @@ void main() {
     final b = await pumpCard(t);
     for (final w in [460.0, 300.0, 820.0]) {
       if (b.w != w) await resizeBox(t, b, w);
-      final reading = t.getRect(find.byType(FlipCard));
+      final reading = t.getRect(find.byType(CardFlip));
       await openBox(t, b);
-      final editing = t.getRect(find.byType(FlipCard));
+      final editing = t.getRect(find.byType(CardFlip));
       expect(editing.left, reading.left, reason: 'a $w-wide box');
       expect(editing.right, reading.right, reason: 'a $w-wide box');
       expect(editing.height, reading.height, reason: 'a $w-wide box');
@@ -185,7 +186,7 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await pumpCard(t);
     final front = cardSize(t);
-    await t.tap(find.text('Reveal'));
+    await t.tap(find.byType(CardFlip));
     await t.pumpAndSettle();
     app.cancelPendingSave();
     expect(find.text('ANSWER'), findsOneWidget, reason: 'precondition: flipped');

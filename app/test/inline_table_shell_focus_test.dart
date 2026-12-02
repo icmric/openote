@@ -31,6 +31,7 @@ import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/app_shell.dart';
 
 import 'support/sqlite.dart';
+import 'support/typing.dart';
 
 void main() {
   var haveSqlite = false;
@@ -134,6 +135,33 @@ void main() {
     expect(caretInACell(), isTrue,
         reason: 'THE BUG: the caret is handed to the paragraph instead');
   });
+
+  // A cell is a field inside the paragraph's field, as a card side is. On a
+  // Mac a read-only paragraph took the keyboard back on every rebuild, so
+  // after the first letter the rest vanished (see `_readOnlyKeepsKeyboard`).
+  testWidgets('every letter typed into a cell reaches it, on a Mac too',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await pumpShell(t, {'text': 'Element'});
+    await openBlock(t);
+    final host = t.widget<TextField>(find.descendant(
+        of: find.byType(TextBlockView), matching: find.byType(TextField)).first);
+    host.controller!.selection = const TextSelection.collapsed(offset: 7);
+    await t.pumpAndSettle();
+    await key(t, LogicalKeyboardKey.tab); // the line becomes a table
+    expect(caretInACell(), isTrue);
+
+    final keys = SystemTyping(t)..start();
+    await keys.type('Mass', () async {
+      await t.pumpAndSettle();
+      app.cancelPendingSave();
+    });
+    expect(tablesIn(app.blocks.single.content).single.cells, [
+      ['Element', 'Mass']
+    ]);
+    expect(keys.reconnects, 0, reason: 'the cell keeps the keyboard');
+  }, variant: const TargetPlatformVariant(
+      {TargetPlatform.macOS, TargetPlatform.windows}));
 
   testWidgets('Enter making a row keeps the keyboard, in the shell', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

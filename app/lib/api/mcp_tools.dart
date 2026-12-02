@@ -24,6 +24,7 @@ import '../editor/code_languages.dart';
 import '../export/markdown_export.dart';
 import '../markdown/md_blocks.dart';
 import '../model/block_schema.dart';
+import '../model/card_upgrade.dart' show cardReferenceAlt;
 import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../model/tags.dart' show NoteTag;
@@ -85,7 +86,8 @@ final List<Map<String, Object>> mcpToolDefinitions = [
   {
     'name': 'list_notebooks',
     'description': 'Every notebook in this Openote workspace. The one with '
-        'open=true is on screen right now.',
+        'open=true is on screen right now, and carries openPage {id, title} '
+        'when a page is open and not behind a passcode.',
     'inputSchema': {'type': 'object', 'properties': <String, Object>{}},
   },
   {
@@ -375,8 +377,10 @@ final List<Map<String, Object>> mcpToolDefinitions = [
   {
     'name': 'create_flashcards',
     'description': 'Add study flashcards to a page. Each card is '
-        '{front, back}. They are written in the page\'s own card form, so '
-        'Openote\'s spaced-repetition deck picks them up immediately.',
+        '{front, back}; a side may be several lines, and may hold Markdown '
+        '(lists, \$maths\$, fenced code, pictures). Openote\'s '
+        'spaced-repetition deck picks them up immediately. To change a card '
+        'afterwards, or to see how cards are stored, call describe_block_types.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -404,9 +408,20 @@ Future<String> callMcpTool(
     AppState app, String name, Map<String, Object?> args) async {
   switch (name) {
     case 'list_notebooks':
+      // The open notebook also says which page is on screen, so an assistant
+      // knows what "this page" means. Left out when nothing is open, or when a
+      // passcode covers the page: a locked page is closed to every tool, and
+      // its name is part of what the lock keeps.
+      final openPage = _openPage(app);
       return jsonEncode([
         for (final n in app.notebooks)
-          {'id': n.id, 'title': n.title, 'open': n.id == app.notebookId},
+          {
+            'id': n.id,
+            'title': n.title,
+            'open': n.id == app.notebookId,
+            if (n.id == app.notebookId && openPage != null)
+              'openPage': openPage,
+          },
       ]);
 
     case 'list_pages':
@@ -627,25 +642,30 @@ Future<String> callMcpTool(
       if (cards is! List || cards.isEmpty) {
         throw McpToolError('cards must be a non-empty array of {front, back}');
       }
-      final lines = <String>[];
+      // One text box holding a card object per card, one to a line. The sides
+      // are written exactly as given: line breaks, brackets and parentheses
+      // are simply characters now (the old one-line form had to flatten and
+      // rewrite them).
+      final refs = <String>[];
+      final content = <String, dynamic>{'autoWidth': false};
       for (final c in cards) {
         if (c is! Map) throw McpToolError('each card must be {front, back}');
-        final front = '${c['front'] ?? ''}'.trim().replaceAll('\n', ' ');
-        final back = '${c['back'] ?? ''}'.trim().replaceAll('\n', ' ');
+        final front = '${c['front'] ?? ''}'.trim();
+        final back = '${c['back'] ?? ''}'.trim();
         if (front.isEmpty || back.isEmpty) {
           throw McpToolError('cards need a non-empty front and back');
         }
-        // The page's own card form (`?[front](back)`) — the study system
-        // derives deck entries and schedules from these lines directly, so
-        // nothing else needs to know these cards came from outside.
-        lines.add('?[${front.replaceAll('[', '(').replaceAll(']', ')')}]'
-            '(${back.replaceAll('(', '[').replaceAll(')', ']')})');
+        final atom = InlineAtom(
+          id: newId(),
+          type: 'card',
+          content: {'front': front, 'back': back, 'madeIn': kAppVersion},
+        );
+        InlineAtom.putIn(content, atom);
+        refs.add(atom.reference(cardReferenceAlt));
       }
+      content['text'] = '${refs.join('\n')}\n';
       final r = _append(_PageWrite.open(app, nb, pageId), [
-        Block(type: BlockType.text, x: 0, y: 0, w: 460, content: {
-          'text': '${lines.join('\n')}\n',
-          'autoWidth': false,
-        })
+        Block(type: BlockType.text, x: 0, y: 0, w: 460, content: content)
       ], <String>[]);
       return jsonEncode({...r, 'added': cards.length});
 
@@ -918,6 +938,16 @@ PageData _readPage(AppState app, String nb, String pageId) =>
         ? PageData(app.blocks, app.pageProps)
         : app.readPageOf(nb, pageId);
 
+/// The page on screen, as `{id, title}`; null if none, or if a passcode covers
+/// it (see [_Gate]).
+Map<String, String>? _openPage(AppState app) {
+  final nb = app.notebookId;
+  final id = app.pageId;
+  if (nb == null || id == null) return null;
+  if (_coveredAnywhere(app, id)) return null;
+  return {'id': id, 'title': _titleOf(app, nb, id)};
+}
+
 String _titleOf(AppState app, String nb, String pageId) =>
     _nodesOf(app, nb).where((n) => n.id == pageId).firstOrNull?.title ?? '';
 
@@ -952,6 +982,20 @@ Map<String, Object?> _describe() => {
           'of content.text and {"<id>": {"id": "<id>", "type": "table", '
           '"content": {"cells": [["h1","h2"],["a","b"]]}}} in content.atoms. '
           'append_markdown does this for you from a GFM pipe table.',
+      'cards': 'A flashcard has two sides, each a box of Markdown: lists, '
+          '\$maths\$, fenced code and pictures all work, over as many lines '
+          'as you like. A card always lives inside a text block. Two ways to '
+          'write one: create_flashcards (many at once, easiest); or the '
+          'card itself, as an inline atom '
+          '"![$cardReferenceAlt](onote://atom/<id>)" on its own line of '
+          'content.text with {"<id>": {"id": "<id>", "type": "card", '
+          '"content": {"front": "…", "back": "…"}}} in content.atoms. '
+          'read_page format "markdown" shows every card as '
+          '<details class="onote-card"><summary>front</summary>back</details>, '
+          'and append_markdown turns that same shape back into cards. To '
+          'change a card, change its front or back; keep its id so its '
+          'review schedule stays with it. Never write the old one-line '
+          '"?[front](back)" form.',
       'blockTypes': [for (final s in blockSchemas) s.toJson()],
       'codeLanguages': [
         for (final l in codeLanguages)

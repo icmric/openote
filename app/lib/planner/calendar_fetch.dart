@@ -44,22 +44,53 @@ const int calendarFetchAttempts = 3;
 /// exists, which the previous length check (after decoding) could not.
 const int calendarFetchMaxBytes = 16 * 1024 * 1024;
 
-/// Thrown for a failure that carries a message worth showing a student.
+/// What went wrong loading a calendar, as a kind rather than a sentence.
 ///
-/// Every message is written to be *actionable by the person reading it* —
-/// "the address needs a password" tells you to go and get the private link,
-/// where `HttpException: Connection closed…` tells you nothing you can do.
-class CalendarFetchException implements Exception {
-  const CalendarFetchException(this.message, {this.status});
+/// This layer has no language to speak in, so it says *which* problem it was
+/// and the planner says it in the reader's words (`calendarProblemIn`). Every
+/// kind is one a student can act on: "the address needs a password" tells you
+/// to go and get the private link, where `HttpException: Connection closed…`
+/// tells you nothing you can do.
+enum CalendarProblem {
+  noAddress,
+  unreadableFile,
+  notAddress,
+  tooBig,
+  notCalendar,
+  needsPassword,
+  notFound,
+  busy,
+  serverProblem,
+  status,
+  unreachable,
+  insecure,
+  timeout,
+  unfinished,
+  unknown;
 
-  final String message;
+  /// How it is stored beside the subscription: the kind, and the number that
+  /// goes with it (an HTTP status, or a size in MB) after a colon.
+  String code([int? n]) => n == null ? name : '$name:$n';
+}
+
+/// Thrown for a failure worth telling a student about.
+class CalendarFetchException implements Exception {
+  const CalendarFetchException(this.problem, {this.status, this.sizeMb});
+
+  final CalendarProblem problem;
 
   /// The HTTP status, when the failure was a status rather than a transport
   /// problem. Kept so callers can distinguish "wrong link" from "no network".
   final int? status;
 
+  /// The limit a calendar was too big for, in MB.
+  final int? sizeMb;
+
+  /// What is stored, and what a log says.
+  String get code => problem.code(status ?? sizeMb);
+
   @override
-  String toString() => message;
+  String toString() => code;
 }
 
 /// One rung of the ladder. Attempt 0 is the ordinary request; each later one
@@ -108,7 +139,7 @@ Future<String> fetchCalendar(
 }) async {
   final target = url.trim();
   if (target.isEmpty) {
-    throw const CalendarFetchException('No address given');
+    throw const CalendarFetchException(CalendarProblem.noAddress);
   }
   if (target.startsWith('webcal://')) {
     return fetchCalendar('https://${target.substring('webcal://'.length)}',
@@ -120,7 +151,7 @@ Future<String> fetchCalendar(
       final bytes = await File(target).readAsBytes();
       return _decode(bytes);
     } on FileSystemException {
-      throw const CalendarFetchException('Could not read that file');
+      throw const CalendarFetchException(CalendarProblem.unreadableFile);
     }
   }
 
@@ -128,7 +159,7 @@ Future<String> fetchCalendar(
   try {
     uri = Uri.parse(target);
   } on FormatException {
-    throw const CalendarFetchException('That address is not a valid URL');
+    throw const CalendarFetchException(CalendarProblem.notAddress);
   }
 
   Object? lastTransportError;
@@ -151,7 +182,7 @@ Future<String> fetchCalendar(
       await (sleep == null ? Future<void>.delayed(wait) : sleep(wait));
     }
   }
-  throw CalendarFetchException(_transportMessage(lastTransportError));
+  throw CalendarFetchException(_transportProblem(lastTransportError));
 }
 
 Future<String> _once(
@@ -186,15 +217,13 @@ Future<String> _once(
     final res = await req.close().timeout(attempt.timeout);
 
     if (res.statusCode != 200) {
-      throw CalendarFetchException(_statusMessage(res.statusCode),
+      throw CalendarFetchException(_statusProblem(res.statusCode),
           status: res.statusCode);
     }
     final declared = res.headers.contentLength;
     if (declared > calendarFetchMaxBytes) {
-      throw CalendarFetchException(
-          'That calendar is larger than '
-          '${calendarFetchMaxBytes ~/ (1024 * 1024)} MB',
-          status: res.statusCode);
+      throw const CalendarFetchException(CalendarProblem.tooBig,
+          sizeMb: calendarFetchMaxBytes ~/ (1024 * 1024));
     }
     final bytes = await _collect(res, attempt.timeout);
     return _decode(bytes);
@@ -212,8 +241,8 @@ Future<Uint8List> _collect(Stream<List<int>> body, Duration timeout) async {
   await for (final chunk in body.timeout(timeout)) {
     sink.add(chunk);
     if (sink.length > calendarFetchMaxBytes) {
-      throw const CalendarFetchException('That calendar is larger than '
-          '${calendarFetchMaxBytes ~/ (1024 * 1024)} MB');
+      throw const CalendarFetchException(CalendarProblem.tooBig,
+          sizeMb: calendarFetchMaxBytes ~/ (1024 * 1024));
     }
   }
   return sink.takeBytes();
@@ -237,44 +266,22 @@ String _decode(List<int> bytes) {
 }
 
 /// What a status code means to someone trying to see their timetable.
-String _statusMessage(int status) => switch (status) {
-      401 || 403 =>
-        'That calendar needs a password. Most calendars have a separate '
-            'private link that does not — in Google Calendar it is Settings ▸ '
-            'the calendar ▸ "Secret address in iCal format".',
-      404 => 'There is nothing at that address (404). Check the link, and that '
-          'it has not expired.',
-      429 => 'The calendar server asked us to slow down. Try again in a few '
-          'minutes.',
-      >= 500 => 'The calendar server had a problem ($status). That is at their '
-          'end — try again later.',
-      _ => 'The server answered $status',
+CalendarProblem _statusProblem(int status) => switch (status) {
+      401 || 403 => CalendarProblem.needsPassword,
+      404 => CalendarProblem.notFound,
+      429 => CalendarProblem.busy,
+      >= 500 => CalendarProblem.serverProblem,
+      _ => CalendarProblem.status,
     };
 
 /// What a *transport* failure means, after the ladder has already been tried.
-///
-/// The messages name the retry explicitly. A student who is told "we tried
-/// three times" stops wondering whether clicking Refresh again would help.
-String _transportMessage(Object? e) {
-  if (e is SocketException) {
-    return 'Could not reach that address — check the link and your connection';
-  }
-  if (e is HandshakeException) {
-    return 'Could not establish a secure connection to that server';
-  }
-  if (e is TimeoutException) {
-    return 'The server took too long to answer (tried $calendarFetchAttempts '
-        'times)';
-  }
-  if (e is HttpException) {
-    // The observed failure. Said in full, because the useful half of the
-    // message is what to do next.
-    return 'The server closed the connection before sending the whole '
-        'calendar (tried $calendarFetchAttempts times). If the link works in '
-        'a browser, the calendar server may be blocking non-browser apps — '
-        'downloading the .ics file and choosing it here will work.';
-  }
-  if (e is FormatException) return 'That address is not a valid URL';
-  final s = e?.toString() ?? 'Unknown error';
-  return s.startsWith('Exception: ') ? s.substring(11) : s;
-}
+CalendarProblem _transportProblem(Object? e) => switch (e) {
+      SocketException() => CalendarProblem.unreachable,
+      HandshakeException() => CalendarProblem.insecure,
+      TimeoutException() => CalendarProblem.timeout,
+      // The observed failure: the server hangs up partway, often because it
+      // blocks apps that aren't a browser. The words say to download the file.
+      HttpException() => CalendarProblem.unfinished,
+      FormatException() => CalendarProblem.notAddress,
+      _ => CalendarProblem.unknown,
+    };

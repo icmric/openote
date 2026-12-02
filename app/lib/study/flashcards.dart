@@ -24,6 +24,8 @@
 /// separate authoring surface away from the notes.
 library;
 
+import '../model/card_upgrade.dart' show cardIdOf;
+import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../model/tags.dart';
 
@@ -37,7 +39,13 @@ class Flashcard {
     required this.front,
     required this.back,
     required this.kind,
+    this.atomId,
+    this.objects = const {},
   });
+
+  /// The card's own objects (a code block in a side), so the study panel
+  /// draws them as they are on the page. Empty for a card that has none.
+  final Map<String, InlineAtom> objects;
 
   final String pageId;
   final String pageTitle;
@@ -47,10 +55,18 @@ class Flashcard {
   final String back;
   final TagKind kind;
 
+  /// The id of the card object this came from, when it is one that sits inside
+  /// a paragraph. Such a card has an identity of its own, so its schedule
+  /// follows it through any edit, which a line number never could.
+  final String? atomId;
+
   /// Stable identity across sessions and devices: the scheduling state is
   /// stored under this, and it must survive the note being edited around the
-  /// tagged line. Block id + line is as stable as the tag itself.
-  String get id => '$blockId:$line';
+  /// card. A card object is identified by its own id; a card derived from a
+  /// line (a tag) by block id + line, which is only
+  /// as stable as the line.
+  String get id =>
+      atomId != null ? cardIdOf(blockId, atomId!) : '$blockId:$line';
 
   bool get isCloze => front.contains('[…]');
 }
@@ -82,19 +98,6 @@ String plainify(String s) {
   return out.trim();
 }
 
-/// A whole line that is nothing but a card: `?[front](back)`.
-///
-/// Mirrors the in-flow image form `![alt](src)` deliberately — the leading
-/// character is the discriminator, and `?` reads as a question. Line-anchored,
-/// because both renderers are, and because a card is a block-level thing even
-/// when it lives inside a paragraph.
-///
-/// Nothing else in the Markdown dialect claims `?[`: images need `!`, wiki
-/// links are `[[…]]`, and the inline alternation has no branch that can begin
-/// here. A build that has never heard of it shows the literal text — ugly, but
-/// lossless, which is the promise that matters.
-final RegExp inlineCardRe = RegExp(r'^\s*\?\[([^\]]*)\]\(([^)]*)\)\s*$');
-
 /// The separators a definition line may use, most explicit first.
 final _definitionSplits = [
   RegExp(r'\s+—\s+'), // em dash
@@ -124,9 +127,9 @@ List<Flashcard> cardsFromBlock(
   if (block.type == BlockType.flashcard) {
     final front = (block.content['front'] as String? ?? '').trim();
     final back = (block.content['back'] as String? ?? '').trim();
-    // A half-written card is not a card. Reviewing a blank front teaches
-    // nothing and cannot be graded honestly.
-    if (front.isEmpty || back.isEmpty) return const [];
+    // Only a card with nothing on it at all is left out. A half-written one
+    // is still studied, its empty side saying "No answer yet".
+    if (front.isEmpty && back.isEmpty) return const [];
     return [
       Flashcard(
         pageId: pageId,
@@ -145,33 +148,13 @@ List<Flashcard> cardsFromBlock(
   if (block.type != BlockType.text) return const [];
   final tags = NoteTag.listFrom(block.content);
   final text = block.content['text'] as String? ?? '';
-  // NOT `if (tags.isEmpty) return` any more: a block can carry in-flow cards
-  // and no tags at all, which is the whole point of the `?[…](…)` form. The
-  // substring check keeps an ordinary untagged paragraph as cheap as before.
-  if (tags.isEmpty && !text.contains('?[')) return const [];
-  final lines = text.split('\n');
+  // NOT `if (tags.isEmpty) return`: a block can carry card objects and no
+  // tags at all. Card OBJECTS first (they have an identity of their own), then
+  // the cards read from tagged lines.
   final out = <Flashcard>[];
-
-  // Cards written directly into the prose, scanned independently of the tags:
-  // writing `?[…](…)` IS the marking, so no tag is involved.
-  for (var i = 0; i < lines.length; i++) {
-    final m = inlineCardRe.firstMatch(lines[i]);
-    if (m == null) continue;
-    final front = plainify(m.group(1) ?? '');
-    final back = plainify(m.group(2) ?? '');
-    // Half a card teaches nothing and cannot be graded honestly — and a card
-    // is half-written for exactly as long as it takes to type the other side.
-    if (front.isEmpty || back.isEmpty) continue;
-    out.add(Flashcard(
-      pageId: pageId,
-      pageTitle: pageTitle,
-      blockId: block.id,
-      line: i,
-      front: front,
-      back: back,
-      kind: TagKind.question,
-    ));
-  }
+  _cardObjectsIn(block, text, pageId, pageTitle, out);
+  if (tags.isEmpty) return out;
+  final lines = text.split('\n');
 
   for (final tag in tags) {
     if (tag.kind != TagKind.question && tag.kind != TagKind.definition) {
@@ -239,6 +222,53 @@ List<Flashcard> cardsFromBlock(
   return out;
 }
 
+/// The cards that are objects in a paragraph, in the order they appear.
+///
+/// A half-written card (a side with nothing in it) is not a card for study, as
+/// before: reviewing a blank side teaches nothing and cannot be graded.
+void _cardObjectsIn(Block block, String text, String pageId, String pageTitle,
+    List<Flashcard> out) {
+  if (!text.contains(InlineAtom.scheme)) return;
+  final atoms = InlineAtom.allIn(block.content);
+  if (atoms.isEmpty) return;
+  final lineStarts = <int>[];
+  var offset = 0;
+  for (final l in text.split('\n')) {
+    lineStarts.add(offset);
+    offset += l.length + 1;
+  }
+  int lineOf(int pos) {
+    var line = 0;
+    for (var i = 0; i < lineStarts.length; i++) {
+      if (lineStarts[i] <= pos) line = i;
+    }
+    return line;
+  }
+
+  for (final r in InlineAtom.referencesIn(text)) {
+    final atom = atoms[r.id];
+    if (atom == null || atom.type != 'card') continue;
+    final front = '${atom.content['front'] ?? ''}'.trim();
+    final back = '${atom.content['back'] ?? ''}'.trim();
+    // A card with nothing on it at all is left out; a half-written one is
+    // studied, its empty side drawn as "No answer yet" (the owner: "If it is
+    // missing an answer it simply wont appear … It should still appear there
+    // but just have a placeholder value").
+    if (front.isEmpty && back.isEmpty) continue;
+    out.add(Flashcard(
+      pageId: pageId,
+      pageTitle: pageTitle,
+      blockId: block.id,
+      line: lineOf(r.start),
+      front: front,
+      back: back,
+      kind: TagKind.question,
+      atomId: r.id,
+      objects: InlineAtom.allIn(atom.content),
+    ));
+  }
+}
+
 /// The answer body following a question line: every deeper-indented line, or
 /// failing that the single next non-empty line.
 String _answerFollowing(List<String> lines, int at) {
@@ -272,18 +302,17 @@ enum StudyMode {
 
 /// How well a card was recalled.
 enum Grade {
-  again(0, 'Again'),
-  hard(3, 'Hard'),
-  good(4, 'Good'),
-  easy(5, 'Easy');
+  again(0),
+  hard(3),
+  good(4),
+  easy(5);
 
-  const Grade(this.quality, this.label);
+  const Grade(this.quality);
 
   /// SM-2's 0-5 quality scale, collapsed to the four buttons every modern
   /// spaced-repetition UI uses — six choices is more introspection than anyone
   /// wants mid-review.
   final int quality;
-  final String label;
 }
 
 /// Per-card scheduling state. Small and JSON-shaped: it persists in workspace
@@ -385,26 +414,12 @@ CardState applyGrade(CardState s, Grade g, int now) {
   return s;
 }
 
-/// What each button would do, for the label under it.
-///
-/// Runs the real scheduler on a copy — a preview that drifts from the algorithm
-/// is worse than no preview, because the student plans around it.
-String previewInterval(CardState s, Grade g, int now) =>
-    formatDelay(applyGrade(s.copy(), g, now).dueAt - now);
-
-/// A duration as a student would say it: `10m`, `3d`, `2mo`.
-String formatDelay(int ms) {
-  if (ms <= 0) return 'now';
-  final mins = ms ~/ 60000;
-  if (mins < 60) return '${mins.clamp(1, 59)}m';
-  final hours = ms ~/ 3600000;
-  if (hours < 36) return '${hours}h';
-  final days = (ms / _dayMs).round();
-  if (days < 31) return '${days}d';
-  if (days < 365) return '${(days / 30).round()}mo';
-  final years = days / 365;
-  return years < 10 ? '${years.toStringAsFixed(1)}y' : '${years.round()}y';
-}
+/// How long [g] would put the card away for, in milliseconds: what the
+/// label under each grade button says, through `delayIn`. It runs the real
+/// scheduler on a copy, because a preview that drifts from the algorithm is
+/// worse than none: the student plans around it.
+int previewDelayMs(CardState s, Grade g, int now) =>
+    applyGrade(s.copy(), g, now).dueAt - now;
 
 // ── Anki export ─────────────────────────────────────────────────────────────
 

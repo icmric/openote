@@ -8,6 +8,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -19,15 +21,24 @@ import 'package:openote/sync/folder_watch.dart';
 import 'package:openote/sync/op.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/sync_recorder.dart';
-import 'package:openote/ui/sync_dialog.dart' show findExistingNotebooks;
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/l10n/gen/app_localizations.dart' show lookupL;
+import 'package:openote/ui/notebook_details.dart'
+    show cloudCaveat, findExistingNotebooks;
 
 import 'support/sqlite.dart';
+import 'support/wait.dart';
 
 void main() {
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
 
   group('cloud folder detection', () {
+    // These are about detection itself, so they look at this machine's real
+    // folders (existence only); every other test is kept away from them.
+    setUp(() => detectCloudFoldersInTests = true);
+    tearDown(() => detectCloudFoldersInTests = false);
+
     test('never returns a path that does not exist', () {
       // Detection is by well-known path, so every candidate must be checked
       // before it is offered — a "Use" button on a folder that isn't there is
@@ -43,13 +54,27 @@ void main() {
       expect(paths.toSet().length, paths.length);
     });
 
-    test('self-hosted options say so; cloud ones carry their caveat', () {
+    test('the clouds that keep files only on demand carry their caveat', () {
       // The caveats exist because providers evict files by default, which
-      // looks exactly like data loss to a user.
-      expect(cloudCaveat(CloudKind.googleDrive), contains('offline'));
-      expect(cloudCaveat(CloudKind.oneDrive), contains('Always keep'));
-      expect(cloudCaveat(CloudKind.syncthing), contains('control'));
-      expect(cloudCaveat(CloudKind.other), isNull);
+      // looks exactly like data loss to a user. Self-hosted folders keep
+      // everything, so nothing is said about them. The menu names per system
+      // are checked in sync_dot_test.
+      const quiet = {CloudKind.syncthing, CloudKind.nextcloud, CloudKind.other};
+      try {
+        for (final system in TargetPlatform.values) {
+          debugDefaultTargetPlatformOverride = system;
+          // Every cloud that needs advice has it in every language.
+          for (final loc in L.supportedLocales) {
+            for (final k in CloudKind.values) {
+              expect(cloudCaveat(lookupL(loc), k),
+                  quiet.contains(k) ? isNull : isNotEmpty,
+                  reason: '$system $loc $k');
+            }
+          }
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
   });
 
@@ -112,7 +137,7 @@ void main() {
       // The container stayed put, still open, still readable — this is a
       // notebook that syncs, not one that moved house.
       expect(File(oldPath).existsSync(), isTrue,
-          reason: 'the working file belongs on this computer');
+          reason: 'the working file belongs on this device');
       expect(repo.notebooks.firstWhere((n) => n.id == nb.id).file, oldPath);
       final data = repo.readPage(nb.id, app.pageId!);
       expect(data.blocks.single.content['text'], 'before');
@@ -203,38 +228,13 @@ void main() {
       expect(fired, 0, reason: 'own-device writes are ignored');
 
       File(p.join(ops.path, 'them.oplog')).writeAsStringSync('{"seq":1}\n');
-      await Future<void>.delayed(const Duration(milliseconds: 400));
-      expect(fired, greaterThan(0), reason: 'a foreign log triggers a pull');
+      await eventually(() => fired > 0, what: 'a foreign log to trigger a pull');
     });
 
-    test('a burst of writes settles into a single pull', () async {
-      final tmp = Directory.systemTemp.createTempSync('onote_watch_burst_');
-      addTearDown(() {
-        try {
-          tmp.deleteSync(recursive: true);
-        } catch (_) {}
-      });
-      final ops = Directory(p.join(tmp.path, 'ops'))..createSync();
-
-      var fired = 0;
-      final w = OpFolderWatcher(
-        opsDir: ops,
-        ownDevice: 'me',
-        onForeignChange: () => fired++,
-        settle: const Duration(milliseconds: 120),
-      )..start();
-      addTearDown(w.stop);
-
-      // A cloud client writes in chunks and often renames a temp file over the
-      // target, so one remote edit produces many events.
-      final f = File(p.join(ops.path, 'them.oplog'));
-      for (var i = 0; i < 6; i++) {
-        f.writeAsStringSync('{"seq":$i}\n');
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 400));
-      expect(fired, 1, reason: 'debounced to one pull');
-    });
+    // "A burst of writes settles into a single pull" was here, on the real
+    // clock: six writes 20 ms apart against a 120 ms window, which a busy
+    // macOS runner stretched into two pulls. It is `folder_watch_test`'s
+    // fake-clock burst test now.
 
     test('overlapping pulls do not apply remote ops twice', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -751,6 +751,24 @@ void _deletingASharedNotebook(bool Function() haveSqlite) {
       Future<Map<String, List<int>>> whenQuiet() async {
         var last = photograph();
         for (var round = 0; round < 40; round++) {
+          // **The autosave is the writer `settleBackgroundWork` does not wait
+          // for.** An edit schedules its save behind a short debounce; a timer
+          // that has not fired is in none of the lists that call drains, so a
+          // device whose page is still dirty looks quiet while its save is on
+          // its way. Traced (every append logged with its stack, beside the
+          // moments of the two photographs): device A's second save,
+          // `block.set #6`, arrives a few hundred milliseconds late from
+          // `AppState._flushSaveOnce` and lands after the "before" photograph
+          // on a loaded machine in about two runs in five — the exact
+          // `1489 → 1936 B` this test reported on windows-latest. The purge
+          // wrote nothing in any run. Flushing runs the save NOW and cancels
+          // the timer, so the baseline is taken after the last writer has
+          // finished, not while it is still on its way. (It is done here, and
+          // not inside `settleBackgroundWork`, because several other tests
+          // call that at the end and rely on it NOT saving a page that has
+          // just been re-opened.)
+          await a.app.flushSave();
+          await appB.flushSave();
           await a.app.settleBackgroundWork();
           await appB.settleBackgroundWork();
           await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -768,7 +786,7 @@ void _deletingASharedNotebook(bool Function() haveSqlite) {
       expect(before, isNotEmpty);
       // What the confirmation dialog says, asked when it asks — before the
       // click. Afterwards there is no registry entry left to ask about.
-      final caveat = appB.purgeCaveat(joined.id);
+      final caveat = appB.purgeCaveat(joined.id, lookupL(const Locale('en')));
 
       // …and deletes it for good.
       await appB.deleteNotebook(joined.id);
@@ -798,23 +816,99 @@ void _deletingASharedNotebook(bool Function() haveSqlite) {
       expect(caveat, contains('other devices'));
     });
 
-    test('purging the notebook this device OWNS removes both halves', () async {
-      if (!haveSqlite()) return markTestSkipped('sqlite unavailable');
-      // The complement, and the reason the rule is about ownership rather
-      // than about the folder: device A put the pair in Drive itself, so
-      // leaving either half behind is the leftover being fixed.
+    /// Device A with a second notebook open, so deleting the shared one is
+    /// allowed (the last notebook is never deleted).
+    Future<({Repository repo, AppState app, String id, String path})>
+        deviceAWithSpare() async {
       final a = await deviceA();
       addTearDown(a.repo.dispose);
       await a.repo.createNotebook('Somewhere else');
       a.app.notebookId =
           a.repo.notebooks.firstWhere((n) => n.title == 'Somewhere else').id;
-      expect(a.app.purgeKeepsSharedFolder(a.id), isFalse);
-      expect(a.app.purgeCaveat(a.id), isNull);
+      return a;
+    }
+
+    List<String> sharedNames() => [
+          for (final f in shared.listSync(recursive: true))
+            p.relative(f.path, from: shared.path)
+        ];
+
+    test('deleting a notebook in a shared folder only takes it off THIS '
+        'computer, even for the device that owns it', () async {
+      if (!haveSqlite()) return markTestSkipped('sqlite unavailable');
+      // Reported: "deleting one in a drive just removes it from the machine
+      // rather than deleting it". True for a joined notebook, and for the
+      // owner it used to be worse — the same click removed it from the Drive
+      // for every device, with no warning. The default is now the same for
+      // both: the folder is left exactly as it was.
+      final a = await deviceAWithSpare();
+      final before = sharedNames();
+      expect(before, isNotEmpty);
+      expect(a.app.livesInSharedFolder(a.id), isTrue);
+
       await a.app.deleteNotebook(a.id);
+      expect(a.app.livesInSharedFolder(a.id), isTrue,
+          reason: 'still true from the recycle bin, where the dialog asks');
       await a.app.purgeNotebook(a.id);
 
+      expect(sharedNames(), before,
+          reason: 'not one file of the shared folder may be touched');
+      expect(a.repo.trashedNotebooks, isEmpty);
+      // …and "add it back with Open" is true: the notebook comes back from
+      // the folder.
+      // (`a.path` names the log directory: since Step 4 the folder holds the
+      // logs, and Open on that folder is what adopts it.)
+      final again = await a.repo.adoptLogDirectory(a.path, title: 'Shared');
+      expect(again.title, 'Shared');
+      expect(a.repo.notebooks.map((n) => n.id), contains(again.id));
+    });
+
+    test('the thirty days running out never deletes from a shared folder',
+        () async {
+      if (!haveSqlite()) return markTestSkipped('sqlite unavailable');
+      final a = await deviceAWithSpare();
+      final before = sharedNames();
+      await a.app.deleteNotebook(a.id);
+      a.repo.trashedNotebooks.single.deletedAt = 1; // long ago
+      await a.app.purgeExpiredTrash();
+
+      expect(a.repo.trashedNotebooks, isEmpty, reason: 'it did expire');
+      expect(sharedNames(), before,
+          reason: 'nobody was at the keyboard to choose "everywhere"');
+    });
+
+    test('"Delete everywhere" removes both halves, and other devices\' logs',
+        () async {
+      if (!haveSqlite()) return markTestSkipped('sqlite unavailable');
+      final a = await deviceAWithSpare();
+      // Another computer has written to the folder: the old rule refused to
+      // delete the logs at all because of it. "Everywhere" is the person
+      // saying that is what they want.
+      final ops = Directory(
+          p.join('${p.withoutExtension(a.path)}.onotebook', 'ops'));
+      File(p.join(ops.path, 'zz-other-device.oplog')).writeAsStringSync('x');
+      expect(a.app.purgeKeepsSharedFolder(a.id), isTrue);
+
+      expect(await a.app.deleteNotebookEverywhere(a.id), isTrue);
+
       expect(shared.listSync(), isEmpty,
-          reason: 'container, its -wal and -shm, and the logs all go together');
+          reason: 'container, its -wal and -shm, and every log go together');
+      expect(a.repo.trashedNotebooks, isEmpty);
+      expect(a.repo.notebooks.any((n) => n.id == a.id), isFalse);
+    });
+
+    test('a notebook that is not in a shared folder keeps today\'s single '
+        'question', () async {
+      if (!haveSqlite()) return markTestSkipped('sqlite unavailable');
+      final dir = Directory(p.join(root.path, 'wsPlain'))..createSync();
+      final repo = await Repository.openAt(dir);
+      addTearDown(repo.dispose);
+      final nb = await repo.createNotebook('Private');
+      await repo.createNotebook('Spare');
+      final app = AppState(repo)..notebookId = nb.id;
+      addTearDown(app.dispose);
+      expect(app.livesInSharedFolder(nb.id), isFalse);
+      expect(app.purgeCaveat(nb.id, lookupL(const Locale('en'))), isNull);
     });
 
     test('SETUP DOES NOT OFFER A LEFTOVER AS A NOTEBOOK TO JOIN', () {

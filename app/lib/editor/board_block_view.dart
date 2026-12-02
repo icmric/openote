@@ -1,10 +1,12 @@
+import '../ui/touch_long_press.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
+import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'wrap_selection.dart';
 
 /// A trello-style task board on the page (PLANNING.md: "having the ability
@@ -24,12 +26,14 @@ class BoardBlockView extends StatefulWidget {
   final Block block;
   final AppState app;
 
-  /// What a new board starts as.
-  static Map<String, dynamic> starterContent() => {
+  /// What a new board starts as, in the language of whoever makes it. The
+  /// titles are the person's own words from then on, like a page title, and
+  /// are never translated again (wording sheet 14, Q2).
+  static Map<String, dynamic> starterContent(L l) => {
         'columns': [
-          {'title': 'To do', 'cards': <String>[]},
-          {'title': 'Doing', 'cards': <String>[]},
-          {'title': 'Done', 'cards': <String>[]},
+          {'title': l.boardColTodo, 'cards': <String>[]},
+          {'title': l.boardColDoing, 'cards': <String>[]},
+          {'title': l.boardColDone, 'cards': <String>[]},
         ],
       };
 
@@ -271,8 +275,8 @@ class _BoardBlockViewState extends State<BoardBlockView> {
           overlay == null ? global.dx : overlay.size.width - global.dx,
           global.dy),
       items: [
-        item('edit', Icons.edit_outlined, 'Edit card'),
-        item('delete', Icons.delete_outline, 'Delete card'),
+        item('edit', Icons.edit_outlined, L.of(context).boardEditCard),
+        item('delete', Icons.delete_outline, L.of(context).boardDeleteCard),
       ],
     );
     if (!mounted) return;
@@ -411,16 +415,19 @@ class _BoardBlockViewState extends State<BoardBlockView> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Tooltip(
-                message: 'Add a column',
+                message: L.of(context).boardAddColumn,
                 child: InkWell(
                   mouseCursor: WidgetStateMouseCursor.clickable,
                   borderRadius: BorderRadius.circular(6),
                   onTap: () => _mutate((cols) =>
-                      cols.add({'title': 'New column', 'cards': <String>[]})),
-                  child: const Padding(
+                      cols.add({
+                        'title': L.of(context).boardNewColumn,
+                        'cards': <String>[]
+                      })),
+                  child: Padding(
                     padding: EdgeInsets.all(6),
                     child:
-                        Icon(Icons.add, size: 16, color: OnoteColors.graphite400),
+                        Icon(Icons.add, size: 16, color: context.surfaces.textDisabled),
                   ),
                 ),
               ),
@@ -439,7 +446,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
       width: 210,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: dark ? OnoteColors.night100 : OnoteColors.paper100,
+        color: context.surfaces.chrome2,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -473,14 +480,14 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                 // Only an EMPTY column offers deletion: the cost of a slip
                 // is somebody's task list, and emptying it first is one drag
                 // per card.
-                message: 'Remove this empty column',
+                message: L.of(context).boardDeleteEmptyColumn,
                 child: InkWell(
                   mouseCursor: WidgetStateMouseCursor.clickable,
                   onTap: () => _mutate((cols) => cols.removeAt(i)),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(2),
                     child: Icon(Icons.close,
-                        size: 12, color: OnoteColors.graphite400),
+                        size: 12, color: context.surfaces.textDisabled),
                   ),
                 ),
               ),
@@ -517,17 +524,17 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                         _addingTo = i;
                         _editCtrl.clear();
                       }),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 4),
                         child: Row(children: [
                           SizedBox(width: 4),
                           Icon(Icons.add,
-                              size: 13, color: OnoteColors.graphite400),
+                              size: 13, color: context.surfaces.textDisabled),
                           SizedBox(width: 4),
-                          Text('Add a card',
+                          Text(L.of(context).boardAddCard,
                               style: TextStyle(
                                   fontSize: 11,
-                                  color: OnoteColors.graphite400)),
+                                  color: context.surfaces.textDisabled)),
                         ]),
                       ),
                     ))),
@@ -559,7 +566,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
 
   Widget _card(BuildContext context, int col, int idx, String text, bool dark) {
     final card = Material(
-      color: dark ? OnoteColors.night0 : OnoteColors.paper0,
+      color: context.surfaces.canvas,
       // `shape` rather than `borderRadius` so the keyboard cursor can ride on
       // the same outline — Material forbids both being set at once. The ring
       // is the only way a keyboard user can tell which card they are on.
@@ -571,7 +578,9 @@ class _BoardBlockViewState extends State<BoardBlockView> {
             : BorderSide.none,
       ),
       elevation: 1,
-      child: InkWell(
+      child: TouchLongPress(
+        onMenu: (p) => _cardMenu(p, col, idx, text),
+        child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
         borderRadius: BorderRadius.circular(6),
         onTap: () => _startEditing(() {
@@ -585,7 +594,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
           padding: const EdgeInsets.fromLTRB(8, 7, 22, 7),
           child: Text(text, style: const TextStyle(fontSize: 12, height: 1.3)),
         ),
-      ),
+      )),
     );
     final hovered = _hoverCard == (col: col, card: idx);
     // **One click to delete, where the card is.** Shown on hover only, so a
@@ -598,15 +607,15 @@ class _BoardBlockViewState extends State<BoardBlockView> {
           top: 3,
           right: 3,
           child: Tooltip(
-            message: 'Delete card',
+            message: L.of(context).boardDeleteCard,
             child: InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
               borderRadius: BorderRadius.circular(4),
               onTap: () => _deleteCard(col, idx),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(2),
                 child: Icon(Icons.close,
-                    size: 13, color: OnoteColors.graphite400),
+                    size: 13, color: context.surfaces.textDisabled),
               ),
             ),
           ),

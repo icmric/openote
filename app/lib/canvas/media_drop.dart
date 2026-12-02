@@ -123,7 +123,10 @@ Block? insertImageAtCaret(AppState app, Uint8List bytes, String mime) {
   final ae = app.activeEditor;
   if (ae == null) return null;
   final target = ae.block;
-  if (target.type != BlockType.text) return null;
+  // A text box, or a side of a card: both are written as Markdown.
+  if (target.type != BlockType.text && target.type != BlockType.flashcard) {
+    return null;
+  }
   // `tryAddBlob` BEFORE the splice: a write that fails (full disk, read-only
   // folder) is already on the status bar, and splicing a reference to bytes
   // nothing holds would leave a broken picture that looks like it worked.
@@ -132,8 +135,9 @@ Block? insertImageAtCaret(AppState app, Uint8List bytes, String mime) {
   // AppState owns undo, commit and notify for the caret path.
   app.insertTextAtActiveCursor('\n![](sha256:$hash)\n');
   // Auto-width measures the RAW markdown, and a 64-hex-character line would
-  // pin the box to its maximum width the moment the image landed.
-  target.content['autoWidth'] = false;
+  // pin the box to its maximum width the moment the image landed. (A card has
+  // no such setting: its width is the box's.)
+  if (target.type == BlockType.text) target.content['autoWidth'] = false;
   return target;
 }
 

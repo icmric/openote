@@ -8,7 +8,7 @@ import '../store/fs.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/material.dart'; // ThemeMode + widgets
 import 'package:path/path.dart' as p;
 import 'package:super_clipboard/super_clipboard.dart'
@@ -25,8 +25,10 @@ import '../core/open_target.dart'
     show isOpenoteWorkingCopy, notebookFolderNamedBy;
 import '../editor/live_markdown_controller.dart' show LiveMarkdownController;
 import '../editor/onote_text_editor.dart';
+import '../export/block_clipboard.dart' show writeBlocksToSystemClipboard;
 import '../export/md_common.dart' show plainLine;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
+import '../l10n/l10n.dart';
 import '../model/block_metrics.dart';
 import '../model/history.dart';
 import '../model/inline_atom.dart';
@@ -45,33 +47,47 @@ import '../store/database.dart'
     show NotebookFileMissing, NotebookFileProblem, notebookFileProblem;
 import '../store/notebook_writer.dart' show sha256Hex;
 import '../store/history_store.dart';
+import '../sync/default_backup_switch.dart';
 import '../sync/device_label.dart';
 import '../store/media_gc.dart';
 import '../store/media_store.dart';
 import '../ink/ink_codec.dart';
 import '../ink/ink_storage.dart';
 import '../sync/materializer.dart';
+import '../sync/earlier_versions.dart';
 import '../sync/git_sync.dart';
 import '../editor/inline_table.dart' show tableColumnWidths;
 import '../editor/list_editing.dart';
 import '../core/pen_buttons.dart';
 import '../markdown/md_syntax.dart';
 import '../api/mcp_connect.dart';
+import '../code/code_runner.dart' show kCodeRunWarningVersion;
+import '../markdown/md_cards.dart';
+import '../model/card_upgrade.dart';
 import '../api/mcp_server.dart';
 import '../update/app_update.dart';
 import '../sync/github_api.dart';
 import '../store/repository.dart';
 import '../math/math_editor.dart';
+import '../theme/section_palette.dart';
+import '../theme/appearances.dart';
 import '../theme/tokens.dart';
+import '../core/onote_text.dart' show EnglishDialect, TextFinding;
+import '../spell/writing_language.dart';
+import 'ui_scale.dart';
 import 'page_protection.dart';
 import '../model/tags.dart';
 import '../spell/spell_checker.dart';
-import '../study/flashcards.dart';
+import '../spell/review_marks.dart' show reviewColor;
+import '../spell/writing_review.dart';
 import 'planner_state.dart';
 import 'study_state.dart';
 import '../sync/device_identity.dart';
 import '../sync/device_seq.dart';
+import '../sync/folder_bridge.dart';
+import '../sync/folder_publish.dart';
 import '../sync/folder_watch.dart';
+import '../sync/saf_folder.dart';
 import '../sync/op.dart';
 import '../sync/op_log.dart';
 import '../sync/cloud_folders.dart';
@@ -89,10 +105,7 @@ enum EraserMode {
   /// to delete a scribbled-out word.
   stroke;
 
-  String get label => switch (this) {
-        EraserMode.area => 'Area',
-        EraserMode.stroke => 'Whole stroke',
-      };
+  // The names live in `lib/l10n/labels.dart` as `EraserModeLabel.label(L)`.
 }
 
 /// Whether a finger draws when an ink tool is selected (INK-1 / INK-4).
@@ -115,22 +128,41 @@ enum TouchDrawing {
   // returns English is the one thing `l10n_test.dart` cannot see.
 }
 
+/// A right-hand panel's width: where it starts, and how far it can be dragged
+/// either way (style guide §7c). Review writing starts a little wider, because
+/// each item carries a sentence and its suggestions.
+double kPanelDefaultWidth(SidePanelKind k) =>
+    k == SidePanelKind.review ? 340 : 320;
+const double kPanelMin = 280;
+const double kPanelMax = 560;
+
+/// The least width the page keeps beside a panel. Narrower than this and the
+/// panel is drawn as a sheet over the lower part of the window instead.
+const double kPanelMinCanvas = 460;
+
+/// A panel sheet's height as a share of the window, where it starts and how
+/// far it can be dragged. Never so tall that the page above it goes.
+const double kPanelSheetDefault = 0.5;
+const double kPanelSheetMin = 0.25;
+const double kPanelSheetMax = 0.8;
+
 /// The panels that can occupy the right-hand slot (style guide §7c).
 ///
 /// An enum rather than five booleans, so "which panel is open" has exactly one
 /// answer and cannot be five contradictory ones.
 enum SidePanelKind {
-  study('Study'),
-  planner('Planner'),
-  tags('Tags'),
-  outline('Outline'),
-  links('Links');
+  study,
+  planner,
+  tags,
+  outline,
+  links,
+  // Every spelling, grammar and punctuation suggestion on the page. Drawn as a
+  // side panel on a wide window and as a sheet over the lower half of a narrow
+  // one.
+  review;
 
-  const SidePanelKind(this.label);
-
-  /// What the toggle's tooltip and the panel's header both say, so they cannot
-  /// drift apart.
-  final String label;
+  // The names, which the toggle's tooltip and the panel's header both say,
+  // are in `lib/l10n/labels.dart` as `SidePanelKindLabel.label(L)`.
 }
 
 /// One tagged line, as the rollup and the planner both need it.
@@ -178,6 +210,17 @@ enum OpenNotebookOutcome {
 /// it and contains no path, no exception and no jargon; [details] is the path
 /// and the raw error, which the UI puts behind an Advanced fold. A stack trace
 /// on screen is the failure mode this type exists to prevent.
+/// What became of an Undo after a restore ([AppState.undoRestore]).
+enum UndoRestore {
+  done,
+
+  /// Someone changed the same things since the restore, so nothing was done.
+  changedSince,
+
+  /// It couldn't be worked out from the history, so nothing was done.
+  failed,
+}
+
 class OpenNotebookResult {
   const OpenNotebookResult(this.outcome, this.message, {this.details});
 
@@ -208,27 +251,110 @@ class OpenNotebookResult {
 /// [toString] deliberately returns [message], so that any surface which
 /// interpolates a problem into a string still cannot leak an exception.
 class SaveProblem {
+  /// A problem in words given here. For the few that carry someone else's
+  /// sentence (the notebook list's lock) or exist only for a test.
   const SaveProblem(
-      {required this.short, required this.message, this.details});
+      {required String short, required String message, this.details})
+      : kind = null,
+        count = 0,
+        _short = short,
+        _message = message;
 
-  /// A few words for the status bar. No path, no exception.
-  final String short;
+  /// One of the problems Openote knows how to say in every language.
+  const SaveProblem.of(SaveProblemKind this.kind,
+      {this.count = 0, this.details, String? message})
+      : _short = null,
+        _message = message;
 
-  /// One to three plain sentences: what happened, what it costs, what to do.
-  final String message;
+  /// Which problem this is, when it is one [shortIn] and [messageIn] can
+  /// translate. Null for a problem built from words.
+  final SaveProblemKind? kind;
+
+  /// How many things it is about, for the kinds that count (missing pictures).
+  final int count;
+
+  final String? _short;
+  final String? _message;
 
   /// The exception, for the Advanced fold and for a bug report.
   final String? details;
 
+  /// A few words for the status bar. No path, no exception. In English; a
+  /// screen says [shortIn] instead.
+  String get short => shortIn(_english);
+
+  /// One to three plain sentences: what happened, what it costs, what to do.
+  /// In English, for logs and tests; a screen says [messageIn] instead.
+  String get message => messageIn(_english);
+
+  static final L _english = lookupL(const Locale('en'));
+
+  /// [short] in the language of [l].
+  String shortIn(L l) => switch (kind) {
+        null => _short!,
+        SaveProblemKind.notAdded => l.saveProblemNotAddedShort,
+        SaveProblemKind.notOnDrive => l.saveProblemNotOnDriveShort,
+        SaveProblemKind.notRecorded => l.saveProblemNotRecordedShort,
+        SaveProblemKind.pageNotSaved => l.saveProblemPageShort,
+        SaveProblemKind.picturesMissing => l.saveProblemPicturesShort,
+        SaveProblemKind.listLocked => l.saveProblemListLockedShort,
+        SaveProblemKind.madeByNewer => l.saveProblemNewerShort,
+        SaveProblemKind.listNotSaved => l.saveProblemListShort,
+      };
+
+  /// [message] in the language of [l]. A message given in words — the lock's
+  /// own sentence — is said as it was given.
+  String messageIn(L l) =>
+      _message ??
+      switch (kind!) {
+        SaveProblemKind.notAdded => l.saveProblemNotAdded,
+        SaveProblemKind.notOnDrive => l.syncDriveFailedBody,
+        SaveProblemKind.notRecorded => l.saveProblemNotRecorded,
+        SaveProblemKind.pageNotSaved => l.saveProblemPage,
+        SaveProblemKind.picturesMissing => l.saveProblemPictures(count),
+        SaveProblemKind.madeByNewer => l.saveProblemNewer,
+        SaveProblemKind.listNotSaved => l.saveProblemList,
+        SaveProblemKind.listLocked => l.saveProblemListLocked,
+      };
+
   @override
   String toString() => message;
+}
+
+/// The problems [SaveProblem.of] can name, each with its words in every
+/// language in `lib/l10n`.
+enum SaveProblemKind {
+  notAdded,
+  notOnDrive,
+  notRecorded,
+  pageNotSaved,
+  picturesMissing,
+  listLocked,
+  madeByNewer,
+  listNotSaved,
+}
+
+/// Why a notebook was not taken off this computer
+/// ([AppState.removeNotebookFromThisComputer]); the manager says each in words.
+enum RemoveRefusal { notFound, notInCloud, lastNotebook, unsaved, unsent }
+
+/// Why other devices' changes are not being watched for
+/// ([AppState.notWatchingReason]); the Sync dialog says each in words.
+enum NotWatchingReason {
+  logDisabled,
+  switchedOff,
+  noNotebook,
+  noLog,
+  noOpsFolder,
+  unwatchable,
 }
 
 /// App-wide state. Deliberately simple (ChangeNotifier) for the MVP; the
 /// domain layer beneath it is what carries forward.
 class AppState extends ChangeNotifier
     implements StudyDocument, PlannerDocument {
-  AppState(this._repo) : engine = _selectEngine(_repo) {
+  AppState(this._repo, {DocumentEngine? engine})
+      : engine = engine ?? _selectEngine(_repo) {
     // Forwarded, not replaced. Every surface listens to `AppState`, so the
     // extraction must not change who wakes up when a card is graded — the
     // point of E3 is to give state an owner, not to renegotiate rebuilds in
@@ -262,8 +388,16 @@ class AppState extends ChangeNotifier
   // `app.nodes` — so any invariant on `nodes` was silently bypassed by import.
 
   /// Bytes of a blob in the current notebook, or null.
-  Uint8List? blob(String hash) =>
-      notebookId == null ? null : _repo.getBlob(notebookId!, hash);
+  Uint8List? blob(String hash) {
+    final nb = notebookId;
+    if (nb == null) return null;
+    final bytes = _repo.getBlob(nb, hash);
+    // A notebook read from a Drive folder holds its text and not its pictures:
+    // a picture the page needs is fetched now, in the background, and the view
+    // that is showing a placeholder is told when it arrives.
+    if (bytes == null) _bridgeFor(nb)?.want(hash, _bytesMayHaveArrived);
+    return bytes;
+  }
 
   /// **Bumped when bytes that were not readable a moment ago may be now.**
   ///
@@ -337,14 +471,8 @@ class AppState extends ChangeNotifier
       return hash;
     } catch (e) {
       debugPrint('[openote] could not store pasted/dropped bytes: $e');
-      _blobWriteError = SaveProblem(
-        short: "That didn't get added",
-        message: 'Openote could not save the picture or file you just added, '
-            'so it is not in your notebook.\n\n'
-            'Check that the disk is not full and that the notebook\'s folder '
-            'is not set to read-only, then paste or drop it again.',
-        details: '$e',
-      );
+      _blobWriteError =
+          SaveProblem.of(SaveProblemKind.notAdded, details: '$e');
       notifyListeners();
       return null;
     }
@@ -374,6 +502,11 @@ class AppState extends ChangeNotifier
       : _repo.pageIdsWithTags(notebookId!).toSet();
 
   @override
+  Set<String> pageIdsWithCards() => notebookId == null
+      ? const {}
+      : _repo.pageIdsWithCards(notebookId!).toSet();
+
+  @override
   Set<String> allBlockIds() =>
       notebookId == null ? const {} : _repo.allBlockIds(notebookId!);
 
@@ -396,8 +529,22 @@ class AppState extends ChangeNotifier
   /// Replaces the `app.nodes = repo.loadNodes(id)` line that used to be copied
   /// at every mutation site, importers included.
   void reloadNodes() {
+    _binItems = null;
     if (notebookId != null) nodes = _repo.loadNodes(notebookId!);
   }
+
+  /// How many things are in the recycle bin right now: deleted notebooks, and
+  /// the deleted pages, sections and groups of the open one. The navigator
+  /// shows it on the bin, so it is asked for on every redraw; the count of
+  /// items is therefore kept until the tree is reloaded, which is what every
+  /// delete, restore and purge does, rather than asked of the store each time.
+  int get binCount {
+    if (notebookId == null) return trashedNotebooks.length;
+    _binItems ??= _repo.loadDeletedNodes(notebookId!).length;
+    return _binItems! + trashedNotebooks.length;
+  }
+
+  int? _binItems;
 
   // ── Read access to ANY notebook, for the external API (spec 14) ───────
   //
@@ -407,6 +554,38 @@ class AppState extends ChangeNotifier
   List<TreeNode> readNodesOf(String nb) => _repo.loadNodes(nb);
 
   PageData readPageOf(String nb, String pageId) => _repo.readPage(nb, pageId);
+
+  /// Bytes of a blob in ANY notebook, or null (for moving content between
+  /// notebooks; [blob] is the open notebook's, with its fetch-on-demand).
+  Uint8List? blobOf(String nb, String hash) => _repo.getBlob(nb, hash);
+
+  /// Every node [nb] holds a row for, in its recycle bin or not.
+  Set<String> nodeIdsIn(String nb) => _repo.nodeIdsIn(nb);
+
+  /// **A picture that was already gone**, so moving the words that name it
+  /// loses nothing: [nb] is not in a cloud or shared folder (where a missing
+  /// picture may still be on its way from another device), and there is no
+  /// file for it and no copy in the notebook file. A file that is there but
+  /// cannot be read is NOT this: that one could still be lost.
+  ///
+  /// Found on the owner's edge-case page (1 Dec): a text box holding
+  /// `![a picture](sha256:000…)`, a picture that never had any bytes, stopped
+  /// a whole merge however many real pictures were removed.
+  bool pictureGoneForGood(String nb, String hash) =>
+      !livesInSharedFolder(nb) && _repo.blobAbsentEverywhere(nb, hash);
+
+  /// The workspace folder, where a new notebook is made. A merge into a new
+  /// notebook measures the room left here.
+  String get workspacePath => _repo.workspaceDir.path;
+
+  /// The notebook whose tree holds [nodeId], or null. Ids are unique, so this
+  /// is what lets a dragged section say where it came from.
+  String? notebookOfNode(String nodeId) {
+    for (final n in _repo.notebooks) {
+      if (treeOf(n.id).any((t) => t.id == nodeId)) return n.id;
+    }
+    return null;
+  }
 
   List<({String pageId, String snippet})> searchPagesOf(
           String nb, String query) =>
@@ -717,7 +896,7 @@ class AppState extends ChangeNotifier
   String windowLockTitle(String sourcePageId) {
     final root = governingNode(sourcePageId) ?? sourcePageId;
     final t = nodes.where((n) => n.id == root).firstOrNull?.title.trim() ?? '';
-    return t.isEmpty ? 'This page' : t;
+    return t.isEmpty ? strings.deckThisPage : t;
   }
 
   // ── Git as a sync transport (PLANNING: "git/github integration") ──────
@@ -747,6 +926,18 @@ class AppState extends ChangeNotifier
 
   /// What the last cycle did, for the dialog. Null until one has run.
   String? gitStatus;
+
+  /// Whether [gitStatus] says something went wrong.
+  bool gitFailed = false;
+
+  /// Whether the last sync was refused although an account is connected, so
+  /// connecting again is what to offer.
+  bool githubRejected = false;
+
+  void _gitSay(String? words, {bool failed = false}) {
+    gitStatus = words;
+    gitFailed = failed;
+  }
   bool gitBusy = false;
 
   /// Whether git exists on this machine at all. Null until asked.
@@ -772,7 +963,8 @@ class AppState extends ChangeNotifier
     _gitEnabled = false;
     _gitRemote = null;
     _gitSshKey = null;
-    gitStatus = null;
+    githubRejected = false;
+    _gitSay(null);
     _gitDebounce?.cancel();
     if (notebookId == null) return;
     final raw = _repo.getSetting(_gitKey(notebookId!));
@@ -930,26 +1122,25 @@ class AppState extends ChangeNotifier
   /// Returns null on success, or a message to show.
   Future<String?> connectGitHub(String token) async {
     final t = token.trim();
-    if (t.isEmpty) return 'Paste the token you copied from GitHub.';
-    final login = await GitHubApi(t, baseUrl: debugGitHubBase).login();
-    if (login == null) {
-      return 'GitHub did not accept that token. Check it was copied whole, '
-          'and that it has not expired.';
-    }
+    if (t.isEmpty) return strings.gitPasteToken;
+    final login =
+        await GitHubApi(t, baseUrl: debugGitHubBase, words: strings).login();
+    if (login == null) return strings.gitTokenRejected;
     // Into the OS password store, never into a file. If this machine has no
     // store to offer, the answer is "not saved", said plainly — a clear-text
     // file is not a fallback (task #73).
     final kept = await SecretStore.write(_githubSecret, t);
     if (!kept) {
-      return 'GitHub accepted the token, but Openote could not keep it. '
-          'Openote stores the token in your computer\'s own password '
-          'storage — never in a plain file — and this computer\'s password '
-          'storage did not take it.'
-          '${Platform.isLinux ? ' On Linux, installing the "libsecret-tools" '
-              'package usually fixes this.' : ''}';
+      return [
+        strings.gitTokenNotSaved,
+        if (Platform.isLinux) strings.gitTokenNotSavedLinux,
+      ].join(' ');
     }
     _githubToken = t;
     _githubLogin = login;
+    // The refusal on screen was about the token just replaced.
+    if (githubRejected) _gitSay(null);
+    githubRejected = false;
     // Only the LOGIN goes in the workspace file — it is the display name, not
     // a secret. The token's absence here is load-bearing and pinned by test.
     _repo.setSetting(_githubKey, {'login': login});
@@ -960,9 +1151,353 @@ class AppState extends ChangeNotifier
   void disconnectGitHub() {
     _githubToken = null;
     _githubLogin = null;
+    githubRejected = false;
     SecretStore.delete(_githubSecret);
     _repo.setSetting(_githubKey, null);
     notifyListeners();
+  }
+
+  // ── A notebook in a Drive folder (Android) ──────────────────────────────
+  //
+  // Read through Android's folder picker: the logs are copied into this
+  // device's own sync directory (so everything that reads them is unchanged)
+  // and the pictures come down on demand. See `sync/folder_bridge.dart` and
+  // `docs/planning/android.md`.
+
+  static String _folderKey(String nb) => 'folderSync:$nb';
+
+  final Map<String, FolderBridge> _folderBridges = {};
+  final Map<String, DateTime> _folderPulledAt = {};
+
+  /// What was last said about sending this phone's changes to the Drive folder:
+  /// null when all is well or nothing is waiting. The changes themselves are
+  /// always safe on this phone first; this is only about the second copy.
+  static const SaveProblem _folderNotSent =
+      SaveProblem.of(SaveProblemKind.notOnDrive);
+
+  /// Per notebook: did the last send fail?
+  final Map<String, bool> _folderSendFailed = {};
+
+  /// How the last send went, for the status line and for tests.
+  String? folderPushSummary;
+
+  Timer? _folderPushTimer;
+  Timer? _folderTicker;
+
+  /// Send this phone's changes to the Drive folder a few seconds after the
+  /// writing stops. Many edits move the timer out; one send follows.
+  void scheduleFolderPush() {
+    final nb = notebookId;
+    if (nb == null || !isFolderNotebook(nb)) return;
+    _folderPushTimer?.cancel();
+    _folderPushTimer =
+        Timer(const Duration(seconds: 8), () => unawaited(pushFolderNow(nb)));
+  }
+
+  /// Send now. Never throws; a failure is remembered, shown quietly, and tried
+  /// again on the next change or tick. Does nothing for a notebook that is not
+  /// in a Drive folder, or that this build cannot safely write to.
+  Future<void> pushFolderNow([String? notebook]) async {
+    final nb = notebook ?? notebookId;
+    if (nb == null || _disposed) return;
+    final bridge = _bridgeFor(nb);
+    if (bridge == null || notebookIsReadOnly(nb)) return;
+    // Nothing is sent from a notebook that has not been read in all the way: what
+    // this device would send is a diff against an old page.
+    if (_needsFirstFold(nb)) return;
+    try {
+      // What is in memory goes to the log first; then the log goes up.
+      if (nb == notebookId) await flushSave();
+      final r = await bridge.push();
+      folderPushSummary = r.toString();
+      _folderCheckedAt[nb] = DateTime.now();
+      if (r.anything) debugPrint('[openote/folder] pushed: $r');
+      if (_folderSendFailed.remove(nb) == true) notifyListeners();
+    } catch (e) {
+      debugPrint('[openote/folder] push failed: $e');
+      if (_folderSendFailed[nb] != true) {
+        _folderSendFailed[nb] = true;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Look for the other devices' changes in the open notebook's Drive folder
+  /// now (on coming back to the app). Never throws.
+  Future<void> pullFolderNow() async {
+    final nb = notebookId;
+    if (nb == null || !isFolderNotebook(nb)) return;
+    await _pullFolder(nb, force: true);
+  }
+
+  /// While a Drive-folder notebook is open: look for the other devices' changes
+  /// and send ours, every half minute. Started once, by the first pull, and it
+  /// follows whichever notebook is open then: it used to be tied to the first one
+  /// it was started for, so with two Drive notebooks the second was never looked
+  /// at between edits.
+  void _startFolderTicker() {
+    if (_folderTicker != null || _disposed) return;
+    _folderTicker = Timer.periodic(const Duration(seconds: 30), (_) async {
+      if (_disposed) return;
+      final nb = notebookId;
+      if (nb == null || !isFolderNotebook(nb)) return;
+      await _pullFolder(nb, force: true);
+      await pushFolderNow(nb);
+    });
+  }
+
+  /// Whether the last send of [nb]'s changes to its Drive folder failed.
+  bool folderSendFailed(String nb) => _folderSendFailed[nb] == true;
+
+  /// When [nb]'s Drive folder was last reached and found to have everything this
+  /// phone has (or was given it). Null until the first time.
+  DateTime? folderCheckedAt(String nb) => _folderCheckedAt[nb];
+  final Map<String, DateTime> _folderCheckedAt = {};
+
+  /// What the Drive folder is called, when it is known (a notebook made here and
+  /// put in Drive), for the sync card.
+  String? folderName(String nb) {
+    final raw = _repo.getSetting(_folderKey(nb));
+    final n = raw is Map ? raw['name'] : null;
+    return n is String && n.isNotEmpty ? n : null;
+  }
+
+  /// **Put the open notebook, which lives on this phone, into a Drive folder.**
+  ///
+  /// [tree] is what Android's folder picker returned. A folder for the notebook
+  /// is made inside it and filled (see `folder_publish.dart`), the notebook is
+  /// recorded as living there, and from then on it is kept up to date the same
+  /// way a notebook opened from Drive is. Returns null on success, or a message
+  /// to show. Never throws. The notebook on this phone is not changed.
+  Future<String?> putNotebookInFolder(
+    String tree, {
+    void Function(String stage)? onProgress,
+    @visibleForTesting FolderApi? pickedForTest,
+    @visibleForTesting FolderApi Function(String root)? atRootForTest,
+  }) async {
+    if (pickedForTest == null && !safAvailable) {
+      return 'This is only on Android.'; // stays-english: no screen reaches it
+    }
+    final nb = notebookId;
+    final ref = nb == null
+        ? null
+        : _repo.notebooks.where((n) => n.id == nb).firstOrNull;
+    if (nb == null || ref == null) {
+      return strings.driveOpenFirst;
+    }
+    if (isFolderNotebook(nb)) return strings.driveAlready;
+    try {
+      onProgress?.call(strings.driveSaving);
+      await flushSave();
+      final logDir = Directory(ref.logDirPath);
+      final store = OpLogStore(logDir)
+        ..ensureInitialised(
+            notebookId: nb, title: ref.title, words: strings);
+      final local = store.readManifest();
+      final shared = local['notebookId'] is String &&
+              (local['notebookId'] as String).isNotEmpty
+          ? local['notebookId'] as String
+          : nb;
+      final published = await publishNotebookToFolder(
+        words: strings,
+        pickedForTest ?? SafFolder(tree),
+        logDir: logDir,
+        title: ref.title,
+        notebookId: shared,
+        // The notebook's current name, in case it was renamed since the folder
+        // for it was first made on this phone.
+        manifest: {...local, 'notebookId': shared, 'title': ref.title},
+        onStage: onProgress,
+      );
+      _repo.setSetting(_folderKey(nb), {
+        'tree': tree,
+        'root': published.root,
+        'notebookId': shared,
+        'name': published.name,
+        // Made here: there is no one else's history to read in first.
+        'folded': true,
+      });
+      _folderBridges[nb] = FolderBridge(
+          folder: atRootForTest != null
+              ? atRootForTest(published.root)
+              : SafFolder(tree, root: published.root),
+          logDirPath: ref.logDirPath,
+          ownDevice: localDeviceId());
+      _folderPulledAt[nb] = DateTime.now();
+      _folderSendFailed.remove(nb);
+      _folderCheckedAt[nb] = DateTime.now();
+      _startFolderTicker();
+      _invalidateSyncStatus();
+      notifyListeners();
+      return null;
+    } on PublishProblem catch (e) {
+      return e.message;
+    } catch (e) {
+      debugPrint('[openote/folder] could not publish: $e');
+      return strings.driveAddFailed;
+    }
+  }
+
+  bool isFolderNotebook(String nb) => _repo.getSetting(_folderKey(nb)) is Map;
+
+  /// **A Drive-folder notebook whose history has not yet been folded in all the
+  /// way.** Until it has, its pages in this device's container are only what the
+  /// first part of the fold got to, and a page opened then is an OLD page: the
+  /// open-time repairs (a table block becoming a table in its paragraph) run on
+  /// it and write the result with a newer clock than the real, later edits, which
+  /// then lose to it everywhere. So while this is true nothing is opened for
+  /// editing and nothing is sent: see [selectPage] and [pushFolderNow].
+  bool _needsFirstFold(String nb) {
+    final raw = _repo.getSetting(_folderKey(nb));
+    return raw is Map && raw['folded'] != true;
+  }
+
+  void _markFolded(String nb) {
+    final raw = _repo.getSetting(_folderKey(nb));
+    if (raw is Map && raw['folded'] != true) {
+      _repo.setSetting(_folderKey(nb), {...raw.cast<String, dynamic>(), 'folded': true});
+    }
+  }
+
+  /// A pull that actually ran. [syncPull] answers "0" at once, without folding
+  /// anything, when another pull (of any notebook) is running; for a first fold
+  /// that answer is a lie by omission, so wait for the lane and then pull.
+  Future<int> _syncPullComplete(String nb) async {
+    for (var i = 0; i < 1200 && _pulling && !_disposed; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return syncPull(nb);
+  }
+
+  FolderBridge? _bridgeFor(String nb) {
+    final have = _folderBridges[nb];
+    if (have != null) return have;
+    final raw = _repo.getSetting(_folderKey(nb));
+    if (raw is! Map || !safAvailable) return null;
+    final tree = raw['tree'];
+    final dir = _repo.notebooks.where((n) => n.id == nb).firstOrNull?.logDir;
+    if (tree is! String || dir == null) return null;
+    final root = raw['root'];
+    return _folderBridges[nb] = FolderBridge(
+        folder: SafFolder(tree, root: root is String ? root : null),
+        logDirPath: dir,
+        ownDevice: localDeviceId());
+  }
+
+  /// Bring the folder's logs down, at most every twenty seconds. Never throws:
+  /// a provider that is slow or away must not stop the notebook opening.
+  Future<void> _pullFolder(String nb, {bool force = false}) async {
+    final bridge = _bridgeFor(nb);
+    if (bridge == null) return;
+    final last = _folderPulledAt[nb];
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < const Duration(seconds: 20)) {
+      return;
+    }
+    _folderPulledAt[nb] = DateTime.now();
+    _startFolderTicker();
+    try {
+      // A time limit: a provider that never answers must not keep a notebook
+      // "opening" for ever, nor hold up every pull that comes after it.
+      final r = await bridge.pull().timeout(const Duration(seconds: 90));
+      debugPrint('[openote/folder] pulled: $r');
+    } catch (e) {
+      debugPrint('[openote/folder] pull failed: $e');
+    }
+  }
+
+  /// Open a notebook that lives in a Drive folder the person has chosen.
+  ///
+  /// The same shape as [joinNotebookFromGit]: pull into this device's own log
+  /// directory, adopt it, select it, replay. Returns null on success, or a
+  /// message to show. Never throws. **Reads only: nothing is written to the
+  /// folder.**
+  Future<String?> joinNotebookFromFolder(String tree,
+      {String? rootDoc,
+      void Function(String stage)? onProgress,
+      @visibleForTesting FolderApi? folderForTest}) async {
+    if (folderForTest == null && !safAvailable) {
+      return 'This is only on Android.'; // stays-english: no screen reaches it
+    }
+    final FolderApi folder = folderForTest ?? SafFolder(tree, root: rootDoc);
+    onProgress?.call(strings.openFolderLooking);
+    final List<SafEntry> root;
+    try {
+      root = await folder.list();
+    } catch (e) {
+      return strings.openFolderUnreadable;
+    }
+    if (!root.any((e) => e.dir && e.name == 'ops')) {
+      return strings.openFolderNotNotebook;
+    }
+    var title = strings.defaultNotebookName;
+    String? knownId;
+    final mf = root.where((e) => !e.dir && e.name == 'manifest.json').firstOrNull;
+    if (mf != null) {
+      try {
+        final j = jsonDecode(utf8.decode(await folder.read(mf.id)));
+        if (j is Map) {
+          final t = j['title'];
+          if (t is String && t.trim().isNotEmpty) title = t.trim();
+          final i = j['notebookId'];
+          if (i is String && i.isNotEmpty) knownId = i;
+        }
+      } catch (_) {
+        // The name is cosmetic; the logs are the notebook.
+      }
+    }
+    // Already here? Open that one rather than read a second copy.
+    if (knownId != null) {
+      for (final n in _repo.notebooks) {
+        final raw = _repo.getSetting(_folderKey(n.id));
+        if (raw is Map && raw['notebookId'] == knownId) {
+          await selectNotebook(n.id);
+          return null;
+        }
+      }
+    }
+
+    final into = _repo.freeLogDirPath(title);
+    final bridge = FolderBridge(
+        folder: folder, logDirPath: into, ownDevice: localDeviceId());
+    onProgress?.call(strings.openFolderReading);
+    try {
+      Directory(into).createSync(recursive: true);
+      final r = await bridge.pull(includeOwn: true);
+      debugPrint('[openote/folder] first pull: $r');
+    } catch (e) {
+      try {
+        final d = Directory(into);
+        if (d.existsSync()) d.deleteSync(recursive: true);
+      } catch (_) {}
+      return strings.openFolderReadFailed('$e');
+    }
+
+    onProgress?.call(strings.navOpening);
+    final ref = await _repo.adoptLogDirectory(into, title: title);
+    _repo.setSetting(
+        _folderKey(ref.id), {'tree': tree, 'root': rootDoc, 'notebookId': knownId});
+    _folderBridges[ref.id] = bridge;
+    _folderPulledAt[ref.id] = DateTime.now();
+    // **The whole history is folded in BEFORE the notebook is shown.** Selecting
+    // it first started the open-time fold in the background and let the page
+    // load while that was half done, so the page opened was an old one, was
+    // repaired, and was written back with a newer clock than the real edits (nine
+    // tables went back to where they were first imported). The person is looking
+    // at a progress dialog anyway; the work is the same, only the order is safe.
+    _startOpening(ref.id);
+    try {
+      await _syncPullComplete(ref.id);
+      _markFolded(ref.id);
+      await selectNotebook(ref.id);
+      reloadNodes();
+      await _loadNotebook();
+    } finally {
+      _doneOpening(ref.id);
+    }
+    notifyListeners();
+    return null;
   }
 
   /// Join a notebook from a git URL — the other half of publishing one.
@@ -981,10 +1516,9 @@ class AppState extends ChangeNotifier
   Future<String?> joinNotebookFromGit(String url,
       {void Function(String stage)? onProgress}) async {
     final trimmed = url.trim();
-    if (trimmed.isEmpty) return 'Paste the address of the repository.';
+    if (trimmed.isEmpty) return strings.joinGitPasteAddress;
     if (await GitSync.gitExecutable() == null) {
-      return 'Git is not installed on this computer. Installing it from '
-          'git-scm.com is all that is needed.';
+      return strings.syncGitMissing;
     }
 
     // Already here? Match on the remote recorded for each notebook, INCLUDING
@@ -1000,7 +1534,7 @@ class AppState extends ChangeNotifier
       }
     }
 
-    onProgress?.call('Fetching…');
+    onProgress?.call(strings.joinGitDownloading);
     // Named from the URL rather than the manifest, because the directory has
     // to exist before the manifest inside it can be read.
     final name = repoNameFor(_repoNameFromUrl(trimmed));
@@ -1046,12 +1580,11 @@ class AppState extends ChangeNotifier
         try {
           Directory(into).deleteSync(recursive: true);
         } catch (_) {}
-        return 'That repository does not look like an Openote notebook — '
-            'there is no ops folder in it.';
+        return strings.joinGitNotNotebook;
       }
     }
 
-    onProgress?.call('Opening…');
+    onProgress?.call(strings.navOpening);
     final ref = await _repo.adoptLogDirectory(into, title: title);
     await selectNotebook(ref.id);
     // Git on, with the address it came from, so it keeps in step from here
@@ -1059,7 +1592,7 @@ class AppState extends ChangeNotifier
     // which is the pull that materialises the notebook into its empty
     // container.
     await setGitEnabled(true, remote: trimmed);
-    onProgress?.call('Reading the notes…');
+    onProgress?.call(strings.openFolderReading);
     // Explicitly as well, because `setGitEnabled`'s cycle only folds what
     // `syncOnce` returns from and a fresh clone's ops are already on disk
     // before the first pull ever runs.
@@ -1096,27 +1629,23 @@ class AppState extends ChangeNotifier
     final key = _repoKey(url);
     final slash = key.lastIndexOf('/');
     final last = slash >= 0 ? key.substring(slash + 1) : key;
+    // stays-english: a folder name, for an address with nothing in it
     return last.isEmpty ? 'Notebook' : last;
   }
 
   /// Git's clone failures, in words that say what to do.
-  static String _explainClone(String message) {
+  String _explainClone(String message) {
     final m = message.toLowerCase();
     if (m.contains('authentication failed') ||
         m.contains('could not read username') ||
         m.contains('terminal prompts disabled')) {
-      return 'That repository needs a sign-in. Connect your GitHub account '
-          'above and try again.';
+      return strings.joinGitNeedsSignIn;
     }
     if (m.contains('repository not found') || m.contains('not found')) {
-      return 'No repository at that address — or it is private and this '
-          'account cannot see it. Check the address, and that you are signed '
-          'in to the right account.';
+      return strings.joinGitNotFound;
     }
-    if (m.contains('could not resolve host')) {
-      return 'Could not reach that address. Check your connection.';
-    }
-    return 'Could not fetch it: ${message.split('\n').first}';
+    if (m.contains('could not resolve host')) return strings.joinGitUnreachable;
+    return strings.joinGitFetchFailed(message.split('\n').first);
   }
 
   /// Create a repository on GitHub for this notebook, and push it there.
@@ -1130,22 +1659,23 @@ class AppState extends ChangeNotifier
   /// that does not exist is a notebook that reports a sync failure every
   /// minute forever.
   Future<String?> createGitHubRepo({bool private = true, String? name}) async {
-    if (!githubConnected) return 'Connect a GitHub account first.';
-    if (notebookId == null) return 'Open a notebook first.';
+    if (!githubConnected) return strings.gitConnectFirst;
+    if (notebookId == null) return strings.gitOpenFirst;
     if (gitBusy) return null;
     gitBusy = true;
-    gitStatus = 'Creating the repository…';
+    _gitSay(strings.gitCreating);
     notifyListeners();
     try {
-      final made = await GitHubApi(_githubToken!, baseUrl: debugGitHubBase)
+      final made = await GitHubApi(_githubToken!,
+              baseUrl: debugGitHubBase, words: strings)
           .createRepo(
           name?.trim().isNotEmpty == true
               ? repoNameFor(name!)
               : repoNameFor(currentNotebook.title),
           private: private,
-          description: 'Openote notebook — ${currentNotebook.title}');
+          description: strings.gitRepoDescription(currentNotebook.title));
       if (!made.ok) {
-        gitStatus = made.error;
+        _gitSay(made.error, failed: true);
         return made.error;
       }
       _gitEnabled = true;
@@ -1160,22 +1690,25 @@ class AppState extends ChangeNotifier
       // not contain.
       materialiseBlobsIfShared(notebookId!);
       _invalidateSyncStatus();
-      gitStatus = 'Pushing to ${made.fullName}…';
+      _gitSay(strings.gitSending(made.fullName!));
       notifyListeners();
       await flushSave();
+      // stays-english: a commit message
       final pushed = await git.syncOnce(message: 'Openote: ${currentNotebook.title}');
       if (!pushed.ok) {
         // The repository is real and the remote is set, so this is recoverable
         // by pressing Sync now — say so rather than leaving them wondering
         // whether to create another one.
-        gitStatus = 'Created ${made.fullName}, but the first push failed: '
-            '${pushed.message.split('\n').first}';
+        _gitSay(
+            strings.gitCreatedNotSent(
+                made.fullName!, pushed.message.split('\n').first),
+            failed: true);
         return gitStatus;
       }
-      gitStatus = 'Pushed to ${made.fullName}';
+      _gitSay(strings.gitSent(made.fullName!));
       return null;
     } catch (e) {
-      gitStatus = 'Could not create the repository: $e';
+      _gitSay(strings.gitCreateFailed('$e'), failed: true);
       return gitStatus;
     } finally {
       gitBusy = false;
@@ -1199,6 +1732,7 @@ class AppState extends ChangeNotifier
     try {
       // The logs have to be on disk before they can be committed.
       await flushSave();
+      // stays-english: a commit message
       final r = await _git.syncOnce(message: 'Openote: ${currentNotebook.title}');
       // **Fold in whatever the pull brought down.** Without this the cycle was
       // only half a sync: `git pull` wrote the other device's log files into
@@ -1215,14 +1749,18 @@ class AppState extends ChangeNotifier
       // `syncPull` is cheap when there is nothing pending — it reads the
       // watermark and returns 0.
       folded = await syncPull(nb);
-      gitStatus = r.ok
-          ? (folded > 0
-              ? 'Synced — brought in $folded ${folded == 1 ? 'change' : 'changes'}'
-              : (r.noop ? 'Up to date' : 'Synced'))
-          : 'Could not sync: '
-              '${friendlyGitFailure(r.message, connected: githubConnected)}';
+      githubRejected =
+          !r.ok && githubConnected && isGitSignInFailure(r.message);
+      _gitSay(
+          r.ok
+              ? (folded > 0
+                  ? strings.shellPulled(folded)
+                  : strings.shellAlreadyUpToDate)
+              : strings.gitSyncFailed(friendlyGitFailure(r.message,
+                  connected: githubConnected, words: strings)),
+          failed: !r.ok);
     } catch (e) {
-      gitStatus = 'Could not sync: $e';
+      _gitSay(strings.gitSyncFailed('$e'), failed: true);
     } finally {
       gitBusy = false;
       _invalidateSyncStatus();
@@ -1421,6 +1959,7 @@ class AppState extends ChangeNotifier
       // the fall. After the demotion it does not, and every one of them becomes
       // permanent loss the user was never told about. So: still never throw,
       // but always say so.
+      // stays-english: a note for the log and Details, not a message
       _noteLogProblem('log unavailable for $nb', e);
       return null;
     }
@@ -1439,33 +1978,14 @@ class AppState extends ChangeNotifier
   /// this notification can never land mid-frame.
   void _noteLogProblem(String where, Object e) {
     debugPrint('[openote/sync] $where: $e');
-    _logError = SaveProblem(
-      short: 'Saved, but not recorded',
-      message: 'Openote saved your notes on this computer, but it could not '
-          "add the change to this notebook's history.\n\n"
-          'The history is the copy your other devices, your backups and your '
-          'shared folders read from, so those may fall behind until this '
-          'works again. Nothing you have written has been lost.\n\n'
-          "Check that the disk is not full, that the notebook's folder is not "
-          'set to read-only, and that a cloud app such as OneDrive or Google '
-          'Drive has finished with it. Openote tries again every time you '
-          'save.',
-      details: '$where\n$e',
-    );
+    _logError = SaveProblem.of(SaveProblemKind.notRecorded,
+        details: '$where\n$e');
     if (!_disposed) notifyListeners();
   }
 
   /// A page save that could not be written to the notebook file at all.
-  static SaveProblem _pageSaveFailed(Object e) => SaveProblem(
-        short: "Couldn't save — changes kept in memory",
-        message: 'Openote could not save this page to your computer.\n\n'
-            'Your changes are still on screen and Openote will try again the '
-            'next time you type, so nothing is lost yet — but close the app '
-            'now and they would be.\n\n'
-            'Check that the disk is not full and that the notebook is not '
-            'open in another program.',
-        details: '$e',
-      );
+  static SaveProblem _pageSaveFailed(Object e) =>
+      SaveProblem.of(SaveProblemKind.pageNotSaved, details: '$e');
 
   /// In-flight background opens, so two callers don't replay the same log
   /// twice.
@@ -1542,6 +2062,7 @@ class AppState extends ChangeNotifier
       // of them in practice: `flushSave` warms the recorder before it does
       // anything else, so this is where a log that cannot be opened is first
       // met on the save path.
+      // stays-english: a note for the log and Details, not a message
       _noteLogProblem('background log open for $nb failed', e);
       return null;
     } finally {
@@ -1563,7 +2084,7 @@ class AppState extends ChangeNotifier
   /// recomputed rather than read from [syncStatus] because `syncStatus` asks how
   /// many devices have written here, which opens a recorder, which asks this.
   bool notebookIsShared(String nb) {
-    if (mirrorsFor(nb).isNotEmpty) return true;
+    if (mirrorsFor(nb).any((t) => !t.isDefault)) return true;
     // A git remote shares a notebook exactly as much as a cloud folder does,
     // and this did not know it. The consequence is the one the doc comment on
     // [materialiseBlobsIfShared] warns about: with this false the recorder
@@ -1704,6 +2225,7 @@ class AppState extends ChangeNotifier
       // 193 image blocks across 40 pages destroyed, `integrity_check` ok.
       // Returning 0 to a `debugPrint` made that indistinguishable from
       // "nothing to copy".
+      // stays-english: a note for the log and Details, not a message
       _noteLogProblem('blob backfill for $nb stopped', e);
       return 0;
     }).then((copied) async {
@@ -1743,6 +2265,7 @@ class AppState extends ChangeNotifier
         if (gone) {
           debugPrint('[openote/sync] blob proof for $nb stopped: $e');
         } else {
+          // stays-english: a note for the log and Details, not a message
           _noteLogProblem('blob proof for $nb stopped', e);
         }
       }
@@ -1812,12 +2335,15 @@ class AppState extends ChangeNotifier
       final fromContainer = proof.repaired.length - proof.salvaged.length;
       final where = [
         if (proof.salvaged.isNotEmpty)
+          // stays-english: a note for the log and Details, not a message
           '${proof.salvaged.length} from a copy a cloud client had renamed',
+        // stays-english: a note for the log, not a message
         if (fromContainer > 0) '$fromContainer from the notebook file',
       ].join(', ');
       debugPrint('[openote/sync] ${proof.repaired.length} blob file(s) in $nb '
           'were missing or held bytes that were not what their name said, '
           'and were rewritten${where.isEmpty ? '' : ' — $where'}'
+          // stays-english: a note for the log, not a message
           '${proof.tidied > 0 ? ', and ${proof.tidied} redundant '
               '${proof.tidied == 1 ? 'copy' : 'copies'} of them '
               '${proof.tidied == 1 ? 'was' : 'were'} removed' : ''}');
@@ -1863,20 +2389,9 @@ class AppState extends ChangeNotifier
       // computer's own copy of the picture is the one that's gone; a
       // reassurance that named the wrong copy was worse than none, because
       // it told someone with a genuinely lost picture not to worry about it.
-      _blobHole[nb] = SaveProblem(
-        short: 'Some pictures may be missing',
-        message: 'Openote keeps a second copy of every picture and drawing '
-            "inside this notebook's own folder, so your other devices and your "
-            'backups can show them too.\n\n'
-            'For ${proof.holes} of them, Openote could not find good bytes '
-            "anywhere on this computer — not in that second copy, and not in "
-            "the notebook's own working file either. Until they turn up "
-            '(from another device, a backup, or by adding the picture '
-            'again), it will show blank wherever it is used, on this '
-            'computer as well as any other.\n\n'
-            'Check that the disk is not full and that the folder is not set to '
-            'read-only, then close the notebook and open it again. Openote '
-            'tries again every time you open it.',
+      _blobHole[nb] = SaveProblem.of(
+        SaveProblemKind.picturesMissing,
+        count: proof.holes,
         details: '$nb\n$proof\n'
             'missing: ${_someHashes(proof.missing)}\n'
             'unrepairable: ${_someHashes(proof.damaged)}',
@@ -1908,9 +2423,28 @@ class AppState extends ChangeNotifier
   Future<void> proveBlobsPatiently(String nb) async {
     final r = _recorders[nb];
     if (r == null) return;
+    // Once per notebook, the proof also clears copies a cloud client left
+    // under other names (`<hash> (1).pdf`), not only after it has had to
+    // repair something: copies left by a repair before the tidy existed were
+    // otherwise kept for ever (backlog §1.12). Remembered, so a healthy
+    // notebook never lists its blobs folder again.
+    final tidied = _blobCopiesTidied;
+    final tidyAll = !tidied.contains(nb);
     _noteBlobProof(
-        nb, await r.proveBlobs(read: (h) => _repo.containerBlob(nb, h)),
+        nb,
+        await r.proveBlobs(
+            read: (h) => _repo.containerBlob(nb, h), tidyAll: tidyAll),
         mayRetry: true);
+    if (tidyAll) _repo.setSetting(_kBlobCopiesTidied, [...tidied, nb]);
+  }
+
+  static const _kBlobCopiesTidied = 'blobCopiesTidied';
+
+  /// Notebooks whose blobs folder has had its one full look for renamed
+  /// copies.
+  Set<String> get _blobCopiesTidied {
+    final raw = _repo.getSetting(_kBlobCopiesTidied);
+    return raw is List ? {for (final e in raw) if (e is String) e} : {};
   }
 
   /// The gate for the rest of the v0.17 storage work, exposed so a migration —
@@ -2109,7 +2643,7 @@ class AppState extends ChangeNotifier
       if (tablePages > 0 && !notebookIsReadOnly(nb)) {
         // Announced, like the ink job: a notebook quietly rewriting itself is
         // alarming if you happen to notice.
-        housekeepingNote = 'Updating tables on $tablePages pages…';
+        housekeepingNote = strings.storageUpdatingTables;
         notifyListeners();
         final t = await convertTablesToInline(nb, unattended: true);
         if (_disposed) return;
@@ -2134,7 +2668,7 @@ class AppState extends ChangeNotifier
       // same as "without telling them": a notebook quietly rewriting itself is
       // alarming if you notice, and this is a change the user might reasonably
       // want to know happened.
-      housekeepingNote = 'Making handwriting smaller on $pages pages…';
+      housekeepingNote = strings.storageShrinkingHandwriting;
       notifyListeners();
 
       final r = await convertInkToBinary(nb, unattended: true);
@@ -2155,7 +2689,7 @@ class AppState extends ChangeNotifier
       // and a user who switched notebooks mid-run should not read another
       // notebook's result under this one's pages.
       housekeepingNote = r.converted > 0 && notebookId == nb
-          ? 'Handwriting made smaller on ${r.converted} pages.'
+          ? strings.storageHandwritingShrunk
           : null;
       notifyListeners();
       // The note is information, not a task. It clears itself.
@@ -2189,14 +2723,85 @@ class AppState extends ChangeNotifier
   /// rather than thrown: this runs detached from any user action, and a
   /// notebook that cannot fold must still open.
   void _foldWhenWarm(String nb) {
-    unawaited(warmRecorder(nb).then<int>((r) async {
+    _opening[nb] = (_opening[nb] ?? 0) + 1;
+    final Future<void> run = warmRecorder(nb).then<int>((r) async {
       // The user may have moved on to another notebook while this replayed.
       if (r == null || _disposed || notebookId != nb) return 0;
-      return syncPull(nb);
+      final n = await _syncPullComplete(nb);
+      // Folded all the way, with nothing failing: the notebook may be edited and
+      // sent (a Drive-folder one waits for exactly this; see [_needsFirstFold]).
+      _markFolded(nb);
+      return n;
     }).catchError((Object e) {
       debugPrint('[openote/sync] open-time fold failed: $e');
       return 0;
-    }));
+    }).whenComplete(() => _doneOpening(nb));
+    // Kept so [settleBackgroundWork] waits for it: it ends by marking the
+    // notebook folded, which decides whether it may send, so a fold still
+    // running is not "quiet".
+    _foldRuns.add(run);
+    unawaited(run.whenComplete(() => _foldRuns.remove(run)));
+  }
+
+  /// The open-time folds in flight; see [_foldWhenWarm].
+  final Set<Future<void>> _foldRuns = {};
+
+  /// Completed when [nb] has no opening in flight. See [_whenOpened].
+  final Map<String, Completer<void>> _openingDone = {};
+
+  /// Wait for [nb]'s opening to finish; at once when none is running.
+  Future<void> _whenOpened(String nb) {
+    if (!_opening.containsKey(nb)) return Future.value();
+    return (_openingDone[nb] ??= Completer<void>()).future;
+  }
+
+  /// Whether the open page is waiting for its notebook to be read in.
+  bool pageLoading = false;
+
+  /// Notebooks being brought up to date on opening: the replay of their history
+  /// and the folding in of what other devices wrote. How many openings are in
+  /// flight for each.
+  final Map<String, int> _opening = {};
+
+  /// Whether the notebook on screen is still being read in. Until it is done
+  /// the outline can be empty or short, and an empty outline must not look like
+  /// an empty notebook: the screens say "Opening" instead of "no sections" and
+  /// show a progress mark, so nobody mistakes a notebook that is on its way for
+  /// a broken one.
+  bool get openingNotebook {
+    final nb = notebookId;
+    return nb != null && _opening.containsKey(nb);
+  }
+
+  /// Say a notebook is being read in, for the work that is not
+  /// [_foldWhenWarm] (joining one from a folder). Pair with [_doneOpening].
+  /// A test says the open notebook is (or is no longer) being read in.
+  /// Counted like a real opening, so an opening the app itself still has in
+  /// flight neither ends the test's early nor is ended by it.
+  @visibleForTesting
+  void debugSetOpening(bool on) {
+    final nb = notebookId!;
+    if (on) {
+      _startOpening(nb);
+    } else {
+      _doneOpening(nb);
+    }
+  }
+
+  void _startOpening(String nb) {
+    _opening[nb] = (_opening[nb] ?? 0) + 1;
+    notifyListeners();
+  }
+
+  void _doneOpening(String nb) {
+    final left = (_opening[nb] ?? 1) - 1;
+    if (left <= 0) {
+      _opening.remove(nb);
+      _openingDone.remove(nb)?.complete();
+    } else {
+      _opening[nb] = left;
+    }
+    if (!_disposed) notifyListeners();
   }
 
   Future<int> syncPull(String nb) async {
@@ -2208,7 +2813,12 @@ class AppState extends ChangeNotifier
       return 0;
     }
     _pulling = true;
+    // Whatever this brings in, the navigator's kept tree for [nb] is stale.
+    forgetTrees(nb);
     try {
+      // A notebook that lives in a Drive folder: bring the other devices' logs
+      // down first, so the replay below has them.
+      await _pullFolder(nb);
       var total = 0;
       // Loop rather than recurse: a device syncing a burst of logs can keep
       // setting the flag, and each round must see the ops that landed during
@@ -2654,6 +3264,18 @@ class AppState extends ChangeNotifier
   /// badly. See `sync/cloud_folders.dart` for the full reasoning.
   Future<String> moveNotebookToFolder(String nb, String targetDir) async {
     await flushSave();
+    // **Let a recorder that is still warming finish first.** It was opened with
+    // the OLD paths; installed after the removal below, it would write every
+    // later edit into a log directory nobody reads, and the notebook would
+    // look synced while nothing reached the folder. Found by the v1.0.3
+    // "remove from this computer" test: a notebook moved straight after it
+    // was made lost its next edit to the old folder.
+    final warm = _recorderWarms[nb];
+    if (warm != null) {
+      try {
+        await warm;
+      } catch (_) {/* a failed warm installs nothing */}
+    }
     // Drop the recorder: it holds the OLD path, and a stale log location would
     // silently write this device's ops somewhere nobody is looking.
     _recorders.remove(nb);
@@ -2664,6 +3286,16 @@ class AppState extends ChangeNotifier
     // search — a silent, cumulative mess rather than an error.
     await _stopWatching();
     final path = await _repo.moveNotebookTo(nb, targetDir);
+    // And again now the move is done: a recorder that started warming DURING
+    // the move read the old paths too. Whatever is open now is dropped, so
+    // the next one is opened from the notebook's new place.
+    for (var w = _recorderWarms[nb]; w != null; w = _recorderWarms[nb]) {
+      try {
+        await w;
+      } catch (_) {/* a failed warm installs nothing */}
+      if (identical(w, _recorderWarms[nb])) break;
+    }
+    _recorders.remove(nb);
     // The user just told us this folder is where their notes sync. Remember
     // it, rather than re-guessing later from a list of well-known provider
     // paths that will not contain it.
@@ -2737,11 +3369,102 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// Change how often a backup copies and how many copies it keeps. Takes
+  /// effect at its next run; copies already over the new number are thinned
+  /// then, not now.
+  void updateMirror(String nb, String path,
+      {int? keepVersions, Duration? every}) {
+    final list = _mirrors[nb];
+    if (list == null) return;
+    final i = list.indexWhere((t) => t.path == path);
+    if (i < 0) return;
+    list[i] = list[i].copyWith(keepVersions: keepVersions, every: every);
+    _saveMirrors();
+    notifyListeners();
+  }
+
   void removeMirror(String nb, String path) {
     _mirrors[nb]?.removeWhere((t) => t.path == path);
     _saveMirrors();
     _invalidateSyncStatus();
     notifyListeners();
+  }
+
+  // ── The default backup (restore plan, step C) ─────────────────────────
+  //
+  // Off until the person turns it on, with one switch (owner, 1 Dec 2026:
+  // "backups should be off by default as most people wont want them, although
+  // they should be super easy to turn on and off"). When on, copies go to a
+  // folder beside the workspace's own: `<workspace>/.backups`. That is
+  // outside every notebook and, the workspace being in the app's data
+  // folder, outside every cloud folder (owner: "a default folder that just
+  // works, outside the notebook and outside any cloud folder"). It shows in
+  // the notebook's backups as *On this device*, with the same two dropdowns,
+  // and can be removed like any other.
+
+  /// Where default backups go, or null when that folder would be inside a
+  /// cloud folder (a workspace kept in a synced Documents folder): then there
+  /// is no default, rather than one that isn't what it says.
+  String? get defaultBackupFolder {
+    final dir = p.join(_repo.workspaceDir.path, '.backups');
+    return cloudFolderContaining(dir, also: _syncRoots) == null ? dir : null;
+  }
+
+  /// Whether [nb] backs up on this device.
+  bool backsUpOnThisDevice(String nb) => mirrorsFor(nb).any((t) => t.isDefault);
+
+  /// Turn [nb]'s backup on this device on (five copies, one a day) or off.
+  /// Off keeps the copies already made: they can still be restored.
+  void setBackupOnThisDevice(String nb, bool on) {
+    if (!on) {
+      for (final t in mirrorsFor(nb).where((t) => t.isDefault).toList()) {
+        removeMirror(nb, t.path);
+      }
+      return;
+    }
+    if (backsUpOnThisDevice(nb)) return;
+    if (!_repo.notebooks.any((n) => n.id == nb)) return;
+    final folder = defaultBackupFolder;
+    if (folder == null) return;
+    _mirrors.putIfAbsent(nb, () => []).add(MirrorTarget(
+        path: folder,
+        keepVersions: MirrorTarget.defaultBackupKeep,
+        label: MirrorTarget.defaultLabel));
+    _saveMirrors();
+    notifyListeners();
+    unawaited(runMirrors(nb, force: true));
+  }
+
+  static const _backupsGitDroppedKey = 'backupsGitDropped';
+
+  /// Take the Git history out of every backup this device knows of (backups
+  /// copied it until 1 Dec 2026). Marked done only when every folder was
+  /// reached, so an unplugged drive is tried again next start.
+  Future<void> _dropGitFromBackups() async {
+    if (_disposed) return;
+    final holders = <String>{};
+    for (final n in [..._repo.notebooks, ..._repo.trashedNotebooks]) {
+      for (final b in _backupPlacesOf(n.id)) {
+        holders.add(backupHolderOf(b.target, b.notebookDir));
+      }
+    }
+    // The default folder is Openote's own: anything in it is a backup,
+    // including those of notebooks this device no longer lists.
+    final own = defaultBackupFolder;
+    if (own != null) {
+      try {
+        for (final d in Directory(own).listSync().whereType<Directory>()) {
+          holders.add(d.path);
+        }
+      } catch (_) {}
+    }
+    var failed = false;
+    for (final h in holders) {
+      if (_disposed) return;
+      final r = await dropGitFromBackups(h);
+      failed = failed || r.failed;
+    }
+    if (!failed && !_disposed) _repo.setSetting(_backupsGitDroppedKey, true);
   }
 
   void _saveMirrors() => _repo.setSetting('mirrors', {
@@ -2807,7 +3530,9 @@ class AppState extends ChangeNotifier
         ..._blobBackfills.values,
         ..._mirrorRuns.values,
         ..._autoPulls.values,
+        ..._foldRuns,
         if (_housekeepingRun != null) _housekeepingRun!,
+        if (_cardUpgradeRun != null) _cardUpgradeRun!,
       ];
       if (pending.isEmpty) return;
       await Future.wait(pending).catchError((_) => const <void>[]);
@@ -2828,11 +3553,13 @@ class AppState extends ChangeNotifier
     final trouble = _mirrorTrouble.putIfAbsent(nb, () => <String, String>{});
     for (final t in targets) {
       try {
+        // A backup decides for itself whether a copy is due (from the dates
+        // in its folder); [force] is "Copy now".
         await mirrorNotebook(src, t,
             containerPath: notebookPath(nb),
-            snapshot: (dest) => _repo.snapshotContainer(nb, dest));
+            snapshot: (dest) => _repo.snapshotContainer(nb, dest),
+            force: force);
         trouble.remove(t.path);
-        _mirrorOkAt[t.path] = nowMs();
       } catch (e) {
         // A mirror is a convenience; a failing one (USB stick unplugged,
         // network share down) must never interfere with editing. It must,
@@ -2855,13 +3582,9 @@ class AppState extends ChangeNotifier
   /// "not tried" is not "failed", and a notebook must not lose its badge
   /// between opening and the first run.
   final Map<String, Map<String, String>> _mirrorTrouble = {};
-  final Map<String, int> _mirrorOkAt = {};
 
   Map<String, String> mirrorTroubleFor(String nb) =>
       _mirrorTrouble[nb] ?? const {};
-
-  /// When this target last succeeded, or 0.
-  int mirrorOkAt(String path) => _mirrorOkAt[path] ?? 0;
 
   int lastMirrorAt = 0;
 
@@ -2924,22 +3647,20 @@ class AppState extends ChangeNotifier
   /// Whether the folder watcher is armed for the open notebook.
   bool get watchingForChanges => _watcher?.isWatching ?? false;
 
-  /// Why it is not armed, in words, or null when it is.
+  /// Why it is not armed, or null when it is. The Sync dialog puts it into
+  /// words in the reader's language.
   ///
   /// Each of these is a real reason it has been off in practice, and none of
   /// them said anything to the user.
-  String? get notWatchingBecause {
+  NotWatchingReason? get notWatchingReason {
     if (watchingForChanges) return null;
-    if (!syncLogEnabled) return 'the operation log is disabled in this build';
-    if (!autoSync) return 'automatic pulling is switched off, below';
-    if (notebookId == null) return 'no notebook is open';
+    if (!syncLogEnabled) return NotWatchingReason.logDisabled;
+    if (!autoSync) return NotWatchingReason.switchedOff;
+    if (notebookId == null) return NotWatchingReason.noNotebook;
     final store = _bareLog(notebookId!);
-    if (store == null) return 'this notebook has no sync log yet';
-    if (!store.opsDir.existsSync()) {
-      return 'this notebook has no ops folder yet — it appears on the first '
-          'save';
-    }
-    return 'the folder could not be watched';
+    if (store == null) return NotWatchingReason.noLog;
+    if (!store.opsDir.existsSync()) return NotWatchingReason.noOpsFolder;
+    return NotWatchingReason.unwatchable;
   }
 
   /// Start watching, having first stopped whatever was watching before.
@@ -3229,19 +3950,60 @@ class AppState extends ChangeNotifier
       // **Copies that WORKED**, not copies that were configured. A backup
       // pointed at an unplugged USB stick used to count here, and the dot,
       // the notebook list and the status bar all said "Backed up".
+      // Not the default backup: it is on this same device, so it is no
+      // protection against losing the device, and the dot must not say
+      // "Backed up" for it.
       mirrors: mirrorsFor(nb)
-          .where((t) => !mirrorTroubleFor(nb).containsKey(t.path))
+          .where((t) =>
+              !t.isDefault && !mirrorTroubleFor(nb).containsKey(t.path))
           .length,
       // Per notebook, not [gitRemote] — this is asked about every notebook in
       // the list, and the open one's remote is not their answer.
       gitRemote: gitRemoteFor(nb),
+      driveFolder: isFolderNotebook(nb),
     );
     _syncStatusCache[nb] = (status: status, at: now);
     return status;
   }
 
+  /// Measured sizes, kept a few minutes so "Files and space" can open already
+  /// filled in (owner, 25 Nov: "prep it so it comes up instantly").
+  final Map<String, ({Future<NotebookStorage> future, int at})> _storageCache =
+      {};
+  final Map<String, NotebookStorage> _storageDone = {};
+
   /// Where this notebook's container and logs actually are, with sizes.
-  Future<NotebookStorage> storageFor(String nb) async {
+  ///
+  /// Cached for five minutes; pass [fresh] after anything that changes what
+  /// the notebook takes (tidying, moving, deleting a video).
+  Future<NotebookStorage> storageFor(String nb, {bool fresh = false}) {
+    final hit = _storageCache[nb];
+    if (!fresh && hit != null && nowMs() - hit.at < 300000) return hit.future;
+    if (fresh) _storageDone.remove(nb);
+    final f = _measureStorage(nb);
+    _storageCache[nb] = (future: f, at: nowMs());
+    f.then((v) {
+      if (_storageCache[nb]?.future == f) _storageDone[nb] = v;
+    }, onError: (_) {});
+    return f;
+  }
+
+  /// The last finished measurement, if there is a recent one — so a screen can
+  /// paint its figures on the first frame rather than after a "measuring…".
+  NotebookStorage? storageIfReady(String nb) {
+    final hit = _storageCache[nb];
+    if (hit == null || nowMs() - hit.at >= 300000) return null;
+    return _storageDone[nb];
+  }
+
+  /// Start measuring [nb] in the background and forget the answer to nobody.
+  /// Called when a notebook's details open or change, a beat after the first
+  /// frame, so it never delays what the person asked to see.
+  void preloadStorage(String nb) {
+    storageFor(nb).ignore();
+  }
+
+  Future<NotebookStorage> _measureStorage(String nb) async {
     final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull ??
         _repo.trashedNotebooks.where((n) => n.id == nb).firstOrNull;
     if (ref == null) {
@@ -3250,6 +4012,7 @@ class AppState extends ChangeNotifier
           containerBytes: 0,
           logPath: '',
           logBytes: 0,
+          filesBytes: 0,
           mediaBytes: 0,
           logExists: false,
           containerCloud: null,
@@ -3262,6 +4025,7 @@ class AppState extends ChangeNotifier
       containerBytes: _fileBytes(ref.file),
       logPath: logPath,
       logBytes: await _dirBytes(logDir),
+      filesBytes: await _dirBytes(Directory(p.join(logPath, 'blobs'))),
       mediaBytes: MediaStore.totalBytes(ref),
       logExists: logDir.existsSync(),
       containerCloud: cloudFolderContaining(ref.file, also: _syncRoots),
@@ -3496,6 +4260,233 @@ class AppState extends ChangeNotifier
         pages: pages, tables: tables, refused: refused, deferred: aborted);
   }
 
+  // ── Old one-line cards become card objects ─────────────────────────────
+  //
+  // A card written `?[front](back)` is turned into a card that is an object,
+  // with an id of its own, so its review schedule follows it through any edit.
+  // The rules, from the owner: it must never lose content, it must say nothing
+  // and offer no undo, it must run quietly in the background without a stutter,
+  // and it must look after the page somebody is on first, then its section,
+  // then the rest, so the cards they are about to meet are already done.
+  //
+  // The conversion itself, and the proof that makes it safe to run unattended,
+  // are in `model/card_upgrade.dart`. This is the same shape as the table walk
+  // above, which has already paid for the lessons: fold first or a pull undoes
+  // the work, stop the watcher, one transaction per page, step aside at the
+  // first sign of the user doing anything, and never touch the open page.
+
+  /// Notebooks whose old cards are still being upgraded.
+  final Set<String> _cardUpgradePending = {};
+
+  /// True while the open notebook's old cards are not all upgraded yet. Study
+  /// waits on it, and the clean-up of review schedules does not run during it
+  /// (see `StudyState._persistCardStates`).
+  @override
+  bool get cardUpgradePending {
+    final nb = notebookId;
+    return nb != null && _cardUpgradePending.contains(nb);
+  }
+
+  Timer? _cardUpgradeTimer;
+  Timer? _backupTidyTimer;
+  Future<void>? _cardUpgradeRun;
+
+  /// A test says the open notebook's cards are (or are no longer) mid-upgrade.
+  @visibleForTesting
+  void debugSetCardUpgradePending(bool on) {
+    final nb = notebookId!;
+    if (on) {
+      _cardUpgradePending.add(nb);
+    } else {
+      _cardUpgradePending.remove(nb);
+    }
+  }
+
+  /// **The open page's old cards, upgraded in memory, now.**
+  ///
+  /// Free, because the blocks are already here, and it is why the background
+  /// walk never has to touch the open page. Deliberately NOT undoable: nothing
+  /// has changed that anybody can see, and a Ctrl+Z that quietly turned a
+  /// card back into a line of punctuation would be the one surprising thing in
+  /// the whole job.
+  ///
+  /// Returns how many cards were upgraded.
+  int upgradeOpenPageCards() {
+    final nb = notebookId;
+    if (nb == null || pageId == null) return 0;
+    if (notebookIsReadOnly(nb) || _pulling) return 0;
+    var done = 0;
+    final moves = <({String oldId, String newId})>[];
+    for (var i = 0; i < blocks.length; i++) {
+      final r = upgradeLegacyCards(blocks[i], madeIn: kAppVersion);
+      // Null is a REFUSAL (or nothing to do): the block stays exactly as it
+      // was, and every character of it is still on the page.
+      if (r == null) continue;
+      blocks[i] = r.block;
+      moves.addAll(r.moves);
+      done += r.converted;
+    }
+    if (done == 0) return 0;
+    study.copyCardStates(moves);
+    markDirty();
+    return done;
+  }
+
+  /// Start (or restart) the quiet upgrade of [nb]'s other pages.
+  ///
+  /// Marks the notebook pending at once, so study and the schedule clean-up know
+  /// not to trust an incomplete deck, and does the work a couple of seconds
+  /// later, after the notebook has finished opening.
+  void _scheduleCardUpgrade(String nb,
+      {Duration delay = const Duration(seconds: 2)}) {
+    if (_disposed) return;
+    if (notebookIsReadOnly(nb)) {
+      _cardUpgradePending.remove(nb);
+      return;
+    }
+    try {
+      if (_repo.pageIdsWithLegacyCardLines(nb).isEmpty) {
+        _cardUpgradePending.remove(nb);
+        return;
+      }
+    } catch (_) {
+      return;
+    }
+    _cardUpgradePending.add(nb);
+    _cardUpgradeTimer?.cancel();
+    _cardUpgradeTimer = Timer(delay, () {
+      final f = upgradeCardsInNotebook(nb, unattended: true).then((r) {
+        if (_disposed) return;
+        if (r.deferred) {
+          // It stepped aside for the user. What it did is durable; try again
+          // shortly, because study may be waiting on it.
+          if (notebookId == nb) {
+            _scheduleCardUpgrade(nb, delay: const Duration(seconds: 8));
+          }
+          return;
+        }
+        _cardUpgradePending.remove(nb);
+        notifyListeners();
+      }).catchError((Object e) {
+        debugPrint('[openote/cards] upgrade of $nb stopped: $e');
+        _cardUpgradePending.remove(nb);
+      });
+      _cardUpgradeRun = f;
+      unawaited(f.whenComplete(() {
+        if (identical(_cardUpgradeRun, f)) _cardUpgradeRun = null;
+      }));
+    });
+  }
+
+  /// **The rest of the notebook's old cards**, the section the person is in
+  /// first, then everything else in tree order. The page they are ON is done in
+  /// memory by [upgradeOpenPageCards].
+  ///
+  /// [unattended] is the automatic path: the first sign of the user doing
+  /// anything stops the run where it stands, and everything already upgraded is
+  /// durable on its own.
+  Future<CardUpgradeResult> upgradeCardsInNotebook(
+    String nb, {
+    bool unattended = false,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    if (notebookIsReadOnly(nb)) {
+      return const CardUpgradeResult(pages: 0, cards: 0, refused: 0);
+    }
+    await flushSave();
+    // Catch up with the other devices FIRST, or this work is undone: a pull
+    // rebuilds each page from the log, which still holds the old versions.
+    await syncPull(nb);
+    final rec = await warmRecorder(nb);
+    if (rec != null && rec.foreignPending) {
+      return const CardUpgradeResult(
+          pages: 0, cards: 0, refused: 0, deferred: true);
+    }
+
+    var candidates = _repo.pageIdsWithLegacyCardLines(nb);
+    if (notebookId == nb && pageId != null) {
+      candidates = [for (final p in candidates) if (p != pageId) p];
+    }
+    if (candidates.isEmpty) {
+      return const CardUpgradeResult(pages: 0, cards: 0, refused: 0);
+    }
+    candidates = _tableConversionOrder(candidates);
+
+    await _stopWatching();
+    var pages = 0, cards = 0, refused = 0, aborted = false;
+    try {
+      for (var i = 0; i < candidates.length; i++) {
+        if (unattended &&
+            (_dirty ||
+                _pulling ||
+                notebookId != nb ||
+                (rec?.foreignPending ?? false))) {
+          aborted = true;
+          break;
+        }
+        final id = candidates[i];
+        // Re-checked, not just filtered once: they may have opened it since.
+        if (notebookId == nb && id == pageId) continue;
+        try {
+          final data = _repo.readPage(nb, id);
+          var moved = 0;
+          final moves = <({String oldId, String newId})>[];
+          for (var k = 0; k < data.blocks.length; k++) {
+            final b = data.blocks[k];
+            // A card box is always upgraded (into a text box holding it); a
+            // text box only when it has an old card line in it.
+            if (b.type != BlockType.flashcard) {
+              if (b.type != BlockType.text) continue;
+              final text = b.content['text'];
+              if (text is! String || !text.contains('?[')) continue;
+            }
+            final r = upgradeLegacyCards(b, madeIn: kAppVersion);
+            if (r == null) {
+              // A look-alike, or a card the proof would not vouch for: left
+              // exactly as it was.
+              refused++;
+              continue;
+            }
+            data.blocks[k] = r.block;
+            moves.addAll(r.moves);
+            moved += r.converted;
+          }
+          if (moved == 0) continue;
+          // One transaction per page, so an interrupted run leaves a notebook
+          // that is partly upgraded and entirely working.
+          importBatch(nb, () => importPage(nb, id, data.blocks, data.props));
+          // Carried after the page is safely written, never before.
+          study.copyCardStates(moves);
+          study.forgetClosedPages();
+          pages++;
+          cards += moved;
+        } catch (e) {
+          // One page that will not upgrade must not stop the others; it keeps
+          // its cards as they were.
+          refused++;
+          debugPrint('[openote/cards] could not upgrade $id: $e');
+        }
+        onProgress?.call(i + 1, candidates.length);
+        // A REAL delay, so the queue goes idle and the mouse and keyboard get
+        // through (see the table walk).
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+      }
+    } finally {
+      _startWatching();
+    }
+    if (pages > 0) {
+      _invalidateSyncStatus();
+      if (!_disposed) notifyListeners();
+    }
+    return CardUpgradeResult(
+        pages: pages, cards: cards, refused: refused, deferred: aborted);
+  }
+
+  /// The order the background walks visit pages in, for the test that pins it.
+  @visibleForTesting
+  List<String> debugConversionOrder(List<String> candidates) =>
+      _tableConversionOrder(candidates);
+
   /// Current section first, then everything else in tree order.
   List<String> _tableConversionOrder(List<String> candidates) {
     final order = {for (var i = 0; i < nodes.length; i++) nodes[i].id: i};
@@ -3571,6 +4562,7 @@ class AppState extends ChangeNotifier
         converted: 0,
         failed: 0,
         freed: 0,
+        // stays-english: technical detail, shown only under Details
         firstError: 'there are changes from another device still to fold in. '
             'Try again in a moment.',
         deferred: true,
@@ -3636,6 +4628,7 @@ class AppState extends ChangeNotifier
             // took 45 seconds and reported nothing — so it is counted, not
             // shrugged off.
             failed++;
+            // stays-english: a note for the log and Details, not a message
             firstError ??= 'a page matched the search but held no convertible '
                 'handwriting';
             continue;
@@ -3734,9 +4727,7 @@ class AppState extends ChangeNotifier
   Future<BlobReclaim> reclaimContainerBlobs(String nb) async {
     await flushSave();
     if (notebookIsReadOnly(nb)) {
-      return const BlobReclaim(
-          refusal: 'This notebook was written by a newer version of Openote, '
-              'so this one is only showing it to you. Nothing will be changed.');
+      return BlobReclaim(refusal: strings.storageNeedsUpdate);
     }
     // The backfill is what puts the bytes in `blobs/` in the first place;
     // reclaiming while it is still running would be measuring a hole it is in
@@ -3744,20 +4735,15 @@ class AppState extends ChangeNotifier
     await awaitBlobBackfill(nb);
     final r = await warmRecorder(nb);
     if (r == null) {
-      return const BlobReclaim(
-          refusal: "Openote could not open this notebook's own folder, so it "
-              'cannot check that your pictures are safely copied there. '
-              'Nothing has been changed.',
+      return BlobReclaim(
+          refusal: strings.storageNoFolder,
           details: 'no SyncRecorder for the notebook; see the save problem '
               'reported separately');
     }
     final proof = await proveBlobBytes(nb);
     if (!proof.ok) {
       return BlobReclaim(
-          refusal: 'Openote will not do this yet. ${proof.holes} of this '
-              "notebook's pictures and drawings are missing or damaged in the "
-              "notebook's own folder, and that is the copy this would leave "
-              'you with. Nothing has been changed.',
+          refusal: strings.storagePicturesNotSafe(proof.holes),
           details: '$proof\n'
               'missing: ${_someHashes(proof.missing)}\n'
               'unrepairable: ${_someHashes(proof.damaged)}');
@@ -3803,28 +4789,22 @@ class AppState extends ChangeNotifier
   Future<ContainerRebuild> rebuildContainerFromLog(String nb) async {
     await flushSave();
     if (notebookIsReadOnly(nb)) {
-      return const ContainerRebuild(
-          refusal: 'This notebook was written by a newer version of Openote, '
-              'so this one is only showing it to you. Nothing will be changed.');
+      return ContainerRebuild(refusal: strings.storageNeedsUpdate);
     }
     // The backfill is what puts the bytes in `blobs/`; rebuilding while it is
     // still running would measure a hole it is in the middle of filling.
     await awaitBlobBackfill(nb);
     final r = await warmRecorder(nb);
     if (r == null) {
-      return const ContainerRebuild(
-          refusal: "Openote could not open this notebook's own folder, so it "
-              'has no history to rebuild from. Nothing has been changed.',
+      return ContainerRebuild(
+          refusal: strings.storageNoFolder,
           details: 'no SyncRecorder for the notebook; see the save problem '
               'reported separately');
     }
     final proof = await proveBlobBytes(nb);
     if (!proof.ok) {
       return ContainerRebuild(
-          refusal: 'Openote will not do this yet. ${proof.holes} of this '
-              "notebook's pictures and drawings are missing or damaged in the "
-              "notebook's own folder, and that folder is what a rebuilt "
-              'notebook reads them from. Nothing has been changed.',
+          refusal: strings.storagePicturesNotSafe(proof.holes),
           details: '$proof\n'
               'missing: ${_someHashes(proof.missing)}\n'
               'unrepairable: ${_someHashes(proof.damaged)}');
@@ -3879,27 +4859,20 @@ class AppState extends ChangeNotifier
   Future<ContainerDemotion> demoteContainerToCache(String nb) async {
     await flushSave();
     if (notebookIsReadOnly(nb)) {
-      return const ContainerDemotion(
-          refusal: 'This notebook was written by a newer version of Openote, '
-              'so this one is only showing it to you. Nothing will be changed.');
+      return ContainerDemotion(refusal: strings.storageNeedsUpdate);
     }
     await awaitBlobBackfill(nb);
     final r = await warmRecorder(nb);
     if (r == null) {
-      return const ContainerDemotion(
-          refusal: "Openote could not open this notebook's own folder, so "
-              'there would be nothing left to rebuild it from. Nothing has '
-              'been changed.',
+      return ContainerDemotion(
+          refusal: strings.storageNoFolder,
           details: 'no SyncRecorder for the notebook; see the save problem '
               'reported separately');
     }
     final proof = await proveBlobBytes(nb);
     if (!proof.ok) {
       return ContainerDemotion(
-          refusal: 'Openote will not do this yet. ${proof.holes} of this '
-              "notebook's pictures and drawings are missing or damaged in the "
-              "notebook's own folder, and that folder is where they would be "
-              'read from. Nothing has been changed.',
+          refusal: strings.storagePicturesNotSafe(proof.holes),
           details: '$proof\n'
               'missing: ${_someHashes(proof.missing)}\n'
               'unrepairable: ${_someHashes(proof.damaged)}');
@@ -4130,14 +5103,11 @@ class AppState extends ChangeNotifier
     final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
     if (ref == null) return const VideoSweep();
     if (_dirty || _pulling || _importingNotebooks.contains(nb)) {
-      return const VideoSweep(
-          refusal: 'This notebook is still saving. Try again in a moment.');
+      return VideoSweep(refusal: strings.storageStillSaving);
     }
     final rec = await warmRecorder(nb);
     if (rec != null && rec.foreignPending) {
-      return const VideoSweep(
-          refusal: 'There are changes from another device still to fold in. '
-              'Try again in a moment.');
+      return VideoSweep(refusal: strings.storageChangesArriving);
     }
     // The ten notable deletions are a garbage-collection root (source 3 in
     // [_volatileMediaText]) and they are read out of `_histories[nb]` — which
@@ -4156,14 +5126,12 @@ class AppState extends ChangeNotifier
         history = null; // loading threw; refused below for the same reason
       }
       if (history == null) {
-        return const VideoSweep(
-            refusal: "Openote couldn't read this notebook's list of recent "
-                'deletions, so it cannot tell which videos "Put it back" '
-                'still needs. Nothing has been removed.');
+        return VideoSweep(refusal: strings.storageDeletionsUnreadable);
       }
     }
     return MediaGc.sweep(
       ref: ref,
+      cannotRead: strings.storagePartUnreadable,
       containerText: () => _repo.everyStoredPageText(nb),
       liveText: () => _volatileMediaText(nb),
       // Our own log is the history of how this container got here, not a set
@@ -4311,9 +5279,20 @@ class AppState extends ChangeNotifier
   TreeNode importNode(String nb, TreeNode n) => _putNode(nb, n);
 
   /// Write a page's blocks during import.
-  void importPage(String nb, String pageId, List<Block> blocks, PageProps p) {
-    _repo.writePage(nb, pageId, blocks, p);
-    _recorderFor(nb)?.page(pageId, blocks, p);
+  void importPage(String nb, String pageId, List<Block> blocks, PageProps p) =>
+      _writePage(nb, pageId, blocks, p);
+
+  /// Write a whole page to the notebook and its history, for a page that is
+  /// not being edited on screen: an import, a restore.
+  ///
+  /// **Ink goes to its stored shape here, as in [flushSave].** A page read
+  /// with [readPage] has each stroke as its own block still pointing at the
+  /// whole drawing, and written like that every one of them opens all of it.
+  void _writePage(String nb, String pageId, List<Block> blocks, PageProps p) {
+    final stored = InkStorage.persistAll(
+        blocks, (bytes) => importBlob(nb, bytes, inkMimeType));
+    _repo.writePage(nb, pageId, stored, p);
+    _recorderFor(nb)?.page(pageId, stored, p);
   }
 
   /// Store a blob during import (images pulled out of a `.one` file).
@@ -4405,13 +5384,19 @@ class AppState extends ChangeNotifier
   /// carries on. Everything difficult lives in `onenote/` — this is the seam
   /// the UI presses, and it exists so a dialog never has to hold a Graph
   /// client or a token.
-  Future<void> importFromOneNoteCloud({
+  /// Start bringing [notebook] in. Returns the job, or null when another
+  /// import is still running. [queueIndex] and [queueTotal] say which of
+  /// several ticked notebooks this is (`export/onenote_queue.dart`), for the
+  /// card's title.
+  Future<ImportJob?> importFromOneNoteCloud({
     required GraphAuth auth,
     required GraphNotebook notebook,
+    int queueIndex = 0,
+    int queueTotal = 1,
   }) async {
-    ImportJob.startFromCloud(this, notebook.name,
+    final job = ImportJob.startFromCloud(this, notebook.name,
         (sink, onProgress, shouldCancel) async {
-      final client = GraphClient(token: auth.accessToken);
+      final client = GraphClient(token: auth.accessToken, words: strings);
       try {
         return await importNotebookFromGraph(
           client: client,
@@ -4424,6 +5409,10 @@ class AppState extends ChangeNotifier
         client.close();
       }
     }, graphNotebookId: notebook.id);
+    job
+      ?..queueIndex = queueIndex
+      ..queueTotal = queueTotal;
+    return job;
   }
 
   // ── An import that stopped before it finished ──────────────────────────
@@ -4483,7 +5472,7 @@ class AppState extends ChangeNotifier
     final at = now ?? DateTime.now();
     for (final (nb, u) in unfinishedImports()) {
       if (!u.mayRetryAt(at)) continue;
-      final auth = GraphAuth();
+      final auth = GraphAuth(words: strings);
       if (!auth.hasStoredSignIn) continue;
       await resumeOneNoteImport(auth: auth, nb: nb);
       return nb;
@@ -4504,7 +5493,7 @@ class AppState extends ChangeNotifier
     if (u == null) return;
     ImportJob.startFromCloud(this, u.notebookName,
         (sink, onProgress, shouldCancel) async {
-      final client = GraphClient(token: auth.accessToken);
+      final client = GraphClient(token: auth.accessToken, words: strings);
       try {
         return await importNotebookFromGraph(
           client: client,
@@ -4567,7 +5556,7 @@ class AppState extends ChangeNotifier
   // separate columns now (the OneNote shape), so each keeps its own size and
   // neither steals from the other when resized.
 
-  double navSectionsW = 120; // sections column, px
+  double navSectionsW = 136; // sections column, px; fits the headings
   double navPagesW = 168; // pages column, px
   bool navCollapsed = false; // the whole navigator as a 44px rail
 
@@ -4712,7 +5701,13 @@ class AppState extends ChangeNotifier
   final Map<String, InlineAtom> _atomMorgue = {};
 
   void rememberAtom(InlineAtom atom) {
-    if (_atomMorgue.length > 64) _atomMorgue.clear();
+    // The oldest go first, never the lot: a paste hands every object it
+    // carries through here at once, and clearing the store part-way through
+    // would drop the ones handed in before the clear.
+    _atomMorgue.remove(atom.id);
+    while (_atomMorgue.length >= 1024) {
+      _atomMorgue.remove(_atomMorgue.keys.first);
+    }
     _atomMorgue[atom.id] = atom;
   }
 
@@ -4729,12 +5724,23 @@ class AppState extends ChangeNotifier
   /// The same id then appears in two blocks, which is harmless: a payload is
   /// stored per block, so the two copies are separate tables from the moment
   /// either is edited.
+  ///
+  /// **Inside cards too.** A card keeps its own objects (a table, a code
+  /// block), so a table copied out of a card's side and pasted into a
+  /// paragraph, or the other way, is found wherever it came from: an object
+  /// is the same thing in either place.
   InlineAtom? recallAtom(String id) {
     final kept = _atomMorgue[id];
     if (kept != null) return kept;
     for (final b in blocks) {
-      final found = InlineAtom.allIn(b.content)[id];
+      final top = InlineAtom.allIn(b.content);
+      final found = top[id];
       if (found != null) return found;
+      for (final a in top.values) {
+        if (a.type != 'card') continue;
+        final inner = InlineAtom.allIn(a.content)[id];
+        if (inner != null) return inner;
+      }
     }
     return null;
   }
@@ -4750,6 +5756,32 @@ class AppState extends ChangeNotifier
     if (p == null || p.blockId != blockId || p.atomId != atomId) return null;
     pendingAtomCell = null;
     return (row: p.row, col: p.col);
+  }
+
+  /// **A card to open for writing as its box opens**, consumed once by the
+  /// card as it mounts in the box's editor. Set by the pencil on a card whose
+  /// box is only being read (so one press opens the box AND the card, the same
+  /// as a card in an open box), by Insert ▸ Flashcard, and by an undo made
+  /// while a card was being written (which rebuilds the box).
+  ({String blockId, String atomId, bool back})? pendingCardWrite;
+
+  /// The card being written right now, kept up to date by the card's writer,
+  /// so an undo can open it again. Null when no card is being written.
+  ({String blockId, String atomId})? cardBeingWritten;
+
+  /// True when [pendingCardWrite] names this card; consumes it. The side to
+  /// open on, or null.
+  bool? takePendingCardWrite(String blockId, String atomId) {
+    final p = pendingCardWrite;
+    if (p == null || p.blockId != blockId || p.atomId != atomId) return null;
+    pendingCardWrite = null;
+    return p.back;
+  }
+
+  /// Open the card [atomId] in [blockId] for writing, opening the box too.
+  void writeCard(String blockId, String atomId, {bool back = false}) {
+    pendingCardWrite = (blockId: blockId, atomId: atomId, back: back);
+    select(blockId, edit: true);
   }
 
   // Selection (CANVAS-7: single + multi)
@@ -4957,6 +5989,10 @@ class AppState extends ChangeNotifier
         .where((x) => x.id == (editingBlockId ?? selectedBlockId))
         .firstOrNull;
     if (b == null || b.type != BlockType.text) return;
+    // A tag belongs to a LINE of the box's own text. With the caret in a
+    // card's side the line would be the side's, written onto the box as if it
+    // were the box's: a card side takes no tags.
+    if (writingInCard) return;
     final idx = line ?? _caretLine(b);
     pushUndo();
     final tags = [...NoteTag.listFrom(b.content)];
@@ -5109,68 +6145,6 @@ class AppState extends ChangeNotifier
     return '\n'.allMatches(text.substring(0, at)).length;
   }
 
-  /// Turn the caret's line into a flashcard, picking the tag that fits it.
-  ///
-  /// Tagging is the on-ramp — you mark a line while taking notes and it becomes
-  /// a card — but "tag it Question or Definition and remember which one" is a
-  /// rule the student has to learn before anything happens, and getting it
-  /// wrong produces nothing at all with no explanation. So: one action, and it
-  /// reads the line.
-  ///
-  /// Returns what a caller should tell the user, or null if there was no line
-  /// to work with.
-  String? makeCardAtCaret() {
-    final b = blocks
-        .where((x) => x.id == (editingBlockId ?? selectedBlockId))
-        .firstOrNull;
-    if (b == null || b.type != BlockType.text) return null;
-    final lines = (b.content['text'] as String? ?? '').split('\n');
-    final idx = _caretLine(b);
-    if (idx >= lines.length) return null;
-    final line = lines[idx].trim();
-    if (line.isEmpty) return 'Put the caret on a line with something on it.';
-
-    final kind = line.endsWith('?') ? TagKind.question : TagKind.definition;
-    if (!tagsAtCaret().contains(kind)) toggleTagOnSelection(kind);
-
-    // Say whether it actually produced a card. Silence is what made tagging
-    // feel like it did nothing.
-    final made = cardsFromBlock(b, pageId ?? '', '')
-        .where((c) => c.line == idx)
-        .isNotEmpty;
-    if (made) return '${kind.englishLabel} card created.';
-    return kind == TagKind.question
-        ? 'Tagged as a Question — now indent the answer on the line below.'
-        : 'Tagged as a Definition — write it as “term — meaning” to make a card.';
-  }
-
-  /// Blank out the selected words on a tagged line, making it a fill-in-the-
-  /// blank. Returns false when there is no selection to blank.
-  bool blankOutSelection() {
-    final ed = activeEditor;
-    if (ed == null) return false;
-    final sel = ed.controller.selection;
-    if (!sel.isValid || sel.isCollapsed) return false;
-    final text = ed.controller.text;
-    final a = sel.start, z = sel.end;
-    final word = text.substring(a, z);
-    if (word.trim().isEmpty) return false;
-    pushUndo();
-    ed.controller.value = ed.controller.value.copyWith(
-      text: text.replaceRange(a, z, '==$word=='),
-      selection: TextSelection.collapsed(offset: z + 4),
-      composing: TextRange.empty,
-    );
-    // COMMIT it. This wrote the blank into the controller and stopped,
-    // so the block still held the old text and the next rebuild threw the
-    // edit away — the feature looked like it worked and then undid itself.
-    _commitActiveEditor();
-    // Blanking only means something on a line that is already a card.
-    if (tagsAtCaret().isEmpty) toggleTagOnSelection(TagKind.question);
-    markDirty(); // which notifies
-    return true;
-  }
-
   /// Every tagged line in the notebook, for the find-tags rollup.
   ///
   /// Scans page mirrors rather than a maintained index: same reasoning as
@@ -5232,8 +6206,6 @@ class AppState extends ChangeNotifier
   }
 
   bool get showTagsPanel => openPanel == SidePanelKind.tags;
-  void toggleTagsPanel() => togglePanel(SidePanelKind.tags);
-
   // ── Study: flashcards, scheduling, stats (E3 — see study_state.dart) ──
 
   /// Cards, schedules, streaks and the exam countdown.
@@ -5421,10 +6393,228 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
-  /// Spell check (TEXT-11). English-only for v0.2 — the bundled wordlist is
-  /// en-US, and non-English dictionaries are a recorded follow-up rather than
-  /// a half-built option here.
+  /// Spell check (TEXT-11): the red underline. English only — the checker has
+  /// no other language, so [writingDialect] being null switches it off, and
+  /// non-English dictionaries are a recorded follow-up (backlog §1.16).
   bool spellCheckEnabled = true;
+
+  // ── Writing help: grammar, autocorrect, capitals, and which English ─────
+  //
+  // All four are about ENGLISH. The checker (`rust/onote_text`) has no other
+  // language, so every one of them is gated on [writingDialect], which is null
+  // whenever the person is not writing English. None of them runs, or changes a
+  // letter, in German, French, Spanish, Italian, Portuguese or Chinese.
+
+  /// Underline grammar and wording as well as spelling. On by default.
+  bool grammarCheckEnabled = true;
+
+  /// Fix small, sure typos as a word is finished (`teh` → `the`). On by default.
+  bool autoCorrectEnabled = true;
+
+  /// Capitalise the first word of a sentence and a lone `i`. On by default.
+  bool autoCapitalizeEnabled = true;
+
+  /// One of [kSpellLanguages]. `system` follows the computer, which is how
+  /// Australian English is found without asking.
+  String spellLanguage = 'system';
+
+  /// The language the computer is set to. A seam for tests; the app reads the
+  /// platform's.
+  Locale Function() systemLocale =
+      () => WidgetsBinding.instance.platformDispatcher.locale;
+
+  /// The English the person writes, or null when it is not English (or they
+  /// said so with *Other language*). Null switches every writing helper off.
+  EnglishDialect? get writingDialect =>
+      resolveWritingDialect(spellLanguage, systemLocale());
+
+  void setGrammarCheck(bool v) {
+    grammarCheckEnabled = v;
+    _repo.setSetting('grammarCheck', v);
+    docRevision++; // re-open the editing session so it shows at once
+    notifyListeners();
+  }
+
+  void setAutoCorrect(bool v) {
+    autoCorrectEnabled = v;
+    _repo.setSetting('autoCorrect', v);
+    notifyListeners();
+  }
+
+  void setAutoCapitalize(bool v) {
+    autoCapitalizeEnabled = v;
+    _repo.setSetting('autoCapitalize', v);
+    notifyListeners();
+  }
+
+  void setSpellLanguage(String v) {
+    if (!kSpellLanguages.contains(v)) return;
+    spellLanguage = v;
+    _repo.setSetting('spellLanguage', v);
+    docRevision++;
+    notifyListeners();
+  }
+
+  // ── Review writing ───────────────────────────────────────────────────────
+
+  /// The page-wide look at spelling, grammar and punctuation. Made the first
+  /// time anything asks for it (the status bar does, on a computer that writes
+  /// English), so an app that never shows it never starts it.
+  WritingReview get review =>
+      _review ??= WritingReview(this, check: reviewChecker);
+  WritingReview? _review;
+
+  /// A stand-in for the checker, for tests. Set before the first use of
+  /// [review]; null means the real one.
+  @visibleForTesting
+  WritingCheck? reviewChecker;
+
+  /// The word Review writing is on, for the text box [blockId] to light up in
+  /// the page; null for every other box, and for all of them while the panel is
+  /// closed. Looked up from the open card, so it follows it (next, accept,
+  /// ignore) with nothing to keep in step.
+  ({TextRange range, String word, Color color})? reviewMarkFor(String blockId) {
+    if (openPanel != SidePanelKind.review || _review == null) return null;
+    final item = _review!.current;
+    // Only on the box's own text: a word in a card's side is not at that
+    // place in the box's text, and lighting it there would light the wrong
+    // letters.
+    if (item == null || item.blockId != blockId || item.piece != blockId) {
+      return null;
+    }
+    final f = item.finding;
+    return (
+      range: TextRange(start: f.start, end: f.end),
+      word: f.word,
+      color: reviewColor(item.category),
+    );
+  }
+
+  /// How wide each right-hand panel is, remembered per panel. Each is dragged
+  /// by its left edge, like the navigator's columns (see `SidePanel`).
+  final Map<SidePanelKind, double> _panelW = {};
+
+  double panelWidth(SidePanelKind k) => _panelW[k] ?? kPanelDefaultWidth(k);
+
+  /// While dragging: follows the pointer, nothing written yet.
+  void dragPanelWidth(SidePanelKind k, double v) {
+    _panelW[k] = v.clamp(kPanelMin, kPanelMax).toDouble();
+    refresh();
+  }
+
+  /// The drag has ended: remember where it stopped.
+  void setPanelWidth(SidePanelKind k, double v) {
+    _panelW[k] = v.clamp(kPanelMin, kPanelMax).toDouble();
+    _repo.setSetting('panelW.${k.name}', _panelW[k]);
+    refresh();
+  }
+
+  /// How tall a panel is when it rises from the bottom as a sheet (a window
+  /// too narrow to keep the page beside it), as a share of the window's height
+  /// so it still fits when the window changes. One share for every panel, so
+  /// switching panels does not make the page jump. Dragged by the bar on top.
+  double panelSheetShare = kPanelSheetDefault;
+
+  void dragPanelSheetShare(double v) {
+    panelSheetShare = v.clamp(kPanelSheetMin, kPanelSheetMax).toDouble();
+    refresh();
+  }
+
+  void setPanelSheetShare(double v) {
+    panelSheetShare = v.clamp(kPanelSheetMin, kPanelSheetMax).toDouble();
+    _repo.setSetting('panelSheetShare', panelSheetShare);
+    refresh();
+  }
+
+  /// Open the Review writing panel, or close it. Does nothing when the person
+  /// is not writing English: there is no such panel for them.
+  void toggleReview() {
+    if (openPanel == SidePanelKind.review) {
+      closePanel();
+      return;
+    }
+    if (!review.available) return;
+    showPanel(SidePanelKind.review);
+    review.noteChanged(soon: true);
+  }
+
+  /// Suggestions the person has said to leave alone, each remembered for a word
+  /// in a place: the text box, the words, and a few letters before them. Kept
+  /// with the workspace, not the notebook: it is about how someone writes.
+  final Set<String> writingIgnored = <String>{};
+
+  String _ignoreKey(String blockId, String text, TextFinding f) {
+    final s = f.start.clamp(0, text.length);
+    final from = s - 12 < 0 ? 0 : s - 12;
+    return '$blockId|${f.word}|${text.substring(from, s)}';
+  }
+
+  bool isWritingIgnored(String blockId, String text, TextFinding f) =>
+      writingIgnored.isNotEmpty &&
+      writingIgnored.contains(_ignoreKey(blockId, text, f));
+
+  /// Remember to leave [f] alone in this place. Old ones fall off the end
+  /// after a few hundred, so the list cannot grow for ever.
+  void ignoreWriting(String blockId, String text, TextFinding f) {
+    writingIgnored.add(_ignoreKey(blockId, text, f));
+    while (writingIgnored.length > 500) {
+      writingIgnored.remove(writingIgnored.first);
+    }
+    _repo.setSetting('writingIgnored', writingIgnored.toList());
+    docRevision++; // open editors drop the underline
+    notifyListeners();
+  }
+
+  // ── Interface size ───────────────────────────────────────────────────────
+
+  /// How much the whole window is zoomed: one of [kUiScales], 1.0 by default.
+  ///
+  /// Remembered across launches. It is a preference about the screen, so it is
+  /// a setting like the theme, not a property of any notebook.
+  double uiScale = 1.0;
+
+  /// What [uiScale] currently comes to in this window. Smaller than [uiScale]
+  /// when the window is too small for the chosen size (see `effectiveUiScale`),
+  /// which is what lets Settings say so. Written by the zoom host; not state.
+  double effectiveUiScale = 1.0;
+
+  /// The zoom host listens to this, so a change repaints the window without
+  /// rebuilding the app (which would throw away every page and dialog).
+  final ValueNotifier<double> uiScaleNotifier = ValueNotifier(1.0);
+
+  /// Whether the seasonal decorations (a small hat at Christmas) may show.
+  /// On by default; Settings ▸ Appearance turns the layer off.
+  bool festiveDecorations = true;
+
+  void setFestiveDecorations(bool on) {
+    if (festiveDecorations == on) return;
+    festiveDecorations = on;
+    _repo.setSetting('festiveDecorations', on);
+    notifyListeners();
+  }
+
+  void setUiScale(double v) {
+    if (!kUiScales.contains(v)) return;
+    uiScale = v;
+    uiScaleNotifier.value = v;
+    _repo.setSetting('uiScale', v);
+    notifyListeners();
+  }
+
+  /// The newest version of the "code is not sandboxed" warning the person has
+  /// dismissed with its tick box (0 = never). One app-wide setting, not one per
+  /// language or notebook (backlog §1.20). The warning's version is bumped with
+  /// each runnable language added (`kCodeRunWarningVersion`), so a dismissal of
+  /// an older warning asks once more.
+  int codeRunWarningDismissed = 0;
+
+  bool get codeRunWarningSilenced =>
+      codeRunWarningDismissed >= kCodeRunWarningVersion;
+
+  void silenceCodeRunWarning() {
+    codeRunWarningDismissed = kCodeRunWarningVersion;
+    _repo.setSetting('codeRunWarning', kCodeRunWarningVersion);
+  }
 
   /// Degrees or radians, for every equation in the app.
   ///
@@ -5618,6 +6808,16 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// **Hold the pen still to erase** (issue #34): a pen held still on the
+  /// page for a moment, before it has moved, becomes the eraser until it is
+  /// lifted. On by default; Settings ▸ Pen and touch turns it off.
+  bool holdToErase = true;
+  void setHoldToErase(bool v) {
+    holdToErase = v;
+    _repo.setSetting('holdToErase', v);
+    notifyListeners();
+  }
+
   TouchDrawing touchDrawing = TouchDrawing.auto;
 
   void setTouchDrawing(TouchDrawing v) {
@@ -5712,8 +6912,66 @@ class AppState extends ChangeNotifier
   }
 
   /// Guides to draw while dragging (CANVAS-7), and the snap they imply.
-  List<AlignGuide> alignGuides = const [];
+  ///
+  /// A notifier of their own, so the guide layer repaints as they move without
+  /// the page being rebuilt: a guide's ends follow the box being dragged, so
+  /// they change on every pointer sample while anything lines up.
+  final ValueNotifier<List<AlignGuide>> alignGuideList = ValueNotifier(const []);
+  List<AlignGuide> get alignGuides => alignGuideList.value;
   Offset _pendingSnap = Offset.zero;
+
+  // ── A drag, painted rather than written (v1.0.2 bug 31) ───────────────
+  //
+  // Dragging used to write every pointer sample into the blocks and notify,
+  // so every block on the page rebuilt once per sample — measured at 13.5 ms
+  // a sample with one box selected on an 80-block page, and ink was
+  // re-decoded and re-tessellated as well, since its coordinates moved. Now a
+  // drag only accumulates [dragOffset]; the selected blocks, their ink, the
+  // dashed ink box and the guides follow it at paint time, and the blocks are
+  // written once, on release ([settleSelected]).
+
+  /// How far the selection has been dragged since the drag began and has not
+  /// yet been written into the blocks. Zero outside a drag.
+  final ValueNotifier<Offset> dragOffset = ValueNotifier(Offset.zero);
+
+  /// Is [b] carried by the drag in progress? A locked block never is: the
+  /// selection moves without it, as it always has.
+  bool movesWithDrag(Block b) =>
+      draggingBlock && !b.locked && selectedIds.contains(b.id);
+
+  /// Where [b] is drawn: its position, plus whatever a drag in progress has
+  /// carried it and not yet written.
+  Offset livePosition(Block b) =>
+      Offset(b.x, b.y) + (movesWithDrag(b) ? dragOffset.value : Offset.zero);
+
+  /// Where the moving part of the selection is right now, including what the
+  /// drag has not written yet.
+  Rect? _liveSelectionRect() {
+    Rect? out;
+    final off = dragOffset.value;
+    for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
+      final r = movesWithDrag(b) ? blockRect(b).shift(off) : blockRect(b);
+      out = out == null ? r : out.expandToInclude(r);
+    }
+    return out;
+  }
+
+  /// Write the drag into the blocks, once. True when there was anything to
+  /// write.
+  bool _commitDrag() {
+    final off = dragOffset.value;
+    if (off == Offset.zero) return false;
+    for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
+      if (b.locked) continue;
+      b.x += off.dx;
+      b.y += off.dy;
+      _translateInk(b, off.dx, off.dy);
+    }
+    // After the blocks, so the frame that drops the paint-time shift is the
+    // frame that has them in their new place.
+    dragOffset.value = Offset.zero;
+    return true;
+  }
 
   /// Recompute guides for the current selection against its neighbours.
   ///
@@ -5724,19 +6982,19 @@ class AppState extends ChangeNotifier
     if (selectedIds.isEmpty || snapToGrid) {
       // Snap-to-grid already decides placement; two competing snaps fight.
       if (alignGuides.isNotEmpty) {
-        alignGuides = const [];
+        alignGuideList.value = const [];
         _pendingSnap = Offset.zero;
       }
       return;
     }
-    final moving = _unionRect(selectedIds);
+    final moving = _liveSelectionRect();
     if (moving == null) return;
     final others = [
       for (final b in blocks)
         if (!selectedIds.contains(b.id)) blockRect(b)
     ];
     final r = findAlignment(moving, others, threshold: 7.0 / scale);
-    alignGuides = r.guides;
+    alignGuideList.value = r.guides;
     _pendingSnap = r.offset;
   }
 
@@ -5749,7 +7007,7 @@ class AppState extends ChangeNotifier
       moveSelectedBy(_pendingSnap.dx, _pendingSnap.dy);
       _pendingSnap = Offset.zero;
     }
-    alignGuides = const [];
+    alignGuideList.value = const [];
   }
 
   /// **The rectangle a block occupies**, for selection, hit-testing, the
@@ -5766,14 +7024,15 @@ class AppState extends ChangeNotifier
   Rect blockRect(Block b) => Rect.fromLTWH(b.x, b.y, b.w,
       b.h ?? aspectHeight(b) ?? renderSizes[b.id]?.height ?? 60);
 
-  /// Page-space rectangles of everything that brings its own background — an
-  /// imported picture, a PDF page.
+  /// Whether [b] brings its own background: an imported picture, a PDF page.
+  static bool isDocument(Block b) =>
+      b.type == BlockType.image ||
+      (b.type == BlockType.file && b.content['mime'] == 'application/pdf');
+
+  /// Page-space rectangles of every such box.
   List<Rect> get documentRects => [
         for (final b in blocks)
-          if (b.type == BlockType.image ||
-              (b.type == BlockType.file &&
-                  b.content['mime'] == 'application/pdf'))
-            blockRect(b),
+          if (isDocument(b)) blockRect(b),
       ];
 
   /// **Whether [b] sits on top of one of those**, so that what is `auto`
@@ -5797,19 +7056,14 @@ class AppState extends ChangeNotifier
     return false;
   }
 
-  Rect? _unionRect(Set<String> ids) {
-    Rect? out;
-    for (final b in blocks.where((b) => ids.contains(b.id))) {
-      final r = blockRect(b);
-      out = out == null ? r : out.expandToInclude(r);
-    }
-    return out;
-  }
-
   // True while a block is being dragged — the canvas shows a faint grid then.
   bool draggingBlock = false;
   void setDragging(bool v) {
     if (draggingBlock == v) return;
+    // A drag that ends without being settled — a pointer cancel, a pinch
+    // taking over — still leaves the selection where it was dragged to, as it
+    // did when every sample was written straight into the blocks.
+    if (!v && _commitDrag()) markDirty();
     draggingBlock = v;
     notifyListeners();
   }
@@ -5837,6 +7091,67 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// The appearance in each slot, from the built-in catalogue
+  /// ([appearances]). [themeMode] says which slot is showing; these say what
+  /// each slot is. Each defaults to its family's first entry, which is what
+  /// the app has always opened in.
+  OnoteAppearance lightAppearance = appearanceById(null, Brightness.light);
+  OnoteAppearance darkAppearance = appearanceById(null, Brightness.dark);
+
+  /// Choose an appearance by id: it takes the slot its family names. Returns
+  /// false and changes nothing for an id this build does not ship, so a
+  /// settings string from a different version cannot leave the app holding an
+  /// appearance it cannot paint with.
+  /// Whether Openote follows the computer's light/dark setting.
+  bool get matchesComputer => themeMode == ThemeMode.system;
+
+  /// The appearance on screen, given the computer's brightness [platform].
+  OnoteAppearance shownAppearance(Brightness platform) => switch (themeMode) {
+        ThemeMode.light => lightAppearance,
+        ThemeMode.dark => darkAppearance,
+        ThemeMode.system =>
+          platform == Brightness.dark ? darkAppearance : lightAppearance,
+      };
+
+  /// Turn "match my computer" on or off. Turning it off keeps what is on
+  /// screen: the look shown for [platform] becomes the one choice.
+  void setMatchComputer(bool on, Brightness platform) {
+    if (on == matchesComputer) return;
+    if (on) {
+      setThemeMode(ThemeMode.system);
+    } else {
+      setThemeMode(shownAppearance(platform).brightness == Brightness.dark
+          ? ThemeMode.dark
+          : ThemeMode.light);
+    }
+  }
+
+  /// Pick a look from the gallery. It fills its slot; and when Openote is not
+  /// following the computer, it is also the one showing, so the mode moves
+  /// to its family.
+  void chooseAppearance(OnoteAppearance a) {
+    setAppearance(a.id);
+    if (!matchesComputer) {
+      setThemeMode(
+          a.brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light);
+    }
+  }
+
+  bool setAppearance(String id) {
+    final a = appearances.where((x) => x.id == id).firstOrNull;
+    if (a == null) return false;
+    final light = a.brightness == Brightness.light;
+    if (identical(a, light ? lightAppearance : darkAppearance)) return true;
+    if (light) {
+      lightAppearance = a;
+    } else {
+      darkAppearance = a;
+    }
+    _repo.setSetting(light ? 'appearanceLight' : 'appearanceDark', a.id);
+    notifyListeners();
+    return true;
+  }
+
   /// The language, when the student has picked one; **null means follow the
   /// computer**, which is the default and what almost everybody wants.
   ///
@@ -5860,23 +7175,11 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
-  /// `en`, `pt-BR`, `zh-Hant` → a [Locale]. Anything unparseable is null,
-  /// which means "follow the computer" and is the safe answer.
-  static Locale? parseLocale(String? tag) {
-    if (tag == null || tag.isEmpty) return null;
-    final parts = tag.split(RegExp('[-_]'));
-    if (parts.isEmpty || parts.first.isEmpty) return null;
-    return switch (parts.length) {
-      1 => Locale(parts[0]),
-      2 => parts[1].length == 4
-          ? Locale.fromSubtags(languageCode: parts[0], scriptCode: parts[1])
-          : Locale(parts[0], parts[1]),
-      _ => Locale.fromSubtags(
-          languageCode: parts[0],
-          scriptCode: parts[1].length == 4 ? parts[1] : null,
-          countryCode: parts[1].length == 4 ? parts[2] : parts[1]),
-    };
-  }
+  /// See [onoteParseLocale].
+  static Locale? parseLocale(String? tag) => onoteParseLocale(tag);
+
+  /// The words in the app's language, for what is made without a screen.
+  L get strings => onoteStrings(uiLocale);
 
   /// The text/code editor currently mounted & editing, registered by its view
   /// so command-bar formatting can act on the live selection.
@@ -5896,9 +7199,10 @@ class AppState extends ChangeNotifier
   OnoteEditSession? activeSession;
 
   void setActiveEditor(TextEditingController c, Block b, String key,
-      {OnoteEditSession? session}) {
+      {OnoteEditSession? session, ValueChanged<String>? write}) {
     activeEditor = (controller: c, block: b, contentKey: key);
     if (session != null) activeSession = session;
+    _activeWrite = write;
     // Watch the caret so the toolbar can light up. Nothing rebuilt when the
     // selection moved, so any caret-derived state was stale by construction —
     // which is why there was never any point computing it before.
@@ -5912,6 +7216,11 @@ class AppState extends ChangeNotifier
 
   TextEditingController? _watchedEditor;
   Set<MdInline>? _lastMarks;
+
+  /// How the registered editor's text is saved, when it is not simply
+  /// `block.content[contentKey]`: a side of a card that sits inside a
+  /// paragraph lives in that paragraph's object map, under the card's id.
+  ValueChanged<String>? _activeWrite;
 
   /// Notify ONLY when the set of active marks actually changed. A rebuild of
   /// the shell per keystroke would be far more expensive than the one-line
@@ -5933,6 +7242,7 @@ class AppState extends ChangeNotifier
     if (activeEditor?.block.id == blockId) {
       activeEditor = null;
       activeSession = null;
+      _activeWrite = null;
       _watchedEditor?.removeListener(_onEditorChanged);
       _watchedEditor = null;
       _lastMarks = null;
@@ -5974,6 +7284,7 @@ class AppState extends ChangeNotifier
     if (identical(activeEditor?.controller, c)) {
       activeEditor = null;
       activeSession = null;
+      _activeWrite = null;
     }
   }
 
@@ -5996,6 +7307,12 @@ class AppState extends ChangeNotifier
     final ae = activeEditor;
     if (ae == null) return;
     final now = ae.controller.text;
+    final write = _activeWrite;
+    if (write != null) {
+      write(now);
+      markDirty();
+      return;
+    }
     // **Tags and review schedules follow their lines, here too.** Typing does
     // this in `TextBlockView.onChanged`; a programmatic insert never fires
     // the field's `onChanged`, so it came through here and wrote the text
@@ -6009,6 +7326,15 @@ class AppState extends ChangeNotifier
         NoteTag.rebase(ae.block.content, was, now);
         study.remapCardStates(ae.block.id, NoteTag.lineMoves(was, now));
       }
+      // **Objects follow the text here too**, as they do when typing (the
+      // session's own save): a reference that arrived without its object (a
+      // paste) is given it from the store, and one taken away is put aside.
+      // A card's side does the same through its own save (see `write`).
+      if (now.contains(InlineAtom.scheme) ||
+          ae.block.content.containsKey('atoms')) {
+        reconcileAtoms(ae.block.content, now,
+            remember: rememberAtom, recall: recallAtom);
+      }
     }
     ae.block.content[ae.contentKey] = now;
     ae.block.updatedAt = nowMs();
@@ -6020,6 +7346,9 @@ class AppState extends ChangeNotifier
   bool get canFormatText {
     final id = editingBlockId;
     if (id == null) return false;
+    if (_writesMarkdown(activeEditor?.block, id)) {
+      return !(activeSession?.inlineChildFocused ?? false);
+    }
     // **Not while something inside the paragraph has the keyboard.** An
     // equation being written, or a cell of a table being typed into: the
     // caret the user can see is in there, and [wrapSelection] would act on
@@ -6030,6 +7359,30 @@ class AppState extends ChangeNotifier
     // the block type alone; a table inside a paragraph made the paragraph the
     // answer, and this is what keeps it honest.
     if (activeSession?.inlineChildFocused ?? false) return false;
+    return blocks.where((b) => b.id == id).firstOrNull?.type == BlockType.text;
+  }
+
+  /// **Is this registered editor one that writes Markdown?** A text box, or
+  /// one side of a card (the card registers each side under `front` / `back`).
+  ///
+  /// The Home buttons, the chords and Insert all act on [activeEditor], and
+  /// they used to ask "is it a text box?". A card's sides are written the same
+  /// way, so they ask this instead, and a code box (whose `**` is
+  /// multiplication) is still refused. [id], when given, must also be the box
+  /// being edited, so a registration left over from the box you just left
+  /// is not mistaken for this one.
+  static bool _writesMarkdown(Block? b, [String? id]) {
+    if (b == null) return false;
+    if (id != null && b.id != id) return false;
+    return b.type == BlockType.text || b.type == BlockType.flashcard;
+  }
+
+  /// True only for a text box (not a card side): the things that belong to a
+  /// LINE of a text box (tags, "make this line a card") and to the box's own
+  /// type (its font and size) stay off while a card's side is being written.
+  bool get inTextBox {
+    final id = editingBlockId;
+    if (id == null || !canFormatText || writingInCard) return false;
     return blocks.where((b) => b.id == id).firstOrNull?.type == BlockType.text;
   }
 
@@ -6069,6 +7422,84 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// True while a side of a card is being written: the registered editor is a
+  /// card's `front` or `back`, in the box being edited. The box is the card
+  /// itself, or the paragraph a card sits in.
+  bool get writingInCard {
+    final ae = activeEditor;
+    return ae != null &&
+        (ae.contentKey == 'front' || ae.contentKey == 'back') &&
+        ae.block.id == editingBlockId;
+  }
+
+  /// **An equation in the writing, at the caret** — a paragraph or a card's
+  /// side alike, the one way both do it. Nothing selected: the equation
+  /// editor opens there. Words selected: they are wrapped in `$…$`, so they
+  /// stay where they are and are drawn as maths, one click from the editor.
+  ///
+  /// False when no writing is being edited (or the selection is only
+  /// spaces), and the caller makes an equation block instead. In a card it is
+  /// never false: a card has no "below" for a block to go.
+  bool insertMathAtCaret() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block, editingBlockId)) return false;
+    final c = ae.controller;
+    final sel = c.selection;
+    if (sel.isValid &&
+        sel.isCollapsed &&
+        (activeSession?.startInlineMath() ?? false)) {
+      return true;
+    }
+    final seed = sel.isValid && !sel.isCollapsed
+        ? c.text.substring(sel.start, sel.end).trim()
+        : '';
+    if (seed.isEmpty && !writingInCard) return false;
+    insertTextAtActiveCursor('\$$seed\$');
+    if (seed.isEmpty) {
+      c.selection = TextSelection.collapsed(offset: c.selection.baseOffset - 1);
+    }
+    return true;
+  }
+
+  /// **A code block, at the caret of the card side being written**, on lines of
+  /// its own, with the caret inside it. False when no card is being written.
+  ///
+  /// **The page's own code block**, not fenced text: the owner, *"It should be
+  /// identical to using it on the main canvas as it is the same button so
+  /// therefore should behave the same here."* It is a code object kept inside
+  /// the card (its sides refer to it the way a paragraph refers to a table),
+  /// drawn by the same `CodeCell` a code block on the page is, and it takes
+  /// the keyboard as it appears. It starts in the language last picked, as a
+  /// new code block on the page does. Exports write it as fenced code.
+  ///
+  /// Only a card in a box being written (every card, now that a card is
+  /// always an object in a text box); a card box left unconverted in a
+  /// notebook that cannot be written gets the fenced text it always did.
+  bool insertCodeInCard() {
+    if (!writingInCard) return false;
+    final ae = activeEditor!;
+    final code = InlineAtom(
+      id: newId(),
+      type: 'code',
+      content: {'language': lastCodeLanguage, 'source': ''},
+    );
+    pushUndo();
+    // It takes the keyboard as it appears, ready to type into.
+    pendingAtomCell = (blockId: ae.block.id, atomId: code.id, row: 0, col: 0);
+    // The one way an object goes into writing (`insertObject`), through the
+    // card's own object host: the same path a table takes.
+    if (activeSession?.insertObject(code, alt: 'code') ?? false) return true;
+    pendingAtomCell = null;
+    // A side that cannot hold objects: the fenced text it always had.
+    final c = ae.controller;
+    final sel = c.selection;
+    final at = sel.isValid ? sel.start : c.text.length;
+    final lead = at == 0 || c.text[at - 1] == '\n' ? '' : '\n';
+    insertTextAtActiveCursor('$lead```\n\n```\n', recordUndo: false);
+    c.selection = TextSelection.collapsed(offset: at + lead.length + 4);
+    return true;
+  }
+
   // ── Text colour (inline {{#RRGGBB text}}) ──────────────────────────────
 
   /// **The two colours Ctrl+Shift+C flicks between**, most recent first.
@@ -6091,10 +7522,41 @@ class AppState extends ChangeNotifier
   /// does not reorder the pair under the student's fingers.
   String prevColor = 'auto';
   final List<String> customColors = []; // recent/custom, persisted
+  /// Keep [hex] at the front of *My colours* (the colour picker's own
+  /// colours, for this workspace). A colour already there moves to the front
+  /// rather than appearing twice; past sixteen (two rows) the oldest makes way.
   void rememberCustomColor(String hex) {
     customColors.remove(hex);
     customColors.insert(0, hex);
-    if (customColors.length > 12) customColors.removeLast();
+    while (customColors.length > kMyColoursMax) {
+      customColors.removeLast();
+    }
+    _repo.setSetting('customColors', customColors);
+    notifyListeners();
+  }
+
+  /// How many colours *My colours* keeps.
+  static const kMyColoursMax = 16;
+
+  /// Take [hex] out of *My colours*, returning where it was (for Undo), or
+  /// -1 when it was not there. Text already in the colour keeps it: only the
+  /// swatch goes.
+  int forgetCustomColor(String hex) {
+    final at = customColors.indexOf(hex);
+    if (at < 0) return -1;
+    customColors.removeAt(at);
+    _repo.setSetting('customColors', customColors);
+    notifyListeners();
+    return at;
+  }
+
+  /// Undo for [forgetCustomColor]: [hex] back where it was.
+  void restoreCustomColor(String hex, int at) {
+    if (customColors.contains(hex)) return;
+    customColors.insert(at.clamp(0, customColors.length), hex);
+    while (customColors.length > kMyColoursMax) {
+      customColors.removeLast();
+    }
     _repo.setSetting('customColors', customColors);
     notifyListeners();
   }
@@ -6219,7 +7681,7 @@ class AppState extends ChangeNotifier
     if (ae == null) return;
     // `{{#…}}` in a code cell is not a colour, it is somebody's source.
     // The same guard [wrapSelection] carries, for the same reason.
-    if (ae.block.type != BlockType.text) {
+    if (!_writesMarkdown(ae.block)) {
       notifyListeners();
       return;
     }
@@ -6586,7 +8048,7 @@ class AppState extends ChangeNotifier
     if (ae == null) return;
     // `**` means multiplication in a code cell, not bold. This used to inject
     // literal Markdown into somebody's source.
-    if (ae.block.type != BlockType.text) return;
+    if (!_writesMarkdown(ae.block)) return;
     final c = ae.controller;
     final sel = c.selection;
     if (!sel.isValid) return;
@@ -7047,7 +8509,7 @@ class AppState extends ChangeNotifier
     // Recognised, but nowhere to put it. Still handled: the alternative is a
     // stray marker character landing in a code cell, where `**` is
     // multiplication and not bold — the same reason wrapSelection refuses.
-    if (ae == null || ae.block.type != BlockType.text) return true;
+    if (ae == null || !_writesMarkdown(ae.block)) return true;
     final c = ae.controller;
     final sel = c.selection;
     if (!sel.isValid) return true;
@@ -7124,7 +8586,7 @@ class AppState extends ChangeNotifier
   /// is why "just have it appear in the toolbar as on" is the whole ask.
   Set<MdInline> marksAtCaret() {
     final ae = activeEditor;
-    if (ae == null || ae.block.type != BlockType.text) return const {};
+    if (ae == null || !_writesMarkdown(ae.block)) return const {};
     final sel = ae.controller.selection;
     if (!sel.isValid) return const {};
     final t = ae.controller.text;
@@ -7189,7 +8651,7 @@ class AppState extends ChangeNotifier
   /// instead of teleporting it to the end of the region.
   void toggleList(ListKind kind) {
     final ae = activeEditor;
-    if (ae == null || ae.block.type != BlockType.text) return;
+    if (ae == null || !_writesMarkdown(ae.block)) return;
     final c = ae.controller;
     if (!c.selection.isValid) return;
     pushUndo();
@@ -7201,7 +8663,7 @@ class AppState extends ChangeNotifier
   /// Toggle a line prefix (headings, quotes) on the selected lines.
   void toggleLinePrefix(String prefix, {bool exclusive = true}) {
     final ae = activeEditor;
-    if (ae == null || ae.block.type != BlockType.text) return;
+    if (ae == null || !_writesMarkdown(ae.block)) return;
     final c = ae.controller;
     final sel = c.selection;
     if (!sel.isValid) return;
@@ -7233,9 +8695,165 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// The style of the caret's line, as its Markdown prefix: `# `, `## `,
+  /// `### `, `> `, or '' for normal text. What the Style field shows.
+  String lineStyleAtCaret() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block)) return '';
+    final c = ae.controller;
+    if (!c.selection.isValid) return '';
+    final t = c.text;
+    final at = math.min(c.selection.baseOffset, c.selection.extentOffset)
+        .clamp(0, t.length);
+    final line = t.substring(lineStartOf(t, at), lineEndOf(t, at));
+    final h = mdHeadingRe.firstMatch(line);
+    if (h != null) return '${h.group(1)} ';
+    if (line.startsWith('> ')) return '> ';
+    return '';
+  }
+
+  /// Set the selected lines to one style from the Style menu: [prefix] is
+  /// `# `, `## `, `### `, `> `, or '' for normal text.
+  ///
+  /// A menu SETS where a button toggles: choosing Heading 2 on a line that is
+  /// already Heading 2 leaves it so, rather than taking it off as
+  /// [toggleLinePrefix] would.
+  void setLineStyle(String prefix) {
+    if (prefix.isEmpty) {
+      final current = lineStyleAtCaret();
+      if (current.isNotEmpty) toggleLinePrefix(current);
+      return;
+    }
+    if (lineStyleAtCaret() == prefix) return;
+    toggleLinePrefix(prefix);
+  }
+
+  /// **A line across the page, below the caret's line** (`---`).
+  ///
+  /// On an empty line the line goes there instead, so pressing it on a blank
+  /// line does not leave a gap above the rule. The caret lands on the line
+  /// after it, ready to carry on writing.
+  void insertLineBelow() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block)) return;
+    final c = ae.controller;
+    if (!c.selection.isValid) return;
+    final t = c.text;
+    final at = math.max(c.selection.baseOffset, c.selection.extentOffset)
+        .clamp(0, t.length);
+    final ls = lineStartOf(t, at);
+    final le = lineEndOf(t, at);
+    final empty = t.substring(ls, le).trim().isEmpty;
+    final hasNext = le < t.length;
+    final String text;
+    final int caret;
+    if (empty) {
+      text = t.replaceRange(ls, le, hasNext ? '---' : '---\n');
+      caret = ls + 4;
+    } else {
+      text = t.replaceRange(le, le, hasNext ? '\n---' : '\n---\n');
+      caret = le + 5;
+    }
+    pushUndo();
+    c.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: caret.clamp(0, text.length)),
+      composing: TextRange.empty,
+    );
+    _commitActiveEditor();
+    notifyListeners();
+  }
+
+  /// The marks Clear formatting takes off. Not code, links, maths or the
+  /// objects in a line: those are what the words ARE, not how they look.
+  static const _clearable = <MdInline>{
+    MdInline.colour,
+    MdInline.boldItalic,
+    MdInline.bold,
+    MdInline.italic,
+    MdInline.strike,
+    MdInline.highlight,
+    MdInline.highlightColour,
+    MdInline.underline,
+    MdInline.subscript,
+    MdInline.superscript,
+  };
+
+  /// **Clear formatting**: every mark and colour off the selection, or off
+  /// the word the caret is in. The words stay exactly as they were; only the
+  /// markers around them go. A run that is partly selected is cleared whole,
+  /// because a run cannot be split without writing new markers.
+  ///
+  /// Returns false when there was nothing to clear.
+  bool clearFormatting() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block)) return false;
+    final c = ae.controller;
+    if (!c.selection.isValid) return false;
+    var t = c.text;
+    var s = math.min(c.selection.baseOffset, c.selection.extentOffset)
+        .clamp(0, t.length);
+    var e = math.max(c.selection.baseOffset, c.selection.extentOffset)
+        .clamp(0, t.length);
+    final collapsed = s == e;
+    var changed = false;
+    // A run opens and closes on one line, so the lines the selection covers
+    // hold every run it can touch. One run at a time, outermost first, until
+    // none is left: taking off `**` can uncover an `*` inside it.
+    for (var guard = 0; guard < 400; guard++) {
+      final ls = lineStartOf(t, s);
+      final le = lineEndOf(t, e);
+      ({int a, int z, MdMatch k})? hit;
+      for (final m in mdInlineRe.allMatches(t.substring(ls, le))) {
+        final k = classifyInline(m);
+        if (!_clearable.contains(k.kind)) continue;
+        final a = ls + m.start, z = ls + m.end;
+        final touches = collapsed ? a <= s && s <= z : a < e && z > s;
+        if (touches) {
+          hit = (a: a, z: z, k: k);
+          break;
+        }
+      }
+      if (hit == null) break;
+      final (:a, :z, :k) = hit;
+      final inner = t.substring(a + k.openLen, z - k.closeLen);
+      t = t.replaceRange(a, z, inner);
+      int shift(int p) => p <= a
+          ? p
+          : p >= z
+              ? p - k.openLen - k.closeLen
+              : (p - k.openLen).clamp(a, a + inner.length);
+      s = shift(s);
+      e = shift(e);
+      changed = true;
+    }
+    pendingMarks = {};
+    pendingMarkAt = null;
+    pendingMarkCaret = null;
+    pendingMarkBlockId = null;
+    if (!changed) {
+      notifyListeners();
+      return false;
+    }
+    pushUndo();
+    c.value = TextEditingValue(
+      text: t,
+      selection: TextSelection(baseOffset: s, extentOffset: e),
+      composing: TextRange.empty,
+    );
+    _commitActiveEditor();
+    notifyListeners();
+    return true;
+  }
+
   // ── Block clipboard (internal, Ctrl+C/X/V when not typing) ────────────
 
   String? _blockClipboard;
+
+  /// The notebook the block clipboard was filled in. Its pictures, PDFs and
+  /// ink live there, so a paste anywhere else carries them across
+  /// ([_carryClipboardBlobs]).
+  String? _blockClipboardNotebook;
 
   /// What a block copy put on the clipboard, as JSON. For the test that
   /// checks an inline table travels WITH its block — the payload lives in the
@@ -7243,6 +8861,14 @@ class AppState extends ChangeNotifier
   @visibleForTesting
   String? get debugBlockClipboard => _blockClipboard;
   bool get canPasteBlocks => _blockClipboard != null;
+
+  /// **The app's own paste into the writing being edited** — cut boxes as the
+  /// objects they are, a picture as a picture — set by the shell. Returns
+  /// false when it is plain text after all, and the field pastes it itself.
+  /// A card's side answers its own editing keys (see `OwnEditingKeys`), so
+  /// without asking this its Ctrl+V only ever pasted plain text: a code block
+  /// cut from the page arrived as Markdown.
+  bool Function()? pasteIntoWriting;
 
   /// When the block clipboard was filled (ms since epoch), and what the
   /// SYSTEM clipboard's plain text was at that same moment. Together they
@@ -7280,16 +8906,40 @@ class AppState extends ChangeNotifier
 
   void copySelectedBlocks() {
     if (selectedIds.isEmpty) return;
-    _blockClipboard = jsonEncode([
-      for (final b in blocks.where((b) => selectedIds.contains(b.id)))
-        b.toJson()
-    ]);
+    copyBlocks([for (final b in blocks) if (selectedIds.contains(b.id)) b]);
+  }
+
+  /// Put [copied] on the clipboard, as Openote's own boxes and as text for
+  /// other apps: the selection, or a box from an earlier version. Pasting
+  /// gives them new ids, so a copy never answers for the original.
+  void copyBlocks(List<Block> copied) {
+    if (copied.isEmpty) return;
+    _blockClipboard = jsonEncode([for (final b in copied) b.toJson()]);
+    _blockClipboardNotebook = notebookId;
     _blockClipboardAt = DateTime.now().millisecondsSinceEpoch;
     // Kept as a Future rather than its value: Ctrl+X → Ctrl+V can land
-    // before a clipboard read completes, and the paste decision awaits the
+    // before the clipboard write completes, and the paste decision awaits the
     // snapshot instead of racing it.
-    _systemTextWhenCopied = readSystemClipboardText();
+    //
+    // **What the system clipboard holds right after this copy.** The blocks
+    // are written there as Markdown and HTML, so the text IS the snapshot and
+    // nothing has to be read back. Only when nothing could be written (no text
+    // form, no clipboard) does the snapshot fall back to reading whatever is
+    // there, which is the case the older-clipboard check was built for.
+    final snapshot = () async {
+      final written = await writeBlocksToSystemClipboard(this, copied);
+      return written ?? await readSystemClipboardText();
+    }();
+    _systemTextWhenCopied = snapshot;
     notifyListeners();
+  }
+
+  /// Completes once a copy's write to the system clipboard has finished, so a
+  /// paste that follows straight after reads the copy and not what was there.
+  Future<void> settleBlockClipboard() async {
+    try {
+      await _systemTextWhenCopied;
+    } catch (_) {}
   }
 
   /// Should a canvas Ctrl+V paste OUR copied blocks instead of the plain
@@ -7304,7 +8954,15 @@ class AppState extends ChangeNotifier
     if (_blockClipboard == null || _blockClipboardAt == 0) return false;
     final snapshot = _systemTextWhenCopied;
     if (snapshot == null) return false;
-    return systemTextNow == await snapshot;
+    return _sameClipboardText(systemTextNow, await snapshot);
+  }
+
+  /// Line endings and trailing space differ between what was written and what
+  /// the platform hands back; the words do not.
+  static bool _sameClipboardText(String? a, String? b) {
+    if (a == null || b == null) return a == b;
+    String n(String s) => s.replaceAll('\r\n', '\n').trim();
+    return n(a) == n(b);
   }
 
   void cutSelectedBlocks() {
@@ -7378,9 +9036,18 @@ class AppState extends ChangeNotifier
         }
         return text;
       case BlockType.code:
-        final lang = b.content['language'] as String? ?? '';
-        final src = b.content['source'] as String? ?? '';
-        return '```$lang\n$src\n```';
+        // **The code block itself**, not fenced text: the same object a card
+        // holds, drawn by the same view, with its language and any output.
+        // So a code block cut from the page and pasted into a card (or into a
+        // paragraph) is still that code block.
+        final fresh = newId();
+        atoms[fresh] = InlineAtom(
+          id: fresh,
+          type: 'code',
+          content: Map<String, dynamic>.of(b.content),
+        ).toJson();
+        return InlineAtom(id: fresh, type: 'code', content: const {})
+            .reference('code');
       case BlockType.math:
         final latex = b.content['latex'] as String? ?? '';
         return latex.isEmpty ? '' : '\$\$\n$latex\n\$\$';
@@ -7396,12 +9063,16 @@ class AppState extends ChangeNotifier
         // paragraph carrying an atom on open, and that is what to paste.
         final asText = tableBlockAsText(b, madeIn: kAppVersion);
         return asText == null ? null : _blockAsText(asText, atoms);
+      case BlockType.flashcard:
+        // A card box (until its page is upgraded) pastes as the card object
+        // it is about to become, not as its Markdown.
+        final asText = upgradeCardBox(b, madeIn: kAppVersion);
+        return asText == null ? null : _blockAsText(asText.block, atoms);
       case BlockType.ink:
       case BlockType.graph:
       case BlockType.board:
       case BlockType.embed:
       case BlockType.file:
-      case BlockType.flashcard:
       case BlockType.substitute:
       case BlockType.frame:
         return null;
@@ -7422,30 +9093,139 @@ class AppState extends ChangeNotifier
     if (ae == null || ae.block.type != BlockType.text) return false;
     final projected = blockClipboardAsText();
     if (projected == null) return false;
+    _carryClipboardBlobs(_blockClipboard!);
     // ONE undo step for the whole paste, and it is taken BEFORE the atoms are
     // written. It used to be taken inside the insert, which runs after — so
     // the snapshot Ctrl+Z restored already contained the pasted payloads, and
     // undo gave back the text while leaving a table's or a picture's data
     // behind in the block for good.
     pushUndo();
-    // Atoms land in the destination block, beside the reference that names
-    // them — otherwise the paste would write a pointer to a payload nothing
-    // can reach.
-    if (projected.atoms.isNotEmpty) {
-      final existing = ae.block.content['atoms'];
-      ae.block.content['atoms'] = {
-        if (existing is Map) ...existing.cast<String, dynamic>(),
-        ...projected.atoms,
-      };
+    // The objects go to the store, and the save that follows the insert puts
+    // each beside the reference that names it, wherever the writing keeps
+    // its objects: the paragraph's map, or the card's own when the caret is
+    // in a card. One rule for both, the one typing and pasting text follow.
+    var text = projected.text;
+    for (final e in projected.atoms.entries) {
+      final a = InlineAtom.fromJson(e.value);
+      if (a == null) continue;
+      if (a.type == 'card' && writingInCard) {
+        // **A card pasted into a card arrives as its words**, question then
+        // answer: a card never holds a card, and a reference left with
+        // nothing behind it would read "update Openote to see the card". Its
+        // own objects (a code block, a table) come with it, through the store.
+        final r = InlineAtom.rangeIn(text, a.id);
+        if (r != null) {
+          final words = [a.content['front'], a.content['back']]
+              .map((s) => '${s ?? ''}'.trim())
+              .where((s) => s.isNotEmpty)
+              .join('\n');
+          text = text.replaceRange(r.start, r.end, words);
+        }
+        InlineAtom.allIn(a.content).values.forEach(rememberAtom);
+        continue;
+      }
+      rememberAtom(a);
     }
-    insertTextAtActiveCursor(projected.text, recordUndo: false);
+    insertTextAtActiveCursor(text, recordUndo: false);
     return true;
+  }
+
+  /// **A paste into another notebook brings its pictures with it.**
+  ///
+  /// A copied box names its picture, PDF or handwriting by hash, and the bytes
+  /// live in the notebook it was copied in. Pasted into a different notebook,
+  /// the box named bytes nothing there held: a blank where the picture was,
+  /// on this computer and on every device the notebook syncs to. So before the
+  /// boxes land, every blob they name that this notebook lacks is copied over
+  /// from the source — content-addressed, so the hash, and every reference to
+  /// it, stays the same.
+  ///
+  /// Best effort per blob: a source notebook that has since been removed, or
+  /// bytes it never had, leave that one picture as blank as it was before
+  /// rather than refusing the paste.
+  void _carryClipboardBlobs(String raw) {
+    final from = _blockClipboardNotebook;
+    final to = notebookId;
+    if (from == null || to == null || from == to) return;
+    final wanted = <String, String>{}; // bare hash -> mime
+    void want(Object? h, String mime) {
+      if (h is! String || h.isEmpty) return;
+      wanted.putIfAbsent(h.replaceFirst('sha256:', '').toLowerCase(), () => mime);
+    }
+    try {
+      for (final j in (jsonDecode(raw) as List)) {
+        final c = ((j as Map)['content'] as Map?)?.cast<String, dynamic>();
+        if (c == null) continue;
+        final mime = c['mime'];
+        want(c['blob'], mime is String ? mime : 'application/octet-stream');
+        want(c['pdf'], 'application/pdf');
+        for (final ref in InkStorage.refsOf(c)) {
+          want(ref, inkMimeType);
+        }
+      }
+    } catch (_) {
+      return; // not ours to repair; the paste itself will say no
+    }
+    // Pictures inside text, a table's cells or any other payload are written
+    // as `sha256:<hex>` wherever they sit.
+    for (final m in _sha256Ref.allMatches(raw)) {
+      want(m.group(1), 'application/octet-stream');
+    }
+    for (final e in wanted.entries) {
+      try {
+        if (_repo.getBlob(to, e.key) != null) continue;
+        final bytes = _repo.getBlob(from, e.key);
+        if (bytes == null) continue;
+        importBlob(to, bytes, e.value);
+      } catch (err) {
+        debugPrint('[openote] could not carry blob ${e.key} across: $err');
+      }
+    }
+  }
+
+  static final _sha256Ref = RegExp(r'sha256:([0-9a-fA-F]{64})');
+
+  /// **Where a paste puts the box, so the grip is under the pointer.** The move
+  /// bar is the 16px strip ABOVE a box (from `y - 16` to `y`), and its grip is
+  /// 12px in from the box's left edge. Putting the box's own corner on the
+  /// pointer left the bar above it, so the hand had to move up before it could
+  /// grab; this puts the box 8px below the pointer and 12px to its left, which
+  /// is the middle of the grip. Paste, then drag, in one motion.
+  static const double pasteBarOffset = 8;
+  static const double pasteGripOffset = 12;
+
+  /// Where a paste with no usable pointer goes: the spot the first box takes on
+  /// an empty page, otherwise the left margin a small gap under the lowest box
+  /// so nothing overlaps.
+  Offset _pasteDefaultOrigin() {
+    if (blocks.isEmpty) return const Offset(pageLeftMargin, contentTop);
+    var bottom = contentTop;
+    for (final b in blocks) {
+      final h = b.h ?? renderSizes[b.id]?.height ?? estimatedHeight(b);
+      if (b.y + h > bottom) bottom = b.y + h;
+    }
+    return Offset(pageLeftMargin, bottom + gridSize * 2);
+  }
+
+  /// The pointer in page coordinates, or null when it is outside the canvas or
+  /// not known — the caller then uses the default placement.
+  Offset? pointerOnPage() {
+    final p = canvas.pointer;
+    final v = canvas.viewport;
+    if (p == null || v.isEmpty) return null;
+    if (p.dx < 0 || p.dy < 0 || p.dx > v.width || p.dy > v.height) return null;
+    final page = canvas.screenToPage(p);
+    if (page.dx < 0 || page.dy < 0 || page.dx > pageProps.pageWidth) {
+      return null;
+    }
+    return page;
   }
 
   void pasteBlocks({Offset? at}) {
     final raw = _blockClipboard;
     if (raw == null) return;
     pushUndo();
+    _carryClipboardBlobs(raw);
     final list = (jsonDecode(raw) as List)
         .map((j) => Block.fromJson((j as Map).cast<String, dynamic>()))
         .toList();
@@ -7456,6 +9236,25 @@ class AppState extends ChangeNotifier
     // `unknownFields`, so pasting a block a NEWER build had written
     // destroyed its type on the spot (the exact loss Block.rawType exists
     // to prevent). The format is the copy, the way it is the API.
+    // **Where the paste lands.** At [at] when there is one — the pointer — with
+    // the group's top-left there, so the move bar sits under the pointer and
+    // the paste can be dragged on from where the hand already is. Without one,
+    // under the lowest box at the left margin (or where the first box goes on
+    // an empty page). Either way the boxes keep their positions RELATIVE to
+    // each other: they used to be pinned to one point, which stacked a
+    // multi-box paste into a single pile.
+    final target = at == null
+        ? _pasteDefaultOrigin()
+        : Offset(at.dx - pasteGripOffset, at.dy + pasteBarOffset);
+    var minX = double.infinity, minY = double.infinity;
+    for (final src in list) {
+      if (src.x < minX) minX = src.x;
+      if (src.y < minY) minY = src.y;
+    }
+    // Not snapped: the paste lands exactly where the pointer put it, because
+    // a snap of up to half a grid square is enough to move the grip out from
+    // under the hand. The default origin is the left margin and stays there.
+    final shift = Offset(target.dx - minX, target.dy - minY);
     final newIds = <String>[];
     final oldToNew = <String, String>{};
     // One map for the whole paste, so blocks that shared a group still share
@@ -7474,8 +9273,8 @@ class AppState extends ChangeNotifier
       // of a group and the paste is a group of just that part.
       final g = fresh.groupId;
       if (g != null) fresh.groupId = oldToNewGroup.putIfAbsent(g, newId);
-      fresh.x = at?.dx ?? src.x + 28;
-      fresh.y = at?.dy ?? src.y + 28;
+      fresh.x = src.x + shift.dx;
+      fresh.y = src.y + shift.dy;
       if (fresh.type == BlockType.ink) {
         final dx = fresh.x - src.x, dy = fresh.y - src.y;
         for (final sj in (fresh.content['strokes'] as List)) {
@@ -7562,11 +9361,18 @@ class AppState extends ChangeNotifier
   // Save & undo
   Timer? _saveDebounce;
   bool _dirty = false;
+  int _saveRevision = 0;
+  Future<void>? _saveInFlight;
   bool get hasUnsavedChanges => _dirty;
   final List<String> _undo = [];
   final List<String> _redo = [];
   bool get canUndo => _undo.isNotEmpty;
-  bool get canRedo => _redo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty || autoFixRedo != null;
+
+  /// Puts back the automatic fix that Ctrl+Z has just taken back (see
+  /// `_LiveMarkdownSession._armRedo`). Redo asks it first; it declines, and is
+  /// spent, once the text has moved on.
+  bool Function()? autoFixRedo;
 
   // ── Document engine (Rust core, optional) ─────────────────────────────
 
@@ -7590,9 +9396,31 @@ class AppState extends ChangeNotifier
     // Session restore (§7a.5): theme, custom colours, per-page views, last loc.
     final tm = _repo.getSetting('themeMode') as String?;
     if (tm != null) themeMode = ThemeMode.values.asNameMap()[tm] ?? themeMode;
+    // An id this build does not know (a newer Openote wrote it), or one that
+    // belongs to the other slot, falls back to that slot's default rather
+    // than crashing — appearanceById's own rule, same as themeMode above.
+    lightAppearance = appearanceById(
+        _repo.getSetting('appearanceLight') as String?, Brightness.light);
+    darkAppearance = appearanceById(
+        _repo.getSetting('appearanceDark') as String?, Brightness.dark);
     uiLocale = parseLocale(_repo.getSetting('uiLocale') as String?);
     final nsw = _repo.getSetting('navSectionsW');
     if (nsw is num) navSectionsW = nsw.toDouble().clamp(96, 220);
+    for (final k in SidePanelKind.values) {
+      // Review writing was the first panel that could be resized, and kept its
+      // width under a name of its own; read that if there is nothing newer.
+      final w = _repo.getSetting('panelW.${k.name}') ??
+          (k == SidePanelKind.review ? _repo.getSetting('reviewPanelW') : null);
+      if (w is num) {
+        _panelW[k] = w.toDouble().clamp(kPanelMin, kPanelMax).toDouble();
+      }
+    }
+    final rss = _repo.getSetting('panelSheetShare') ??
+        _repo.getSetting('reviewSheetShare');
+    if (rss is num) {
+      panelSheetShare =
+          rss.toDouble().clamp(kPanelSheetMin, kPanelSheetMax).toDouble();
+    }
     final npw = _repo.getSetting('navPagesW');
     if (npw is num) navPagesW = npw.toDouble().clamp(140, 320);
     final nc = _repo.getSetting('navCollapsed');
@@ -7612,6 +9440,30 @@ class AppState extends ChangeNotifier
     if (as is bool) autoSync = as;
     final sc = _repo.getSetting('spellCheck');
     if (sc is bool) spellCheckEnabled = sc;
+    final gc = _repo.getSetting('grammarCheck');
+    if (gc is bool) {
+      grammarCheckEnabled = gc;
+    } else if (sc is bool && !sc) {
+      // Someone who switched spell check OFF before grammar existed asked for no
+      // underlines at all. Grammar is new, so it follows that choice until they
+      // say otherwise, rather than arriving switched on under them.
+      grammarCheckEnabled = false;
+    }
+    final ac = _repo.getSetting('autoCorrect');
+    if (ac is bool) autoCorrectEnabled = ac;
+    final acap = _repo.getSetting('autoCapitalize');
+    if (acap is bool) autoCapitalizeEnabled = acap;
+    final sl = _repo.getSetting('spellLanguage');
+    if (sl is String && kSpellLanguages.contains(sl)) spellLanguage = sl;
+    final fd = _repo.getSetting('festiveDecorations');
+    if (fd is bool) festiveDecorations = fd;
+    final us = _repo.getSetting('uiScale');
+    if (us is num && kUiScales.contains(us.toDouble())) {
+      uiScale = us.toDouble();
+      uiScaleNotifier.value = uiScale;
+    }
+    final crw = _repo.getSetting('codeRunWarning');
+    if (crw is int) codeRunWarningDismissed = crw;
     final am = _repo.getSetting('angleMode');
     mathAngleMode = am == 'rad' ? AngleMode.radians : AngleMode.degrees;
     onboardingSeen = _repo.getSetting('onboardingSeen') == true;
@@ -7619,16 +9471,38 @@ class AppState extends ChangeNotifier
     // person's jargon shouldn't become everyone's on a shared notebook.
     final lw = _repo.getSetting('learnedWords');
     if (lw is List) loadLearnedWords(lw.cast<String>());
+    final wi = _repo.getSetting('writingIgnored');
+    if (wi is List) writingIgnored.addAll(wi.whereType<String>());
     onLearnedChanged = (words) => _repo.setSetting('learnedWords', words);
     final mi = _repo.getSetting('mirrors');
     if (mi is Map) {
+      var moved = false;
       mi.forEach((k, v) {
         if (v is! List) return;
-        _mirrors['$k'] = [
-          for (final t in v)
-            if (MirrorTarget.fromJson(t) case final m?) m
-        ];
+        final list = <MirrorTarget>[];
+        for (final t in v) {
+          final m = MirrorTarget.fromJson(t);
+          if (m == null) continue;
+          if (isUntouchedOldDefault(m, t)) {
+            moved = true;
+            list.add(m.copyWith(
+                keepVersions: MirrorTarget.defaultBackupKeep,
+                every: MirrorTarget.defaultBackupEvery));
+          } else {
+            list.add(m);
+          }
+        }
+        _mirrors['$k'] = list;
       });
+      if (moved) _saveMirrors();
+    }
+    // Backups no longer carry the Git history; take it out of the ones that
+    // did. In the background, after start-up, until it has finished once.
+    // Not in the test suite (`default_backup_switch.dart`), so no test ends
+    // with this timer pending.
+    if (backupTidyOn && _repo.getSetting(_backupsGitDroppedKey) != true) {
+      _backupTidyTimer = Timer(const Duration(seconds: 20),
+          () => unawaited(_dropGitFromBackups()));
     }
     loadSyncRoots();
     _startSyncStatusPolling();
@@ -7647,6 +9521,8 @@ class AppState extends ChangeNotifier
     if (pb != null) {
       penButton = PenButtonAction.values.asNameMap()[pb] ?? penButton;
     }
+    final hte = _repo.getSetting('holdToErase');
+    if (hte is bool) holdToErase = hte;
     final td = _repo.getSetting('touchDrawing') as String?;
     if (td != null) {
       touchDrawing = TouchDrawing.values.asNameMap()[td] ?? touchDrawing;
@@ -7682,13 +9558,17 @@ class AppState extends ChangeNotifier
     // seeds one — but `first` on an empty list throws, which would turn an
     // odd registry into a startup that shows only an error screen. Making one
     // is always better than refusing to start.
-    if (_repo.notebooks.isEmpty) await _repo.createNotebook('My notebook');
+    if (_repo.notebooks.isEmpty) await _repo.createNotebook(strings.defaultNotebookName);
     // A notebook named on the command line beats the last session's. Placed
     // after `loadSyncRoots` above, because adopting a notebook out of a synced
     // folder records that folder — and before the choice below, because being
     // handed a notebook IS the choice.
     String? asked;
-    if (notebookPath != null && notebookPath.trim().isNotEmpty) {
+    if (notebookPath != null && isOpenoteFilePath(notebookPath.trim())) {
+      // Launched by double-clicking an Openote file: the app comes up as it
+      // was, and the shell opens the file as a new notebook once it is drawn.
+      pendingOpenoteFile = notebookPath.trim();
+    } else if (notebookPath != null && notebookPath.trim().isNotEmpty) {
       // Through [_resolveHandedPath], NOT [_resolveNotebookFile]: cold start
       // must open exactly what a double-click into a running app would.
       // Feeding the raw path to the container sniff is how launching Openote
@@ -7757,7 +9637,7 @@ class AppState extends ChangeNotifier
     // rule here, and it applies far more obviously to a chore nobody asked
     // for.
     try {
-      await _repo.purgeExpiredNotebooks();
+      await _repo.purgeExpiredNotebooks(scopeFor: _scopeForRemoval);
     } catch (e) {
       debugPrint('[openote/store] could not purge expired notebooks: $e');
     }
@@ -7778,10 +9658,31 @@ class AppState extends ChangeNotifier
     // and it was most of "the app is locked up for the first few seconds
     // after launching".
     unawaited(warmRecorder(notebookId!));
+    // **A notebook in a Drive folder is brought up to date on launch, the way
+    // switching to it does.** Only switching did: opening the app straight onto
+    // one looked at the folder never (the first pull is what starts the half
+    // minute round of looking and sending), and showed nothing to say it was
+    // being read. Marked as opening before the first frame, so the screens say
+    // so. Left to the notebooks in a Drive folder: that is where the first look
+    // is a trip to another server.
+    final nbStart = notebookId!;
+    final startsInFolder = isFolderNotebook(nbStart);
+    if (startsInFolder) _foldWhenWarm(nbStart);
     // Watch for other devices once the notebook is open.
     WidgetsBinding.instance.addPostFrameCallback((_) => _startWatching());
-    await selectPage(_pageToOpenIn(notebookId!,
+    final firstPage = selectPage(_pageToOpenIn(nbStart,
         orElse: _repo.getSetting('lastPage') as String?));
+    if (startsInFolder && _needsFirstFold(nbStart)) {
+      // A joined notebook that was never read in all the way (the app was closed
+      // in the middle of joining) waits for that to finish before it shows a
+      // page, and the launch must not wait on a server for it: the screens show
+      // "opening" meanwhile.
+      unawaited(firstPage.catchError((Object e) {
+        debugPrint('[openote/folder] first page: $e');
+      }));
+    } else {
+      await firstPage;
+    }
   }
 
   // ── Per-page view memory (§7a.5) ───────────────────────────────────────
@@ -7872,6 +9773,8 @@ class AppState extends ChangeNotifier
     // the whole window waiting for it.
     _foldWhenWarm(notebookId!);
     _scheduleHousekeeping(notebookId!);
+    // The rest of this notebook's old one-line cards, quietly, nearest first.
+    _scheduleCardUpgrade(notebookId!);
     // Re-point the folder watcher at THIS notebook's ops directory.
     //
     // It was armed once at startup and never moved. The retry that could have
@@ -7890,17 +9793,27 @@ class AppState extends ChangeNotifier
 
   Future<void> selectNotebook(String id) async {
     await flushSave();
+    // The one being left is drawn from its own file now; read it afresh.
+    forgetTrees();
     notebookId = id;
     // Replay this notebook's log in the background now, so the first edit
     // finds a ready recorder instead of paying the replay synchronously.
     unawaited(warmRecorder(id));
     await _loadNotebook();
+    // **A backup missed while Openote was closed is taken now**, if one is
+    // due and the notebook changed since (restore plan, step C). Backups are
+    // otherwise taken on a save, which a notebook only read never has.
+    unawaited(runMirrors(id));
     notifyListeners();
   }
 
   Future<void> createNotebook(String title) async {
     await flushSave();
+    // Picked before the notebook exists, so it is the next colour after the
+    // ones already in use rather than after its own.
+    final colour = nextNotebookColour;
     final ref = await _repo.createNotebook(title);
+    setNotebookColour(ref.id, colour);
     await selectNotebook(ref.id);
   }
 
@@ -7938,24 +9851,14 @@ class AppState extends ChangeNotifier
     final e = _repo.notebookOpenError(nb);
     if (e == null) return null;
     final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
-    final title = ref?.title ?? 'That notebook';
+    final title = ref?.title ?? strings.navUntitled;
     if (e is NotebookFileMissing) {
       return OpenNotebookResult(
-          OpenNotebookOutcome.notFound,
-          '“$title” could not be opened, because its file is not where Openote '
-          'left it. If it lives on a drive or a memory stick, plug that in and '
-          'open it again. Your writing is safe either way — it is in the '
-          'notebook folder beside this file, not inside it.',
+          OpenNotebookOutcome.notFound, strings.openMissing(title),
           details: _openFailureDetails(ref?.file, e));
     }
     return OpenNotebookResult(
-        OpenNotebookOutcome.failed,
-        '“$title” could not be opened. That is almost always another program '
-        'holding the file — a backup or antivirus tool, a cloud sync client, '
-        'or a second copy of Openote — or the disk it sits on being full. '
-        'Openote has opened a different notebook so you can carry on; try this '
-        'one again in a moment. Nothing has been lost: your writing lives in '
-        'the notebook folder, and this file can be rebuilt from it.',
+        OpenNotebookOutcome.failed, strings.openBusy(title),
         details: _openFailureDetails(ref?.file, e));
   }
 
@@ -7979,7 +9882,9 @@ class AppState extends ChangeNotifier
       try {
         final st = f.statSync();
         out.write(st.type == FileSystemEntityType.notFound
+            // stays-english: file diagnostics, under Details
             ? '\n  ${suffix.isEmpty ? '.onote' : suffix}: not there'
+            // stays-english: file diagnostics, under Details
             : '\n  ${suffix.isEmpty ? '.onote' : suffix}: ${st.size} B, '
                 'modified ${st.modified.toIso8601String()}, mode ${st.modeString()}');
       } catch (err) {
@@ -7988,9 +9893,20 @@ class AppState extends ChangeNotifier
     }
     final logs = Directory('${p.withoutExtension(file)}.onotebook');
     out.write(logs.existsSync()
+        // stays-english: file diagnostics, under Details
         ? '\n  .onotebook: present — the writing is here'
         : '\n  .onotebook: MISSING');
     return out.toString();
+  }
+
+  /// True once, the first time it is asked, when the list of notebooks was
+  /// damaged at start-up and rebuilt (`Repository.workspaceRepaired`). The
+  /// shell says so in a toast: "Your notebook list was automatically
+  /// repaired". Its four recovery notes were written and never shown.
+  bool takeListRepaired() {
+    if (!_repo.workspaceRepaired) return false;
+    _repo.workspaceRepaired = false;
+    return true;
   }
 
   OpenNotebookResult? pendingOpenNotice;
@@ -8000,7 +9916,23 @@ class AppState extends ChangeNotifier
   ///
   /// Never throws for a bad path: the caller is a command line or a
   /// double-click, and both deserve an answer rather than a crash.
+  /// An Openote file (`.openote`) we were handed, waiting for the shell to
+  /// open it as a new notebook and say, in the reader's language, what
+  /// happened. Taken (and cleared) by the shell; see `app_shell.dart`.
+  String? pendingOpenoteFile;
+
+  /// Whether [path] names an Openote file rather than a notebook.
+  static bool isOpenoteFilePath(String path) =>
+      path.toLowerCase().endsWith('.openote');
+
   Future<OpenNotebookResult> openNotebookFile(String path) async {
+    if (isOpenoteFilePath(path)) {
+      // Not a notebook to switch to: a file to open as a new one, which needs
+      // the screen (a toast in the reader's language), so it is handed on.
+      pendingOpenoteFile = path;
+      notifyListeners();
+      return const OpenNotebookResult(OpenNotebookOutcome.opened, '');
+    }
     final resolved = await _resolveHandedPath(path);
     final problem = resolved.problem;
     if (problem != null) {
@@ -8014,13 +9946,13 @@ class AppState extends ChangeNotifier
       // the one already on screen. Raising the window (the caller's job) is
       // the whole of the right response.
       return OpenNotebookResult(
-          OpenNotebookOutcome.alreadyOpen, '"${ref.title}" is already open.');
+          OpenNotebookOutcome.alreadyOpen, strings.openAlready(ref.title));
     }
     await selectNotebook(ref.id);
     if (!resolved.copied) {
       notifyListeners();
       return OpenNotebookResult(
-          OpenNotebookOutcome.opened, 'Opened "${ref.title}".');
+          OpenNotebookOutcome.opened, strings.openDone(ref.title));
     }
     final result = _copiedInNotice(ref, path);
     pendingOpenNotice = result;
@@ -8039,8 +9971,7 @@ class AppState extends ChangeNotifier
   OpenNotebookResult _copiedInNotice(NotebookRef ref, String from) =>
       OpenNotebookResult(
           OpenNotebookOutcome.copiedIn,
-          'Openote made a copy of "${ref.title}" in your notebooks. Changes '
-          'you make are saved to the copy, not to the file you opened.',
+          strings.openCopied(ref.title),
           details: 'Opened: $from\nCopy: ${ref.file}');
 
   /// What a path Openote was handed MEANS — the one answer for both doors.
@@ -8088,8 +10019,8 @@ class AppState extends ChangeNotifier
       } catch (e) {
         return (
           ref: null,
-          problem: OpenNotebookResult(OpenNotebookOutcome.failed,
-              "Openote couldn't open that notebook.",
+          problem: OpenNotebookResult(
+              OpenNotebookOutcome.failed, strings.onboardingOpenFailed,
               details: '$folder\n\n$e'),
           copied: false
         );
@@ -8104,9 +10035,7 @@ class AppState extends ChangeNotifier
       return (
         ref: null,
         problem: OpenNotebookResult(
-            OpenNotebookOutcome.notANotebook,
-            "This is Openote's working copy, not your notebook. Open the "
-            'notebook folder instead.',
+            OpenNotebookOutcome.notANotebook, strings.openWorkingFile,
             details: path),
         copied: false
       );
@@ -8174,8 +10103,8 @@ class AppState extends ChangeNotifier
     } catch (e) {
       return (
         ref: null,
-        problem: OpenNotebookResult(OpenNotebookOutcome.failed,
-            "Openote couldn't open that notebook.",
+        problem: OpenNotebookResult(
+            OpenNotebookOutcome.failed, strings.onboardingOpenFailed,
             details: '$abs\n\n$e'),
         copied: false
       );
@@ -8187,21 +10116,19 @@ class AppState extends ChangeNotifier
     final (outcome, message) = switch (problem) {
       NotebookFileProblem.missing => (
           OpenNotebookOutcome.notFound,
-          "Openote couldn't find that notebook. It may have been moved, "
-              'renamed or deleted since you last opened it.'
+          strings.openGone
         ),
       NotebookFileProblem.notAFile => (
           OpenNotebookOutcome.notANotebook,
-          "That's a folder, not a notebook, so there is nothing to open."
+          strings.openFolderNotNotebook
         ),
       NotebookFileProblem.unreadable => (
           OpenNotebookOutcome.failed,
-          "Openote couldn't read that file. Another program may have it open, "
-              'or it may be somewhere you do not have permission to read.'
+          strings.openUnreadable
         ),
       NotebookFileProblem.notANotebook => (
           OpenNotebookOutcome.notANotebook,
-          "That file isn't an Openote notebook, so there is nothing to open."
+          strings.openNotNotebook
         ),
     };
     return OpenNotebookResult(outcome, message, details: path);
@@ -8268,9 +10195,91 @@ class AppState extends ChangeNotifier
   /// Duplicate a notebook (contents included) without switching to it.
   Future<NotebookRef> duplicateNotebook(String id) async {
     await flushSave(); // the copy is a byte copy — settle pending writes first
+    final colour = nextNotebookColour;
     final ref = await _repo.duplicateNotebook(id);
+    // The copy is told apart by its colour too: the next one on the wheel.
+    setNotebookColour(ref.id, colour);
     notifyListeners();
     return ref;
+  }
+
+  /// **Open one dated copy from a backup folder as a new notebook**, without
+  /// switching to it. The backup itself is only read.
+  ///
+  /// Null when the copy holds no notebook file (a backup taken before backups
+  /// carried one has only the history), or a picture it lists is missing.
+  /// Nothing is guessed in either case.
+  Future<NotebookRef?> openBackupAsNewNotebook(String copyDir, String title) async {
+    // Unpacked into the workspace's own scratch space, never into the backup.
+    final scratch = Directory(p.join(
+        _repo.workspaceDir.path, '.cache', 'restore-${newId()}'));
+    try {
+      final unpacked = await unpackBackup(copyDir, scratch.path);
+      if (unpacked == null) return null;
+      final colour = nextNotebookColour;
+      final ref = await _repo.adoptCopyAsNewNotebook(
+          container: unpacked.container, logDir: unpacked.logDir, title: title);
+      setNotebookColour(ref.id, colour);
+      notifyListeners();
+      return ref;
+    } finally {
+      try {
+        if (scratch.existsSync()) await scratch.delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+
+  /// The backup folders of the open notebook that hold copies of it: each
+  /// `<backup folder>/<Name>.onotebook`.
+  /// Every backup folder on this device that holds at least one dated copy,
+  /// for *Restore a backup* (owner, 1 Dec 2026). The notebooks' own backups,
+  /// in the bin too, and everything in the default backup folder, which also
+  /// holds the copies of notebooks deleted for good: restoring one of those
+  /// is what a backup is for.
+  List<String> backupFoldersWithCopies() {
+    final out = <String>{};
+    for (final n in [..._repo.notebooks, ..._repo.trashedNotebooks]) {
+      for (final b in _backupPlacesOf(n.id)) {
+        out.add(backupHolderOf(b.target, b.notebookDir));
+      }
+    }
+    final own = defaultBackupFolder;
+    if (own != null) {
+      try {
+        for (final d in Directory(own).listSync().whereType<Directory>()) {
+          out.add(d.path);
+        }
+      } catch (_) {}
+    }
+    return [
+      for (final h in out)
+        if (datedCopiesIn(h).isNotEmpty) h
+    ]..sort((a, b) => p.basename(a).toLowerCase().compareTo(p.basename(b).toLowerCase()));
+  }
+
+  List<String> backupFoldersOfOpenNotebook() {
+    final nb = notebookId;
+    if (nb == null) return const [];
+    return [
+      for (final b in _backupPlacesOf(nb))
+        if (backupCountOf(b.target, b.notebookDir, notebookId: nb) > 0)
+          backupHolderOf(b.target, b.notebookDir)
+    ];
+  }
+
+  /// The folder holding [nb]'s dated copies in the backup at [targetPath],
+  /// with how many there are. For the backup's own row in the notebook's
+  /// details, where a whole notebook is restored from (owner, 1 Dec 2026:
+  /// there was no way to find it).
+  ({String holder, int count})? backupCopiesAt(String nb, String targetPath) {
+    for (final b in _backupPlacesOf(nb)) {
+      if (b.target != targetPath) continue;
+      return (
+        holder: backupHolderOf(b.target, b.notebookDir),
+        count: backupCountOf(b.target, b.notebookDir, notebookId: nb),
+      );
+    }
+    return null;
   }
 
   ({int sections, int pages}) notebookCounts(String id) =>
@@ -8281,12 +10290,16 @@ class AppState extends ChangeNotifier
   Future<bool> deleteNotebook(String id) async {
     if (_repo.notebooks.length <= 1) return false;
     await flushSave();
-    final wasCurrent = id == notebookId;
-    await _repo.trashNotebook(id);
-    if (wasCurrent) {
-      notebookId = _repo.notebooks.first.id;
+    // **Away from it first, then into the bin.** The other way round left a
+    // moment, while the bin was being written, in which the open notebook was
+    // one no longer listed: any frame drawn then (the Study and Planner
+    // badges, the recycle bin's count) asked it for data and threw, and the
+    // window flashed overflow stripes. Found merging notebooks (1 Dec).
+    if (id == notebookId) {
+      notebookId = _repo.notebooks.firstWhere((n) => n.id != id).id;
       await _loadNotebook();
     }
+    await _repo.trashNotebook(id);
     notifyListeners();
     return true;
   }
@@ -8299,9 +10312,51 @@ class AppState extends ChangeNotifier
   /// Sweep expired recycle-bin entries (notebooks + the current notebook's
   /// nodes). Runs at startup and whenever the recycle bin is opened.
   Future<void> purgeExpiredTrash() async {
-    await _repo.purgeExpiredNotebooks();
+    // A notebook whose days run out is deleted permanently, so its backups go
+    // too, unless it was only being taken off this device. Where they are is
+    // read first, while the notebooks are still listed.
+    final before = {
+      for (final n in _repo.trashedNotebooks)
+        if (_scopeForRemoval(n) != PurgeScope.thisComputerOnly)
+          n.id: _backupPlacesOf(n.id)
+    };
+    await _repo.purgeExpiredNotebooks(scopeFor: _scopeForRemoval);
+    final left = {for (final n in _repo.trashedNotebooks) n.id};
+    for (final e in before.entries) {
+      if (!left.contains(e.key)) await _deleteBackups(e.key, e.value);
+    }
     if (notebookId != null) _repo.purgeExpiredNodes(notebookId!);
+    _binItems = null;
     notifyListeners();
+  }
+
+  /// How far removing [ref] for good reaches when the person did not say.
+  ///
+  /// A notebook in a shared folder is only ever taken off this computer unless
+  /// they explicitly chose "Delete everywhere": the clock running out on the
+  /// recycle bin, or a plain "delete permanently", must not remove what other
+  /// devices are using.
+  PurgeScope _scopeForRemoval(NotebookRef ref) => livesInSharedFolder(ref.id)
+      ? PurgeScope.thisComputerOnly
+      : PurgeScope.auto;
+
+  /// Whether [id] lives in a shared folder — a cloud folder (Drive, OneDrive,
+  /// Dropbox, iCloud…) or any folder another device has written its own log
+  /// into — as opposed to this computer's own workspace.
+  ///
+  /// Asked of live and recycled notebooks alike, and before the click: it
+  /// decides whether "delete" is one question or two.
+  bool livesInSharedFolder(String id) =>
+      cloudNameOf(id) != null || _repo.purgeKeepsSharedFolder(id);
+
+  /// The name of the cloud folder notebook [id] is in, or null when it is in
+  /// none Openote knows of. Answers for recycled notebooks too.
+  String? cloudNameOf(String id) {
+    final ref = [..._repo.notebooks, ..._repo.trashedNotebooks]
+        .where((n) => n.id == id)
+        .firstOrNull;
+    if (ref == null) return null;
+    return cloudFolderContaining(ref.logDirPath, also: _syncRoots)?.name;
   }
 
   Future<void> restoreNotebook(String id) async {
@@ -8309,9 +10364,336 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
-  Future<void> purgeNotebook(String id) async {
-    await _repo.purgeNotebook(id);
+  // ── A notebook's colour, whether it is shown, and its place (v1.0.3) ──
+  //
+  // Owner, 25 Nov: each notebook has its own colour on the eight-colour wheel
+  // the sections use, picked for it when it is made; it can be hidden from
+  // the sidebar (hiding changes nothing else: it stays open and syncing); and
+  // notebooks stay in the order the person puts them, with no pins.
+
+  /// A workspace setting by key, for a screen that keeps a small preference
+  /// of its own (the folders the notebook manager does not look in).
+  Object? settingValue(String key) => _repo.getSetting(key);
+
+  /// Store a workspace setting; null removes it.
+  void setSettingValue(String key, Object? value) {
+    _repo.setSetting(key, value);
     notifyListeners();
+  }
+
+  static const _nbColourKey = 'nbColour:';
+  static const _nbHiddenKey = 'nbHidden';
+  static const _nbOrderKey = 'nbOrder';
+
+  /// [nb]'s colour token on the section wheel.
+  ///
+  /// The notebook's manifest first, so a colour chosen on one device reaches
+  /// the others; then this workspace's own record (a notebook with no shared
+  /// log yet); then a colour from its place in the list, so a notebook made
+  /// before colours existed still has one, steadily.
+  String notebookColour(String nb) {
+    final store = _bareLog(nb);
+    final shared = store?.readManifest()['colour'];
+    if (shared is String && _sectionColors.contains(shared)) return shared;
+    final local = _repo.getSetting('$_nbColourKey$nb');
+    if (local is String && _sectionColors.contains(local)) return local;
+    final i = _repo.notebooks.indexWhere((n) => n.id == nb);
+    return _sectionColors[(i < 0 ? 0 : i) % _sectionColors.length];
+  }
+
+  /// Give [nb] a colour. Kept in this workspace always, and in the notebook's
+  /// manifest when it has one, so other devices see it too. A manifest that
+  /// cannot be written (a read-only folder) leaves the local colour standing.
+  void setNotebookColour(String nb, String token) {
+    if (!_sectionColors.contains(token)) return;
+    _repo.setSetting('$_nbColourKey$nb', token);
+    final store = _bareLog(nb);
+    final m = store?.readManifest() ?? const <String, dynamic>{};
+    if (store != null && m.isNotEmpty) {
+      // A manifest that will not take it leaves the local colour standing.
+      store.writeManifest({...m, 'colour': token});
+    }
+    notifyListeners();
+  }
+
+  /// The colour a notebook made now would take: the next on the wheel after
+  /// the colours already in use, as a new section does.
+  String get nextNotebookColour {
+    final used = [for (final n in _repo.notebooks) notebookColour(n.id)];
+    if (used.isEmpty) return _sectionColors.first;
+    final last = _sectionColors.indexOf(used.last);
+    return _sectionColors[(last + 1) % _sectionColors.length];
+  }
+
+  /// Is [nb] hidden from the sidebar? (It is still open and syncing.)
+  bool isNotebookHidden(String nb) =>
+      ((_repo.getSetting(_nbHiddenKey) as List?) ?? const []).contains(nb);
+
+  void setNotebookHidden(String nb, bool hidden) {
+    final list = [
+      ...((_repo.getSetting(_nbHiddenKey) as List?) ?? const [])
+          .whereType<String>()
+          .where((id) => id != nb),
+      if (hidden) nb,
+    ];
+    _repo.setSetting(_nbHiddenKey, list.isEmpty ? null : list);
+    // Nothing left hidden: the peek ends too, so the next hide starts hidden.
+    if (list.isEmpty) revealHidden = false;
+    navRevision++;
+    notifyListeners();
+  }
+
+  // ── Several notebooks in the sidebar (v1.0.3, S11 stage 1) ─────────────
+  //
+  // Every shown notebook is a folding row in the navigator with its sections
+  // inside. The one that holds the selected section is the open one, and
+  // `notebookId` stays a single value: clicking a section in another
+  // notebook opens that notebook through the ordinary path.
+
+  static const _nbTreeOpenKey = 'nbTreeOpen';
+
+  /// The other notebooks' trees, read from their own files and kept until
+  /// something says they have changed.
+  final Map<String, List<TreeNode>> _trees = {};
+
+  /// [nb]'s sections and groups for the navigator. The open notebook's are
+  /// the live [nodes]; another's are read once and kept. A notebook whose
+  /// file will not open shows as empty rather than taking the navigator down.
+  List<TreeNode> treeOf(String nb) {
+    if (nb == notebookId) return nodes;
+    return _trees[nb] ??= () {
+      try {
+        return _repo.loadNodes(nb);
+      } catch (_) {
+        return const <TreeNode>[];
+      }
+    }();
+  }
+
+  /// Forget the kept trees, so the next draw reads them afresh (after a
+  /// switch, a pull, a rename or a delete).
+  void forgetTrees([String? nb]) {
+    nb == null ? _trees.clear() : _trees.remove(nb);
+  }
+
+  /// Is [nb] unfolded in the navigator? The open notebook starts unfolded.
+  bool isNotebookUnfolded(String nb) {
+    final raw = _repo.getSetting(_nbTreeOpenKey);
+    if (raw is! List) return nb == notebookId;
+    return raw.contains(nb);
+  }
+
+  void setNotebookUnfolded(String nb, bool open) {
+    final raw = _repo.getSetting(_nbTreeOpenKey);
+    final now = raw is List
+        ? raw.whereType<String>().toSet()
+        : {if (notebookId != null) notebookId!};
+    open ? now.add(nb) : now.remove(nb);
+    _repo.setSetting(_nbTreeOpenKey, now.toList());
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// Show the hidden notebooks in the navigator (dimmed), or tuck them away
+  /// again. For this session only: hiding is the setting, this is a peek.
+  bool revealHidden = false;
+
+  void setRevealHidden(bool on) {
+    revealHidden = on;
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// The notebooks the navigator shows, in the person's order.
+  List<NotebookRef> get shownNotebooks => [
+        for (final n in orderedNotebooks)
+          if (revealHidden || !isNotebookHidden(n.id) || n.id == notebookId) n
+      ];
+
+  /// Open [sectionId] in [nb], switching notebook first when it is another.
+  Future<void> openSectionIn(String nb, String sectionId) async {
+    if (nb != notebookId) {
+      await selectNotebook(nb);
+      setNotebookUnfolded(nb, true);
+    }
+    await activateSection(sectionId);
+  }
+
+
+  /// The notebooks, in the person's own order. One order, shared by the
+  /// sidebar and the notebook manager. A notebook not yet placed goes at the
+  /// end, in the order the workspace lists it.
+  List<NotebookRef> get orderedNotebooks {
+    final order = ((_repo.getSetting(_nbOrderKey) as List?) ?? const [])
+        .whereType<String>()
+        .toList();
+    final all = _repo.notebooks;
+    int rank(NotebookRef n) {
+      final i = order.indexOf(n.id);
+      return i < 0 ? order.length + all.indexOf(n) : i;
+    }
+
+    return [...all]..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
+  /// Move [nb] to [index] in [orderedNotebooks].
+  void moveNotebookTo(String nb, int index) {
+    final ids = [for (final n in orderedNotebooks) n.id]..remove(nb);
+    ids.insert(index.clamp(0, ids.length), nb);
+    _repo.setSetting(_nbOrderKey, ids);
+    // The navigator is drawn from a memo that only a new revision unsettles;
+    // without this the order changed and nothing showed it until a click.
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// Take a notebook that lives in a cloud folder off this computer.
+  ///
+  /// Owner, 25 Nov: *"it should always ensure all changes are saved before
+  /// removing itself, this shouldnt be told to the user, it should just be
+  /// done"*. So the work is saved and sent first, and if that cannot be done
+  /// the notebook stays and the reason comes back: failing safe means never
+  /// removing the one copy of an edit that has not reached the folder.
+  ///
+  /// Nothing in the cloud folder is touched, and it goes past the recycle bin:
+  /// it is still in the folder, and appears under *Found in your cloud* where
+  /// Open brings it back. Returns null when done.
+  Future<RemoveRefusal?> removeNotebookFromThisComputer(String id) async {
+    if (!_repo.notebooks.any((n) => n.id == id)) return RemoveRefusal.notFound;
+    if (!livesInSharedFolder(id)) return RemoveRefusal.notInCloud;
+    if (_repo.notebooks.length <= 1) return RemoveRefusal.lastNotebook;
+    // The change log is what reaches the folder, and its recorder may still
+    // be warming (or back-filling what was saved before it was ready). Have
+    // it ready and caught up before anything is judged saved.
+    await warmRecorder(id);
+    await settleBackgroundWork();
+    if (id == notebookId) {
+      await flushSave();
+      await settleBackgroundWork();
+      if (hasUnsavedChanges || saveError != null) return RemoveRefusal.unsaved;
+      if (_gitEnabled && _gitRemote != null) {
+        await syncGitNow();
+        if (gitFailed) return RemoveRefusal.unsent;
+      }
+    }
+    if (isFolderNotebook(id)) {
+      await pushFolderNow(id);
+      if (folderSendFailed(id)) return RemoveRefusal.unsent;
+    }
+    if (id == notebookId) {
+      final next = orderedNotebooks.firstWhere((n) => n.id != id);
+      await selectNotebook(next.id);
+    }
+    final warm = _recorderWarms[id];
+    if (warm != null) {
+      try {
+        await warm;
+      } catch (_) {/* a failed warm is not this operation's problem */}
+    }
+    _recorders.remove(id);
+    await _repo.trashNotebook(id);
+    await _repo.purgeNotebook(id, scope: PurgeScope.thisComputerOnly);
+    setNotebookHidden(id, false);
+    _invalidateSyncStatus();
+    notifyListeners();
+    return null;
+  }
+
+  /// Delete a recycled notebook for good.
+  ///
+  /// For a notebook in a shared folder this takes it off THIS computer and
+  /// leaves the folder alone; only [deleteNotebookEverywhere] removes it from
+  /// the folder.
+  Future<void> purgeNotebook(String id) async {
+    final shared = livesInSharedFolder(id);
+    final scope = shared ? PurgeScope.thisComputerOnly : PurgeScope.auto;
+    // Taken off this device only, the notebook still exists, so its backups
+    // stay. Otherwise it is gone, and they go with it.
+    final backups = shared ? null : _backupPlacesOf(id);
+    await _repo.purgeNotebook(id, scope: scope);
+    if (backups != null) await _deleteBackups(id, backups);
+    _invalidateSyncStatus();
+    notifyListeners();
+  }
+
+  /// Delete a notebook from the shared folder as well as from this computer,
+  /// so no device is left with it. The caller has asked twice.
+  ///
+  /// Straight past the recycle bin: the files in the folder cannot come back
+  /// from this machine's bin, and a bin entry that pretended otherwise would
+  /// be the same false promise this change exists to remove. Returns false
+  /// only for the last notebook (there is always somewhere to be).
+  Future<bool> deleteNotebookEverywhere(String id) async {
+    // Already in the recycle bin (deleting from there): nothing to move.
+    if (!_repo.trashedNotebooks.any((n) => n.id == id) &&
+        !await deleteNotebook(id)) {
+      return false;
+    }
+    await purgeNotebookEverywhere(id);
+    return true;
+  }
+
+  /// The second half of [deleteNotebookEverywhere], for a notebook that is
+  /// already in the recycle bin.
+  Future<void> purgeNotebookEverywhere(String id) async {
+    // Same care as [discardImportedNotebook]: a background replay still
+    // running writes into the folder on its way through and would recreate
+    // what is about to be removed.
+    final warm = _recorderWarms[id];
+    if (warm != null) {
+      try {
+        await warm;
+      } catch (_) {/* a failed warm is not this operation's problem */}
+    }
+    _recorders.remove(id);
+    final backups = _backupPlacesOf(id);
+    await _repo.purgeNotebook(id, scope: PurgeScope.everywhere);
+    await _deleteBackups(id, backups);
+    _invalidateSyncStatus();
+    notifyListeners();
+  }
+
+  /// Where [id]'s backups are: each backup folder it has, with its notebook
+  /// folder's name. Read BEFORE the notebook goes, because afterwards nothing
+  /// can say where its folder was.
+  List<({String target, String notebookDir})> _backupPlacesOf(String id) {
+    final ref = [..._repo.notebooks, ..._repo.trashedNotebooks]
+        .where((n) => n.id == id)
+        .firstOrNull;
+    if (ref == null) return const [];
+    return [
+      for (final t in mirrorsFor(id))
+        if (t.isBackup) (target: t.path, notebookDir: ref.logDirPath)
+    ];
+  }
+
+  /// The backups deleting [id] permanently would delete: how many, and the
+  /// folders they are in. For the question that asks first.
+  ({int count, List<String> folders}) backupsToDeleteWith(String id) {
+    var count = 0;
+    final folders = <String>[];
+    for (final b in _backupPlacesOf(id)) {
+      final n = backupCountOf(b.target, b.notebookDir, notebookId: id);
+      if (n == 0) continue;
+      count += n;
+      folders.add(backupHolderOf(b.target, b.notebookDir));
+    }
+    return (count: count, folders: folders);
+  }
+
+  /// Delete [id]'s backups and forget where they went. Never throws: the
+  /// notebook is already gone, and a backup folder that is unplugged keeps
+  /// what it has rather than stopping the rest.
+  Future<void> _deleteBackups(
+      String id, List<({String target, String notebookDir})> places) async {
+    for (final b in places) {
+      try {
+        await deleteBackupsOf(b.target, b.notebookDir, notebookId: id);
+      } catch (e) {
+        debugPrint('[openote/mirror] could not delete backups in ${b.target}: $e');
+      }
+    }
+    if (_mirrors.remove(id) != null) _saveMirrors();
   }
 
   /// Whether deleting [id] for good leaves the shared folder alone, because
@@ -8328,10 +10710,8 @@ class AppState extends ChangeNotifier
   /// computer, and this only ever removed this machine's copy. Said before the
   /// click, not discovered afterwards. No mention of logs, devices ids or
   /// folders-with-a-dot — "your other devices" is the thing the user has.
-  String? purgeCaveat(String id) => purgeKeepsSharedFolder(id)
-      ? 'This notebook is in a folder you share, so your other devices keep '
-          'their copy. Deleting it here takes it off this computer.'
-      : null;
+  String? purgeCaveat(String id, L l) =>
+      purgeKeepsSharedFolder(id) ? l.navBinKeepsCloudCopy : null;
 
   /// Throw away a notebook that was never the user's — the half-built target of
   /// a cancelled or crashed import. Not the recycle bin: see
@@ -8377,7 +10757,26 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// An empty text box the person was in when they left: clicking the page
+  /// makes one, and leaving by any other route than closing its editor (a click
+  /// on another page or section) never gave it the cleanup that closing does,
+  /// so it was saved as a stray empty box.
+  void _dropEmptyBoxBeingEdited() {
+    for (final id in {editingBlockId, pendingEmptyBlockId, selectedBlockId}) {
+      if (id == null) continue;
+      final b = blocks.where((b) => b.id == id).firstOrNull;
+      if (b == null || b.type != BlockType.text) continue;
+      final text = (b.content['text'] as String? ?? '').trim();
+      if (text.isEmpty && tablesIn(b.content).isEmpty) {
+        removeBlock(id, recordUndo: false);
+      }
+    }
+    pendingEmptyBlockId = null;
+  }
+
   Future<void> selectPage(String? id) async {
+    // Only when actually leaving: reselecting the same page keeps what is there.
+    if (id != pageId) _dropEmptyBoxBeingEdited();
     _rememberView(); // keep your place when flicking between pages (§7a.5)
     await flushSave();
     // A window onto a locked page asks again on every visit (bug 33), and so
@@ -8388,8 +10787,7 @@ class AppState extends ChangeNotifier
     }
     pageId = id;
     select(null);
-    _undo.clear();
-    _redo.clear();
+    _keepTreeStepsOnly();
     renderSizes.clear();
     // A block id from the page you just left names nothing on this one.
     lastEditedBlockId = null;
@@ -8399,6 +10797,22 @@ class AppState extends ChangeNotifier
       blocks = [];
       pageProps = PageProps();
     } else {
+      // A Drive-folder notebook not yet read in all the way has only an old page
+      // to show: wait, with the page area saying so, rather than open it, repair
+      // it, and write the repair back over what is really there.
+      final nbNow = notebookId!;
+      if (_needsFirstFold(nbNow) && _opening.containsKey(nbNow)) {
+        blocks = [];
+        pageProps = PageProps();
+        pageLoading = true;
+        notifyListeners();
+        try {
+          await _whenOpened(nbNow);
+        } finally {
+          pageLoading = false;
+        }
+        if (pageId != id || notebookId != nbNow) return;
+      }
       final data = await engine.loadPage(notebookId!, id);
       blocks = data.blocks;
       pageProps = data.props;
@@ -8408,6 +10822,8 @@ class AppState extends ChangeNotifier
       // (the blocks are in memory), it is undoable, and it is why the
       // background walk never has to touch the open page.
       convertOpenPageTables();
+      // And its old one-line cards, the same way: in memory, here and now.
+      upgradeOpenPageCards();
       // Heal a page whose content sits under the title band (§7f). Marked
       // dirty only when something actually moved, so merely opening pages
       // does not rewrite the notebook.
@@ -8631,7 +11047,7 @@ class AppState extends ChangeNotifier
       // Free, and only here: the label is what turns a device id into a name,
       // and doing it on the save path means a student never meets a question
       // about it at first run.
-      DeviceLabels.ensureNamed(store, localDeviceId());
+      DeviceLabels.ensureNamed(store, localDeviceId(), words: strings);
     } catch (e) {
       // **Start over rather than limp.** Both tables are derived, so the
       // repair for "we do not know how far we got" is to forget the offsets
@@ -8655,18 +11071,6 @@ class AppState extends ChangeNotifier
     }
   }
 
-  /// Who last changed each block on the open page, keyed by block id.
-  Map<String, BlockAuthor> pageAuthors() {
-    final nb = notebookId, pid = pageId;
-    if (nb == null || pid == null) return const {};
-    final h = _histories[nb];
-    if (h == null) return const {};
-    return {
-      for (final b in blocks)
-        if (h.authorOf(pid, b.id) != null) b.id: h.authorOf(pid, b.id)!
-    };
-  }
-
   /// The last ten notable deletions, newest first.
   List<NotableDeletion> recentDeletions() =>
       notebookId == null ? const [] : (_histories[notebookId]?.deletions ?? const []);
@@ -8681,9 +11085,26 @@ class AppState extends ChangeNotifier
   /// What other people in this notebook see this computer called.
   String thisComputerLabel(String nb) {
     final store = _bareLog(nb);
-    if (store == null) return DeviceLabels.defaultLabel();
+    if (store == null) return DeviceLabels.defaultLabel(strings);
     return DeviceLabels.labelOf(store, localDeviceId()) ??
-        DeviceLabels.defaultLabel();
+        DeviceLabels.defaultLabel(strings);
+  }
+
+  /// This computer's name, as the notebook you are in has it (they all have
+  /// the same one once it is set from Settings).
+  String get thisComputerName => notebookId == null
+      ? DeviceLabels.defaultLabel(strings)
+      : thisComputerLabel(notebookId!);
+
+  /// Name this computer in every notebook here. False when any notebook's
+  /// manifest could not be written; the others keep the new name.
+  bool setThisComputerName(String label) {
+    var ok = true;
+    for (final n in _repo.notebooks) {
+      if (_bareLog(n.id) == null) continue;
+      ok = setThisComputerLabel(n.id, label) && ok;
+    }
+    return ok;
   }
 
   /// Rename this computer. False when the manifest could not be written.
@@ -8695,149 +11116,246 @@ class AppState extends ChangeNotifier
     return ok;
   }
 
-  /// Put back something the deletions list remembers.
+  // ── Earlier versions (restore plan, steps B and D) ────────────────────
+  //
+  // The window reads the history off the UI thread (`sync/earlier_versions`)
+  // and gets back plain data: the moments, what differs, and the edits that
+  // would put it back. Carrying those out is here, through the same writes
+  // every other edit uses, so a restore reaches other devices and stays in
+  // the history like any change.
+
+  /// The versions of [id] in the open notebook, newest first, or null when it
+  /// has no history to read.
   ///
-  /// **A query, not a stored copy.** §4.1 of the plan guarantees no log line is
-  /// ever rewritten, so a removed block's last content is still sitting in the
-  /// log as the last `block.set` naming it before the `block.remove`, and a
-  /// purged page's content is still every `block.set` for it. Nothing was
-  /// copied anywhere when it was deleted, and nothing needed to be.
-  ///
-  /// The restore itself is an **ordinary edit**: it goes through the same save
-  /// funnel as typing, so it reaches other devices and is itself undoable.
-  Future<bool> restoreDeletion(NotableDeletion d) async {
+  /// [gap] splits the stretches of work; only a test changes it.
+  Future<VersionList?> earlierVersionsOf(String id,
+      {@visibleForTesting Duration? gap}) async {
     final nb = notebookId;
-    if (nb == null || notebookIsReadOnly(nb)) return false;
-    final store = _bareLog(nb);
-    if (store == null) return false;
-    final all = store.readAll();
-    final ok = d.isNode
-        ? _restoreDeletedNode(nb, d, all)
-        : await _restoreRemovedBlock(d, all);
-    if (ok) {
-      _histories[nb]?.forget(d.targetId);
-      final h = _histories[nb];
-      if (h != null && h.hasPendingWrites) _repo.flushHistory(nb, h);
-      notifyListeners();
-    }
-    return ok;
+    final store = nb == null ? null : _bareLog(nb);
+    if (nb == null || store == null || !store.opsDir.existsSync()) return null;
+    await flushSave();
+    return listVersions(store.dir.path, id, gapMs: gap?.inMilliseconds);
   }
 
-  /// True when [op] happened strictly before the op that recorded [d] — the
-  /// same total order [Op.compare] defines, spelled against a stored row.
-  static bool _beforeDeletion(Op op, NotableDeletion d) {
-    if (op.lamport != d.lamport) return op.lamport < d.lamport;
-    final c = op.device.compareTo(d.device);
-    if (c != 0) return c < 0;
-    return op.seq < d.seq;
+  /// [id] as it was at [cut], compared with now, or null with no history.
+  Future<VersionView?> earlierVersion(String id, VersionCut cut) async {
+    final nb = notebookId;
+    final store = nb == null ? null : _bareLog(nb);
+    if (nb == null || store == null || !store.opsDir.existsSync()) return null;
+    await flushSave();
+    // Every page in scope as the notebook holds it, for the check that the
+    // history reproduces it before anything is offered. **As stored**: read
+    // with its strokes opened out, no page with handwriting ever matched.
+    final pages = <String, String>{};
+    for (final pid in _livePagesUnder(id)) {
+      final data = _repo.readPageStored(nb, pid);
+      pages[pid] =
+          canonicalJson(containerPageMirror(pid, data.blocks, data.props));
+    }
+    return compareVersion(
+      logDir: store.dir.path,
+      targetId: id,
+      cut: cut,
+      existing: _repo.nodeIdsIn(nb),
+      inBin: {for (final d in _repo.loadDeletedNodes(nb)) d.id},
+      containerPages: pages,
+    );
   }
 
-  Future<bool> _restoreRemovedBlock(NotableDeletion d, List<Op> all) async {
-    final pid = d.pageId;
-    if (pid == null) return false;
-    Map<String, dynamic>? last;
-    // `readAll` is already in total order, so the last match wins — which is
-    // exactly "the newest content this block ever had before it went".
-    for (final op in all) {
-      if (op.kind != OpKind.blockSet || !_beforeDeletion(op, d)) continue;
-      if (op.map['pageId'] != pid) continue;
-      final b = op.map['block'];
-      if (b is Map && b['id'] == d.targetId) last = b.cast<String, dynamic>();
+  /// [id] if it is a page, and every live page under it.
+  Iterable<String> _livePagesUnder(String id) sync* {
+    final kids = <String, List<TreeNode>>{};
+    for (final n in nodes) {
+      if (n.parentId != null) kids.putIfAbsent(n.parentId!, () => []).add(n);
     }
-    if (last == null) return false;
-    if (pageId != pid) await selectPage(pid);
-    if (pageId != pid) return false; // the page itself is gone
-    pushUndo();
-    blocks.add(Block.fromJson(last));
-    docRevision++;
-    markDirty();
-    return true;
-  }
-
-  bool _restoreDeletedNode(String nb, NotableDeletion d, List<Op> all) {
-    // Still in the recycle bin: the `nodes` row is there and only `deleted_at`
-    // is stamped, so the ordinary restore is the whole job.
-    if (_repo.loadDeletedNodes(nb).any((n) => n.id == d.targetId)) {
-      _repo.restoreNode(nb, d.targetId);
-      _recorderFor(nb)?.nodeRestored(d.targetId);
-      reloadNodes();
-      return true;
-    }
-    // Purged: there is no row to restore, so it is rebuilt from the log. The
-    // subtree is worked out from the `node.upsert` ops, then replayed with the
-    // delete and purge ops for that subtree left out.
-    final parents = <String, String?>{};
-    for (final op in all) {
-      if (op.kind != OpKind.nodeUpsert) continue;
-      final id = op.map['id'];
-      if (id is String) parents[id] = op.map['parentId'] as String?;
-    }
-    final subtree = <String>{d.targetId};
-    var grew = true;
-    while (grew) {
-      grew = false;
-      parents.forEach((id, parent) {
-        if (parent != null && subtree.contains(parent) && subtree.add(id)) {
-          grew = true;
-        }
-      });
-    }
-    final m = Materializer();
-    for (final op in all) {
-      final isRemoval =
-          op.kind == OpKind.nodeDelete || op.kind == OpKind.nodePurge;
-      if (isRemoval && subtree.contains(op.map['id'])) continue;
-      m.apply(op);
-    }
-    // Parents before children, or the foreign key on `nodes.parent_id` refuses
-    // the child and the page comes back detached from the section it was in.
-    final order = subtree.toList()
-      ..sort((a, b) => _depthOf(a, parents).compareTo(_depthOf(b, parents)));
-    var restored = 0;
-    for (final id in order) {
-      final n = m.nodes[id];
-      if (n == null) continue;
-      final kind = nodeKindFromWire(n.kind);
-      if (kind == null) continue; // a kind this build does not know: leave it
-      _putNode(
-          nb,
-          TreeNode(
-            id: id,
-            kind: kind,
-            parentId: n.parentId,
-            title: n.title,
-            position: n.position,
-            color: n.color,
-            level: n.level,
-            createdAt: n.createdAt,
-          ));
-      final page = m.pages[id];
-      if (page != null) {
-        final mirror = m.pageMirror(id);
-        importPage(
-          nb,
-          id,
-          [
-            for (final b in (mirror['blocks'] as List))
-              Block.fromJson((b as Map).cast<String, dynamic>())
-          ],
-          PageProps.fromJson((mirror['page'] as Map?)?.cast<String, dynamic>()),
-        );
+    if (node(id)?.kind == NodeKind.page) yield id;
+    final stack = [id];
+    while (stack.isNotEmpty) {
+      for (final c in kids[stack.removeLast()] ?? const <TreeNode>[]) {
+        if (c.kind == NodeKind.page) yield c.id;
+        stack.add(c.id);
       }
-      restored++;
     }
-    reloadNodes();
-    return restored > 0;
   }
 
-  static int _depthOf(String id, Map<String, String?> parents) {
-    var depth = 0;
-    var at = parents[id];
-    while (at != null && depth < 64) {
-      depth++;
-      at = parents[at];
+  /// **Carry out a restore** planned by [earlierVersion]: all of it, or one
+  /// row or box. Returns where it ended in the history, for [undoRestore],
+  /// or null when nothing could be written (a read-only notebook).
+  ///
+  /// No undo step is pushed: the notice's Undo restores the same things to
+  /// how they were just before ([undoRestore]), which works across pages
+  /// where the page-scoped undo stack can't.
+  Future<VersionCut?> applyRestore(List<RestoreStep> steps) async {
+    final nb = notebookId;
+    if (nb == null || notebookIsReadOnly(nb) || steps.isEmpty) return null;
+    await flushSave();
+    // Box edits on one page are gathered, so the page is written once.
+    // As stored, because a box in the history is a box as stored.
+    final edited = <String, (List<Block>, PageProps)>{};
+    (List<Block>, PageProps) pageOf(String pid) {
+      final hit = edited[pid];
+      if (hit != null) return hit;
+      final data = _repo.readPageStored(nb, pid);
+      return edited[pid] = (List<Block>.of(data.blocks), data.props);
     }
-    return depth;
+
+    // Opened out and put back by the save, as any page is, which also rights
+    // handwriting an older version saved twice over (see [InkStorage]).
+    void write(String pid, List<Block> blocks, PageProps props) => _writePage(
+        nb,
+        pid,
+        InkStorage.workingAll(blocks, (h) => _repo.getBlob(nb, h)),
+        props);
+
+    final touched = <String>{};
+    for (final s in steps) {
+      switch (s) {
+        case BackFromBin(:final id):
+          _repo.restoreNode(nb, id);
+          _recorderFor(nb)?.nodeRestored(id);
+        case PutNode(:final node):
+          // A kind this build doesn't know is left as it is.
+          if (_nodeFromHistory(node) case final n?) _putNode(nb, n);
+        case PutPage(:final pageId, :final blocks, :final props):
+          write(pageId, [for (final b in blocks) Block.fromJson(b)],
+              PageProps.fromJson(props));
+          edited.remove(pageId);
+          touched.add(pageId);
+        case PutBox(:final pageId, :final block):
+          final (list, _) = pageOf(pageId);
+          list.removeWhere((b) => b.id == block['id']);
+          list.add(Block.fromJson(block));
+          touched.add(pageId);
+        case DropBox(:final pageId, :final blockId):
+          final (list, _) = pageOf(pageId);
+          list.removeWhere((b) => b.id == blockId);
+          touched.add(pageId);
+        case ToBin(:final id):
+          // Added since: to the recycle bin, never away.
+          final at = nowMs();
+          _repo.softDeleteNode(nb, id, at: at);
+          _recorderFor(nb)?.nodeDeleted(id, at: at);
+      }
+    }
+    for (final e in edited.entries) {
+      write(e.key, e.value.$1, e.value.$2);
+    }
+    _binItems = null;
+    reloadNodes();
+    final open = pageId;
+    if (open != null && !nodes.any((n) => n.id == open)) {
+      await selectPage(
+          nodes.where((n) => n.kind == NodeKind.page).firstOrNull?.id);
+    } else if (open != null && touched.contains(open)) {
+      await selectPage(open); // read back what was just written
+    }
+    notifyListeners();
+    final w = _recorderFor(nb)?.lastWritten;
+    return w == null ? null : VersionCut(w.lamport, w.device, w.seq);
+  }
+
+  /// **Undo a restore**: put back what [applyRestore] changed, as it was at
+  /// [before] (the moment before it). [after] is where the restore ended, and
+  /// [item] the row or box that was restored, or null for all.
+  ///
+  /// **Refuses when anyone has changed those things since** (the result is
+  /// [UndoRestore.changedSince], and nothing is written). On a notebook
+  /// several people write in, a classmate may have edited the page after you
+  /// restored it, and putting it back to before your restore would quietly
+  /// take their edit away too.
+  Future<UndoRestore> undoRestore(
+      String targetId, VersionCut before, VersionCut after,
+      {String? item}) async {
+    final since = await earlierVersion(targetId, after);
+    if (since == null || !since.rebuilt) return UndoRestore.failed;
+    final touched = item == null ? since.all : since.perItem[item];
+    if (touched != null && touched.isNotEmpty) return UndoRestore.changedSince;
+    final view = await earlierVersion(targetId, before);
+    if (view == null || !view.rebuilt) return UndoRestore.failed;
+    final steps = item == null ? view.all : view.perItem[item];
+    if (steps == null || steps.isEmpty) return UndoRestore.failed;
+    return await applyRestore(steps) == null
+        ? UndoRestore.failed
+        : UndoRestore.done;
+  }
+
+  /// **Restore as a copy**: [targetId] as it was in [view], beside the
+  /// original under [name], with new ids throughout. Nothing that is there
+  /// now changes. Returns the copy's id.
+  Future<String?> restoreVersionAsCopy(
+      String targetId, VersionView view, String name) async {
+    final nb = notebookId;
+    final root = view.thenNodes[targetId];
+    final original = node(targetId);
+    if (nb == null || notebookIsReadOnly(nb) || root == null || original == null) {
+      return null;
+    }
+    await flushSave();
+    final live = {
+      for (final e in view.thenNodes.entries)
+        if (e.value['deletedAt'] == null) e.key: e.value
+    };
+    // Parents before children, in the order they had.
+    final order = <String>[targetId];
+    for (var i = 0; i < order.length; i++) {
+      final kids = [
+        for (final e in live.entries)
+          if (e.value['parentId'] == order[i]) e.key
+      ]..sort((a, b) =>
+          '${live[a]!['position']}'.compareTo('${live[b]!['position']}'));
+      order.addAll(kids);
+    }
+    final ids = {for (final id in order) id: newId()};
+    // At the end of where the original is, everything inside it in its order.
+    var seq = nowMs();
+    String? firstPage;
+    for (final id in order) {
+      final n = live[id]!;
+      final copy = _nodeFromHistory({
+        ...n,
+        'id': ids[id],
+        'parentId': id == targetId ? original.parentId : ids[n['parentId']],
+        if (id == targetId) 'title': name,
+        'position': 'a${(seq++).toString().padLeft(15, '0')}',
+        'createdAt': null,
+      });
+      if (copy == null) continue;
+      _putNode(nb, copy);
+      if (copy.kind != NodeKind.page) continue;
+      firstPage ??= copy.id;
+      final page = view.thenPages[id];
+      final blocks = [
+        for (final b in (page?['blocks'] as List?) ?? const [])
+          // A new id for every box, as Duplicate gives: a box's id is what a
+          // reminder or a flashcard's history holds it by.
+          Block.fromJson({...(b as Map).cast<String, dynamic>(), 'id': newId()})
+      ];
+      _writePage(nb, copy.id, blocks,
+          PageProps.fromJson((page?['props'] as Map?)?.cast<String, dynamic>()));
+    }
+    _copyOwnProtection(targetId, ids[targetId]!);
+    reloadNodes();
+    if (firstPage != null) await selectPage(firstPage);
+    notifyListeners();
+    return ids[targetId];
+  }
+
+  /// A sidebar node from the history's form of one (`MatNode.toJson`), or
+  /// null for a kind this build doesn't know.
+  static TreeNode? _nodeFromHistory(Map<String, dynamic> j) {
+    final kind = nodeKindFromWire('${j['kind']}');
+    final id = j['id'];
+    if (kind == null || id is! String) return null;
+    return TreeNode(
+      id: id,
+      kind: kind,
+      parentId: j['parentId'] as String?,
+      title: j['title'] as String? ?? '',
+      position: j['position'] as String? ?? 'a0',
+      color: j['color'] as String?,
+      level: (j['level'] as num?)?.toInt() ?? 0,
+      createdAt: (j['createdAt'] as num?)?.toInt(),
+    );
   }
 
   // ── Moving blocks about ────────────────────────────────────────────────
@@ -9143,39 +11661,97 @@ class AppState extends ChangeNotifier
 
   // ── Tree ops ───────────────────────────────────────────────────────────
 
-  static const _sectionColors = [
-    'ink-500',
-    'brass-400',
-    'green',
-    'blue',
-    'violet',
-    'red'
-  ];
+  /// New sections take these in turn. Sections that already exist are never
+  /// touched: this only decides what a section made from now on starts with.
+  static final _sectionColors = [for (final h in sectionPalette) h.token];
 
-  Future<void> addSection({String? groupId}) async {
+  /// [afterId] (a section's own menu, owner 1 Dec: "anywhere in a notebook
+  /// section list i right click id like to be able to create a new section
+  /// and have it inserted there") puts it just below that section, in its
+  /// group.
+  ///
+  /// [nameIt] opens the new row's name for typing; the sidebar's buttons and
+  /// menus ask for it. Anything else (the phone layout, a script) does not, so
+  /// no name field opens later in a window that did not ask.
+  Future<void> addSection(
+      {String? groupId, String? afterId, bool nameIt = false}) async {
     final count = nodes.where((n) => n.kind == NodeKind.section).length;
+    // A new section goes just below the one being worked in, and into its
+    // group if it is in one, rather than at the very end of the notebook. An
+    // explicit [groupId] (made from a group's own menu) goes at that group's end.
+    final asked = afterId == null ? null : node(afterId);
+    final here = groupId != null
+        ? null
+        : (asked?.kind == NodeKind.section ? asked : activeSection);
+    final into = groupId ?? (here?.kind == NodeKind.section ? here?.parentId : null);
     final n = _putNode(
         notebookId!,
         TreeNode(
             kind: NodeKind.section,
-            parentId: groupId,
-            title: 'Section ${count + 1}',
+            parentId: into,
+            title: strings.defaultSectionName(count + 1),
             color: _sectionColors[count % _sectionColors.length],
             position: _nextPosition()));
+    // A name nobody chose is a name to change: the row opens for typing, as a
+    // new group's does (owner, 1 Dec: "have the carret in the section title
+    // box"). Set before the row is first drawn, which happens during the page
+    // switch below.
+    if (nameIt) sectionToRename = n.id;
     reloadNodes();
-    await addPage(sectionId: n.id);
+    if (here != null && here.kind == NodeKind.section) {
+      reorderNode(n.id, here.id, after: true, undoable: false);
+    }
+    // The section and its first page are one step: undo takes both away. The
+    // page's title is not opened for typing: the section's name is.
+    await addPage(sectionId: n.id, recordUndo: false, focusTitle: false);
+    pushCreateUndo(n.id);
   }
 
-  void addSectionGroup() {
+  /// The section the navigator should open for renaming the next time it
+  /// draws that row, then forget; see [groupToRename].
+  String? sectionToRename;
+
+  /// [afterId], a group or a section, puts the new group just below that
+  /// group, or below the group that section is in. Groups are only ever at
+  /// the top (`model/tree_shape.dart`), so from a loose section it goes last
+  /// among the groups, which is where a new one always went.
+  void addSectionGroup({String? afterId}) {
     final count = nodes.where((n) => n.kind == NodeKind.sectionGroup).length;
-    _putNode(
+    final g = _putNode(
         notebookId!,
         TreeNode(
             kind: NodeKind.sectionGroup,
-            title: 'Group ${count + 1}',
+            title: strings.defaultGroupName(count + 1),
             position: _nextPosition()));
     reloadNodes();
+    final at = afterId == null ? null : node(afterId);
+    final besideGroup = at?.kind == NodeKind.sectionGroup
+        ? at
+        : (at?.parentId == null ? null : node(at!.parentId!));
+    if (besideGroup != null && besideGroup.kind == NodeKind.sectionGroup) {
+      reorderNode(g.id, besideGroup.id, after: true, undoable: false);
+    }
+    // A name nobody chose is a name to change: open it for typing.
+    groupToRename = g.id;
+    pushCreateUndo(g.id);
     notifyListeners();
+  }
+
+  /// The group the navigator should open for renaming the next time it draws
+  /// that row, then forget. Set when a group is made, so "Group 1" arrives
+  /// already selected for typing over rather than as a name to hunt for.
+  String? groupToRename;
+
+  /// The colour the next section made will take, so the "New section" row in
+  /// the plus menu can show it before anyone clicks.
+  String get nextSectionColorToken {
+    final count = nodes.where((n) => n.kind == NodeKind.section).length;
+    // Sections flow on from the notebook's own colour (owner, 25 Nov): a
+    // notebook in Fern starts its sections at Fern and runs round the wheel.
+    final start = notebookId == null
+        ? 0
+        : _sectionColors.indexOf(notebookColour(notebookId!));
+    return _sectionColors[(start + count) % _sectionColors.length];
   }
 
   /// A new page beside the one you are on — never one of its children, and
@@ -9240,7 +11816,8 @@ class AppState extends ChangeNotifier
     if (shape != null) importPage(notebookId!, newPageId, const <Block>[], shape);
   }
 
-  Future<void> addPage({String? sectionId}) async {
+  Future<void> addPage(
+      {String? sectionId, bool recordUndo = true, bool focusTitle = true}) async {
     sectionId ??= sectionOf(pageId) ??
         nodes.where((n) => n.kind == NodeKind.section).firstOrNull?.id;
     if (sectionId == null) return;
@@ -9252,7 +11829,7 @@ class AppState extends ChangeNotifier
     final n = TreeNode(
       kind: NodeKind.page,
       parentId: sectionId,
-      title: 'Untitled page',
+      title: strings.defaultPageName,
       // A sibling of what you are on: from a sub-page you get another
       // sub-page, at the same indent, under the same parent.
       level: current?.level ?? 0,
@@ -9291,7 +11868,11 @@ class AppState extends ChangeNotifier
       setPageLayout('paged',
           paper: pageProps.paperSize, landscape: pageProps.landscape);
     }
-    pendingTitleEdit = n.id; // cursor lands in the title (OneNote behaviour)
+    // Cursor lands in the title (OneNote behaviour), unless the page came
+    // with a new section, whose name is the one to type.
+    if (focusTitle) pendingTitleEdit = n.id;
+    // After the page switch, which clears the stack (see [deleteNode]).
+    if (recordUndo) pushCreateUndo(n.id);
     notifyListeners();
   }
 
@@ -9313,7 +11894,7 @@ class AppState extends ChangeNotifier
     final n = TreeNode(
       kind: NodeKind.page,
       parentId: sectionId,
-      title: 'Untitled page',
+      title: strings.defaultPageName,
       // Clamped to the same 0..2 the indent action allows; a page already at
       // the deepest level gets a sibling rather than an illegal fourth level.
       level: (current.level + 1).clamp(0, 2),
@@ -9334,6 +11915,7 @@ class AppState extends ChangeNotifier
           paper: pageProps.paperSize, landscape: pageProps.landscape);
     }
     pendingTitleEdit = n.id;
+    pushCreateUndo(n.id);
     notifyListeners();
   }
 
@@ -9373,7 +11955,7 @@ class AppState extends ChangeNotifier
       kind: NodeKind.page,
       // The same words [Repository.duplicateNotebook] uses, so the two things
       // in this app that duplicate are named the same way.
-      title: '${src.title} copy',
+      title: strings.defaultCopyName(src.title),
       parentId: sectionId,
       level: src.level,
       position: _nextPosition(),
@@ -9402,32 +11984,35 @@ class AppState extends ChangeNotifier
     ];
     importPage(nb, copy.id, copied, data.props);
 
-    // **A locked page must not launder into an unlocked copy.** A passcode on
-    // the section above is inherited for free, because a lock is resolved by
-    // walking UP from the page — but one on the page itself has to come
-    // along. The copy is exactly as unlocked as the source is at this moment,
-    // which is the honest answer: reading the source is what you just did.
-    final own = protectionFor(pageId);
-    if (own != null) {
-      _repo.setSetting(_protectKey(copy.id), own.toJson());
-      _protectedIds.add(copy.id);
-      if (_unlocked.containsKey(pageId)) {
-        _unlocked[copy.id] = _unlocked[pageId];
-      }
-      // **Except under "Every time it is opened", where the copy asks.** That
-      // policy's unlock lives in [_visitUnlocks] and lasts one visit, and the
-      // `selectPage` below is a visit to a different page — so there is
-      // nothing to carry, and carrying it would be carrying it past the one
-      // thing it is scoped to. The sentence above is about the three CACHED
-      // policies; this is the fourth behaving as it says on the dialog.
-      _gateRevision++;
-    }
+    _copyOwnProtection(pageId, copy.id);
 
     reloadNodes();
     await selectPage(copy.id);
     pendingTitleEdit = copy.id; // the first thing anybody does is name it
     notifyListeners();
     return copy.id;
+  }
+
+  /// **A locked page must not launder into an unlocked copy.** A passcode on
+  /// the section above is inherited for free, because a lock is resolved by
+  /// walking UP from the page — but one on [from] itself has to come along to
+  /// [to]. The copy is exactly as unlocked as the source is at this moment,
+  /// which is the honest answer: reading the source is what you just did.
+  void _copyOwnProtection(String from, String to) {
+    final own = protectionFor(from);
+    if (own == null) return;
+    _repo.setSetting(_protectKey(to), own.toJson());
+    _protectedIds.add(to);
+    if (_unlocked.containsKey(from)) {
+      _unlocked[to] = _unlocked[from];
+    }
+    // **Except under "Every time it is opened", where the copy asks.** That
+    // policy's unlock lives in [_visitUnlocks] and lasts one visit, and the
+    // `selectPage` that follows a copy is a visit to a different page — so
+    // there is nothing to carry, and carrying it would be carrying it past
+    // the one thing it is scoped to. The sentence above is about the three
+    // CACHED policies; this is the fourth behaving as it says on the dialog.
+    _gateRevision++;
   }
 
   void renameNode(String id, String title) {
@@ -9439,16 +12024,10 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
-  /// The colour tokens a section can be given, in picker order. `null` is the
-  /// unset default, which renders in the app's own ink.
-  static const List<String?> sectionColorTokens = [
-    null,
-    'brass-400',
-    'green',
-    'blue',
-    'violet',
-    'red',
-  ];
+  /// The colour tokens a section can be given, in picker order: the same eight
+  /// new sections cycle through. A section with no token (made before sections
+  /// cycled) renders as `ink`, the app's own colour.
+  static final List<String?> sectionColorTokens = _sectionColors;
 
   /// Recolour a section.
   ///
@@ -9487,13 +12066,18 @@ class AppState extends ChangeNotifier
   /// Subpages travel with their parent, for the same reason section sorting
   /// does it: the navigator renders hierarchy from contiguous runs, so moving
   /// a page without its children silently reparents them.
-  void reorderNode(String movingId, String targetId, {required bool after}) {
+  void reorderNode(String movingId, String targetId,
+      {required bool after, bool undoable = true}) {
     final moving = node(movingId), target = node(targetId);
     if (moving == null || target == null || movingId == targetId) return;
     if (moving.kind != target.kind) return;
 
+    // The moving node is counted even when it comes from another parent (a
+    // section dragged into a group at a chosen row): it is re-parented below.
     final siblings = nodes
-        .where((s) => s.kind == moving.kind && s.parentId == target.parentId)
+        .where((s) =>
+            s.kind == moving.kind &&
+            (s.parentId == target.parentId || s.id == movingId))
         .toList();
     if (siblings.isEmpty) return;
 
@@ -9522,7 +12106,7 @@ class AppState extends ChangeNotifier
         : groups.indexOf(targetGroup) + (after ? 1 : 0);
     groups.insert(at.clamp(0, groups.length), movingGroup);
 
-    pushUndo();
+    final before = _placesAround(moving, target.parentId);
     // Re-parent in case the page came from another section.
     if (moving.parentId != target.parentId) {
       moving.parentId = target.parentId;
@@ -9534,6 +12118,7 @@ class AppState extends ChangeNotifier
         _putNode(notebookId!, n);
       }
     }
+    if (undoable) _pushPlacesUndo(before);
     reloadNodes();
     notifyListeners();
   }
@@ -9557,7 +12142,7 @@ class AppState extends ChangeNotifier
   void moveNodeToEnd(String id, {String? into, bool reparent = false}) {
     final n = node(id);
     if (n == null) return;
-    pushUndo();
+    final before = _placesAround(n, reparent ? into : n.parentId);
     if (reparent) n.parentId = into;
     // A page that lands at the end of a section's list is a page of that
     // section, not a subpage of whatever used to be above it.
@@ -9575,6 +12160,7 @@ class AppState extends ChangeNotifier
     }
     n.position = 'a${last.toString().padLeft(15, '0')}';
     _putNode(notebookId!, n);
+    _pushPlacesUndo(before);
     reloadNodes();
     notifyListeners();
   }
@@ -9589,11 +12175,13 @@ class AppState extends ChangeNotifier
     final j = i + delta;
     if (i < 0 || j < 0 || j >= siblings.length) return;
     final other = siblings[j];
+    final before = _placesAround(n, n.parentId);
     final tmp = n.position;
     n.position = other.position;
     other.position = tmp;
     _putNode(notebookId!, n);
     _putNode(notebookId!, other);
+    _pushPlacesUndo(before);
     reloadNodes();
     notifyListeners();
   }
@@ -9601,10 +12189,147 @@ class AppState extends ChangeNotifier
   void moveSectionToGroup(String sectionId, String? groupId) {
     final n = node(sectionId);
     if (n == null || n.kind != NodeKind.section) return;
+    final before = _placesAround(n, groupId);
     n.parentId = groupId;
     _putNode(notebookId!, n);
+    _pushPlacesUndo(before);
     reloadNodes();
     notifyListeners();
+  }
+
+  // ── Undo for a move within the notebook ────────────────────────────────
+  //
+  // Owner, 1 Dec: "ctrl + z doesnt undo a group move". Reordering pushed a
+  // snapshot of the open PAGE, which says nothing about where sections,
+  // groups or pages sit, so Ctrl+Z restored the page and left the order as it
+  // was; Move up and Move down pushed nothing at all. This records where the
+  // moved thing and its neighbours were, and where they went.
+
+  static const _kPlaces = 'places';
+
+  /// Where [moving] and everything of its kind beside it (in its list now,
+  /// and in [intoParent]'s) are: id, parent, position, level.
+  List<List<Object?>> _placesAround(TreeNode moving, String? intoParent) => [
+        for (final n in nodes)
+          if (n.kind == moving.kind &&
+              (n.id == moving.id ||
+                  n.parentId == moving.parentId ||
+                  n.parentId == intoParent))
+            [n.id, n.parentId, n.position, n.level]
+      ];
+
+  /// Record a move as one step, from [before] to how those nodes are now.
+  void _pushPlacesUndo(List<List<Object?>> before) {
+    final after = [
+      for (final e in before)
+        if (_byId(e[0] as String) case final n?)
+          [n.id, n.parentId, n.position, n.level]
+    ];
+    _undo.add(jsonEncode({
+      _kPlaces: {'nb': notebookId, 'before': before, 'after': after}
+    }));
+    if (_undo.length > 100) _undo.removeAt(0);
+    _redo.clear();
+    undoSerial++;
+  }
+
+  TreeNode? _byId(String id) => nodes.where((n) => n.id == id).firstOrNull;
+
+  static Map<String, dynamic>? _placesOf(String entry) {
+    if (!entry.startsWith('{"$_kPlaces"')) return null;
+    return ((jsonDecode(entry) as Map<String, dynamic>)[_kPlaces] as Map)
+        .cast<String, dynamic>();
+  }
+
+  /// Put the nodes named in [m]'s [which] list back where it says.
+  void _applyPlaces(Map<String, dynamic> m, String which) {
+    if (m['nb'] != notebookId) return;
+    for (final e in (m[which] as List).cast<List>()) {
+      final n = _byId(e[0] as String);
+      if (n == null) continue;
+      n
+        ..parentId = e[1] as String?
+        ..position = e[2] as String
+        ..level = (e[3] as num).toInt();
+      _putNode(notebookId!, n);
+    }
+    reloadNodes();
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// **Drop one section on another to group them.**
+  ///
+  /// Two loose sections become the two members of a new group, which takes the
+  /// place of the one that was dropped on and opens for renaming. When the one
+  /// dropped on is already in a group there is nothing to make: the other joins
+  /// that group. The two keep the order they already had, so nothing is
+  /// shuffled by the act of grouping them.
+  ///
+  /// Returns the group the two now share, or null when nothing happened (the
+  /// same section twice, something that is not a section, a read-only notebook).
+  String? groupSectionsTogether(String movingId, String targetId) {
+    final a = node(movingId), b = node(targetId);
+    if (a == null || b == null || a.id == b.id) return null;
+    if (a.kind != NodeKind.section || b.kind != NodeKind.section) return null;
+    if (notebookIsReadOnly(notebookId!)) return null;
+    final existing = b.parentId;
+    if (existing != null) {
+      // Into the group AT the row it was dropped on (just below it), not at the
+      // group's far end: the drop said where, and a second drag to put it there
+      // was the complaint. [reorderNode] also moves it across groups.
+      reorderNode(a.id, b.id, after: true);
+      return existing;
+    }
+    pushUndo();
+    final count = nodes.where((n) => n.kind == NodeKind.sectionGroup).length;
+    final g = _putNode(
+        notebookId!,
+        TreeNode(
+            kind: NodeKind.sectionGroup,
+            title: strings.defaultGroupName(count + 1),
+            position: b.position));
+    a.parentId = g.id;
+    b.parentId = g.id;
+    _putNode(notebookId!, a);
+    _putNode(notebookId!, b);
+    reloadNodes();
+    groupToRename = g.id;
+    notifyListeners();
+    return g.id;
+  }
+
+  /// **Make a group around one section** — *Move to group ▸ New group* (#18).
+  ///
+  /// The group takes the section's place in the list and the section goes
+  /// into it, so nothing moves on screen but the indent; the group's name
+  /// opens for typing, as any new group's does. Returns the group, or null
+  /// when nothing happened.
+  ///
+  /// No "made a group" undo step, as with [groupSectionsTogether]: undoing a
+  /// made group deletes it, and this one is made with a section inside, which
+  /// would go to the recycle bin with it.
+  String? groupSectionAlone(String sectionId) {
+    final s = node(sectionId);
+    if (s == null || s.kind != NodeKind.section) return null;
+    if (notebookIsReadOnly(notebookId!)) return null;
+    final count = nodes.where((n) => n.kind == NodeKind.sectionGroup).length;
+    // Top level, always: the navigator draws groups at the top level only.
+    // A section already in a group leaves it, and the new group stands where
+    // that group does.
+    final at = node(s.parentId)?.position ?? s.position;
+    final g = _putNode(
+        notebookId!,
+        TreeNode(
+            kind: NodeKind.sectionGroup,
+            title: strings.defaultGroupName(count + 1),
+            position: at));
+    s.parentId = g.id;
+    _putNode(notebookId!, s);
+    reloadNodes();
+    groupToRename = g.id;
+    notifyListeners();
+    return g.id;
   }
 
   TreeNode? node(String? id) =>
@@ -9630,6 +12355,7 @@ class AppState extends ChangeNotifier
     if (notebookIsReadOnly(notebookId!)) return;
     _repo.purgeNode(notebookId!, id);
     _recorderFor(notebookId!)?.nodePurged(id);
+    _binItems = null;
     notifyListeners();
   }
 
@@ -9637,8 +12363,6 @@ class AppState extends ChangeNotifier
 
   /// Page outline panel (TEXT-10).
   bool get showTocPanel => openPanel == SidePanelKind.outline;
-  void toggleTocPanel() => togglePanel(SidePanelKind.outline);
-
   /// Headings on the current page, in reading order, for the outline panel.
   ///
   /// Cached on the same key as the links panel: without it, the panel rescans
@@ -9674,8 +12398,6 @@ class AppState extends ChangeNotifier
   }
 
   bool get showLinksPanel => openPanel == SidePanelKind.links;
-  void toggleLinksPanel() => togglePanel(SidePanelKind.links);
-
   // The links panel is rebuilt on every notify while it's open, and both of
   // these are expensive: one is a synchronous SQLite query on the UI thread, the
   // other scans every text block. Cache them against (page, docRevision,
@@ -9826,7 +12548,7 @@ class AppState extends ChangeNotifier
     }
   }
 
-  Future<void> deleteNode(String id) async {
+  Future<void> deleteNode(String id, {bool record = true}) async {
     // Deleting is a write like any other. A notebook we can only half read is
     // the last place to be removing things from — see [notebookIsReadOnly].
     if (notebookIsReadOnly(notebookId!)) return;
@@ -9850,7 +12572,7 @@ class AppState extends ChangeNotifier
     // AFTER the page switch, and it has to be: [selectPage] clears the undo
     // stack, so a step pushed before this line is the one thing Ctrl+Z would
     // never find — which is precisely the bug this exists to close.
-    pushNodeUndo(id);
+    if (record) pushNodeUndo(id);
     notifyListeners();
   }
 
@@ -9928,6 +12650,22 @@ class AppState extends ChangeNotifier
         Block.fromJson((b as Map).cast<String, dynamic>())
     ];
     final wasEditing = editingBlockId;
+    // A card being written in the box reopens with it, on the side that was
+    // showing, if the undo left the card there. The owner deleted a picture
+    // in a card, pressed Ctrl+Z and was thrown out of the card.
+    final writing = cardBeingWritten;
+    if (writing != null && writing.blockId == wasEditing) {
+      final still = restored
+          .where((b) => b.id == writing.blockId)
+          .any((b) => InlineAtom.allIn(b.content).containsKey(writing.atomId));
+      if (still) {
+        pendingCardWrite = (
+          blockId: writing.blockId,
+          atomId: writing.atomId,
+          back: activeEditor?.contentKey == 'back',
+        );
+      }
+    }
     _carryCardSchedules(blocks, restored);
     blocks = restored;
     selectedIds.clear();
@@ -9981,6 +12719,8 @@ class AppState extends ChangeNotifier
   }
 
   void pushUndo() {
+    undoSerial++;
+    autoFixRedo = null; // a fresh action ends what could be redone
     _undo.add(_snapshot());
     if (_undo.length > 100) _undo.removeAt(0);
     _redo.clear();
@@ -10004,11 +12744,293 @@ class AppState extends ChangeNotifier
     _redo.clear();
   }
 
+  /// A section or group was moved to another notebook: Ctrl+Z puts the
+  /// original back from its recycle bin and sends the copy to the other
+  /// notebook's. Redo does it the other way. An edit made to the copy since
+  /// stays in that recycle bin, so nothing is lost either way.
+  void pushMoveUndo(
+      {required String fromNb, required String toNb, required String nodeId}) {
+    _undo.add(jsonEncode({
+      _kSwapNode: {
+        'restore': [fromNb, nodeId],
+        'delete': [toNb, nodeId],
+      }
+    }));
+    if (_undo.length > 100) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  static const _kSwapNode = 'swapNode';
+
+  /// A whole notebook was moved to the recycle bin: Ctrl+Z brings it back (and
+  /// opens it again if it was the one open), redo bins it again. Pushed after
+  /// the switch to another notebook that deleting the open one causes, and
+  /// kept across notebook switches ([_keepTreeStepsOnly]).
+  static const _kTrashNotebook = 'trashNotebook';
+
+  void pushNotebookUndo(String id, {required bool wasOpen}) {
+    _undo.add(jsonEncode({
+      _kTrashNotebook: {'id': id, 'open': wasOpen}
+    }));
+    if (_undo.length > 100) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  static Map<String, dynamic>? _notebookStepOf(String entry) {
+    if (!entry.startsWith('{"$_kTrashNotebook"')) return null;
+    return ((jsonDecode(entry) as Map<String, dynamic>)[_kTrashNotebook] as Map)
+        .cast<String, dynamic>();
+  }
+
+  /// What the "Moved notebook" notice's **Undo** presses: the same step as
+  /// Ctrl+Z while it is still on top, a plain restore once the stack moved on.
+  void undoNotebookDelete(String id) {
+    if (_undo.isNotEmpty && _notebookStepOf(_undo.last)?['id'] == id) {
+      undo();
+      return;
+    }
+    unawaited(restoreNotebook(id));
+  }
+
+  static Map<String, dynamic>? _swapOf(String entry) {
+    if (!entry.startsWith('{"$_kSwapNode"')) return null;
+    return ((jsonDecode(entry) as Map<String, dynamic>)[_kSwapNode] as Map)
+        .cast<String, dynamic>();
+  }
+
+  /// Bring one node back and send its twin away, restoring FIRST so there is
+  /// never a moment with neither.
+  Future<void> _runSwap(Map<String, dynamic> m) async {
+    final r = (m['restore'] as List).cast<String>();
+    final d = (m['delete'] as List).cast<String>();
+    await _restoreNodeIn(r[0], r[1]);
+    await _binNodeIn(d[0], d[1]);
+    forgetTrees();
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// [id] back out of [nb]'s recycle bin, without an undo step of its own.
+  Future<void> _restoreNodeIn(String nb, String id) async {
+    if (nb == notebookId) {
+      await restoreDeleted(id);
+    } else if (!notebookIsReadOnly(nb)) {
+      _repo.restoreNode(nb, id);
+      _recorderFor(nb)?.nodeRestored(id);
+    }
+  }
+
+  /// [id] into [nb]'s recycle bin, without an undo step of its own.
+  Future<void> _binNodeIn(String nb, String id) async {
+    if (nb == notebookId) {
+      await deleteNode(id, record: false);
+    } else {
+      await deleteNodeIn(nb, id);
+    }
+  }
+
+  /// **A whole merge, as one step** (`export/notebook_merge.dart`).
+  ///
+  /// [moves] are `[from, to, nodeId]` for every section and group that moved,
+  /// [groups] `[notebook, groupId]` for the groups the merge made, [binned]
+  /// `[notebookId, wasOpen]` for the emptied notebooks it sent to the recycle
+  /// bin, and [created] the notebook it made, if it made one. Ctrl+Z brings
+  /// the old notebooks back with their sections; redo merges again. Kept
+  /// across notebook switches, as a notebook put in the bin is.
+  static const _kMerge = 'merge';
+
+  void pushMergeUndo({
+    required List<List<String>> moves,
+    required List<List<String>> groups,
+    required List<List<Object>> binned,
+    String? created,
+  }) {
+    _undo.add(jsonEncode({
+      _kMerge: {
+        'moves': moves,
+        'groups': groups,
+        'binned': binned,
+        'created': created,
+      }
+    }));
+    if (_undo.length > 100) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  /// What the "Merged" notice's **Undo** presses: the merge, while it is
+  /// still the last thing done. After something else, Ctrl+Z reaches it in
+  /// its turn; the button does nothing rather than undo something else.
+  void undoLastMerge() {
+    if (_undo.isNotEmpty && _mergeOf(_undo.last) != null) undo();
+  }
+
+  static Map<String, dynamic>? _mergeOf(String entry) {
+    if (!entry.startsWith('{"$_kMerge"')) return null;
+    return ((jsonDecode(entry) as Map<String, dynamic>)[_kMerge] as Map)
+        .cast<String, dynamic>();
+  }
+
+  /// Take a merge back: the old notebooks out of the bin first, so their
+  /// sections have somewhere to come back to, then each section back home,
+  /// then the groups and the notebook the merge made, which are empty by then.
+  Future<void> _undoMerge(Map<String, dynamic> m) async {
+    final binned = (m['binned'] as List).cast<List>();
+    for (final b in binned) {
+      final id = b[0] as String;
+      if (trashedNotebooks.any((n) => n.id == id)) await restoreNotebook(id);
+    }
+    for (final mv in (m['moves'] as List).cast<List>().reversed) {
+      await _restoreNodeIn(mv[0] as String, mv[2] as String);
+      await _binNodeIn(mv[1] as String, mv[2] as String);
+    }
+    for (final g in (m['groups'] as List).cast<List>()) {
+      await _binNodeIn(g[0] as String, g[1] as String);
+    }
+    final created = m['created'] as String?;
+    if (created != null) await deleteNotebook(created);
+    final open = binned.where((b) => b[1] == true).firstOrNull;
+    if (open != null) await selectNotebook(open[0] as String);
+    forgetTrees();
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// Take back a merge that has not been recorded as a step: its own check
+  /// found something it would have hidden (`notebook_merge.dart`).
+  Future<void> takeBackMerge({
+    required List<List<String>> moves,
+    required List<List<String>> groups,
+    required List<List<Object>> binned,
+    String? created,
+  }) =>
+      _undoMerge({
+        'moves': moves,
+        'groups': groups,
+        'binned': binned,
+        'created': created,
+      });
+
+  /// Merge again, after an undo: the same steps forwards.
+  Future<void> _redoMerge(Map<String, dynamic> m) async {
+    final created = m['created'] as String?;
+    if (created != null && trashedNotebooks.any((n) => n.id == created)) {
+      await restoreNotebook(created);
+    }
+    for (final g in (m['groups'] as List).cast<List>()) {
+      await _restoreNodeIn(g[0] as String, g[1] as String);
+    }
+    for (final mv in (m['moves'] as List).cast<List>()) {
+      await _restoreNodeIn(mv[1] as String, mv[2] as String);
+      await _binNodeIn(mv[0] as String, mv[2] as String);
+    }
+    for (final b in (m['binned'] as List).cast<List>()) {
+      await deleteNotebook(b[0] as String);
+    }
+    forgetTrees();
+    navRevision++;
+    notifyListeners();
+  }
+
+  static String _swapEntry(Map<String, dynamic> m) => jsonEncode({
+        _kSwapNode: {'restore': m['delete'], 'delete': m['restore']}
+      });
+
   /// Marks an undo entry as "put this node back" rather than "restore this
   /// page". A page snapshot has no such key, so the two never collide.
   static const _kRestoreNode = 'restoreNode';
 
+  /// Counts every [pushUndo]. An editor that keeps its own "one undo step for
+  /// this visit" (the card) reads it to see whether somebody else — the Home
+  /// buttons, an insert — has already taken that step, so one action is not
+  /// recorded twice.
+  int undoSerial = 0;
+
+  /// The mirror step: this node was just MADE, so undo takes it away (into the
+  /// recycle bin, where it can be got back) and redo brings it back.
+  static const _kCreatedNode = 'createdNode';
+
+  void pushCreateUndo(String nodeId) {
+    _undo.add(jsonEncode({_kCreatedNode: nodeId}));
+    if (_undo.length > 100) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  static String? _createdOf(String entry) {
+    if (!entry.startsWith('{"$_kCreatedNode"')) return null;
+    return (jsonDecode(entry) as Map<String, dynamic>)[_kCreatedNode] as String?;
+  }
+
+  /// Is [entry] a step on the tree — a node made or deleted — rather than a
+  /// snapshot of one page?
+  static bool _isTreeStep(String entry) =>
+      entry.startsWith('{"$_kCreatedNode"') ||
+      entry.startsWith('{"$_kRestoreNode"') ||
+      entry.startsWith('{"$_kSwapNode"') ||
+      entry.startsWith('{"$_kTrashNotebook"') ||
+      entry.startsWith('{"$_kMerge"') ||
+      entry.startsWith('{"$_kPlaces"');
+
+  /// The notebook the undo and redo stacks belong to.
+  String? _undoNotebook;
+
+  /// What a page switch does to undo and redo.
+  ///
+  /// A page snapshot belongs to the page it was taken on, so it goes. A tree
+  /// step does not: it names a node, and the node is the same wherever the
+  /// person is standing. They were all cleared together, so a section made
+  /// from one page could not be taken back from the next — found in the
+  /// owner's 16 November trial, where making a section is exactly the moment
+  /// a page switch follows. Kept in their order, so the steps still come back
+  /// in the order they were done. A different NOTEBOOK clears everything:
+  /// its nodes are not this one's.
+  void _keepTreeStepsOnly() {
+    if (notebookId != _undoNotebook) {
+      // Its nodes are not this one's, but a notebook put in the bin still is
+      // what it was, wherever the person is standing.
+      bool notANotebookStep(String e) =>
+          _notebookStepOf(e) == null && _mergeOf(e) == null;
+      _undo.removeWhere(notANotebookStep);
+      _redo.removeWhere(notANotebookStep);
+      _undoNotebook = notebookId;
+      return;
+    }
+    _undo.removeWhere((e) => !_isTreeStep(e));
+    _redo.removeWhere((e) => !_isTreeStep(e));
+  }
+
+  /// Run a tree step that changes the open page, then put the stacks back as
+  /// they were around it: switching page clears them, and that must not cost
+  /// the person the rest of their undo history or their redo.
+  void _treeStep(Future<void> Function() step,
+      {required List<String> undo, required List<String> redo}) {
+    unawaited(step().then((_) {
+      _undo
+        ..clear()
+        ..addAll(undo);
+      _redo
+        ..clear()
+        ..addAll(redo);
+      notifyListeners();
+    }));
+  }
+
+  /// Takes back the automatic fix the person has just been given, when there
+  /// is one still to take back (see `_LiveMarkdownSession._undoAutoFix`).
+  ///
+  /// Registered by the box that made the fix and used ONCE: the first Ctrl+Z
+  /// after a fix undoes the fix and nothing else, which is what every word
+  /// processor does and what the stack's burst-sized steps could not. If the
+  /// person has typed or moved since, the callback reports false and Ctrl+Z is
+  /// the ordinary undo.
+  bool Function()? autoFixUndo;
+
   void undo() {
+    final fixUndo = autoFixUndo;
+    autoFixUndo = null;
+    if (fixUndo != null && fixUndo()) {
+      notifyListeners();
+      return;
+    }
     if (_undo.isEmpty) return;
     final entry = _undo.removeLast();
     final node = _nodeOf(entry);
@@ -10017,11 +13039,55 @@ class AppState extends ChangeNotifier
       unawaited(restoreDeleted(node));
       return;
     }
+    final made = _createdOf(entry);
+    if (made != null) {
+      _treeStep(() => deleteNode(made, record: false),
+          undo: [..._undo], redo: [..._redo, entry]);
+      return;
+    }
+    final swap = _swapOf(entry);
+    if (swap != null) {
+      _treeStep(() => _runSwap(swap),
+          undo: [..._undo], redo: [..._redo, _swapEntry(swap)]);
+      return;
+    }
+    final merge = _mergeOf(entry);
+    if (merge != null) {
+      _treeStep(() => _undoMerge(merge),
+          undo: [..._undo], redo: [..._redo, entry]);
+      return;
+    }
+    final places = _placesOf(entry);
+    if (places != null) {
+      _redo.add(entry);
+      _applyPlaces(places, 'before');
+      return;
+    }
+    final nbStep = _notebookStepOf(entry);
+    if (nbStep != null) {
+      final id = nbStep['id'] as String;
+      // Gone from the bin (emptied, or already back): nothing to take back.
+      if (!trashedNotebooks.any((n) => n.id == id)) {
+        notifyListeners();
+        return;
+      }
+      _treeStep(() async {
+        await restoreNotebook(id);
+        if (nbStep['open'] == true) await selectNotebook(id);
+      }, undo: [..._undo], redo: [..._redo, entry]);
+      return;
+    }
     _redo.add(_snapshot());
     _restore(entry);
   }
 
   void redo() {
+    final fixRedo = autoFixRedo;
+    autoFixRedo = null;
+    if (fixRedo != null && fixRedo()) {
+      notifyListeners();
+      return;
+    }
     if (_redo.isEmpty) return;
     final entry = _redo.removeLast();
     final node = _nodeOf(entry);
@@ -10039,6 +13105,55 @@ class AppState extends ChangeNotifier
           ..addAll(rest);
         notifyListeners();
       }));
+      return;
+    }
+    final swap = _swapOf(entry);
+    if (swap != null) {
+      _treeStep(() => _runSwap(swap),
+          undo: [..._undo, _swapEntry(swap)], redo: [..._redo]);
+      return;
+    }
+    final merge = _mergeOf(entry);
+    if (merge != null) {
+      _treeStep(() => _redoMerge(merge),
+          undo: [..._undo, entry], redo: [..._redo]);
+      return;
+    }
+    final places = _placesOf(entry);
+    if (places != null) {
+      _undo.add(entry);
+      _applyPlaces(places, 'after');
+      return;
+    }
+    final nbStep = _notebookStepOf(entry);
+    if (nbStep != null) {
+      final id = nbStep['id'] as String;
+      // Only when it is there to bin and is not the last one left.
+      if (!_repo.notebooks.any((n) => n.id == id) ||
+          _repo.notebooks.length <= 1) {
+        notifyListeners();
+        return;
+      }
+      _treeStep(() async {
+        await deleteNotebook(id);
+      }, undo: [..._undo, entry], redo: [..._redo]);
+      return;
+    }
+    final made = _createdOf(entry);
+    if (made != null) {
+      _treeStep(() async {
+        await restoreDeleted(made);
+        // Back where the person can see it: a section opens on its first page.
+        final n = nodes.where((x) => x.id == made).firstOrNull;
+        final target = n == null
+            ? null
+            : n.kind == NodeKind.page
+                ? n.id
+                : n.kind == NodeKind.section
+                    ? pagesOf(n.id).firstOrNull?.id
+                    : null;
+        if (target != null) await selectPage(target);
+      }, undo: [..._undo, entry], redo: [..._redo]);
       return;
     }
     _undo.add(_snapshot());
@@ -10067,10 +13182,6 @@ class AppState extends ChangeNotifier
     if (!entry.startsWith('{"$_kRestoreNode"')) return null;
     return (jsonDecode(entry) as Map<String, dynamic>)[_kRestoreNode] as String?;
   }
-
-  /// Whether Ctrl+Z has anything to take back — including a deleted section,
-  /// which the toolbar could not see before.
-  bool get canUndoTree => _undo.any((e) => _nodeOf(e) != null);
 
   // ── Selection & block ops ──────────────────────────────────────────────
 
@@ -10145,26 +13256,94 @@ class AppState extends ChangeNotifier
   /// doing two different things; the ribbon's copy is gone and this is where
   /// its one unique behaviour went.
   ///
-  /// `BlockType.flashcard` is still read and rendered — pages already have
-  /// them — it is simply no longer the thing this makes.
+  /// **A text box holding one card**, the one kind of card there is (the
+  /// owner: *"i want one that is inserted to be just inserting a box then
+  /// inserting it into that, so people can type next to it"*). It lands where
+  /// you click, opens, and the card opens on its question side. Never the old
+  /// `?[front](back)` line, and never a card box (`BlockType.flashcard`, which
+  /// pages may still have until they are opened and upgraded).
   Block insertFlashcard({Offset? at}) {
-    const line = '?[Question](Answer)';
     final where = at ??
         canvas.screenToPage(
             Offset(canvas.viewport.width / 2, canvas.viewport.height / 2));
     final pos = smartTextPosition(where);
+    final atom = InlineAtom(
+      id: newId(),
+      type: 'card',
+      content: {'front': '', 'back': '', 'madeIn': kAppVersion},
+    );
+    final content = <String, dynamic>{
+      'text': atom.reference(cardReferenceAlt),
+      // As wide as a card has always been; a box measured from its writing
+      // would shrink to nothing around a card.
+      'autoWidth': false,
+    };
+    InlineAtom.putIn(content, atom);
     final b = addBlock(Block(
       type: BlockType.text,
       x: pos.dx,
       y: pos.dy,
-      w: 460,
-      // A card is 420 wide and the auto-width measurement reads the RAW
-      // markdown, which is far narrower than the card it stands for — the box
-      // would size itself to the text and clip the card.
-      content: {'text': '$line\n', 'autoWidth': false},
+      w: 400,
+      content: content,
     ));
-    select(b.id, edit: true);
+    writeCard(b.id, atom.id);
     return b;
+  }
+
+  /// True when the card is all a box holds (nothing written beside it).
+  /// Finishing such a card finishes the box too.
+  bool isSoleCard(String blockId) {
+    final b = blockById(blockId);
+    if (b == null || b.type != BlockType.text) return false;
+    final text = b.content['text'];
+    if (text is! String) return false;
+    final refs = InlineAtom.referencesIn(text);
+    if (refs.length != 1) return false;
+    if (InlineAtom.allIn(b.content)[refs.single.id]?.type != 'card') {
+      return false;
+    }
+    return text.replaceRange(refs.single.start, refs.single.end, '').trim().isEmpty;
+  }
+
+  /// **A card typed or pasted the old way becomes a card object when the box
+  /// is finished with.** Called as editing leaves a box. Done then, not on every
+  /// keystroke, because a line that is half-typed (`?[What is`) is not yet a
+  /// card and must not be touched. Returns how many cards were made.
+  int upgradeBlockCards(String blockId) {
+    final nb = notebookId;
+    if (nb == null || notebookIsReadOnly(nb) || _pulling) return 0;
+    final i = blocks.indexWhere((b) => b.id == blockId);
+    if (i < 0) return 0;
+    // A card pasted as Markdown (`<details class="onote-card">`, the form
+    // every export writes, from another app or an export) is a card again,
+    // read by the same reader Markdown import uses.
+    var made = 0;
+    final b = blocks[i];
+    final text = b.content['text'];
+    if (b.type == BlockType.text &&
+        text is String &&
+        text.contains('onote-card')) {
+      final r = atomizeDetailsCards(text, madeIn: kAppVersion);
+      if (r.atoms.isNotEmpty) {
+        // Tags record a line, and a card of several lines becomes one.
+        NoteTag.rebase(b.content, text, r.text);
+        for (final a in r.atoms) {
+          InlineAtom.putIn(b.content, a);
+        }
+        b.content['text'] = r.text;
+        b.updatedAt = nowMs();
+        made += r.atoms.length;
+      }
+    }
+    final r = upgradeLegacyCards(blocks[i], madeIn: kAppVersion);
+    if (r == null) {
+      if (made > 0) markDirty();
+      return made;
+    }
+    blocks[i] = r.block;
+    study.copyCardStates(r.moves);
+    markDirty();
+    return made + r.converted;
   }
 
   // ── Graphs (v0.23 §5) ────────────────────────────────────────
@@ -10449,7 +13628,7 @@ class AppState extends ChangeNotifier
     final data = TableData(
       cells: cells ??
           [
-            ['Header', 'Header'],
+            [strings.tableHeader, strings.tableHeader],
             ['', ''],
           ],
       colWidths: const [],
@@ -10790,6 +13969,12 @@ class AppState extends ChangeNotifier
   /// that joined the selection used to be carried off the page with the notes
   /// written on it.
   void moveSelectedBy(double dx, double dy) {
+    // During a drag, only remembered: see [dragOffset]. A keyboard nudge, with
+    // no drag in progress, writes straight away as it always has.
+    if (draggingBlock) {
+      dragOffset.value += Offset(dx, dy);
+      return;
+    }
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
       if (b.locked) continue;
       b.x += dx;
@@ -10803,6 +13988,7 @@ class AppState extends ChangeNotifier
   /// if a block lands near the invisible writing margin, tuck it to the
   /// margin so everything stays neat (matches the smart initial placement).
   void settleSelected() {
+    _commitDrag();
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
       if (b.locked) continue; // never moved, so nothing to settle
       if (b.type != BlockType.ink) {
@@ -11104,7 +14290,7 @@ class AppState extends ChangeNotifier
 
   /// Select a block and centre the view on it. Shared by find and the page
   /// outline so both behave identically.
-  void jumpToBlock(String id) {
+  void jumpToBlock(String id, {bool smooth = false}) {
     final b = blocks.where((b) => b.id == id).firstOrNull;
     if (b == null) return;
     selectedIds
@@ -11113,7 +14299,8 @@ class AppState extends ChangeNotifier
     selectedBlockId = id;
     editingBlockId = null;
     final h = b.h ?? renderSizes[id]?.height ?? 60;
-    canvas.centerOn(Offset(b.x + b.w / 2, b.y + h / 2));
+    final at = Offset(b.x + b.w / 2, b.y + h / 2);
+    smooth ? canvas.glideTo(at) : canvas.centerOn(at);
     notifyListeners();
   }
 
@@ -11147,16 +14334,19 @@ class AppState extends ChangeNotifier
   /// SAMPLE on the one path that calls this in a loop, [moveSelectedBy].
   void markDirty() {
     _dirty = true;
+    _saveRevision++;
     // Cheap counter, not a rebuild: it lets the open page's flashcards be
     // rederived once per edit, so tagging a line produces a card immediately
     // instead of only after you navigate away.
     study.noteContentChanged();
+    _review?.noteChanged();
     _saveDebounce?.cancel();
     _saveDebounce = Timer(const Duration(milliseconds: 700), flushSave);
     // "Would need to all be automated by default as most people wont remeber
     // to save and push changes." Every edit pushes the git timer out, so a
     // cycle runs once writing stops rather than in the middle of a sentence.
     scheduleGitSync();
+    scheduleFolderPush();
     notifyListeners();
   }
 
@@ -11183,7 +14373,9 @@ class AppState extends ChangeNotifier
     // it would describe a symptom of it as if it were a separate problem.
     final nb = notebookId;
     return (nb == null ? null : _logAhead[nb]) ??
+        (nb != null && _folderSendFailed[nb] == true ? _folderNotSent : null) ??
         _pageSaveError ??
+        _workspaceSaveError ??
         // A paste or drop whose bytes never landed anywhere. As costly as a
         // failed page save — the thing the user just added is simply not in
         // the notebook — and nothing else on screen would ever mention it.
@@ -11196,13 +14388,12 @@ class AppState extends ChangeNotifier
         (nb == null ? null : _blobHole[nb]) ??
         (locked == null
             ? null
-            : SaveProblem(
-                short: 'Your notebook list is locked',
-                message: locked.message,
+            : SaveProblem.of(SaveProblemKind.listLocked,
                 details: locked.details));
   }
 
   SaveProblem? _pageSaveError;
+  SaveProblem? _workspaceSaveError;
   SaveProblem? _logError;
 
   /// Notebooks whose history has moved past what this build can read, with the
@@ -11247,14 +14438,8 @@ class AppState extends ChangeNotifier
         if (op.encryption != 'none') op.encryption
     }.toList()
       ..sort();
-    _logAhead[nb] = SaveProblem(
-      short: 'Read-only — made by a newer Openote',
-      message: 'This notebook has changes in it that were made by a newer '
-          'version of Openote, and this version cannot read them.\n\n'
-          'So Openote is showing you this notebook without changing it. '
-          'Everything in it is safe, and nothing you do here can damage it — '
-          'but anything you type now will not be kept.\n\n'
-          'Updating Openote to the latest version lets you edit it again.',
+    _logAhead[nb] = SaveProblem.of(
+      SaveProblemKind.madeByNewer,
       details: 'the log holds ${ahead.length} operation(s) this build cannot '
           'apply\n'
           'envelope version(s): ${versions.join(', ')} — this build writes '
@@ -11264,7 +14449,28 @@ class AppState extends ChangeNotifier
     if (!_disposed) notifyListeners();
   }
 
-  Future<void> flushSave() async {
+  /// Join a save already in flight, including edits made while it awaited I/O.
+  Future<void> flushSave() {
+    _saveDebounce?.cancel();
+    return _saveInFlight ??= _drainSaves();
+  }
+
+  Future<void> _drainSaves() async {
+    try {
+      do {
+        await _flushSaveOnce();
+      } while (_dirty &&
+          _pageSaveError == null &&
+          pageId != null &&
+          notebookId != null &&
+          !notebookIsReadOnly(notebookId!));
+    } finally {
+      _saveDebounce?.cancel();
+      _saveInFlight = null;
+    }
+  }
+
+  Future<void> _flushSaveOnce() async {
     _saveDebounce?.cancel();
     if (!_dirty || pageId == null || notebookId == null) return;
     // Wait out a pull that is mid-write rather than racing it. See
@@ -11303,13 +14509,23 @@ class AppState extends ChangeNotifier
       // container's `blobs` table and emits no `blob.put`, which would leave
       // the log holding refs it cannot resolve. That is invisible locally and
       // total on another device.
-      final toSave = InkStorage.persistAll(
+      final revision = _saveRevision;
+      final persisted = InkStorage.persistAll(
           blocks, (bytes) => importBlob(nb, bytes, inkMimeType));
+      // The engine and recorder must see the same revision even if the user
+      // edits mutable blocks while the engine's future is pending.
+      final snapshot = jsonDecode(pageMirrorJson(id, persisted, pageProps))
+          as Map<String, dynamic>;
+      final props = PageProps.fromJson(snapshot['page'] as Map<String, dynamic>);
+      final toSave = [
+        for (final b in snapshot['blocks'] as List)
+          Block.fromJson(b as Map<String, dynamic>)
+      ];
       // The engine owns persistence: version snapshot (throttled, SYNC-8) + the
       // mirror write, plus content-hash change-detection on the Rust engine (a
       // save whose hash is unchanged is skipped). See RustEngine/MirrorEngine.
-      await engine.savePage(nb, id, toSave, pageProps);
-      _dirty = false;
+      await engine.savePage(nb, id, toSave, props);
+      _dirty = _saveRevision != revision;
       _pageSaveError = null;
       // Record AFTER the container write succeeds, so the log never claims a
       // change the notebook doesn't have. The reverse order would be worse than
@@ -11341,12 +14557,13 @@ class AppState extends ChangeNotifier
       // saved) and must not leave the page dirty for a retry that would rewrite
       // a container that is already correct.
       try {
-        rec?.page(id, toSave, pageProps);
+        rec?.page(id, toSave, props);
         // The recording landed, so whatever stopped the last one has cleared.
         // Without this the message is sticky: a cloud client holding the file
         // for one second would keep saying "not recorded" all session.
         if (rec != null) _logError = null;
       } catch (e) {
+        // stays-english: a note for the log and Details, not a message
         _noteLogProblem('recording the save of $id failed', e);
       }
       // Fold the line that save just appended into the change list (v0.17
@@ -11371,14 +14588,88 @@ class AppState extends ChangeNotifier
   /// Persist everything before the process goes away (window close, logout).
   /// Awaited by the app's [AppLifecycleListener]; without it, up to one debounce
   /// interval of edits was silently lost on every close.
-  Future<void> shutdown() async {
+  ///
+  /// **Throws if what is on screen could not be written** (unless [force]),
+  /// and the caller then keeps the window open so the person hears about it;
+  /// see [requestExit], which is what the window's close button uses, and which
+  /// also gives a way out when the disk will not recover.
+  Future<void> shutdown({bool force = false}) async {
+    do {
+      await _shutdownOnce(force: force);
+      // Workspace I/O and the final sync yield too. An edit made during them
+      // must receive the same save check before the caller can close us.
+    } while (_saveInFlight != null || (!force && _hasUnsavedWork));
+  }
+
+  /// Is there an edit on screen that a save WOULD keep, if it worked?
+  ///
+  /// Not simply `_dirty`. A page in a notebook Openote is only showing (its log
+  /// is from a newer build, see [notebookIsReadOnly]) is dirty for good, by
+  /// design, and so is an edit made with no page open to receive it. Treating
+  /// those as "unsaved work" made closing the window impossible for ever: the
+  /// close was refused, and nothing the person could do would ever satisfy it.
+  bool get _hasUnsavedWork {
+    final nb = notebookId;
+    return _dirty && pageId != null && nb != null && !notebookIsReadOnly(nb);
+  }
+
+  /// When a close was last refused for a failed save, for [requestExit].
+  DateTime? _exitRefusedAt;
+
+  /// The clock [requestExit] uses; a test sets it.
+  @visibleForTesting
+  DateTime Function() clockForTest = DateTime.now;
+
+  /// The window's close request: true when Openote may exit.
+  ///
+  /// A close first tries to save. If that fails (the disk is full, the file is
+  /// locked) it is **refused once**, with the reason in the status bar and the
+  /// way out in it ("close the window again"), because closing silently would
+  /// throw away the person's last edit. A second, deliberate close then leaves
+  /// without it: the only other way out of a disk that will not recover is to
+  /// kill the process, which loses the same edit with less warning.
+  ///
+  /// "Deliberate" means at least 1.5 s after the refusal (a double-click on the
+  /// close button must not count as both) and within a minute of it (a refusal
+  /// from long ago is not consent to leave now). If the disk comes back in
+  /// between, the retry simply saves and leaves, and nothing is lost.
+  Future<bool> requestExit() async {
+    try {
+      await shutdown();
+      _exitRefusedAt = null;
+      return true;
+    } catch (_) {
+      final now = clockForTest();
+      final before = _exitRefusedAt;
+      final deliberate = before != null &&
+          now.difference(before) >= const Duration(milliseconds: 1500) &&
+          now.difference(before) <= const Duration(minutes: 1);
+      if (deliberate) {
+        _exitRefusedAt = null;
+        try {
+          await shutdown(force: true);
+        } catch (_) {
+          // Leaving is the point; whatever else failed has been reported.
+        }
+        return true;
+      }
+      _exitRefusedAt = now;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> _shutdownOnce({required bool force}) async {
     _saveDebounce?.cancel();
     _gitDebounce?.cancel();
     _housekeepingTimer?.cancel();
-    try {
-      await flushSave();
-    } catch (_) {
-      // Never block exit on a save failure — flushSave already recorded it.
+    _cardUpgradeTimer?.cancel();
+    _backupTidyTimer?.cancel();
+    await flushSave();
+    // Keep the live document available for retry. The exit listener cancels
+    // the close request, leaving the existing save-error surface visible.
+    if (!force && _hasUnsavedWork) {
+      throw StateError('Cannot exit with unsaved changes');
     }
     // The VACUUMs unattended housekeeping owed. A container the ink migration
     // shrank keeps its high-water mark until one runs, and a full VACUUM is
@@ -11386,16 +14677,38 @@ class AppState extends ChangeNotifier
     // writing, invisible on the way out because there is no interface left to
     // freeze. One shot per flag; a flag for a since-deleted notebook clears
     // harmlessly (reclaimFreeSpace returns 0 for an unknown id).
+    final compacted = <String>{};
     for (final key in _repo.settingKeys()) {
       if (!key.startsWith('vacuumPending:')) continue;
+      final nb = key.substring('vacuumPending:'.length);
       try {
-        _repo.reclaimFreeSpace(key.substring('vacuumPending:'.length));
+        _repo.reclaimFreeSpace(nb);
+        compacted.add(nb);
       } catch (_) {}
       _repo.setSetting(key, null);
     }
+    // And any notebook opened this run whose file is now largely empty space
+    // (deleted pages, a moved section, old drawings): the same compaction, on
+    // the same way out, only when it's worth the seconds.
+    try {
+      for (final nb in _repo.notebooksWorthCompacting()) {
+        if (compacted.contains(nb)) continue;
+        try {
+          _repo.reclaimFreeSpace(nb);
+        } catch (_) {}
+      }
+    } catch (_) {}
     _rememberView();
     _persistSession();
-    await _repo.flushWorkspace(); // settle the debounced registry write
+    try {
+      await _repo.flushWorkspace(); // settle the debounced registry write
+      _workspaceSaveError = null;
+    } catch (e) {
+      _workspaceSaveError =
+          SaveProblem.of(SaveProblemKind.listNotSaved, details: '$e');
+      notifyListeners();
+      if (!force) rethrow;
+    }
     // One last cycle on the way out, so closing the lid is not a lost push.
     // Guarded like the save above: exit must never be blocked by a network.
     if (_gitEnabled) {
@@ -11414,11 +14727,17 @@ class AppState extends ChangeNotifier
   void cancelPendingSave() {
     _saveDebounce?.cancel();
     _gitDebounce?.cancel();
+    _folderPushTimer?.cancel();
+    _folderTicker?.cancel();
+    _folderTicker = null;
     // Housekeeping arms timers too (the post-open delay, the deferral retry,
     // the note clear), and a fake-async widget test that loaded a notebook
     // would otherwise end with one still pending.
     _housekeepingTimer?.cancel();
+    _cardUpgradeTimer?.cancel();
+    _backupTidyTimer?.cancel();
     _housekeepingNoteClear?.cancel();
+    _review?.cancelPending();
     // And navigating (selectPage → _persistSession) arms the repository's
     // debounced workspace write, which is the same shape of pending timer.
     _repo.cancelPendingWorkspaceWrite();
@@ -11434,6 +14753,10 @@ class AppState extends ChangeNotifier
   @override
   void dispose() {
     _disposed = true;
+    _folderPushTimer?.cancel();
+    _folderTicker?.cancel();
+    _review?.dispose();
+    _review = null;
     // The caret watcher outlives nothing. A widget test builds and tears down
     // an AppState per case, and a listener left on a controller from the last
     // one is a leak that only shows up as a confusing failure in the next.
@@ -11446,6 +14769,8 @@ class AppState extends ChangeNotifier
     _blobRetries.clear();
     unawaited(_mcpServer?.stop());
     _housekeepingTimer?.cancel();
+    _cardUpgradeTimer?.cancel();
+    _backupTidyTimer?.cancel();
     _housekeepingNoteClear?.cancel();
     _syncStatusPoll?.cancel();
     _saveDebounce?.cancel();
@@ -11472,6 +14797,7 @@ class NotebookStorage {
     required this.containerBytes,
     required this.logPath,
     required this.logBytes,
+    this.filesBytes = 0,
     required this.mediaBytes,
     required this.logExists,
     required this.containerCloud,
@@ -11481,7 +14807,20 @@ class NotebookStorage {
   final String containerPath;
   final int containerBytes;
   final String logPath;
+
+  /// Everything in the log folder: the changes, and the pictures, files and
+  /// videos the notebook holds. **Not a log to clear** — the owner's point,
+  /// 25 Nov: shown as one "sync log" figure it looked like waste, when most
+  /// of it is the notebook's pictures.
   final int logBytes;
+
+  /// The part of [logBytes] that is pictures, PDFs and attached files.
+  final int filesBytes;
+
+  /// The part of [logBytes] that is the record of every change, which is
+  /// what history and sync are read from.
+  int get changesBytes =>
+      (logBytes - filesBytes - mediaBytes).clamp(0, logBytes);
 
   /// The part of [logBytes] that is video and recordings. Broken out because
   /// it is the part that can be gigabytes, and a line labelled "sync log"
@@ -11509,6 +14848,27 @@ class NotebookStorage {
 /// this exists to answer: *"it seemed to do something for about 45s before the
 /// spinner just went away and the button returned back to saying 113 pages. No
 /// error in the console."*
+/// What a pass of [AppState.upgradeCardsInNotebook] did.
+class CardUpgradeResult {
+  const CardUpgradeResult({
+    required this.pages,
+    required this.cards,
+    required this.refused,
+    this.deferred = false,
+  });
+
+  /// Pages rewritten, and cards turned into objects.
+  final int pages, cards;
+
+  /// Blocks left exactly as they were: a look-alike, or a card the proof would
+  /// not vouch for. Not an error.
+  final int refused;
+
+  /// The run stepped aside (the user typed, a pull was mid-flight). What it did
+  /// is durable; the rest is still to do.
+  final bool deferred;
+}
+
 /// What a pass of [AppState.convertTablesToInline] did.
 class TableConversionResult {
   const TableConversionResult({
@@ -11566,28 +14926,10 @@ class InkConversionResult {
   /// as tidied.
   final bool deferred;
 
+  /// A run that tried and changed nothing: the one result Free up space
+  /// reports ("Couldn't shrink handwriting", with [firstError] under Details).
+  /// A deferral is not one: it steps aside and runs again later.
   bool get didNothing => converted == 0 && candidates > 0 && !deferred;
-
-  /// A sentence for the user. Never silent: a run that changed nothing says so
-  /// and says what it hit.
-  String describe(String Function(int) bytes) {
-    if (deferred && converted == 0) {
-      // Declining used to fall through to "Nothing left to shrink." — the
-      // opposite of the truth, beside a button still saying 113 pages.
-      return 'Skipped — ${firstError ?? 'the notebook was busy'}';
-    }
-    if (candidates == 0) return 'Nothing left to shrink.';
-    if (converted == 0) {
-      return 'Could not shrink any of the $candidates pages'
-          '${firstError == null ? '.' : ' — $firstError'}';
-    }
-    final tail = failed == 0
-        ? ''
-        : ' $failed could not be converted'
-            '${firstError == null ? '.' : ' — $firstError'}';
-    return 'Shrank $converted of $candidates pages, '
-        '${bytes(freed)} smaller.$tail';
-  }
 }
 
 /// One notebook inside a [DuplicateGroup].
@@ -11663,7 +15005,13 @@ class SyncStatus {
     required this.devices,
     required this.mirrors,
     this.gitRemote,
+    this.driveFolder = false,
   });
+
+  /// True when the notebook is kept in step with a Google Drive folder reached
+  /// through Android's folder picker (it has no path the app can see, so
+  /// [folder] cannot say so).
+  final bool driveFolder;
 
   /// The detected cloud folder the notebook lives in, or null when it is only
   /// on this machine.
@@ -11691,11 +15039,11 @@ class SyncStatus {
   /// answers is "if this laptop died, are the notes gone", and for that the
   /// two are the same answer. The distinction is carried by [where] and by the
   /// tooltip, not by pretending one of them does not exist.
-  bool get isSynced => folder != null || gitRemote != null;
+  bool get isSynced => folder != null || gitRemote != null || driveFolder;
 
   /// Synced through a cloud folder specifically. The chooser and the storage
   /// rows still ask this, because those are about a FOLDER.
-  bool get isFolderSynced => folder != null;
+  bool get isFolderSynced => folder != null || driveFolder;
 
   bool get hasOtherDevices => devices > 1;
 
@@ -11721,31 +15069,32 @@ class SyncStatus {
   }
 
   /// Where the notes live, in as few words as fit. Null when nowhere else.
-  String? get where => folder?.name ?? gitLabel;
+  String? get where =>
+      folder?.name ?? (driveFolder ? 'Google Drive' : null) ?? gitLabel;
 
-  /// The chip label.
+  /// The chip label: where the notes go.
   ///
   /// The folder's own **name**, not its kind: for a detected provider the two
   /// are the same, but "OneDrive (work)" and a folder the user chose
   /// themselves both lose their identity if this reports the kind — the second
   /// would read "Folder", which tells the user nothing about where their notes
   /// went.
-  String get label {
-    if (!isSynced) return mirrors > 0 ? 'Backed up' : 'Sync…';
-    if (hasOtherDevices) return '$devices devices';
+  String label(L l) {
+    if (!isSynced) {
+      return mirrors > 0 ? l.syncStatusBackedUp : l.nbmThisComputerOnly;
+    }
     // `where`, not `folder!.name` — a git-only notebook is synced and has no
     // folder, and the bang would have thrown the moment git started counting.
-    return where ?? 'Syncing';
+    return where ?? l.navNotebookSynced;
   }
 
   IconData get icon {
     if (!isSynced) {
       return mirrors > 0 ? Icons.backup_outlined : Icons.cloud_off_outlined;
     }
-    if (hasOtherDevices) return Icons.devices;
     // A distinct glyph for git, because "where are my notes" has a different
     // answer and the icon is the first thing read.
-    if (folder == null) return Icons.commit;
+    if (folder == null && !driveFolder) return Icons.commit;
     return Icons.cloud_done_outlined;
   }
 }

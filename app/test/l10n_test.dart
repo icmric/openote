@@ -16,10 +16,9 @@
 //  (b) a message with a placeholder really interpolates, because a
 //      translator's job is to move that placeholder around the sentence and
 //      a string that only ever concatenated would not let them;
-//  (c) every message in the template carries an @-description, and no
-//      already-converted file has grown a NEW hardcoded string. A migration
-//      done file-by-file rots the moment someone adds `Text('…')` back into a
-//      file that had been finished, and nothing else in the build notices.
+//  (c) every message in the template carries an @-description. (That no
+//      screen grows NEW English written into the code is the ratchet in
+//      english_text_ratchet_test.dart, which counts every file under lib/.)
 import 'dart:convert';
 import 'dart:io';
 
@@ -32,19 +31,6 @@ import 'package:openote/l10n/l10n.dart';
 import 'package:openote/state/app_state.dart';
 
 import 'support/app.dart';
-
-/// Files whose user-facing words have been moved into the .arb. Add a file
-/// here the moment you convert it — that is what arms (c) for it.
-const _converted = [
-  'lib/ui/onboarding.dart',
-  'lib/ui/command_faces.dart',
-  'lib/ui/command_bar.dart',
-  'lib/ui/sidebar.dart',
-  'lib/ui/settings_dialog.dart',
-  'lib/ui/notebook_manager.dart',
-  'lib/ui/insert_catalog.dart',
-  'lib/ui/app_shell.dart',
-];
 
 void main() {
   test('the template gives every message a description for the translator',
@@ -70,7 +56,9 @@ void main() {
     final undeclared = <String>[];
     for (final entry in arb.entries) {
       if (entry.key.startsWith('@')) continue;
-      final used = RegExp(r'\{(\w+)\}')
+      // A brace straight after a word or `=1` is a select or plural case's
+      // body (`frac{fraction}`), not a placeholder.
+      final used = RegExp(r'(?<![\w=])\{(\w+)\}')
           .allMatches(entry.value as String)
           .map((m) => m.group(1)!)
           .toSet();
@@ -84,46 +72,6 @@ void main() {
     }
     expect(undeclared, isEmpty,
         reason: 'an undeclared placeholder becomes literal braces on screen');
-  });
-
-  test('the converted surfaces hold no hardcoded user-facing strings', () {
-    // Only the shapes that actually reach the screen, and only when they
-    // carry an actual word: a comment, a debug string, a semantic key or the
-    // empty string a `PopupMenuButton` takes to suppress its own tooltip is
-    // not what this is looking for.
-    // Where a literal reaches the screen.
-    final patterns = <RegExp>[
-      RegExp(r'''\bText\(\s*('[^']*'|"[^"]*")'''),
-      RegExp(r'''\b(?:label|title|hintText|tooltip|helperText|semanticLabel)\s*:\s*('[^']*'|"[^"]*")'''),
-    ];
-
-    /// Is there a WORD in this literal, once the interpolations are taken
-    /// out? `Text('  ›  ')` between breadcrumbs and `Text('\${pages.length}')`
-    /// on a badge have nothing to translate; demanding a message for either
-    /// buys a worse app, not a better one.
-    bool hasWords(String literal) => literal
-        .replaceAll(RegExp(r'\$\{[^}]*\}'), '')
-        .replaceAll(RegExp(r'\$\w+'), '')
-        .contains(RegExp('[A-Za-z]'));
-    final offenders = <String>[];
-    for (final path in _converted) {
-      final lines = File(path).readAsLinesSync();
-      for (var i = 0; i < lines.length; i++) {
-        final line = lines[i].trim();
-        if (line.startsWith('//') || line.startsWith('///')) continue;
-        for (final p in patterns) {
-          final m = p.firstMatch(line);
-          if (m != null && hasWords(m.group(1)!)) {
-            offenders.add('$path:${i + 1}  $line');
-            break;
-          }
-        }
-      }
-    }
-    expect(offenders, isEmpty,
-        reason: 'these files were converted to the .arb and have grown a new '
-            'literal — move it into lib/l10n/app_en.arb:\n'
-            '${offenders.join('\n')}');
   });
 
   testWidgets('the delegates are installed and an unknown language falls back',
@@ -142,13 +90,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('The page is a canvas'), findsOneWidget);
+    expect(find.text('Write anywhere'), findsOneWidget);
     expect(kOnoteLocales, contains(const Locale('en')));
     // The placeholder really is one, not a fragment glued on the end.
     expect(l.onboardingImportingFile('School 2026.onepkg'),
         'Importing School 2026.onepkg');
-    expect(l.onboardingReadFailed('no such file'),
-        contains('no such file'));
+    // The reason is not glued on; it goes under Details (advanced).
+    expect(l.onboardingReadFailed, isNot(contains('{')));
   });
 
   group('the languages themselves', () {
@@ -198,7 +146,9 @@ void main() {
       // Codegen catches a missing placeholder in the ARB's metadata, not a
       // sentence that simply forgot to use one.
       final en = messages(File('lib/l10n/app_en.arb'));
-      final holes = RegExp(r'\{(\w+)[,}]');
+      // Not a select or plural case's body (`frac{fraction}`), which follows
+      // its case word directly.
+      final holes = RegExp(r'(?<![\w=])\{(\w+)[,}]');
       for (final f in translations()) {
         messages(f).forEach((key, value) {
           final want = holes

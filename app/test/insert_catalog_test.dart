@@ -68,7 +68,7 @@ void main() {
     testWidgets('is eleven things, grouped for the menu', (tester) async {
       final l = await _translations(tester);
       expect(kInsertGroups.map((g) => g.title(l)).toList(),
-          ['Write', 'Bring in', 'Link up']);
+          ['Write', 'Bring in', 'Links']);
       // Twelve until page templates were removed in favour of duplicating a
       // page: a layout is not a thing you INSERT at a point anyway.
       expect(kInsertItems.length, 11);
@@ -85,10 +85,16 @@ void main() {
       // had grown by appending whatever was built next — *"quite hap
       // hazard"* — which is how a board ended up between a table and a
       // picture.
+      //
+      // Then grouped, on the command row design the owner approved ("Cool,
+      // implement it now"): things you write in, things you bring in from a
+      // file, and things that point elsewhere, with a hairline between.
       expect(kInsertRibbon.map((i) => i.id).toList(), [
-        'equation', 'code', 'pdf', 'table', 'image', 'video',
-        'file', 'flashcard', 'board', 'pagelink', 'portal',
+        'equation', 'table', 'code', 'board',
+        'image', 'pdf', 'video', 'file',
+        'flashcard', 'pagelink', 'portal',
       ]);
+      expect(kRibbonBreaksBefore, {'image', 'flashcard'});
     });
 
     test('and the order names every item exactly once', () {
@@ -387,14 +393,12 @@ void main() {
 
       expect(find.byType(Scrollable), findsNothing,
           reason: 'the old rescue is gone — nothing here scrolls any more');
-      expect(find.byTooltip('More'), findsOneWidget,
-          reason: 'thirteen labelled buttons do not fit a 1280px window; '
-              'something has to fold, or a wider regression than this test '
-              'caught it');
-
-      // Whatever folded is REACHABLE, not simply gone.
-      await tester.tap(find.byTooltip('More'));
-      await tester.pumpAndSettle();
+      // Whether anything folds at 1280 depends on the names (§7a.2c); what
+      // matters is that whatever folded is REACHABLE, not simply gone.
+      if (find.byTooltip('More').evaluate().isNotEmpty) {
+        await tester.tap(find.byTooltip('More'));
+        await tester.pumpAndSettle();
+      }
       final visible = kInsertRibbon
           .where((i) => find.text(i.label(l)).evaluate().isNotEmpty)
           .length;

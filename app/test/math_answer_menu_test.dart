@@ -77,7 +77,7 @@ void main() {
     expect(find.byKey(const ValueKey('answer-fraction')), findsOneWidget);
     expect(find.text('Work it out again'), findsOneWidget);
     expect(find.text('Copy'), findsOneWidget);
-    expect(find.text('Remove'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('answer-decimal')));
     await tester.pumpAndSettle();
@@ -94,7 +94,7 @@ void main() {
         reason: 'five has no fraction worth showing');
     expect(find.byKey(const ValueKey('answer-decimal')), findsOneWidget);
     expect(find.text('Figures'), findsOneWidget);
-    await tester.tap(find.text('Remove'));
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(e.latex, '2+3=');
   });

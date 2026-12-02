@@ -172,18 +172,11 @@ void main() {
       // student plans around it.
       final s = CardState(repetitions: 2, intervalDays: 6, ease: 2.5);
       for (final g in Grade.values) {
-        final shown = previewInterval(s, g, now);
-        final actual = formatDelay(applyGrade(s.copy(), g, now).dueAt - now);
-        expect(shown, actual, reason: '${g.label} preview');
+        final shown = previewDelayMs(s, g, now);
+        final actual = applyGrade(s.copy(), g, now).dueAt - now;
+        expect(shown, actual, reason: '${g.name} preview');
       }
       expect(s.intervalDays, 6, reason: 'preview must not mutate the card');
-    });
-
-    test('delays read the way a student would say them', () {
-      expect(formatDelay(600000), '10m');
-      expect(formatDelay(day * 3), '3d');
-      expect(formatDelay(day * 60), '2mo');
-      expect(formatDelay(-5), 'now');
     });
 
     test('ease has a floor, so a hard card never becomes daily forever', () {

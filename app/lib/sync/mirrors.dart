@@ -9,7 +9,8 @@
 /// never a source.
 ///
 /// A **backup** is a mirror with history: instead of overwriting one copy it
-/// writes a timestamped snapshot and prunes old ones. Same one-way property.
+/// writes dated copies and keeps them spread out (`backups.dart`, which this
+/// file exports). Same one-way property.
 ///
 /// The LOGS are deliberately dumb file copies: append-only files plus
 /// content-addressed blobs, so copying them is correct by construction. The
@@ -22,29 +23,78 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'backups.dart' show backUp;
+
+export 'backups.dart';
+
 /// A configured destination for one notebook.
 class MirrorTarget {
   const MirrorTarget({
     required this.path,
     required this.keepVersions,
     this.label,
+    this.every = defaultBackupEvery,
   });
+
+  /// How often a backup takes a new copy unless asked to, and how many it
+  /// keeps. Owner, 1 Dec 2026: "on, 5 copies, daily", replacing every two
+  /// days and ten copies (27 Nov), which a default backup nobody chose was
+  /// too heavy for on a small laptop.
+  static const defaultBackupEvery = Duration(days: 1);
+  static const defaultBackupKeep = 5;
+
+  /// What the default was before 1 Dec 2026. A default backup still set to
+  /// exactly this was never changed by anyone, so it moves to the new one.
+  static const oldDefaultEvery = Duration(days: 2);
+  static const oldDefaultKeep = 10;
+
+  /// What the sync dialog offers. A value saved from elsewhere that is not in
+  /// these lists is still honoured, and shown alongside them.
+  static const backupEveryChoices = [
+    Duration(hours: 1),
+    Duration(hours: 6),
+    Duration(days: 1),
+    Duration(days: 2),
+    Duration(days: 7),
+    Duration(days: 14),
+  ];
+  static const backupKeepChoices = [1, 2, 3, 5, 10, 20];
 
   /// Directory to copy into. The notebook lands in a subdirectory named after
   /// itself, so one target can hold several notebooks.
   final String path;
 
   /// 0 = plain mirror (one copy, overwritten).
-  /// >0 = backup: keep this many timestamped snapshots, oldest pruned first.
+  /// >0 = backup: keep at most this many dated copies, spread out by
+  /// [backupsToRemove].
   final int keepVersions;
 
   final String? label;
 
+  /// A backup takes a new copy only when its newest is at least this old.
+  /// Ignored by a mirror, which copies on every run.
+  final Duration every;
+
   bool get isBackup => keepVersions > 0;
+
+  /// [label] of the backup every notebook gets on this device without anyone
+  /// setting it up (restore plan, step C).
+  static const defaultLabel = 'default';
+
+  /// The default backup on this device, rather than one the person added.
+  bool get isDefault => label == defaultLabel;
+
+  MirrorTarget copyWith({int? keepVersions, Duration? every}) => MirrorTarget(
+        path: path,
+        keepVersions: keepVersions ?? this.keepVersions,
+        label: label,
+        every: every ?? this.every,
+      );
 
   Map<String, dynamic> toJson() => {
         'path': path,
         'keep': keepVersions,
+        if (isBackup) 'everyMinutes': every.inMinutes,
         if (label != null) 'label': label,
       };
 
@@ -52,33 +102,58 @@ class MirrorTarget {
     if (j is! Map) return null;
     final path = j['path'];
     if (path is! String || path.isEmpty) return null;
+    final minutes = (j['everyMinutes'] as num?)?.toInt();
     return MirrorTarget(
       path: path,
       keepVersions: (j['keep'] as num?)?.toInt() ?? 0,
       label: j['label'] as String?,
+      // Saved before backups had a schedule, or nonsense: the default.
+      every: minutes != null && minutes > 0
+          ? Duration(minutes: minutes)
+          : defaultBackupEvery,
     );
   }
 }
 
+/// The default backup, still exactly as the old default set it up (ten
+/// copies, every two days, or saved before backups had a schedule) in [json],
+/// the form it was saved in. Nobody chose these numbers, so it takes the new
+/// default; one someone changed is left as they set it.
+bool isUntouchedOldDefault(MirrorTarget m, Object? json) {
+  if (!m.isDefault || m.keepVersions != MirrorTarget.oldDefaultKeep) {
+    return false;
+  }
+  final minutes = json is Map ? json['everyMinutes'] : null;
+  return minutes == null || minutes == MirrorTarget.oldDefaultEvery.inMinutes;
+}
+
 /// Copy [sourceDir] (a `.onotebook`) into [target].
 ///
-/// Returns the directory written, or null if the source is missing.
+/// A **backup** target takes a dated copy ([backUp], in `backups.dart`). A
+/// **mirror** keeps one copy up to date, and returns where it is.
 ///
-/// Copies **newer-or-missing files only**. A notebook's logs are append-only
-/// and its blobs are content-addressed and immutable, so an unchanged file is
-/// byte-identical and re-copying it is pure waste — on a notebook with 372
-/// images that is the difference between a mirror that runs in milliseconds
-/// and one that stalls the app.
+/// Returns the directory written, or null if nothing was: the source is
+/// missing, the target overlaps it, or (for a backup) no copy is due yet and
+/// [force] is false.
+///
+/// A mirror copies **newer-or-missing files only**. A notebook's logs are
+/// append-only and its blobs are content-addressed and immutable, so an
+/// unchanged file is byte-identical and re-copying it is pure waste — on a
+/// notebook with 372 images that is the difference between a mirror that runs
+/// in milliseconds and one that stalls the app.
+///
 /// [containerPath] is the `.onote` beside (or, once a device joins a shared
-/// folder, far from) the log directory. A **backup** copies it in; a mirror
-/// does not — see below. [snapshot] is how to obtain a *consistent* copy of
-/// it (SQLite's own `VACUUM INTO`); a plain file copy is the fallback.
+/// folder, far from) the log directory. A backup copies it in; a mirror does
+/// not. [snapshot] is how to obtain a *consistent* copy of it (SQLite's own
+/// `VACUUM INTO`); a plain file copy is the fallback.
 Future<String?> mirrorNotebook(String sourceDir, MirrorTarget target,
     {String? containerPath,
     bool Function(String destPath)? snapshot,
-    DateTime? now}) async {
+    DateTime? now,
+    bool force = false}) async {
   final src = Directory(sourceDir);
   if (!src.existsSync()) return null;
+  final at = now ?? DateTime.now();
 
   // **Refuse a destination that overlaps the source.** Copying a directory
   // into itself, or into one of its own children, means each run copies the
@@ -99,10 +174,14 @@ Future<String?> mirrorNotebook(String sourceDir, MirrorTarget target,
   if (_overlaps(sourceDir, target.path)) return null;
 
   final name = p.basename(sourceDir);
+  final backupsDir = p.join(target.path, name);
 
-  final destPath = target.isBackup
-      ? p.join(target.path, name, _stamp(now ?? DateTime.now()))
-      : p.join(target.path, name);
+  if (target.isBackup) {
+    return backUp(sourceDir, backupsDir, target, at,
+        force: force, containerPath: containerPath, snapshot: snapshot);
+  }
+
+  final destPath = p.join(target.path, name);
   final dest = Directory(destPath);
   await dest.create(recursive: true);
 
@@ -115,7 +194,7 @@ Future<String?> mirrorNotebook(String sourceDir, MirrorTarget target,
     }
     if (entity is! File) continue;
     final outFile = File(outPath);
-    if (!target.isBackup && outFile.existsSync()) {
+    if (outFile.existsSync()) {
       final srcStat = entity.statSync();
       final dstStat = outFile.statSync();
       if (dstStat.modified.isAfter(srcStat.modified) &&
@@ -126,31 +205,8 @@ Future<String?> mirrorNotebook(String sourceDir, MirrorTarget target,
     await Directory(p.dirname(outPath)).create(recursive: true);
     await entity.copy(outPath);
   }
-
-  // A BACKUP takes the container too. The `.onote` is a sibling of the log
-  // directory, never inside it, so walking the source alone could never pick
-  // it up — which meant a "backup" contained no notebook at all, only the logs
-  // it would have to be rebuilt from. A snapshot you have to reconstruct
-  // before you can read it is not what anyone wants in an emergency.
-  //
-  // A MIRROR still skips it, on purpose: it is rebuildable, it is the largest
-  // file, and it is rewritten on every single save.
-  if (target.isBackup && containerPath != null) {
-    final container = File(containerPath);
-    if (container.existsSync()) {
-      final dest = p.join(destPath, p.basename(containerPath));
-      // Ask SQLite for the copy when we can. The container is open in WAL
-      // mode, so recent commits live in the `-wal` sidecar and a plain file
-      // copy can capture a database missing the last several saves — or, mid
-      // checkpoint, a torn one. A backup that silently loses a week is worse
-      // than no backup, because it is trusted.
-      if (snapshot == null || !snapshot(dest)) {
-        await container.copy(dest);
-      }
-    }
-  }
-
-  if (target.isBackup) await _prune(p.join(target.path, name), target.keepVersions);
+  // A MIRROR skips the container, on purpose: it is rebuildable, it is the
+  // largest file, and it is rewritten on every single save.
   return destPath;
 }
 
@@ -167,33 +223,4 @@ bool _overlaps(String a, String b) {
   final x = p.canonicalize(a);
   final y = p.canonicalize(b);
   return p.equals(x, y) || p.isWithin(x, y) || p.isWithin(y, x);
-}
-
-/// `2026-08-03_141530` — sorts lexicographically, which is what makes pruning
-/// a sort-and-drop rather than a date parse.
-String _stamp(DateTime t) {
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${t.year}-${two(t.month)}-${two(t.day)}_'
-      '${two(t.hour)}${two(t.minute)}${two(t.second)}';
-}
-
-/// Keep the newest [keep] snapshots under [dir].
-Future<void> _prune(String dir, int keep) async {
-  final root = Directory(dir);
-  if (!root.existsSync()) return;
-  final snaps = root
-      .listSync()
-      .whereType<Directory>()
-      .map((d) => d.path)
-      .toList()
-    ..sort();
-  if (snaps.length <= keep) return;
-  for (final old in snaps.take(snaps.length - keep)) {
-    try {
-      await Directory(old).delete(recursive: true);
-    } catch (_) {
-      // A snapshot we can't delete (open in Explorer, permission) must not
-      // fail the backup that just succeeded.
-    }
-  }
 }

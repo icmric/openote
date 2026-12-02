@@ -1,7 +1,6 @@
 // Flashcards hold maths (finding open since v0.18 §13.6).
 //
-// The deck reader always tolerated `$…$` — `inlineCardRe` passes dollars
-// straight through — but every card face was drawn with a plain `Text`, so a
+// Every card face used to be drawn with a plain `Text`, so a
 // maths card showed the student raw backslashes on the one surface built for
 // remembering maths. These tests pin the fix: each face goes through the
 // shared inline renderer (markdown/md_render.dart `inlineSpans`), so `$…$`
@@ -12,7 +11,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:openote/editor/flashcard_view.dart';
+import 'package:openote/editor/card_view.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/math/math_view.dart';
 import 'package:openote/model/models.dart';
@@ -38,7 +37,7 @@ void main() {
             child: SizedBox(
               width: 360,
               height: 220,
-              child: FlipCard(front: front, back: back),
+              child: CardFlip(front: front, back: back),
             ),
           ),
         ),
@@ -65,9 +64,9 @@ void main() {
       await show(t,
           front: 'Formula for kinetic energy?',
           back: r'$E_k = \frac{1}{2}mv^2$');
-      expect(find.byType(OnoteMath), findsNothing,
-          reason: 'the plain question side has no equation to draw');
-      await t.tap(find.byType(FlipCard));
+      // (Both sides are built so the card is as tall as the taller one, so the
+      // equation exists before the turn; what matters is that it shows after.)
+      await t.tap(find.byType(CardFlip));
       await t.pumpAndSettle();
       expect(find.byType(OnoteMath), findsOneWidget,
           reason: 'the answer side is where the maths usually lives');
@@ -81,7 +80,7 @@ void main() {
           reason: 'exact-text lookups must keep working — the words are the '
               'whole face, and the block tests find them this way');
       expect(find.byType(OnoteMath), findsNothing);
-      await t.tap(find.byType(FlipCard));
+      await t.tap(find.byType(CardFlip));
       await t.pumpAndSettle();
       expect(find.text('Paris'), findsOneWidget);
     });
@@ -154,7 +153,7 @@ void main() {
       await tester.pumpWidget(host(app));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Review 1'));
+      await tester.tap(find.text('Study'));
       await tester.pumpAndSettle();
 
       expect(find.byType(OnoteMath), findsOneWidget,
@@ -174,9 +173,11 @@ void main() {
       await tester.pumpWidget(host(app));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Review 1'));
+      await tester.tap(find.text('Study'));
       await tester.pumpAndSettle();
-      expect(find.byType(OnoteMath), findsNothing,
+      // Both sides are built (so the card is as tall as the taller one), but
+      // only the question is showing and named until the card is turned.
+      expect(find.text('ANSWER'), findsNothing,
           reason: 'the answer stays hidden until asked for');
 
       await tester.tap(find.textContaining('Show answer'));
@@ -203,7 +204,7 @@ void main() {
       await tester.pumpWidget(host(app));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Review 1'));
+      await tester.tap(find.text('Study'));
       await tester.pumpAndSettle();
 
       expect(find.byType(OnoteMath), findsOneWidget,

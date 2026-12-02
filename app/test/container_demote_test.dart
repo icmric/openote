@@ -518,7 +518,7 @@ void main() {
       // full disk the copy is torn, and a torn copy of a SQLite database still
       // passes `PRAGMA integrity_check`.
       expect(out.done, isFalse);
-      expect(out.refusal, contains('not enough free space'));
+      expect(out.refusal, contains('This needs'));
       expect(out.details, contains('2.0 ×'));
       expect(snapshot(was), before);
       expect(repo.cacheDirFor(nb).existsSync(), isFalse);

@@ -7,8 +7,10 @@ import '../l10n/l10n.dart';
 import '../markdown/md_render.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import '../update/app_update.dart';
 import 'onote_dialog.dart';
+import 'advanced_details.dart';
 
 /// The update flow (PLANNING.md: "make a popup to stop them interacting
 /// further, save everything, … prevent them from using the app during the
@@ -87,10 +89,11 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
 
   @override
   Widget build(BuildContext context) {
-    final text = tidyReleaseNotes(widget.notes);
+    final text =
+        tidyReleaseNotes(widget.notes, more: L.of(context).updateReadMore);
     if (text.isEmpty) return const SizedBox.shrink();
-    final long = '\n'.allMatches(text).length + 1 >
-        ReleaseNotesView.foldAfterLines;
+    final long =
+        '\n'.allMatches(text).length + 1 > ReleaseNotesView.foldAfterLines;
     // Opened out, the panel follows the window rather than a fixed number:
     // the same 460px that is comfortable on a laptop is taller than the whole
     // dialog on a small screen.
@@ -129,7 +132,10 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
               minimumSize: const Size(0, 30),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: Text(_expanded ? 'Show less' : 'Show more',
+            child: Text(
+                _expanded
+                    ? L.of(context).updateShowLess
+                    : L.of(context).updateShowMore,
                 style: const TextStyle(fontSize: 12)),
           ),
       ],
@@ -150,6 +156,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   bool _busy = false;
   double? _progress; // null = indeterminate
   String? _error;
+
+  /// The technical half of [_error], under Details (advanced).
+  String? _errorDetail;
 
   UpdateInfo get info => widget.info;
 
@@ -180,7 +189,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   /// So everywhere else the button sends them to the download page and the
   /// dialog says, in one line, that they install it themselves.
   bool get _canAutoUpdate =>
-      Platform.isWindows && info.windowsSetupUrl != null;
+      Platform.isWindows &&
+      info.windowsSetupUrl != null &&
+      info.windowsSetupSha256Url != null;
 
   /// **Where the button goes when Openote cannot install it itself.**
   ///
@@ -196,23 +207,54 @@ class _UpdateDialogState extends State<_UpdateDialog> {
     setState(() {
       _busy = true;
       _error = null;
+      _errorDetail = null;
     });
     // Save EVERYTHING first — the app is about to be replaced under us.
     await widget.app.flushSave();
-    final to =
-        '${Directory.systemTemp.path}${Platform.pathSeparator}openote-${info.version}-setup.exe';
-    final file = await downloadUpdate(info.windowsSetupUrl!, to,
-        onProgress: (got, total) {
-      if (!mounted) return;
-      setState(() => _progress = total > 0 ? got / total : null);
-    });
+    // The expected digest first: with none to check against, the installer is
+    // not run at all.
+    final expected = await fetchSha256(info.windowsSetupSha256Url!);
+    // A directory made for this download and nobody else's, with a name that
+    // cannot be guessed, so nothing can be waiting at the path.
+    Directory? dir;
+    File? file;
+    if (expected != null) {
+      try {
+        dir = await Directory.systemTemp.createTemp('openote-update-');
+        file = await downloadUpdate(info.windowsSetupUrl!,
+            '${dir.path}${Platform.pathSeparator}openote-${info.version}-setup.exe',
+            onProgress: (got, total) {
+          if (!mounted) return;
+          setState(() => _progress = total > 0 ? got / total : null);
+        });
+        if (file != null && !await fileMatchesSha256(file, expected)) {
+          try {
+            await dir.delete(recursive: true);
+          } catch (_) {}
+          file = null;
+        }
+      } catch (_) {
+        file = null;
+      }
+    }
     if (!mounted) return;
     if (file == null) {
       setState(() {
         _busy = false;
         _progress = null;
-        _error = "The download didn't finish. Check your internet "
-            'connection and try again — nothing has been changed.';
+        _error = L.of(context).updateDownloadBroken;
+      });
+      return;
+    }
+    try {
+      // Downloading yields to the editor. Flush again immediately before the
+      // installer can close this process, and refuse to exit on save failure.
+      await widget.app.shutdown();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = '${widget.app.saveError ?? e}';
       });
       return;
     }
@@ -224,7 +266,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
     } catch (e) {
       setState(() {
         _busy = false;
-        _error = "Couldn't start the installer: $e";
+        _error = L.of(context).updateInstallerFailed;
+        _errorDetail = '$e';
       });
       return;
     }
@@ -266,9 +309,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 const SizedBox(height: 6),
                 LinearProgressIndicator(value: _progress),
                 const SizedBox(height: 6),
-                Text(l.updateSavedClosing,
-                    style: const TextStyle(
-                        fontSize: 11.5, color: OnoteColors.graphite400)),
+                Text(l.updateWillRestart,
+                    style: TextStyle(
+                        fontSize: 11.5, color: context.surfaces.textDisabled)),
               ] else if (_canAutoUpdate)
                 Text(l.updateWillRestart,
                     style: const TextStyle(fontSize: 12, height: 1.4))
@@ -288,6 +331,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                       style: const TextStyle(
                           fontSize: 12, color: OnoteColors.danger)),
                 ),
+              if (_errorDetail != null) AdvancedDetails(_errorDetail!),
             ],
           ),
         ),
@@ -298,8 +342,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(l.updateNotNow)),
                 if (_canAutoUpdate)
-                  FilledButton(
-                      onPressed: _update, child: Text(l.updateNow))
+                  FilledButton(onPressed: _update, child: Text(l.updateNow))
                 else
                   FilledButton.icon(
                       onPressed: () {

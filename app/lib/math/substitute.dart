@@ -40,6 +40,7 @@ library;
 import 'evaluate.dart';
 import 'math_linear_projection.dart';
 import 'math_parse.dart';
+import 'math_problem.dart';
 
 /// An equation read as something to put values into.
 class SubstituteSource {
@@ -72,11 +73,10 @@ class SubstituteSource {
 /// Read [latex] as a formula to put values into.
 SubstituteSource substituteSourceFromLatex(String latex) {
   final t = latex.trim();
-  if (t.isEmpty) return const SubstituteSource.failed('nothing to work out yet');
+  if (t.isEmpty) return SubstituteSource.failed(MathProblem.nothingToWorkOut.code());
   final parsed = parseLatex(t);
   if (!parsed.supported || parsed.root == null) {
-    return const SubstituteSource.failed(
-        'this equation uses something the calculator cannot read yet');
+    return SubstituteSource.failed(MathProblem.cantWorkOutYet.code());
   }
   return substituteSourceFromLinear(rowToLinear(parsed.root!).trim());
 }
@@ -84,7 +84,7 @@ SubstituteSource substituteSourceFromLatex(String latex) {
 /// The same reading, from the linear form the calculator speaks.
 SubstituteSource substituteSourceFromLinear(String linear) {
   final t = linear.trim();
-  if (t.isEmpty) return const SubstituteSource.failed('nothing to work out yet');
+  if (t.isEmpty) return SubstituteSource.failed(MathProblem.nothingToWorkOut.code());
   final eq = t.indexOf('=');
   if (eq < 0) {
     final f = compileFormula(t);
@@ -95,10 +95,10 @@ SubstituteSource substituteSourceFromLinear(String linear) {
   final left = t.substring(0, eq).trim();
   final right = t.substring(eq + 1).trim();
   if (right.contains('=')) {
-    return const SubstituteSource.failed('one equals sign, please');
+    return SubstituteSource.failed(MathProblem.oneEquals.code());
   }
   if (right.isEmpty) {
-    return const SubstituteSource.failed('nothing to work out yet');
+    return SubstituteSource.failed(MathProblem.nothingToWorkOut.code());
   }
   // A NAME on the left is what the answer is called. Only a name: `2y` is y
   // doubled, and treating it as a label would answer a question nobody
@@ -107,8 +107,7 @@ SubstituteSource substituteSourceFromLinear(String linear) {
       RegExp(r'^[A-Za-z][A-Za-z0-9]*\s*\(\s*[A-Za-z0-9,\s]*\s*\)$')
           .hasMatch(left);
   if (!isName) {
-    return const SubstituteSource.failed(
-        'rearrange it so one name is on the left before putting values in');
+    return SubstituteSource.failed(MathProblem.oneLetterLeft.code());
   }
   final f = compileFormula(right);
   if (!f.isOk) return SubstituteSource.failed(f.error);
@@ -228,7 +227,7 @@ SubstituteAnswer answerFor(SubstituteSource source, Map<String, String> typed) {
       return SubstituteAnswer(
           missing: const [],
           resultName: source.resultName,
-          result: EvalResult.err('$name: ${v.error}'));
+          result: EvalResult.err(MathProblem.inField.code([name, v.error!])));
     }
     values[name] = v.value;
   }

@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/ids.dart';
 import '../core/onote_ffi.dart';
+import '../editor/inline_table.dart' show kTableCellPad;
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../state/app_state.dart';
@@ -478,14 +479,17 @@ double _textHeight(
 /// Import a single `.one` section into the CURRENT notebook as a new section.
 /// Pass [progressContext] to show a busy dialog while parsing.
 Future<int?> importOneNoteFile(AppState app,
-    {BuildContext? progressContext}) async {
+    {BuildContext? progressContext, XFile? chosen}) async {
   if (app.notebookId == null) return null;
   final core = OnoteCore.instance;
   if (core == null) throw OneNoteUnavailable();
 
-  final file = await openFile(acceptedTypeGroups: const [
-    XTypeGroup(label: 'OneNote section', extensions: ['one'])
-  ]);
+  // [chosen]: already picked, by the one OneNote file picker that takes a
+  // notebook or a section.
+  final file = chosen ??
+      await openFile(acceptedTypeGroups: [
+        XTypeGroup(label: app.strings.importOneNoteSection, extensions: ['one'])
+      ]);
   if (file == null) return null;
 
   final Uint8List bytes = await file.readAsBytes();
@@ -504,7 +508,7 @@ Future<int?> importOneNoteFile(AppState app,
   // never yielded, so no frame could paint between its first page and its last.
   var imported = 0;
   String? firstPageId;
-  final message = ValueNotifier<String>('Reading the section…');
+  final message = ValueNotifier<String>(app.strings.importReadingSection);
   await _withBusyDialog(progressContext, message, () async {
     Map<String, dynamic> result;
     try {
@@ -527,7 +531,7 @@ Future<int?> importOneNoteFile(AppState app,
         // Plain words, and a count the user can watch move. "Page 12 of 80"
         // is the whole story: how far in, and how far to go.
         onProgress: (done, total) =>
-            message.value = 'Importing page $done of $total…');
+            message.value = app.strings.importPageOf(done, total));
     imported = count;
     firstPageId = first;
   });
@@ -634,7 +638,8 @@ Future<int> buildNotebookFromPackage(ImportSink sink, List<dynamic> sections,
     final s = (sections[si] as Map).cast<String, dynamic>();
     final pages = ((s['section'] as Map?)?['pages'] as List?) ?? const [];
     if (pages.isEmpty) continue;
-    final name = importTitleFromName(s['name'] as String? ?? 'Section');
+    final name = importTitleFromName(
+        s['name'] as String? ?? sink.words.importUnnamedSection);
     if (onSection != null) await onSection(si, name);
     // Section group from the package's folder path (single level in the UI;
     // nested paths keep their full name).
@@ -709,7 +714,8 @@ Future<({int pages, String? firstPageId})> writePackageInBatches(
     final s = (sRaw as Map).cast<String, dynamic>();
     final pages = ((s['section'] as Map?)?['pages'] as List?) ?? const [];
     if (pages.isEmpty) continue;
-    final name = importTitleFromName(s['name'] as String? ?? 'Section');
+    final name = importTitleFromName(
+        s['name'] as String? ?? sink.words.importUnnamedSection);
 
     String? groupId;
     final group = (s['group'] as String?)?.trim();
@@ -936,7 +942,9 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     final node = sink.node(TreeNode(
       kind: NodeKind.page,
       parentId: sectionId,
-      title: (title == null || title.isEmpty) ? 'Imported page' : title,
+      title: (title == null || title.isEmpty)
+          ? sink.words.importUnnamedPage
+          : title,
       position: next(),
       createdAt: createdMs,
       // Subpage indent straight from OneNote's page level (ORG-6).
@@ -994,6 +1002,30 @@ String importOneParsedPage(ImportSink sink, String sectionId,
 
     if (restack) restackFlows(boxes);
 
+    /// Point each in-flow picture placeholder at the stored picture, keeping
+    /// its ` =WxH` display size; a placeholder whose picture failed to store
+    /// becomes nothing. Text boxes and table cells both go through here: a
+    /// cell used to keep `onote-img://N`, which points at nothing once the
+    /// import is over, so its pictures were lost (owner, 1 Dec 2026).
+    /// [maxW] scales a picture down to fit, keeping its shape: a cell is as
+    /// wide as its column, where a text box can grow.
+    String placePictures(String text, {double? maxW}) => text.replaceAllMapped(
+            RegExp(r'!\[([^\]]*)\]\(onote-img://(\d+)(?:\s+=(\d+)x(\d+))?\)'),
+            (m) {
+          final hash = hashByIndex[int.parse(m.group(2)!)];
+          if (hash == null) return '';
+          var w = double.tryParse(m.group(3) ?? '');
+          var h = double.tryParse(m.group(4) ?? '');
+          if (w != null && h != null && maxW != null && maxW > 0 && w > maxW) {
+            h = h * maxW / w;
+            w = maxW;
+          }
+          final size = (w != null && h != null)
+              ? ' =${w.round()}x${h.round()}'
+              : '';
+          return '![${m.group(1)}](sha256:$hash$size)';
+        });
+
     // Each OneNote box becomes its own block at the coordinates the parser
     // recovered: text boxes keep their original width (autoWidth off) so a
     // long line never grows the box sideways; equations become math blocks.
@@ -1005,20 +1037,30 @@ String importOneParsedPage(ImportSink sink, String sectionId,
         // MEDIA-3 on import: the parser hands over a rectangular grid of
         // per-cell Markdown, which is exactly what TableBlockView stores.
         final rows = (b['cells'] as List?) ?? const [];
-        final cells = [
+        final raw = [
           for (final row in rows)
             [for (final c in (row as List)) c?.toString() ?? '']
         ];
-        if (cells.isEmpty || cells.first.isEmpty) continue;
+        if (raw.isEmpty || raw.first.isEmpty) continue;
         // OneNote records a width per column (0x1D66). Without them every
         // column got an equal share of a guessed total, so imported tables were
         // visibly the wrong shape and overflowed into their neighbours. Keep
         // them only if there is one per column, so a partial array can't stretch
         // the wrong columns.
         final rawW = (b['col_w'] as List?) ?? const [];
-        final colWidths = rawW.length == cells.first.length
+        final colWidths = rawW.length == raw.first.length
             ? [for (final v in rawW) (v as num).toDouble()]
             : const <double>[];
+        // A picture in a cell fits inside the cell's padding.
+        final cells = [
+          for (final row in raw)
+            [
+              for (var c = 0; c < row.length; c++)
+                placePictures(row[c],
+                    maxW: (c < colWidths.length ? colWidths[c] : 240) -
+                        kTableCellPad.horizontal)
+            ]
+        ];
         final content = <String, dynamic>{'cells': cells};
         if (colWidths.isNotEmpty) content['colWidths'] = colWidths;
         blocks.add(Block(
@@ -1047,15 +1089,7 @@ String importOneParsedPage(ImportSink sink, String sectionId,
       }
       var text = (b['markdown'] as String? ?? '').trimRight();
       if (text.isEmpty) continue;
-      // Rewrite in-flow image placeholders to their stored blob hashes,
-      // keeping the ` =WxH` display-size suffix; a placeholder whose blob
-      // failed to store degrades to nothing.
-      text = text.replaceAllMapped(
-          RegExp(r'!\[([^\]]*)\]\(onote-img://(\d+)(\s+=\d+x\d+)?\)'), (m) {
-        final hash = hashByIndex[int.parse(m.group(2)!)];
-        if (hash == null) return '';
-        return '![${m.group(1)}](sha256:$hash${m.group(3) ?? ''})';
-      });
+      text = placePictures(text);
       if (text.trim().isEmpty) continue;
       final content = <String, dynamic>{'text': text, 'autoWidth': false};
       final font = b['font'] as String?;
@@ -1132,7 +1166,7 @@ String importOneParsedPage(ImportSink sink, String sectionId,
         w: 300,
         content: {
           'blob': 'sha256:$hash',
-          'name': f['name'] as String? ?? 'Attachment',
+          'name': f['name'] as String? ?? sink.words.importUnnamedFile,
           'mime': mime,
         },
       ));
@@ -1214,40 +1248,6 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     sink.page(node.id, blocks, PageProps());
     return node.id;
   }
-}
-
-///
-/// "324 pages, 372 images, 64,616 strokes" is the sentence that converts
-/// someone who has just handed over five years of notes. Until now the import
-/// said only what it could not read, so a clean import was reported as a bare
-/// page count and a silence — and silence, after a migration, reads as "it
-/// probably lost something".
-///
-/// Each clause appears only if it is non-zero: a notebook with no ink should
-/// not be told it imported no ink.
-String importArrivalNote(int pages, int images, int strokes, [int tags = 0]) {
-  String n(int v, String one, [String? many]) =>
-      '${_grouped(v)} ${v == 1 ? one : (many ?? '${one}s')}';
-  final parts = <String>[
-    n(pages, 'page'),
-    if (images > 0) n(images, 'image'),
-    if (strokes > 0) n(strokes, 'ink stroke'),
-    if (tags > 0) n(tags, 'tag'),
-  ];
-  if (parts.length == 1) return parts.first;
-  return '${parts.take(parts.length - 1).join(', ')} and ${parts.last}';
-}
-
-/// Thousands separators, because 64616 is a number you have to count digits on
-/// and 64,616 is one you read.
-String _grouped(int v) {
-  final digits = v.toString();
-  final out = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
-    out.write(digits[i]);
-  }
-  return out.toString();
 }
 
 /// A section/notebook title from a file or folder name. Public because the

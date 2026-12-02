@@ -27,7 +27,7 @@ void main() {
       () {
     final r = connectClaudeCode(port: 27191, token: 'tok', home: home.path);
     expect(r.status, ClaudeConnect.wroteConfigOnly);
-    expect(r.message, contains("doesn't look installed"));
+    expect(r.message, contains('doesn’t seem to be installed'));
     final entry = read()['mcpServers']['openote'] as Map;
     expect(entry['url'], 'http://127.0.0.1:27191/mcp');
     expect(entry['headers']['Authorization'], 'Bearer tok');
@@ -137,7 +137,7 @@ void main() {
     test('without ~/.gemini: writes config, honest about not installed', () {
       final r = connectGeminiCli(port: 27191, token: 'tok', home: home.path);
       expect(r.status, ClaudeConnect.wroteConfigOnly);
-      expect(r.message, contains("doesn't look installed"));
+      expect(r.message, contains('doesn’t seem to be installed'));
       expect(gcfg().existsSync(), isTrue,
           reason: 'ready the moment Gemini CLI is installed');
     });

@@ -5,7 +5,10 @@
 // half probes its engine first: QuickJS arrives via the Flutter build, so
 // under a bare `flutter test` the probe fails fast and the JS tests skip —
 // the same honest arrangement as pdfium.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:openote/code/code_runner.dart';
 
@@ -94,6 +97,49 @@ void main() {
       expect(r.kind, 'table');
       expect(r.cells!.length, kMaxOutputRows + 1, reason: 'header + cap');
       expect(r.truncated, isTrue);
+    });
+  });
+
+  group('SQL cannot reach the disk (backlog §1.21)', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('onote_sqlfs_'));
+    tearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    String target(String name) => p.join(dir.path, name).replaceAll("'", "''");
+
+    test('ATTACH DATABASE cannot open or create a file', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final r = await sql("ATTACH DATABASE '${target('made.db')}' AS x; "
+          'CREATE TABLE x.t(a); INSERT INTO x.t VALUES (1);');
+      expect(r.kind, 'error');
+      expect(r.text, contains('too many attached databases'));
+      expect(dir.listSync(), isEmpty, reason: 'nothing was written');
+    });
+
+    test('VACUUM INTO cannot write a file', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final r = await sql("CREATE TABLE t(a); VACUUM INTO '${target('copy.db')}';");
+      expect(r.kind, 'error');
+      expect(dir.listSync(), isEmpty, reason: 'nothing was written');
+    });
+
+    test('one value cannot claim a gigabyte', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final r = await sql('SELECT length(zeroblob(1000000000))');
+      expect(r.kind, 'error');
+    });
+
+    test('ordinary SQL is unaffected, page tables included', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final r = await sql(
+          'CREATE TABLE s(a); INSERT INTO s VALUES (2); '
+          'SELECT a + (SELECT COUNT(*) FROM unit) AS n FROM s',
+          tables: [marks()]);
+      expect(r.kind, 'table');
+      expect(r.cells![1], ['5']);
     });
   });
 

@@ -34,6 +34,10 @@ import 'package:openote/store/repository.dart';
 
 import 'support/sqlite.dart';
 
+/// What the sweep says when part of the notebook could not be read: the app
+/// passes the words in the reader's language.
+const kCannotRead = 'part of the notebook could not be read';
+
 void main() {
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
@@ -131,6 +135,7 @@ void main() {
 
   Future<VideoSweep> sweep({Iterable<String> live = const []}) => MediaGc.sweep(
         ref: ref,
+        cannotRead: kCannotRead,
         containerText: () => repo.everyStoredPageText(nb),
         liveText: () => live,
       );
@@ -303,6 +308,7 @@ void main() {
       await video('orphan', 0xAA);
       final s = await MediaGc.sweep(
         ref: ref,
+        cannotRead: kCannotRead,
         containerText: () sync* {
           throw const FileSystemException('database is locked');
         },
@@ -310,7 +316,7 @@ void main() {
       );
       expect(s.unused, isEmpty);
       expect(s.refusal, isNotNull);
-      expect(s.refusal, contains('nothing was removed'));
+      expect(s.refusal, kCannotRead);
       expect(MediaGc.reclaim(s.unused), 0);
       expectSurvived('orphan', because: 'the scan could not finish');
     });
@@ -424,7 +430,7 @@ void main() {
 
       final s = await app.findUnusedVideos(nb);
       expect(s.unused, isEmpty);
-      expect(s.refusal, contains('still saving'));
+      expect(s.refusal, contains('Still saving'));
       expectSurvived('orphan', because: 'the notebook had unsaved edits');
     });
 
@@ -605,7 +611,7 @@ void main() {
       expect(s.refusal, isNull);
       expect(s.unused.length, 1, reason: 'so it IS reclaimable');
       expect(await app.deleteUnusedVideos(s.unused), 4096);
-      expect((await app.storageFor(nb)).mediaBytes, 0);
+      expect((await app.storageFor(nb, fresh: true)).mediaBytes, 0);
     });
 
     test('a FRESH SESSION still honours the pins: the history is loaded, '
@@ -682,12 +688,12 @@ void main() {
       // on and this reports the pinned video as reclaimable.
       expect(s.unused, isEmpty);
       expect(s.refusal, isNotNull);
-      expect(s.refusal, contains('Nothing has been removed'));
+      expect(s.refusal, contains('no videos were removed'));
       expectSurvived('held',
           because: 'unknown pins are a refusal, not a verdict');
     });
 
-    test("another computer's log still pins a video ours would release",
+    test("another device's log still pins a video ours would release",
         () async {
       // The other half of the same rule. Our own log is history; a log we did
       // not write may hold something our container has not caught up with, and
@@ -702,7 +708,7 @@ void main() {
       final s = await app.findUnusedVideos(nb);
       expect(s.unused, isEmpty);
       await app.deleteUnusedVideos(s.unused);
-      expectSurvived('theirs', because: "another computer's log names it");
+      expectSurvived('theirs', because: "another device's log names it");
     });
 
     test('an unreferenced video is found and its bytes come back', () async {
@@ -711,13 +717,13 @@ void main() {
       addTearDown(app.cancelPendingSave);
       await video('orphan', 0xAA, bytes: 16384);
 
-      final before = (await app.storageFor(nb)).mediaBytes;
+      final before = (await app.storageFor(nb, fresh: true)).mediaBytes;
       expect(before, 16384);
 
       final s = await app.findUnusedVideos(nb);
       expect(s.unused.length, 1);
       expect(await app.deleteUnusedVideos(s.unused), 16384);
-      expect((await app.storageFor(nb)).mediaBytes, 0);
+      expect((await app.storageFor(nb, fresh: true)).mediaBytes, 0);
     });
   });
 }

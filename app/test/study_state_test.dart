@@ -116,6 +116,26 @@ void main() {
     expect(s.nextDueAt! - nowMs(), greaterThan(0));
   });
 
+  test('the Study badge counts only reviews you started, never new cards',
+      () async {
+    // Owner, 25 Nov: making twenty cards lit "20" at once. The badge is a
+    // reminder that a review has come round again, so a card nobody has
+    // studied yet does not light it.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final (repo, tmp, app) = await fixture('onote_study_badge_', 3);
+    addTearDown(() => cleanup(repo, tmp));
+
+    expect(app.study.deckStats().due, 3, reason: 'new cards are due to study');
+    expect(app.study.deckCounts(), (0, 3), reason: 'but not a review yet');
+
+    // Studied, and its review time has come round: now it counts.
+    final card = app.study.deck().first;
+    app.study.gradeCard(card.id, Grade.good);
+    expect(app.study.deckCounts(), (0, 3), reason: 'not due again yet');
+    app.study.cardState(card.id).dueAt = nowMs() - 1000;
+    expect(app.study.deckCounts(), (1, 3));
+  });
+
   test('resetting a deck makes its cards new again', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final (repo, tmp, app) = await fixture('onote_study_reset_', 3);

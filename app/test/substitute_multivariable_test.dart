@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/math/evaluate.dart';
 import 'package:openote/math/graph_plot.dart';
 import 'package:openote/math/substitute.dart';
+import 'package:openote/math/math_problem.dart';
 
 void main() {
   group('finding the names', () {
@@ -137,7 +138,7 @@ void main() {
       // y, or 2y? — and guessing would be worse than asking.
       final src = substituteSourceFromLinear('2y=6x+4');
       expect(src.isOk, isFalse);
-      expect(src.error, contains('rearrange'));
+      expect(src.error, MathProblem.oneLetterLeft.code());
     });
 
     test('a formula with no value THERE is a gap, not a failure', () {
@@ -173,7 +174,7 @@ void main() {
 
     test('the calculator still refuses an unknown name in its own words',
         () {
-      expect(evaluateLinear('3+c').error, 'unknown "c"');
+      expect(evaluateLinear('3+c').error, MathProblem.unknown.code(['c']));
     });
   });
 }

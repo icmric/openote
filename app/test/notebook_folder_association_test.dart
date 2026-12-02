@@ -24,6 +24,7 @@
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -31,6 +32,7 @@ import 'package:sqlite3/open.dart';
 import 'package:sqlite3/sqlite3.dart' show Database, sqlite3;
 
 import 'package:openote/core/open_target.dart';
+import 'package:openote/l10n/l10n.dart' show lookupL;
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/database.dart';
 import 'package:openote/store/repository.dart';
@@ -159,6 +161,23 @@ void main() {
       final f = headerFile(ws, 'contacts.onote',
           appId: 0x12345678, userVersion: 9);
       expect(isOpenoteWorkingCopy(f.path), isFalse);
+    });
+  });
+
+  group('the note in the folder', () {
+    test('is written in the language in use, under the same file name', () {
+      final folder = tempDir('onote_note_');
+      ensureNotebookPointer(folder.path,
+          title: 'Physik', words: lookupL(const Locale('de')));
+      final note = File(p.join(folder.path, notebookPointerFileName));
+      expect(notebookPointerFileName, 'Open this notebook.onotelink');
+      expect(note.readAsStringSync(),
+          allOf(contains('„Physik“'), contains('Doppelklicke')));
+
+      // Never rewritten: it is in the synced folder.
+      ensureNotebookPointer(folder.path,
+          title: 'Physik', words: lookupL(const Locale('en')));
+      expect(note.readAsStringSync(), contains('Doppelklicke'));
     });
   });
 
@@ -345,7 +364,7 @@ void main() {
       // MUTATION: point `init` back at `_resolveNotebookFile` and the outcome
       // is `copiedIn` — a clone with every picture missing, registered.
       expect(app.pendingOpenNotice?.outcome, OpenNotebookOutcome.notANotebook);
-      expect(app.pendingOpenNotice!.message, contains('working copy'));
+      expect(app.pendingOpenNotice!.message, contains('working file'));
       expect(repo.notebooks.length, before, reason: 'nothing was registered');
       expect(app.notebookId, alpha.id, reason: 'the app still came up');
     });
@@ -457,8 +476,8 @@ void main() {
           reason: 'nothing may land in the workspace either');
       // The sentence the plan drafted, and the jargon bar it has to clear.
       expect(result.message,
-          "This is Openote's working copy, not your notebook. Open the "
-          'notebook folder instead.');
+          'That’s a working file, not a notebook. Open the notebook folder '
+          'instead.');
       for (final jargon in ['container', 'cache', 'format', 'v2', 'SQLite']) {
         expect(result.message.toLowerCase(), isNot(contains(jargon.toLowerCase())),
             reason: '"$jargon" is jargon by any reading of the bar');
@@ -646,6 +665,28 @@ void main() {
       expect(mime, contains('application/x-onote-notebook'));
       expect(mime, contains('application/x-onote-link'));
       expect(mime, isNot(contains('application/x-onote;')));
+    });
+
+    test('an Openote file (.openote) is associated on both desktops', () {
+      final iss = File(
+              p.join(repoRoot().path, 'packaging', 'windows', 'openote.iss'))
+          .readAsStringSync();
+      // The extension the installer registers is the one the app writes.
+      expect(iss, contains('#define CopyExt ".openote"'));
+      final live = entries(iss);
+      expect(find(live, 'ValueData: "Openote.File.1"; Flags: uninsdeletevalue'), contains('uninsdeletevalue'));
+      expect(find(live, 'ValueData: "Openote file"'), contains('uninsdeletekey'));
+      expect(find(live, 'ValueName: ".openote"; ValueData: ""'), isNotEmpty,
+          reason: 'listed as a type the exe supports');
+      final xml =
+          File(p.join(repoRoot().path, 'packaging', 'linux', 'openote.xml'))
+              .readAsStringSync();
+      expect(xml, contains('application/x-openote-copy'));
+      expect(xml, contains('*.openote'));
+      final desktop = File(p.join(repoRoot().path, 'packaging', 'linux',
+              'org.openote.openote.desktop'))
+          .readAsStringSync();
+      expect(desktop, contains('application/x-openote-copy'));
     });
   });
 }

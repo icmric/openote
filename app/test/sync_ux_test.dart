@@ -259,8 +259,9 @@ void main() {
       expect(File('$out/blobs/aa11').readAsStringSync(), 'bytes');
     });
 
-    test('a backup keeps dated snapshots and prunes the oldest', () async {
-      final target = MirrorTarget(path: dest.path, keepVersions: 2);
+    test('a backup keeps dated copies, the newest always', () async {
+      final target = MirrorTarget(
+          path: dest.path, keepVersions: 2, every: const Duration(minutes: 1));
       // Distinct timestamps, passed in rather than slept for.
       for (var i = 0; i < 4; i++) {
         await mirrorNotebook(src.path, target,
@@ -269,10 +270,9 @@ void main() {
       final snaps = Directory('${dest.path}/${src.path.split(Platform.pathSeparator).last}')
           .listSync()
           .whereType<Directory>()
+          .where((d) => isDatedCopy(d.path)) // not the shared store
           .toList();
       expect(snaps.length, 2, reason: 'keepVersions: 2');
-      // Newest kept: the names sort lexicographically, which is what makes
-      // pruning a sort-and-drop rather than a date parse.
       final names = snaps.map((d) => d.path.split(Platform.pathSeparator).last).toList()
         ..sort();
       expect(names.last, contains('1203'));
@@ -314,9 +314,10 @@ void main() {
       final backup = await mirrorNotebook(
           src.path, MirrorTarget(path: dest.path, keepVersions: 3),
           containerPath: container, now: DateTime(2026, 8, 3));
-      expect(File('$backup/Notes.onote').existsSync(), isTrue,
+      // Compressed (restore plan, step C), but there.
+      expect(File('$backup/Notes.onote.gz').existsSync(), isTrue,
           reason: 'a snapshot you must rebuild before reading is not a backup');
-      expect(File('$backup/ops/dev-a.oplog').existsSync(), isTrue);
+      expect(File('$backup/ops/dev-a.oplog.gz').existsSync(), isTrue);
     });
   });
 }

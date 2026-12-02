@@ -34,14 +34,15 @@ void main() {
     test('an unknown kind becomes custom, never nothing', () {
       final t = NoteTag.fromJson({'kind': 'wingding-42', 'line': 0})!;
       expect(t.kind, TagKind.custom);
-      // The label falls back to the kind's, so it still renders as something.
-      expect(t.displayLabel, isNotEmpty);
+      // No label of its own: the screen shows the kind's name, in the
+      // reader's language (TagKindLabel), so it still renders as something.
+      expect(t.label, isNull);
     });
 
     test('an imported custom tag keeps its own label', () {
       final t = NoteTag.fromJson(
           {'kind': 'custom', 'line': 0, 'label': 'Client follow-up'})!;
-      expect(t.displayLabel, 'Client follow-up');
+      expect(t.label, 'Client follow-up');
     });
 
     test('a malformed entry is skipped without costing the block', () {

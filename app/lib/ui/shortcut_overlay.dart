@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'keyboard_map.dart';
 import 'onote_dialog.dart';
 
-/// The Ctrl+/ shortcut reference — a rendering of [keyboardMap] and nothing
+/// The Ctrl+/ shortcut reference — a rendering of [keyboardMapIn] and nothing
 /// else, so what this shows IS what the map says. Adding a binding to the
 /// map is the whole job of documenting it.
 Future<void> showShortcutOverlay(BuildContext context) {
@@ -19,14 +21,15 @@ class _ShortcutOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = L.of(context);
     return AlertDialog(
-      title: const Text('Keyboard shortcuts'),
+      title: Text(l.settingsShortcuts),
       content: SizedBox(
         width: 520,
         child: ListView(
           shrinkWrap: true,
           children: [
-            for (final section in keyboardMap) ...[
+            for (final section in keyboardMapIn(l)) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 4),
                 child: Text(section.title,
@@ -61,7 +64,7 @@ class _ShortcutOverlay extends StatelessWidget {
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close')),
+            child: Text(l.commonClose)),
       ],
     );
   }
@@ -84,11 +87,11 @@ class _Keys extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: dark ? OnoteColors.night100 : OnoteColors.paper100,
+              color: context.surfaces.chrome2,
               border: Border.all(
                   color: dark
-                      ? OnoteColors.graphite400.withValues(alpha: .45)
-                      : OnoteColors.graphite400.withValues(alpha: .3)),
+                      ? context.surfaces.textDisabled.withValues(alpha: .45)
+                      : context.surfaces.textDisabled.withValues(alpha: .3)),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(part,

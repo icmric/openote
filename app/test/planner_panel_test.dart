@@ -113,9 +113,9 @@ void main() {
     expect(find.text('PLANNER'), findsOneWidget);
     expect(find.text('Nothing dated yet.'), findsOneWidget);
     // Never a dead end — the rule the study panel was rebuilt around.
-    expect(find.text('Set an exam date'), findsOneWidget);
-    expect(find.text('Add a reminder'), findsOneWidget);
-    expect(find.text('Subscribe to a timetable'), findsOneWidget);
+    expect(find.text('Add exam date'), findsOneWidget);
+    expect(find.text('Add reminder'), findsOneWidget);
+    expect(find.text('Add calendar'), findsOneWidget);
   });
 
   testWidgets('an exam date is visible without opening the section it is on',
@@ -202,7 +202,7 @@ void main() {
     await tester.tapAt(tester.getCenter(titles.last),
         buttons: 2 /* secondary */);
     await tester.pumpAndSettle();
-    expect(find.text('From your calendar — read-only'), findsOneWidget);
+    expect(find.text('From your calendar. Read-only.'), findsOneWidget);
     expect(find.text('Clear the date'), findsNothing);
 
     await tester.tapAt(const Offset(700, 20)); // dismiss the menu
@@ -219,11 +219,11 @@ void main() {
 
     // Off by default: the agenda is what a student reads daily, and a grid is
     // a lot of layout before any of it (v0.5 §4).
-    expect(find.byTooltip('Show the month'), findsOneWidget);
-    await tester.tap(find.byTooltip('Show the month'));
+    expect(find.byTooltip('Show month'), findsOneWidget);
+    await tester.tap(find.byTooltip('Show month'));
     await settle(tester);
 
-    expect(find.byTooltip('Show the list'), findsOneWidget);
+    expect(find.byTooltip('Show list'), findsOneWidget);
     expect(find.byTooltip('Next month'), findsOneWidget);
     // Monday-start weekday header.
     expect(find.text('W'), findsOneWidget);
@@ -301,7 +301,7 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('Show the month'));
+    await tester.tap(find.byTooltip('Show month'));
     await settle(tester);
     expect(tester.takeException(), isNull);
   });

@@ -3,9 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../canvas/portal_view.dart';
+import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'protect_dialog.dart' show confirmWindowOnto;
 
@@ -69,6 +70,7 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
   // ── Step 1: which page ──────────────────────────────────────────────────
 
   Widget _pickPage(BuildContext context) {
+    final l = L.of(context);
     final q = _query.trim().toLowerCase();
     // The tree in sidebar order: sections head their pages. Filtering keeps a
     // section visible while any of its pages match.
@@ -82,18 +84,20 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
         continue;
       }
       if (n.kind != NodeKind.page) continue;
-      final title = n.title.isEmpty ? 'Untitled page' : n.title;
+      final title = n.title.isEmpty ? l.defaultPageName : n.title;
       if (q.isNotEmpty && !title.toLowerCase().contains(q)) continue;
       if (pendingSection != null && !sectionShown) {
         sectionShown = true;
         rows.add(Padding(
           padding: const EdgeInsets.fromLTRB(4, 10, 4, 2),
           child: Text(
-            pendingSection.title.isEmpty ? 'Section' : pendingSection.title,
-            style: const TextStyle(
+            pendingSection.title.isEmpty
+                ? l.navBinKindSection
+                : pendingSection.title,
+            style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: OnoteColors.graphite400),
+                color: context.surfaces.textDisabled),
           ),
         ));
       }
@@ -106,7 +110,7 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
                 ? Icons.description_outlined
                 : Icons.lock_outline,
             size: 15),
-        title: Text(n.id == app.pageId ? '$title  (this page)' : title,
+        title: Text(n.id == app.pageId ? l.windowThisPage(title) : title,
             style: const TextStyle(fontSize: 13)),
         onTap: () async {
           // The next step draws the page to pick an area from, so a page
@@ -124,35 +128,33 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Page window', style: Theme.of(context).textTheme.titleMedium),
+        Text(l.windowTitle, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
-        const Text(
-            'A live, read-only view of another page — it keeps up as that '
-            'page changes.',
-            style: TextStyle(fontSize: 12, color: OnoteColors.graphite400)),
+        Text(l.windowExplain,
+            style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
         const SizedBox(height: 10),
         TextField(
           autofocus: true,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             isDense: true,
-            prefixIcon: Icon(Icons.search, size: 16),
-            hintText: 'Find a page…',
+            prefixIcon: const Icon(Icons.search, size: 16),
+            hintText: l.windowFindPage,
           ),
           onChanged: (v) => setState(() => _query = v),
         ),
         const SizedBox(height: 6),
         Expanded(
           child: rows.isEmpty
-              ? const Center(
-                  child: Text('No pages match',
-                      style: TextStyle(color: OnoteColors.graphite400)))
+              ? Center(
+                  child: Text(l.windowNoMatch,
+                      style: TextStyle(color: context.surfaces.textDisabled)))
               : ListView(children: rows),
         ),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(l.commonCancel),
           ),
         ),
       ],
@@ -162,11 +164,11 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
   // ── Step 2: which part of it ────────────────────────────────────────────
 
   Widget _pickRegion(BuildContext context) {
+    final l = L.of(context);
     final pageId = _pageId!;
     final title = portalTitle(app, pageId);
     final source = PortalSource.of(app, pageId);
     final extent = portalExtentOf(app, source.blocks);
-    final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,14 +176,14 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
         Row(children: [
           IconButton(
             icon: const Icon(Icons.arrow_back, size: 18),
-            tooltip: 'Pick a different page',
+            tooltip: l.windowChangePage,
             onPressed: () => setState(() {
               _pageId = null;
               _sel = null;
             }),
           ),
           Expanded(
-            child: Text('Drag over "$title" to choose what the window shows',
+            child: Text(l.windowDragOver(title),
                 style: Theme.of(context).textTheme.titleSmall,
                 overflow: TextOverflow.ellipsis),
           ),
@@ -202,11 +204,9 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: dark ? OnoteColors.night0 : OnoteColors.paper0,
+                        color: context.surfaces.canvas,
                         border: Border.all(
-                            color: dark
-                                ? OnoteColors.night300
-                                : OnoteColors.paper300),
+                            color: context.surfaces.borderStrong),
                       ),
                     ),
                   ),
@@ -267,23 +267,23 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
           if (pageId != app.pageId)
             OutlinedButton(
               onPressed: () => _insert(null),
-              child: const Text('Whole page'),
+              child: Text(l.windowWholePage),
             ),
-          const Spacer(),
+          Spacer(),
           Text(
-            _sel == null ? 'Drag to choose an area' : 'Area chosen',
+            _sel == null ? l.windowDragArea : l.windowAreaChosen,
             style:
-                const TextStyle(fontSize: 12, color: OnoteColors.graphite400),
+                TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
           ),
           const SizedBox(width: 12),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(l.commonCancel),
           ),
           const SizedBox(width: 8),
           FilledButton(
             onPressed: _sel == null ? null : () => _insert(_sel),
-            child: const Text('Insert window'),
+            child: Text(l.windowInsert),
           ),
         ]),
       ],

@@ -32,23 +32,23 @@ import 'ics.dart';
 /// alert settings, and a settings screen with fourteen switches is one nobody
 /// configures — the [other] bucket is doing useful work by existing.
 enum EventKind {
-  lecture('lecture', 'Lecture'),
-  tutorial('tutorial', 'Tutorial'),
-  lab('lab', 'Lab / practical'),
-  workshop('workshop', 'Workshop'),
-  seminar('seminar', 'Seminar'),
-  exam('exam', 'Exam / test'),
-  meeting('meeting', 'Meeting'),
-  other('other', 'Everything else');
+  lecture('lecture'),
+  tutorial('tutorial'),
+  lab('lab'),
+  workshop('workshop'),
+  seminar('seminar'),
+  exam('exam'),
+  meeting('meeting'),
+  other('other');
 
-  const EventKind(this.key, this.label);
+  const EventKind(this.key);
 
   /// Stable across releases — it is a settings key. Never rename one of these
   /// without a migration; a renamed key silently resets the user's alerts.
   final String key;
 
-  /// What the settings row says.
-  final String label;
+  // What the settings row says is in `ui/event_alert_dialog.dart`, in the
+  // reader's language.
 
   static EventKind? parse(String? key) {
     for (final k in values) {
@@ -142,9 +142,10 @@ class JoinLink {
 
   final String url;
 
-  /// A display name — 'Zoom', 'Teams', 'Meet' — or 'Online' when the link is
-  /// clearly a meeting but from a system we do not have a name for.
-  final String provider;
+  /// A display name — 'Zoom', 'Teams', 'Meet' — or null when the link is
+  /// clearly a meeting but from a system we do not have a name for, which the
+  /// screen calls *Online* in the reader's language.
+  final String? provider;
 }
 
 /// Hosts that mean "this is a meeting link", and what to call them.
@@ -195,7 +196,7 @@ JoinLink? joinLink(IcsEvent e) {
       final provider = _providerFor(url);
       if (provider != null) return JoinLink(url, provider);
       if (fallback == null && (trustBareLinks || locationIsOnlyAUrl)) {
-        fallback = JoinLink(url, 'Online');
+        fallback = JoinLink(url, null);
       }
     }
   }

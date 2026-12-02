@@ -134,7 +134,7 @@ void main() {
       });
       final made = await GitHubApi('t', baseUrl: base).createRepo('Notes');
       expect(made.ok, isFalse);
-      expect(made.error, contains('already have a repository'));
+      expect(made.error, contains('already in use'));
     });
 
     test('a token without the repo scope explains which permission', () async {
@@ -162,7 +162,7 @@ void main() {
       final made =
           await GitHubApi('t', baseUrl: base).createRepo('N');
       expect(made.ok, isFalse);
-      expect(made.error, contains('Could not reach GitHub'));
+      expect(made.error, contains('Couldn’t reach GitHub'));
       // Re-bind so tearDown has something to close.
       await serve(200, {});
     });

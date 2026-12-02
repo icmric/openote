@@ -129,8 +129,9 @@ void main() {
     await app.syncGitNow();
     expect(app.gitBusy, isFalse, reason: 'the flag is always released');
     expect(app.gitStatus, isNotNull);
-    expect(app.gitStatus, startsWith('Could not sync'),
+    expect(app.gitStatus, startsWith('Couldn’t sync.'),
         reason: 'silence here is the outcome worth being loud about');
+    expect(app.gitFailed, isTrue);
   });
 
   test('syncing while a sync is running does not start a second one', () async {

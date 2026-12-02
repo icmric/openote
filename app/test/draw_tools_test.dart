@@ -65,10 +65,10 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final (tip, want) in const [
-      ('Pen  (P)', Tool.pen),
-      ('Highlighter  (H)', Tool.highlighter),
-      ('Eraser  (E)', Tool.eraser),
-      ('Lasso-select ink', Tool.lasso),
+      ('Pen (P)', Tool.pen),
+      ('Highlighter (H)', Tool.highlighter),
+      ('Eraser (E)', Tool.eraser),
+      ('Lasso', Tool.lasso),
     ]) {
       await tester.tap(find.byTooltip(tip));
       await tester.pumpAndSettle();
@@ -84,14 +84,14 @@ void main() {
 
     await tester.tap(find.text('Draw'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Pen  (P)'));
+    await tester.tap(find.byTooltip('Pen (P)'));
     await tester.pumpAndSettle();
 
     // Selecting a tool calls notifyListeners, which rebuilds the whole shell.
     // If the bar's tab index were lost in that rebuild the user would be
     // bounced back to Home and it would look exactly like "the pen won't
     // select" — so assert the Draw row is still on screen.
-    expect(find.byTooltip('Pen  (P)'), findsOneWidget,
+    expect(find.byTooltip('Pen (P)'), findsOneWidget,
         reason: 'the Draw row must still be showing after picking a tool');
     expect(app.tool, Tool.pen);
   });
@@ -110,7 +110,7 @@ void main() {
 
     await tester.tap(find.text('Draw'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Pen  (P)'));
+    await tester.tap(find.byTooltip('Pen (P)'));
     await tester.pumpAndSettle();
     expect(app.tool, Tool.pen);
   });

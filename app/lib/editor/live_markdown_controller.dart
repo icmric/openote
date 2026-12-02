@@ -7,15 +7,16 @@ import 'package:flutter/services.dart';
 import '../markdown/md_render.dart'
     show indentPx, inlineLinkStyle, inlineRunStyle, kBulletGutter;
 import '../core/picture_bytes.dart';
+import '../core/pointer_claims.dart';
 import '../math/math_view.dart' show mathStyleIn;
 import '../markdown/md_syntax.dart';
 import '../model/inline_atom.dart';
+import '../spell/review_marks.dart';
+import '../spell/writing_review.dart' show ReviewCategory;
 import 'inline_atom_view.dart';
 import 'inline_math_editor.dart';
 import '../theme/onote_theme.dart';
-import '../study/flashcards.dart' show inlineCardRe;
-import '../theme/tokens.dart';
-import 'flashcard_view.dart';
+import '../theme/tokens.dart' show OnoteSurfaces;
 
 export 'wrap_selection.dart' show WrapSelectionFormatter;
 
@@ -236,47 +237,6 @@ class LiveMarkdownController extends TextEditingController {
     onSelfEdit?.call();
   }
 
-  /// Rewrite the card occupying [lineStart]..[lineEnd] with a new front and
-  /// back.
-  ///
-  /// The same shape as [resizeImageLine], and for the same reason: the offsets
-  /// are captured when the span is built and used when the dialog closes, so
-  /// they can be stale. The range is re-read and nothing happens at all unless
-  /// it still holds the line we started from — an edit that quietly lands on
-  /// the wrong text would be a corruption.
-  void replaceCardLine(
-      int lineStart, int lineEnd, String was, String front, String back) {
-    if (lineStart < 0 || lineEnd > text.length || lineStart > lineEnd) return;
-    if (text.substring(lineStart, lineEnd) != was) return;
-    // The delimiters are what make the line a card, so they cannot appear
-    // inside it. Stripping beats refusing: the user typed a bracket, not a
-    // syntax error, and losing one character is better than losing the card.
-    String clean(String v) => v
-        .replaceAll(RegExp(r'[\[\]()\r\n]'), ' ')
-        // Collapse the gaps the stripping leaves, or `f(x) [sic]` comes back
-        // as `f x   sic` — technically intact and visibly mangled.
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    final next = '?[${clean(front)}](${clean(back)})';
-    if (next == was) return;
-
-    final delta = next.length - was.length;
-    int adj(int o) => o <= lineStart
-        ? o
-        : (o >= lineEnd ? o + delta : lineStart + next.length);
-    final sel = selection;
-    value = TextEditingValue(
-      text: text.replaceRange(lineStart, lineEnd, next),
-      selection: sel.isValid
-          ? TextSelection(
-              baseOffset: adj(sel.baseOffset),
-              extentOffset: adj(sel.extentOffset))
-          : sel,
-      composing: TextRange.empty,
-    );
-    onSelfEdit?.call();
-  }
-
   // The inline grammar lives in markdown/md_syntax.dart, shared with the read
   // renderer. `#{1,3}`, not `#{1,6}`: the reader draws three levels, so a
   // fourth hash used to look like a heading while typing and print its hashes
@@ -399,7 +359,6 @@ class LiveMarkdownController extends TextEditingController {
     if (line.isEmpty) return;
     // Whole-line constructs are drawn as one object with the rest of the
     // source trailing hidden; they have no inline runs of their own.
-    if (inlineCardRe.hasMatch(line)) return;
     final imgLine = _imageLineRe.firstMatch(line);
     if (imgLine != null && !_isAtomRef(imgLine.group(3)!)) return;
     var from = 0;
@@ -575,11 +534,6 @@ class LiveMarkdownController extends TextEditingController {
       final img = _imageLineRe.firstMatch(line);
       if (img != null && !_isAtomRef(img.group(3)!)) {
         out.add((start: pos + img.start, end: pos + img.end));
-      } else {
-        final card = inlineCardRe.firstMatch(line);
-        if (card != null) {
-          out.add((start: pos + card.start, end: pos + card.end));
-        }
       }
       pos += line.length + 1;
     }
@@ -1047,8 +1001,12 @@ class LiveMarkdownController extends TextEditingController {
 
       collect(root);
       if (buf.toString() == full) {
-        final done =
-            misspellings.isEmpty ? root : _underlineMisspellings(root, lo, hi);
+        final done = (misspellings.isEmpty &&
+                grammarMarks.isEmpty &&
+                punctuationMarks.isEmpty &&
+                fixedMarks.isEmpty)
+            ? root
+            : _underlineMisspellings(root, lo, hi);
         return _hangWrappedListLines(done, full, base);
       }
     } catch (_) {/* fall through */}
@@ -1066,11 +1024,42 @@ class LiveMarkdownController extends TextEditingController {
     notifyListeners();
   }
 
-  static const _misspellingStyle = TextStyle(
-    decoration: TextDecoration.underline,
-    decorationStyle: TextDecorationStyle.wavy,
-    decorationColor: Color(0xFFD23B3B),
-  );
+  /// Grammar and wording findings, in raw-text offsets: the blue line, set
+  /// beside the red one for spelling. Where the two overlap, spelling wins —
+  /// a misspelled word is the first thing to fix, and the grammar finding
+  /// around it often disappears once it is.
+  List<TextRange> _grammarMarks = const [];
+  List<TextRange> get grammarMarks => _grammarMarks;
+  set grammarMarks(List<TextRange> v) {
+    if (identical(v, _grammarMarks)) return;
+    _grammarMarks = v;
+    notifyListeners();
+  }
+
+  /// Punctuation findings: the dotted line, in its own colour.
+  List<TextRange> _punctuationMarks = const [];
+  List<TextRange> get punctuationMarks => _punctuationMarks;
+  set punctuationMarks(List<TextRange> v) {
+    if (identical(v, _punctuationMarks)) return;
+    _punctuationMarks = v;
+    notifyListeners();
+  }
+
+  /// A word the app has just corrected by itself, marked quietly for as long as
+  /// the "put it back" marker is up. Lowest of the four: a real finding on the
+  /// same word shows as that.
+  List<TextRange> _fixedMarks = const [];
+  List<TextRange> get fixedMarks => _fixedMarks;
+  set fixedMarks(List<TextRange> v) {
+    if (identical(v, _fixedMarks)) return;
+    _fixedMarks = v;
+    notifyListeners();
+  }
+
+  // The styles are `spell/review_marks.dart`'s, shared with the review panel.
+  static final _misspellingStyle = reviewUnderline(ReviewCategory.spelling);
+  static final _grammarStyle = reviewUnderline(ReviewCategory.grammar);
+  static final _punctuationStyle = reviewUnderline(ReviewCategory.punctuation);
 
   /// Re-split the finished span tree at misspelling boundaries and merge the
   /// wavy underline in.
@@ -1083,10 +1072,22 @@ class LiveMarkdownController extends TextEditingController {
   TextSpan _underlineMisspellings(TextSpan root, int caretLo, int caretHi) {
     // A word being typed must not flash red mid-word, so the range under the
     // caret is left alone until the caret leaves it.
-    final ranges = [
+    final spell = [
       for (final r in _misspellings)
         if (!(caretLo >= r.start && caretHi <= r.end)) r
     ];
+    final gram = [
+      for (final r in _grammarMarks)
+        if (!(caretLo >= r.start && caretHi <= r.end)) r
+    ];
+    final punct = [
+      for (final r in _punctuationMarks)
+        if (!(caretLo >= r.start && caretHi <= r.end)) r
+    ];
+    // Not hidden under the caret: the word was just fixed, and the caret is
+    // right behind it.
+    final fixed = [..._fixedMarks];
+    final ranges = [...spell, ...gram, ...punct, ...fixed];
     if (ranges.isEmpty) return root;
 
     var offset = 0;
@@ -1136,12 +1137,23 @@ class LiveMarkdownController extends TextEditingController {
       for (var i = 0; i < points.length - 1; i++) {
         final a = points[i], b = points[i + 1];
         if (a == b) continue;
-        final bad = overlapping
-            .any((r) => r.start <= start + a && r.end >= start + b);
+        bool covers(List<TextRange> rs) => rs.any((r) =>
+            r.start <= start + a &&
+            r.end >= start + b &&
+            overlapping.contains(r));
+        final mark = covers(spell)
+            ? _misspellingStyle
+            : covers(gram)
+                ? _grammarStyle
+                : covers(punct)
+                    ? _punctuationStyle
+                    : covers(fixed)
+                        ? correctedUnderline
+                        : null;
         pieces.add(TextSpan(
           text: text.substring(a, b),
-          style: bad
-              ? (span.style ?? const TextStyle()).merge(_misspellingStyle)
+          style: mark != null
+              ? (span.style ?? const TextStyle()).merge(mark)
               : span.style,
         ));
       }
@@ -1551,39 +1563,6 @@ class LiveMarkdownController extends TextEditingController {
     final lineEnd = lineStart + line.length;
     final onLine = lo >= 0 && hi >= lineStart && lo <= lineEnd;
 
-    // A flashcard written into the prose: `?[front](back)` on its own line.
-    // Same placeholder arithmetic as the picture below — the card stands for
-    // the line's FIRST character and the rest trails hidden, so the paragraph
-    // has exactly as many code units as the raw text and not one caret offset
-    // moves. See the long note on the image branch; it is the same trick and
-    // the same invariant.
-    if (line.isNotEmpty) {
-      final card = inlineCardRe.firstMatch(line);
-      if (card != null) {
-        out.add(_SourceSpan(
-          source: line.substring(0, 1),
-          alignment: PlaceholderAlignment.top,
-          // The width is in the key, as it is for an atom: a card that
-          // follows its box must be rebuilt when the box is resized, and a
-          // key of the text alone would hand back the card at its old width.
-          child: _atom(
-              'card|$lineStart|${line.length}|$onLine|$line|'
-              '${layoutWidth?.round()}',
-              () => _InlineCard(
-                    key: ValueKey('card@$lineStart'),
-                    width: inlineCardWidth(layoutWidth),
-                    front: card.group(1) ?? '',
-                    back: card.group(2) ?? '',
-                    selected: onLine,
-                    onEdit: (f, b) => replaceCardLine(
-                        lineStart, lineStart + line.length, line, f, b),
-                  )),
-        ));
-        out.add(TextSpan(text: line.substring(1), style: _hidden(base)));
-        return;
-      }
-    }
-
     // An in-flow image reference, drawn as the picture itself.
     //
     // The obvious way to do this — swap the line for a WidgetSpan — desyncs
@@ -1679,6 +1658,43 @@ class LiveMarkdownController extends TextEditingController {
     } else if (_quoteLineRe.hasMatch(line)) {
       // Read gives a quote a 2px margin above and below.
       base = base.copyWith(height: baseH + 4.0 / baseFs);
+    }
+
+    // **A line across the page** (`---`, `***`, `___`), drawn as the line
+    // itself unless the caret is on it, when the source shows so it can be
+    // edited or deleted. Same placeholder trick as a picture: the rule stands
+    // for the first character and the rest trails hidden, so no offset moves.
+    // 12px tall, the read renderer's `Divider(height: 12)`, so the box does
+    // not change height on entering or leaving it.
+    if (mdDividerRe.hasMatch(line) && line.trim().isNotEmpty) {
+      final w = layoutWidth;
+      final ruleBase = base.copyWith(height: 12.0 / baseFs);
+      if (onLine || w == null || w <= 0) {
+        out.add(TextSpan(text: line, style: _dim(ruleBase.copyWith(height: baseH))));
+        return;
+      }
+      out.add(_SourceSpan(
+        source: line.substring(0, 1),
+        width: w - 2,
+        alignment: PlaceholderAlignment.middle,
+        child: _atom(
+            'rule|$w|$dark',
+            () => SizedBox(
+                  width: w - 2,
+                  height: 12,
+                  child: Center(
+                    child: Container(
+                      height: 1,
+                      // The read renderer's divider colour (the theme's
+                      // `dividerColor` is the surfaces' border).
+                      color: (dark ? OnoteSurfaces.dark : OnoteSurfaces.light)
+                          .border,
+                    ),
+                  ),
+                )),
+      ));
+      out.add(TextSpan(text: line.substring(1), style: _hidden(ruleBase)));
+      return;
     }
 
     // Heading: markers collapse when the caret isn't on the line.
@@ -2029,69 +2045,6 @@ class LiveMarkdownController extends TextEditingController {
   }
 }
 
-/// A card inside a paragraph, in the live editor.
-///
-/// Deliberately NOT editable in place: you change it by editing the line, the
-/// same way you change a link or a picture reference. Backspacing into it
-/// breaks the `?[…](…)` shape and the raw text reappears, which is its own
-/// explanation of what just happened.
-class _InlineCard extends StatelessWidget {
-  const _InlineCard({
-    super.key,
-    required this.width,
-    required this.front,
-    required this.back,
-    required this.selected,
-    required this.onEdit,
-  });
-
-  /// From [inlineCardWidth] — the field's own width, so the card is exactly
-  /// as wide here as it is in the reading view.
-  final double width;
-  final String front;
-  final String back;
-  final bool selected;
-
-  /// Write a new front and back back into the source line.
-  final void Function(String front, String back) onEdit;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Container(
-          width: width,
-          height: kInlineCardHeight,
-          // A foreground decoration, so the caret outline costs no layout and
-          // the card cannot shift a pixel when the caret enters its line.
-          foregroundDecoration: selected
-              ? BoxDecoration(
-                  borderRadius: OnoteRadius.xlAll,
-                  border: Border.all(
-                      color: OnoteColors.brass400.withValues(alpha: .85)))
-              : null,
-          child: FlipCard(
-            front: front,
-            back: back,
-            compact: true,
-            trailing: Builder(
-              builder: (ctx) => IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 14),
-                color: OnoteColors.graphite400,
-                tooltip: 'Edit this card',
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                onPressed: () async {
-                  final r = await editCardDialog(ctx, front, back);
-                  if (r != null) onEdit(r.front, r.back);
-                },
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
 /// A [WidgetSpan] that remembers the source text it stands in for.
 ///
 /// The whole reason a picture can appear inside a live-editing TextField at
@@ -2347,24 +2300,27 @@ class _EditImageState extends State<_EditImage> {
 
   /// The corner grip.
   ///
-  /// It claims the pointer on the FIRST movement rather than after a pan's
-  /// 36px slop, because the field's own selection drag settles at 18px and
-  /// would otherwise win the arena on every slow drag — the handle worked when
-  /// yanked and did nothing when eased, which is the worst of both. A grip that
-  /// exists for one purpose and is 18px across can afford to be certain.
+  /// **It claims the pointer the moment it goes down**, before any movement.
+  /// It used to claim on the first movement, which was already earlier than a
+  /// pan would — but the field's own tap and selection recognisers were still
+  /// in the arena for the press itself, and they moved the caret on it, so a
+  /// resize flicked the picture between selected and not as the caret came
+  /// and went. The owner: *"when scaling the image gets repeatedly selected
+  /// and unselected … i think its because the cursor is still trying to select
+  /// stuff while i click and drag"*. A grip that exists for one purpose and is
+  /// 18px across can afford to be certain on press.
   Widget _handle() => MouseRegion(
         cursor: SystemMouseCursors.resizeUpLeftDownRight,
         child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
           gestures: {
-            ImmediateMultiDragGestureRecognizer:
-                GestureRecognizerFactoryWithHandlers<
-                    ImmediateMultiDragGestureRecognizer>(
-              ImmediateMultiDragGestureRecognizer.new,
-              (r) => r.onStart = (_) {
-                _startDrag();
-                return _ResizeDrag(onMove: _updateDrag, onDone: _endDrag);
-              },
+            _GripRecognizer: GestureRecognizerFactoryWithHandlers<
+                _GripRecognizer>(
+              _GripRecognizer.new,
+              (r) => r
+                ..onStart = _startDrag
+                ..onMove = _updateDrag
+                ..onDone = _endDrag,
             ),
           },
           child: Container(
@@ -2380,22 +2336,60 @@ class _EditImageState extends State<_EditImage> {
       );
 }
 
-class _ResizeDrag extends Drag {
-  _ResizeDrag({required this.onMove, required this.onDone});
-  final ValueChanged<Offset> onMove;
-  final VoidCallback onDone;
+/// **A drag that wins on press.** Accepts the pointer as it goes down, so no
+/// other recogniser under it (the text field's tap and selection) ever acts on
+/// the press, then reports every movement and the release. A cancelled drag
+/// still reports done: snapping back would lose work for no visible reason.
+class _GripRecognizer extends OneSequenceGestureRecognizer {
+  VoidCallback? onStart;
+  ValueChanged<Offset>? onMove;
+  VoidCallback? onDone;
+  bool _active = false;
+  int? _pointer;
 
   @override
-  void update(DragUpdateDetails details) => onMove(details.delta);
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+    _active = true;
+    // The box's own drag-select is a raw listener the arena cannot stop.
+    _pointer = event.pointer;
+    PointerClaims.claim(event.pointer);
+    onStart?.call();
+  }
 
   @override
-  void end(DragEndDetails details) => onDone();
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent) {
+      onMove?.call(event.localDelta);
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _finish();
+      stopTrackingPointer(event.pointer);
+    }
+  }
 
-  /// A cancelled drag still commits what was dragged so far. The alternative —
-  /// snapping back — loses work for no reason the user can see.
+  void _finish() {
+    final p = _pointer;
+    if (p != null) PointerClaims.release(p);
+    _pointer = null;
+    if (!_active) return;
+    _active = false;
+    onDone?.call();
+  }
+
   @override
-  void cancel() => onDone();
+  void rejectGesture(int pointer) {
+    _finish();
+    super.rejectGesture(pointer);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'picture resize grip';
 }
+
 
 // WrapSelectionFormatter moved to wrap_selection.dart, where every content
 // editor can reach it without importing this whole controller — the export
@@ -2542,8 +2536,7 @@ LinkSite linkSiteAt(String text, TextSelection sel) {
   if (lineEnd < 0) lineEnd = t.length;
   final line = t.substring(lineStart, lineEnd);
 
-  // A line that IS an object — a picture, a card — has no prose to link.
-  if (inlineCardRe.hasMatch(line)) return const LinkSite.no(LinkBlocked.object);
+  // A line that IS an object — a picture — has no prose to link.
   final img = LiveMarkdownController._imageLineRe.firstMatch(line);
   if (img != null) return const LinkSite.no(LinkBlocked.object);
 

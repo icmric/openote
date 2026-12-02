@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 
+import '../markdown/md_cards.dart';
+import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../update/app_update.dart' show kAppVersion;
 
 /// Markdown / Obsidian folder import (OPEN-9).
 ///
@@ -28,7 +31,8 @@ import '../state/app_state.dart';
 Future<int?> importMarkdownFolder(AppState app,
     {void Function(int done)? onProgress}) async {
   if (app.notebookId == null) return null;
-  final dir = await getDirectoryPath(confirmButtonText: 'Import this folder');
+  final dir = await getDirectoryPath(
+      confirmButtonText: app.strings.importThisFolder);
   if (dir == null) return null;
 
   final root = Directory(dir);
@@ -42,7 +46,7 @@ Future<int?> importMarkdownFolder(AppState app,
       nbId,
       TreeNode(
         kind: NodeKind.section,
-        title: _titleFromName(p.basename(dir)),
+        title: _titleFromName(p.basename(dir), app.strings.importUnnamedSection),
         position: order.next(),
       ));
 
@@ -75,7 +79,7 @@ Future<int?> importMarkdownFolder(AppState app,
               kind: NodeKind.page,
               parentId: section.id,
               level: level.clamp(0, 2),
-              title: _titleFromName(name),
+              title: _titleFromName(name, app.strings.defaultPageName),
               position: order.next(),
             ));
         app.importPage(nbId, folderPage.id, const [], PageProps());
@@ -92,7 +96,7 @@ Future<int?> importMarkdownFolder(AppState app,
           continue; // unreadable / invalid-UTF-8 file — skip, don't abort
         }
         final body = _stripFrontMatter(raw);
-        final title = _titleFromName(p.basenameWithoutExtension(e.path));
+        final title = _titleFromName(p.basenameWithoutExtension(e.path), app.strings.defaultPageName);
         final page = app.importNode(
             nbId,
             TreeNode(
@@ -102,13 +106,22 @@ Future<int?> importMarkdownFolder(AppState app,
               title: title,
               position: order.next(),
             ));
+        // A card the exporter wrote (`<details class="onote-card">`) comes back
+        // as a card. Any other Markdown is left as the text it is, and a card
+        // in the old `?[front](back)` form is converted when the page opens.
+        final cards = atomizeDetailsCards(_stripLeadingH1(body, title),
+            madeIn: kAppVersion);
+        final content = <String, dynamic>{'text': cards.text};
+        for (final a in cards.atoms) {
+          InlineAtom.putIn(content, a);
+        }
         final blocks = <Block>[
           Block(
             type: BlockType.text,
             x: AppState.pageLeftMargin,
             y: AppState.contentTop,
             w: 640,
-            content: {'text': _stripLeadingH1(body, title)},
+            content: content,
           ),
         ];
         app.importPage(nbId, page.id, blocks, PageProps());
@@ -154,9 +167,9 @@ class _PosCounter {
   String next() => 'a${(_base + _i++).toString().padLeft(15, '0')}';
 }
 
-String _titleFromName(String name) {
+String _titleFromName(String name, String untitled) {
   final t = name.replaceAll('_', ' ').trim();
-  return t.isEmpty ? 'Untitled' : t;
+  return t.isEmpty ? untitled : t;
 }
 
 /// Remove a leading YAML front-matter block if present. The opening AND closing

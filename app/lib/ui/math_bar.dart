@@ -27,13 +27,19 @@
 ///  * **The LaTeX view is one item behind the ellipsis**, never on the bar.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show listIn;
 import '../math/evaluate.dart';
 import '../math/math_inventory.dart';
 import '../math/math_view.dart';
 import '../theme/tokens.dart';
-import 'shortcut_overlay.dart';
+import 'command_button.dart';
+import 'keyboard_map.dart' show keysIn;
+import 'line_icons.dart';
 
 /// The shapes that stay on the bar, in this order, forever.
 ///
@@ -82,7 +88,9 @@ const List<String> kMathQuickShapes = [
 /// Listed by ID rather than by category so a door can draw from several — the
 /// large operators are STRUCTURES (they carry limit slots), and ≤ lives with
 /// the other comparisons rather than with the arithmetic it is filed under.
-typedef MathDoor = ({String label, String tip, List<String> ids});
+/// A door of the maths bar. [label] is an id (`shapes`); [mathTitleIn] and
+/// [mathDoorTipIn] say it in the reader's language.
+typedef MathDoor = ({String label, List<String> ids});
 
 /// The categories a door SWEEPS UP after its explicit list.
 ///
@@ -92,10 +100,10 @@ typedef MathDoor = ({String label, String tip, List<String> ids});
 /// stays, because order is a judgement no rule can make; anything not named
 /// there is appended, so a new symbol is browsable the moment it exists.
 const Map<String, List<MathCat>> kMathDoorSweeps = {
-  'Shapes': [MathCat.structure],
-  'Operators': [MathCat.common],
-  'Compare': [MathCat.compare],
-  'Sets': [MathCat.sets],
+  'shapes': [MathCat.structure],
+  'operators': [MathCat.common],
+  'compare': [MathCat.compare],
+  'sets': [MathCat.sets],
 };
 
 /// Ordered so a student reading left to right meets things in the order they
@@ -122,8 +130,8 @@ const Map<String, List<MathCat>> kMathDoorSweeps = {
 /// arrive in, which is the only order a student has already learnt.
 const List<MathDoor> kMathDoors = [
   (
-    label: 'Shapes',
-    tip: 'Indices, roots, brackets, grids, accents',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'shapes',
     ids: [
       // Scripts, together.
       'subscript', 'subsup',
@@ -143,8 +151,8 @@ const List<MathDoor> kMathDoors = [
     ],
   ),
   (
-    label: 'Operators',
-    tip: 'Plus or minus, times, divide, and the rest',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'operators',
     ids: [
       // Arithmetic first — this is what the door is for.
       'pm', 'times', 'div', 'cdot',
@@ -155,8 +163,8 @@ const List<MathDoor> kMathDoors = [
     ],
   ),
   (
-    label: 'Compare',
-    tip: 'Equals, inequalities, arrows',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'compare',
     ids: [
       // Equality, then inequality in the order a textbook introduces it:
       // strict before "or equal", and never split across a row break.
@@ -185,8 +193,8 @@ const List<MathDoor> kMathDoors = [
     // Ordered the way the topic is taught: differentiate, integrate, take a
     // limit, sum a series — each blank form followed by the filled-in ones
     // that save typing the same limits again.
-    label: 'Calculus',
-    tip: 'Derivatives, integrals, limits, sums and products',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'calculus',
     ids: [
       'ddx', 'partial', 'prime', 'nabla',
       'int', 'intdx', 'iint', 'oint',
@@ -196,15 +204,15 @@ const List<MathDoor> kMathDoors = [
     ],
   ),
   (
-    label: 'Greek',
-    tip: 'The whole alphabet, by name',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'greek',
     ids: [],
   ),
   (
     // Set WORK, not set membership: the operators that combine sets used to
     // live under Operators, so doing any of it meant two doors.
-    label: 'Sets',
-    tip: 'Membership, subsets, number systems, and logic',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'sets',
     ids: [
       'in', 'notin', 'subset', 'subseteq', 'notsubset',
       'cup', 'cap', 'setminus', 'emptyset',
@@ -214,15 +222,15 @@ const List<MathDoor> kMathDoors = [
     ],
   ),
   (
-    label: 'Functions',
-    tip: 'sin, cos, log, and friends',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'functions',
     ids: [],
   ),
   (
     // Renamed from "More", which shared its name with the row's own ellipsis
     // menu and said nothing about what was behind it.
-    label: 'Subjects',
-    tip: 'Geometry, statistics and science',
+    // stays-english: an id, worded by mathTitleIn
+    label: 'subjects',
     ids: [],
   ),
 ];
@@ -232,13 +240,48 @@ const List<MathDoor> kMathDoors = [
 /// Shares its spelling with the trailing `...` fold's tooltip by accident
 /// rather than by design — they are different controls, and this one is a
 /// door like the ones beside it.
-const String kMathFoldLabel = 'More';
+const String kMathFoldLabel = 'more';
+
+/// A door's or a group's name in [l]'s words. Door labels and [MathCat]
+/// names are ids; this is the one place they become words.
+String mathTitleIn(L l, String id) => switch (id) {
+      'shapes' => l.mathDoorShapes,
+      'operators' => l.mathDoorOperators,
+      'compare' => l.mathDoorCompare,
+      'calculus' => l.mathDoorCalculus,
+      'greek' => l.mathDoorGreek,
+      'sets' => l.mathDoorSets,
+      'setsAndLogic' => l.mathCatSets,
+      'functions' => l.mathDoorFunctions,
+      'subjects' => l.mathDoorSubjects,
+      kMathFoldLabel => l.barMore,
+      // MathCat names, for the groups inside a door.
+      'structure' => l.mathCatBuild,
+      'common' => l.mathCatCommon,
+      'stats' => l.mathCatStats,
+      'geometry' => l.mathCatGeometry,
+      'science' => l.mathCatScience,
+      _ => id,
+    };
+
+/// What a door holds, shown on hover.
+String mathDoorTipIn(L l, String id) => switch (id) {
+      'shapes' => l.mathTipShapes,
+      'operators' => l.mathTipOperators,
+      'compare' => l.mathTipCompare,
+      'calculus' => l.mathTipCalculus,
+      'greek' => l.mathTipGreek,
+      'sets' => l.mathTipSets,
+      'functions' => l.mathTipFunctions,
+      'subjects' => l.mathTipSubjects,
+      _ => '',
+    };
 
 /// Doors whose contents come from a whole category rather than a list.
 const Map<String, List<MathCat>> kMathDoorCats = {
-  'Greek': [MathCat.greek],
-  'Functions': [MathCat.functions],
-  'Subjects': [MathCat.geometry, MathCat.stats, MathCat.science],
+  'greek': [MathCat.greek],
+  'functions': [MathCat.functions],
+  'subjects': [MathCat.geometry, MathCat.stats, MathCat.science],
 };
 
 /// Every id named explicitly by SOME door, so a sweep can skip them.
@@ -282,7 +325,7 @@ List<MathGroup> mathDoorGroups(MathDoor door) {
     return [
       for (final c in cats)
         if (mathItemsIn(c).isNotEmpty)
-          (title: c.title, items: mathItemsIn(c))
+          (title: c == MathCat.sets ? 'setsAndLogic' : c.name, items: mathItemsIn(c))
     ];
   }
   return [(title: door.label, items: mathDoorItems(door))];
@@ -357,11 +400,39 @@ class _MathBarState extends State<MathBar> {
   final _searchKey = GlobalKey();
   final _search = TextEditingController();
 
+  /// One overlay for every panel, kept while the bar is up.
+  ///
+  /// **A door's panel is built once and kept.** Building one typesets every
+  /// symbol in it, up to 147 for Greek, and that happened on every open, so
+  /// a door was slow to open every time. Now a closed panel stays mounted
+  /// offstage and opening it again only paints it. The search panel is the
+  /// exception: it is light, and it should come up empty with the caret in it.
   OverlayEntry? _entry;
   String? _open;
 
+  /// Where each panel that has been opened sits, measured when it opened.
+  final Map<String, Rect> _placed = {};
+
+  /// Each panel, built once (see [_entry]). Cleared when the theme or the
+  /// language changes, which is all a door's panel depends on.
+  final Map<String, Widget> _panels = {};
+
+  /// Counts opens, so a kept panel fades in again each time it opens.
+  int _opens = 0;
+  final Map<String, int> _openedAt = {};
+
+  /// The bar's own rectangle, cut out of the barrier (see [_HoleClipper]).
+  Rect _bar = Rect.zero;
+
   GlobalKey _keyFor(String label) =>
       _doorKeys.putIfAbsent(label, () => GlobalKey());
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _panels.clear();
+    _entry?.markNeedsBuild();
+  }
 
   @override
   void dispose() {
@@ -372,43 +443,93 @@ class _MathBarState extends State<MathBar> {
   }
 
   void _close() {
-    _entry?.remove();
-    _entry = null;
-    if (mounted) setState(() => _open = null);
+    if (_open == null) return;
     _open = null;
+    _entry?.markNeedsBuild();
+    if (mounted) setState(() {});
   }
 
-  /// A press that landed outside the panel. Close — and if it landed on
-  /// another door, open that one now rather than making the student click a
-  /// second time.
-  void _barrierPressed(Offset global) {
-    // Which door was open BEFORE the close, so pressing that same door reads
-    // as "shut it" rather than closing and immediately reopening it.
-    final was = _open;
-    _close();
+  Widget _panelFor(String label) {
+    if (label == '__search') return _searchPanel();
+    if (label == kMathFoldLabel) {
+      // What is behind the fold depends on the window's width.
+      final id = '$kMathFoldLabel:${_folded.map((d) => d.label).join(',')}';
+      return _panels[id] ??= _groupsPanel(_foldedGroups());
+    }
+    return _panels[label] ??=
+        _doorPanel(kMathDoors.firstWhere((d) => d.label == label));
+  }
+
+  Widget _overlay(BuildContext ctx) {
+    final open = _open;
+    return Stack(children: [
+      // Opaque, so a click on the page does not also act on the page. The
+      // bar is cut out of it: its doors open and close themselves.
+      if (open != null)
+        Positioned.fill(
+          key: const ValueKey('__barrier'),
+          child: ClipPath(
+            clipper: _HoleClipper(_bar),
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (_) => _barrierPressed(),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      for (final e in _placed.entries)
+        if (e.key != '__search' || e.key == open)
+          Positioned(
+            key: ValueKey(e.key),
+            left: e.value.left,
+            top: e.value.top,
+            width: e.value.width,
+            child: Offstage(
+              offstage: e.key != open,
+              child: TickerMode(
+                enabled: e.key == open,
+                child: _Fade(
+                  play: _openedAt[e.key] ?? 0,
+                  child: Material(
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(8),
+                    clipBehavior: Clip.antiAlias,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: _panelFor(e.key),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+    ]);
+  }
+
+  /// A press that landed outside the panel and outside the bar: close.
+  ///
+  /// The bar itself is a hole in the barrier (see [_HoleClipper]), so its own
+  /// buttons take their own hover, pointer and click while a panel is open.
+  /// Over the barrier they showed the plain arrow and no hover, which made the
+  /// whole bar look dead whenever a door was open.
+  void _barrierPressed() => _close();
+
+  /// A press on the bar while a panel is open. A door, or the search, toggles
+  /// itself on the tap that follows, so it is left alone; anything else on the
+  /// bar (a quick shape, Graph, the angle switch) closes the panel first.
+  void _barPressed(PointerDownEvent e) {
+    if (_open == null) return;
     Rect? rectOf(GlobalKey k) {
       final box = k.currentContext?.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return null;
       return box.localToGlobal(Offset.zero) & box.size;
     }
 
-    for (final label in [
-      // Only the doors actually on the row have a laid-out button to hit, and
-      // the fold has one whenever anything is behind it.
-      for (final d in kMathDoors)
-        if (!_folded.contains(d)) d.label,
-      if (_folded.isNotEmpty) kMathFoldLabel,
-    ]) {
-      final r = rectOf(_keyFor(label));
-      if (r != null && r.contains(global)) {
-        if (was != label) _toggle(label);
-        return;
-      }
+    for (final k in [..._doorKeys.values, _searchKey]) {
+      final r = rectOf(k);
+      if (r != null && r.contains(e.position)) return;
     }
-    final s = rectOf(_searchKey);
-    if (s != null && s.contains(global) && was != '__search') {
-      _toggle('__search');
-    }
+    _close();
   }
 
   void _toggle(String label) {
@@ -427,42 +548,21 @@ class _MathBarState extends State<MathBar> {
     final maxLeft = overlay.size.width - panelWidth - 8;
     final left = maxLeft <= 8 ? 8.0 : origin.dx.clamp(8.0, maxLeft);
 
-    _entry = OverlayEntry(
-      builder: (ctx) => Stack(children: [
-        // Opaque, so a click on the page does not also act on the page — but
-        // it reports where it landed, which is what makes door-to-door work.
-        Positioned.fill(
-          child: Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: (e) => _barrierPressed(e.position),
-            child: const SizedBox.expand(),
-          ),
-        ),
-        Positioned(
-          left: left.toDouble(),
-          top: origin.dy + box.size.height + 2,
-          width: panelWidth,
-          child: _Fade(
-            child: Material(
-              elevation: 8,
-              borderRadius: BorderRadius.circular(8),
-              clipBehavior: Clip.antiAlias,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: switch (label) {
-                  '__search' => _searchPanel(),
-                  kMathFoldLabel => _groupsPanel(_foldedGroups()),
-                  _ => _doorPanel(
-                      kMathDoors.firstWhere((d) => d.label == label)),
-                },
-              ),
-            ),
-          ),
-        ),
-      ]),
-    );
-    Overlay.of(context).insert(_entry!);
-    setState(() => _open = label);
+    final barBox = context.findRenderObject() as RenderBox?;
+    _bar = barBox == null || !barBox.hasSize
+        ? Rect.zero
+        : barBox.localToGlobal(Offset.zero, ancestor: overlay) & barBox.size;
+    _placed[label] = Rect.fromLTWH(left.toDouble(),
+        origin.dy + box.size.height + 2, panelWidth, 0);
+    _openedAt[label] = ++_opens;
+    _open = label;
+    if (_entry == null) {
+      _entry = OverlayEntry(builder: _overlay);
+      Overlay.of(context).insert(_entry!);
+    } else {
+      _entry!.markNeedsBuild();
+    }
+    setState(() {});
   }
 
   void _pick(MathItem item) {
@@ -471,8 +571,7 @@ class _MathBarState extends State<MathBar> {
   }
 
   /// Which doors are on the row, and which are behind [kMathFoldLabel], at a
-  /// given width. Set during layout and read by [_barrierPressed], which
-  /// runs from a pointer event rather than from a build.
+  /// given width. Set during layout and read by the fold's panel.
   List<MathDoor> _folded = const [];
 
   /// A door's rendered width, measured rather than tabulated.
@@ -483,17 +582,9 @@ class _MathBarState extends State<MathBar> {
   /// from the context matters: a student reading at 150% has wider words, and
   /// a table of constants measured at 100% would fold nothing while the row
   /// overflowed.
-  double _doorWidth(BuildContext context, String label) {
-    // right padding 3 + border 1 + left pad 6 + text + arrow 11 + pad 1 +
-    // border 1.
-    const chrome = 23.0;
-    final tp = TextPainter(
-      text: TextSpan(text: label, style: OnoteType.small),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    return tp.width + chrome;
-  }
+  double _doorWidth(BuildContext context, String label) =>
+      commandButtonWidth(context, mathTitleIn(L.of(context), label),
+          dropdown: true);
 
   /// **The doors, and a fold for whatever will not fit.**
   ///
@@ -561,24 +652,32 @@ class _MathBarState extends State<MathBar> {
           if (mounted && _open == was) _close();
         });
       }
+      final l = L.of(context);
       return Row(mainAxisSize: MainAxisSize.min, children: [
         for (final door in kMathDoors.take(shown))
-          _DoorButton(
+          KeyedSubtree(
             key: _keyFor(door.label),
-            label: door.label,
-            tooltip: door.tip,
-            open: _open == door.label,
-            surfaces: s,
-            onTap: () => _toggle(door.label),
+            child: CommandButton(
+              glyph: mathFamilyGlyph(door.label),
+              label: mathTitleIn(l, door.label),
+              tooltip: mathDoorTipIn(l, door.label),
+              dropdown: true,
+              selected: _open == door.label,
+              onPressed: () => _toggle(door.label),
+            ),
           ),
         if (folded.isNotEmpty)
-          _DoorButton(
+          KeyedSubtree(
             key: _keyFor(kMathFoldLabel),
-            label: kMathFoldLabel,
-            tooltip: folded.map((d) => d.label).join(', '),
-            open: _open == kMathFoldLabel,
-            surfaces: s,
-            onTap: () => _toggle(kMathFoldLabel),
+            child: CommandButton(
+              icon: Icons.more_horiz,
+              label: mathTitleIn(l, kMathFoldLabel),
+              tooltip: listIn(
+                  l, [for (final d in folded) mathTitleIn(l, d.label)]),
+              dropdown: true,
+              selected: _open == kMathFoldLabel,
+              onPressed: () => _toggle(kMathFoldLabel),
+            ),
           ),
       ]);
     });
@@ -607,7 +706,7 @@ class _MathBarState extends State<MathBar> {
               if (groups.length > 1)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(2, 4, 2, 4),
-                  child: Text(g.title,
+                  child: Text(mathTitleIn(L.of(context), g.title),
                       style: OnoteType.small.copyWith(
                           color: s.textSecondary,
                           fontWeight: FontWeight.w600)),
@@ -631,7 +730,7 @@ class _MathBarState extends State<MathBar> {
     final s = context.surfaces;
     return StatefulBuilder(builder: (ctx, setLocal) {
       final q = _search.text.trim();
-      final hits = q.isEmpty ? const <MathItem>[] : searchMathItems(q);
+      final hits = q.isEmpty ? const <MathItem>[] : searchMathItems(q, words: L.of(context));
       return SizedBox(
         height: 300,
         child: Column(
@@ -652,7 +751,7 @@ class _MathBarState extends State<MathBar> {
                   contentPadding:
                       const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                   border: const OutlineInputBorder(),
-                  hintText: 'What are you after? "not equal", "theta"',
+                  hintText: L.of(context).mathSearchHint,
                   hintStyle: OnoteType.small.copyWith(color: s.textSecondary),
                 ),
                 onChanged: (_) => setLocal(() {}),
@@ -666,7 +765,7 @@ class _MathBarState extends State<MathBar> {
               child: SingleChildScrollView(
                 child: q.isEmpty
                     ? _panelSection(
-                        'Recent',
+                        L.of(context).navRecent,
                         [
                           for (final id in widget.recentIds)
                             if (mathItemsById[id] case final i?) i
@@ -676,16 +775,28 @@ class _MathBarState extends State<MathBar> {
                         ? Padding(
                             padding: const EdgeInsets.all(8),
                             child: Text(
-                              "Openote doesn't have that as a button yet. "
-                              'Anything at all can be written by hand from '
-                              '⋯ ▸ Write the LaTeX by hand.',
+                              L.of(context).mathNoButton(
+                                  L.of(context).barEquationBadge,
+                                  L.of(context).mathLatex),
                               style: OnoteType.small
                                   .copyWith(color: s.textSecondary),
                             ),
                           )
                         : _panelSection(
-                            'Matches — Enter takes the first', hits, s),
+                            L.of(context).mathSearchFirst(
+                                // stays-english: key name, swapped by keysIn
+                                keysIn(L.of(context), 'Enter')),
+                            hits,
+                            s),
               ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              // stays-english: a key name, which keysIn swaps for this language's.
+              L.of(context).mathTips(keysIn(L.of(context), 'Space')),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: OnoteType.caption.copyWith(color: s.textSecondary),
             ),
           ],
         ),
@@ -713,94 +824,124 @@ class _MathBarState extends State<MathBar> {
         ],
       );
 
+  /// Graph, Evaluate, the angle mode and LaTeX: on the row in both modes.
+  ///
+  /// **Nothing is behind a ⋯ any more.** Graph and Evaluate are what you can
+  /// DO with the equation you have written, and the owner on finding Evaluate
+  /// in a menu: *"basically impossible to just stumble across, which is how
+  /// most people learn about these features."* Writing LaTeX is its own
+  /// button, lit while it is on. The angle button is named for the mode you
+  /// are IN, so it reads in every language where a DEG box did not.
+  ///
+  /// Graph and Evaluate are always enabled: each is a closure, because
+  /// `setActiveMath` is called from the editor's own build and does not
+  /// notify, so whether there is anything to graph is asked on the press.
+  List<Widget> _actions(L l) {
+    final degrees = widget.angleMode == AngleMode.degrees;
+    return [
+      CommandButton(
+        icon: Icons.show_chart,
+        label: l.mathGraph,
+        tooltip: l.mathGraphTip,
+        onPressed: widget.onDrawGraph,
+      ),
+      CommandButton(
+        icon: Icons.calculate_outlined,
+        label: l.mathEvaluate,
+        tooltip: l.mathEvaluateTip,
+        onPressed: widget.onEvaluateAtValue,
+      ),
+      CommandButton(
+        icon: Icons.architecture,
+        label: degrees ? l.mathDegreesName : l.mathRadiansName,
+        tooltip: degrees ? l.mathDegrees : l.mathRadians,
+        onPressed: widget.onToggleAngleMode,
+      ),
+      CommandButton(
+        icon: Icons.data_object,
+        label: l.mathLatex,
+        tooltip: widget.latexMode ? l.mathBackToButtons : l.mathWriteLatex,
+        selected: widget.latexMode,
+        onPressed: widget.latexAvailable ? widget.onToggleLatex : null,
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l = L.of(context);
 
     if (widget.latexMode) {
-      return Row(mainAxisSize: MainAxisSize.min, children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, right: 10),
-          child: Text(
-            "Writing the LaTeX by hand — anything the buttons can't do goes "
-            'here.',
-            style: OnoteType.small.copyWith(color: s.textSecondary),
+      // The families make way for a line saying what this mode is for.
+      return Listener(
+        onPointerDown: _barPressed,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 10),
+            child: Text(
+              l.mathWritingLatex,
+              style: OnoteType.small.copyWith(color: s.textSecondary),
+            ),
           ),
-        ),
-        ..._doButtons(
-          onDrawGraph: widget.onDrawGraph,
-          onEvaluateAtValue: widget.onEvaluateAtValue,
-          surfaces: s,
-        ),
-        _AngleSwitch(
-          mode: widget.angleMode,
-          onToggle: widget.onToggleAngleMode,
-          surfaces: s,
-        ),
-        _MoreMenu(
-          latexMode: widget.latexMode,
-          latexAvailable: widget.latexAvailable,
-          onToggleLatex: widget.onToggleLatex,
-          surfaces: s,
-        ),
-      ]);
+          ..._actions(l),
+        ]),
+      );
     }
 
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      for (final id in kMathQuickShapes)
-        if (mathItemsById[id] case final item?)
-          MathChip(
-              item: item, onTap: widget.onInsert, surfaces: s, dense: true),
-      _Sep(surfaces: s),
-      // **The doors compact; everything else is pinned.**
-      //
-      // `Flexible` is how the strip learns what room it has, and it learns it
-      // EXACTLY: a `Row` lays its inflexible children out first and offers
-      // the remainder to the flexible ones, so the strip is handed the width
-      // left over by the chips, the commands and the fold's own button with
-      // nothing measured by hand. `CompactingToolbar` has to be told each of
-      // its controls' widths for want of this; a strip of one kind of control
-      // in one slot does not.
-      //
-      // Which is also why the equation face no longer sits in a horizontal
-      // `SingleChildScrollView`. That axis is unbounded on purpose — it is
-      // what lets content wider than the window scroll — so a `LayoutBuilder`
-      // inside one is offered infinity and folds nothing. Insert made the
-      // same move for the same reason.
-      Flexible(child: _doorStrip(s)),
-      _Sep(surfaces: s),
-      _DoorButton(
-        key: _searchKey,
-        icon: Icons.search,
-        tooltip: 'Find a symbol by name',
-        open: _open == '__search',
-        surfaces: s,
-        onTap: () => _toggle('__search'),
-      ),
-      ..._doButtons(
-        onDrawGraph: widget.onDrawGraph,
-        onEvaluateAtValue: widget.onEvaluateAtValue,
-        surfaces: s,
-      ),
-      _AngleSwitch(
-        mode: widget.angleMode,
-        onToggle: widget.onToggleAngleMode,
-        surfaces: s,
-      ),
-      _MoreMenu(
-        latexMode: widget.latexMode,
-        latexAvailable: widget.latexAvailable,
-        onToggleLatex: widget.onToggleLatex,
-        surfaces: s,
-      ),
-    ]);
+    return Listener(
+      onPointerDown: _barPressed,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        // The four builds used most are small controls, like bold on Home.
+        for (final id in kMathQuickShapes)
+          if (mathItemsById[id] case final item?)
+            MathChip(
+                item: item, onTap: widget.onInsert, surfaces: s, dense: true),
+        const CommandDivider(),
+        // **The families compact; everything else is pinned.** `Flexible` is
+        // how the strip learns exactly what room it has: a `Row` lays out its
+        // inflexible children first and offers the rest to this one.
+        Flexible(child: _doorStrip(s)),
+        const CommandDivider(),
+        KeyedSubtree(
+          key: _searchKey,
+          child: CommandButton(
+            icon: Icons.search,
+            label: l.mathFind,
+            tooltip: l.mathFindSymbol,
+            selected: _open == '__search',
+            onPressed: () => _toggle('__search'),
+          ),
+        ),
+        ..._actions(l),
+      ]),
+    );
   }
+}
+
+/// Everything except [hole]. A [ClipPath] hit-tests against its clip, so a
+/// barrier clipped by this lets presses and the pointer through the hole.
+class _HoleClipper extends CustomClipper<Path> {
+  const _HoleClipper(this.hole);
+  final Rect hole;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(Offset.zero & size)
+    ..addRect(hole);
+
+  @override
+  bool shouldReclip(_HoleClipper old) => old.hole != hole;
 }
 
 /// The panel's entrance: a quick fade and a 4 px rise, matching the register
 /// the toolbar already uses for a tab switch.
 class _Fade extends StatefulWidget {
-  const _Fade({required this.child});
+  const _Fade({required this.play, required this.child});
+
+  /// Changes each time the panel opens, which plays the entrance again.
+  final int play;
   final Widget child;
 
   @override
@@ -811,6 +952,12 @@ class _FadeState extends State<_Fade> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
       vsync: this, duration: kMathMenuFade)
     ..forward();
+
+  @override
+  void didUpdateWidget(_Fade old) {
+    super.didUpdateWidget(old);
+    if (old.play != widget.play) _c.forward(from: 0);
+  }
 
   @override
   void dispose() {
@@ -835,307 +982,48 @@ class _FadeState extends State<_Fade> with SingleTickerProviderStateMixin {
   }
 }
 
-/// A door on the row.
+/// A family's own symbol, standing in for its icon (§7a.2c): what is in it.
 ///
-/// **The arrow is back.** It was cut last round to save 120 px of row width,
-/// and the owner asked for it: *"id like a little arrow on the menu buttons up
-/// top when there is a drop down to make it clear they are a menu."* Right —
-/// without it a door is indistinguishable from a button that inserts
-/// something, which is what every chip beside it does. It is a 12 px caret
-/// rather than the 15 px default, and the row was re-measured with it.
-///
-/// The button also shows when its own panel is open, so the row says where you
-/// are rather than leaving the panel to float unattached.
-class _DoorButton extends StatelessWidget {
-  const _DoorButton({
-    super.key,
-    this.label,
-    this.icon,
-    required this.tooltip,
-    required this.open,
-    required this.surfaces,
-    required this.onTap,
-  });
+/// **Drawn as line icons** ([LineIcon]), as the design board draws them. They
+/// were the maths font's own glyphs, which draws ±, ≤, ∫ and ∈ with hairlines
+/// and has no bold for them: beside Structures they looked faint (owner,
+/// 1 Dec 2026: "really thin compared to the rest of the icons").
+Widget mathFamilyGlyph(String id) => switch (id) {
+      'shapes' => const Icon(Icons.dashboard_customize_outlined),
+      'subjects' => const LineIcon(LineGlyph.subjects),
+      'operators' => const LineIcon(LineGlyph.plusMinus),
+      'compare' => const LineIcon(LineGlyph.lessOrEqual),
+      'calculus' => const LineIcon(LineGlyph.integral),
+      'greek' => const LineIcon(LineGlyph.alpha),
+      'sets' => const LineIcon(LineGlyph.elementOf),
+      'functions' => const LineIcon(LineGlyph.function),
+      _ => const LineIcon(LineGlyph.box),
+    };
 
-  final String? label;
-  final IconData? icon;
-  final String tooltip;
-  final bool open;
-  final OnoteSurfaces surfaces;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final ink = open ? accent : surfaces.textPrimary;
-    return Padding(
-      padding: const EdgeInsets.only(right: 3),
-      child: Tooltip(
-        message: tooltip,
-        child: InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(5),
-          onTap: onTap,
-          child: Container(
-            height: OnoteSize.button,
-            padding: EdgeInsets.only(left: label == null ? 5 : 6, right: 1),
-            decoration: BoxDecoration(
-              color: open ? accent.withValues(alpha: 0.10) : null,
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: open ? accent : surfaces.border),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) Icon(icon, size: OnoteIcon.sm, color: ink),
-              if (label != null)
-                Text(label!, style: OnoteType.small.copyWith(color: ink)),
-              Icon(Icons.arrow_drop_down, size: 11, color: ink),
-            ]),
-          ),
-        ),
-      ),
-    );
+/// How wide the Equation tab's row is, so the command bar can tell whether
+/// every tab keeps its names (§7a.2c). With [families] false, the families
+/// are counted folded into their More button, which is how this row makes
+/// room before its names go.
+double mathBarWidth(BuildContext context,
+    {required bool names, bool families = true}) {
+  final l = L.of(context);
+  double w(String label, {bool dropdown = false}) =>
+      commandButtonWidth(context, label, dropdown: dropdown, names: names);
+  var total = kMathQuickShapes.length * (MathChip.size + 3) + 2 * 13.0;
+  if (families) {
+    for (final d in kMathDoors) {
+      total += w(mathTitleIn(l, d.label), dropdown: true);
+    }
+  } else {
+    total += w(mathTitleIn(l, kMathFoldLabel), dropdown: true);
   }
+  return total +
+      w(l.mathFind) +
+      w(l.mathGraph) +
+      w(l.mathEvaluate) +
+      math.max(w(l.mathDegreesName), w(l.mathRadiansName)) +
+      w(l.mathLatex);
 }
-
-class _Sep extends StatelessWidget {
-  const _Sep({required this.surfaces});
-  final OnoteSurfaces surfaces;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: SizedBox(
-          height: 20,
-          child: VerticalDivider(width: 1, color: surfaces.border),
-        ),
-      );
-}
-
-/// Degrees or radians, in one click.
-///
-/// The owner: *"Please also add a way to easily switch between degrees and
-/// radians."* It sits where the answer readout used to, which is the only
-/// spare width on a row measured at 1144.75 px against a 1150 px guard — and
-/// it is a better tenant, because it is a SETTING (rare, deliberate) rather
-/// than a readout (constant, and better placed at the caret).
-///
-/// The label says the mode you are IN, not the one you would switch to. A
-/// button labelled with its own opposite is a coin-flip every time.
-/// **Draw this equation as a graph, beside it.**
-///
-/// On the row rather than behind the `...` fold. It was in the fold because
-/// it cost the row no width there, and the owner, on using it: *"i dont love
-/// the location of the 'graph this' button, isnt super intuitive. Could we
-/// maybe break this out into its own button?"* A command that MAKES something
-/// is not an advanced setting, and nobody opens a fold to find out what is in
-/// it.
-///
-/// Always enabled. `drawGraph` is a closure rather than a flag precisely
-/// because `setActiveMath` is called from the editor's own build and does not
-/// notify — any emptiness captured here would be one keystroke stale — so the
-/// question "is there anything to graph" is asked when the button is pressed,
-/// and answered there.
-/// **The two things you can DO with the equation you have written**, in the
-/// same shape, beside each other.
-///
-/// Graph was a labelled button on the row and Evaluate was the second item of
-/// the `⋯` menu, which is an odd pair of homes for two halves of one idea.
-/// The owner, on the one in the menu: *"this is super helpful and i like it
-/// ... although its rather buried away at the moment, this isnt ideal because
-/// those who would want it probably wont just stumble across it"*, and again:
-/// *"We are also hiding this option in a menu, making it hard to find,
-/// anoying to get to, and basically impossible to just stumble across, which
-/// is how most people learn about these features."*
-///
-/// Stumbling across it is the whole requirement, and nothing that lives
-/// behind an ellipsis is ever stumbled across.
-///
-/// Always enabled. The callback is a closure rather than a flag precisely
-/// because `setActiveMath` is called from the editor's own build and does not
-/// notify — any emptiness captured here would be one keystroke stale — so the
-/// question "is there anything to graph" is asked when the button is pressed,
-/// and answered there.
-class _DoButton extends StatelessWidget {
-  const _DoButton({
-    required this.icon,
-    required this.label,
-    required this.tooltip,
-    required this.onTap,
-    required this.surfaces,
-  });
-
-  final IconData icon;
-  final String label;
-  final String tooltip;
-  final VoidCallback? onTap;
-  final OnoteSurfaces surfaces;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(right: 3),
-        child: Tooltip(
-          message: tooltip,
-          child: SizedBox(
-            height: OnoteSize.button,
-            child: InkWell(
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(5),
-              onTap: onTap,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: surfaces.border),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon,
-                          size: OnoteIcon.sm, color: surfaces.textPrimary),
-                      const SizedBox(width: 4),
-                      Text(label,
-                          style: OnoteType.small.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: surfaces.textPrimary,
-                          )),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-/// Graph and Evaluate, together, in the order a student meets them.
-List<Widget> _doButtons({
-  required VoidCallback? onDrawGraph,
-  required VoidCallback? onEvaluateAtValue,
-  required OnoteSurfaces surfaces,
-}) =>
-    [
-      _DoButton(
-        icon: Icons.show_chart,
-        label: 'Graph',
-        tooltip: 'Draw this equation as a graph beside it',
-        onTap: onDrawGraph,
-        surfaces: surfaces,
-      ),
-      _DoButton(
-        icon: Icons.calculate_outlined,
-        // Not "Evaluate at a value…" — the menu's wording, three words long
-        // because a menu row has the room and an ellipsis to spend. The
-        // tooltip says the rest.
-        label: 'Evaluate',
-        tooltip: 'Put values into this equation and see the result, beside it',
-        onTap: onEvaluateAtValue,
-        surfaces: surfaces,
-      ),
-    ];
-
-class _AngleSwitch extends StatelessWidget {
-  const _AngleSwitch({
-    required this.mode,
-    required this.onToggle,
-    required this.surfaces,
-  });
-
-  final AngleMode mode;
-  final VoidCallback? onToggle;
-  final OnoteSurfaces surfaces;
-
-  @override
-  Widget build(BuildContext context) {
-    final deg = mode == AngleMode.degrees;
-    return Padding(
-      padding: const EdgeInsets.only(right: 3),
-      child: Tooltip(
-        message: deg
-            ? 'Angles are in degrees — click for radians'
-            : 'Angles are in radians — click for degrees',
-        child: SizedBox(
-          height: OnoteSize.button,
-          child: InkWell(
-            mouseCursor: WidgetStateMouseCursor.clickable,
-            borderRadius: BorderRadius.circular(5),
-            onTap: onToggle,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: surfaces.border),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Center(
-                  child: Text(
-                    deg ? 'DEG' : 'RAD',
-                    style: OnoteType.small.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: surfaces.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The Advanced fold, and the things that belong beside it. One `⋯`, so the
-/// row is not carrying a word-labelled button a student will never press.
-class _MoreMenu extends StatelessWidget {
-  const _MoreMenu({
-    required this.latexMode,
-    required this.latexAvailable,
-    required this.onToggleLatex,
-    required this.surfaces,
-  });
-
-  final bool latexMode;
-  final bool latexAvailable;
-  final VoidCallback onToggleLatex;
-  final OnoteSurfaces surfaces;
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-        tooltip: 'More',
-        position: PopupMenuPosition.under,
-        icon: Icon(Icons.more_horiz, size: OnoteIcon.sm, color: surfaces.textPrimary),
-        onSelected: (v) {
-          if (v == 'latex') onToggleLatex();
-          if (v == 'help') showShortcutOverlay(context);
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem<String>(
-            value: 'latex',
-            enabled: latexAvailable,
-            child: Text(latexMode
-                ? 'Back to the buttons'
-                : 'Write the LaTeX by hand'),
-          ),
-          // Evaluate used to be here, as the second row. It is a button on the
-          // row now — see [_DoButton] — because a thing nobody stumbles across
-          // may as well not exist.
-          // **With the backslashes.** This line used to read "type sqrt, sum,
-          // theta", and typing `sqrt` and a space gives you the four letters:
-          // the build-up requires the leading `\`, deliberately, so that
-          // `alpha`, `in`, `div` and `deg` stay the ordinary words they are.
-          // The one place in the app that taught its own signature feature
-          // taught it wrong, greyed out, which reads as "this is broken".
-          const PopupMenuItem<String>(
-            value: 'help',
-            child: Text(r'Tips: 1/2 is a fraction · \sqrt \sum \theta · '
-                '= then space works it out · Tab fills the next box'),
-          ),
-        ],
-      );
-}
-
 
 /// **One offer, drawn at a size you can actually read.**
 ///
@@ -1207,9 +1095,8 @@ class MathChip extends StatelessWidget {
     // `name (REPLACE_BX)`, not `name — type REPLACE_BX`: the owner's call, and the
     // shorter form reads as one label instead of a sentence with an
     // instruction buried in it.
-    final tip = item.typeIt == null
-        ? item.name
-        : '${item.name} (${item.typeIt})';
+    final name = mathItemNameIn(L.of(context), item);
+    final tip = item.typeIt == null ? name : '$name (${item.typeIt})';
 
     return Padding(
       padding: const EdgeInsets.only(right: 3),
@@ -1265,7 +1152,7 @@ class MathChip extends StatelessWidget {
                       : FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            item.label ?? item.name,
+                            item.label ?? mathItemNameIn(L.of(context), item),
                             maxLines: 1,
                             style: TextStyle(
                                 fontSize: dense ? 14 : 17,

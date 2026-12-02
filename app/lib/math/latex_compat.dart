@@ -24,6 +24,7 @@
 /// a correct equation stops working.
 library;
 
+import '../l10n/l10n.dart';
 import 'math_parse.dart';
 import 'math_tree.dart';
 
@@ -449,23 +450,20 @@ bool _isLetter(int c) =>
 /// \sideset" tells a 15-year-old nothing except that something is broken. The
 /// point of the message is to say the maths is SAFE and only the picture is
 /// missing, so nobody retypes an equation that was stored perfectly.
-String mathDisplayProblem(Object error) {
+String mathDisplayProblem(L l, Object error) {
   final raw = error is Exception ? error.toString() : '$error';
   final message = _errorMessage(error) ?? raw;
 
   final env = RegExp(r'No such environment:\s*(\S+)').firstMatch(message);
   if (env != null) {
-    return "Openote can't lay this equation out as “${env.group(1)}” yet. "
-        'The maths below is saved exactly as it was written.';
+    return l.mathCantShowEnv(env.group(1)!);
   }
   final cmd =
       RegExp(r'Undefined control sequence:\s*(\\?\S+)').firstMatch(message);
   if (cmd != null) {
-    return "Openote doesn't know the command ${cmd.group(1)} yet. "
-        'The maths below is saved exactly as it was written.';
+    return l.mathUnknownCommand(cmd.group(1)!);
   }
-  return "Openote can't draw this equation yet. "
-      'The maths below is saved exactly as it was written.';
+  return l.mathCantShow;
 }
 
 String? _errorMessage(Object error) {

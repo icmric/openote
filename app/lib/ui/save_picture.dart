@@ -19,13 +19,16 @@
 /// half, and `pictureIn` in `context_menus.dart` for the block half.
 library;
 
+import '../export/save_where.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 import '../store/repository.dart';
+import 'toast.dart';
 
 /// The extension for [mime], defaulting to `png`.
 ///
@@ -68,20 +71,27 @@ Future<void> savePictureBytes(
   required String notHereYet,
 }) async {
   void say(String msg) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(msg)));
+      .showToast(SnackBar(content: Text(msg)));
 
   if (bytes == null) {
     say(notHereYet);
     return;
   }
-  final loc = await getSaveLocation(
+  final loc = await chooseSaveLocation(
       suggestedName: suggestedPictureName(bytes, mime: mime, base: base));
   if (loc == null) return;
   try {
     await File(loc.path).writeAsBytes(bytes);
   } catch (e) {
-    if (context.mounted) say("That copy didn't save: $e");
+    if (context.mounted) say(L.of(context).barSaveFailed('$e'));
     return;
   }
-  if (context.mounted) say('Saved to ${loc.path}');
+  String? where;
+  try {
+    where = await finishSave(loc.path);
+  } catch (e) {
+    if (context.mounted) say(L.of(context).barSaveFailed('$e'));
+    return;
+  }
+  if (where != null && context.mounted) say(L.of(context).savedTo(where));
 }

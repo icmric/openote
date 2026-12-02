@@ -36,6 +36,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
+import 'package:flutter/widgets.dart' show Locale;
+
+import '../l10n/l10n.dart';
 
 import '../store/sqlite_backend.dart';
 
@@ -72,7 +75,12 @@ class ImportWriterConfig {
     this.syncLogEnabled = true,
     this.sqliteLibrary,
     this.preparsedJson,
+    this.localeName = 'en',
   });
+
+  /// The reader's language, for the names given to things that arrive with
+  /// none. A string, because `L` itself cannot cross into the isolate.
+  final String localeName;
 
   /// The `.onepkg` on disk. A **path**, not bytes: a five-year notebook is
   /// hundreds of MB and reading it is the isolate's job too.
@@ -366,7 +374,12 @@ void importWriterMain((SendPort, Map<Object?, Object?>) message) {
 /// (container first, then the op — a log entry for a write that failed would
 /// make rebuild-from-log differ on every disk error, ADR-0006 §7).
 class IsolateImportSink implements ImportSink {
-  IsolateImportSink(this.writer, this.recorder, this.blobs);
+  IsolateImportSink(this.writer, this.recorder, this.blobs,
+      {String localeName = 'en'})
+      : words = lookupL(Locale(localeName));
+
+  @override
+  final L words;
 
   /// Open a sink over an already-open container, attaching an op-log recorder
   /// unless logging is off.
@@ -379,7 +392,8 @@ class IsolateImportSink implements ImportSink {
     final blobs =
         OpLogStore.forNotebook(config.notebookPath, logDir: config.logDir);
     if (!config.syncLogEnabled) {
-      return IsolateImportSink(writer, null, blobs);
+      return IsolateImportSink(writer, null, blobs,
+          localeName: config.localeName);
     }
     // Settings are Repository's, and Repository is not here. A map is enough:
     // the only setting `SyncRecorder.open` reads is the device id (passed in)
@@ -396,7 +410,9 @@ class IsolateImportSink implements ImportSink {
       writeSetting: (k, v) => settings[k] = v,
       materialiseBlobs: config.materialiseBlobs,
     );
-    return IsolateImportSink(writer, recorder, blobs).._settings = settings;
+    return IsolateImportSink(writer, recorder, blobs,
+        localeName: config.localeName)
+      .._settings = settings;
   }
 
   final NotebookWriter writer;
@@ -578,6 +594,7 @@ ImportWriterHandle startImportWriter(
     // crash before it becomes a failed import rather than a progress card that
     // never moves again.
     if (msg == null) {
+      // stays-english: technical detail, under Details (advanced) and in logs
       finish(null, ImportWriterException('the import stopped unexpectedly'));
       return;
     }
@@ -643,6 +660,7 @@ class ImportWriterException implements Exception {
   final List<String> skippedSections;
 
   @override
+  // stays-english: technical detail, under Details (advanced) and in logs
   String toString() => message ?? 'the import produced nothing readable';
 }
 

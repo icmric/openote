@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import '../ink/ink_storage.dart';
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +29,7 @@ import 'media_drop.dart';
 import 'ink_painter.dart';
 import 'page_title_view.dart';
 import 'portal_view.dart';
+import '../ui/toast.dart';
 
 /// The page canvas (CANVAS-1 v0.3): an auto-growing page surface on a neutral
 /// backdrop. Select-mode input model (style guide §8):
@@ -39,6 +42,14 @@ import 'portal_view.dart';
 ///                                            (CANVAS-7, Data Model §3.2)
 ///   · middle-drag                          → pan · Ctrl+scroll → zoom
 ///   · trackpad pan/pinch                   → pan/zoom · two-finger touch → pinch
+/// How long a pen must be held still on the page before it becomes the
+/// eraser (issue #34; [AppState.holdToErase]).
+const kHoldToEraseDelay = Duration(milliseconds: 800);
+
+/// How far, in screen pixels, a held pen may drift and still count as still.
+/// A hand resting a pen on glass wobbles by a pixel or two.
+const kHoldToEraseSlop = 4.0;
+
 class PageCanvas extends StatefulWidget {
   /// **How long after its last signal a pen still counts as in range.**
   ///
@@ -491,6 +502,7 @@ class _PageCanvasState extends State<PageCanvas> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_noteSpace);
     PenButtons.bits.removeListener(_penBitsChanged);
     _eraserAt.dispose();
     _wetTick.dispose();
@@ -501,6 +513,7 @@ class _PageCanvasState extends State<PageCanvas> {
   void initState() {
     super.initState();
     PenButtons.bits.addListener(_penBitsChanged);
+    HardwareKeyboard.instance.addHandler(_noteSpace);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       controller.pageSize = app.pageSize();
       // Restore this page's remembered view if the user actually adjusted it
@@ -516,6 +529,78 @@ class _PageCanvasState extends State<PageCanvas> {
         controller.fitWidth(app.contentExtent().right);
       }
     });
+  }
+
+  // ── Space-drag pans (§1.15) ─────────────────────────────────────────────
+  //
+  // Middle-drag pans, two fingers pan, the wheel scrolls — and a graphics
+  // tablet has none of those, so somebody working with a pen could only move
+  // round the page by the scroll bar (#20). Holding Space turns any drag into
+  // a pan, as it does in most drawing programs: pen, mouse or finger, over
+  // empty page or over a box, whatever tool is in hand.
+  //
+  // **Space, not Alt.** Alt-drag already means "move this box rather than
+  // select its text" (`BlockView`), the escape hatch a text box needs.
+  //
+  // **Not while typing.** A Space typed into a box or a field is a space;
+  // that includes the one that starts typing into a selected box
+  // (type-through), which opens its editor before any drag could begin.
+
+  /// Whether Space is down, as the keyboard last said.
+  bool _spaceDown = false;
+
+  /// The pointer a Space-pan is following, until it lifts — so letting go of
+  /// Space part way through finishes the pan rather than dropping the page
+  /// into whatever tool is underneath.
+  int? _spacePanPointer;
+
+  bool _noteSpace(KeyEvent e) {
+    if (e.logicalKey != LogicalKeyboardKey.space) return false;
+    final down = e is! KeyUpEvent;
+    if (down != _spaceDown && mounted) setState(() => _spaceDown = down);
+    return false; // a Space is still a Space to whoever else wants it
+  }
+
+  /// True while a text field, or a box's editor, has the keyboard.
+  bool get _typing {
+    if (app.editingBlockId != null) return true;
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    return ctx != null &&
+        (ctx.widget is EditableText ||
+            ctx.findAncestorWidgetOfExactType<EditableText>() != null);
+  }
+
+  /// Whether the pan layer is over the page: Space is held and nothing is
+  /// being typed, or a Space-pan is still under way.
+  bool get _spacePanArmed =>
+      _spacePanPointer != null || (_spaceDown && !_typing);
+
+  /// Laid over the whole page while [_spacePanArmed]. Opaque, so a box, the
+  /// pen and the marquee underneath never see the press.
+  Widget _spacePanLayer() => MouseRegion(
+        cursor: _spacePanPointer != null
+            ? SystemMouseCursors.grabbing
+            : SystemMouseCursors.grab,
+        child: Listener(
+          key: const ValueKey('space-pan'),
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (e) {
+            if (_spacePanPointer != null) return;
+            app.claimedPointers.remove(e.pointer);
+            setState(() => _spacePanPointer = e.pointer);
+          },
+          onPointerMove: (e) {
+            if (e.pointer != _spacePanPointer) return;
+            controller.panBy(e.delta);
+          },
+          onPointerUp: (e) => _endSpacePan(e.pointer),
+          onPointerCancel: (e) => _endSpacePan(e.pointer),
+        ),
+      );
+
+  void _endSpacePan(int pointer) {
+    if (pointer != _spacePanPointer) return;
+    setState(() => _spacePanPointer = null);
   }
 
   // ── Ink capture (page-space, Ink Data Spec §1) ──────────────────────────
@@ -562,8 +647,53 @@ class _PageCanvasState extends State<PageCanvas> {
   /// set to Select. Null when it is not being held.
   Tool? _toolBeforePenSelect;
 
+  /// **Hold the pen still to erase** (issue #34, [AppState.holdToErase]).
+  ///
+  /// The request, from someone who used it on OneNote for Android: *"You
+  /// simply hold your stylus in place for a few seconds, and it switches to
+  /// the eraser. When you lift the stylus, it automatically reverts to the
+  /// pen you were using."* A pen only, never a mouse or a finger; and only
+  /// before the pen has moved more than [kHoldToEraseSlop], so a pause in the
+  /// middle of a word can never turn writing into rubbing out.
+  Timer? _holdTimer;
+  Offset? _holdFrom;
+
+  /// True while this contact became the eraser by being held still, so the
+  /// toolbar's eraser can light and be put out again on the lift.
+  bool _heldToErase = false;
+
+  void _stopHoldTimer() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _holdFrom = null;
+  }
+
+  void _endHoldToErase() {
+    _stopHoldTimer();
+    if (_heldToErase) {
+      _heldToErase = false;
+      app.setPenErasing(false);
+    }
+  }
+
+  void _holdBecameErase(Offset localPos) {
+    _holdTimer = null;
+    if (!mounted || _wet == null) return;
+    // The dot written so far is dropped, not kept: nothing has been committed
+    // yet (a stroke is only written on the lift), so this loses nothing.
+    setState(() {
+      _wet = null;
+      _shape = null;
+      _gestureErase = true;
+      _heldToErase = true;
+    });
+    app.setPenErasing(true);
+    _eraseAt(controller.screenToPage(localPos));
+  }
+
   void _inkDown(PointerDownEvent e) {
     app.claimedPointers.remove(e.pointer); // keep the claim set tidy
+    _endHoldToErase();
     // The pen's own erase signals, per gesture: the tail end, or the barrel
     // button held at contact. (kPrimaryStylusButton shares its bit with
     // kSecondaryButton, which is exactly how Windows reports a barrel press —
@@ -613,6 +743,14 @@ class _PageCanvasState extends State<PageCanvas> {
       final s = app.inkShape;
       _shape = s == null ? null : (from: pt, kind: s);
     });
+    // A pen, writing freehand: held still, it becomes the eraser.
+    if (app.holdToErase &&
+        e.kind == PointerDeviceKind.stylus &&
+        app.inkShape == null) {
+      final at = e.localPosition;
+      _holdFrom = at;
+      _holdTimer = Timer(kHoldToEraseDelay, () => _holdBecameErase(at));
+    }
   }
 
   /// The shape being dragged and where it began, or null when the pen is
@@ -654,6 +792,10 @@ class _PageCanvasState extends State<PageCanvas> {
   }
 
   void _inkMove(PointerMoveEvent e) {
+    final from = _holdFrom;
+    if (from != null && (e.localPosition - from).distance > kHoldToEraseSlop) {
+      _stopHoldTimer(); // it moved: this is writing, not a held pen
+    }
     if (app.tool == Tool.eraser || _gestureErase) {
       _eraseAt(controller.screenToPage(e.localPosition));
       return;
@@ -732,6 +874,7 @@ class _PageCanvasState extends State<PageCanvas> {
   }
 
   void _inkUp(PointerUpEvent e) {
+    _endHoldToErase();
     _eraseUndoPushed = false;
     _gestureErase = false;
     // **Never left stale.** A pen lifted (or carried out of range) while the
@@ -1487,7 +1630,12 @@ class _PageCanvasState extends State<PageCanvas> {
     if (!app.showSelectionDelete) return const [];
     // Not while the selection is being dragged or marqueed out, and not while
     // the eyedropper owns the next click.
-    if (_mode != _DragMode.none || app.pickingInkColor) return const [];
+    // Nor during any drag, the bar's included: it is placed from where the
+    // selection was when the page was last built, and a drag no longer
+    // rebuilds the page (see [AppState.dragOffset]).
+    if (_mode != _DragMode.none || app.draggingBlock || app.pickingInkColor) {
+      return const [];
+    }
     final rect = _selectionRect();
     if (rect == null) return const [];
     final vp = controller.viewport;
@@ -1609,7 +1757,7 @@ class _PageCanvasState extends State<PageCanvas> {
               onVerticalDragCancel: () =>
                   setState(() => _scrollbarDrag = false),
               child: Container(
-                color: (dark ? OnoteColors.night200 : OnoteColors.paper200)
+                color: context.surfaces.border
                     .withValues(alpha: live ? .55 : .35),
               ),
             ),
@@ -1629,7 +1777,7 @@ class _PageCanvasState extends State<PageCanvas> {
             decoration: BoxDecoration(
               color: _scrollbarDrag
                   ? Theme.of(context).colorScheme.primary
-                  : (dark ? OnoteColors.moon100 : OnoteColors.graphite500)
+                  : (context.surfaces.textSecondary)
                       .withValues(alpha: _scrollbarHover ? .85 : .55),
               borderRadius: BorderRadius.circular(4),
             ),
@@ -1669,8 +1817,23 @@ class _PageCanvasState extends State<PageCanvas> {
   // ── Build ───────────────────────────────────────────────────────────────
 
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+  Widget build(BuildContext context) =>
+      // **The page does not follow the phone's "font size" setting.** Its boxes
+      // sit at fixed places and its tables have fixed column widths, both
+      // measured with unscaled text; letting the system scale the TEXT drawn in
+      // them makes it wider and taller than the room measured for it, so it
+      // wraps, grows and lands on top of whatever is beside it. A phone with its
+      // font set to "Large" did exactly that to a table-heavy page that was
+      // fine on a desktop. The page has its own zoom (pinch), which scales the
+      // boxes and the text together; the chrome around it still follows the
+      // system setting.
+      MediaQuery.withNoTextScaling(child: Builder(builder: _buildCanvas));
+
+  Widget _buildCanvas(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final surfaces = theme.surfaces;
+    final outline = theme.colorScheme.outline;
     // Page size is content-driven (this bounds scrolling — constrained
     // horizontal at normal zoom). The backdrop is drawn the same colour as the
     // page (seamless — no "page floating on canvas"), and clicks anywhere in
@@ -1709,15 +1872,21 @@ class _PageCanvasState extends State<PageCanvas> {
               Offset(controller.viewport.width, controller.viewport.height)),
         ).inflate(200);
         final inkBlocks = app.blocks.where((b) => b.type == BlockType.ink);
-        final visibleStrokes = [
-          for (final b in inkBlocks)
-            // Never cull the selected/editing block (CANVAS-9), so a selected
-            // ink block off-screen still paints under its selection rect.
-            if (app.selectedIds.contains(b.id) ||
-                app.editingBlockId == b.id ||
-                visible.overlaps(_cullRect(b)))
-              ..._strokesOf(b),
-        ];
+        // Ink a drag is carrying is painted apart, shifted by the drag at
+        // paint time (see [AppState.dragOffset]): its coordinates are not
+        // rewritten per sample, so its outlines are not solved again either.
+        final visibleStrokes = <Stroke>[];
+        final movingStrokes = <Stroke>[];
+        for (final b in inkBlocks) {
+          // Never cull the selected/editing block (CANVAS-9), so a selected
+          // ink block off-screen still paints under its selection rect.
+          if (app.selectedIds.contains(b.id) ||
+              app.editingBlockId == b.id ||
+              visible.overlaps(_cullRect(b))) {
+            (app.movesWithDrag(b) ? movingStrokes : visibleStrokes)
+                .addAll(_strokesOf(b));
+          }
+        }
         // **Round everything selected while a drawing tool is in hand, not
         // only the handwriting.** A block's own chrome is suppressed under an
         // ink tool (see `BlockView`), so this dashed box is then the only mark
@@ -1743,6 +1912,8 @@ class _PageCanvasState extends State<PageCanvas> {
                       background: app.pageProps.background,
                       gridSize: app.gridSize,
                       dark: dark,
+                      surfaces: surfaces,
+                      outline: outline,
                       sheet: app.pageProps.isPaged
                           ? Size(app.pageProps.paper.width,
                               app.pageProps.paper.height)
@@ -1856,17 +2027,19 @@ class _PageCanvasState extends State<PageCanvas> {
                                 size: Size.zero,
                                 painter: InkPainter(visibleStrokes,
                                     wet: _wet,
-                                    // Per-point repaint without widget rebuild.
-                                    repaint: _wetTick,
+                                    moving: movingStrokes,
+                                    movingOffset: app.dragOffset,
+                                    // Per-point repaint without widget rebuild,
+                                    // for wet ink and for a drag alike.
+                                    repaint: Listenable.merge(
+                                        [_wetTick, app.dragOffset]),
                                     // Theme default for "auto" strokes: dark
                                     // ink on light pages, light ink on dark.
-                                    autoColor: dark
-                                        ? OnoteColors.moon100
-                                        : OnoteColors.graphite900,
+                                    autoColor: context.surfaces.textStrong,
                                     // …except where the page is not what is
                                     // underneath. See [InkPainter.overDocument].
                                     documentRects: app.documentRects,
-                                    overDocument: OnoteColors.graphite900),
+                                    overDocument: OnoteColors.inkOnDocument),
                               ),
                             ),
                           ),
@@ -1889,19 +2062,21 @@ class _PageCanvasState extends State<PageCanvas> {
                           controller: controller,
                           gridSize: app.gridSize,
                           dark: dark,
+                          surfaces: surfaces,
                         ),
                       ),
                     ),
                   ),
                 // Alignment guides (CANVAS-7), above the grid so they read as
                 // the stronger signal while dragging.
-                if (app.alignGuides.isNotEmpty)
-                  Positioned.fill(
+                // Always present, and repainted from the guides' own notifier:
+                // their ends follow the dragged box, so they change per sample.
+                Positioned.fill(
                     child: IgnorePointer(
                       child: CustomPaint(
                         painter: _AlignGuidePainter(
                           controller: controller,
-                          guides: app.alignGuides,
+                          guides: app.alignGuideList,
                           color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
@@ -1917,6 +2092,7 @@ class _PageCanvasState extends State<PageCanvas> {
                             ? Rect.fromPoints(_marqueeStartPage, _marqueeEndPage)
                             : null,
                         inkSelections: selectedInkRects,
+                        inkShift: app.dragOffset,
                         // **A COPY, and that is the whole of the fix.** The
                         // loop is built up point by point in one list, and a
                         // painter handed that list compares it with itself in
@@ -2052,6 +2228,7 @@ class _PageCanvasState extends State<PageCanvas> {
           // `_selectCancel` was written for, which is where a cancelled touch
           // comes from in the first place.
           _endOrRebasePinch();
+          _endHoldToErase();
           _gestureErase = false;
           _noteEraser(null);
           _cancelWetStroke();
@@ -2068,6 +2245,13 @@ class _PageCanvasState extends State<PageCanvas> {
         child: canvas,
       );
     }
+
+    // Always the same Stack, so the page under it keeps its state when the
+    // layer comes and goes; `passthrough` keeps the page's own constraints.
+    canvas = Stack(fit: StackFit.passthrough, children: [
+      canvas,
+      if (_spacePanArmed) Positioned.fill(child: _spacePanLayer()),
+    ]);
 
     // **A page dragged out of the navigator and onto this one becomes a
     // window onto it.**
@@ -2144,15 +2328,15 @@ class _PageCanvasState extends State<PageCanvas> {
         // told the student was not accepted.
         final messenger = ScaffoldMessenger.of(context);
         if (n > 0) {
-          messenger.showSnackBar(SnackBar(
-              content: Text('Added $n item${n == 1 ? '' : 's'}')));
+          messenger.showToast(
+              SnackBar(content: Text(L.of(context).dropAdded(n))));
         } else {
           final droppedFolder = details.files.any(
               (f) => Directory(f.path).existsSync());
-          messenger.showSnackBar(SnackBar(
+          messenger.showToast(SnackBar(
             content: Text(droppedFolder
-                ? "Folders can't be dropped in yet — only files."
-                : "That couldn't be added."),
+                ? L.of(context).dropNoFolders
+                : L.of(context).dropFailed),
           ));
         }
       },
@@ -2206,9 +2390,10 @@ class _PageCanvasState extends State<PageCanvas> {
                           color: Theme.of(context).colorScheme.primary,
                           width: 1.5),
                     ),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      child: Text('Drop to add to this page'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
+                      child: Text(L.of(context).dropToAdd),
                     ),
                   ),
                 ),
@@ -2277,7 +2462,12 @@ class _PageCanvasState extends State<PageCanvas> {
         // The ring goes with the pointer that owns it. A `Listener` has no
         // exit event; the region that sets the cursor is the one that knows
         // when the pointer has left.
-        onExit: (_) => _noteEraser(null),
+        onEnter: (e) => controller.pointer = e.localPosition,
+        onHover: (e) => controller.pointer = e.localPosition,
+        onExit: (_) {
+          controller.pointer = null;
+          _noteEraser(null);
+        },
         cursor: switch (app.tool) {
           // The button held means erase, whatever tool is selected.
           _ when _penErasing => SystemMouseCursors.cell,
@@ -2304,6 +2494,8 @@ class _PagePainter extends CustomPainter {
     required this.background,
     required this.gridSize,
     required this.dark,
+    required this.surfaces,
+    required this.outline,
     this.sheet,
     this.sheets = 1,
   });
@@ -2312,6 +2504,8 @@ class _PagePainter extends CustomPainter {
   final String background;
   final double gridSize;
   final bool dark;
+  final OnoteSurfaces surfaces;
+  final Color outline;
 
   /// The paper, when this page is in paged mode. Null on open canvas.
   final Size? sheet;
@@ -2321,7 +2515,7 @@ class _PagePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final pageColor = dark ? OnoteColors.night0 : OnoteColors.paper0;
+    final pageColor = surfaces.canvas;
     final paper = sheet;
     if (paper != null) {
       // A SHEET has edges, and edges are the whole point of page mode: the
@@ -2329,7 +2523,7 @@ class _PagePainter extends CustomPainter {
       // pick up, and where one sheet ends the next begins. Canvas mode paints
       // the viewport all one colour precisely because it has no edges.
       canvas.drawRect(Offset.zero & size,
-          Paint()..color = dark ? OnoteColors.night200 : OnoteColors.paper200);
+          Paint()..color = surfaces.border);
       final topLeft = controller.pageToScreen(Offset.zero);
       final w = paper.width * controller.scale;
       final h = paper.height * controller.scale;
@@ -2347,7 +2541,7 @@ class _PagePainter extends CustomPainter {
       _paintPattern(canvas, size);
       // The break between sheets, drawn last so it sits over the pattern.
       final edge = Paint()
-        ..color = dark ? OnoteColors.night300 : OnoteColors.paper300
+        ..color = outline
         ..strokeWidth = 1;
       for (var i = 1; i < sheets; i++) {
         final y = topLeft.dy + h * i;
@@ -2374,7 +2568,7 @@ class _PagePainter extends CustomPainter {
         const Offset(0, AppState.contentTop)).dy;
     final right = size.width, bottom = size.height;
     final paint = Paint()
-      ..color = dark ? OnoteColors.night200 : OnoteColors.paper200
+      ..color = surfaces.border
       ..strokeWidth = 1;
     switch (background) {
       case 'grid':
@@ -2404,6 +2598,8 @@ class _PagePainter extends CustomPainter {
   bool shouldRepaint(covariant _PagePainter old) =>
       old.background != background ||
       old.dark != dark ||
+      old.surfaces != surfaces ||
+      old.outline != outline ||
       old.sheet != sheet ||
       old.sheets != sheets ||
       old.pageSize != pageSize ||
@@ -2414,17 +2610,21 @@ class _PagePainter extends CustomPainter {
 /// Faint alignment grid shown only while a block is being dragged.
 class _DragGridPainter extends CustomPainter {
   _DragGridPainter(
-      {required this.controller, required this.gridSize, required this.dark});
+      {required this.controller,
+      required this.gridSize,
+      required this.dark,
+      required this.surfaces});
   final CanvasController controller;
   final double gridSize;
   final bool dark;
+  final OnoteSurfaces surfaces;
 
   @override
   void paint(Canvas canvas, Size size) {
     final step = gridSize * controller.scale;
     if (step < 6) return;
     final paint = Paint()
-      ..color = (dark ? OnoteColors.night200 : OnoteColors.paper200)
+      ..color = surfaces.border
           .withValues(alpha: .7)
       ..strokeWidth = 1;
     final ox = controller.offset.dx % step;
@@ -2441,7 +2641,7 @@ class _DragGridPainter extends CustomPainter {
   bool shouldRepaint(covariant _DragGridPainter old) =>
       old.controller.scale != controller.scale ||
       old.controller.offset != controller.offset ||
-      old.dark != dark;
+      old.dark != dark || old.surfaces != surfaces;
 }
 
 /// Marquee rectangle + dashed outlines for selected ink blocks.
@@ -2458,7 +2658,8 @@ class OverlayPainter extends CustomPainter {
     required this.color,
     required this.halo,
     required this.eraserAt,
-  }) : super(repaint: eraserAt);
+    this.inkShift,
+  }) : super(repaint: Listenable.merge([eraserAt, inkShift]));
 
   /// How many times an overlay has painted, for the test that proves the lasso
   /// is drawn as it is drawn rather than at the end. See CONTRIBUTING: count
@@ -2482,6 +2683,10 @@ class OverlayPainter extends CustomPainter {
   /// the canvas a hundred times a second to move a circle. Same trick the wet
   /// stroke uses.
   final ValueNotifier<Offset?> eraserAt;
+
+  /// How far a drag has carried the selection so far (page space). The dashed
+  /// box follows it at paint time, as the ink inside it does.
+  final ValueListenable<Offset>? inkShift;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2561,7 +2766,9 @@ class OverlayPainter extends CustomPainter {
             ..strokeWidth = 1
             ..color = color.withValues(alpha: .6));
     }
-    for (final pr in inkSelections) {
+    final shift = inkShift?.value ?? Offset.zero;
+    for (final selected in inkSelections) {
+      final pr = selected.shift(shift);
       final r = Rect.fromPoints(controller.pageToScreen(pr.topLeft),
               controller.pageToScreen(pr.bottomRight))
           .inflate(kSelectionOutline);
@@ -2612,10 +2819,10 @@ class _AlignGuidePainter extends CustomPainter {
     required this.controller,
     required this.guides,
     required this.color,
-  }) : super(repaint: controller);
+  }) : super(repaint: Listenable.merge([controller, guides]));
 
   final CanvasController controller;
-  final List<AlignGuide> guides;
+  final ValueListenable<List<AlignGuide>> guides;
   final Color color;
 
   @override
@@ -2624,7 +2831,7 @@ class _AlignGuidePainter extends CustomPainter {
       ..color = color.withValues(alpha: .85)
       ..strokeWidth = 1
       ..style = PaintingStyle.stroke;
-    for (final g in guides) {
+    for (final g in guides.value) {
       final a = controller.pageToScreen(
           g.vertical ? Offset(g.position, g.from) : Offset(g.from, g.position));
       final b = controller.pageToScreen(

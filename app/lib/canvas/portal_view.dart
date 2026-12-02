@@ -1,6 +1,9 @@
+import '../ui/touch_long_press.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
 
 import '../editor/board_block_view.dart';
 import '../editor/code_block_view.dart';
@@ -19,6 +22,7 @@ import '../model/models.dart';
 import '../model/tags.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import '../ui/color_picker.dart';
 import 'ink_painter.dart';
 
@@ -152,14 +156,21 @@ class PortalSource {
     final hit = _cache[key];
     if (hit != null && identical(hit._raw, raw)) return hit;
     if (_cache.length > 64) _cache.clear();
-    final safe = [
-      for (final b in raw.blocks)
-        Block.fromJson((jsonDecode(jsonEncode(b.toJson())) as Map)
-            .cast<String, dynamic>()
-          ..['id'] = 'portal:${b.id}'),
-    ];
-    return _cache[key] = PortalSource._(raw, safe);
+    return _cache[key] = PortalSource._(raw, _safeCopies(raw.blocks));
   }
+
+  /// **A page as it was at an earlier time**, for *Earlier versions*: the same
+  /// safe copies, made from blocks that are on no page now. Not cached — each
+  /// one is a different moment.
+  factory PortalSource.ofBlocks(List<Block> blocks) =>
+      PortalSource._(PageData(blocks, PageProps()), _safeCopies(blocks));
+
+  static List<Block> _safeCopies(List<Block> blocks) => [
+        for (final b in blocks)
+          Block.fromJson((jsonDecode(jsonEncode(b.toJson())) as Map)
+              .cast<String, dynamic>()
+            ..['id'] = 'portal:${b.id}'),
+      ];
 
   /// Drop everything, for tests that reuse page ids across repositories.
   @visibleForTesting
@@ -244,18 +255,6 @@ class PortalContent extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    if (strokes.isNotEmpty)
-                      Positioned(
-                        left: 0,
-                        top: 0,
-                        child: CustomPaint(
-                          size: Size.zero,
-                          painter: InkPainter(strokes,
-                              autoColor: dark
-                                  ? OnoteColors.moon100
-                                  : OnoteColors.graphite900),
-                        ),
-                      ),
                     for (final b in visible)
                       Positioned(
                         left: b.x,
@@ -272,6 +271,26 @@ class PortalContent extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: _contentFor(context, b, dark),
+                        ),
+                      ),
+                    // After the boxes, as on the page itself: handwriting goes
+                    // on top of what it is written on, or a slide hides it.
+                    if (strokes.isNotEmpty)
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        child: CustomPaint(
+                          size: Size.zero,
+                          painter: InkPainter(strokes,
+                              autoColor: context.surfaces.textStrong,
+                              // …except over a picture or a slide, which
+                              // brings its own white page with it.
+                              documentRects: [
+                                for (final b in visible)
+                                  if (AppState.isDocument(b))
+                                    _blockRectOf(app, b),
+                              ],
+                              overDocument: OnoteColors.inkOnDocument),
                         ),
                       ),
                   ],
@@ -303,7 +322,8 @@ class PortalContent extends StatelessWidget {
             padding: TextBlockView.insetFor(b),
             child: MarkdownView(
               text: OnoteEditors.active.deserialize(b.content),
-              baseStyle: TextBlockView.baseStyle(b, dark: dark),
+              baseStyle: TextBlockView.baseStyle(b,
+                  dark: dark, ink: context.surfaces.textPrimary),
               onWikiLink: (label, id) => app.openWikiLink(label, id),
               imageResolver: (src) {
                 final nb = app.notebookId;
@@ -313,7 +333,11 @@ class PortalContent extends StatelessWidget {
               // A table in the paragraph is drawn, and is not editable
               // through a window: a window is a view of another page, and
               // every callback on this one is a read.
-              atomHost: readingAtomHost(b),
+              atomHost: readingAtomHost(b, app: app, resolveImage: (src) {
+                final nb = app.notebookId;
+                if (nb == null || !src.startsWith('sha256:')) return null;
+                return app.blob(src);
+              }),
               // Tags are shown (they are part of how the page looks) but not
               // toggleable: no onToggleTag, no onToggleCheckbox.
               tagsByLine: NoteTag.byLine(b.content),
@@ -407,21 +431,20 @@ class PortalContent extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: _portalBorder(context),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 12, color: OnoteColors.graphite400),
+          Icon(icon, size: 12, color: context.surfaces.textDisabled),
           const SizedBox(width: 4),
           Text(label,
               style:
-                  const TextStyle(fontSize: 11, color: OnoteColors.graphite400)),
+                  TextStyle(fontSize: 11, color: context.surfaces.textDisabled)),
         ]),
       );
 }
 
 BoxDecoration _portalBorder(BuildContext context) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
   return BoxDecoration(
     borderRadius: BorderRadius.circular(6),
     border:
-        Border.all(color: dark ? OnoteColors.night300 : OnoteColors.paper300),
+        Border.all(color: Theme.of(context).colorScheme.outline),
   );
 }
 
@@ -429,8 +452,8 @@ BoxDecoration _portalBorder(BuildContext context) {
 /// (EMBED-5); a title the tree no longer has means the recycle bin or a purge.
 String portalTitle(AppState app, String pageId) {
   final n = app.node(pageId);
-  if (n == null) return 'Deleted page';
-  return n.title.isEmpty ? 'Untitled page' : n.title;
+  if (n == null) return app.strings.windowDeletedPage;
+  return n.title.isEmpty ? app.strings.defaultPageName : n.title;
 }
 
 /// Is [pageId] still a live page in the tree?
@@ -476,8 +499,7 @@ class PortalBlockView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ref = PortalRef.parse(block.content);
     if (ref == null) {
-      return _fallback(context, Icons.crop_free,
-          'This window was made by a newer version of Openote.');
+      return _fallback(context, Icons.crop_free, L.of(context).windowNewer);
     }
     final live = portalSourceLive(app, ref.pageId);
     // **Before anything of the source is read** (v1.0.2 bug 33). A window
@@ -485,8 +507,8 @@ class PortalBlockView extends StatelessWidget {
     // and asks again on every visit to this page.
     if (!app.windowShows(ref.pageId)) {
       if (!live) {
-        return _fallback(context, Icons.link_off,
-            'The page this window pointed at was deleted.');
+        return _fallback(
+            context, Icons.link_off, L.of(context).windowPageDeleted);
       }
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -507,20 +529,21 @@ class PortalBlockView extends StatelessWidget {
     if (!live && src.blocks.isEmpty) {
       // Hard-gone: no tree node and no mirror. EMBED-6's tombstone, minus the
       // snapshot we deliberately do not keep.
-      return _fallback(context, Icons.link_off,
-          'The page this window pointed at was deleted.');
+      return _fallback(
+          context, Icons.link_off, L.of(context).windowPageDeleted);
     }
     // Self-embed and cycles: the host page is the root of the chain.
     final hostPage = app.pageId;
     if (hostPage != null && ref.pageId == hostPage && ref.wholePage) {
       // A whole-page window onto its own page recurses by construction —
       // its extent includes itself. A region of its own page is fine.
-      return _fallback(context, Icons.all_inclusive,
-          'A window cannot show the whole of its own page.');
+      return _fallback(
+          context, Icons.all_inclusive, L.of(context).windowOwnPage);
     }
     final rect = ref.wholePage ? portalExtentOf(app, src.blocks) : ref.rect!;
     if (rect.width < 8 || rect.height < 8) {
-      return _fallback(context, Icons.crop_free, 'Nothing to show yet.');
+      return _fallback(
+          context, Icons.crop_free, L.of(context).windowNothingYet);
     }
 
     final title = portalTitle(app, ref.pageId);
@@ -534,7 +557,7 @@ class PortalBlockView extends StatelessWidget {
         // than the one that was eating the click. Opaque, because the whole
         // window should answer a right-click, including the parts of it that
         // are blank page.
-        child: GestureDetector(
+        child: TouchLongPress(onMenu: onMenu, child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onSecondaryTapUp:
               onMenu == null ? null : (d) => onMenu!(d.globalPosition),
@@ -550,7 +573,7 @@ class PortalBlockView extends StatelessWidget {
               ),
             ),
           ),
-        ),
+        )),
       ),
     );
 
@@ -577,12 +600,12 @@ class PortalBlockView extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.all(10),
         child: Row(children: [
-          Icon(icon, size: 16, color: OnoteColors.graphite400),
+          Icon(icon, size: 16, color: context.surfaces.textDisabled),
           const SizedBox(width: 8),
           Expanded(
             child: Text(message,
-                style: const TextStyle(
-                    fontSize: 12, color: OnoteColors.graphite400)),
+                style: TextStyle(
+                    fontSize: 12, color: context.surfaces.textDisabled)),
           ),
         ]),
       );
@@ -601,18 +624,18 @@ class _LockedWindow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 18),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.lock_outline,
-              size: 22, color: OnoteColors.graphite400),
+          Icon(Icons.lock_outline,
+              size: 22, color: context.surfaces.textDisabled),
           const SizedBox(height: 6),
-          const Text('This page has a passcode.',
+          Text(L.of(context).windowHasPasscode,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: OnoteColors.graphite400)),
+              style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
           if (onUnlock != null) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: onUnlock,
               icon: const Icon(Icons.lock_open_outlined, size: 15),
-              label: const Text('Unlock'),
+              label: Text(L.of(context).shellUnlock),
             ),
           ],
         ]),
@@ -630,12 +653,13 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final color = live
-        ? (dark ? OnoteColors.moon100 : OnoteColors.graphite700)
-        : OnoteColors.graphite400;
+        ? context.surfaces.textPrimary
+        : context.surfaces.textDisabled;
     return Tooltip(
-      message: live ? 'Open "$title"' : 'This page is in the recycle bin',
+      message: live
+          ? L.of(context).windowOpen(title)
+          : L.of(context).windowInBin,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
         onTap: live ? onOpen : null,
@@ -646,7 +670,7 @@ class _Badge extends StatelessWidget {
             const SizedBox(width: 5),
             Expanded(
               child: Text(
-                live ? title : '$title — deleted',
+                live ? title : L.of(context).windowDeletedTitle(title),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

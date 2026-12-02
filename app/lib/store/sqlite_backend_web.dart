@@ -104,7 +104,10 @@ void platformSeedSqliteFile(String path, Uint8List bytes) {
   vfs.fileData[vfs.xFullPathName(path)] = Uint8Buffer()..addAll(bytes);
 }
 
-const bool platformSqliteLibraryIsSelectable = false;
+/// Nothing to lock: every path in the browser build lands in the tab's own
+/// memory, so there is no disk for ATTACH or VACUUM INTO to reach.
+bool platformLockDownScratchDatabase(CommonDatabase db, {required int maxBytes}) =>
+    true;
 
 /// Nothing to point at: the implementation is the wasm module already loaded.
 void platformUseSqliteLibraryAt(String path) {}

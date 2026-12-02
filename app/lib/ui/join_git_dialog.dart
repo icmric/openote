@@ -11,20 +11,23 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'toast.dart';
 
 Future<void> showJoinFromGitDialog(BuildContext context, AppState app,
     {ScaffoldMessengerState? messenger}) async {
   final m = messenger ?? ScaffoldMessenger.of(context);
+  final l = L.of(context);
   final joined = await showOnoteDialog<String>(
     context: context,
     builder: (_) => _JoinDialog(app: app),
   );
   if (joined != null) {
-    m.showSnackBar(SnackBar(content: Text('Opened $joined.')));
+    m.showToast(SnackBar(content: Text(l.openDone(joined))));
   }
 }
 
@@ -56,7 +59,7 @@ class _JoinDialogState extends State<_JoinDialog> {
     setState(() {
       _busy = true;
       _error = null;
-      _stage = 'Fetching…';
+      _stage = L.of(context).joinGitDownloading;
     });
     final problem = await widget.app.joinNotebookFromGit(
       _url.text,
@@ -78,8 +81,9 @@ class _JoinDialogState extends State<_JoinDialog> {
   @override
   Widget build(BuildContext context) {
     final connected = widget.app.githubConnected;
+    final l = L.of(context);
     return AlertDialog(
-      title: const Text('Open a notebook from a git address'),
+      title: Text(l.joinGitTitle),
       content: SizedBox(
         width: 460,
         child: Column(
@@ -87,10 +91,7 @@ class _JoinDialogState extends State<_JoinDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Paste the address of a repository holding an Openote notebook. '
-              'It is copied to this computer and kept in step from then on — '
-              'this machine writes its own file, so the two can never '
-              'overwrite each other.',
+              l.joinGitBody,
               style: TextStyle(
                   fontSize: 12,
                   height: 1.45,
@@ -102,9 +103,10 @@ class _JoinDialogState extends State<_JoinDialog> {
               autofocus: true,
               enabled: !_busy,
               style: const TextStyle(fontSize: 13),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                labelText: 'Repository address',
+                labelText: l.joinGitAddress,
+                // stays-english: an example address
                 hintText: 'https://github.com/you/my-notes',
               ),
               onSubmitted: (_) => _busy ? null : _go(),
@@ -116,10 +118,8 @@ class _JoinDialogState extends State<_JoinDialog> {
                   // GitHub returns for a private repository you cannot see,
                   // and that is a confusing thing to be told about your own
                   // notebook.
-                  ? 'Signed in to GitHub as ${widget.app.githubLogin}, so '
-                      'private repositories on that account work too.'
-                  : 'A private repository needs a connected GitHub account — '
-                      'that is under Sync, on any notebook.',
+                  ? l.joinGitSignedIn(widget.app.githubLogin ?? '')
+                  : l.joinGitNeedsAccount,
               style: TextStyle(
                   fontSize: 11,
                   height: 1.4,
@@ -148,10 +148,9 @@ class _JoinDialogState extends State<_JoinDialog> {
       actions: [
         TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('Cancel')),
+            child: Text(l.commonCancel)),
         FilledButton(
-            onPressed: _busy ? null : _go,
-            child: Text(_busy ? 'Opening…' : 'Open')),
+            onPressed: _busy ? null : _go, child: Text(l.commonOpen)),
       ],
     );
   }

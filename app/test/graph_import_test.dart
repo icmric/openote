@@ -8,7 +8,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openote/l10n/l10n.dart';
 import 'package:openote/export/import_sink.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/onenote/graph_client.dart';
@@ -16,6 +18,9 @@ import 'package:openote/onenote/graph_import.dart';
 
 /// A sink that records what it was told, in order.
 class RecordingSink implements ImportSink {
+  @override
+  final L words = lookupL(const Locale('en'));
+
   final List<TreeNode> written = [];
   final List<String> pageOrder = [];
   final Map<String, List<Block>> pages = {};
@@ -300,8 +305,8 @@ void main() {
       final c = GraphClient(token: () async => 'T');
       await expectLater(
           c.notebooks(),
-          throwsA(isA<GraphException>().having((e) => e.message, 'message',
-              contains('sign-in has expired'))));
+          throwsA(isA<GraphException>()
+              .having((e) => e.problem, 'problem', GraphProblem.signedOut)));
     });
   });
 

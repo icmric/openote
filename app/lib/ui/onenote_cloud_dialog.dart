@@ -32,14 +32,19 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../export/onenote_queue.dart';
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'choice_card.dart';
+import 'notebook_details.dart' show detailsHeading;
 import 'notebook_manager.dart';
 import 'onote_dialog.dart';
+import 'toast.dart';
 
 /// Show the picker. Returns once an import has been STARTED, not finished.
 Future<void> showOneNoteCloudDialog(BuildContext context, AppState app) =>
@@ -57,7 +62,8 @@ class _OneNoteDialog extends StatefulWidget {
 }
 
 class _OneNoteDialogState extends State<_OneNoteDialog> {
-  final _auth = GraphAuth();
+  // The page the browser shows after signing in speaks the reader's language.
+  late final _auth = GraphAuth(words: L.of(context));
   bool _busy = false;
   String? _error;
   String? _errorDetail;
@@ -65,6 +71,31 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
   /// Null until a sign-in has produced one. Non-null means the dialog has
   /// moved on to its second screen.
   List<GraphNotebook>? _notebooks;
+
+  /// The ticked notebooks, by OneNote id (owner, 1 Dec: tick several rather
+  /// than one at a time).
+  final Set<String> _picked = {};
+
+  /// With two or more ticked: one new notebook rather than one each. Off to
+  /// start with, so nothing is merged unless asked.
+  bool _asOne = false;
+  final _mergeName = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _mergeName.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _mergeName.dispose();
+    super.dispose();
+  }
+
+  bool get _canImport =>
+      _picked.isNotEmpty &&
+      (_picked.length < 2 || !_asOne || _mergeName.text.trim().isNotEmpty);
 
   // **The route choice is always shown first.**
   //
@@ -91,12 +122,14 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     }
   }
 
+
   Future<void> _load() async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    final client = GraphClient(token: _auth.accessToken);
+    final client =
+        GraphClient(token: _auth.accessToken, words: L.of(context));
     try {
       final found = await client.notebooks();
       if (mounted) {
@@ -114,11 +147,12 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     }
   }
 
-  void _fail(String message, String? detail) {
+  /// [problem] is a `GraphProblem`'s name; the sentence is the reader's.
+  void _fail(String problem, String? detail) {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _error = message;
+      _error = graphProblemIn(L.of(context), problem, details: detail);
       _errorDetail = detail;
     });
   }
@@ -147,13 +181,48 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
 
   Future<void> _chooseFile() async {
     final messenger = ScaffoldMessenger.of(context);
+    // The root's context: a section's progress shows over the app, after this
+    // window has closed.
+    final root = Navigator.of(context, rootNavigator: true).context;
     Navigator.of(context).pop();
-    await importOneNotePackageWithFeedback(messenger, widget.app);
+    await importOneNoteExportWithFeedback(root, widget.app, messenger);
   }
 
-  Future<void> _import(GraphNotebook nb) async {
+  /// Start the import of what is ticked, then close. One notebook goes as
+  /// it always has; several go through the queue, which says what became of
+  /// them in a notice when it is over.
+  Future<void> _import() async {
+    final list = [
+      for (final n in _notebooks ?? const <GraphNotebook>[])
+        if (_picked.contains(n.id)) n
+    ];
+    if (list.isEmpty) return;
+    final app = widget.app;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l = L.of(context);
+    final mergeInto =
+        list.length > 1 && _asOne ? _mergeName.text.trim() : null;
     Navigator.of(context).pop();
-    await widget.app.importFromOneNoteCloud(auth: _auth, notebook: nb);
+    if (list.length == 1) {
+      await app.importFromOneNoteCloud(auth: _auth, notebook: list.single);
+      return;
+    }
+    final r = await importOneNoteNotebooks(app,
+        auth: _auth, notebooks: list, mergeInto: mergeInto);
+    final names = [for (final n in list) n.name];
+    final String? text;
+    if (r.stoppedAt != null) {
+      text = mergeInto != null
+          ? l.oneNoteNotMerged(r.stoppedAt!)
+          : l.oneNoteQueueStopped(r.stoppedAt!);
+    } else if (r.merge case final m?) {
+      text = m.merged.length == names.length
+          ? l.mergeToast(m.targetTitle)
+          : l.oneNoteMergeFailed;
+    } else {
+      text = null;
+    }
+    if (text != null) messenger?.showToast(SnackBar(content: Text(text)));
   }
 
   @override
@@ -169,7 +238,11 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
           duration: OnoteMotion.standard,
           curve: OnoteMotion.curve,
           alignment: Alignment.topCenter,
-          child: picking ? _pickNotebook(l) : _chooseRoute(l),
+          // The list screen scrolls: a long list with the merge choice
+          // under it is taller than a small window.
+          child: picking
+              ? DialogScrollBody(child: _pickNotebook(l))
+              : _chooseRoute(l),
         ),
       ),
       actions: [
@@ -199,6 +272,12 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l.commonCancel),
         ),
+        if (picking && (_notebooks?.isNotEmpty ?? false))
+          FilledButton(
+            key: const ValueKey('onenote-import'),
+            onPressed: _busy || !_canImport ? null : _import,
+            child: Text(l.oneNoteImport),
+          ),
       ],
     );
   }
@@ -233,11 +312,14 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
             // Untranslated on purpose: "BETA" is not a word anybody
             // translates, and a made-up local equivalent would be less clear
             // than the English one everybody already knows.
+            // stays-english: BETA is the same tag in every language
             title: '${_auth.hasStoredSignIn ? l.oneNoteCloudContinue : l.oneNoteCloudSignIn} (BETA)',
             body: l.oneNoteSignInBody,
-            // The reassurance belongs on the card you press, at the moment
-            // you are deciding — not in a paragraph above both of them.
-            note: '${l.oneNoteCloudIntro} ${l.oneNoteCloudNoInk}',
+            // **Which accounts work, before anyone tries.** A school or work
+            // account usually needs its IT team to allow the app, and most
+            // won't (owner, 1 Dec 2026: "make it clear that personal accounts
+            // will work"). Two short lines, where there used to be four.
+            note: l.oneNoteSignInNote,
             icon: Icons.cloud_outlined,
             enabled: !_busy,
             onTap: _continue,
@@ -255,10 +337,25 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
       return Text(l.oneNoteCloudEmpty,
           style: OnoteType.ui.copyWith(color: s.textSecondary));
     }
+    final all = list.isNotEmpty && list.every((n) => _picked.contains(n.id));
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Select all, for more than three; Clear once everything is ticked.
+        if (list.length > 3)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const ValueKey('onenote-all'),
+              onPressed: _busy
+                  ? null
+                  : () => setState(() => all
+                      ? _picked.clear()
+                      : _picked.addAll([for (final n in list) n.id])),
+              child: Text(all ? l.oneNoteClearAll : l.oneNoteSelectAll),
+            ),
+          ),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 300),
           child: ListView.builder(
@@ -266,10 +363,52 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
             itemCount: list.length,
             itemBuilder: (_, i) => _NotebookRow(
               notebook: list[i],
-              onTap: _busy ? null : () => _import(list[i]),
+              ticked: _picked.contains(list[i].id),
+              onChanged: _busy
+                  ? null
+                  : (v) => setState(() => v
+                      ? _picked.add(list[i].id)
+                      : _picked.remove(list[i].id)),
             ),
           ),
         ),
+        if (_picked.length > 1) ...[
+          const SizedBox(height: OnoteSpace.x5),
+          detailsHeading(context, l.oneNoteBringAs),
+          const SizedBox(height: OnoteSpace.x3),
+          RadioGroup<bool>(
+            groupValue: _asOne,
+            onChanged: (v) {
+              if (v != null) setState(() => _asOne = v);
+            },
+            child: Column(children: [
+              ChoiceCard<bool>(
+                tileKey: const ValueKey('onenote-separate'),
+                value: false,
+                selected: !_asOne,
+                title: l.oneNoteSeparate,
+                line: l.oneNoteSeparateLine,
+              ),
+              ChoiceCard<bool>(
+                tileKey: const ValueKey('onenote-as-one'),
+                value: true,
+                selected: _asOne,
+                title: l.oneNoteAsOne,
+                line: l.oneNoteAsOneLine,
+              ),
+            ]),
+          ),
+          if (_asOne)
+            TextField(
+              key: const ValueKey('onenote-merge-name'),
+              controller: _mergeName,
+              autofocus: true,
+              decoration: InputDecoration(
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                  hintText: l.mergeNameHint),
+            ),
+        ],
         if (_busy) _working(l.oneNoteCloudLoading),
         if (_error != null) _problem(),
       ],
@@ -380,36 +519,33 @@ class _RouteCard extends StatelessWidget {
 }
 
 class _NotebookRow extends StatelessWidget {
-  const _NotebookRow({required this.notebook, this.onTap});
+  const _NotebookRow(
+      {required this.notebook, required this.ticked, this.onChanged});
   final GraphNotebook notebook;
-  final VoidCallback? onTap;
+  final bool ticked;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
     return Padding(
       padding: const EdgeInsets.only(bottom: OnoteSpace.x2),
-      child: InkWell(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: OnoteRadius.mdAll,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-              horizontal: OnoteSpace.x5, vertical: OnoteSpace.x4),
-          decoration: BoxDecoration(
-            color: s.chrome2,
-            borderRadius: OnoteRadius.mdAll,
-            border: Border.all(color: s.border),
-          ),
-          child: Row(children: [
-            Expanded(
-              child: Text(notebook.name,
-                  style: OnoteType.uiStrong.copyWith(color: s.textPrimary),
-                  overflow: TextOverflow.ellipsis),
-            ),
-            Icon(Icons.chevron_right,
-                size: OnoteIcon.md, color: s.textSecondary),
-          ]),
+      child: Material(
+        color: s.chrome2,
+        shape: RoundedRectangleBorder(
+          borderRadius: OnoteRadius.mdAll,
+          side: BorderSide(color: s.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: CheckboxListTile(
+          key: ValueKey('onenote-nb-${notebook.id}'),
+          dense: true,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: ticked,
+          onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
+          title: Text(notebook.name,
+              style: OnoteType.uiStrong.copyWith(color: s.textPrimary),
+              overflow: TextOverflow.ellipsis),
         ),
       ),
     );

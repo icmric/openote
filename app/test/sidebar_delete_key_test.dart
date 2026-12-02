@@ -146,7 +146,7 @@ void main() {
       // the failure mode the snackbar exists for. It says what went and
       // offers to put it back — it used to spend its words sending you to
       // the recycle bin instead, which is a errand, not an answer.
-      expect(find.text('Deleted page “Chapter 3”'), findsOneWidget);
+      expect(find.text('Moved “Chapter 3” to the recycle bin.'), findsOneWidget);
       expect(find.text('Undo'), findsOneWidget);
       await quiesce(tester);
     });
@@ -233,7 +233,7 @@ void main() {
       await tester.pumpAndSettle();
       await press(tester, LogicalKeyboardKey.delete);
       expect(app.node(term2.id), isNull);
-      expect(find.text('Deleted section “Term 2”'), findsOneWidget);
+      expect(find.text('Moved “Term 2” to the recycle bin.'), findsOneWidget);
 
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
@@ -259,6 +259,9 @@ void main() {
       app.undo();
       await tester.pumpAndSettle();
       expect(app.node(term2.id), isNotNull);
+      expect(find.text('Moved “Term 2” to the recycle bin.'), findsNothing,
+          reason: 'the notice must not keep offering Undo for a delete that '
+              'has already been undone');
 
       // And redo takes it away again, so the pair stays symmetric — then
       // undo AGAIN, because deleting switches page and switching page used to

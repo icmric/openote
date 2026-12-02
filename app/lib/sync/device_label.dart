@@ -23,15 +23,15 @@
 /// of date.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
+import '../l10n/l10n.dart';
 import 'op_log.dart';
 
 abstract final class DeviceLabels {
   /// Every device this notebook has heard of, with the name it goes by. A
-  /// device with no name is absent rather than mapped to null, so callers fall
-  /// through to `deviceDisplayName`'s *"another computer"*.
+  /// device with no name is absent rather than mapped to null, so a caller can
+  /// say *another device* in the reader's language rather than guess a name.
   static Map<String, String> read(OpLogStore store) {
     final devices = (store.readManifest()['devices'] as Map?) ?? const {};
     final out = <String, String>{};
@@ -76,42 +76,29 @@ abstract final class DeviceLabels {
   /// on a notebook nobody has ever visited the sync dialog for.
   ///
   /// Idempotent, and never overwrites a name the user chose.
-  static bool ensureNamed(OpLogStore store, String device) {
+  static bool ensureNamed(OpLogStore store, String device, {L? words}) {
     if (read(store).containsKey(device)) return false;
-    return set(store, device, defaultLabel());
+    return set(store, device, defaultLabel(words));
   }
 
   /// What this computer is called before anybody says otherwise.
   ///
-  /// Plain words, no hostname, no model number. Two Windows machines in one
-  /// notebook will both start out as *"Windows computer"* — which is honest,
-  /// and the field in the sync dialog is one click away for whoever minds.
-  static String defaultLabel() {
-    if (Platform.isWindows) return 'Windows computer';
-    if (Platform.isMacOS) return 'Mac computer';
-    if (Platform.isLinux) return 'Linux computer';
-    if (Platform.isAndroid) return 'Android phone';
-    if (Platform.isIOS) return 'iPhone or iPad';
-    return 'Another computer';
+  /// Plain words, no hostname, no model number, in [words] (the device's
+  /// language when nothing is passed). Two Windows machines in one notebook
+  /// both start with the same name, which is honest, and the box in Settings is
+  /// one click away for whoever minds.
+  static String defaultLabel([L? words]) {
+    final l = words ?? onoteStrings(null);
+    if (Platform.isWindows) return l.deviceWindows;
+    // stays-english: the machine's own name
+    if (Platform.isMacOS) return 'Mac';
+    if (Platform.isLinux) return l.deviceLinux;
+    if (Platform.isAndroid) return l.deviceAndroid;
+    if (Platform.isIOS) return l.deviceApple;
+    return l.deviceOther;
   }
 
-  /// Atomic, for the same reason `OpLogStore._writeManifest` is: unlike the
-  /// logs this file is rewritten in place, so a torn write would lose the whole
-  /// device map rather than one line of it.
-  ///
-  /// Spelled here rather than reached for inside `OpLogStore` only because that
-  /// writer is private; if it is ever made public this should call it, so that
-  /// there is exactly one function that replaces a manifest.
-  static bool _write(OpLogStore store, Map<String, dynamic> m) {
-    try {
-      final target = store.manifestFile;
-      final tmp = File('${target.path}.tmp');
-      tmp.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(m),
-          flush: true);
-      tmp.renameSync(target.path);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
+  /// Through the store's one manifest writer (atomic: temp, then rename).
+  static bool _write(OpLogStore store, Map<String, dynamic> m) =>
+      store.writeManifest(m);
 }

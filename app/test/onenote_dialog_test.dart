@@ -87,7 +87,7 @@ void main() {
     // will not sign in must be able to see, without hunting, that they do not
     // have to.
     expect(find.textContaining('Sign in to Microsoft'), findsOneWidget);
-    expect(find.text('Use a file you exported'), findsOneWidget);
+    expect(find.text('Use an exported file'), findsOneWidget);
   });
 
   testWidgets('each route says what it costs, not how it works',
@@ -95,25 +95,18 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await open(tester);
 
-    // Each route admits what it costs, and the costs keep changing as the
-    // sign-in route grows. It once could not carry handwriting; then it
-    // could. It once could not nest subpages; then it could — the service
-    // will filter on a `level` it never sends, which is how that fell.
-    //
-    // What is left is real and unlikely to fall: OneNote sends no table
-    // column widths at all, so they are fitted rather than reproduced, and
-    // colour and font are deliberately dropped. Against that the file route
-    // needs Windows and an export. Both caveats have to be on screen for the
-    // choice to be an honest one.
-    expect(find.textContaining('exact widths'), findsWidgets);
+    // Each route says what it costs in a line (owner, 1 Dec 2026: "far too
+    // much writing"). The file route needs Windows and an export; the
+    // sign-in route works with a personal account, and a school or work
+    // account usually needs its IT team to allow Openote first, which most
+    // won't. Saying so before anyone tries is the point.
     expect(find.textContaining('OneNote on Windows'), findsOneWidget);
-    // And the claim that is now FALSE must be gone, in every language: it
-    // was in all seven .arb files, telling six sets of users something
-    // untrue about their own notebooks.
+    expect(find.textContaining('personal Microsoft account'), findsOneWidget);
+    expect(find.textContaining('School and work accounts'), findsOneWidget);
+    // The claim that became false stays gone, in every language: it was in
+    // all seven .arb files, telling six sets of users something untrue about
+    // their own notebooks.
     expect(find.textContaining('arrive as ordinary pages'), findsNothing);
-    // And the reassurance that matters most to a hesitant person is on the
-    // card they are deciding about.
-    expect(find.textContaining('cannot change them'), findsOneWidget);
   });
 
   testWidgets('signing in leads to a list of notebooks and nothing else',
@@ -136,7 +129,7 @@ void main() {
     expect(find.text('History'), findsOneWidget);
     // The second screen replaces the first rather than stacking under it —
     // the whole of "I dont want it cluttered".
-    expect(find.text('Use a file you exported'), findsNothing);
+    expect(find.text('Use an exported file'), findsNothing);
     expect(find.textContaining('Sign in to Microsoft'), findsNothing);
   });
 
@@ -155,7 +148,7 @@ void main() {
 
     // Openote never learns who is signed in — it asks for no identity scope
     // at all — so this button is what stands in for showing an email address.
-    expect(find.text('Use a different account'), findsOneWidget);
+    expect(find.text('Use another account'), findsOneWidget);
   });
 
   testWidgets('a remembered sign-in still shows the other way in',
@@ -167,8 +160,8 @@ void main() {
     // The regression: it used to jump straight to the notebook list, which
     // took the file route and the change-account button off screen entirely.
     // "brings up my notebook list rather than letting me manually import".
-    expect(find.text('Use a file you exported'), findsOneWidget);
-    expect(find.text('Use a different account'), findsOneWidget);
+    expect(find.text('Use an exported file'), findsOneWidget);
+    expect(find.text('Use another account'), findsOneWidget);
     // And the sign-in card says it needs no browser this time.
     expect(find.textContaining('Continue with Microsoft'), findsOneWidget);
   });
@@ -190,7 +183,7 @@ void main() {
     await tester.pumpAndSettle();
     // Somebody who signed in and then thought better of it can still take the
     // file route without closing the dialog.
-    expect(find.text('Use a file you exported'), findsOneWidget);
+    expect(find.text('Use an exported file'), findsOneWidget);
   });
 
   testWidgets('an account with no notebooks says so plainly', (tester) async {
@@ -204,7 +197,7 @@ void main() {
     await open(tester);
     await goToList(tester);
 
-    expect(find.textContaining('No notebooks were found'), findsOneWidget);
+    expect(find.textContaining('No notebooks on this account'), findsOneWidget);
   });
 
   testWidgets('a failure is a sentence, with the technical half underneath',
@@ -218,8 +211,88 @@ void main() {
     await open(tester);
     await goToList(tester);
 
-    expect(find.textContaining('would not allow Openote'), findsOneWidget);
+    expect(find.textContaining('won’t let Openote'), findsOneWidget);
     // The status code is present but subordinate — never the headline.
     expect(find.textContaining('403'), findsOneWidget);
+  });
+
+  // ── Several at once (owner, 1 Dec) ─────────────────────────────────────
+
+  Future<void> listOf(WidgetTester tester, List<String> names) async {
+    SecretStore.debugBackend!['onenote.graph.refresh'] = 'GOOD';
+    GraphAuth.debugTokenEndpoint =
+        (body) async => (200, {'access_token': 'AT', 'expires_in': 3600});
+    final rows = [
+      for (var i = 0; i < names.length; i++)
+        '{"id":"nb$i","displayName":"${names[i]}"}'
+    ].join(',');
+    GraphClient.debugFetch =
+        (url) async => (200, '{"value":[$rows]}', <String, String>{});
+    await open(tester);
+    await goToList(tester);
+  }
+
+  ButtonStyleButton importButton(WidgetTester t) =>
+      t.widget<ButtonStyleButton>(find.byKey(const ValueKey('onenote-import')));
+
+  testWidgets('notebooks are ticked, not tapped, and Import waits for one',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await listOf(tester, ['Physics', 'History']);
+    expect(find.text('Which notebooks?'), findsOneWidget);
+    expect(find.byType(CheckboxListTile), findsNWidgets(2));
+    expect(importButton(tester).onPressed, isNull);
+
+    await tester.tap(find.text('Physics'));
+    await tester.pump();
+    expect(importButton(tester).onPressed, isNotNull);
+    expect(find.text('Bring them in as'.toUpperCase()), findsNothing,
+        reason: 'one ticked behaves as it always has');
+  });
+
+  testWidgets('two ticked: separate notebooks to start with, and one notebook '
+      'asks for its name', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await listOf(tester, ['Physics', 'History']);
+    await tester.tap(find.text('Physics'));
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Separate notebooks'), findsOneWidget);
+    expect(find.text('One notebook'), findsOneWidget);
+    final choice =
+        tester.widget<RadioGroup<bool>>(find.byType(RadioGroup<bool>));
+    expect(choice.groupValue, isFalse, reason: 'never merges unless asked');
+    expect(find.byKey(const ValueKey('onenote-merge-name')), findsNothing);
+    expect(importButton(tester).onPressed, isNotNull);
+
+    await tester.tap(find.text('One notebook'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('onenote-merge-name')), findsOneWidget);
+    expect(importButton(tester).onPressed, isNull,
+        reason: 'the new notebook needs a name');
+    await tester.enterText(
+        find.byKey(const ValueKey('onenote-merge-name')), 'Year 12');
+    await tester.pump();
+    expect(importButton(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('more than three: Select all, then Clear', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await listOf(tester, ['Physics', 'History', 'English', 'Maths']);
+    await tester.tap(find.text('Select all'));
+    await tester.pump();
+    final boxes = tester
+        .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+        .map((b) => b.value);
+    expect(boxes, everyElement(isTrue));
+    expect(find.text('Clear'), findsOneWidget);
+    await tester.tap(find.text('Clear'));
+    await tester.pump();
+    expect(
+        tester
+            .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+            .map((b) => b.value),
+        everyElement(isFalse));
   });
 }

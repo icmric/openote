@@ -97,7 +97,7 @@ void main() {
     final bar = tester.widget<LinearProgressIndicator>(
         find.byType(LinearProgressIndicator));
     expect(bar.value, isNull, reason: 'indeterminate, not empty');
-    expect(find.textContaining('Looking through'), findsOneWidget);
+    expect(find.textContaining('Checking notebook'), findsOneWidget);
   });
 
   testWidgets('it offers no buttons of its own while running', (tester) async {

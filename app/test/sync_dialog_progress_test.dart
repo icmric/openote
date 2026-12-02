@@ -30,7 +30,8 @@ import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
-import 'package:openote/ui/sync_dialog.dart';
+import 'package:openote/ui/notebook_details.dart' show chooseFolderKey;
+import 'package:openote/ui/notebook_manager.dart';
 
 import 'support/sqlite.dart';
 
@@ -56,7 +57,7 @@ void main() {
 
   final spinner = find.byType(CircularProgressIndicator);
 
-  /// The "Choose a folder…" button — the dialog's only [OutlinedButton].
+  /// The "Other folder…" button, found by its key.
   ///
   /// Deliberately NOT found through its label. The implementation this file
   /// exists to rule out is "replace the label with the spinner", and a finder
@@ -64,8 +65,7 @@ void main() {
   /// so the rect comparison below, the assertion that matters, would never
   /// run. (Nor `find.byType`: `OutlinedButton.icon` builds a private subclass,
   /// whose runtimeType a byType finder does not match.)
-  final chooser = find.byWidgetPredicate((w) => w is OutlinedButton,
-      description: 'the "Choose a folder…" button');
+  final chooser = find.byKey(chooseFolderKey);
 
   Future<_GatedApp> newApp(WidgetTester tester) async {
     late _GatedApp app;
@@ -127,7 +127,7 @@ void main() {
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showSyncDialog(context, app),
+            onPressed: () => showNotebookManager(context, app, focusId: app.notebookId),
             child: const Text('open'),
           ),
         ),
@@ -147,12 +147,12 @@ void main() {
     expect(spinner, findsNothing,
         reason: 'nothing has been asked for yet, so nothing may be turning');
     expect(chooser, findsOneWidget);
-    expect(find.descendant(of: chooser, matching: find.text('Choose a folder…')),
+    expect(find.descendant(of: chooser, matching: find.text('Other folder')),
         findsOneWidget,
         reason: 'the finder is pointed at the right button');
 
     final button = tester.getRect(chooser);
-    final dialog = tester.getRect(find.byType(AlertDialog));
+    final dialog = tester.getRect(find.byType(Dialog));
 
     await tester.tap(chooser);
     // Mid-picker: the OS dialog is up and Openote is not doing anything.
@@ -190,11 +190,11 @@ void main() {
     // to the pixel, across the frame the spinner arrived on.
     expect(tester.getRect(chooser), button,
         reason: 'the button changed size or position under the pointer');
-    expect(tester.getRect(find.byType(AlertDialog)), dialog,
+    expect(tester.getRect(find.byType(Dialog)), dialog,
         reason: 'the dialog reflowed around the spinner');
     // And the mechanism that makes that true: the label is still in the tree,
     // measuring, just not painting.
-    expect(find.descendant(of: chooser, matching: find.text('Choose a folder…')),
+    expect(find.descendant(of: chooser, matching: find.text('Other folder')),
         findsOneWidget,
         reason: 'the label is what holds the button open');
 

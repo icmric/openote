@@ -179,20 +179,20 @@ void main() {
     testWidgets('when the caret is on a picture in the sentence', (t) async {
       await openParagraph(t, 'Notes:\n$ref\nmore');
       await menuAt(t, 7);
-      expect(find.text('Save image as…'), findsOneWidget,
+      expect(find.text('Save picture as'), findsOneWidget,
           reason: 'THE BUG: a pasted picture had no way back out at all');
     });
 
     testWidgets('and not when the caret is in ordinary prose', (t) async {
       await openParagraph(t, 'Notes:\n$ref\nmore');
       await menuAt(t, 2);
-      expect(find.text('Save image as…'), findsNothing);
+      expect(find.text('Save picture as'), findsNothing);
     });
 
     testWidgets('a paragraph with no picture in it is untouched', (t) async {
       await openParagraph(t, 'just some words');
       await menuAt(t, 4);
-      expect(find.text('Save image as…'), findsNothing);
+      expect(find.text('Save picture as'), findsNothing);
     });
   });
 }

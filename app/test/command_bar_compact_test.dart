@@ -19,6 +19,17 @@ import 'package:openote/ui/command_bar.dart';
 
 import 'support/sqlite.dart';
 
+/// The trailing cluster's More: the command row may have one too (§7a.2c),
+/// and the tab line sits above it.
+Finder trailingMore(WidgetTester tester) {
+  final all = find.byTooltip('More').evaluate().toList();
+  all.sort((a, b) => tester
+      .getTopLeft(find.byWidget(a.widget))
+      .dy
+      .compareTo(tester.getTopLeft(find.byWidget(b.widget)).dy));
+  return find.byWidget(all.first.widget);
+}
+
 void main() {
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
@@ -81,8 +92,8 @@ void main() {
       // question asked three ways, and the panel's own header moves between
       // them. See `page_overview_test.dart`.
       'Page overview',
-      'Export page…',
-      'Settings…',
+      'Export',
+      'Settings',
     ]) {
       expect(find.byTooltip(tip), findsOneWidget, reason: tip);
     }
@@ -99,13 +110,15 @@ void main() {
     // "laptop with the navigator open" window, not a pathological one.
     await pump(tester, const Size(700, 900));
 
-    expect(find.byTooltip('More'), findsOneWidget,
+    // Two can show at this width: the trailing cluster's, on the tab line,
+    // and the command row's own (§7a.2c). The tab line's is the higher one.
+    expect(find.byTooltip('More'), findsWidgets,
         reason: 'the trailing cluster does not fit at 700px — something '
             'has to fold, or a wider net regression than this test caught '
             'it');
 
     // Whatever folded is REACHABLE from More, not simply gone.
-    await tester.tap(find.byTooltip('More'));
+    await tester.tap(trailingMore(tester));
     await tester.pumpAndSettle();
     expect(find.byType(MenuItemButton), findsWidgets);
     app.cancelPendingSave();
@@ -115,7 +128,7 @@ void main() {
       (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await pump(tester, const Size(700, 900));
-    await tester.tap(find.byTooltip('More'));
+    await tester.tap(trailingMore(tester));
     await tester.pumpAndSettle();
 
     final settings = find.widgetWithText(MenuItemButton, 'Settings');
@@ -124,7 +137,7 @@ void main() {
     // test is "if it folds, it still works", not pinning the exact pixel
     // threshold a font substitution could nudge.
     if (settings.evaluate().isEmpty) {
-      expect(find.byTooltip('Settings…'), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
       return;
     }
     final onPressed = tester.widget<MenuItemButton>(settings).onPressed;

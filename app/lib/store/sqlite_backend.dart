@@ -20,7 +20,7 @@
 /// FTS index are all real — the genuine storage layer, exercised rather than
 /// bypassed — and all of it lives in the tab's heap and is gone on refresh.
 /// That is the demo's defining property, not a limitation of it: see
-/// `docs/planning/v1.0.2.md` §16.
+/// `docs/planning/archive/v1.0.2.md` §16.
 library;
 
 export 'package:sqlite3/common.dart';
@@ -49,6 +49,16 @@ CommonDatabase openSqliteFile(String path) => platformOpenSqliteFile(path);
 /// A scratch database with no file behind it. Used by the SQL code block.
 CommonDatabase openSqliteInMemory() => platformOpenSqliteInMemory();
 
+/// Stop a scratch database reaching the disk, and cap what one value can
+/// claim. Returns false when the limit could not be applied **and confirmed**;
+/// a caller that runs strangers' SQL must then not run it.
+///
+/// Without this, `ATTACH DATABASE '<path>'` opens or creates any file the user
+/// can write and `VACUUM INTO '<path>'` writes a new one (backlog §1.21).
+bool lockDownScratchDatabase(CommonDatabase db,
+        {int maxBytes = 16 * 1024 * 1024}) =>
+    platformLockDownScratchDatabase(db, maxBytes: maxBytes);
+
 /// Point `package:sqlite3` at a specific shared library.
 ///
 /// A development and test door: an isolate gets a fresh set of statics, so a
@@ -65,8 +75,3 @@ void useSqliteLibraryAt(String path) => platformUseSqliteLibraryAt(path);
 /// and whoever wrote the file has already put the bytes on it.
 void seedSqliteFile(String path, Uint8List bytes) =>
     platformSeedSqliteFile(path, bytes);
-
-/// True when the backend can be told where its library lives — i.e. when
-/// [useSqliteLibraryAt] does something. Lets a caller skip assembling a path
-/// it cannot use.
-bool get sqliteLibraryIsSelectable => platformSqliteLibraryIsSelectable;

@@ -39,3 +39,6 @@ HANDOVER.md
 # makes this its live log directory; the packer inlines what it needs into the
 # .onote, which is the only file the app bundles.
 /app/assets/demo/*.onotebook/
+
+# Real notebooks lent for debugging an import. Never committed.
+local-samples/

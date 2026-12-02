@@ -1,3 +1,4 @@
+import '../ui/touch_long_press.dart';
 import 'dart:typed_data';
 import '../editor/inline_atom_view.dart';
 import '../model/inline_atom.dart';
@@ -6,15 +7,19 @@ import 'package:flutter/material.dart';
 
 import '../core/picture_bytes.dart';
 import '../core/platform_open.dart';
+import '../l10n/planner_words.dart' show weekdayShortIn;
+import '../l10n/study_words.dart' show shortDateIn;
+import '../l10n/l10n.dart';
+import '../l10n/labels.dart';
 import '../model/tags.dart';
 import '../editor/inline_math_editor.dart';
 import '../math/math_view.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'md_syntax.dart';
 import 'md_table.dart';
-import '../editor/flashcard_view.dart';
-import '../study/flashcards.dart' show inlineCardRe;
-import '../editor/live_markdown_controller.dart' show kEditorCaretMargin;
+import '../ui/toast.dart';
+import 'word_mark.dart';
 
 /// Interim inline-Markdown rendering (TEXT-2/4 at block granularity):
 /// a text block RENDERS its Markdown when not being edited and reveals the
@@ -87,10 +92,16 @@ class MarkdownView extends StatefulWidget {
     this.onToggleTag,
     this.mathLinkTint,
     this.atomHost,
+    this.mark,
   });
 
   final String text;
   final TextStyle baseStyle;
+
+  /// **One word to light up**, by where it starts in [text] (the raw text): the
+  /// word Review writing is on. The fill is drawn behind the word as the page
+  /// shows it; see `word_mark.dart`. Null for nearly every block.
+  final ({TextRange range, String word, Color color})? mark;
 
   /// Called with the new full text when a checkbox line is toggled.
   final void Function(String newText)? onToggleCheckbox;
@@ -146,6 +157,64 @@ class MarkdownView extends StatefulWidget {
   State<MarkdownView> createState() => _MarkdownViewState();
 }
 
+/// A Markdown table wider than its box, with a scroll bar that says so.
+///
+/// v1.0.2 bug 13: *a wide Markdown table is cut off, not scrolled*. It did
+/// scroll — a bare horizontal scroll view — but a desktop mouse cannot drag a
+/// scroll view in Flutter, and nothing on screen said there was more, so the
+/// columns past the box's edge were simply not there for anyone using one.
+/// The bar shows only when the table is wider than the box, and can be
+/// dragged; Shift and the wheel, or a trackpad, move it too.
+class _WideTable extends StatefulWidget {
+  const _WideTable({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_WideTable> createState() => _WideTableState();
+}
+
+class _WideTableState extends State<_WideTable> {
+  final _scroll = ScrollController();
+
+  /// Whether the table is wider than its box. Only then does it get the bar
+  /// and the room under it, so a table that fits looks exactly as before.
+  bool _wide = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool _onMetrics(ScrollMetricsNotification n) {
+    final wide = n.metrics.maxScrollExtent > 0;
+    if (wide != _wide) setState(() => _wide = wide);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: _onMetrics,
+        child: Scrollbar(
+          controller: _scroll,
+          thumbVisibility: _wide,
+          // Draggable on every platform, not only where Material defaults it
+          // on: a pen on a tablet is a mouse to this bar.
+          interactive: true,
+          child: SingleChildScrollView(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            // Room under the table for the bar, so it never covers the last
+            // row.
+            padding: EdgeInsets.only(bottom: _wide ? 12 : 0),
+            child: widget.child,
+          ),
+        ),
+      );
+}
+
 /// Stateful ONLY for the parse cache: a page canvas rebuilds every visible
 /// block on each app notify (drag frames, ink commits, typing elsewhere), and
 /// re-parsing every text block's Markdown per frame made busy imported pages
@@ -162,6 +231,7 @@ class _MarkdownViewState extends State<MarkdownView> {
   String? _builtText;
   TextStyle? _builtStyle;
   bool? _builtDark;
+  Object? _builtMark;
 
   String get text => widget.text;
   TextStyle get baseStyle => widget.baseStyle;
@@ -174,7 +244,8 @@ class _MarkdownViewState extends State<MarkdownView> {
     if (_built != null &&
         _builtText == text &&
         _builtStyle == baseStyle &&
-        _builtDark == dark) {
+        _builtDark == dark &&
+        _builtMark == widget.mark) {
       return _built!;
     }
     final built = _buildFresh(context, dark);
@@ -182,12 +253,34 @@ class _MarkdownViewState extends State<MarkdownView> {
     _builtText = text;
     _builtStyle = baseStyle;
     _builtDark = dark;
+    _builtMark = widget.mark;
     return built;
   }
 
   Widget _buildFresh(BuildContext context, bool dark) {
     final lines = text.split('\n');
     final children = <Widget>[];
+    // Which line the marked word is on, and which time it appears in that line.
+    var markLine = -1;
+    var markOccurrence = 0;
+    var markWord = '';
+    final mark = widget.mark;
+    final target =
+        mark == null ? null : markTarget(text, mark.range, mark.word);
+    if (target != null) {
+      var off = 0;
+      for (var i = 0; i < lines.length; i++) {
+        final end = off + lines[i].length;
+        if (target.start <= end) {
+          markLine = i;
+          markWord = target.word;
+          markOccurrence =
+              wholeWordCount(lines[i], markWord, limit: target.start - off);
+          break;
+        }
+        off = end + 1;
+      }
+    }
     var inFence = false;
     final fenceBuf = <String>[];
 
@@ -198,7 +291,7 @@ class _MarkdownViewState extends State<MarkdownView> {
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: dark ? OnoteColors.night100 : OnoteColors.paper100,
+          color: context.surfaces.chrome2,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(fenceBuf.join('\n'),
@@ -229,7 +322,15 @@ class _MarkdownViewState extends State<MarkdownView> {
         i += table.consumed - 1; // the loop's own i++ consumes the last line
         continue;
       }
-      children.add(_withTagGutter(i, _renderLine(context, line, i, dark)));
+      var rendered = _renderLine(context, line, i, dark);
+      if (i == markLine) {
+        rendered = WordMark(
+            word: markWord,
+            occurrence: markOccurrence,
+            color: widget.mark!.color,
+            child: rendered);
+      }
+      children.add(_withTagGutter(i, rendered));
     }
     if (inFence) flushFence();
 
@@ -272,7 +373,7 @@ class _MarkdownViewState extends State<MarkdownView> {
                 Padding(
                   padding: const EdgeInsets.only(right: 1),
                   child: Tooltip(
-                    message: t.displayLabel,
+                    message: t.label ?? t.kind.label(L.of(context)),
                     child: Icon(t.kind.icon, size: 14, color: t.kind.color),
                   ),
                 ),
@@ -307,17 +408,13 @@ class _MarkdownViewState extends State<MarkdownView> {
     final days = DateTime.utc(due.year, due.month, due.day)
         .difference(DateTime.utc(now.year, now.month, now.day))
         .inDays;
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
+    final l = L.of(context);
     final label = switch (days) {
-      0 => 'today',
-      1 => 'tomorrow',
-      -1 => 'yesterday',
-      > 1 && <= 6 => weekdays[due.weekday - 1],
-      _ => '${due.day} ${months[due.month - 1]}',
+      0 => l.countdownToday,
+      1 => l.countdownTomorrow,
+      -1 => l.countdownYesterday,
+      > 1 && <= 6 => weekdayShortIn(l, due),
+      _ => shortDateIn(l, due, now),
     };
     return Padding(
       padding: const EdgeInsets.only(left: 3, right: 1),
@@ -327,12 +424,12 @@ class _MarkdownViewState extends State<MarkdownView> {
               height: 1.2,
               fontWeight: days < 0 ? FontWeight.w700 : FontWeight.w500,
               color:
-                  days < 0 ? OnoteColors.danger : OnoteColors.graphite400)),
+                  days < 0 ? OnoteColors.danger : context.surfaces.textDisabled)),
     );
   }
 
   Widget _renderTable(BuildContext context, MdTable t, bool dark) {
-    final border = dark ? OnoteColors.night100 : OnoteColors.paper100;
+    final border = context.surfaces.chrome2;
     final scheme = Theme.of(context).colorScheme;
 
     TextAlign textAlign(int col) => switch (t.align[col]) {
@@ -364,8 +461,7 @@ class _MarkdownViewState extends State<MarkdownView> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       // Horizontally scrollable: a wide pasted table must not force the whole
       // page to scroll sideways.
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: _WideTable(
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 240),
           child: Table(
@@ -396,7 +492,7 @@ class _MarkdownViewState extends State<MarkdownView> {
           style: baseStyle.copyWith(
             fontSize: sizes[level - 1],
             fontWeight: FontWeight.w600,
-            color: dark ? OnoteColors.moon0 : OnoteColors.graphite900,
+            color: context.surfaces.textStrong,
           ),
         ),
       );
@@ -420,7 +516,11 @@ class _MarkdownViewState extends State<MarkdownView> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GestureDetector(
+            MouseRegion(
+              cursor: onToggleCheckbox == null
+                  ? MouseCursor.defer
+                  : SystemMouseCursors.click,
+              child: GestureDetector(
               onTap: onToggleCheckbox == null
                   ? null
                   : () {
@@ -437,10 +537,11 @@ class _MarkdownViewState extends State<MarkdownView> {
                   child: Icon(
                     checked ? Icons.check_box : Icons.check_box_outline_blank,
                     size: 17,
-                    color: checked ? scheme.primary : OnoteColors.graphite400,
+                    color: checked ? scheme.primary : context.surfaces.textDisabled,
                   ),
                 ),
               ),
+            ),
             ),
             Expanded(
               child: Text.rich(
@@ -448,11 +549,11 @@ class _MarkdownViewState extends State<MarkdownView> {
                   // The task's OWN style as the base, not the paragraph's: the editor
                   // builds a done task's runs on its strike and grey, and an
                   // underlined word in one must look the same in both.
-                  children: inlineSpans(cb.group(3)!, checked ? baseStyle.copyWith(decoration: TextDecoration.lineThrough, color: OnoteColors.graphite400) : baseStyle, dark, onWikiLink, widget.mathLinkTint, widget.atomHost),
+                  children: inlineSpans(cb.group(3)!, checked ? baseStyle.copyWith(decoration: TextDecoration.lineThrough, color: context.surfaces.textDisabled) : baseStyle, dark, onWikiLink, widget.mathLinkTint, widget.atomHost),
                   style: checked
                       ? baseStyle.copyWith(
                           decoration: TextDecoration.lineThrough,
-                          color: OnoteColors.graphite400)
+                          color: context.surfaces.textDisabled)
                       : baseStyle,
                 ),
               ),
@@ -503,32 +604,6 @@ class _MarkdownViewState extends State<MarkdownView> {
       );
     }
 
-    // A flashcard written into the prose: `?[front](back)` on its own line.
-    // The same widget the block form uses, so a card is one object however it
-    // got onto the page — see editor/flashcard_view.dart.
-    final cardMatch = inlineCardRe.firstMatch(line);
-    if (cardMatch != null) {
-      // As wide as the paragraph, through the same [inlineCardWidth] the
-      // editor asks — less the caret margin the editor's field reserves, so
-      // clicking into the box does not move the card by those few pixels.
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: LayoutBuilder(
-          builder: (context, cons) => SizedBox(
-            width: inlineCardWidth(cons.maxWidth.isFinite
-                ? cons.maxWidth - kEditorCaretMargin
-                : null),
-            height: kInlineCardHeight,
-            child: FlipCard(
-              front: cardMatch.group(1) ?? '',
-              back: cardMatch.group(2) ?? '',
-              compact: true,
-            ),
-          ),
-        ),
-      );
-    }
-
     // In-flow image on its own line: ![alt](src) or ![alt](src =WxH) — src is
     // a blob reference (sha256:<hash>); the optional ` =WxH` suffix is the
     // display size in page px (kept from import so a resized image renders at
@@ -574,7 +649,9 @@ class _MarkdownViewState extends State<MarkdownView> {
               left: indentPx(img.group(1)!.length, baseStyle.fontSize),
               top: sized ? 0 : 4,
               bottom: sized ? 0 : 4),
-          child: GestureDetector(
+          child: TouchLongPress(
+            onMenu: menu == null ? null : (p) => menu(src, p),
+            child: GestureDetector(
             // Secondary only. Everything else about this picture — a click to
             // open the box, a drag to move it — still belongs to the block.
             onSecondaryTapUp:
@@ -585,7 +662,7 @@ class _MarkdownViewState extends State<MarkdownView> {
                     constraints: const BoxConstraints(maxWidth: 640),
                     child: image,
                   ),
-          ),
+          )),
         );
       }
       // Unresolvable blob → fall through to the literal-text rendering below.
@@ -1094,8 +1171,8 @@ class _ExternalLink extends StatelessWidget {
           onTap: () async {
             final ok = await PlatformOpen.url(url);
             if (!ok && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text("Couldn't open $url")));
+              ScaffoldMessenger.of(context).showToast(
+                  SnackBar(content: Text(L.of(context).linkCouldNotOpen(url))));
             }
           },
           child: Text.rich(TextSpan(children: [

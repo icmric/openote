@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../media/pdf_open.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'toast.dart';
 
 /// The popup PDF viewer: the whole document behind a card or a slide, with
 /// REAL text — select it, copy it — because the pages in here are drawn by
@@ -24,8 +27,8 @@ Future<void> showPdfViewerDialog(
 }) {
   final bytes = app.blob(hash);
   if (bytes == null) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text("The PDF isn't on this computer yet — still syncing?")));
+    ScaffoldMessenger.of(context)
+        .showToast(SnackBar(content: Text(L.of(context).pdfNotHere)));
     return Future.value();
   }
   final controller = PdfViewerController();
@@ -54,23 +57,21 @@ Future<void> showPdfViewerDialog(
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall),
                 ),
-                const Text(
-                    'PgUp / PgDn turns pages · drag to select, Ctrl+C copies',
+                Text(L.of(context).pdfViewerKeys,
                     style: TextStyle(
-                        fontSize: 11, color: OnoteColors.graphite400)),
+                        fontSize: 11, color: context.surfaces.textDisabled)),
                 const SizedBox(width: 8),
                 IconButton(
                   icon: const Icon(Icons.close, size: 18),
-                  tooltip: 'Close',
+                  tooltip: L.of(context).commonClose,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ]),
             ),
             const Divider(height: 1),
             Expanded(
-              child: PdfViewer.data(
-                bytes,
-                sourceName: hash,
+              child: PdfViewer(
+                pdfBytesRef(bytes, sourceName: hash),
                 controller: controller,
                 initialPageNumber: initialPage + 1,
                 params: PdfViewerParams(

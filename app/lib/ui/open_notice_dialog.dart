@@ -18,9 +18,12 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'advanced_details.dart';
 
 Future<void> showOpenNotebookNotice(
         BuildContext context, OpenNotebookResult result) =>
@@ -39,21 +42,22 @@ class _OpenNotebookNotice extends StatelessWidget {
   /// which one it is.
   bool get _isFailure => !result.ok;
 
-  String get _title => switch (result.outcome) {
-        OpenNotebookOutcome.notFound => "That notebook isn't there any more",
-        OpenNotebookOutcome.notANotebook => "That isn't a notebook",
-        OpenNotebookOutcome.copiedIn => 'Added to your notebooks',
-        _ => "Openote couldn't open that",
+  String _title(L l) => switch (result.outcome) {
+        OpenNotebookOutcome.notFound => l.openNoticeNotFound,
+        OpenNotebookOutcome.notANotebook => l.openNoticeNotNotebook,
+        OpenNotebookOutcome.copiedIn => l.openNoticeAdded,
+        _ => l.openNoticeFailed,
       };
 
   @override
   Widget build(BuildContext context) {
+    final l = L.of(context);
     final details = result.details;
     return AlertDialog(
       icon: Icon(
           _isFailure ? Icons.error_outline : Icons.library_add_check_outlined,
           color: _isFailure ? OnoteColors.danger : null),
-      title: Text(_title),
+      title: Text(_title(l)),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Column(
@@ -63,39 +67,23 @@ class _OpenNotebookNotice extends StatelessWidget {
             Text(result.message),
             if (_isFailure) ...[
               const SizedBox(height: 10),
-              const Text(
-                'Everything else in Openote is untouched — your other '
-                'notebooks are exactly as you left them.',
-                style: TextStyle(fontSize: 12, color: OnoteColors.graphite400),
+              Text(
+                l.openNoticeUntouched,
+                style: TextStyle(
+                    fontSize: 12, color: context.surfaces.textDisabled),
               ),
             ],
             if (details != null) ...[
               const SizedBox(height: 4),
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                shape: const Border(),
-                title: const Text('Details (advanced)',
-                    style: TextStyle(fontSize: 12.5)),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: SelectableText(
-                      details,
-                      style: const TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontFamilyFallback: onoteFontFallback,
-                          fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
+              AdvancedDetails(details),
             ],
           ],
         ),
       ),
       actions: [
         FilledButton(
-            onPressed: () => Navigator.pop(context), child: const Text('OK')),
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.commonClose)),
       ],
     );
   }

@@ -22,503 +22,235 @@ Ranked by value ÷ effort, which is not the order things were thought of.
 
 | # | Item | Size | Why here |
 |---|---|---|---|
-| 1 | **Use the macOS and Linux builds** | S | Three platforms ship; two have never been run by a human. CI proves they compile. §1.1 |
+| 1 | **Use the macOS and Linux builds** | S | Windows is the only platform a human has used end to end. Linux has now been opened and updated on a Fedora VM, but import, draw and sync there are unchecked, and macOS has never been run by a person. CI proves both compile. §1.1 |
 | 2 | **Split `AppState`** | M | It holds most of the app's state and keeps growing, because every feature since the last split landed in it. This is the tax on everything below. §1.2 |
 | 3 | **Blob garbage collection** | M | Nothing has ever deleted a blob. Unblocked now there is one store rather than two. §1.3 |
 | 4 | **The spell checker knows mitochondria and not Monday** | M | Four reports in one: the bundled list is a Scrabble lexicon, so every name and most of this decade is underlined. §1.16 |
-| 5 | **Fix the imported-image mime label** | S | Every image imported from OneNote is labelled `image/png`, so the open-folder export names a JPEG `.png`. §1.4 |
-| 6 | Dark slides | S | Annotating a white 2× raster at night is a flashlight. |
-| 7 | Page thumbnails for slide sections | S–M | A 60-slide deck is navigated by eye; the outline is text only. |
-| 8 | HTML export | M | The only export a phone reads losslessly, and it is linkable. |
-| 9 | The spreadsheet engine | L | Eric's long-standing second ask. Blocked on a design decision, not on effort. §2.1 |
-| 10 | Audio pinned to notes | L–XL | Arguably bigger than flashcards for lecture-goers. Wants #3 done first. |
-| 11 | OCR on images | L | Additive — search already indexes a hidden text layer. |
-| 12 | The structured `nodes` text model | XL | Gates paragraph collapse and real co-editing. Not per-run styling any more — two styles on one word work in the Markdown the blocks already hold. §2.2 |
+| 5 | Dark slides | S | Annotating a white 2× raster at night is a flashlight. |
+| 6 | Page thumbnails for slide sections | S–M | A 60-slide deck is navigated by eye; the outline is text only. |
+| 7 | HTML export | M | The only export a phone reads losslessly, and it is linkable. |
+| 8 | The spreadsheet engine | L | Eric's long-standing second ask. Blocked on a design decision, not on effort. §2.1 |
+| 9 | Audio pinned to notes | L–XL | Arguably bigger than flashcards for lecture-goers. Wants #3 done first. |
+| 10 | OCR on images | L | Additive — search already indexes a hidden text layer. |
+| 11 | The structured `nodes` text model | XL | Gates paragraph collapse and real co-editing. Not per-run styling any more — two styles on one word work in the Markdown the blocks already hold. §2.2 |
 
 ---
 
 ## Raised on GitHub, not yet placed
 
-Read 14 October. Each is waiting for a decision on which release, if any; the
-sizes are first guesses. When one is placed it moves to that release's document.
+Read 8 November. Each is waiting for a decision on which release, if any; the
+sizes are first guesses. When one is placed it moves to that release's document. Rows
+marked **→** were placed on 8 November and are kept here, with their reasoning in
+[v1.0.3](v1.0.3.md#raised-since-6-november), until the release is cut, so the issue
+numbers stay findable.
 
 | Issue | Item | Size | Notes |
 |---|---|---|---|
-| [#20](https://github.com/icmric/openote/issues/20) | **Configurable pan and zoom chords** | M–L | The rest of #20 is diagnosed and planned in [v1.0.2](v1.0.2.md#14-selecting-and-moving-over-pictures-and-pdfs). What stays here is the asked-for Alt-drag pan and Shift+Alt-drag zoom for tablet users, and Alt-drag already moves a text box. Space-drag pan is the cheap, conflict-free part and could go first |
+| [#20](https://github.com/icmric/openote/issues/20) | **Configurable pan and zoom chords** | M–L | The rest of #20 is diagnosed and planned in [v1.0.2](archive/v1.0.2.md#14-selecting-and-moving-over-pictures-and-pdfs). What stays here is the asked-for Alt-drag pan and Shift+Alt-drag zoom for tablet users, and Alt-drag already moves a text box. **Space-drag pan done 17 Nov** (§1.15); the configurable chords are what is left |
 | [#20](https://github.com/icmric/openote/issues/20) | **Split ink that has already merged** | M | Strokes written within two seconds of each other became one object wherever they were (v1.0.2 fixes the cause). Existing merged ink can be split with the lasso; a "separate the pieces" command that splits by the gaps between strokes is the discoverable version |
-| [#12](https://github.com/icmric/openote/issues/12) | **A theme catalogue** | M | True Black for OLED, high-contrast light and dark, a few calm alternatives. The issue's own recommendation is ten; True Black and the two high-contrast themes are most of the value. Needs a registry in place of today's one light and one dark `ThemeData` |
-| [#15](https://github.com/icmric/openote/issues/15) | **An interface scale** | M | One multiplier for the app's chrome, leaving note text alone. Do it beside v1.0.2's text-scaling bug, which is the same widths measured without a scale |
+| [#15](https://github.com/icmric/openote/issues/15) | **An interface scale** | M | One multiplier for the app's chrome, leaving note text alone. Do it beside the text-scaling bug ([carried into v1.0.3](v1.0.3.md#carried-over-from-v102)), which is the same widths measured without a scale |
 | [#14](https://github.com/icmric/openote/issues/14) | **An all-notebooks navigator** | L | Every notebook as a top-level row, expandable. Navigation only — the issue rules out several editors. The smaller cousin of v1.0.3's [several notebooks open at once](v1.0.3.md#several-notebooks-open-at-once) |
-| [#18](https://github.com/icmric/openote/issues/18) | **Navigator suggestions** | S each | Put "add section", "add group" and "add page" below the last item, where people look; show the recycle bin as a summary ("3 pages · 1 goes in 5 days") rather than a button that looks like delete; the section name repeated above its pages, where right-click does nothing; "Move to group" offering a new group; "exam date" as a general countdown; shorter menu labels; choosing a section's or page's icon |
+| [#18](https://github.com/icmric/openote/issues/18), [#43](https://github.com/icmric/openote/issues/43) | **Navigator suggestions** (the right-click "new" menu from #43 is [placed in v1.0.3](v1.0.3.md#from-github), and should take the add buttons with it) | S each | Put "add section", "add group" and "add page" below the last item, where people look; show the recycle bin as a summary ("3 pages · 1 goes in 5 days") rather than a button that looks like delete; the section name repeated above its pages, where right-click does nothing; "Move to group" offering a new group; "exam date" as a general countdown; shorter menu labels; choosing a section's or page's icon |
 | [#7](https://github.com/icmric/openote/issues/7) | **Custom colours** | S–M | Saved palettes and an eyedropper for ink and text |
 | [#7](https://github.com/icmric/openote/issues/7) | **Self-hosted sync, explained** | S | Plain instructions for keeping a notebook on your own server (Nextcloud, WebDAV) with the folder sync that exists |
 | [#7](https://github.com/icmric/openote/issues/7) | **German handwriting recognition and spelling** | XL | Recognition is the surface ink-to-math is waiting for (decided against, below); spelling may be smaller on its own |
-
----
-
-## 1. Engineering debt
-
-### 1.1 Run the builds we ship · **S**
-
-Launch each, import a PDF, draw, and sync a notebook between two machines.
-pdfium is a per-platform native binary and the likeliest thing to fail
-differently. This is the difference between "we support Linux" being a claim
-and a fact, and it is the cheapest credibility risk on the list.
-
-The macOS Rust build hook has never been run either — `app/README.md` carries
-the seven-step check for the first Mac to try it.
-
-### 1.2 Split `AppState` · **M**
-
-`notifyListeners` offers a rebuild of everything to every listener, which is
-why there are per-keystroke caches and `ui/memo.dart` instead of narrower
-notifications. `StudyState` and `PlannerState` came out; `SyncCoordinator` and
-`TagOps` have not.
-
-The split has been done once and did not change the gradient, only the
-intercept — everything built since landed back in the same class. So the useful
-version of this is a rule about where new state goes, not another extraction.
-
-### 1.3 Blob garbage collection · **M**
-
-Designed in [ADR-0007](../adr/ADR-0007-blob-lifecycle.md), never built. Two
-things to settle before writing any:
-
-- **The op log names every blob ever written and is never compacted.** A sweep
-  that treats a `blob.put` as a reference can therefore collect nothing. This
-  is the same problem as the dead video in [v1.0.2 §19](v1.0.2.md), and
-  `blob.forget` is the sketched answer.
-- **The clipboard and the undo stack are reachability roots** and ADR-0007's
-  list of four does not mention them. A blob whose only reference was just cut
-  is reachable from the cut.
-
-`store/media_gc.dart` is the shape to copy: a wrong keep costs disk, a wrong
-delete costs somebody's lecture, so every decision in it is deliberately
-asymmetric, and no evidence is never treated as evidence of absence.
-
-### 1.4 The imported-image mime label · **S**
-
-`onenote/` writes `image/png` for every image it extracts, whatever the bytes
-actually are — the parser does not transcode, so a JPEG stays a JPEG and gets
-the wrong label. `export/open_export.dart` derives the asset filename from the
-mime, so the open folder contains JPEGs named `.png`. Sniff the magic bytes.
-
-### 1.5 Large file drops read the whole file into memory
-
-`canvas/media_drop.dart`, in the two drop handlers. Insert ▸ Video already
-streams. The half of this that *lied* — a drop that landed nothing and said
-nothing — is fixed; the progress half is not.
-
-### 1.6 Keep source files searchable
-
-`test/source_hygiene_test.dart` now refuses any control character in `lib/` or
-`test/`, because ripgrep treats a file containing one as binary and skips it
-entirely. That is how nine hundred lines of `text_block_view.dart` became
-invisible to every code search in the repo.
-
-The rule is live and the trap is one keystroke away: a LaTeX escape typed into a
-comment through a shell that interprets it becomes a control character silently.
-Ten files were carrying one when the check was widened, and two of them were tests
-whose assertions had been vacuous as a result.
-
-### 1.7 `lib/` must not touch a `debug*` member outside an assert
-
-`RenderObject.debugNeedsLayout` is assigned inside an `assert`, so it throws
-with asserts stripped — release and profile only. Every open inline equation
-broke its paragraph's layout in the build a student downloads, and the whole
-suite passed. A sweep is the only way to check for more.
-
-### 1.8 Specify the ink blob format · **Done**
-
-[Ink spec §2.3](../specs/13-ink-data-spec.md) is the byte layout, with a
-worked example and the varint and zigzag rules written out, so an independent
-implementation can draw a notebook's handwriting. This was the one place the
-openness guarantee was unmet.
-
-### 1.9 MathML export · **S–M**
-
-[Maths spec §6](../specs/12-math-input-spec.md) specifies it and nothing builds
-it, so an equation leaves Openote as LaTeX only. Two consumers want it: a tool
-importing an exported notebook, and a screen reader — which is the same audience
-as the accessibility work in [v1.0.2](v1.0.2.md), and the reason this is worth
-more than its size suggests.
-
-Derive it from the stored LaTeX at export time rather than storing it. There is
-already a MathML parser in the tree, `onenote/mathml_latex.dart`, going the other
-way for OneNote import; it is a reference for the vocabulary, not something to
-reverse.
-
-### 1.10 Two acceptance criteria this project set itself and did not meet
-
-Both are [ADR-0004](../adr/ADR-0004-editor-engine.md)'s, and both are small.
-
-**The opening `$` of an inline equation is still a character the caret steps
-onto**, so one press of an arrow key moves nothing you can see. Criterion 3 asked
-for the equation to behave as a single atom, and arrowing into one now hands over
-to the equation editor properly — this last step is what is left of it. Measured on
-`a $x^2$ b`: eight presses of the right arrow from the start give offsets 1, 2, 3,
-3, 3, 3, 3, 3. Update the ADR's own table when it is fixed, rather than this line
-alone.
-
-**A CJK and IME pass on Windows and Linux**, criterion 5, has never been done.
-Composition is inherited from a stock `TextField` rather than reimplemented, so it
-is probably fine. "Probably" is the problem, and it needs somebody who types in one
-of those languages rather than a test.
-
-### 1.11 Nothing ever deletes an orphaned op log
-
-`ops/` keeps every log any device ever wrote. The device **count** no longer
-counts the abandoned ones, but the files stay — on a real notebook that is 1.6 MB
-of history from a laptop that last wrote in September.
-
-The identity fork that was minting them is fixed, so this stops growing. What is
-left is the backlog of ones already there, and removing one is **deleting
-content**: an old device's ops are as valid as any other, and the materialiser
-reads them to build the notebook. Dropping a log drops whatever only it recorded.
-
-So this is the same question as §1.3, and wants the same answer: retire a log
-deliberately, with evidence that everything in it has been superseded, rather
-than sweeping by age. Worth doing together.
-
-### 1.12 The blob repair leaves Drive's old duplicates behind · **S**
-
-Measured on the owner's notebook: **17 files, about 5 MB**, named
-`<hash> (1).pdf` through `<hash> (8).pdf`.
-
-These are from before the `.blob` suffix landed, so the cause is fixed and the
-pile is not growing — every one is dated the day before the fix ran. What the
-repair did was recover the *bytes* (the canonical file is there) without removing
-the copies, because it looks for `<hash>` and `<hash>.blob` and these have a
-space and a provider-chosen extension.
-
-**The safety property is unusually good here, which is why it is worth doing:**
-the hash is the filename, so a file called `<hash> (N).anything` whose contents
-hash to `<hash>` is *provably* a redundant copy of a file we already have. Verify
-the bytes, then delete. It cannot be wrong about what it is removing, which is not
-something that can be said of §1.3.
-
-### 1.13 `cloud_sync_test`'s purge assertion still flakes
-
-*"Purging a joined notebook leaves the other device alone"* passes alone and fails
-under a full suite, roughly once in several runs:
-
-```
-Expected: null
-  Actual: 'GREW   ops\<device>.oplog  1489 -> 1936 B'
-```
-
-**Do not weaken the assertion.** Byte equality is the right bar — a purge that
-appended one op to a log in a shared folder would replicate the deletion to every
-other device, which is the data-loss class commit 320e0be was.
-
-The test has been de-flaked three times and its comments record each cause: the
-watcher's stop was not awaited, then a pull that watch had already fired, then the
-fact that settling drains the jobs in flight at the moment it looks and not the one
-that starts a millisecond later. The current baseline waits for two consecutive
-reads to agree, and this is a fourth occurrence of the same shape — **something
-still appends to the shared folder after both devices' auto-sync is off.** That is
-worth finding on its own terms, because a write nobody expects into a replicated
-folder is interesting whether or not a test is watching.
-
-### 1.14 Finish the translation coverage
-
-Several dialogs are still Dart string literals rather than `.arb` messages —
-sync, AI access, the planner and study panels, and the passcode dialog, whose
-warning about what protection does *not* cover is the one most worth
-translating.
-
----
-
-### 1.15 There is no way to pan with a pen · **S**
-
-Middle-drag pans, two fingers pan, the wheel scrolls, and a graphics tablet
-has none of those. A pen drag on empty page is a selection box, so somebody
-working with a stylus can only move around the page by the scroll bar.
-
-From [#20](https://github.com/icmric/openote/issues/20): *"customizable
-shortcuts would be really helpful for graphics tablet users. For example,
-holding Alt + left-drag to pan and Shift + Alt + left-drag to zoom."*
-
-Two sizes of answer, and the small one is worth shipping on its own: **one
-modifier that means pan**, chosen rather than configured. Space-drag is the
-convention everywhere else and is free here; Alt is not, because Alt-drag
-already means "move this box instead of selecting its text", which is the
-escape hatch a text block needs.
-
-The large one is bindings somebody can change, which wants a settings surface,
-a store, and a decision about what is bindable — a release of its own, and the
-owner has said as much on the issue.
-
-### 1.16 The spell checker knows mitochondria and not Monday · **M**
-
-The owner: *"we do currently have spellcheck but its not particularly good (it
-doesnt pick up on many words, lots of the time it can tell you something is
-wrong but doesnt give options for what it thinks it might be, doesnt auto
-correct if it has high confidence, doesnt as far as im aware support different
-styles of language like Australia vs Brittish vs US English)."*
-
-All four are true, and three of them are one cause: the bundled list is
-**ENABLE**, a Scrabble lexicon. 172,823 words, public domain, and chosen for
-coverage — of playable words. Measured against the asset we ship:
-
-| in it | not in it |
-|---|---|
-| mitochondria, photosynthesis, calculus, semester | Monday, January, Australia, any name |
-| colour, realise, organisation | favourite |
-| laptop, okay | email, internet, website, online, app, blog, wifi, dataset |
-| | don't, isn't — no contraction is in it |
-| | etc, vs, PhD, OK |
-
-So every date, every place, every person and most of this decade is underlined,
-which is what "doesn't pick up on many words" means. Note the dialect row: some
-British spellings are in and others are out, because playability is not a
-dialect. There is no dialect to choose because there is no dialect in there.
-
-**The work, in the order it pays:**
-
-1. **Replace the word list.** SCOWL (permissive, same licence shape as ENABLE)
-   publishes exactly the pieces this needs as separate files: a base list in
-   size tiers, plus `british-`, `canadian-` and `australian-words`,
-   `english-proper-names` and `english-abbreviations`. Assemble at build time,
-   union with ENABLE — strictly better coverage than either — and let Settings
-   pick the dialect, which is then a real choice rather than a label.
-2. **Tokenise contractions and possessives as one word.** `don't` is one token
-   or it is two misspellings.
-3. **Better suggestions.** Generation is edit distance 1, unranked, which is
-   why there is often nothing to offer: a transposition plus an omission is
-   distance 2, and so is every typo in a long word. Add distance 2 for short
-   words, split and join candidates (`alot`), a capitalisation-only candidate
-   once proper names are in, and order by frequency rather than by the order
-   the alphabet loop happened to generate.
-4. **Autocorrect, narrowly.** Only on a word boundary, only when there is
-   exactly one distance-1 candidate, and reversible — which is the same
-   escape-hatch question as [v1.0.2 #23](v1.0.2.md#23-auto-capitalisation),
-   and should be decided once for both.
-
-**Can we piggyback on the operating system?** Partly, and not the part that
-would help most.
-
-  * **Windows 8+** has one: `ISpellCheckerFactory` / `ISpellChecker` (COM),
-    per-BCP-47-locale, with suggestions, a user dictionary and autocorrect
-    pairs. Which dialects a machine actually has is a per-machine question
-    answered by `get_SupportedLanguages`, and is tied to installed language
-    features — so en-AU may simply not be there. That needs measuring on a
-    real machine before it is designed around.
-  * **macOS** has the best of them: `NSSpellChecker`, multi-locale, with
-    `guesses`, `correction` and language auto-detection.
-  * **Linux** has nothing system-wide. The convention is enchant brokering
-    hunspell against the distribution's dictionaries, which is LGPL code and
-    mixed-licence dictionary data — a question [ADR-0005](../adr/) has an
-    opinion about.
-  * **iOS and Android** have `UITextChecker` and `SpellCheckerSession`, which
-    is what Flutter's own `DefaultSpellCheckService` wraps, and why
-    `spell/spell_checker.dart` exists at all.
-
-So a platform provider is two native plugins for two of five platforms, and it
-buys a result that differs per machine: a word underlined on the laptop and
-clean on the desktop, with no way to reproduce either in CI. The call: keep our
-own checker as the default and the only one tested, fix the list — which is
-where the complaint actually comes from — and leave a platform provider as an
-opt-in behind a `SpellService` seam if anyone still wants it afterwards.
-
-### 1.17 Two settings the rail was built to hold
-
-Named by the owner while redesigning Settings — *"In time we will include more
-options such as being able to adjust the text/icon size of the UI, custom
-keybinding, and some other jazz like that"* — so they are written down here
-rather than left as the reason a layout changed.
-
-  * **The size of the interface's text and icons.** Blocked on, and not merely
-    related to, [v1.0.2 #12](v1.0.2.md): nothing in the app reads
-    `textScaler`, so every width it measures for itself is measured at 100%
-    while the widgets draw larger. A control that scaled the interface before
-    that is fixed would ship the bug on purpose. #12 first, then the control,
-    in Settings → Appearance.
-  * **Custom keybindings · M.** `ui/keyboard_map.dart` is display data — the
-    keys as a string and a sentence saying what they do — while the bindings
-    themselves are 37 `SingleActivator`s wired straight to their call sites.
-    Rebinding needs the actions to become addressable things with the map as
-    their labels, which is the same registry a command palette would need
-    ([v1.0.2 §25](v1.0.2.md#25-the-command-bar) option C). Its home is a
-    Keyboard group split out of Help, where the shortcut reference already is.
-
-### 1.18 Say when a note holds something this build cannot read · **M**
-
-The owner, on shipping `{{=RRGGBB text}}` for coloured highlights knowing an
-older Openote shows the braces as text:
-
-> *"Its fine if older versions just show the raw markdown, thats annoying but
-> not a breaking bug, and no one is at this stage forced to stay on an older
-> version due to lack of support AFAIK. That is the best case scenario for not
-> handling something in an older version ... however ideally it should always
-> just display the raw text like that if its something small or otherwise
-> easily shown as raw text, otherwise just get hidden but kept and not touched
-> so that when they update it all appears. Maybe displaying a message like
-> 'unknown element, check for an available update' would be helpful instead of
-> fully hiding it, although that adds a lot of complexity and i dont think is
-> worth doing for this release as it is something i want to plan out the
-> implementation more before doing."*
-
-**So the rule, in the order it is wanted**, and it is worth writing down
-because it is already most of what the format does:
-
-1. **Small and readable as text → show the raw text.** What an inline run
-   does today: a build with no `{{=…}}` draws the characters. Annoying,
-   never lossy, and it costs nothing.
-2. **Otherwise → keep it, draw nothing, change nothing.** What a block does
-   today: `Block.rawType` and `unknownFields` carry a type this build has
-   never heard of through every read and write (Data Model §3.2), and the
-   canvas draws "Unsupported block: …".
-3. **Better than silence → say an update would show it.** Not built, and the
-   part that needs designing.
-
-**What makes (3) more than a string.** There is no inventory of what a file
-can contain, so nothing can currently tell "a thing from the future" from
-"a thing we chose not to draw" (`frame`, a `file` with no viewer) or from a
-typo. The pieces it would need:
-
-- **A format feature list in the container.** `notebook_meta` already carries
-  `features: []`, written and never read. A writer adding a new construct
-  records its name; a reader that does not know a name there knows, before it
-  opens a page, that something in this notebook is newer than it is.
-- **One notice per notebook, not per block.** A deck annotated on a newer
-  build could be fifty unknown blocks, and fifty cards saying the same
-  sentence is worse than the silence. The status bar is where "this notebook
-  was written by a newer Openote" already goes (`notebookIsReadOnly`), and
-  that wording is the precedent to match.
-- **A decision about inline runs**, which is where it gets hard: an unknown
-  `{{?hex x}}` is indistinguishable from somebody typing braces, so the
-  honest answer there may stay (1) for ever.
-
-Until then the two rules that hold are (1) and (2), and every new construct
-should be able to say which one it relies on. The coloured highlight relies
-on (1); `board`, `graph` and `substitute` each relied on (2) when they
-shipped.
-
----
-
-## 2. Structural, blocked on a decision
-
-### 2.1 The spreadsheet engine · **L**
-
-Formulas, cell styling and charts cannot be *imported* because there is nothing
-to import into: the table block has no formula model, no per-cell styling and no
-chart. So this is not an importer gap, it is a design pass — decide what a table
-block can hold, then the importer fills it. Live data from an API belongs to the
-same pass.
-
-### 2.2 The structured `nodes` text model · **XL**
-
-Specified in [Data Model §5.1](../specs/11-data-model-spec.md), unbuilt. One
-landing site by design: `OnoteTextEditor.serialize` / `deserialize` /
-`textStorageKey`. `block.patch` bought most of the *size* win a finer model
-promised, so what remains is the correctness half — two edits to one paragraph
-still resolve last-writer-wins.
-
-### 2.3 Op-log segments and compaction
-
-[v0.11 Phase 2](archive/v0.11-size-and-speed-overhaul.md) plans rotation,
-gzipped closed segments and per-device compaction. **Read
-[v0.13](v0.13-op-log-compaction-review.md) first** — it designed the same thing
-twice, found it unsafe, and is recorded as rejected. The disk cost is real; the
-proposed fix was not safe. Do not implement without answering every objection
-in v0.13.
-
----
-
-## 3. Decided against — for now
-
-Each would be welcome; each has a reason it is not next, and a trigger.
-
-| Item | Why not now | Trigger |
+| [#13](https://github.com/icmric/openote/issues/13) | **A pinned second side panel** | M | Tagged for v1.0.2 and did not ship; the issue has had no reply. The design is settled in [v1.0.2 addition 26](archive/v1.0.2.md): one panel by default, a pin keeps it open beside the next, at most two, and on a narrow window the pinned one becomes a drawer |
+| [#34](https://github.com/icmric/openote/issues/34) | **Hold the stylus still to erase** (**built 30 Nov**, v1.0.3 C7) | S–M | Asked for by a OneNote-on-Android user: hold the pen in place for a moment and it becomes the eraser, lift it and the pen you had comes back. The pen's side button already switches tools (v1.0.2); what is new is a dwell detector that cannot fire on a deliberate dot or the pause between two words |
+| [#36](https://github.com/icmric/openote/issues/36) | **Import a OneNote notebook from a share link** | M | **Investigated; a way exists, the route is not chosen. Not in v1.0.3.** For an "Anyone with the link" share the link opens an anonymous session and the notebook is a folder of real `.one` files, so nothing about the *person* needs signing in. What does is the *app*: a plain client is refused and **impersonating a browser is ruled out**. Two routes are left — Microsoft Graph signed in as any Microsoft account (documented, stable, one sign-in, probably a broader permission), and an embedded browser (no sign-in, heavy, leans on endpoints that are not a contract) — and three yes/no questions decide between them. All of it, with the order to answer them in, is in [onenote-share-link.md](onenote-share-link.md). The reply on the issue said "the next update"; that is owed a correction |
+| [#38](https://github.com/icmric/openote/issues/38) | **→ v1.0.3 M6.** **Coded on the branch 10 Nov; hand test owed.** The "Deleted … Undo" toast never goes away | S | Cause found: Flutter keeps any toast that has a button, and this is the only one. `persist: false` and a duration. Also hide it when Ctrl+Z has already undone the delete |
+| [#39](https://github.com/icmric/openote/issues/39) | **→ v1.0.3 S4.** **Coded on the branch 10 Nov (text on the clipboard; hand test owed). Still open: handwriting- or graph-only copies, which an older image can beat.** Ctrl+V pastes the wrong clipboard | S–M | Not reproduced. Copying a box never touches the system clipboard, so an image or file already there always wins. Write the boxes to the real clipboard on copy; copy-to-another-app and paste-after-restart come with it |
+| [#40](https://github.com/icmric/openote/issues/40) | **→ v1.0.3 M7.** **Coded on the branch 10 Nov (pastes at the pointer; hand test owed).** A pasted box lands on top of the last one | S | Every paste goes to the source's position plus 28 px, so repeats stack; and right-click → Paste puts every copied box on one point. Ask the reporter where they expected it to land |
+| [#41](https://github.com/icmric/openote/issues/41) | **→ v1.0.3 S5, done 17 Nov** (themed buttons drawn at 28 px; ribbon and custom controls not yet). Buttons are too small to hit | S–M | Measured: dialog buttons are *drawn* 20 px tall (compact density takes 8 off a 28 px minimum) with a 40 px clickable box. One theme change plus a look at every dialog. Which reading the reporter means is open |
+| [#42](https://github.com/icmric/openote/issues/42) | **→ v1.0.3 S5, done 17 Nov.** The Sync dialog is cramped | S | A 480 × 460 box with the 8 px scrollbar drawn over its controls. Wider, taller as a share of the window, a gutter for the scrollbar — in one shared place, since seven dialogs scroll |
+| [#43](https://github.com/icmric/openote/issues/43) | **→ v1.0.3 C8, done 17 Nov** (right-click the empty part of either list). A context menu to create things | S–M | Right-click on empty space does nothing today. One menu: section, group, page, notebook, open a notebook. The buttons stay — folding them into a menu adds a click. Same code as #18's *add below the last item* |
+| — (found on #39) | **→ v1.0.3, with S4. Confirmed and fixed 17 Nov.** Does a picture survive being pasted into another notebook? | S | It did not: the box named bytes only the first notebook held. Paste now copies each blob the boxes name (pictures, PDFs, ink, `sha256:` references in text) from the source notebook when this one lacks it. `paste_across_notebooks_test`, which fails without the change |
+| — (found on #41) | **→ v1.0.4.** *Comfortable / Compact* buttons, and comfortable by default for a pen or touch | S–M | The tablet people. Build it with [#15](https://github.com/icmric/openote/issues/15)'s interface scale, which is the same question about text. S5 fixes the default first |
+| — (found on #43) | **→ v1.0.4.** Ctrl+T for a new section | S | OneNote's chord, and Ctrl+N (a new page) is already bound. Belongs with the button-size setting |
+
+## Found in the 16 November trial, to fix before release
+
+Done the same day (and the three that followed, 16 Nov: the reviewed word is lit in the page, `markdown/word_mark.dart`; a section dropped on a row of a group lands just below that row; undo and redo cover making a page, section or group, and redo is there after the autocorrect undo too; and, 17 Nov, tree steps now survive opening another page: a page switch drops only page snapshots, a notebook switch clears everything, `undo_create_test`): a new section goes below the active one and into its group; "section group" is now "group"; popup-menu rows get the click pointer from the theme (`click_cursor_test.dart` fails if a control family is left out); the shortcut text is gone from the status bar; the review panel glides to a suggestion (`CanvasController.glideTo`); an empty text box is dropped when the person leaves the page by clicking another (`_dropEmptyBoxBeingEdited`; the box was only cleaned up when its editor closed on the same page).
+
+| Item | Size | Notes |
 |---|---|---|
-| **3D graphs** | Needs a second grammar (two variables), a second painter and a projection. Measured cheap to *draw* — 0.60 ms/frame at 60×60 — and expensive to *fit in*. 2D is shaped so 3D lands as an added file. | The owner asking for it directly |
-| **Android / tablet** | Not the same app on a smaller screen: sync is a folder, and scoped storage makes that a new storage backend | Desktop settled, and demand |
-| **Ink-to-math** | High appeal, XL cost, no recognition surface to build on | Usage evidence from the study loop |
-| **Beta updates you opt into** | Ruled out for now — "just going to add too much complication". Costed in full, so it need not be rederived: the switch must ship in a STABLE release before any beta can reach anyone (every installed copy asks for `/releases/latest`, which never returns a prerelease); `compareVersions` treats `1.0.3-beta.1` and `1.0.3` as equal; Inno's `VersionInfoVersion` must be numeric and `.deb`/`.rpm` want `1.0.3~beta.1`. About a day, most of it packaging | Releases slowing enough that finished work waits weeks |
-| **Plugins** | A plugin runs with the app's access to every note, and the owner's answer on [#10](https://github.com/icmric/openote/issues/10) is security: "no plans as of yet … due to the potential security implications" | A design that sandboxes one |
-| **Real-time co-editing** | A transport swap over the op log *later*; per-character merge needs §2.2 first. Shared-folder and git group notebooks already cover group study | §2.2 landing |
-| **A first-party sync service** | Contradicts "point it at a folder you already have", which is what makes self-hosting trivial | Users asking |
-| **PPTX rendering** | Needs a converter on import, or export-to-PDF first. A `.pptx` lands as an attachment | Someone needing it |
-| **Code signing** | A few hundred a year per platform. MSIX, winget, Chocolatey, Homebrew and Flatpak are each gated on it, and MSIX is the only route to OS-scheduled notifications | A funded year, or a distro asking |
-| **Per-machine (admin) install** | Easy to add to the same script. Nobody has asked | A lab or school asking |
-| **Multiple calendar subscriptions** | Two feeds is a manager — add, remove, rename, colour, enable. One feed covers a student's timetable | Someone genuinely having two |
-| **A week/day timetable grid** | The month grid exists and is off by default, because the agenda is what gets read daily. A grid is a nice thing, not the same feature as knowing what is next | Demand |
-| **Attaching notes to an event** | "Open my notes for this lecture" wants a feed-UID→section mapping, which is per-workspace state of exactly the kind that has bitten before | Two-machine sync testing done |
-| **Number bases** (binary, hex, octal) | Explicitly not a priority, and nothing in the current maths design earns it a place without clutter | A design that absorbs it cleanly |
-| **`Ctrl+Space` into the symbol panels** | `Shift+F10` and the object row's F6 region cover the need; this was the last of the keyboard pass and nobody has missed it | A report |
-| **A blank graph on the Insert menu** | A graph is a graph *of* something and has no editor of its own, so a blank one is a box with nothing to change. The route is the Graph button on the equation's row | — |
-| **System interpreters for code cells** | Needs real per-platform OS sandboxing — AppContainer, bubblewrap, sandbox-exec. A confirmation prompt is not a sandbox, and a system interpreter's default authority is the whole machine | Sandbox work being worth a release |
-| **Code cells: page sessions, write-back, chart output** | A session reintroduces "works only if you ran that other cell first", which standalone cells are free of. Write-back crosses the compute/mutate line. Charts share a component with the spreadsheet ask (§2.1), so building one twice would be the waste. [Archived plan](archive/v0.14-local-code.md) §5 | §2.1, for charts |
-| **Equation numbering, units, chemistry, MathML import** | Each is real and each is small next to the maths work already done. Owned by [v0.21](v0.21-outdo-onenote-maths.md), ranked there | — |
+| **Boxes that make room for each other** | L, needs a design | Typing in a box that grows into the box below should nudge that box down to keep a gap, cascading down the page. **Rules to settle first:** only boxes that are *stacked* (overlapping horizontally, below, close by), never a box off to the side or a drawing; keep a gap rather than snapping to a grid; never move anything that was not touched by the growth; one undo step for the whole nudge; and an **undo pill in the same style as the autocorrect marker** (`fix_notice.dart`), so it is plain that the app moved something and one click puts it back. Mock the cascade on the design canvas before building |
+| **Review writing reads raw Markdown, and does not mark punctuation** (owner, 17 Nov) | M, **done 17 Nov** | **The table source was not the cause** — Harper reads pipe tables, lists, quotes and fences without complaint (probed). The dialect's own references were: every box with an inline table carries `![update Openote to see the table](onote://atom/…)` for older builds, and that alt was checked, which is where "Openote" came from; a picture's alt and a link's target likewise. In the other direction a coloured run `{{#RRGGBB text}}` was skipped whole and a word before a colon was taken for a URL. `_skipRegionEnd` now gives up only the punctuation of a construct whose inside is drawn as text, and skips whole one drawn as something else; Openote is in `kBuiltInWords`. Punctuation findings are lit by `markTarget`, which widens `" ,"` to the word it is glued to. `review_prose_test`. *Original note:* (1) It checks the raw text, so table source (pipes, dashes, cell text) and other syntax are checked as if they were prose, and "Openote" is flagged as misspelt. Fix generally: check only the prose the page shows (the editor already blanks code, links and equations with `SpellChecker.proseOnly`; extend it to table source and other Markdown syntax, and use it for the page-wide pass too), **and** add Openote to the built-in dictionary for everyone (not only as a learned word). (2) The reviewed-word highlight does not show for punctuation findings. Likely the finding is a gap or a single character (`its` / `Its`, a space before a comma), so the word is empty or does not match as a whole word in `WordMark`; mark the character or the neighbouring word instead |
+| **Bring the design canvas up to date and keep it organised** | M | The review boards still show the old red/amber/blue colours (now orange, blue and reddish purple, with a wavy, double or dotted line: `spell/review_marks.dart`), the old text chip, no grip on the sheet, no autocorrect marker. Keep the per-menu and planning boards, but give the canvas a fixed order (shell, navigator, panels, menus, dialogs, planning) and a short "what changed" note per release, so a change starts from a current board |
 
-One idea worth keeping from a rejected design: **press a symbol with the caret
-in a paragraph and an inline equation starts, seeded with that symbol.** The
-dock it came with was rejected; this part was not.
+## The owner's UI notes, 11 November
+
+From going through the [design recreation](design-mockups.md) next to the real app. **None is placed in a
+release**: they were noted to be thought through, not fixed now. Sizes are first guesses.
+
+| Note | Size | What was said, and what is already known |
+|---|---|---|
+| **A default text style for new boxes** (owner, 13 Nov) | S–M; bullets and the rest later | Settings: the font, size and colour a NEW text box starts with. Today these are set per box (`fontSize`, `font` and colour live in each box) and there is no global default, so a new box always starts in the app default. **Recommended shape:** stamp the chosen values into a box when it is created, rather than changing what an unstyled box looks like, so no existing page changes under anyone. The work is finding every place a text box is made (a click, type-through, paste, import) and giving them one creation path. **Flagged, not started:** default bullet style, numbering style, line spacing and heading sizes, which want the same one path plus a place in Settings that does not become a wall of options. Pairs with S8 (interface size) and the comfort pass S5 |
+| **Offer to turn pasted Markdown into real objects** (owner, 15 Nov) | M, not placed | When Markdown is pasted (a table from an AI agent, a fenced code block, and the like), **do not convert it silently**: the owner wants nothing in a note changed without permission. Instead, while editing, **highlight it and offer a one-click "make this a table" (or code block, and so on)**. Out of edit mode it should still *render* as a table, as it does now. **Plain styling stays automatic**: headings, bullets, bold and italic are already what Markdown means in a text box and keep converting as they are typed. **Also asked:** Ctrl+Shift+V as a *plain paste* (text without source formatting), as in other apps; **unchecked** whether paste already carries formatting from other apps, which decides whether this is needed. The same offer pattern as the marker under an autocorrected word (`editor/fix_notice.dart`: show what happened, one click to choose, gone after a few more words). Wants a look at how `MathPasteFormatter` and the table and code importers already recognise pasted text, so the offer and the importers share one detector |
+| **An icon per section, on top of the colour** (owner and dad, 13 Nov) | M, v1.0.4 | Pick a glyph for a section; the colour stays and tints it, and an unset section keeps the open ring. **Recommended scope:** a curated set of 100 to 150 Material icons in groups (school, science, work, life, shapes) with a search box, compiled in as constants so Flutter keeps only the glyphs used (a few KB, not the 1.5 MB font). **Store the icon by name, not by code point**, so it survives a Flutter upgrade and syncs between versions. A new optional field on a section, handled like its colour (format spec and sync rule updated; older notebooks stay valid). **Every Material icon** is a second step and the owner asked for it to be cheap on space: either ship the full font (about 1.5 MB), or fetch it once on request from our own release assets the way the video engine already is (checksummed, one line added to PRIVACY.md), **not** from Google Fonts at run time, which would add an unpinned connection and break the offline promise. A device without the full set shows a plain placeholder for an icon it does not have. Mock it on the design canvas first |
+| **New sections cycle through colours** | S, plus design time | Today every section defaults to the same colour. **Decided:** cycle through a palette as sections are *made*; **existing sections are never touched**. The palette is the real work — it is the same for everyone unless they change it — and the owner finds today's look generic, too close to OneNote's tabs. **Explored on 11 November** on the design canvas ("Exploration: section colours"): eight colours with a dark and a light value each, warm and cool alternating, and three ways of marking a section — **A** the thin stripe (as today), **B** a chip with the selected row tinted in the section's own colour, **C** an open ring echoing the app icon. **Chosen (11 November): C, the open ring**, because it is the logo used somewhere it does some work, with a soft tint of the section's own colour on the *selected* row. **Hover** gets a matching but quieter wash: neutral rather than coloured, so selected and hovered never read alike (drawn in the sketch). *The palette values are still a first pass, not checked for colour-blindness.* **Quick picker:** offer the same eight the app cycles through, plus a custom colour, so any colour a section was given can always be chosen back. **Order:** the eight run round the colour wheel (Coral, Brass, Lime, Fern, Sky, Ink, Orchid, Rose), not alternating warm and cool, so a run of sections flows down the list and the eighth meets the first. **Group colour:** by default a group takes its first section's colour softened towards slate (no extra palette is needed, since it is computed), so it flows into its sections; the picker still lists only the eight. Both are tried on the Workspace artboard, where sections can be clicked, in dark and light. **Built on this branch, 11 November** (`theme/section_palette.dart`, `ui/sidebar.dart`; hand test owed): ring, tinted selection, quiet hover, group dot and rail, the eight in the picker, new sections cycling through the eight. Sections from earlier versions keep their colours exactly (tested), and a section wearing one shows it, chosen, in the picker. The light Ink is the app's own accent (`#5B5BE6`), not the sketch's first guess. **Still open:** the *custom colour* in the picker (it needs a picker that is not a hex box), colour-blind checking, and whether the collapsed strip should use the ring |
+| **"New section" does not make sense beside a bare "+"** | S | The footer says *Section* with a folder icon while the new-page button, up in the pages header, is a plain plus. Two buttons that make a thing, said two ways. Settle it together with [#43 and #18](v1.0.3.md#43--one-menu-to-create-things): one way of saying "new", used for page, section and group |
+| **Hide the Home tab** | S | Home (favourites and recents) has never earned its place for the owner. At minimum an option to hide it; whether it should exist at all is the larger question |
+| **Drop "· open" and "1 open" from the notebook list** | S | The open notebook is already highlighted, so both say it twice |
+| **More themes, and how to choose one** | M–L | Already [#12 and PR #22](v1.0.3.md#the-theme-catalogue-12). New here: the default stays *follow the computer*, and how a person *picks* one is undecided — a short list, swatches, or a gallery. Settle the picker before the themes |
+| **One phrase for "follow the system"** | S, **done 17 Nov** (the language setting now says *System default* in all seven languages; the theme switch keeps the short *System*) | Theme says *System*, Language right under it says *Same as my computer*. **Decided:** *System default* (or *System*) for both, because a mobile version is intended and some people dislike a phone being called a computer. Use the same words wherever the app follows the device — theme, language, and any later setting |
+| **The Sync dialog does too much** | M | See below. **Git stays in it, and stays visible**: it is not how most people would sync, nor the best way, but the owner wants the option, so it is *not* folded behind Advanced |
+| **A popup animation from the lab project** | — | The one meant is the **"voice note uploaded" confirmation in the advent editor**. To be looked at for how it moves, **not** copied in style: that one is informational, and the undo toast has a real job (a button that works). **It was not found** in `C:\src\lab` on `main` (clean tree): the only animations in the source are a pulsing recording dot and a blinking cursor. It may be uncommitted elsewhere or live only on the deployed site; the owner will say where. The toast fix ([#38](https://github.com/icmric/openote/issues/38)) has not yet been tried by hand |
+| **Bring notebooks over from other apps** | M–L, later | Obsidian first, as it is popular. **A Markdown-folder importer already exists** (`export/md_import.dart`, in the notebook list as *Markdown folder*): the chosen folder becomes a section, files become pages, nested folders become pages with subpages, `[[wiki-links]]` render, and YAML front matter is stripped. What it does **not** do is the list that makes an Obsidian vault feel moved: **pictures** (`![[img.png]]` stays literal text — the biggest gap), tags and front matter (dropped), the vault as a *notebook* with its folders as groups rather than one section, and `.canvas` files (Openote *exports* Canvas; it does not read it). It is a very different way of working — links and folders, not a page you place things on — so expect it to need decisions, not just code. Flagged for later. The same importer is the likely base for Notion, Joplin and Evernote exports, which are mostly Markdown or HTML; unchecked |
+
+### The Sync dialog, backups and restore
+
+**The dialog is three things at once.** *Where this notebook syncs* is one. *Backups* and *extra
+copies* are another. Git is a third, for a few people. A great deal of the text on it explains what
+the controls are rather than helping to use them. It was already capped and folded once, because
+stacked open it was four screens (see `sync_dialog.dart`); it is still too much.
+
+**Mirror and backup are the same mechanism with one number.** In `sync/mirrors.dart` a target with
+`keepVersions` of 0 is a *mirror*: one copy, overwritten each time. One above 0 is a *backup*: that
+many dated copies, oldest dropped first. The person never meant to choose a number, and the two words
+mean nothing to someone who has not read the code. The fix is the vocabulary: **one thing, "Backups"**,
+with *how many to keep* hidden away. (The first two parts of [v1.0.3's C2](v1.0.3.md#could--in-order-cut-from-the-bottom),
+which make the label match what the code does, are the cheap start.)
+
+**There is no way to restore, and that is the real gap.** Taking copies nobody can read back is not a
+backup. v1.0.3's C2 calls restore L.
+The owner's requirements, as stated:
+
+1. **A default place that just works.** Nobody is made to pick a folder. They can change it, and add
+   more than one (a local copy *and* one in a cloud folder).
+2. **Somewhere the notebook being deleted or corrupted cannot reach.** Not inside the notebook's own
+   folder, and a synced folder is a poor home for the only copy, because a sync *replicates* a delete.
+3. **Restore inside the app, in two cases:** put an existing notebook back to an earlier point, or
+   bring back a notebook that has since been deleted, which means making a new one and filling it in.
+
+**Where to keep them — a view, not a decision.**
+
+| | Beside each notebook | One place for everything |
+|---|---|---|
+| Survives the notebook being deleted | **No** | Yes |
+| Survives its folder being corrupted or synced-away | No | Yes |
+| Finds a *deleted* notebook's backups | Cannot | One list holds them all |
+| Cost | None | A new default folder the person did not choose |
+
+One place wins on the owner's own test. A sensible default is a folder in the person's own documents,
+outside any cloud folder, with *add another place* for the cloud copy.
+
+**Size, and how to keep it down.** Settled by the owner: most pages and pictures do not change between
+backups, so storing each backup in full would be wasteful, and they should be stored as little as
+possible. Two ideas were raised — compress, or store only the differences — and they are not the same:
+
+| | What it saves | Where it falls short |
+|---|---|---|
+| **Compress each copy** | Text and the op log shrink well | Pictures, PDFs and video are already compressed and barely move. The bulk of a student's notebook is exactly those |
+| **Store each thing once, and let backups point to it** | Everything that did not change costs nothing, pictures and PDFs included | Needs the bookkeeping below |
+| **Store differences, rebuild on request** | The same saving for text | More machinery, and a restore has to replay a chain; one damaged link spoils everything after it |
+
+**Recommend the middle row, with compression on top.** Openote already stores pictures and files **by
+their hash**, so a backup can be a small list ("this page at this version, these pictures") over one
+shared store, and a restore is just reading the list. If the op log is append-only a backup of it may be
+no more than *how far it had got*, which would make it nearly free; that needs confirming in the store
+format. This is also how deduplicating backup tools work. **The price is the one hazard this
+project already knows:** once backups share files, deleting an old backup means deciding which shared
+files nothing else uses, which is the same unsettled question as [blob collection](#13-blob-garbage-collection--m),
+and a wrong delete costs a backup somebody was counting on. Do that bookkeeping once, and test it hardest.
+
+**When, and how many are kept.** *Set by the user.* The default is **every two days**, with choices from
+about every hour to about every two weeks. Keep the typical thinning: the few latest copies, then one
+from about two weeks ago, one from a month ago, two months, and so on, spacing out as they age. The
+numbers are the owner's to tune; the shape is the standard one. Two cases to decide: a backup that finds
+nothing changed (skip it, and say so), and a computer that was off when one was due (take it at the next
+start, not never).
+
+**Still to measure:** the real size of a stack of backups of a real notebook, once the shape above is
+chosen. The owner's old OneNote one is 184 MB.
+
+**Restore, in two verbs.** *Restore as a new notebook* is always safe: nothing is overwritten, and it is the
+only route for a notebook that no longer exists. *Put this notebook back to then* replaces what is there,
+so it should take a fresh backup of the present first, and be the second choice, never the first button.
+The list shows dates in plain words, grouped by notebook, with a *Notebooks no longer in Openote* group.
+
+**The dialog after that.** *Sync* keeps the folder choice and the computer name, and loses its prose.
+*Backups* becomes its own place — a list, a *Back up now* button, a place to add destinations, and
+restore. Git stays visible in Sync, as its own labelled choice. Each question has one home, which is the design rule the
+rest of the app follows.
+
+## Raised on 19 November (owner)
+
+None is placed in a release. Sizes are first guesses.
+
+| Item | Size | Notes |
+|---|---|---|
+| **Esc leaves the box, everywhere** | S–M | Esc should jump you out of whatever box or field you are in and take the caret off the screen, exactly as if you had clicked elsewhere in Openote, and it should do the same in every kind of box (text, code, table, a card's side, a dialog's field). Today each editor handles Esc its own way. Build it once, in the shared focus code (`core/focus_claim.dart` is the place to start), and test it per box type with a real mouse and keyboard, since focus bugs hide from `tap` and `enterText`. Flashcards will rely on it: Esc closes the editing of a card's side |
+| **A study-tools overhaul** | L, a release of its own | The owner wants flashcards fixed first (v1.0.3) and the rest of studying done together afterwards, so the question and answer sides, the planner and the scheduler are designed once: **cloze** (hide words inside a sentence; several blanks make several cards; `==highlight==` on a tagged line is the basic version that exists), **image occlusion** (hide labelled regions of a picture, a PDF slide or inked diagram, which fits the app because students import lecture decks), **the calendar and planner reworked**, **FSRS** as an alternative to the SM-2 scheduler (SM-2 stays for now), **review schedules following you between devices** (today they are per computer on purpose, so a shared notebook does not share your review dates), **ink on a card** (mainly annotations over typed text, possibly a drawing on its own; not in v1.0.3), **Anki import and export** (the flashcard format is being designed so a card maps onto Anki's note model: two Markdown fields and pictures by hash), and **reverse cards** (decided against: start from the answer side and flip, or copy and swap) |
+| **Show off that SQL can query the tables on a page** | S | A SQL box can read every table on its page by the name in the table's first header cell, or as `t1`, `t2`, and it is not obvious. Ideas: a faint *Tables on this page: student, unit* line under the box, a starter example in the Insert menu, a page in the demo notebook, a line in the release notes and the post |
 
 ---
 
-## 4. Not doing
+## Raised on 27 November (owner)
 
-| Item | Why |
-|---|---|
-| **Writing to a calendar** | Openote has no account and no credentials. A re-date control that appeared to work until the next refresh is the wrong answer to "read-only" |
-| **Timezone conversion** | Dart ships no IANA database, so a `TZID` reads as floating local time. Correct for a student's own timetable on their own machine, wrong abroad, and said out loud in the calendar warnings rather than guessed at |
-| **Step-by-step worked solutions** | The deep well the vision's non-goals name. Showing working is the part a student would most want right, and getting it wrong is worse than not offering it |
-| **A CAS** | Same |
+| Item | Size | Notes |
+|---|---|---|
+| **Restore from a backup, wanted in this release** | L | Without it backups are no use. Two cases: put a notebook back to a point in time, and bring back a notebook that no longer shows up at all. The requirements are under [backups and restore](#the-sync-dialog-backups-and-restore). **What exists on 27 November** (read from the code): the recycle bin; no restore anywhere; *Open from folder* lists a dated backup and then fails to open it; the code that puts back one of the last ten deletions (`restoreDeletion`) has had no screen since commit `5d14083`. **A backup runs after a save, at most once a minute, and ten are kept** (`runMirrors`, `keepVersions: 10`), so while someone is working the oldest is only about ten minutes old. Fix that with, or before, restore. The change log holds every edit with its time, so a point in time can be rebuilt from it while it is whole; backups are for when it is lost or damaged. Draft: [restore plan](restore-plan.md) |
+| ~~**Recovering the notebook list is silent**~~ | S | **Done 28 November.** A toast after start-up says *Your notebook list was automatically repaired* (`Repository.workspaceRepaired`, `AppState.takeListRepaired`) |
+| **Offline access, and the slow first open from a cloud folder** | M | Opening a notebook for the first time has to read its whole structure, which is very slow when the cloud app downloads each file as it is asked for. With offline access on, pages also load much faster. Openote only says where the setting is today. To look into: how to detect it, ask for it, and need fewer files on a first open |
+| ~~**Connect GitHub can't be reached once a notebook has an address**~~ | S | **Done 27 November.** *Advanced* offers the account whether git is on or off, with Sign out when connected, and Connect again after GitHub refuses the token |
+| **Compact the change log** | L | The log is never shortened. Take it up with the server work, which may change what is needed with many users. Read [v0.13](v0.13-op-log-compaction-review.md) first, and settle it together with restore, which would lose its history |
 
----
+## Raised on 28 November (owner)
 
-## 5. Carried verification
+| Item | Size | Notes |
+|---|---|---|
+| **The modern print window on Windows** (owner, 29 November) | M | *"the print popup on windows looks incredibly old, like something from windows 98 old."* `printing` opens Win32's old PrintDlg there. Windows 10 and 11 have the modern print window with a live preview (the one Edge uses), open to desktop apps through `IPrintManagerInterop` with pages fed as an `IPrintDocumentSource`, which is native C++ in the Windows runner. macOS (NSPrintPanel) and Linux (GTK) already get their native dialogs, so it is Windows only. Prefer the system window to a dialog of our own, which would have to rebuild printer, paper and duplex choice per platform |
+| **A dead-code sweep before the next release** | M | *"If they arent being used should we not just remove them and tidy up that code rather than keep in a bunch of unused stuff?"* Find code, messages and settings nothing reaches, and remove them with their tests. Known so far: *Rebuild from history* (`rebuildContainerFromLog` in `Repository` and `AppState`, about twenty messages, no screen calls it); `MediaGc.sources`, a list nothing reads; `restoreDeletion`, without a screen since `5d14083` (check it against Earlier versions first). Use the analyzer and a search for callers; nothing that a test alone calls counts as used. **First pass, 29 November** (wording sweep, sections 1–7): every translation key is used; the English copies kept only for tests (`formatDelay`, `formatCountdown`, `formatExamDate`, `previewInterval`, `Grade.label`, `TagKind.englishLabel`, `deviceDisplayName`) are removed. **Second pass, 29 November** (sections 8–15): the planner's English copies (`relativeWhen`, `plannerWhen`, `formatDayFull`, `formatDayCompact`, `monthName`, `AgendaBucket.title`, `EventKind.label`), the four export functions the export dialog replaced (`exportPageMarkdown`, `exportPagePdfVector`, `exportSectionPdfVector`, `materializeNotebook`, with *Export here*) and `MathItem.searchTerms` (the symbol search scores the same fields itself) are removed. The picture-of-the-page fallback, which lived only in the removed page export, is now in the export dialog's PDF, page by page (owner, 29 November). Still to go, nothing calls them at all: `isLegacyForm`, `blockSchemaFor`, `legacyCardCount`, `GraphClient.throttledFor`, `encodeSections`, `AppState.mirrorOkAt`, `canUndoTree`, `pageAuthors`, `PlannerState.isLocalFile`, `canComplete`, `StudyState.dueCards`, `resetCard`, `GitSync.unpushedCount`, `gitFor`, `materialisedDeletedIds`, `isOperand`. Only tests call: the deletions list (`recentDeletions`, `restoreDeletion`, `NotableDeletion`, and its English kind names in `history.dart`), `toggleTagsPanel` / `toggleTocPanel` / `toggleLinksPanel`, `deleteNotebookEverywhere`, `historyOf`, `historyTroubleFor`, `syncMissingBlobs`, `syncBackfillBlobs`, `lockAll`, `pageStats`. The script is a rough identifier count, so check each by hand |
+| ~~**The video player: bundle it, or make it smaller**~~ (owner, 30 November) | **Done 30 Nov: bundled as it is** (the owner: a couple of MB is worth a better and more stable app; no slimming, which risked video failing on machines without a graphics driver). The download, its window, `split_video_engine.dart` and their words are gone; an old downloaded copy in the app folder is deleted at start-up. | *"Should we just be bundling the video player with the app? It does feel a bit weird to have it split separately."* Windows only (macOS bundles it; Linux uses the system's libmpv). Today it is 48 MB on disk in seven files (`VideoEngine.pinnedFiles`): libmpv 29.8 MB, the ANGLE graphics layer 12.8 MB (libGLESv2, libEGL, d3dcompiler_47), a software Vulkan fallback 5.7 MB (vk_swiftshader, vulkan-1) and zlib. Bundling it as is roughly doubles the Windows download for everyone, which is why it was split (v0.7.1). Three ways to look at: **(a) a slimmer libmpv** built with only the formats lectures come in (MP4/H.264, HEVC, WebM/VP9, AV1, AAC, Opus, MP3), likely a third of the size, then bundled; **(b) drop what Windows already has** (`d3dcompiler_47.dll` ships with Windows 10 and 11) and check whether the software Vulkan fallback is ever used; **(c) play through Windows' own media engine** (Media Foundation) instead of libmpv on Windows, so nothing is downloaded or bundled at all, at the cost of a second player to keep working and fewer odd formats (*Open in your usual player* still covers those). Measure (a) and (b) first; (c) is the larger change |
+| **Merge notebooks** (owner, 30 November) | M, **built 1 Dec** ([notebook-merge.md](notebook-merge.md)); still open: several `.onepkg` files at once, and *Ungroup* on a group's menu. (owner, 30 Nov: "for sure"). **Also at OneNote import** (owner, 30 Nov): tick several notebooks in the list rather than one at a time, then choose to bring them in as separate notebooks or merged into one. **The UI is to be discussed with the owner before anything is built.** | *"I know several people who create a new notebook for every subject, and after a while … there is no way to easily sort it out."* Bring one notebook into another: its sections (and groups) arrive as sections of the target, nothing is lost, and the source is left untouched until the person chooses to remove it. Questions to settle first: (1) the source arrives as **one group** named after it, or as loose sections (recommend a group, which they can then dissolve); (2) the source is kept, moved to the bin or offered for removal afterwards (recommend kept, with a one-click *Remove the old notebook* afterwards, never automatic); (3) what happens to locked sections (they keep their passcode), flashcard schedules (they come too, by card id) and links between pages (rewritten to the new page ids, the same work the OneNote import already does with `intoNotebook` in `export/import_job.dart`); (4) a section with the same name gets *(2)*, never merged page by page. Undo is the original notebook, so the copy must be complete before anything is offered for removal. Moving a single section or page between notebooks is the same machinery and could come with it |
+| **Several equations on one graph** (owner, 29 November) | M, **a future release** (owner, 30 Nov) | *"it would be nice to be able to graph multiple equations on the same graph thing so we can see how they interact with each other."* Not now. Today a graph box holds one equation (`content.latex`) and follows at most one (`content.from`, `editor/graph_block_view.dart`). The shape: a list of curves, each with its own latex, optional `from` and colour, an older single-equation graph read as a list of one (format spec and sync rule updated, older notebooks stay valid). Wanted with it: a colour per curve that is never the only cue (a label at the curve's end), *Add to graph* from an equation's menu when a graph is selected, and where the curves cross shown on hover, which `HoverPoint` in `math/graph_plot.dart` is the start of. Fit the view to all curves together |
+| **Review large files** (→ v1.0.4, moved by the owner 1 Dec; asked 30 Nov: from about 5 to 10 MB up, and only a few on screen at once) | M | In *Files and space*, list everything over about 50 MB (videos, files, pictures) with its size, a way to jump to the page and ideally straight to the item, and Delete. Raised with the [storage wording](wording/04-storage.md), rows 21 to 29 |
 
-Things believed to work that no human has confirmed. Carried so they do not
-silently become "known good".
+## For v1.0.4: the AI connector (owner, 1 December)
 
-- [ ] The macOS and Linux builds, used for five minutes each (§1.1).
-- [ ] Touch and stylus drawing on real hardware — pressure, tilt, palm
-      rejection, the barrel button. The logic is unit-tested; the feel is not.
-- [ ] `rebuild-from-log` against the real imported notebook —
-      `syncMissingBlobs` empty, plus a page-sample mirror comparison.
-- [ ] One OneNote PDF export of a page with a floating image, to close the
-      circular image-`y` check in the importer.
-- [ ] The [style guide](../05-style-guide.md) read against `theme/tokens.dart`
-      and `theme/onote_theme.dart`, value by value.
-- [ ] That the ChatGPT desktop app picks up the MCP entry Openote writes into
-      `~/.codex/config.toml`.
+Found setting up the demo notebook through it. *"Note the limitations you found in MCP … that should
+be fixed, this will come in the next version."* The tools are in `app/lib/api/mcp_tools.dart`.
 
----
+| Item | Size | Notes |
+|---|---|---|
+| **Make and arrange sections** | S–M | No tool creates a section or section group, or moves or reorders one (`rename_page` renames a section, `move_page` moves pages only). Pages for a new subject had nowhere to go until the owner made the sections by hand |
+| **Add pictures, PDFs and files** | M | A picture or slide block needs a `blob` already in the notebook, and no tool takes the bytes |
+| **Check every block that is written** | S–M | Types outside the schema (ink, frame, embed, file, video) are accepted as sent, and `describe_block_types` does not give their keys. A window written with `width` and `height` for `w` and `h` was accepted, then showed *Update Openote* |
+| **Read a large page in parts** | S | `read_page` has no paging. A page with thousands of strokes came back as 1.3 million characters, even as `layout`: one entry per stroke |
 
-## Appendix A — the git join that produced an empty notebook
+## Pages open slower than wanted (1 December, not placed)
 
-Kept because the *dead ends* are worth more than the fix. Reported as: *"it got to
-the first step, it even created the notebook, but after several minutes it still
-hadnt imported any pages and had made no further progress."*
+Owner, 1 Dec: *"Pages are still a bit slower to load than id like, but thats a seperate issue not
+for now."* Heavy handwriting is the worst case measured.
 
-`git_join_test.dart` passed throughout. It only ever joined a notebook **created
-inside the test**; every defect was on the path of joining a notebook someone
-**already had**. Six causes, each of which alone produces an empty notebook:
+Every loose stroke is its own object, and opening a page also writes the whole of it out as text to
+take its fingerprint (`RustEngine.loadPage`). Measured on a debug build under test: 1,000 strokes
+open in about 0.2 s, 4,000 in 0.9 s, 8,000 in 1.4 s. A release build should be quicker; measure one
+before deciding.
 
-1. **No page-content backfill.** Two backfills existed — nodes and blob bytes —
-   and none for blocks. Ops are only written at the moment of a mutation, so
-   every page written before a notebook was shared was invisible to the log.
-2. **A deleted page rolled back the entire pull.** Pages were written for every id
-   the ops mentioned, including deleted ones whose node row is deliberately not
-   written → `page_mirror` foreign key → and the pull is ONE transaction, so one
-   dead page discarded every page.
-3. **A deleted section orphaned its pages** — the same foreign key one level up,
-   because `deleteNode` recorded one op for a whole subtree.
-4. **…but a parent that was merely never recorded had to be rescued, not
-   dropped.** Logs are permanent, so repositories from older builds exist for
-   good. The materializer now tracks *purged* ids to tell the two apart.
-5. **The push raced the backfills**, and the recorder decided whether to back-fill
-   at *open* time — so a warm started before sharing installed with it off.
-   Decided at **install** time now, so no caller has to say it twice.
-6. **Any failure looked like a hang.** `joinNotebookFromGit` documented "never
-   throws" and only guarded the clone; the dialog cleared its busy flag on one
-   branch only. A constraint error hundreds of lines away presented as a spinner
-   with Cancel greyed out — and retrying the same address reported success
-   without pulling, so there was no way to recover from inside the app.
+## SQL over the tables on a page (owner, 1 December, not placed)
 
-**The durable lesson:** a green end-to-end test proved nothing here, because it
-constructed its own subject. The bugs lived in the difference between a notebook
-the test made and a notebook a person had.
+The owner's aim, not to be said on the site: a teacher can teach SQL in Openote, and anyone can do
+quick sums over a table. Today every table on a page is mounted as a real SQLite table, named by its
+first column heading (`editor/code_cell.dart`, `code/code_runner.dart`).
+
+| Item | Size | Notes |
+|---|---|---|
+| **Name a table by the heading above it** | S–M | The first column heading is an odd name to teach with: a results table whose first column is `student` is queried as `FROM student`. Keep today's name working, so existing pages still run |
+| **Let a query change the table on the page** | M–L | `INSERT`, `UPDATE`, `DELETE` and `ORDER BY` only change a scratch copy now. Writing back needs a clear, undoable step (and a guard for cells holding formatting), never a silent rewrite |
+
+## For v1.0.4: search and tags (owner, 1 December)
+
+*"Search will be done properly probably in the next version. We will also improve the tag system then
+too, it works fine now though."* Search is off the site and README until then.
+
+| Item | Size | Notes |
+|---|---|---|
+| **Search every notebook, and land on the match** | M | Today the sidebar box searches the open notebook only (titles, then page text with a snippet, from three characters; `Repository.searchPageContent`). A result opens the page but does not scroll to or highlight the hit. Handwriting is not searched |
+| **Tags, improved** | M | Works today. Scope to be agreed with the owner |
+
+## CI: compile the web demo on every push (1 December)
+
+The web build broke on 27 November and nobody knew until the demo was packed on 1 December, because
+only `demo.yml`, run by hand, builds it. Add `flutter build web` (or a `dart compile js` check) to
+`ci.yml`'s Linux job. Not placed.

@@ -109,7 +109,7 @@ void main() {
     // image_block_view.dart and BOTH of these fail — the error rides the
     // shared queue, the good image never loads, and the test zone reports
     // the uncaught exception.
-    expect(find.text('Missing image'), findsOneWidget,
+    expect(find.text('Picture missing'), findsOneWidget,
         reason: 'the unreadable image gets its own placeholder');
     expect(find.byType(Image), findsOneWidget,
         reason: 'the image queued BEHIND the failure still loads');

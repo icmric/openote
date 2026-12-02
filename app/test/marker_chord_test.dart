@@ -97,7 +97,7 @@ void main() {
       // and superscript, so the chord can never be reached with them on the
       // layouts we ship.
       final writing =
-          keyboardMap.firstWhere((s) => s.title == 'While writing');
+          keyboardMapIn(lookupL(const Locale('en'))).firstWhere((s) => s.title == 'Writing');
       final keys = writing.bindings.map((b) => b.keys).join(' ');
       for (final ch in ladders.keys) {
         if (ch == '=' || ch == '+') continue;

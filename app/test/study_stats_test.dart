@@ -200,21 +200,4 @@ void main() {
       expect(p.newPerDay, 0);
     });
   });
-
-  group('wording', () {
-    test('counts down the way a student would say it', () {
-      expect(formatCountdown(0), 'today');
-      expect(formatCountdown(1), 'tomorrow');
-      expect(formatCountdown(14), '14 days');
-      expect(formatCountdown(-1), 'yesterday');
-      expect(formatCountdown(-3), '3 days ago');
-      expect(formatCountdown(-90), 'passed');
-    });
-
-    test('shows the year only when it is not this one', () {
-      final today = DateTime(2026, 8, 4);
-      expect(formatExamDate(DateTime(2026, 8, 12), today), '12 Aug');
-      expect(formatExamDate(DateTime(2027, 2, 3), today), '3 Feb 2027');
-    });
-  });
 }

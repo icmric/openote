@@ -67,7 +67,7 @@ void main() {
         reason: 'the user put it in a sync folder; the app must agree');
     // And it names the folder rather than reporting the generic kind, so the
     // chip says where the notes went.
-    expect(s.label, contains('MyNextcloud'));
+    expect(s.label(app.strings), contains('MyNextcloud'));
   });
 
   // The reported symptom, directly: same workspace, second launch.
@@ -91,7 +91,7 @@ void main() {
 
     expect(app2.syncStatus(nb.id).isSynced, isTrue,
         reason: 'the chip went grey on the second launch — the whole bug');
-    expect(app2.syncStatus(nb.id).label, contains('MyNextcloud'));
+    expect(app2.syncStatus(nb.id).label(app2.strings), contains('MyNextcloud'));
   });
 
   test('a notebook that never left the workspace is still not synced',

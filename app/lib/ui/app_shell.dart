@@ -1,3 +1,4 @@
+import 'opening_mark.dart';
 import '../l10n/l10n.dart';
 import '../l10n/labels.dart';
 import 'dart:async';
@@ -24,16 +25,21 @@ import 'context_menus.dart';
 import 'onboarding.dart';
 import 'open_notice_dialog.dart';
 import 'planner_panel.dart';
+import 'phone_shell.dart';
+import 'command_faces.dart' show WordCount;
+import 'review_panel.dart';
 import 'side_panel.dart';
 import 'protect_dialog.dart';
 import 'save_problem_dialog.dart';
 import 'shortcut_overlay.dart';
 import 'sidebar.dart';
 import '../export/print_page.dart';
+import 'export_dialog.dart' show openOpenoteFileWithFeedback;
 import 'study_panel.dart';
-import 'sync_dialog.dart';
+import 'notebook_manager.dart';
 import 'sync_dot.dart';
 import '../theme/tokens.dart';
+import 'toast.dart';
 
 /// Layout per style guide §5.4: navigator | (toolbar / canvas-as-hero / status).
 ///
@@ -83,6 +89,9 @@ class _AppShellState extends State<AppShell> {
     // The OneNote-style pending caret's arrow keys (live_markdown_engine.dart)
     // reuse this same block-nudge rather than reimplementing it.
     app.navigateNudge = _nudge;
+    // The app's own paste into writing, for a field that answers its own keys
+    // (a card's side): see [AppState.pasteIntoWriting].
+    app.pasteIntoWriting = _pasteIntoEditor;
     // One listener, every region: the moment focus leaves the region F6 put
     // it in, the ring is a lie and goes away.
     for (final n in [
@@ -108,12 +117,17 @@ class _AppShellState extends State<AppShell> {
       // install whose shortcut points at a moved notebook BOTH would fire, and
       // two modal dialogs stacked on first run is a worse first minute than
       // either alone.
-      if (app.pendingOpenNotice != null) {
+      if (app.pendingOpenNotice != null || app.pendingOpenoteFile != null) {
         _openNoticeChanged();
       } else {
         maybeShowOnboarding(context, app);
       }
       _startUnfinishedImportWatch();
+      // Said once, never on a rebuild: the list was damaged and rebuilt.
+      if (app.takeListRepaired()) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showToast(SnackBar(content: Text(L.of(context).listRepaired)));
+      }
     });
   }
 
@@ -148,7 +162,19 @@ class _AppShellState extends State<AppShell> {
   bool _noticeShowing = false;
 
   Future<void> _openNoticeChanged() async {
-    if (_noticeShowing || !mounted) return;
+    if (!mounted) return;
+    // An Openote file handed over (a double-click on one): opened as a new
+    // notebook, with a toast in the reader's language.
+    final copy = app.pendingOpenoteFile;
+    if (copy != null) {
+      app.pendingOpenoteFile = null;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (messenger != null) {
+        await openOpenoteFileWithFeedback(messenger, app, copy);
+      }
+      return;
+    }
+    if (_noticeShowing) return;
     final notice = app.pendingOpenNotice;
     if (notice == null) return;
     app.pendingOpenNotice = null; // consumed — shown once, never on rebuild
@@ -165,6 +191,7 @@ class _AppShellState extends State<AppShell> {
     _resumeTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_onKey);
     app.navigateNudge = null;
+    app.pasteIntoWriting = null;
     app.removeListener(_openNoticeChanged);
     for (final n in [
       _canvasFocus,
@@ -258,13 +285,23 @@ class _AppShellState extends State<AppShell> {
   /// **Paste** is here for the same reason: see [_pasteIntoEditor], which
   /// returns false to let the field's own paste run.
   Map<Type, Action<Intent>> _blockTextActions() => <Type, Action<Intent>>{
+        // Also for a title or rename field: right after a page, section or
+        // group is made the cursor is in its name, and Ctrl+Z there must do
+        // what the Undo button does. The field's own undo is nearer the focus
+        // and goes first while it has typing to take back; once it has none it
+        // declines and this runs.
         UndoTextIntent: _BlockTextAction<UndoTextIntent>(
-            _blockEditorFocused, (_) => _undoForBlock(redo: false)),
+            _anyTextFieldFocused, (_) => _undoForBlock(redo: false)),
         RedoTextIntent: _BlockTextAction<RedoTextIntent>(
-            _blockEditorFocused, (_) => _undoForBlock(redo: true)),
+            _anyTextFieldFocused, (_) => _undoForBlock(redo: true)),
         PasteTextIntent: _BlockTextAction<PasteTextIntent>(
             _blockEditorFocused, (_) => _pasteIntoEditor()),
       };
+
+  /// A block's editor, or any other text field in the window (not an equation,
+  /// which has its own history).
+  bool _anyTextFieldFocused() =>
+      _blockEditorFocused() || (_editableFocused() && !_mathFieldFocused());
 
   bool _undoForBlock({required bool redo}) {
     if (redo) {
@@ -360,39 +397,23 @@ class _AppShellState extends State<AppShell> {
       if (b.id == app.editingBlockId && b.type == BlockType.math) return;
     }
 
+    // **Writing (a paragraph or a card's side), the equation goes in it, at
+    // the caret** (`AppState.insertMathAtCaret`, one way for both). Alt+= in
+    // writing used to drop a separate equation block below it — which is why
+    // the owner reported that Openote "doesnt seem to allow me to do
+    // equations inline with a regular text block yet" — and selected words
+    // were cut OUT and floated below. Now they stay where the student put
+    // them. Alt+Shift+= is the way to a display block of its own (except in a
+    // card, which has no "below").
+    if ((!forceBlock || app.writingInCard) && app.insertMathAtCaret()) return;
+
     final ae = app.activeEditor;
     var seed = '';
     Offset at;
     if (ae != null && ae.block.type == BlockType.text) {
       final sel = ae.controller.selection;
-
-      // **Writing in a paragraph, nothing selected.** This is the ordinary
-      // case, and it used to drop a separate equation block below the
-      // paragraph — which is why the owner reported that Openote "doesnt seem
-      // to allow me to do equations inline with a regular text block yet".
-      // Inline maths worked; there was simply no way to ASK for it that did
-      // not involve knowing to type two dollar signs. Alt+= in a paragraph now
-      // always means "an equation here"; Alt+Shift+= is the way to a block.
-      if (!forceBlock &&
-          sel.isValid &&
-          sel.isCollapsed &&
-          (app.activeSession?.startInlineMath() ?? false)) {
-        return;
-      }
-
       if (sel.isValid && !sel.isCollapsed) {
         seed = ae.controller.text.substring(sel.start, sel.end).trim();
-        if (seed.isNotEmpty && !forceBlock) {
-          // **In place, in the sentence.** Alt+= used to cut the selected words
-          // OUT of the paragraph and drop a separate equation block below it —
-          // so "the area is ½bh" became "the area is " with a floating block
-          // underneath. Wrapping in `$…$` leaves the words exactly where the
-          // student put them, and the live editor draws them as an equation
-          // immediately; one click opens it. Alt+Shift+= is the way to a
-          // display block on its own line.
-          app.insertTextAtActiveCursor('\$$seed\$');
-          return;
-        }
         // Alt+SHIFT+= — a display equation of its own. The words come with it,
         // so they are cut from the paragraph here. Replacing the selection
         // with nothing is the existing "write at the caret" seam, so the text
@@ -442,6 +463,22 @@ class _AppShellState extends State<AppShell> {
       // and the HOST decides where the caret lands. Without this gate one
       // Escape both closed the equation AND deselected the block.
       if (_mathFieldFocused()) return false;
+      // Something inside the card's side has the keyboard (a code block):
+      // Escape leaves THAT, back to the side, and nothing more.
+      if (app.writingInCard &&
+          (app.activeSession?.inlineChildFocused ?? false)) {
+        return false;
+      }
+      // The same for a card being written beside other writing: Escape
+      // finishes the CARD (its own handler), and the box stays open with the
+      // caret just after it. Leaving the box is the next Escape. A card that
+      // is all its box holds has nothing beside it to go back to, so one
+      // Escape leaves the box (the rung below).
+      if (app.writingInCard &&
+          app.activeEditor?.block.type == BlockType.text &&
+          !app.isSoleCard(app.activeEditor!.block.id)) {
+        return false;
+      }
       if (app.findOpen) {
         app.toggleFind();
         return true;
@@ -488,6 +525,19 @@ class _AppShellState extends State<AppShell> {
         !ctrl &&
         !HardwareKeyboard.instance.isAltPressed) {
       return _cycleRegion(shift ? -1 : 1);
+    }
+
+    // F7 — Review writing, Word's own key for it. Before the typing
+    // early-return for the same reason as F6: it is for stepping out of the
+    // box you are in. Nothing happens, and the key is left alone, for anyone
+    // who is not writing English.
+    if (k == LogicalKeyboardKey.f7 &&
+        !ctrl &&
+        !shift &&
+        !HardwareKeyboard.instance.isAltPressed) {
+      if (_routeOnTop || !app.review.available) return false;
+      app.toggleReview();
+      return true;
     }
 
     // **Shift+F10 / the Menu key — the same menu the right button opens.**
@@ -630,7 +680,9 @@ class _AppShellState extends State<AppShell> {
           _ => null,
         };
         if (tag != null) {
-          app.toggleTagOnSelection(tag);
+          // Tags are a text box's: on a card's side the chord does nothing,
+          // but it is still taken, so the digit is not typed into the card.
+          if (app.inTextBox) app.toggleTagOnSelection(tag);
           return true;
         }
         // Ctrl + a Markdown marker character — wrap the word at the caret in
@@ -942,7 +994,16 @@ class _AppShellState extends State<AppShell> {
         final dy = a.rect.top.compareTo(b.rect.top);
         return dy != 0 ? dy : a.rect.left.compareTo(b.rect.left);
       });
-    (candidates.firstOrNull ?? region).requestFocus();
+    // **Not into a text field.** The navigator's first control is its search
+    // box now; landing in it would put a caret there and swallow the keys
+    // someone pressed F6 to use. A field is still a Tab away.
+    bool typing(FocusNode n) =>
+        n.context?.findAncestorWidgetOfExactType<EditableText>() != null ||
+        n.context?.widget is EditableText;
+    (candidates.where((n) => !typing(n)).firstOrNull ??
+            candidates.firstOrNull ??
+            region)
+        .requestFocus();
   }
 
   /// The ring tracks focus rather than only the F6 press: click away, or Tab
@@ -1022,8 +1083,53 @@ class _AppShellState extends State<AppShell> {
         SidePanelKind.tags => _TagsPanel(app: app),
         SidePanelKind.outline => page == null ? null : _TocPanel(app: app),
         SidePanelKind.links => page == null ? null : _LinksPanel(app: app),
+        // Gone for anyone not writing English.
+        SidePanelKind.review =>
+          !app.review.available ? null : ReviewPanel(app: app),
         null => null,
       };
+
+  /// **Where the open panel goes, and how it is resized** — the same for every
+  /// panel (style guide §7c). Beside the page while the page keeps at least
+  /// [kPanelMinCanvas] beside it, dragged wider or narrower by its left edge;
+  /// otherwise a sheet over the lower part of the window, dragged taller or
+  /// shorter by its top bar. [room] is the width the page and panel share.
+  ({Widget panel, bool sheet})? _placedPanel(TreeNode? page,
+      {required double room, bool forceSheet = false}) {
+    final kind = app.openPanel;
+    final panel = _openPanel(page);
+    if (kind == null || panel == null) return null;
+    final sheet = forceSheet || room < app.panelWidth(kind) + kPanelMinCanvas;
+    final h = MediaQuery.sizeOf(context).height;
+    // A floor that still shows a few rows, a ceiling that leaves the page its
+    // top.
+    final top = (h * kPanelSheetMax).clamp(160.0, double.infinity);
+    final roomLeft = room - kPanelMinCanvas;
+    final maxW = roomLeft < kPanelMin ? kPanelMin : roomLeft;
+    return (
+      sheet: sheet,
+      panel: PanelPlacement(
+        sheet: sheet,
+        width: app.panelWidth(kind),
+        minWidth: kPanelMin,
+        maxWidth: maxW,
+        // Read live from the app at each report, never from this build.
+        onWidthBy: (dx) => app.dragPanelWidth(
+            kind, (app.panelWidth(kind) + dx).clamp(kPanelMin, maxW)),
+        sheetHeight: (h * app.panelSheetShare).clamp(160.0, top).toDouble(),
+        onSheetShareBy: (d) =>
+            app.dragPanelSheetShare(app.panelSheetShare + d),
+        onResizeEnd: () {
+          app.setPanelWidth(kind, app.panelWidth(kind));
+          app.setPanelSheetShare(app.panelSheetShare);
+        },
+        child: PanelEntryFocus(
+          node: _panelEntry,
+          child: _regionWrap(_Region.panel, panel),
+        ),
+      ),
+    );
+  }
 
   /// True when any route (dialog, viewer, menu) sits above the shell. The
   /// global handler fires regardless, so every canvas-traversal key checks
@@ -1158,10 +1264,9 @@ class _AppShellState extends State<AppShell> {
         text: c.text.replaceRange(at, end, ch),
         selection: TextSelection.collapsed(offset: at + ch.length),
       );
-      // Through the same write the editor's own onChanged would do.
-      ed.block.content[ed.contentKey] = c.text;
-      ed.block.updatedAt = nowMs();
-      app.markDirty();
+      // Through the one save every registered editor has (a card's side, in
+      // a paragraph, is not `block.content[contentKey]`).
+      app.commitActiveEditor();
     });
   }
 
@@ -1258,6 +1363,7 @@ class _AppShellState extends State<AppShell> {
     // while the keystroke itself is swallowed either way. Swallowing is safe
     // because the fallback below does the plain-text paste itself.
     unawaited(() async {
+      await app.settleBlockClipboard();
       final probe = await probeClipboard();
       if (!mounted) return;
       final theirs = probe.kind == PasteResult.text ? probe.text : null;
@@ -1294,14 +1400,21 @@ class _AppShellState extends State<AppShell> {
     final hash = app.tryAddBlob(bytes.bytes, bytes.mime);
     if (hash == null) return;
     app.insertTextAtActiveCursor('\n![](sha256:$hash)\n');
-    ae.block.content['autoWidth'] = false;
+    if (ae.block.type == BlockType.text) {
+      ae.block.content['autoWidth'] = false;
+    }
   }
 
   /// Ctrl+V on the canvas: system clipboard media if there is any, else our
   /// own copied blocks.
   Future<void> _pasteFromSystemOrBlocks() async {
-    final at = app.canvas.screenToPage(Offset(
-        app.canvas.viewport.width / 2, app.canvas.viewport.height / 2));
+    // The pointer, taken before any await: it can move while the clipboard is
+    // read, and the paste belongs where it was when Ctrl+V was pressed.
+    final pointer = app.pointerOnPage();
+    final at = pointer ??
+        app.canvas.screenToPage(Offset(
+            app.canvas.viewport.width / 2, app.canvas.viewport.height / 2));
+    await app.settleBlockClipboard();
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Images and files keep first claim — a screenshot just taken must beat
     // a block copied minutes ago (the comment at the Ctrl+V key handler).
@@ -1313,12 +1426,12 @@ class _AppShellState extends State<AppShell> {
     final probe = await probeClipboard();
     if (probe.kind == PasteResult.text &&
         await app.blockClipboardIsNewer(probe.plainText)) {
-      app.pasteBlocks();
+      app.pasteBlocks(at: pointer);
       return;
     }
     final result = await pasteOntoCanvas(app, at, dark: dark);
     if (result == PasteResult.nothing && app.canPasteBlocks) {
-      app.pasteBlocks();
+      app.pasteBlocks(at: pointer);
     }
   }
 
@@ -1330,6 +1443,12 @@ class _AppShellState extends State<AppShell> {
   /// nothing the navigator displays has changed lets Flutter skip that subtree
   /// entirely (§7a.6 keystroke-to-paint budget).
   Widget? _navCache;
+
+  /// For the phone's drawer: the menu button opens it, choosing a page closes it.
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// What the tablet's rail last asked the drawer to open on.
+  PhoneNavStart _railStart = PhoneNavStart.sections;
   List<Object?>? _navKey;
 
   /// The navigator, built once and reused until something it shows changes.
@@ -1350,6 +1469,8 @@ class _AppShellState extends State<AppShell> {
       // RENDERS must appear here, or the change paints only after something
       // else happens to invalidate the memo — a stale-not-broken failure that
       // passes a quick smoke test and fails in real use.
+      // The "opening" mark replaces an empty outline while a notebook is read in.
+      app.openingNotebook,
       app.navCollapsed,
       app.navSectionsW,
       app.navPagesW,
@@ -1401,8 +1522,21 @@ class _AppShellState extends State<AppShell> {
       listenable: app,
       builder: (context, _) {
         final page = app.nodes.where((n) => n.id == app.pageId).firstOrNull;
-        final panel = _openPanel(page);
+        if (isPhoneWidth(context)) return _phoneShell(context, page);
+        // A tablet held upright: the navigator is a rail and opens as a drawer.
+        final upright = isTabletPortrait(context);
         return Scaffold(
+          key: upright ? _scaffoldKey : null,
+          drawer: upright
+              ? Drawer(
+                  width: 336,
+                  child: PhoneNavigator(
+                      key: ValueKey(_railStart),
+                      start: _railStart,
+                      app: app,
+                      onPicked: () => _scaffoldKey.currentState?.closeDrawer()),
+                )
+              : null,
           // A `Stack`, so a reminder floats OVER the page rather than pushing
           // it. An alert that reflowed the canvas would move the line you were
           // typing on, which is a worse interruption than the one it is
@@ -1410,15 +1544,33 @@ class _AppShellState extends State<AppShell> {
           // Any click means "I am steering with the mouse now", so the F6
           // ring stops advertising a region the user has left. `deferToChild`
           // so this changes no hit testing — it only listens on the way past.
-          body: Listener(
+          body: SafeArea(
+            // Nothing under a tablet's status bar or gesture bar (and no
+            // effect at all on a computer, which has neither).
+            child: Listener(
             onPointerDown: (_) => _ring.value = null,
             child: Stack(children: [
             Row(
             children: [
-              _regionWrap(_Region.sidebar, _navigator()),
+              if (upright)
+                TabletRail(
+                    app: app,
+                    onOpen: (start) {
+                      setState(() => _railStart = start);
+                      _scaffoldKey.currentState?.openDrawer();
+                    })
+              else
+                _regionWrap(_Region.sidebar, _navigator()),
               const VerticalDivider(width: 1),
               Expanded(
-                child: Column(
+                child: LayoutBuilder(builder: (context, size) {
+                // **Decided by the room the PAGE would have, not by the
+                // window.** The column to the right of the navigator is what
+                // the canvas and any panel share, so that is the width asked:
+                // a wide window with the navigator open and a narrow one with
+                // it folded can leave the same room. See [_placedPanel].
+                final placed = _placedPanel(page, room: size.maxWidth);
+                return Column(
                   children: [
                     _regionWrap(_Region.toolbar, CommandBar(app: app)),
                     // **No third band.** The page controls it carried are
@@ -1453,7 +1605,9 @@ class _AppShellState extends State<AppShell> {
                             // would leave the content sitting there.
                             child: _regionWrap(
                                 _Region.page,
-                                page == null
+                                app.pageLoading
+                                    ? const OpeningMark()
+                                    : page == null
                                     ? _EmptyState(app: app)
                                     : app.isLocked(page.id)
                                         ? _LockedPage(app: app, page: page)
@@ -1461,28 +1615,78 @@ class _AppShellState extends State<AppShell> {
                                             key: ValueKey(app.pageId),
                                             state: app))),
                           ),
-                          if (panel != null) ...[
-                            const VerticalDivider(width: 1),
-                            PanelEntryFocus(
-                              node: _panelEntry,
-                              child: _regionWrap(_Region.panel, panel),
-                            ),
-                          ],
+                          // The panel draws its own left edge, which is also
+                          // the handle that resizes it.
+                          if (placed != null && !placed.sheet) placed.panel,
                         ],
                       ),
                     ),
+                    if (placed != null && placed.sheet) placed.panel,
                     _StatusBar(app: app),
                   ],
-                ),
+                );
+                }),
               ),
             ],
           ),
             AlertPopup(app: app, regionFocus: _alertRegion),
             ImportProgressCard(app: app),
           ]),
-          ),
+          )),
         );
       },
+    );
+  }
+}
+
+extension _PhoneShell on _AppShellState {
+  /// **The phone: the page gets the screen.** A slim top bar, the page, and the
+  /// tools at the bottom where the thumb is; the navigator is a drawer, and
+  /// every panel is a sheet along the bottom. Everything sits inside the
+  /// safe area, so nothing is under the status bar, the notch or the gesture bar.
+  Widget _phoneShell(BuildContext context, TreeNode? page) {
+    final w = MediaQuery.sizeOf(context).width;
+    // Every panel is a sheet here: there is no room beside the page.
+    final placed = _placedPanel(page, room: w, forceSheet: true);
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: Drawer(
+        width: w * 0.88 < 336 ? w * 0.88 : 336,
+        child: PhoneNavigator(
+            app: app, onPicked: () => _scaffoldKey.currentState?.closeDrawer()),
+      ),
+      body: SafeArea(
+        child: Listener(
+          onPointerDown: (_) => _ring.value = null,
+          child: Stack(children: [
+            Column(children: [
+              PhoneTopBar(
+                  app: app,
+                  onMenu: () => _scaffoldKey.currentState?.openDrawer()),
+              if (app.findOpen) _FindBar(app: app),
+              UnfinishedImportBar(app: app),
+              Expanded(
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: app.pageLoading
+                        ? const OpeningMark()
+                        : page == null
+                        ? _EmptyState(app: app)
+                        : app.isLocked(page.id)
+                            ? _LockedPage(app: app, page: page)
+                            : _canvasKeys(PageCanvas(
+                                key: ValueKey(app.pageId), state: app)),
+                  ),
+                ]),
+              ),
+              if (placed != null) placed.panel,
+              _regionWrap(_Region.toolbar, CommandBar(app: app)),
+            ]),
+            AlertPopup(app: app, regionFocus: _alertRegion),
+            ImportProgressCard(app: app),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -1514,7 +1718,7 @@ class _FindBarState extends State<_FindBar> {
     final n = app.replaceAll(app.findQuery, _replaceCtl.text,
         onlyCurrent: !all);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    ScaffoldMessenger.of(context).showToast(SnackBar(
         content: Text(n == 0
             ? L.of(context).shellNothingReplaced
             : L.of(context).shellReplaced(n))));
@@ -1600,7 +1804,7 @@ class _FindBarState extends State<_FindBar> {
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: L.of(context).shellFindOnThisPage,
+                  hintText: L.of(context).barFindOnPage,
                 ),
                 style: TextStyle(fontSize: 13),
                 onChanged: app.setFindQuery,
@@ -1702,9 +1906,9 @@ class _TagsPanel extends StatelessWidget {
       byKind.putIfAbsent(e.tag.kind, () => []).add(e);
     }
     return SidePanel(
-      title: SidePanelKind.tags.label,
+      title: SidePanelKind.tags.label(L.of(context)),
       icon: Icons.label_outline,
-      actions: _overviewSwitch(app),
+      actions: _overviewSwitch(app, L.of(context)),
       onClose: app.closePanel,
       child: all.isEmpty
           ? PanelEmpty(
@@ -1713,7 +1917,7 @@ class _TagsPanel extends StatelessWidget {
               actions: [
                 PanelAction(
                     icon: Icons.label_outline,
-                    label: L.of(context).shellTagTheLine,
+                    label: L.of(context).barTagLine,
                     onTap: () => app.toggleTagOnSelection(TagKind.todo)),
               ],
             )
@@ -1789,11 +1993,11 @@ class _TagsPanel extends StatelessWidget {
 /// segmented strip below it: the panel already has one row of chrome and a
 /// second would eat the height the content is short of, and three small icons
 /// beside a title is the same shape every other panel's actions already take.
-List<Widget> _overviewSwitch(AppState app) => [
+List<Widget> _overviewSwitch(AppState app, L l) => [
       for (final kind in AppState.pageOverviewKinds)
         IconButton(
           icon: Icon(_overviewIcon(kind), size: OnoteIcon.md),
-          tooltip: kind.label,
+          tooltip: kind.label(l),
           isSelected: app.openPanel == kind,
           visualDensity: VisualDensity.compact,
           onPressed: () => app.showPageOverviewAs(kind),
@@ -1819,9 +2023,9 @@ class _TocPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = app.pageOutline();
     return SidePanel(
-      title: SidePanelKind.outline.label,
+      title: SidePanelKind.outline.label(L.of(context)),
       icon: Icons.toc,
-      actions: _overviewSwitch(app),
+      actions: _overviewSwitch(app, L.of(context)),
       onClose: app.closePanel,
       child: items.isEmpty
           ? PanelEmpty(
@@ -1922,9 +2126,9 @@ class _LinksPanel extends StatelessWidget {
     }
 
     return SidePanel(
-      title: SidePanelKind.links.label,
+      title: SidePanelKind.links.label(L.of(context)),
       icon: Icons.account_tree_outlined,
-      actions: _overviewSwitch(app),
+      actions: _overviewSwitch(app, L.of(context)),
       onClose: app.closePanel,
       child: ListView(
         children: [
@@ -1943,6 +2147,7 @@ class _LinksPanel extends StatelessWidget {
 String _coreBuildLine() {
   final id = OnoteCore.instance?.buildId;
   if (id == null) {
+    // stays-english: technical detail about the engine (wording sheet 10, Q2)
     return 'This library predates the build stamp — it is an OLD core. '
         'Rebuild it (flutter build, or sync-core.bat on Windows) before '
         'trusting any importer or repair behaviour.';
@@ -1953,6 +2158,7 @@ String _coreBuildLine() {
   // several candidates, so "which file won" is half of any stale-library
   // question.
   final from = OnoteCore.loadedFrom;
+  // stays-english: technical detail about the engine (wording sheet 10, Q2)
   return 'Core built ${t.year}-${two(t.month)}-${two(t.day)} '
       '${two(t.hour)}:${two(t.minute)} from ${id.commit}.'
       '${from == null ? '' : '\nLoaded: $from'}';
@@ -2000,12 +2206,13 @@ class _StatusBar extends StatelessWidget {
           if (!workspaceIsOnDisk)
             const _DemoNotice()
           else
-          Tooltip(
+          // The words are already on the bar, so a bubble repeating them is
+          // clutter; it appears only for a failed save, where the sentence is
+          // longer than the chip can say.
+          _TipIf(
             message: failed
-                ? '${problem.message}\n\nMore detail.'
-                : saved
-                    ? L.of(context).shellSavedLocally
-                    : L.of(context).shellSaving,
+                ? L.of(context).shellSaveProblemTip(problem.message)
+                : null,
             child: MouseRegion(
               cursor: failed ? SystemMouseCursors.click : MouseCursor.defer,
               child: GestureDetector(
@@ -2027,9 +2234,9 @@ class _StatusBar extends StatelessWidget {
                   SizedBox(width: 5),
                   Text(
                       failed
-                          ? problem.short
+                          ? problem.shortIn(L.of(context))
                           : saved
-                              ? L.of(context).shellSavedOnDevice
+                              ? L.of(context).shellChangesSaved
                               : L.of(context).shellSaving,
                       style: TextStyle(
                           fontSize: 11,
@@ -2055,62 +2262,73 @@ class _StatusBar extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 11, color: context.surfaces.textSecondary)),
           ],
-          const SizedBox(width: 12),
-          // Active compute engine (§ADR-0002): green chip when the Rust core
-          // is linked, with the live page content-hash it computed on save.
-          //
-          // DEBUG BUILDS ONLY. The stale-library trap this chip exists for
-          // is a developer problem; a student reading "Rust · a3f9c210"
-          // learns nothing except that the app is talking to itself. The
-          // user-facing health signals (saved state, sync) stay.
-          if (kDebugMode)
-            Tooltip(
-            // The build stamp is here because the stale-library trap keeps
-            // costing real time: the app loads a compiled artefact, so being on
-            // the right branch says nothing about what is actually running.
-            // Importer and repair fixes live in that library, so "I pulled and
-            // it still does the old thing" is answered by reading this line.
-            message: rust
-                ? L.of(context).shellRustLinked(_coreBuildLine())
-                : L.of(context).shellRustMissing,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.memory,
-                  size: 16,
-                  color: rust ? OnoteColors.success : context.surfaces.textSecondary),
-              const SizedBox(width: 4),
-              Text(
-                rust && hash != null && hash.length >= 8
-                    ? '${app.engineLabel} · ${hash.substring(0, 8)}'
-                    : app.engineLabel,
-                style: TextStyle(
-                    fontSize: 11,
-                    color: rust ? OnoteColors.success : context.surfaces.textSecondary),
-              ),
-            ]),
-          ),
-          // The cheat-sheet (§7a.4), dropped whole rather than ellipsised
-          // (§7d). Truncating it produces "V select · T text · P pen · H…",
-          // which is not a shorter version of the message — it is a different,
-          // useless one, and it also drags the state cluster on its left into
-          // truncation with it. Below the threshold the shortcuts are still on
-          // every button's tooltip, which is where they are actually read.
-          //
-          // **One flex child, not a `Spacer` plus a `Flexible`.** That pairing
-          // splits the free space evenly between them, so the measurement ran
-          // against half the width the text was then allowed to occupy — the
-          // text passed the fits-whole check and was clipped anyway, which is
-          // precisely the outcome this widget exists to prevent. `Expanded` +
-          // right alignment gives the measurement and the layout the same
-          // number.
           Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: _DropIfTight(
-                text: L.of(context).shellCheatSheet,
-                style: OnoteType.caption
-                    .copyWith(color: context.surfaces.textSecondary),
-              ),
-            ),
+            child: LayoutBuilder(builder: (context, room) {
+              // The chip takes what it needs up to a limit and gives way after
+              // that; with next to no room it is left out rather than cut.
+              final chipMax = (room.maxWidth - 10).clamp(0.0, 80.0);
+              // The row of shortcut hints ("V select · T text …") used to fill
+              // this space. It was plain text, not something to press, and
+              // the keyboard map (F1) lists the same keys, so it is gone.
+              // How much is written, at the far right of the bar (owner, 25
+              // Nov: it swapped places with the spell-check pill).
+              // It takes the room there is and shortens rather than spill.
+              //
+              // Pushed right by the row's alignment, NOT by a Spacer: a Spacer
+              // beside a Flexible splits the row between them 1:1, so the
+              // count got the right half only and stopped short of the edge
+              // by whatever of that half it did not need. See style guide §2
+              // ("Pinning to an edge").
+              return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              // Active compute engine (§ADR-0002): green when the Rust core is
+              // linked, with the live page content-hash it computed on save.
+              //
+              // DEBUG BUILDS ONLY. The stale-library trap this chip exists for
+              // is a developer problem; a student reading "Rust · a3f9c210"
+              // learns nothing except that the app is talking to itself. It
+              // is the first thing to give way when the bar is short.
+              if (kDebugMode && room.maxWidth >= 160)
+                Flexible(
+                  child: Tooltip(
+                    // The build stamp is here because the stale-library trap
+                    // keeps costing real time: the app loads a compiled
+                    // artefact, so being on the right branch says nothing
+                    // about what is actually running. "I pulled and it still
+                    // does the old thing" is answered by reading this line.
+                    message: rust
+                        // stays-english: technical detail about the engine (wording sheet 10, Q2)
+                        ? "The Rust core (onote-core) is linked and computing this page's content hash on save.\n${_coreBuildLine()}"
+                        // stays-english: technical detail about the engine (wording sheet 10, Q2)
+                        : 'Running the pure-Dart engine. Build the onote-core library to link the Rust core.',
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.memory,
+                          size: 16,
+                          color: rust
+                              ? OnoteColors.success
+                              : context.surfaces.textSecondary),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          rust && hash != null && hash.length >= 8
+                              ? '${app.engineLabel} · ${hash.substring(0, 8)}'
+                              : app.engineLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: rust
+                                  ? OnoteColors.success
+                                  : context.surfaces.textSecondary),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ]),
+                  ),
+                ),
+              if (chipMax >= 56)
+                Flexible(child: WordCount(app: app, compact: true)),
+            ]);
+            }),
           ),
         ],
       ),
@@ -2118,39 +2336,15 @@ class _StatusBar extends StatelessWidget {
   }
 }
 
-/// Renders [text] only when it fits whole, and nothing at all when it doesn't.
-///
-/// The status bar's rule (§7d): **drop, never truncate.** "V select · T text ·
-/// P pen · H…" is not a shorter version of the cheat-sheet, it is a different
-/// and useless message — and letting it ellipsise also drags the state cluster
-/// beside it into competing for the same pixels.
-///
-/// Measured against the constraints this actually receives rather than against
-/// the window width: the right-hand panel slot takes 320px out of the row, so
-/// a window-width threshold is wrong exactly when a panel is open.
-class _DropIfTight extends StatelessWidget {
-  const _DropIfTight({required this.text, required this.style});
-  final String text;
-  final TextStyle style;
+/// A tooltip only when there is something to say; otherwise just the child.
+class _TipIf extends StatelessWidget {
+  const _TipIf({required this.message, required this.child});
+  final String? message;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, c) {
-          final tp = TextPainter(
-            text: TextSpan(text: text, style: style),
-            maxLines: 1,
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-          )..layout();
-          // A pixel of slack. `TextPainter` and the `Text` that follows it lay
-          // out the same string with the same style, but they round
-          // independently, and a sub-pixel disagreement at exactly the
-          // threshold is the difference between "dropped cleanly" and "one
-          // glyph sliced off at the window edge".
-          if (tp.width > c.maxWidth - 1) return const SizedBox.shrink();
-          return Text(text, style: style, maxLines: 1, softWrap: false);
-        },
-      );
+  Widget build(BuildContext context) =>
+      message == null ? child : Tooltip(message: message!, child: child);
 }
 
 class _EmptyState extends StatelessWidget {
@@ -2159,6 +2353,9 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A notebook still being read in has no page yet: say so, rather than
+    // offering to create the first page of a notebook that has hundreds.
+    if (app.openingNotebook) return const OpeningMark();
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2205,17 +2402,28 @@ class _SyncChip extends StatelessWidget {
     // this machine. The colour is the whole at-a-glance answer.
     final color = s.isSynced ? OnoteColors.success : context.surfaces.textSecondary;
 
+    final l = L.of(context);
+    // The chip names the place; the bubble says the rest.
     return Tooltip(
-      message: syncChipTooltip(s),
+      message: syncChipTooltip(s, l),
+      child: Semantics(
+      button: true,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        onTap: () => showSyncDialog(context, app),
+        onTap: () => showNotebookManager(context, app, focusId: app.notebookId),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(s.icon, size: 16, color: color),
             const SizedBox(width: 5),
-            Text(s.label, style: TextStyle(fontSize: 11, color: color)),
+            // A folder's name is the person's own and can be any length.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 220),
+              child: Text(s.label(l),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: color)),
+            ),
             // "Check now". Offered whenever this notebook is synced at all,
             // not only once a second device has appeared: a git-synced
             // notebook had no manual pull anywhere in the app, and the moment
@@ -2223,7 +2431,9 @@ class _SyncChip extends StatelessWidget {
             // up — which is precisely when the device count is still 1.
             if (s.isSynced) ...[
               const SizedBox(width: 6),
-              InkWell(
+              Tooltip(
+                message: l.syncCheckDriveNow,
+                child: InkWell(
                 mouseCursor: WidgetStateMouseCursor.clickable,
                 onTap: app.gitBusy
                     ? null
@@ -2236,18 +2446,18 @@ class _SyncChip extends StatelessWidget {
                         final n = s.gitRemote != null
                             ? await app.syncGitNow()
                             : await app.syncPull(nb);
-                        messenger.showSnackBar(SnackBar(
+                        messenger.showToast(SnackBar(
                             content: Text(n == 0
                                 ? L.of(context).shellAlreadyUpToDate
                                 : L.of(context).shellPulled(n))));
                       },
                 child: Icon(Icons.refresh, size: 16, color: scheme.primary),
-              ),
+              )),
             ],
           ]),
         ),
       ),
-    );
+    ));
   }
 
 // The chip's tooltip lives in `sync_dot.dart` as `syncChipTooltip`. It was a
@@ -2258,11 +2468,8 @@ class _SyncChip extends StatelessWidget {
 
 /// What stands in for a locked page's content.
 ///
-/// Deliberately says what the lock is and is not, in one line, where someone
-/// who set it a month ago will read it — the setting dialog's warning is long
-/// gone by then. A lock screen that implies more protection than exists is
-/// the same lie told later; one that implies the limitation is permanent is
-/// the opposite mistake, which is why it says "yet" (ADR-0008).
+/// What the lock is not is said once, in the dialog that sets it (owner,
+/// 26 Nov: not repeated here or after locking; ADR-0008).
 class _LockedPage extends StatelessWidget {
   const _LockedPage({required this.app, required this.page});
 
@@ -2283,15 +2490,14 @@ class _LockedPage extends StatelessWidget {
           children: [
             Icon(Icons.lock_outline, size: 40, color: scheme.primary),
             SizedBox(height: 14),
-            Text(L.of(context).shellPageLocked(rootTitle),
+            Text(L.of(context).protectLockedTitle(rootTitle),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            const Text(
-              'Enter the passcode to read it. Beta: the page is hidden in '
-              'Openote, not encrypted in the file yet.',
+            Text(
+              L.of(context).protectReadHint,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, height: 1.45),
+              style: const TextStyle(fontSize: 13, height: 1.45),
             ),
             const SizedBox(height: 18),
             FilledButton.icon(

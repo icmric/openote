@@ -22,6 +22,7 @@ import '../l10n/labels.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'advanced_details.dart';
 
 class ImportProgressCard extends StatelessWidget {
   const ImportProgressCard({super.key, required this.app});
@@ -117,7 +118,7 @@ class _FirstImportPanel extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2.6)),
               const SizedBox(width: OnoteSpace.x4),
               Expanded(
-                child: Text('Bringing your notes over',
+                child: Text(L.of(context).importTitle,
                     style: OnoteType.title.copyWith(color: s.textPrimary)),
               ),
             ]),
@@ -138,7 +139,7 @@ class _FirstImportPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: OnoteSpace.x3),
-              Text('$done of $total pages',
+              Text(L.of(context).importPagesOf(done, total),
                   style: OnoteType.small.copyWith(color: s.textSecondary)),
             ],
             const SizedBox(height: OnoteSpace.x5),
@@ -156,13 +157,8 @@ class _FirstImportPanel extends StatelessWidget {
                     size: OnoteIcon.sm, color: s.textSecondary),
                 const SizedBox(width: OnoteSpace.x3),
                 Expanded(
-                  child: Text(
-                      'Your notebook is empty until the first pages arrive. '
-                      'They show up in the sidebar as they come in, and you '
-                      'can read and edit them straight away — there is no '
-                      'need to wait here.',
-                      style:
-                          OnoteType.small.copyWith(color: s.textSecondary)),
+                  child: Text(L.of(context).importArriveNote,
+                      style: OnoteType.small.copyWith(color: s.textSecondary)),
                 ),
               ]),
             ),
@@ -178,10 +174,12 @@ class _FirstImportPanel extends StatelessWidget {
               children: [
                 if (job.isStopping)
                   TextButton(
-                      onPressed: job.dismiss, child: const Text('Hide this'))
+                      onPressed: job.dismiss,
+                      child: Text(L.of(context).importHide))
                 else ...[
                   TextButton(
-                      onPressed: job.cancel, child: const Text('Stop import')),
+                      onPressed: job.cancel,
+                      child: Text(L.of(context).importStop)),
                   FilledButton.tonal(
                     onPressed: job.dismiss,
                     style: FilledButton.styleFrom(
@@ -191,7 +189,7 @@ class _FirstImportPanel extends StatelessWidget {
                     // Keeps importing; only stops explaining. Somebody who has
                     // read this once should not have to read it for the next
                     // three minutes.
-                    child: const Text('Keep importing, hide this'),
+                    child: Text(L.of(context).importHide),
                   ),
                 ],
               ],
@@ -249,12 +247,15 @@ class _Card extends StatelessWidget {
               Expanded(
                 child: Text(
                   running
-                      ? 'Importing ${job.fileName}'
+                      ? job.queueTotal > 1
+                          ? L.of(context).importQueueTitle(
+                              job.queueIndex + 1, job.queueTotal, job.fileName)
+                          : L.of(context).onboardingImportingFile(job.fileName)
                       : failed
-                          ? 'Import failed'
+                          ? L.of(context).importFailedTitle
                           : job.state == ImportJobState.cancelled
-                              ? 'Import cancelled'
-                              : 'Notebook ready',
+                              ? L.of(context).importCancelledTitle
+                              : L.of(context).importReadyTitle,
                   style: OnoteType.uiStrong.copyWith(color: s.textPrimary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -266,6 +267,8 @@ class _Card extends StatelessWidget {
                 style: OnoteType.small.copyWith(color: s.textSecondary),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis),
+            if (failed && (job.error?.isNotEmpty ?? false))
+              AdvancedDetails(job.error!),
             if (running && job.pagesTotal > 0) ...[
               const SizedBox(height: OnoteSpace.x4),
               ClipRRect(
@@ -277,7 +280,7 @@ class _Card extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: OnoteSpace.x2),
-              Text('${job.pagesDone} of ${job.pagesTotal} pages',
+              Text(L.of(context).importPagesOf(job.pagesDone, job.pagesTotal),
                   style: OnoteType.caption.copyWith(color: s.textSecondary)),
             ],
             const SizedBox(height: OnoteSpace.x3),
@@ -294,17 +297,17 @@ class _Card extends StatelessWidget {
                 // there is always a second press available.
                 TextButton(
                   onPressed: job.dismiss,
-                  child: const Text('Hide this'),
+                  child: Text(L.of(context).importHide),
                 )
               else if (running)
                 TextButton(
                   onPressed: job.cancel,
-                  child: const Text('Cancel'),
+                  child: Text(L.of(context).commonCancel),
                 )
               else ...[
                 TextButton(
                   onPressed: job.dismiss,
-                  child: const Text('Dismiss'),
+                  child: Text(L.of(context).alertDismiss),
                 ),
                 if (job.state == ImportJobState.done) ...[
                   const SizedBox(width: OnoteSpace.x2),
@@ -314,7 +317,7 @@ class _Card extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       backgroundColor: scheme.primary,
                     ),
-                    child: const Text('Open notebook'),
+                    child: Text(L.of(context).importOpenNotebook),
                   ),
                 ],
               ],

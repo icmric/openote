@@ -144,7 +144,7 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await pump(t, picture());
 
-    expect(find.text('Missing image'), findsOneWidget,
+    expect(find.text('Picture missing'), findsOneWidget,
         reason: 'precondition: the notebook does not hold these bytes yet');
     expect(find.byType(Image), findsNothing);
     final afterFirstLook = app.reads;
@@ -163,7 +163,7 @@ void main() {
     expect(app.reads, afterFirstLook,
         reason: 'a cold blob read is synchronous and megabytes wide; one per '
             'frame is exactly what the read queue exists to prevent');
-    expect(find.text('Missing image'), findsOneWidget);
+    expect(find.text('Picture missing'), findsOneWidget);
 
     // **Now the bytes land.** Two separate things, kept separate on purpose:
     // the file appears, and the app learns that a file appeared. `addBlob`
@@ -179,7 +179,7 @@ void main() {
     expect(find.byType(Image), findsOneWidget,
         reason: 'THE BUG: the placeholder stayed until the State was '
             'destroyed — a page switch, a pull, or a restart');
-    expect(find.text('Missing image'), findsNothing);
+    expect(find.text('Picture missing'), findsNothing);
     expect(app.reads, greaterThan(afterFirstLook),
         reason: 'and it looked again exactly once something had arrived');
   });
@@ -192,6 +192,6 @@ void main() {
     app.addBlob(otherPng, 'image/png');
     await pump(t, picture('sha256:${sha256Hex(otherPng)}'));
     expect(find.byType(Image), findsOneWidget);
-    expect(find.text('Missing image'), findsNothing);
+    expect(find.text('Picture missing'), findsNothing);
   });
 }

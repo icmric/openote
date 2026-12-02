@@ -1494,7 +1494,7 @@ kind: "table".into(),
                 w: table_width(grid),
                 markdown: String::new(),
                 latex: String::new(),
-                cells: grid.cells.clone(),
+                cells: grid.cells_with(img_idx),
                 col_w: grid.col_w.clone(),
                 flow,
                 font: None,
@@ -2037,7 +2037,7 @@ struct MathObj {
 }
 
 /// One styled span of text within a paragraph.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct SRun {
     text: String,
     style: Style,
@@ -3142,7 +3142,7 @@ fn func_cmd(name: &str) -> String {
     }
 }
 
-/// Unwrap inline `$…$` spans that never needed to be maths.
+/// Unwrap inline `$…$` around a lone symbol.
 ///
 /// **For notes that were imported before the fix.** A character inserted from
 /// OneNote's symbol palette arrives as a maths run, and every maths run used to
@@ -3150,10 +3150,13 @@ fn func_cmd(name: &str) -> String {
 /// find `$∀$` in the middle of your sentence. Fixing the importer does nothing
 /// for a notebook already on disk; by then the delimiters are stored user data.
 ///
-/// The test is the same one the importer now applies: a span whose content is
-/// character-for-character what it would render as is not notation, it is a
-/// character. Anything containing a backslash command, a script marker or a
-/// brace is left exactly alone, so real equations are never touched.
+/// **This runs on every page that is opened, typed ones included**, and nothing
+/// says whether a `$` came from an import. So it takes only what cannot be
+/// anything else: one symbol outside ASCII between two dollars. It used to take
+/// every pair with no backslash, script marker or brace between them, which
+/// turned *"$5 and the bus $3"* into *"5 and the bus 3"* and a typed `$x=5$`
+/// into plain text, saved and synced. A longer import left wrapped still reads
+/// as maths; a dollar taken wrongly is gone.
 pub fn unwrap_needless_math(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
@@ -3175,8 +3178,11 @@ pub fn unwrap_needless_math(text: &str) -> String {
         match chars[i + 1..].iter().position(|c| *c == '$') {
             Some(rel) => {
                 let inner: String = chars[i + 1..i + 1 + rel].iter().collect();
-                if inner.is_empty() || is_real_notation(&inner) {
-                    // The WHOLE equation is kept, closing dollar included.
+                if is_lone_symbol(&inner) {
+                    out.push_str(&inner);
+                    i += rel + 2;
+                } else {
+                    // The WHOLE pair is kept, closing dollar included.
                     // Pushing only the opener and rescanning let the closing
                     // `$` re-pair with the NEXT equation's opener: two
                     // equations in one block merged into one, and when the
@@ -3186,9 +3192,6 @@ pub fn unwrap_needless_math(text: &str) -> String {
                     out.push('$');
                     out.push_str(&inner);
                     out.push('$');
-                    i += rel + 2;
-                } else {
-                    out.push_str(&inner);
                     i += rel + 2;
                 }
             }
@@ -3202,13 +3205,14 @@ pub fn unwrap_needless_math(text: &str) -> String {
     out
 }
 
-/// Does this span actually need typesetting?
-fn is_real_notation(inner: &str) -> bool {
-    inner.contains('\\')
-        || inner.contains('^')
-        || inner.contains('_')
-        || inner.contains('{')
-        || inner.contains('}')
+/// One character from outside ASCII, such as `∀` or `θ`: what OneNote's symbol
+/// palette inserts, and nothing a price, a shell variable or a typed `x` is.
+fn is_lone_symbol(inner: &str) -> bool {
+    let mut chars = inner.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) => !c.is_ascii() && !c.is_whitespace() && !c.is_control(),
+        _ => false,
+    }
 }
 
 /// Wrap prose words (≥2 consecutive letters) in `\text{…}`, grouping runs of
@@ -3480,6 +3484,7 @@ pub struct ParaTag {
     pub shape: u32,
 }
 
+#[derive(Clone)]
 struct Line {
     depth: usize,
     is_list: bool,
@@ -3575,6 +3580,7 @@ fn parse_table(
         }
     }
     let mut grid: Vec<Vec<String>> = Vec::new();
+    let mut grid_lines: Vec<Vec<Vec<Line>>> = Vec::new();
     for rid in ps.oids(0x001C20) {
         let Some(ri) = res.get(rid, o.rev) else { continue };
         let row = res.obj(ri);
@@ -3583,6 +3589,7 @@ fn parse_table(
         }
         let row_ps = read_propset(r, row.stp, row.cb);
         let mut cells: Vec<String> = Vec::new();
+        let mut row_lines: Vec<Vec<Line>> = Vec::new();
         for cid in row_ps.oids(0x001C20) {
             let Some(ci) = res.get(cid, row.rev) else { continue };
             let cell = res.obj(ci);
@@ -3594,9 +3601,11 @@ fn parse_table(
             collect_tree(r, cell, res, 0, &mut lines, &mut guard);
             let refs: Vec<&Line> = lines.iter().collect();
             cells.push(outline_markdown(&refs, img_idx, None).trim().to_string());
+            row_lines.push(lines);
         }
         if !cells.is_empty() {
             grid.push(cells);
+            grid_lines.push(row_lines);
         }
     }
     if grid.is_empty() {
@@ -3634,7 +3643,7 @@ fn parse_table(
             Some(w)
         })
         .unwrap_or_default();
-    TableGrid { cells: grid, col_w }
+    TableGrid { cells: grid, col_w, lines: grid_lines }
 }
 
 /// A parsed table: rectangular cell grid plus the column widths OneNote
@@ -3645,11 +3654,31 @@ struct TableGrid {
     cells: Vec<Vec<String>>,
     /// Page px, one per column of `cells`. Empty when unrecorded.
     col_w: Vec<f32>,
+    /// Each cell's own lines, kept so its Markdown can be written again once
+    /// the page's pictures are known. A table in an outline is read before
+    /// they are, so its cells lost their pictures; the leftover-table pass
+    /// then saw a grid that differed and added the whole table a second time,
+    /// below everything, with them (owner, 1 Dec 2026).
+    lines: Vec<Vec<Vec<Line>>>,
 }
 
 impl TableGrid {
     fn is_empty(&self) -> bool {
         self.cells.is_empty()
+    }
+
+    /// The cells, written with [img_idx]: the same grid, its pictures in place.
+    fn cells_with(&self, img_idx: &HashMap<u32, String>) -> Vec<Vec<String>> {
+        let mut cells = self.cells.clone();
+        for (r, row) in self.lines.iter().enumerate() {
+            for (c, lines) in row.iter().enumerate() {
+                if let Some(cell) = cells.get_mut(r).and_then(|row| row.get_mut(c)) {
+                    let refs: Vec<&Line> = lines.iter().collect();
+                    *cell = outline_markdown(&refs, img_idx, None).trim().to_string();
+                }
+            }
+        }
+        cells
     }
 }
 
@@ -3945,7 +3974,9 @@ fn collect_tree(
     out: &mut Vec<Line>,
     guard: &mut HashSet<usize>,
 ) {
+    let from = out.len();
     collect_inner(r, o, res, depth, false, String::new(), out, guard);
+    number_lists(&mut out[from..]);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -4176,6 +4207,128 @@ fn collect_inner(
     }
 }
 
+/// The placeholder in a numbered item's bullet where its number goes.
+const NUMBER_SLOT: char = '\u{FFFD}';
+
+/// A NumberListNode's bullet string, ready to show. A bulleted item's is the
+/// bullet itself. A **numbered** item's is a pattern: [NUMBER_SLOT], then a
+/// style code (a control character: 0 = 1 2 3, 1 = I II III, 2 = i ii iii,
+/// 3 = A B C, 4 = a b c, as Word numbers lists), then punctuation such as "."
+/// or ")". The number itself is not stored; [number_lists] works it out from
+/// the item's place. Until then the code is kept, as `NUMBER_SLOT` plus a
+/// digit, and every other control character is dropped. Owner, 1 Dec 2026:
+/// "1. 2. … a. b. c." came in as the replacement-character diamond.
+fn bullet_text(raw: &str) -> String {
+    let mut out = String::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == NUMBER_SLOT {
+            let code = match chars.peek() {
+                Some(&c) if c.is_control() => {
+                    chars.next();
+                    c as u32
+                }
+                _ => 0,
+            };
+            out.push(NUMBER_SLOT);
+            out.push(char::from_digit(code.min(9), 10).unwrap_or('0'));
+        } else if !ch.is_control() {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+/// One number in a list style ([bullet_text]'s codes). A style Openote doesn't
+/// know is written as plain numbers: still in order, never a blank or a glyph.
+fn list_number(n: usize, code: u32) -> String {
+    fn letters(mut n: usize, base: u8) -> String {
+        // 1 = a, 26 = z, 27 = aa, as Word does.
+        let mut s = Vec::new();
+        while n > 0 {
+            let d = (n - 1) % 26;
+            s.push((base + d as u8) as char);
+            n = (n - 1) / 26;
+        }
+        s.iter().rev().collect()
+    }
+    fn roman(mut n: usize) -> String {
+        const T: [(usize, &str); 13] = [
+            (1000, "m"),
+            (900, "cm"),
+            (500, "d"),
+            (400, "cd"),
+            (100, "c"),
+            (90, "xc"),
+            (50, "l"),
+            (40, "xl"),
+            (10, "x"),
+            (9, "ix"),
+            (5, "v"),
+            (4, "iv"),
+            (1, "i"),
+        ];
+        let mut s = String::new();
+        for (v, r) in T {
+            while n >= v {
+                s.push_str(r);
+                n -= v;
+            }
+        }
+        s
+    }
+    match code {
+        1 => roman(n).to_uppercase(),
+        2 => roman(n),
+        3 => letters(n, b'A'),
+        4 => letters(n, b'a'),
+        _ => n.to_string(),
+    }
+}
+
+/// Put the numbers into numbered items, counting each depth separately: an
+/// item counts on from the last one at its depth, a deeper item starts its own
+/// count, and the count at a depth starts again after anything at that depth
+/// or shallower that isn't a numbered item (a paragraph, a bullet). Blank
+/// lines don't interrupt a list.
+fn number_lists(lines: &mut [Line]) {
+    // (depth, count), shallow to deep.
+    let mut counts: Vec<(usize, usize)> = Vec::new();
+    for l in lines.iter_mut() {
+        if l.is_blank() {
+            continue;
+        }
+        let numbered = l.is_list && l.bullet.contains(NUMBER_SLOT);
+        // Deeper counts end at any line above them; a numbered line keeps the
+        // count at its own depth.
+        counts.retain(|&(d, _)| d < l.depth || (numbered && d == l.depth));
+        if !numbered {
+            continue;
+        }
+        let n = match counts.last_mut() {
+            Some((d, c)) if *d == l.depth => {
+                *c += 1;
+                *c
+            }
+            _ => {
+                counts.push((l.depth, 1));
+                1
+            }
+        };
+        let mut out = String::new();
+        let mut chars = l.bullet.chars();
+        while let Some(ch) = chars.next() {
+            if ch == NUMBER_SLOT {
+                let code = chars.next().and_then(|c| c.to_digit(10)).unwrap_or(0);
+                out.push_str(&list_number(n, code));
+            } else {
+                out.push(ch);
+            }
+        }
+        l.bullet = out;
+    }
+}
+
 /// If any child is a NumberListNode, return its bullet string (control chars
 /// stripped; empty → a plain dash). None if the paragraph isn't a list item.
 fn list_bullet(r: &Reader, children: &[u32], res: &Resolver, rev: usize) -> Option<String> {
@@ -4186,10 +4339,7 @@ fn list_bullet(r: &Reader, children: &[u32], res: &Resolver, rev: usize) -> Opti
                 let mut bullet = String::new();
                 for (pid, bytes) in string_props(r, c.stp, c.cb) {
                     if pid == PID_BULLET {
-                        bullet = decode_utf16(&bytes)
-                            .chars()
-                            .filter(|ch| !ch.is_control() && *ch != '\0')
-                            .collect();
+                        bullet = bullet_text(&decode_utf16(&bytes));
                         break;
                     }
                 }
@@ -4657,9 +4807,27 @@ fn outline_markdown_tagged(
             // that render lines directly — table cells — and rendering only the
             // (empty) runs is how a cell holding an equation came out blank.
             // Inline `$…$` rather than a box: a cell IS an inline context.
-            match &l.math {
-                Some(latex) => out.push_str(&format!("${latex}$")),
-                None => out.push_str(&render_runs(&l.runs)),
+            // A table inside a table cell: a cell has no table to hold it, so
+            // its rows become lines, cells parted by ` | `, rather than the
+            // blank line its (empty) runs gave.
+            if let Some(grid) = &l.table {
+                let rows: Vec<String> = grid
+                    .cells_with(img_idx)
+                    .iter()
+                    .filter(|r| r.iter().any(|c| !c.trim().is_empty()))
+                    .map(|r| {
+                        r.iter()
+                            .map(|c| c.replace('\n', " "))
+                            .collect::<Vec<_>>()
+                            .join(" | ")
+                    })
+                    .collect();
+                out.push_str(&rows.join("\n"));
+            } else {
+                match &l.math {
+                    Some(latex) => out.push_str(&format!("${latex}$")),
+                    None => out.push_str(&render_runs(&l.runs)),
+                }
             }
         }
         out.push('\n');
@@ -5778,6 +5946,61 @@ fn fmt_pval(v: &PVal) -> String {
 mod tests {
     use super::*;
 
+    /// A table inside a table cell comes out as lines in that cell.
+    #[test]
+    fn a_table_in_a_cell_becomes_lines() {
+        let blank = |table: Option<TableGrid>| Line {
+            depth: 0,
+            is_list: false,
+            tags: Vec::new(),
+            bullet: String::new(),
+            runs: Vec::new(),
+            math: None,
+            table,
+            image: None,
+        };
+        let inner = TableGrid {
+            cells: vec![vec!["a".into(), "b".into()], vec!["c".into(), String::new()]],
+            col_w: Vec::new(),
+            lines: Vec::new(),
+        };
+        let outer = TableGrid {
+            cells: vec![vec![String::new()]],
+            col_w: Vec::new(),
+            lines: vec![vec![vec![blank(Some(inner))]]],
+        };
+        assert_eq!(outer.cells_with(&HashMap::new())[0][0], "a | b\nc |");
+    }
+
+    /// A table read before the page's pictures are known is written again
+    /// with them, so the leftover-table pass sees the same grid and does not
+    /// add it twice.
+    #[test]
+    fn table_cells_get_their_pictures_once_known() {
+        let picture = Line {
+            depth: 0,
+            is_list: false,
+            tags: Vec::new(),
+            bullet: String::new(),
+            runs: Vec::new(),
+            math: None,
+            table: None,
+            image: Some(7),
+        };
+        let grid = TableGrid {
+            cells: vec![vec![String::new(), "text".into()]],
+            col_w: Vec::new(),
+            lines: vec![vec![vec![picture]]],
+        };
+        let idx = HashMap::from([(7u32, "![image](onote-img://0 =10x10)".to_string())]);
+        assert_eq!(
+            grid.cells_with(&idx),
+            vec![vec!["![image](onote-img://0 =10x10)".to_string(), "text".into()]]
+        );
+        // Unknown pictures: the cell is as it was read.
+        assert_eq!(grid.cells_with(&HashMap::new())[0][1], "text");
+    }
+
     /// Build one object property set the way MS-ONESTORE lays it out, so the
     /// property walk can be exercised without a real file.
     ///
@@ -5975,10 +6198,12 @@ mod tests {
     #[test]
     fn healing_unwraps_a_symbol_but_never_an_equation() {
         // What an already-imported page looks like.
-        assert_eq!(
-            unwrap_needless_math("for all $∀$ x in $S$"),
-            "for all ∀ x in S"
-        );
+        for sym in ["∀", "∈", "ℝ", "θ", "≤", "∑", "𝑥"] {
+            assert_eq!(
+                unwrap_needless_math(&format!("for all ${sym}$ here")),
+                format!("for all {sym} here")
+            );
+        }
         // Real notation keeps its delimiters, whatever else is on the line.
         for eq in [
             "$\\frac{a}{b}$",
@@ -5989,7 +6214,9 @@ mod tests {
             assert_eq!(unwrap_needless_math(eq), eq, "{eq} must stay maths");
         }
         // Display maths is a different dialect and is left alone.
-        assert_eq!(unwrap_needless_math("$$x^2$$"), "$$x^2$$");
+        for display in ["$$x^2$$", "$$θ$$"] {
+            assert_eq!(unwrap_needless_math(display), display);
+        }
 
         // TWO equations in one block stay two. The keep-branch used to push
         // only the opening dollar and rescan, so the first equation's CLOSER
@@ -5999,16 +6226,9 @@ mod tests {
         // flashcards; this runs on every page open.
         let two = "a $x^2$ b $y^2$ c";
         assert_eq!(unwrap_needless_math(two), two);
-        // `$1$` unwrapping to `1` is this function's designed job — the
-        // corruption was the FIRST equation losing its closer to it.
-        assert_eq!(
-            unwrap_needless_math(
-                "What is $\\frac{1}{2}+\\frac{1}{2}$? It is $1$."
-            ),
-            "What is $\\frac{1}{2}+\\frac{1}{2}$? It is 1."
-        );
-        // A lone dollar is a dollar.
-        assert_eq!(unwrap_needless_math("costs $5 today"), "costs $5 today");
+        // And the same with only a symbol between them.
+        let between = "$a$θ$b$";
+        assert_eq!(unwrap_needless_math(between), between);
         // Mixed line: unwrap the symbol, keep the equation.
         assert_eq!(
             unwrap_needless_math("if $θ$ then $x^2$"),
@@ -6016,11 +6236,33 @@ mod tests {
         );
     }
 
+    /// Typed notes go through this on every open, so everything a student types
+    /// with a dollar in it comes out as it went in.
     #[test]
-    fn healing_leaves_ordinary_prose_untouched() {
-        for s in ["nothing here", "", "a $ b $ c"] {
-            let out = unwrap_needless_math(s);
-            assert!(out.len() <= s.len() + 1, "{s:?} -> {out:?}");
+    fn healing_leaves_typed_text_untouched() {
+        for s in [
+            "nothing here",
+            "",
+            "a $ b $ c",
+            "costs $5 today",
+            "Lunch was $5 and the bus $3",
+            "It was $5-$10",
+            "US$ and A$",
+            "echo $HOME and $PATH",
+            // Typed with Alt+=.
+            "so $v$ here",
+            "$x=5$",
+            "$F=ma$",
+            "$v=u+at$",
+            "$2+3$",
+            "What is $\\frac{1}{2}+\\frac{1}{2}$? It is $1$.",
+            // An equation still empty, and two symbols in one.
+            "$$",
+            "$ θ $",
+            "$θφ$",
+            "costs $5 and $∀$",
+        ] {
+            assert_eq!(unwrap_needless_math(s), s);
         }
     }
 
@@ -6086,6 +6328,86 @@ mod tests {
             table: None,
             image: None,
         }
+    }
+
+    /// A numbered item as OneNote stores it: the number's slot, the style
+    /// code, then the punctuation (see [bullet_text]).
+    fn numbered(depth: usize, code: char, text: &str) -> Line {
+        let mut l = text_line(depth, text, true);
+        l.bullet = bullet_text(&format!("\u{FFFD}{code}."));
+        l
+    }
+
+    fn bullets(lines: &[Line]) -> Vec<String> {
+        lines.iter().map(|l| l.bullet.clone()).collect()
+    }
+
+    /// Owner, 1 Dec 2026: a list of 1. 2. with a. b. c. under it came in as
+    /// the replacement-character diamond.
+    #[test]
+    fn numbered_items_get_their_numbers_and_letters() {
+        let mut lines = vec![
+            numbered(0, '\u{0}', "First"),
+            numbered(1, '\u{4}', "a"),
+            numbered(1, '\u{4}', "b"),
+            numbered(1, '\u{4}', "c"),
+            numbered(0, '\u{0}', "Second"),
+            numbered(1, '\u{4}', "a again"),
+        ];
+        number_lists(&mut lines);
+        assert_eq!(bullets(&lines), ["1.", "a.", "b.", "c.", "2.", "a."]);
+        assert!(lines.iter().all(|l| !l.bullet.contains('\u{FFFD}')));
+    }
+
+    #[test]
+    fn every_numbering_style_and_none_left_as_a_glyph() {
+        let mut lines: Vec<Line> = ['\u{0}', '\u{1}', '\u{2}', '\u{3}', '\u{4}', '\u{17}']
+            .iter()
+            .enumerate()
+            .flat_map(|(i, &c)| {
+                // A paragraph between styles, so each starts at one.
+                [numbered(0, c, "x"), numbered(0, c, "y"), numbered(0, c, "z"), text_line(0, &format!("p{i}"), false)]
+            })
+            .collect();
+        number_lists(&mut lines);
+        let got: Vec<String> = lines.iter().filter(|l| l.is_list).map(|l| l.bullet.clone()).collect();
+        assert_eq!(
+            got,
+            [
+                "1.", "2.", "3.", "I.", "II.", "III.", "i.", "ii.", "iii.", "A.", "B.", "C.", "a.",
+                "b.", "c.",
+                // A style Openote doesn't know: plain numbers, never a glyph.
+                "1.", "2.", "3."
+            ]
+        );
+    }
+
+    #[test]
+    fn a_paragraph_restarts_the_count_and_a_blank_does_not() {
+        let mut lines = vec![
+            numbered(0, '\u{0}', "one"),
+            blank_line(0),
+            numbered(0, '\u{0}', "two"),
+            text_line(0, "Something else", false),
+            numbered(0, '\u{0}', "one again"),
+        ];
+        number_lists(&mut lines);
+        assert_eq!(bullets(&lines), ["1.", "", "2.", "", "1."]);
+    }
+
+    #[test]
+    fn plain_bullets_are_left_as_they_are() {
+        let mut lines = vec![text_line(0, "dot", true), numbered(0, '\u{0}', "n")];
+        lines[0].bullet = bullet_text("\u{2022}");
+        number_lists(&mut lines);
+        assert_eq!(bullets(&lines), ["\u{2022}", "1."]);
+    }
+
+    #[test]
+    fn letters_carry_on_past_z() {
+        assert_eq!(list_number(26, 4), "z");
+        assert_eq!(list_number(27, 4), "aa");
+        assert_eq!(list_number(1994, 1), "MCMXCIV");
     }
 
     fn blank_line(depth: usize) -> Line {

@@ -28,6 +28,7 @@ import '../store/workspace_fs.dart';
 import 'volume_label.dart';
 
 import 'package:path/path.dart' as p;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// A sync location we can offer the user.
 class CloudFolder {
@@ -38,7 +39,7 @@ class CloudFolder {
     this.account,
   });
 
-  /// What the provider is called — "Google Drive", "OneDrive (work)". Used in
+  /// What the provider is called — "Google Drive", "OneDrive - Contoso". Used in
   /// prose, so it stays a provider name rather than growing a path or an email.
   final String name;
   final String path;
@@ -128,6 +129,7 @@ enum CloudKind {
   dropbox('Dropbox'),
   syncthing('Syncthing'),
   nextcloud('Nextcloud'),
+  // stays-english: never shown
   other('Folder');
 
   const CloudKind(this.label);
@@ -151,6 +153,7 @@ String? _env(String key) {
 }
 
 String? get _home =>
+    // stays-english: names of system variables.
     _env('USERPROFILE') ?? _env('HOME');
 
 /// Cloud folders present on this machine.
@@ -204,10 +207,26 @@ CloudFolder describeChosenFolder(String path) {
       name: base.isEmpty ? path : base, path: path, kind: CloudKind.other);
 }
 
+/// **Under `flutter test` this machine's own Drive and OneDrive are not
+/// looked at.** The look is read-only, but every screen that lists cloud
+/// folders (the notebook manager, the sync dialog) ran it, so a test, and the
+/// screenshot a test takes, showed the developer's real account names and
+/// scanned their real folders for notebooks. A test that is about detection
+/// itself sets this.
+@visibleForTesting
+bool detectCloudFoldersInTests = false;
+
+/// Stand-ins for this machine's cloud folders, for a test or a screenshot
+/// that has to show one. Only these are reported, and nothing real is read.
+@visibleForTesting
+List<CloudFolder>? debugCloudFolders;
+
 List<CloudFolder> detectCloudFolders() {
+  if (debugCloudFolders case final stand?) return stand;
   final home = _home;
   final out = <CloudFolder>[];
   if (home == null) return out;
+  if (!detectCloudFoldersInTests && _env('FLUTTER_TEST') != null) return out;
 
   void add(String name, String path, CloudKind kind) {
     if (!Directory(path).existsSync()) return;
@@ -229,6 +248,7 @@ List<CloudFolder> detectCloudFolders() {
     // The current client mounts a virtual drive; "My Drive" is the synced root.
     // One letter PER SIGNED-IN ACCOUNT, which is why the row needs the volume
     // label to be distinguishable — see [CloudFolder.account].
+    // stays-english: drive letters.
     for (final letter in 'GHIJKLMNOPQ'.split('')) {
       add('Google Drive', '$letter:\\My Drive', CloudKind.googleDrive);
     }
@@ -245,7 +265,9 @@ List<CloudFolder> detectCloudFolders() {
   final od = _env('OneDrive') ?? _env('OneDriveConsumer');
   if (od != null) add('OneDrive', od, CloudKind.oneDrive);
   final odc = _env('OneDriveCommercial');
-  if (odc != null) add('OneDrive (work)', odc, CloudKind.oneDrive);
+  // Named as OneDrive names it (the folder is "OneDrive - Company"), so
+  // the label needs no words of ours and reads the same in every language.
+  if (odc != null) add(p.basename(odc), odc, CloudKind.oneDrive);
   add('OneDrive', p.join(home, 'OneDrive'), CloudKind.oneDrive);
 
   // ── iCloud Drive ──
@@ -265,30 +287,10 @@ List<CloudFolder> detectCloudFolders() {
   // ── Self-hosted / peer-to-peer ──
   add('Nextcloud', p.join(home, 'Nextcloud'), CloudKind.nextcloud);
   add('ownCloud', p.join(home, 'ownCloud'), CloudKind.nextcloud);
+  // stays-english: a folder name on disk
   add('Syncthing', p.join(home, 'Sync'), CloudKind.syncthing);
   add('Syncthing', p.join(home, 'Syncthing'), CloudKind.syncthing);
 
   return out;
 }
 
-/// Advice shown next to a chosen folder.
-///
-/// Providers differ in ways that matter to an append-only log, and saying so
-/// up front is cheaper than debugging it later with a confused user.
-String? cloudCaveat(CloudKind kind) => switch (kind) {
-      CloudKind.googleDrive =>
-        'Google Drive mounts files on demand. Turn on "Available offline" for '
-            'the notebook folder so your notes work without a connection.',
-      CloudKind.oneDrive =>
-        'OneDrive Files On-Demand can leave files as placeholders. Right-click '
-            'the notebook folder ▸ "Always keep on this device".',
-      CloudKind.iCloud =>
-        'iCloud may evict files it thinks are unused. If a notebook seems '
-            'empty after a while, open its folder in Finder to fetch it back.',
-      CloudKind.dropbox =>
-        'If you use Dropbox Smart Sync, set the notebook folder to "Local".',
-      CloudKind.syncthing || CloudKind.nextcloud =>
-        'Good choice for self-hosting — this stays entirely on machines you '
-            'control.',
-      CloudKind.other => null,
-    };

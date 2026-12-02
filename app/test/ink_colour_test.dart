@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/canvas/ink_ops.dart';
 import 'package:openote/state/app_state.dart';
+import 'package:openote/ui/command_button.dart';
 import 'package:openote/ui/pen_size_button.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
@@ -148,7 +149,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.colorize_outlined));
       await tester.pump();
       expect(app.pickingInkColor, isTrue);
-      expect(find.textContaining('Click anything on the page'), findsOneWidget,
+      expect(find.textContaining('Click the page to pick its colour'), findsOneWidget,
           reason: 'a mode with no visible state is a mode nobody can leave');
     });
 
@@ -218,7 +219,7 @@ void main() {
       // And anything the four do not cover is still reachable.
       await tester.tap(find.byType(PenSizeButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Exact size…'));
+      await tester.tap(find.text('Exact size'));
       await tester.pumpAndSettle();
       expect(find.byType(Slider), findsOneWidget,
           reason: 'the slider is behind a button, not gone');
@@ -241,7 +242,7 @@ void main() {
 
       await tester.tap(find.byType(PenSizeButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Exact size…'));
+      await tester.tap(find.text('Exact size'));
       await tester.pumpAndSettle();
 
       // The dialog's SURFACE, not `AlertDialog`'s own render box — that one
@@ -351,7 +352,7 @@ void main() {
       app.setTool(Tool.select);
       await drawTab(tester, app);
 
-      await tester.tap(find.byTooltip('#2F6FB3'));
+      await tester.tap(find.byTooltip('Blue'));
       await tester.pump();
       expect(app.tool, Tool.pen);
       expect(app.inkColor, '#2F6FB3');
@@ -369,14 +370,14 @@ void main() {
       app.tool = Tool.pen;
       await drawTab(tester, app);
 
-      IconButton eraser() => tester.widget<IconButton>(find.ancestor(
-          of: find.byIcon(Icons.cleaning_services_outlined),
-          matching: find.byType(IconButton)));
+      CommandButton eraser() => tester.widget<CommandButton>(find.ancestor(
+          of: find.byTooltip('Eraser (E)'),
+          matching: find.byType(CommandButton)));
 
-      expect(eraser().isSelected, isFalse);
+      expect(eraser().selected, isFalse);
       app.setPenErasing(true);
       await tester.pump();
-      expect(eraser().isSelected, isTrue,
+      expect(eraser().selected, isTrue,
           reason: 'hold the button and the tool it is about to become is lit');
     });
   });

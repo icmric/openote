@@ -136,8 +136,6 @@ class MSym extends MNode {
   /// than deleting a symbol the student never chose to insert as one unit.
   final String? typed;
 
-  bool get isOperand => cls == MClass.digit || cls == MClass.letter;
-
   @override
   List<MRow> get slots => const [];
 

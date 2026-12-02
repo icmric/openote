@@ -36,6 +36,7 @@ import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/sync_recorder.dart';
 
 import 'support/sqlite.dart';
+import 'support/wait.dart';
 
 void main() {
   var haveSqlite = false;
@@ -314,7 +315,52 @@ void main() {
       expect(proof.tidied, 2);
     });
 
-test('the file is written with the .blob suffix, and found without it',
+// Backlog §1.12: the copies a repair left BEFORE the tidy existed. On the
+    // owner's notebook, 17 files — `<hash> (1).pdf` to `(8).pdf` — beside
+    // canonical files that were already fine, so no later open had anything
+    // to repair and the tidy, which only ran after a repair, never looked.
+    test('copies left by an earlier repair are cleared once per notebook',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final (repo, app, nb) = await fixture('onote_blob_leftover_');
+      final r = (await app.warmRecorder(nb))!;
+      final bytes = picture(17, size: 128);
+      final hash = sha256Hex(bytes);
+      r.blob(hash, 'application/pdf', bytes.length, bytes);
+      // Opening the log started the notebook's own proof in the background,
+      // and it tidies too: let it finish before the strays are laid down, or
+      // it races this test for them (red on macOS, 17 November).
+      await app.settleBackgroundWork();
+      // A notebook from before the tidy existed has never had its full look.
+      repo.setSetting('blobCopiesTidied', <String>[]);
+      final f = logOf(repo, nb).blobFile(hash);
+      final copy = File('${f.path} (3).pdf')..writeAsBytesSync(bytes);
+      // A file that only LOOKS like a copy: the right name, other bytes.
+      final impostor = File('${f.path} (4).pdf')
+        ..writeAsBytesSync(picture(18, size: 128));
+
+      final plain = await r.proveBlobs();
+      expect(plain.repaired, isEmpty, reason: 'nothing needed repairing');
+      expect(copy.existsSync(), isTrue,
+          reason: 'which is why these were never looked for');
+
+      await app.proveBlobsPatiently(nb);
+      expect(copy.existsSync(), isFalse,
+          reason: 'the one full look clears a verified duplicate');
+      expect(impostor.existsSync(), isTrue,
+          reason: 'and never a file whose bytes are not the blob');
+      expect(f.existsSync(), isTrue);
+      expect(sha256Hex(f.readAsBytesSync()), hash);
+
+      // Once: a healthy notebook does not list its folder on every open.
+      final again = File('${f.path} (5).pdf')..writeAsBytesSync(bytes);
+      await app.proveBlobsPatiently(nb);
+      expect(again.existsSync(), isTrue,
+          reason: 'the full look is not repeated; a new stray comes with a '
+              'repair, which tidies on its own');
+    });
+
+    test('the file is written with the .blob suffix, and found without it',
         () async {
       // The suffix is the fix: Drive renames extensionless files, so the
       // canonical name now carries one. Verified by hand on 2026-10-01 —
@@ -507,10 +553,10 @@ test('the file is written with the .blob suffix, and found without it',
       await app.proveBlobsPatiently(nb);
       expect(app.saveError, isNull, reason: 'quiet while it tries again');
 
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-      expect(app.saveError, isNotNull,
-          reason: 'bytes that are really gone still have to be reported — '
-              'silence here is how 378 blobs went missing unnoticed');
+      // Bytes that are really gone still have to be reported: silence here
+      // is how 378 blobs went missing unnoticed.
+      await eventually(() => app.saveError != null,
+          what: 'the missing bytes to be reported after the retries');
     });
 
     test('the sentence is plain words, with the technical half folded away',
@@ -549,13 +595,13 @@ test('the file is written with the .blob suffix, and found without it',
         expect(problem.short.toLowerCase(), isNot(contains(jargon.toLowerCase())));
       }
       expect(problem!.message, contains('picture'));
-      expect(problem.message, contains('could not find good bytes'),
-          reason: 'it must say plainly that THIS computer does not have '
+      expect(problem.message, contains('can’t be found on this device'),
+          reason: 'it must say plainly that THIS device does not have '
               'good bytes either — a hash reaches here only once the '
               'container has already been tried and failed, so telling the '
-              'reader the picture is "still fine on this computer" would be '
+              'reader the picture is "still fine on this device" would be '
               'false reassurance over an actually lost picture');
-      expect(problem.message, contains('disk is not full'),
+      expect(problem.message, contains('Check the disk isn’t full'),
           reason: 'and what the reader can actually do');
       expect('$problem', problem.message,
           reason: 'interpolating a problem must not leak the technical detail '

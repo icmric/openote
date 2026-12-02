@@ -6,7 +6,14 @@
 /// invariants and its canonical rows. The rule for future work: a PR that
 /// adds an interactive surface adds its rows here, or it isn't done. A
 /// binding that exists in code but not here is a bug — file it like one.
+///
+/// Words come from the reader's language (wording sheet 11). Keys are written
+/// here the English way and passed through [keysIn], which swaps in the names
+/// printed on that language's keyboards (Strg, Umschalt, Entf and so on), the
+/// same names the toolbar's tooltips use.
 library;
+
+import '../l10n/l10n.dart';
 
 /// One binding: the keys as the user reads them, and what they do.
 class KeyBinding {
@@ -26,147 +33,147 @@ class KeySection {
   final List<KeyBinding> bindings;
 }
 
-/// The whole map, in the order the overlay shows it: the always-available
-/// chords first, then per-surface groups roughly by how often they're used.
-const List<KeySection> keyboardMap = [
-  KeySection('Anywhere', [
-    KeyBinding('Ctrl+/', 'This list'),
-    KeyBinding('Ctrl+PgDn / Ctrl+PgUp', 'Next / previous page'),
-    KeyBinding('Ctrl+Tab / Ctrl+Shift+Tab', 'Next / previous section'),
-    KeyBinding('Ctrl+N', 'New page after this one'),
-    KeyBinding('Ctrl+Shift+N', 'New sub-page of this one'),
-    KeyBinding('Ctrl+\\', 'Hide or show the sidebar'),
-    KeyBinding('Alt+=',
-        'Start a maths equation — with words selected, they become one '
-        'right where they are, in the sentence'),
-    KeyBinding('Alt+Shift+=',
-        'The same, but as an equation on a line of its own'),
-    KeyBinding(
-        'F6 / Shift+F6',
-        'Jump between the sidebar, the toolbar, the row of controls for what '
-        'you are writing, the page, the open panel and a reminder that has '
-        'popped up'),
-    KeyBinding('Shift+F10  /  Menu key',
-        'The menu of things you can add, where you are \u2014 or, with a box '
-        'selected, that box\'s own menu'),
-    KeyBinding(
-        'Esc',
-        'One step back per press: close find, stop editing, clear selection, '
-        'dismiss a reminder'),
-  ]),
-  KeySection('While writing', [
-    KeyBinding('Ctrl+B / Ctrl+I / Ctrl+U', 'Bold / italic / underline'),
-    KeyBinding('Tab, after a word',
-        'Turns the line into a table, with what you typed as the first cell '
-        '(at the start of a line it still indents)'),
-    KeyBinding('Ctrl+*',
-        'Put the word you are on in italics; press it again for bold, again '
-        'for both, and a fourth press does nothing'),
-    KeyBinding('Ctrl+` / Ctrl+~ / Ctrl+^ / Ctrl+_ / Ctrl+\$',
-        'The same with the other Markdown characters: code / small below the '
-        'line, then crossed out / small above it / italic then bold / maths'),
-    KeyBinding('Ctrl+= / Ctrl+Shift+=',
-        'Small text below the line / above it — H₂O, x²'),
-    KeyBinding('Ctrl+Shift+C',
-        'Colour the selection (last used colour; again to remove)'),
-    KeyBinding('Ctrl+1 … Ctrl+5',
-        'Tag the line: to-do, important, question, remember, definition'),
-    KeyBinding('Ctrl+V',
-        'Paste — a copied image lands on the page as a picture'),
-    KeyBinding('Alt+X', 'Character ↔ its U+ code, either direction'),
-    KeyBinding('( " * … with text selected',
-        'Wraps the selection instead of replacing it'),
-  ]),
-  KeySection('On the page (nothing focused)', [
-    KeyBinding('Tab / Shift+Tab',
-        'Select the next / previous box, in reading order'),
-    KeyBinding('↑ ↓ ← →', 'Select the nearest box in that direction'),
-    KeyBinding('Enter', 'Edit the selected box (Esc climbs back out)'),
-    KeyBinding('Just start typing',
-        'A letter on a selected text or code box starts writing at its end'),
-    KeyBinding('Ctrl+↑↓←→',
-        'Move the selected box (one grid step; add Shift for 1 px)'),
-    KeyBinding('V / T / P / H / E',
-        'Tool: Select, Text, Pen, Highlighter, Eraser'),
-    KeyBinding('Ctrl+C / Ctrl+X / Ctrl+V', 'Copy / cut / paste blocks'),
-    KeyBinding('Ctrl+D', 'Duplicate the selected block'),
-    KeyBinding('Ctrl+G / Ctrl+Shift+G',
-        'Group / ungroup — a group is one thing to pick up'),
-    KeyBinding('Del', 'Delete the selection'),
-    KeyBinding('Ctrl+Z', 'Undo'),
-    KeyBinding('Ctrl+Y / Ctrl+Shift+Z', 'Redo'),
-    KeyBinding('Ctrl+F', 'Find on this page'),
-    KeyBinding('Ctrl+P', 'Print the page'),
-    KeyBinding('Ctrl+= / Ctrl+-', 'Zoom in / out'),
-    KeyBinding('Ctrl+0', 'Reset zoom and scroll'),
-  ]),
-  KeySection('Writing an equation', [
-    KeyBinding('Alt+=', 'Start one'),
-    KeyBinding('Esc', 'Finish, and carry on with the sentence'),
-    KeyBinding('Tab / Shift+Tab', 'The next / previous box left to fill'),
-    KeyBinding('← →', 'Step through — INTO a fraction or a root, not over it'),
-    KeyBinding('↑ ↓',
-        'Between the halves: top and bottom of a fraction, a power and an '
-        'index, rows of a matrix'),
-    KeyBinding('A backslash, a name, then Space',
-        r'Symbols by name: \alpha, \sqrt, \sum, \sin. WITHOUT the '
-        r'backslash the letters stay letters, so ordinary words survive'),
-    KeyBinding('/ then a number', 'A fraction — try 1/2, or (n+1)/2'),
-    KeyBinding('<= >= != ->', 'Become ≤ ≥ ≠ → as you type them'),
-    KeyBinding('Space',
-        'A space — or finishes the backslash name in front of it'),
-    KeyBinding('Backspace',
-        'Steps INSIDE a fraction, root or grid rather than deleting it, so '
-        'one press can never take the whole thing'),
-    KeyBinding('Ctrl+= / Ctrl+Shift+=', 'A small index / a power'),
-    KeyBinding('Ctrl+C / Ctrl+X / Ctrl+V',
-        'Copy, cut or paste the equation — it goes on the clipboard as '
-        'LaTeX, so it pastes into Word, Overleaf or a message'),
-    KeyBinding('Enter', 'Another row of a piecewise or a matrix'),
-    KeyBinding('&', 'Another column of a matrix'),
-    KeyBinding('= then space',
-        'Works out what you have written and puts the answer in'),
-  ]),
-  KeySection('In a table', [
-    KeyBinding('Tab / Shift+Tab',
-        'Next / previous cell — Tab in the last one adds a row'),
-    KeyBinding('↑ ↓ ← →',
-        'Move between cells (left/right from the text\'s edge)'),
-    KeyBinding('Enter', 'The cell below — a new row from the last one'),
-    KeyBinding('Ctrl+Enter', 'Line break inside the cell'),
-    KeyBinding('Esc, or ↓ from the last row', 'Back out to the writing'),
-    KeyBinding('Right-click', 'Insert or delete a row or column, where you '
-        'clicked'),
-  ]),
-  KeySection('In a code cell', [
-    KeyBinding('Ctrl+Enter', 'Run'),
-    KeyBinding('Tab', 'Indent (two spaces)'),
-  ]),
-  KeySection('On a task board', [
-    KeyBinding('Enter', 'Step into the board — then Enter again edits a card'),
-    KeyBinding('↑ ↓ ← →', 'Move between cards and columns'),
-    KeyBinding('Ctrl+↑↓←→',
-        'Take the card with you — up or down the list, or to the next column'),
-    KeyBinding('Enter on “Add a card”', 'Write a new card at the foot'),
-    KeyBinding('Del', 'Remove the card you are on (Ctrl+Z brings it back)'),
-    KeyBinding('Esc', 'Leave the board'),
-  ]),
-  KeySection('Studying flashcards', [
-    KeyBinding('Space', 'Reveal the answer; again marks it Good'),
-    KeyBinding('1 / 2 / 3 / 4', 'Grade: Again, Hard, Good, Easy'),
-    KeyBinding('Ctrl+Enter', 'Save the card you are writing'),
-  ]),
-  KeySection('Reading a PDF', [
-    KeyBinding('PgUp / PgDn / Space', 'Previous / next page'),
-    KeyBinding('Home / End', 'First / last page'),
-    KeyBinding('↑ ↓ ← →', 'Scroll around the page'),
-    KeyBinding('Ctrl+= / Ctrl+-', 'Zoom in / out'),
-    KeyBinding('Ctrl+A / Ctrl+C', 'Select all the text / copy it'),
-    KeyBinding('Esc', 'Close the reader'),
-  ]),
-  KeySection('Finding text on the page', [
-    KeyBinding('Ctrl+F', 'Open the find bar'),
-    KeyBinding('Enter / Shift+Enter', 'Next / previous match'),
-    KeyBinding('Esc', 'Close it'),
-  ]),
-];
+final _keyWord = RegExp(r'Menu key|Right-click|'
+    r'\b(?:Ctrl|Shift|Del|Enter|Esc|Space|Backspace|PgUp|PgDn|Home|End)\b');
+
+/// [keys], written the English way, with each key name as it is printed on
+/// keyboards in [l]'s language. Arrows, letters, digits and symbols stay.
+String keysIn(L l, String keys) {
+  final names = {
+    'Ctrl': l.keyCtrl,
+    'Shift': l.keyShift,
+    'Del': l.menuDeleteKey,
+    'Enter': l.keyEnter, // stays-english: key name, swapped by keysIn
+    'Esc': l.keyEsc,
+    'Space': l.keySpace, // stays-english: key name, swapped by keysIn
+    'Backspace': l.keyBackspace,
+    'PgUp': l.keyPageUp,
+    'PgDn': l.keyPageDown,
+    'Home': l.keyHome, // stays-english: key name, swapped by keysIn
+    'End': l.keyEnd, // stays-english: key name, swapped by keysIn
+    'Menu key': l.keyMenu,
+    'Right-click': l.keyRightClick,
+  };
+  return keys.replaceAllMapped(_keyWord, (m) => names[m[0]]!);
+}
+
+/// The whole map in [l]'s language, in the order the overlay shows it: the
+/// always-available chords first, then per-surface groups roughly by how
+/// often they're used.
+List<KeySection> keyboardMapIn(L l) {
+  KeyBinding k(String keys, String action) =>
+      KeyBinding(keysIn(l, keys), action);
+  // A key cell written in words is already in the reader's language.
+  KeyBinding w(String keys, String action) => KeyBinding(keys, action);
+  final tags = [
+    l.tagTodo,
+    l.tagImportant,
+    l.tagQuestion,
+    l.tagRemember,
+    l.tagDefinition,
+  ].join(', ');
+  final grades =
+      [l.gradeAgain, l.gradeHard, l.gradeGood, l.gradeEasy].join(', ');
+  return [
+    KeySection(l.kmAnywhere, [
+      k('Ctrl+/', l.kmThisList),
+      k('Ctrl+PgDn / Ctrl+PgUp', l.kmNextPrevPage),
+      k('Ctrl+Tab / Ctrl+Shift+Tab', l.kmNextPrevSection),
+      k('Ctrl+N', l.kmNewPage),
+      k('Ctrl+Shift+N', l.kmNewSubpage),
+      k('Ctrl+\\', l.kmSidebar),
+      k('Alt+=', l.kmNewEquation),
+      k('Alt+Shift+=', l.kmNewEquationLine),
+      k('F6 / Shift+F6', l.kmMoveAround),
+      k('F7', l.kmReview(l.reviewTitle, l.keyEnter, l.menuDeleteKey)),
+      k('Shift+F10 / Menu key', l.kmMenu),
+      k('Esc', l.kmBack),
+    ]),
+    KeySection(l.kmWriting, [
+      k('Ctrl+B / Ctrl+I / Ctrl+U', l.kmBoldItalicUnderline),
+      w(l.kmKeysAfterWord, l.kmTableOrIndent),
+      k('Ctrl+*', l.kmItalicLadder),
+      k('Ctrl+` / Ctrl+~ / Ctrl+^ / Ctrl+_ / Ctrl+\$', l.kmMarkdownLadders),
+      k('Ctrl+= / Ctrl+Shift+=', l.kmSubSuper),
+      k('Ctrl+Shift+C', l.kmColour),
+      k('Ctrl+1 … Ctrl+5', l.kmTagLine(tags)),
+      k('Ctrl+V', l.kmPaste),
+      k('Alt+X', l.kmUnicode),
+      w(l.kmKeysWrap, l.kmWrap),
+    ]),
+    KeySection(l.kmPage, [
+      k('Tab / Shift+Tab', l.kmSelectNextBox),
+      k('↑ ↓ ← →', l.kmSelectNearest),
+      k('Enter', l.kmEditBox), // stays-english: key name, swapped by keysIn
+      w(l.kmKeysJustType, l.kmWriteInBox),
+      k('Ctrl+↑↓←→', l.kmMoveBox(l.keyShift)),
+      k('V / T / P / H / E', l.kmTools),
+      k('Ctrl+C / Ctrl+X / Ctrl+V', l.kmCopyBoxes),
+      k('Ctrl+D', l.kmDuplicateBox),
+      k('Ctrl+G / Ctrl+Shift+G', l.kmGroup),
+      k('Del', l.kmDelete),
+      k('Ctrl+Z', l.navUndo),
+      k('Ctrl+Y / Ctrl+Shift+Z', l.kmRedo),
+      k('Ctrl+F', l.barFindOnPage),
+      k('Ctrl+P', l.kmPrint),
+      k('Ctrl+= / Ctrl+-', l.kmZoom),
+      k('Ctrl+0', l.kmResetZoom),
+    ]),
+    KeySection(l.kmEquations, [
+      k('Alt+=', l.kmEqStart),
+      k('Esc', l.kmEqFinish),
+      k('Tab / Shift+Tab', l.kmEqNextEmpty),
+      k('← →', l.kmEqLeftRight),
+      k('↑ ↓', l.kmEqUpDown),
+      w(l.kmKeysSymbol(l.keySpace), l.kmEqSymbols),
+      w(l.kmKeysSlash, l.kmEqFraction),
+      k('<= >= != ->', l.kmEqBecome),
+      k('Space', l.kmEqSpace), // stays-english: key name, swapped by keysIn
+      k('Backspace', l.kmEqBackspace),
+      k('Ctrl+= / Ctrl+Shift+=', l.kmSubSuperShort),
+      k('Ctrl+C / Ctrl+X / Ctrl+V', l.kmEqClipboard),
+      k('Enter', l.kmNewRow), // stays-english: key name, swapped by keysIn
+      k('&', l.kmNewColumn),
+      w(l.kmKeysEqualsSpace(l.keySpace), l.kmEqAnswer),
+    ]),
+    KeySection(l.kmTables, [
+      k('Tab / Shift+Tab', l.kmTableTab),
+      k('↑ ↓ ← →', l.kmTableArrows),
+      k('Enter', l.kmTableEnter), // stays-english: key name, swapped by keysIn
+      k('Ctrl+Enter', l.kmTableNewLine),
+      w(l.kmKeysLeaveTable(l.keyEsc), l.kmTableLeave),
+      k('Right-click', l.kmTableMenu),
+    ]),
+    KeySection(l.kmCodeBoxes, [
+      k('Ctrl+Enter', l.runWarningRun),
+      k('Tab', l.kmIndent), // stays-english: key name, swapped by keysIn
+    ]),
+    KeySection(l.kmBoards, [
+      k('Enter', l.kmBoardOpen), // stays-english: key name, swapped by keysIn
+      k('↑ ↓ ← →', l.kmBoardArrows),
+      k('Ctrl+↑↓←→', l.kmBoardMove),
+      w(l.kmKeysAddCard(l.keyEnter, l.boardAddCard), l.kmBoardNew),
+      k('Del', l.kmBoardDelete),
+      k('Esc', l.kmBoardLeave),
+    ]),
+    KeySection(l.studyReview, [
+      // stays-english: key name, swapped by keysIn
+      k('Space', l.kmStudyShow(l.gradeGood)),
+      k('1 / 2 / 3 / 4', l.kmStudyGrade(grades)),
+      k('Ctrl+Enter', l.kmStudySave),
+    ]),
+    KeySection(l.kmPdf, [
+      k('PgUp / PgDn / Space', l.kmPdfPage),
+      k('Home / End', l.kmFirstLast),
+      k('↑ ↓ ← →', l.kmScroll),
+      k('Ctrl+= / Ctrl+-', l.kmZoom),
+      k('Ctrl+A / Ctrl+C', l.kmSelectAllCopy),
+      k('Esc', l.commonClose),
+    ]),
+    KeySection(l.kmFind, [
+      k('Ctrl+F', l.kmFindOpen),
+      k('Enter / Shift+Enter', l.kmFindMatch),
+      k('Esc', l.commonClose),
+    ]),
+  ];
+}

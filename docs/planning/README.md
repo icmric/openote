@@ -7,8 +7,8 @@ was reported, what was measured, which options were weighed, and what it cost.
 | | |
 |---|---|
 | [backlog.md](backlog.md) | What to do next, ranked — and what has been decided against. **Start here.** |
-| [v1.0.2.md](v1.0.2.md) | The release being worked on now |
-| [archive/](archive/) | Work that has shipped, kept for the reasoning |
+| [v1.0.3.md](v1.0.3.md) | The release being worked on now: the proposed scope, where new GitHub issues are placed, and the bigger pieces raised since |
+| [archive/](archive/) | Work that has shipped, kept for the reasoning — v1.0.2 is the latest, and the detail for what did not ship in it still lives there |
 
 ## Open plans
 
@@ -27,6 +27,8 @@ starting the work.
 | Document | |
 |---|---|
 | [onenote-over-graph.md](onenote-over-graph.md) | What Microsoft Graph actually sends, measured against a real notebook rather than read out of the documentation |
+| [onenote-share-link.md](onenote-share-link.md) | Importing a notebook from a share link ([#36](https://github.com/icmric/openote/issues/36)): what a link is, what was tried, what does not work, and which questions to answer next. **Open** |
+| [design-mockups.md](design-mockups.md) | The desktop UI recreated in Claude Design as a base for changes and for the Android layout: what is on the canvas, and what is approximate |
 
 ## House style
 

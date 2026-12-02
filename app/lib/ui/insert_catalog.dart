@@ -57,6 +57,8 @@ import 'insert_portal_dialog.dart';
 import 'link_dialog.dart';
 import 'media_link_dialog.dart';
 import 'onote_dialog.dart';
+import 'toast.dart';
+import 'advanced_details.dart';
 
 /// Put one thing on the page. [at] is the top-left the block should take.
 typedef InsertRun = Future<void> Function(
@@ -76,10 +78,19 @@ class InsertItem {
     this.onMenu = true,
     this.needs,
     this.extras = const [],
+    this.selfInMenu = true,
   });
 
   final String id;
   final IconData icon;
+
+  /// **Is the item itself the first entry of its own menu?** True when the
+  /// button's own action is something its [extras] are not (Table, then
+  /// Table from a file). False when one of the extras IS that action, which
+  /// would otherwise show the same thing twice under two names: PDF's
+  /// button lays the printout on this page, and so does "Printout on this
+  /// page". The owner: *"They seem to do the same thing to me."*
+  final bool selfInMenu;
 
   /// The word on the button. One noun, the one a fifteen-year-old would use.
   ///
@@ -239,18 +250,25 @@ const List<String> kRibbonOrder = [
   // clicking OUT of one now makes the next — so the button was a third way to
   // do the thing the page does when you click it. The owner: *"please remove
   // the text box option from the insert window, its redundant now"*.
+  // Making something to fill in.
   'equation',
-  'code',
-  'pdf',
   'table',
+  'code',
+  'board',
+  // Bringing something in from elsewhere.
   'image',
+  'pdf',
   'video',
   'file',
+  // Studying, and pointing at what already exists.
   'flashcard',
-  'board',
   'pagelink',
   'portal',
 ];
+
+/// Where the row's hairlines fall: before the first of each group after the
+/// first (board: Ribbon, 30 Nov).
+const Set<String> kRibbonBreaksBefore = {'image', 'flashcard'};
 
 /// The ribbon's items, in [kRibbonOrder]. Anything the order forgets goes on
 /// the end rather than disappearing.
@@ -301,7 +319,11 @@ final List<InsertGroup> kInsertGroups = [
       label: (l) => l.insertEquation,
       tooltip: (l) => l.insertEquationTip,
       size: const Size(360, 60),
-      run: (context, app, at) async => app.insertEquation(at: at),
+      run: (context, app, at) async {
+        // Writing a card: the equation goes into the side, at the caret.
+        if (app.writingInCard && app.insertMathAtCaret()) return;
+        app.insertEquation(at: at);
+      },
     ),
     InsertItem(
       id: 'table',
@@ -337,6 +359,7 @@ final List<InsertGroup> kInsertGroups = [
       label: (l) => l.insertCode,
       size: const Size(400, 80),
       run: (context, app, at) async {
+        if (app.insertCodeInCard()) return;
         final b = app.addBlock(Block(
             type: BlockType.code,
             x: at.dx,
@@ -360,7 +383,7 @@ final List<InsertGroup> kInsertGroups = [
           x: at.dx,
           y: at.dy,
           w: 700,
-          content: BoardBlockView.starterContent(),
+          content: BoardBlockView.starterContent(L.of(context)),
         ));
         app.select(b.id);
       },
@@ -384,6 +407,7 @@ final List<InsertGroup> kInsertGroups = [
       label: (l) => l.insertPdfSlides,
       opensPicker: true,
       size: Size.zero, // it lays itself out down the page
+      selfInMenu: false,
       extras: [
         InsertItem(
           id: 'pdf-here',
@@ -410,6 +434,7 @@ final List<InsertGroup> kInsertGroups = [
       needs: Capability.localFiles,
           icon: Icons.branding_watermark_outlined,
           label: (l) => l.insertPdfAsCard,
+          tooltip: (l) => l.insertPdfAsCardTip,
           opensPicker: true,
           size: Size.zero,
           run: (c, a, at) =>
@@ -479,7 +504,7 @@ final List<InsertGroup> kInsertGroups = [
 void _say(BuildContext context, String message) {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(message)));
+      .showToast(SnackBar(content: Text(message)));
 }
 
 Future<XFile?> _pick(BuildContext context,
@@ -487,7 +512,9 @@ Future<XFile?> _pick(BuildContext context,
   try {
     return await openFile(acceptedTypeGroups: groups);
   } catch (e) {
-    _say(context, "Couldn't open the file picker: $e");
+    if (context.mounted) {
+      showProblemToast(context, L.of(context).insertPickerFailed, details: e);
+    }
     return null;
   }
 }
@@ -552,7 +579,7 @@ Future<void> insertTableFromPickedFile(
   final r = insertTableFromFile(app, file.name, bytes, at);
   if (!context.mounted) return;
   if (!r.placed) {
-    _say(context, 'That file has no rows in it.');
+    _say(context, L.of(context).insertTableNoRows);
   } else if (r.note != null) {
     _say(context, r.note!);
   }
@@ -670,7 +697,9 @@ Future<void> copyVideoIntoNotebook(
     if (dialogOpen && context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
     }
-    _say(context, "That video couldn't be copied in: $e");
+    if (context.mounted) {
+      showProblemToast(context, L.of(context).insertVideoFailed, details: e);
+    }
   } finally {
     progress.dispose();
   }
@@ -711,7 +740,7 @@ Future<void> insertPageLink(
   // lint everyone learns to scroll past.
   if (!context.mounted) return;
   if (pages.isEmpty) {
-    _say(context, 'No other pages to link to yet.');
+    _say(context, L.of(context).insertNoOtherPages);
     return;
   }
   final choice = await showOnoteDialog<String>(
@@ -742,7 +771,8 @@ Future<void> insertPageLink(
 /// the difference between "working" and "frozen".
 Future<void> importPdfWithProgress(BuildContext context, AppState app,
     {PdfPlacement placement = PdfPlacement.currentPage}) async {
-  final progress = ValueNotifier<String>('Opening PDF…');
+  final progress = ValueNotifier<String>(L.of(context).insertOpeningPdf);
+  final words = L.of(context);
   var dialogOpen = false;
   if (context.mounted) {
     dialogOpen = true;
@@ -771,7 +801,7 @@ Future<void> importPdfWithProgress(BuildContext context, AppState app,
       app,
       placement: placement,
       onProgress: (done, total) =>
-          progress.value = 'Importing page $done of $total…',
+          progress.value = words.insertImportingPage(done, total),
     );
     if (dialogOpen && context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
@@ -780,7 +810,7 @@ Future<void> importPdfWithProgress(BuildContext context, AppState app,
     if (result == null) return; // cancelled at the file picker
     if (!context.mounted) return;
     if (result.pages == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      ScaffoldMessenger.of(context).showToast(SnackBar(
           content: Text(L.of(context).insertPdfUnreadable)));
       return;
     }
@@ -790,7 +820,7 @@ Future<void> importPdfWithProgress(BuildContext context, AppState app,
       await app.selectPage(result.firstPageId!);
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    ScaffoldMessenger.of(context).showToast(SnackBar(
       duration: const Duration(seconds: 6),
       content: Text(L.of(context).insertPdfImported(
           result.pages,
@@ -803,9 +833,7 @@ Future<void> importPdfWithProgress(BuildContext context, AppState app,
       Navigator.of(context, rootNavigator: true).pop();
     }
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(
-              content: Text(L.of(context).insertPdfFailed('$e'))));
+      showProblemToast(context, L.of(context).insertPdfFailed, details: e);
     }
   } finally {
     progress.dispose();

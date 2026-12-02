@@ -22,7 +22,6 @@ import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/notebook_manager.dart';
 import 'package:openote/ui/onboarding.dart';
-import 'package:openote/ui/sync_dialog.dart';
 import 'package:openote/ui/sync_dot.dart';
 
 import 'support/app.dart';
@@ -88,6 +87,21 @@ void main() {
   // and the second is where the command bar's overflow bug lived.
   const sizes = [Size(1280, 800), Size(900, 620)];
 
+  testWidgets('the eye of a hidden notebook in the manager list shows it again',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final app = await newApp(tester);
+    app.setNotebookHidden(app.notebookId!, true);
+    await openDialog(tester, app, (c, a) => showNotebookManager(c, a),
+        window: const Size(1280, 800));
+    final eye = find.byIcon(Icons.visibility_off_outlined);
+    expect(eye, findsWidgets, reason: 'a hidden notebook is marked in the list');
+    await tester.tap(eye.first);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(app.isNotebookHidden(app.notebookId!), isFalse);
+  });
+
   for (final size in sizes) {
     final label = '${size.width.toInt()}x${size.height.toInt()}';
 
@@ -102,23 +116,54 @@ void main() {
       expect(find.text('Notebooks'), findsOneWidget);
       expect(find.text('Smoke'), findsWidgets, reason: 'the notebook is listed');
       // Every action it offers must be reachable, not clipped off the edge.
-      for (final label in ['New', 'Import', 'Get started', 'Done']) {
+      for (final label in ['Add notebook', 'Recycle bin', 'Check notebooks']) {
         expect(find.text(label), findsOneWidget, reason: '"$label" is missing');
       }
     });
 
-    testWidgets('the sync dialog opens ($label)', (tester) async {
+    testWidgets('the details of a notebook open ($label)', (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final app = await newApp(tester);
-      await openDialog(tester, app, (c, a) => showSyncDialog(c, a),
+      await openDialog(tester, app, (c, a) => showNotebookManager(c, a, focusId: a.notebookId),
           window: size);
 
       expect(tester.takeException(), isNull,
-          reason: 'the sync dialog failed to lay out at $label');
-      expect(find.byType(AlertDialog), findsOneWidget);
-      // Reported as hard to find: this dialog is where people are thinking
-      // about where notebooks live, so adding one belongs here too.
-      expect(find.text('Add a notebook…'), findsOneWidget);
+          reason: 'the details failed to lay out at $label');
+      // One layout for every notebook: the colour, where it lives, the two
+      // folds, and the row of actions with the recycle bin last.
+      for (final label in ['This device only', 'Files and space',
+          'Advanced', 'Duplicate', 'Move to recycle bin']) {
+        expect(find.text(label), findsWidgets, reason: '"$label" is missing');
+      }
+      // Both folds open at once, and still lay out: what it takes and the
+      // tidying tools in one, git, server, paths and storage in the other.
+      for (final fold in ['Files and space', 'Advanced']) {
+        await tester.ensureVisible(find.text(fold));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(fold));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull,
+          reason: 'the open folds failed to lay out at $label');
+      for (final label in ['TIDY UP', 'BACKUPS', 'LOCATIONS',
+          'STORAGE', 'Free up space', 'Open folder']) {
+        expect(find.text(label), findsWidgets, reason: '"$label" is missing');
+      }
+      // The bar is really drawn: a childless ColoredBox in a centred Row was
+      // zero pixels high, and the figures under it hid that.
+      final bar = find.byKey(const ValueKey('nbd-space-bar'));
+      if (bar.evaluate().isNotEmpty) {
+        for (final seg in find
+            .descendant(of: bar, matching: find.byType(ColoredBox))
+            .evaluate()) {
+          expect((seg.renderObject! as RenderBox).size.height, 6,
+              reason: 'a segment of the space bar has no height');
+        }
+      }
+      expect(find.text('Sync log'), findsNothing,
+          reason: 'no part is called a log that looks safe to clear');
+      // Adding a notebook is on the list beside it.
+      expect(find.text('Add notebook'), findsOneWidget);
     });
 
     // EVERY SURFACE, WITH A GIT REMOTE AND NO CLOUD FOLDER.
@@ -132,7 +177,7 @@ void main() {
     // Reading harder was not the answer; rendering the git-only state was. So
     // this drives it through the widgets rather than asserting on SyncStatus,
     // which is what makes it catch the next one.
-    testWidgets('the sync dialog opens for a git-only notebook ($label)',
+    testWidgets('the details open for a git-only notebook ($label)',
         (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final app = await newApp(tester);
@@ -141,12 +186,12 @@ void main() {
       app.debugSetGitSetting(
           app.notebookId!, 'https://github.com/you/notes.git');
 
-      await openDialog(tester, app, (c, a) => showSyncDialog(c, a),
+      await openDialog(tester, app, (c, a) => showNotebookManager(c, a, focusId: a.notebookId),
           window: size);
 
       expect(tester.takeException(), isNull,
           reason: 'a notebook synced through git, not a folder, at $label');
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Advanced'), findsOneWidget);
     });
 
     testWidgets('a git-only notebook reads as synced everywhere ($label)',
@@ -168,15 +213,17 @@ void main() {
       expect(s.isFolderSynced, isFalse, reason: 'but not in a folder');
       expect(s.folder, isNull);
       expect(s.where, 'github.com/you/notes');
-      expect(s.label, isNotEmpty);
+      expect(s.label(app.strings), 'github.com/you/notes');
       expect(() => s.icon, returnsNormally);
       expect(syncStateOf(app, nb), SyncState.synced);
       expect(syncStateTooltip(app, nb), contains('github.com/you/notes'));
       // THE ONE THAT CRASHED. It was `_SyncChip._tooltip`, private on a
       // private widget, and nothing in the suite mounts the status bar — so
       // this is the assertion that only became possible by moving it out.
-      expect(syncChipTooltip(s), contains('github.com/you/notes'));
-      expect(syncChipTooltip(s), isNot(contains('Only on this computer')));
+      expect(syncChipTooltip(s, app.strings),
+          contains('github.com/you/notes'));
+      expect(syncChipTooltip(s, app.strings),
+          isNot(contains('This device only')));
     });
 
     testWidgets('the welcome flow opens ($label)', (tester) async {

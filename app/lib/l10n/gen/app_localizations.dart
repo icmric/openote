@@ -137,22 +137,10 @@ abstract class L {
   /// **'{count}'**
   String barBadgeCount(int count);
 
-  /// Menu item: hide the selected words so they have to be recalled.
-  ///
-  /// In en, this message translates to:
-  /// **'Blank out selection'**
-  String get barBlankOut;
-
-  /// Message when that is pressed with nothing selected.
-  ///
-  /// In en, this message translates to:
-  /// **'Select the words to blank out first.'**
-  String get barBlankOutNeedsSelection;
-
   /// Tooltip on the bold button. Keep the shortcut as typed.
   ///
   /// In en, this message translates to:
-  /// **'Bold  (Ctrl+B)'**
+  /// **'Bold (Ctrl+B)'**
   String get barBold;
 
   /// Tooltip.
@@ -167,28 +155,22 @@ abstract class L {
   /// **'Checkbox'**
   String get barCheckbox;
 
-  /// Shown in place of the formatting controls when nothing is being written, to say why they are greyed out. **Keep it short** — it sits at the end of a row that scrolls sideways, so a long translation simply ends up off the edge of the window where nobody reads it. The English is 31 characters; treat that as the budget.
+  /// Home row: why the text buttons are greyed out (no text box has the caret).
   ///
   /// In en, this message translates to:
-  /// **'Click into a text box to format'**
+  /// **'Click in a text box first'**
   String get barClickIntoTextBox;
-
-  /// Menu item: a card whose front is a term to define.
-  ///
-  /// In en, this message translates to:
-  /// **'Definition card'**
-  String get barDefinitionCard;
 
   /// Menu item: alter the deadline this line already has.
   ///
   /// In en, this message translates to:
-  /// **'Change due date…'**
+  /// **'Change due date'**
   String get barDueDateChange;
 
   /// Menu item: remove the deadline.
   ///
   /// In en, this message translates to:
-  /// **'Clear the due date'**
+  /// **'Clear due date'**
   String get barDueDateClear;
 
   /// Button that confirms the picked deadline.
@@ -206,7 +188,7 @@ abstract class L {
   /// Menu item: give this line a deadline.
   ///
   /// In en, this message translates to:
-  /// **'Due date…'**
+  /// **'Due date'**
   String get barDueDateSet;
 
   /// Appears in the tab row while an equation is being written, to say what the command row below is about. Pressable: after tapping another tab it brings the equation's controls back.
@@ -218,19 +200,19 @@ abstract class L {
   /// Tooltip: the eraser takes out only the part of a pen stroke it touches.
   ///
   /// In en, this message translates to:
-  /// **'Splits strokes where you rub'**
+  /// **'Erases only where you rub'**
   String get barEraserSplit;
 
   /// Tooltip: the eraser removes a whole pen stroke at once.
   ///
   /// In en, this message translates to:
-  /// **'Removes any stroke you touch'**
+  /// **'Erases whole strokes'**
   String get barEraserWhole;
 
   /// Tooltip on the badge shown while an equation is open and its own controls are on the row. 'Esc' is the Escape key.
   ///
   /// In en, this message translates to:
-  /// **'Esc when you are done'**
+  /// **'Press Esc when done'**
   String get barEscWhenDone;
 
   /// Opens the menu of ways to save a copy elsewhere.
@@ -242,68 +224,26 @@ abstract class L {
   /// Menu item. Obsidian is another notes app and .canvas its file extension; neither is translated.
   ///
   /// In en, this message translates to:
-  /// **'For Obsidian Canvas (.canvas)'**
+  /// **'Obsidian Canvas (.canvas)'**
   String get barExportCanvas;
 
   /// Menu item: only the handwriting, as an InkML file. The extension is not translated.
   ///
   /// In en, this message translates to:
-  /// **'Just the drawing (.inkml)'**
+  /// **'Drawing only (.inkml)'**
   String get barExportInk;
-
-  /// Menu item. Markdown is a format name and .md a file extension; neither is translated.
-  ///
-  /// In en, this message translates to:
-  /// **'Markdown (.md)'**
-  String get barExportMarkdown;
-
-  /// Menu item: write the entire notebook out as ordinary folders and files on disk.
-  ///
-  /// In en, this message translates to:
-  /// **'Save the whole notebook as folders and files…'**
-  String get barExportNotebook;
-
-  /// Progress message while that runs.
-  ///
-  /// In en, this message translates to:
-  /// **'Saving the notebook…'**
-  String get barExportNotebookBusy;
-
-  /// Progress message during a notebook export.
-  ///
-  /// In en, this message translates to:
-  /// **'Page {done} of {total}…'**
-  String barExportPageProgress(int done, int total);
-
-  /// Menu item. Not translated.
-  ///
-  /// In en, this message translates to:
-  /// **'PDF (.pdf)'**
-  String get barExportPdf;
 
   /// Menu item: a PDF that is an image of the page rather than selectable text.
   ///
   /// In en, this message translates to:
-  /// **'PDF — picture of the page'**
+  /// **'PDF (as a picture)'**
   String get barExportPdfPicture;
 
   /// Menu item: send the page to a printer.
   ///
   /// In en, this message translates to:
-  /// **'Print…'**
+  /// **'Print'**
   String get barExportPrint;
-
-  /// Tooltip on the export menu.
-  ///
-  /// In en, this message translates to:
-  /// **'Export page…'**
-  String get barExportTip;
-
-  /// Confirmation after an export, naming where the file landed.
-  ///
-  /// In en, this message translates to:
-  /// **'Exported to {path}'**
-  String barExportedTo(String path);
 
   /// Opens the search bar for the open page.
   ///
@@ -314,7 +254,7 @@ abstract class L {
   /// Tooltip. Keep the shortcut in brackets as typed; the two spaces separate it from the words.
   ///
   /// In en, this message translates to:
-  /// **'Find on page  (Ctrl+F)'**
+  /// **'Find on page (Ctrl+F)'**
   String get barFindOnPageTip;
 
   /// Menu item: go back to whatever size the page normally uses.
@@ -347,12 +287,6 @@ abstract class L {
   /// **'Pen colour'**
   String get barInkColourTitle;
 
-  /// Tooltip on the first pen swatch, the one that adapts to a light or dark page.
-  ///
-  /// In en, this message translates to:
-  /// **'Default ink — follows the page'**
-  String get barInkDefaultColour;
-
   /// Heading of the colour picker when it was opened from the highlighter swatches.
   ///
   /// In en, this message translates to:
@@ -362,19 +296,19 @@ abstract class L {
   /// Tooltip on the button that opens the full colour picker for the pen.
   ///
   /// In en, this message translates to:
-  /// **'More colours…'**
+  /// **'More colours'**
   String get barInkMoreColours;
 
   /// Tooltip on the eyedropper button.
   ///
   /// In en, this message translates to:
-  /// **'Pick a colour off the page'**
+  /// **'Pick a colour from the page'**
   String get barInkPickColour;
 
   /// Shown while the eyedropper is armed, in place of the pen size slider.
   ///
   /// In en, this message translates to:
-  /// **'Click anything on the page to use its colour'**
+  /// **'Click the page to pick its colour.'**
   String get barInkPickingHint;
 
   /// Tooltip: format the selected words as computer code, in a monospaced face.
@@ -386,26 +320,14 @@ abstract class L {
   /// Tooltip. Keep the shortcut as typed.
   ///
   /// In en, this message translates to:
-  /// **'Italic  (Ctrl+I)'**
+  /// **'Italic (Ctrl+I)'**
   String get barItalic;
 
   /// Hint shown in the Draw row while the lasso tool is picked.
   ///
   /// In en, this message translates to:
-  /// **'Draw a loop around ink to select it — then drag or delete'**
+  /// **'Draw around a drawing to select it'**
   String get barLassoHint;
-
-  /// Tooltip: turn the line the caret is on into a revision card.
-  ///
-  /// In en, this message translates to:
-  /// **'Make this line a flashcard'**
-  String get barMakeCardFromLine;
-
-  /// Tooltip: add a revision card in a box of its own.
-  ///
-  /// In en, this message translates to:
-  /// **'New flashcard'**
-  String get barNewCard;
 
   /// Tooltip.
   ///
@@ -413,23 +335,11 @@ abstract class L {
   /// **'Numbered list'**
   String get barNumberedList;
 
-  /// Menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Open study panel'**
-  String get barOpenStudyPanel;
-
   /// Tooltip on the one button that opens the outline, tags and links views of the current page.
   ///
   /// In en, this message translates to:
   /// **'Page overview'**
   String get barPageOverview;
-
-  /// Tooltip on the pen-proximity setting. 'tail' is the blunt end of a stylus; 'barrel button' the button on its side. Keep the line breaks.
-  ///
-  /// In en, this message translates to:
-  /// **'Bringing the pen near the page switches to inking.\nPick another tool while the pen hovers and it sticks until the\npen leaves and comes back. The pen\'s tail (or its barrel\nbutton, held while drawing) erases.'**
-  String get barPenProximity;
 
   /// Tooltip on one of the preset pen-thickness buttons. {size} is the thickness in pixels.
   ///
@@ -440,7 +350,7 @@ abstract class L {
   /// Tooltip on the button that opens a slider for a thickness none of the presets cover.
   ///
   /// In en, this message translates to:
-  /// **'Exact size…'**
+  /// **'Exact size'**
   String get barPenSizeExact;
 
   /// Opens the panel listing every date in the notebook.
@@ -449,29 +359,17 @@ abstract class L {
   /// **'Planner'**
   String get barPlanner;
 
-  /// Tooltip on the planner badge when nothing is due.
-  ///
-  /// In en, this message translates to:
-  /// **'Planner — every date you have, in one place'**
-  String get barPlannerEmpty;
-
   /// Tooltip on the planner badge when some of the count is already late.
   ///
   /// In en, this message translates to:
-  /// **'Planner — {count} today or overdue'**
+  /// **'Planner: {count} today or overdue'**
   String barPlannerOverdue(int count);
 
   /// Tooltip on the planner badge.
   ///
   /// In en, this message translates to:
-  /// **'Planner — {count} today'**
+  /// **'Planner: {count} today'**
   String barPlannerToday(int count);
-
-  /// Menu item: a card whose front is a question.
-  ///
-  /// In en, this message translates to:
-  /// **'Question card'**
-  String get barQuestionCard;
 
   /// Tooltip: set the line off as a quotation.
   ///
@@ -482,7 +380,7 @@ abstract class L {
   /// Tooltip. Keep the shortcut in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Redo  (Ctrl+Y)'**
+  /// **'Redo (Ctrl+Y)'**
   String get barRedo;
 
   /// Tooltip on the planner badge when reminders have fired and not been dealt with.
@@ -491,10 +389,10 @@ abstract class L {
   /// **'{count, plural, =1{1 reminder} other{{count} reminders}} waiting'**
   String barRemindersWaiting(int count);
 
-  /// Message after an export or print that did not work. {reason} is the underlying error, in English, from the operating system.
+  /// Saving a file failed. {reason} is the system’s own reason.
   ///
   /// In en, this message translates to:
-  /// **'That couldn\'t be saved: {reason}'**
+  /// **'Couldn’t save the file. {reason}'**
   String barSaveFailed(String reason);
 
   /// Opens the settings dialog.
@@ -502,12 +400,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Settings'**
   String get barSettings;
-
-  /// Tooltip on the settings button.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings…'**
-  String get barSettingsTip;
 
   /// Tooltip: a line drawn through the words.
   ///
@@ -524,13 +416,13 @@ abstract class L {
   /// Tooltip on the study badge. {countdown} is either empty or barStudyExamCountdown.
   ///
   /// In en, this message translates to:
-  /// **'{due} of {total, plural, =1{1 card} other{{total} cards}} due in this section{countdown}'**
+  /// **'{due} of {total, plural, =1{1 flashcard} other{{total} flashcards}} due in this section{countdown}'**
   String barStudyDue(int due, int total, String countdown);
 
   /// Tooltip on the study badge when the section has no cards. 'Question' and 'Definition' are the names of two tags and should match barQuestionCard/barDefinitionCard.
   ///
   /// In en, this message translates to:
-  /// **'Study — tag a line Question or Definition to make a card'**
+  /// **'Tag a line Question or Definition to make flashcards'**
   String get barStudyEmpty;
 
   /// Appended to barStudyDue when the section has an exam date. Keep the leading space and the separator.
@@ -566,7 +458,7 @@ abstract class L {
   /// Tooltip on the tag button when the line carries no tag yet. The three words in brackets are examples of tags.
   ///
   /// In en, this message translates to:
-  /// **'Tag this line (To Do, Important, Question…)'**
+  /// **'Tag this line'**
   String get barTagLine;
 
   /// Tooltip on the tag button when the line is already tagged. {tags} is a comma-separated list of tag names.
@@ -578,97 +470,85 @@ abstract class L {
   /// Tooltip on the button that colours the selected words.
   ///
   /// In en, this message translates to:
-  /// **'Apply text colour'**
+  /// **'Text colour'**
   String get barTextColour;
 
   /// Tooltip on the button that opens the font picker.
   ///
   /// In en, this message translates to:
-  /// **'Text font…'**
+  /// **'Font'**
   String get barTextFont;
 
   /// Tooltip on the font-size field. Points are the printer's unit type is measured in.
   ///
   /// In en, this message translates to:
-  /// **'Text size (points)'**
+  /// **'Text size'**
   String get barTextSize;
-
-  /// Tooltip on the font-size field when nothing is being written.
-  ///
-  /// In en, this message translates to:
-  /// **'Click into a text box to change its size'**
-  String get barTextSizeDisabled;
 
   /// Tooltip. Keep the key in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Eraser  (E)'**
+  /// **'Eraser (E)'**
   String get barToolEraser;
 
   /// Tooltip. Keep the key in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Highlighter  (H)'**
+  /// **'Highlighter (H)'**
   String get barToolHighlighter;
 
   /// Tooltip: draw a loop around handwriting to select it.
   ///
   /// In en, this message translates to:
-  /// **'Lasso-select ink'**
+  /// **'Lasso'**
   String get barToolLasso;
 
   /// Tooltip. Keep the key in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Pen  (P)'**
+  /// **'Pen (P)'**
   String get barToolPen;
 
   /// Tooltip. The letter in brackets is the key that picks this tool — keep it as typed unless the shortcut itself differs in this language.
   ///
   /// In en, this message translates to:
-  /// **'Select / move  (V)'**
+  /// **'Select (V)'**
   String get barToolSelect;
 
   /// Tooltip. Keep the key in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Text  (T)'**
+  /// **'Text (T)'**
   String get barToolText;
 
   /// Tooltip. Keep the shortcut as typed.
   ///
   /// In en, this message translates to:
-  /// **'Underline  (Ctrl+U)'**
+  /// **'Underline (Ctrl+U)'**
   String get barUnderline;
 
   /// Tooltip. Keep the shortcut in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Undo  (Ctrl+Z)'**
+  /// **'Undo (Ctrl+Z)'**
   String get barUndo;
-
-  /// Button and tooltip shown only when a newer release of Openote exists.
-  ///
-  /// In en, this message translates to:
-  /// **'Update to {version}…'**
-  String barUpdateTo(String version);
 
   /// Tooltip on the button that appears above a selection. Keep the key name in brackets as the local keyboard spells it.
   ///
   /// In en, this message translates to:
-  /// **'Delete  (Del)'**
+  /// **'Delete (Del)'**
   String get canvasDeleteSelection;
 
   /// Tooltip on the Group button above a selection. Keep the shortcut in brackets as the local keyboard spells it.
   ///
   /// In en, this message translates to:
-  /// **'Group  (Ctrl+G)'**
+  /// **'Group (Ctrl+G)'**
   String get canvasGroupSelection;
 
   /// Tooltip on the Ungroup button above a selection. Keep the shortcut in brackets as the local keyboard spells it.
   ///
   /// In en, this message translates to:
-  /// **'Ungroup  (Ctrl+Shift+G)'**
+  /// **'Ungroup (Ctrl+Shift+G)'**
   String get canvasUngroupSelection;
 
   /// Hover text on a toolbar or menu item the web demo cannot run. Short on purpose: the control is greyed, and the only thing it has to say is that the app can do this and this build cannot.
@@ -700,12 +580,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Copy'**
   String get commonCopy;
-
-  /// Button or menu item that removes something (to the recycle bin, not for good).
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get commonDelete;
 
   /// Fold-out label hiding a raw technical error message from someone who does not want it.
   ///
@@ -743,12 +617,6 @@ abstract class L {
   /// **'Open'**
   String get commonOpen;
 
-  /// Button on a settings row that opens a dialog of its own.
-  ///
-  /// In en, this message translates to:
-  /// **'Open…'**
-  String get commonOpenEllipsis;
-
   /// Button: leave a flow without completing it.
   ///
   /// In en, this message translates to:
@@ -758,7 +626,7 @@ abstract class L {
   /// Import card while a section is being written. {name} is a section name.
   ///
   /// In en, this message translates to:
-  /// **'Bringing in \"{name}\" — {done} of {total} pages…'**
+  /// **'Importing “{name}”: {done} of {total} pages…'**
   String importBringingIn(String name, int done, int total);
 
   /// Import card when an import was cancelled.
@@ -776,49 +644,49 @@ abstract class L {
   /// Import card when the import finished but something specific did not come over. {detail} is an English list such as "3 pictures".
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Imported 1 page, but could not bring {detail}.} other{Imported {count} pages, but could not bring {detail}.}}'**
+  /// **'{count, plural, =1{Imported 1 page. Not imported: {detail}.} other{Imported {count} pages. Not imported: {detail}.}}'**
   String importDoneButLost(int count, String detail);
 
   /// Import card when the chosen notebook had no pages at all.
   ///
   /// In en, this message translates to:
-  /// **'That notebook had no pages in it.'**
+  /// **'That notebook has no pages.'**
   String get importEmptyNotebook;
 
   /// Import card when nothing at all came over.
   ///
   /// In en, this message translates to:
-  /// **'That notebook could not be brought over.'**
+  /// **'Couldn’t import that notebook.'**
   String get importFailedGeneric;
 
   /// Import card the moment the page total is known and pages start arriving. {count} is a number of pages.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 page to bring over. Starting now…} other{{count} pages to bring over. Starting now…}}'**
+  /// **'{count, plural, =1{1 page to import. Starting…} other{{count} pages to import. Starting…}}'**
   String importFoundPages(int count);
 
   /// Import card once the sections are counted but their pages are not. {count} is a number of sections.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Found 1 section — seeing what is in it…} other{Found {count} sections — seeing what is in them…}}'**
+  /// **'{count, plural, =1{Found 1 section. Checking it…} other{Found {count} sections. Checking them…}}'**
   String importFoundSections(int count);
 
   /// Import card during the wait before any page can arrive, when nothing is known yet.
   ///
   /// In en, this message translates to:
-  /// **'Looking through your notebook…'**
+  /// **'Checking notebook…'**
   String get importLookingAround;
 
   /// Import card when something unexpected stopped the import but pages had already arrived. {count} is a number of pages.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Something went wrong partway through, but the 1 page already brought over is here. Openote will finish the rest on its own later.} other{Something went wrong partway through, but the {count} pages already brought over are here. Openote will finish the rest on its own later.}}'**
+  /// **'{count, plural, =1{Something went wrong. 1 page is here, and Openote will finish the rest later.} other{Something went wrong. {count} pages are here, and Openote will finish the rest later.}}'**
   String importPartialBroke(int count);
 
   /// Import card when Microsoft throttled the import to a stop but pages had already arrived. {detail} is Microsoft's own explanation, in English.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{{detail} The 1 page already brought over is here. Openote will finish the rest on its own later, or you can start it again whenever you like.} other{{detail} The {count} pages already brought over are here. Openote will finish the rest on its own later, or you can start it again whenever you like.}}'**
+  /// **'{count, plural, =1{{detail} 1 page is here. Openote will finish the rest later.} other{{detail} {count} pages are here. Openote will finish the rest later.}}'**
   String importPartialThrottled(String detail, int count);
 
   /// Import card while a OneNote package file is being read.
@@ -836,7 +704,7 @@ abstract class L {
   /// Import card after the user stopped an import that had already brought pages over. {count} is a number of pages.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Stopped — kept the 1 page already brought in. You can finish it whenever you like.} other{Stopped — kept the {count} pages already brought in. You can finish it whenever you like.}}'**
+  /// **'{count, plural, =1{Stopped. 1 page was imported. You can finish later.} other{Stopped. {count} pages were imported. You can finish later.}}'**
   String importStoppedKept(int count);
 
   /// Import card after Stop is pressed.
@@ -848,13 +716,13 @@ abstract class L {
   /// Import card while Microsoft has asked the app to slow down. {seconds} counts down.
   ///
   /// In en, this message translates to:
-  /// **'Microsoft has asked Openote to slow down — carrying on in {seconds}s. Nothing already brought in is lost.'**
+  /// **'Microsoft asked Openote to slow down. Continuing in {seconds}s.'**
   String importThrottled(int seconds);
 
   /// Import card while waiting less than a second for Microsoft.
   ///
   /// In en, this message translates to:
-  /// **'Microsoft has asked Openote to slow down — carrying on in a moment. Nothing already brought in is lost.'**
+  /// **'Microsoft asked Openote to slow down. Continuing soon.'**
   String get importThrottledSoon;
 
   /// Import card while a OneNote package file is being written out. {count} is a number of pages.
@@ -917,10 +785,10 @@ abstract class L {
   /// **'Bring in'**
   String get insertGroupBringIn;
 
-  /// Heading over the Insert items that point at something that already exists — a page link, a template.
+  /// Heading over the Insert items that point at something that already exists — a page link, a window onto a page.
   ///
   /// In en, this message translates to:
-  /// **'Link up'**
+  /// **'Links'**
   String get insertGroupLinkUp;
 
   /// Heading over the Insert items that make something to fill in — a text box, an equation, a table.
@@ -938,31 +806,37 @@ abstract class L {
   /// Insert item: attach an address to some words — a web address, or another page in this notebook.
   ///
   /// In en, this message translates to:
-  /// **'Link…'**
+  /// **'Link'**
   String get insertPageLink;
 
   /// Insert item: a live window showing another page inside this one.
   ///
   /// In en, this message translates to:
-  /// **'Page window'**
+  /// **'Window'**
   String get insertPageWindow;
 
-  /// Insert choice: a small card on the page that opens the PDF in a window when clicked.
+  /// Insert choice: a small button on the page that opens the PDF in Openote's own pop-up viewer when clicked.
   ///
   /// In en, this message translates to:
-  /// **'As a card — open in a popup'**
+  /// **'In a pop-up viewer'**
   String get insertPdfAsCard;
 
-  /// Error when the import itself broke.
+  /// Hover on the PDF choice 'In a pop-up viewer': what it puts on the page and what a click on it does.
   ///
   /// In en, this message translates to:
-  /// **'PDF import failed: {reason}'**
-  String insertPdfFailed(String reason);
+  /// **'Puts a small button on the page. Click it to read the PDF in Openote\'s own viewer, over your notes.'**
+  String get insertPdfAsCardTip;
+
+  /// A PDF could not be imported. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t import the PDF.'**
+  String get insertPdfFailed;
 
   /// Confirmation after importing a PDF. {where} is either empty or insertPdfOntoThisPage.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where} — pick the pen and write on them. The slide text is searchable.'**
+  /// **'{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where}. Write on them with the pen, and search their text.'**
   String insertPdfImported(int count, String where);
 
   /// Appended when the slides landed on the page already open rather than on new pages. Keep the leading space.
@@ -983,16 +857,16 @@ abstract class L {
   /// **'Printout on this page'**
   String get insertPdfPrintout;
 
-  /// Insert item: a PDF, usually a lecture slide deck. PDF is not translated.
+  /// Insert button: a PDF, usually lecture slides. Its menu says where it goes. PDF is not translated.
   ///
   /// In en, this message translates to:
-  /// **'PDF slides'**
+  /// **'PDF'**
   String get insertPdfSlides;
 
   /// Error when a chosen PDF could not be opened at all.
   ///
   /// In en, this message translates to:
-  /// **'That PDF couldn\'t be read.'**
+  /// **'Couldn’t read the PDF.'**
   String get insertPdfUnreadable;
 
   /// File-type name in the operating system's own picker, beside png/jpg/gif/webp.
@@ -1037,12 +911,6 @@ abstract class L {
   /// **'CSV or Excel'**
   String get insertTableFromFileTip;
 
-  /// Insert item: a box to type in. One noun, the one a fifteen-year-old would use.
-  ///
-  /// In en, this message translates to:
-  /// **'Text box'**
-  String get insertTextBox;
-
   /// Insert item: a video or audio recording.
   ///
   /// In en, this message translates to:
@@ -1055,23 +923,11 @@ abstract class L {
   /// **'A lecture recording, or any web link'**
   String get insertVideoTip;
 
-  /// Right-click menu item on text that is already a link: reopens the link dialog to change its address.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit link…'**
-  String get linkEdit;
-
   /// What a screen reader says for a rendered equation. {latex} is the equation's own LaTeX source — not translated, because it is what the student typed. Only the word before it is yours.
   ///
   /// In en, this message translates to:
   /// **'Equation: {latex}'**
   String mathSemanticLabel(String latex);
-
-  /// Link opening the full planner when more is dated than fits.
-  ///
-  /// In en, this message translates to:
-  /// **'All {total}'**
-  String navAllCount(int total);
 
   /// Shown when the recycle bin holds nothing.
   ///
@@ -1079,35 +935,11 @@ abstract class L {
   /// **'Nothing deleted.'**
   String get navBinEmpty;
 
-  /// Heading in the recycle bin over deleted pages and sections.
-  ///
-  /// In en, this message translates to:
-  /// **'Items'**
-  String get navBinItems;
-
-  /// Heading in the recycle bin over deleted notebooks.
-  ///
-  /// In en, this message translates to:
-  /// **'Notebooks'**
-  String get navBinNotebooks;
-
   /// Explains the recycle bin's 30-day rule.
   ///
   /// In en, this message translates to:
-  /// **'Items here are permanently deleted after {days} days.'**
+  /// **'Items are deleted permanently after {days} days.'**
   String navBinRetention(int days);
-
-  /// Button that closes the recycle bin.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get navClose;
-
-  /// Tooltip. Keep the shortcut in brackets as typed.
-  ///
-  /// In en, this message translates to:
-  /// **'Collapse the navigator  (Ctrl+\\)'**
-  String get navCollapse;
 
   /// Label beside the row of colours a section can be given.
   ///
@@ -1115,131 +947,293 @@ abstract class L {
   /// **'Colour'**
   String get navColour;
 
-  /// Tooltip on the swatch meaning 'no colour of its own'.
+  /// Heading over the next few dated things. Shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'Default'**
-  String get navColourDefault;
-
-  /// Heading over the next few dated things. Capitals are a style choice: match whatever reads as a small heading in this language.
-  ///
-  /// In en, this message translates to:
-  /// **'COMING UP'**
+  /// **'Coming up'**
   String get navComingUp;
-
-  /// The button that does it.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete forever'**
-  String get navDeleteForever;
-
-  /// Body of that dialog. {caveat} is either empty or an extra paragraph, already beginning with two line breaks.
-  ///
-  /// In en, this message translates to:
-  /// **'“{title}” and all its pages will be removed for good. This can\'t be undone.{caveat}'**
-  String navDeleteForeverBody(String title, String caveat);
 
   /// Title of the dialog confirming a permanent deletion.
   ///
   /// In en, this message translates to:
-  /// **'Delete permanently?'**
-  String get navDeleteForeverTitle;
+  /// **'Delete “{title}” permanently?'**
+  String navDeleteForeverTitle(String title);
 
-  /// Tooltip on the button that removes something for good.
+  /// Button and tooltip: remove something for good.
   ///
   /// In en, this message translates to:
   /// **'Delete permanently'**
   String get navDeletePermanently;
 
-  /// Snackbar after deleting a section group, with an Undo button beside it.
+  /// Heading above the list of sections in the navigator. Shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'Deleted group “{title}”'**
-  String navDeletedGroup(String title);
+  /// **'Sections'**
+  String get navSectionsHeader;
 
-  /// Snackbar after deleting a page. Kept short because it carries an Undo button beside it.
+  /// Tooltip on the plus beside the Sections heading. It opens a short menu: new section, new section group.
   ///
   /// In en, this message translates to:
-  /// **'Deleted page “{title}”'**
-  String navDeletedPage(String title);
+  /// **'New section or group'**
+  String get navNewSectionOrGroup;
 
-  /// Snackbar after deleting a section, with an Undo button beside it.
+  /// Label that follows the pointer while dragging a page or section over the top edge of a row. Short.
   ///
   /// In en, this message translates to:
-  /// **'Deleted section “{title}”'**
-  String navDeletedSection(String title);
+  /// **'Move above'**
+  String get dropMoveAbove;
 
-  /// How long a deleted thing has left in the recycle bin.
+  /// Same, over the bottom edge of a row.
   ///
   /// In en, this message translates to:
-  /// **'{days, plural, =1{Deletes in 1 day} other{Deletes in {days} days}}'**
-  String navDeletesInDays(int days);
+  /// **'Move below'**
+  String get dropMoveBelow;
 
-  /// Shown on a recycle-bin row whose 30 days are up.
+  /// Same, over the middle of a section row: the two sections become a group.
   ///
   /// In en, this message translates to:
-  /// **'Deletes soon'**
-  String get navDeletesSoon;
+  /// **'Group together'**
+  String get dropGroupTogether;
 
-  /// Shown on a section that has an exam date.
+  /// Same, over the middle of a section that is already in a group: the dragged section joins that group.
   ///
   /// In en, this message translates to:
-  /// **'Exam {when} · {countdown}…'**
-  String navExamCountdown(String when, String countdown);
+  /// **'Move into group'**
+  String get dropMoveIntoGroup;
 
-  /// Tooltip. Keep the shortcut in brackets as typed — the character is a backslash.
+  /// Same, a page dragged over a section: it will be moved into that section.
   ///
   /// In en, this message translates to:
-  /// **'Expand the navigator  (Ctrl+\\)'**
-  String get navExpand;
+  /// **'Move to section'**
+  String get dropMoveToSection;
+
+  /// Button in the recycle bin that removes everything in it for good. Also the confirm button of the question that follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get navBinEmptyAction;
+
+  /// Question asked before the recycle bin is emptied.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty the recycle bin?'**
+  String get navBinEmptyTitle;
+
+  /// Says what emptying the recycle bin does. Plain words; it cannot be undone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in it is deleted permanently. You can’t undo this.'**
+  String get navBinEmptyBody;
+
+  /// Added under the question when a notebook in the bin lives in a cloud folder: it is taken off this device only.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks in a cloud folder are only removed from this device.'**
+  String get navBinEmptySharedNote;
+
+  /// Question body when one item in the recycle bin is about to be deleted permanently.
+  ///
+  /// In en, this message translates to:
+  /// **'You can’t undo this.'**
+  String get navBinDeleteOneBody;
+
+  /// Added before a notebook is deleted permanently, when other devices keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s in a cloud folder, so your other devices keep their copy.'**
+  String get navBinKeepsCloudCopy;
+
+  /// Question body before a notebook in the recycle bin is deleted permanently.
+  ///
+  /// In en, this message translates to:
+  /// **'All its pages are deleted too. You can’t undo this.'**
+  String get navBinDeleteNotebookBody;
+
+  /// What kind of thing a recycle bin row is: a page.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get navBinKindPage;
+
+  /// A section.
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get navBinKindSection;
+
+  /// A section group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get navBinKindGroup;
+
+  /// A notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook'**
+  String get navBinKindNotebook;
+
+  /// Second line of a recycle bin row: what it is, then when it was deleted. Example: Section · 2 days ago.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} · {when}'**
+  String navBinItemLine(String kind, String when);
+
+  /// Title of the panel that lists every spelling, grammar and punctuation suggestion on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get reviewTitle;
+
+  /// The entry in the status bar when there is something to review. {count} is how many suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to review'**
+  String reviewChip(int count);
+
+  /// Read out by a screen reader for the status bar entry while the page is still being checked. Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get reviewChecking;
+
+  /// Read out by a screen reader for the small marker that appears under a word the app corrected by itself; pressing it puts the word back as it was typed. {word} is the word as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back “{word}”'**
+  String fixNoticeRevert(String word);
+
+  /// Line under the panel title. {language} is the English the person writes, e.g. English (Australia).
+  ///
+  /// In en, this message translates to:
+  /// **'On this page · {count} to review · {language}'**
+  String reviewSubtitle(int count, String language);
+
+  /// Heading of the group of spelling suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Spelling'**
+  String get reviewSpelling;
+
+  /// Heading of the group of grammar suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammar'**
+  String get reviewGrammar;
+
+  /// Heading of the group of punctuation suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Punctuation'**
+  String get reviewPunctuation;
+
+  /// Button on each group: accept every suggestion in it at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix all'**
+  String get reviewFixAll;
+
+  /// Button: take this suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get reviewAccept;
+
+  /// Button: leave this one as it is. It is not offered again in that place.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get reviewIgnore;
+
+  /// Button on a spelling suggestion: the word is right, learn it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to dictionary'**
+  String get reviewAddToDictionary;
+
+  /// Why a word is flagged: the dictionary does not have it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the dictionary'**
+  String get reviewNotInDictionary;
+
+  /// Label of a suggestion that deletes the words.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get reviewRemove;
+
+  /// Shown in the panel when there is nothing to review.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to review.'**
+  String get reviewAllClear;
+
+  /// Notice after Fix all on spelling. It carries an Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Fixed 1 spelling mistake.} other{Fixed {count} spelling mistakes.}}'**
+  String reviewFixedSpelling(int count);
+
+  /// Notice after Fix all on grammar. It carries an Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Fixed 1 grammar mistake.} other{Fixed {count} grammar mistakes.}}'**
+  String reviewFixedGrammar(int count);
+
+  /// Notice after Fix all on punctuation. It carries an Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Fixed 1 punctuation mistake.} other{Fixed {count} punctuation mistakes.}}'**
+  String reviewFixedPunctuation(int count);
 
   /// Tooltip on the button that folds the sections column away to give the page more room.
   ///
   /// In en, this message translates to:
-  /// **'Hide the section list'**
+  /// **'Hide sections'**
   String get navHideSections;
 
-  /// The navigator's first pane: favourites, recent pages and what is coming up.
+  /// Label of the place at the bottom of the navigator that opens recent pages, favourites and what is coming up.
   ///
   /// In en, this message translates to:
-  /// **'Home'**
-  String get navHome;
+  /// **'Recent'**
+  String get navRecent;
+
+  /// Heading over the pages added to favourites. Shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get navFavourites;
 
   /// Shown on the Home pane before anything has been favourited or visited. 'Favourite' and 'Recent' name things elsewhere in this file — keep them consistent. Keep the blank line.
   ///
   /// In en, this message translates to:
-  /// **'Nothing here yet.\n\nRight-click a page and choose Favourite to pin it; pages you visit show up under Recent.'**
+  /// **'Pages you open show here. Add a page to favourites from its menu.'**
   String get navHomeEmpty;
 
-  /// Tooltip on the Home button.
+  /// Tooltip on the Recent button in the collapsed navigator.
   ///
   /// In en, this message translates to:
-  /// **'Home — favourites & recents'**
-  String get navHomeTip;
+  /// **'Recent pages and favourites'**
+  String get navRecentTip;
 
   /// Heading over search results found in the words ON pages, as opposed to in page titles.
   ///
   /// In en, this message translates to:
-  /// **'In page content'**
+  /// **'Inside pages'**
   String get navInPageContent;
 
   /// Confirmation after copying a link to a page.
   ///
   /// In en, this message translates to:
-  /// **'Link copied — paste it into any page'**
+  /// **'Link copied.'**
   String get navLinkCopied;
 
   /// Message when someone tries to delete a page they have locked.
   ///
   /// In en, this message translates to:
-  /// **'“{title}” is locked. Remove its passcode before deleting it.'**
+  /// **'“{title}” is locked. Remove its passcode first.'**
   String navLockedCannotDelete(String title);
-
-  /// Said plainly after locking a page, so nobody mistakes a passcode for encryption.
-  ///
-  /// In en, this message translates to:
-  /// **'“{title}” is locked. It is hidden inside Openote, not encrypted in the file.'**
-  String navLockedNotEncrypted(String title);
 
   /// Context-menu item.
   ///
@@ -1250,14 +1244,8 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Copy link to page'**
+  /// **'Copy link'**
   String get navMenuCopyLink;
-
-  /// Context-menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get navMenuDelete;
 
   /// Context-menu item on a page. Makes a copy of the page, filed directly beneath it and named "<title> copy".
   ///
@@ -1265,28 +1253,16 @@ abstract class L {
   /// **'Duplicate'**
   String get navMenuDuplicate;
 
-  /// Context-menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Export section as PDF…'**
-  String get navMenuExportSectionPdf;
-
-  /// Context-menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock with a passcode…'**
-  String get navMenuLock;
-
   /// Context-menu item: nest this page under the one above it.
   ///
   /// In en, this message translates to:
   /// **'Make subpage'**
   String get navMenuMakeSubpage;
 
-  /// Context-menu item: undo that nesting.
+  /// Menu item: move a subpage up one level.
   ///
   /// In en, this message translates to:
-  /// **'Move back out'**
+  /// **'Move out'**
   String get navMenuMoveBackOut;
 
   /// Context-menu item: move it one place later.
@@ -1295,10 +1271,10 @@ abstract class L {
   /// **'Move down'**
   String get navMenuMoveDown;
 
-  /// Context-menu item: put this section inside a group.
+  /// Menu item and dialog title: put this section inside a group.
   ///
   /// In en, this message translates to:
-  /// **'Move to group…'**
+  /// **'Move to group'**
   String get navMenuMoveToGroup;
 
   /// Context-menu item: move this page or section one place earlier.
@@ -1316,20 +1292,14 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Print…'**
+  /// **'Print'**
   String get navMenuPrint;
 
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Print section…'**
+  /// **'Print section'**
   String get navMenuPrintSection;
-
-  /// Context-menu item: the page's own history.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent changes…'**
-  String get navMenuRecentChanges;
 
   /// Context-menu item.
   ///
@@ -1346,7 +1316,7 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Remove passcode…'**
+  /// **'Remove passcode'**
   String get navMenuRemovePasscode;
 
   /// Context-menu item. Renames a page, section or section group; the row turns into a field in place.
@@ -1358,32 +1328,20 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Set exam date…'**
+  /// **'Set exam date'**
   String get navMenuSetExam;
-
-  /// Context-menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Share as PDF…'**
-  String get navMenuSharePdf;
 
   /// Context-menu item: order the pages by title. Use this language's own alphabet in the arrow, e.g. А→Я.
   ///
   /// In en, this message translates to:
-  /// **'Sort pages A→Z'**
+  /// **'Sort by name'**
   String get navMenuSortAZ;
 
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Sort pages by last edited'**
+  /// **'Sort by last edit'**
   String get navMenuSortEdited;
-
-  /// Title of the dialog picking which group a section goes into.
-  ///
-  /// In en, this message translates to:
-  /// **'Move section to…'**
-  String get navMoveSectionTo;
 
   /// Tooltip on the + beside a section.
   ///
@@ -1400,13 +1358,13 @@ abstract class L {
   /// Tooltip. A section group is a folder holding several sections.
   ///
   /// In en, this message translates to:
-  /// **'New section group'**
+  /// **'New group'**
   String get navNewSectionGroup;
 
   /// The choice in that dialog meaning 'not inside any group'.
   ///
   /// In en, this message translates to:
-  /// **'(No group — top level)'**
+  /// **'No group'**
   String get navNoGroupTopLevel;
 
   /// Shown when a search found nothing. The quotation marks are curly ones — use whatever this language uses.
@@ -1421,23 +1379,23 @@ abstract class L {
   /// **'No pages yet'**
   String get navNoPages;
 
-  /// Shown when a notebook has no sections. A section is a divider in a notebook, holding pages. Keep the line break.
+  /// Shown when a notebook has no sections. A section is a divider in a notebook, holding pages.
   ///
   /// In en, this message translates to:
-  /// **'No sections yet.\nCreate one to get started.'**
+  /// **'No sections yet'**
   String get navNoSections;
-
-  /// Tooltip on the notebook button.
-  ///
-  /// In en, this message translates to:
-  /// **'Notebooks — switch, rename, duplicate, import'**
-  String get navNotebooksTip;
 
   /// Link opening the planner when everything dated already fits.
   ///
   /// In en, this message translates to:
   /// **'Open'**
   String get navOpen;
+
+  /// Link opening the full planner when more is dated than fits.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get navSeeAll;
 
   /// Confirmation after unlocking a page.
   ///
@@ -1457,34 +1415,16 @@ abstract class L {
   /// **'Restore'**
   String get navRestore;
 
-  /// Confirm button in that dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get navSave;
-
-  /// Confirmation naming where an exported file landed.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to {path}'**
-  String navSavedTo(String path);
-
   /// Placeholder in the navigator's search box.
   ///
   /// In en, this message translates to:
-  /// **'Search or jump to…'**
+  /// **'Search'**
   String get navSearchHint;
-
-  /// Column heading over the list of sections.
-  ///
-  /// In en, this message translates to:
-  /// **'Section'**
-  String get navSection;
 
   /// Tooltip on the same button when the sections column is already folded away.
   ///
   /// In en, this message translates to:
-  /// **'Show the section list'**
+  /// **'Show sections'**
   String get navShowSections;
 
   /// Button on the deleted-something snackbar that puts it straight back.
@@ -1493,11 +1433,47 @@ abstract class L {
   /// **'Undo'**
   String get navUndo;
 
+  /// Message after a page, section, group or notebook goes to the recycle bin. Has an Undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved “{title}” to the recycle bin.'**
+  String navMovedToBin(String title);
+
   /// Stands in for the name of a page that has none yet.
   ///
   /// In en, this message translates to:
   /// **'Untitled'**
   String get navUntitled;
+
+  /// Name given to the first notebook. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'My notebook'**
+  String get defaultNotebookName;
+
+  /// Name given to a new section. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Section {number}'**
+  String defaultSectionName(int number);
+
+  /// Name given to a new section group. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Group {number}'**
+  String defaultGroupName(int number);
+
+  /// Name given to a new page, shown greyed until it is renamed. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled page'**
+  String get defaultPageName;
+
+  /// Name given to a duplicate. Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} copy'**
+  String defaultCopyName(String name);
 
   /// Progress message during Repair.
   ///
@@ -1511,11 +1487,35 @@ abstract class L {
   /// **'Checking pages…'**
   String get nbCheckingPages;
 
-  /// Confirmation question before deleting a notebook.
+  /// Button: take a shared notebook off this computer only.
   ///
   /// In en, this message translates to:
-  /// **'Move to the recycle bin? You can restore it from here.'**
-  String get nbConfirmBin;
+  /// **'Remove from this device'**
+  String get nbRemoveFromComputer;
+
+  /// Button: start deleting a shared notebook from the folder and every device.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everywhere'**
+  String get nbDeleteEverywhere;
+
+  /// Title of the second, are-you-sure dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{title}” everywhere?'**
+  String nbDeleteEverywhereTitle(String title);
+
+  /// Body of that dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s deleted from the cloud folder and every device that uses it. You can’t undo this.'**
+  String get nbDeleteEverywhereBody;
+
+  /// Title of the dialog when permanently removing a shared notebook from the recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove “{title}” from this device?'**
+  String nbRemoveSharedTitle(String title);
 
   /// Error for a build without the native library. The file name and the path are literal and must not be translated.
   ///
@@ -1535,35 +1535,23 @@ abstract class L {
   /// **'Duplicate'**
   String get nbDuplicate;
 
-  /// One row in the duplicate-notebooks list. {size} is already-formatted disk space, e.g. '4.2 MB'.
+  /// Heading of one set of notebooks that look like copies. {size} is already-formatted disk space, e.g. 4.2 MB.
   ///
   /// In en, this message translates to:
-  /// **'{copies} copies of \"{title}\" · {pages} pages each · {size} would come back'**
-  String nbDuplicateGroup(int copies, String title, int pages, String size);
+  /// **'“{title}” · {copies} copies · {size} to free'**
+  String nbDuplicateGroup(int copies, String title, String size);
 
   /// Heading over notebooks that look like copies of each other.
   ///
   /// In en, this message translates to:
-  /// **'Possible duplicates · same title and same page count'**
+  /// **'Possible duplicates'**
   String get nbDuplicates;
 
   /// Advice under that heading, said explicitly because "delete the duplicates" is a frightening sentence unless the safest choice is named.
   ///
   /// In en, this message translates to:
-  /// **'Keep the largest — an import interrupted part way through is the smaller one. Deleted copies go to the recycle bin.'**
+  /// **'These share a name and page count. Keep the largest, because a smaller one may be an unfinished import.'**
   String get nbDuplicatesHint;
-
-  /// Button that opens the welcome flow.
-  ///
-  /// In en, this message translates to:
-  /// **'Get started'**
-  String get nbGetStarted;
-
-  /// Button opening the import choices.
-  ///
-  /// In en, this message translates to:
-  /// **'Import'**
-  String get nbImport;
 
   /// Message when a second import is started while one is running.
   ///
@@ -1574,32 +1562,14 @@ abstract class L {
   /// Import choice: clone a notebook from a git repository.
   ///
   /// In en, this message translates to:
-  /// **'From a git address'**
+  /// **'Git address'**
   String get nbImportGit;
-
-  /// Heading over the list of things that can be imported.
-  ///
-  /// In en, this message translates to:
-  /// **'Import into a new notebook'**
-  String get nbImportInto;
 
   /// Import choice: a folder of .md files. Markdown is a format name.
   ///
   /// In en, this message translates to:
   /// **'Markdown folder'**
   String get nbImportMarkdown;
-
-  /// Import choice. Not translated.
-  ///
-  /// In en, this message translates to:
-  /// **'OneNote section (.one)'**
-  String get nbImportOne;
-
-  /// Import choice. OneNote is a product name and .onepkg a file extension.
-  ///
-  /// In en, this message translates to:
-  /// **'OneNote notebook (.onepkg)'**
-  String get nbImportOnepkg;
 
   /// Message when an import starts.
   ///
@@ -1613,12 +1583,6 @@ abstract class L {
   /// **'Imported {what} from OneNote.{strokeNote}'**
   String nbImportedFromOneNote(String what, String strokeNote);
 
-  /// Confirmation after importing one file.
-  ///
-  /// In en, this message translates to:
-  /// **'Imported {name}'**
-  String nbImportedNamed(String name);
-
   /// Confirmation after importing a folder.
   ///
   /// In en, this message translates to:
@@ -1631,18 +1595,6 @@ abstract class L {
   /// **'{count, plural, =1{Imported 1 page…} other{Imported {count} pages…}}'**
   String nbImportedPagesProgress(int count);
 
-  /// Progress message naming the file just read.
-  ///
-  /// In en, this message translates to:
-  /// **'Imported {done}'**
-  String nbImportedProgress(String done);
-
-  /// Heading over deleted notebooks.
-  ///
-  /// In en, this message translates to:
-  /// **'In the recycle bin · deleted after {days} days'**
-  String nbInBin(int days);
-
   /// Menu item.
   ///
   /// In en, this message translates to:
@@ -1654,18 +1606,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Notebook name'**
   String get nbNameHint;
-
-  /// Error for a build without the native library. 'the Rust core' and the file name are Openote's own components.
-  ///
-  /// In en, this message translates to:
-  /// **'OneNote import needs the Rust core — build onote_core.dll and put it beside the app.'**
-  String get nbNeedsNativeCore;
-
-  /// Button that creates an empty notebook.
-  ///
-  /// In en, this message translates to:
-  /// **'New'**
-  String get nbNew;
 
   /// Title of the dialog that names it.
   ///
@@ -1682,7 +1622,7 @@ abstract class L {
   /// Result when Repair found nothing wrong.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to repair — every page is already up to date.'**
+  /// **'Nothing to repair.'**
   String get nbNothingToRepair;
 
   /// Shown when a OneNote section file parsed but held nothing. '.one' is a file extension.
@@ -1696,18 +1636,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'OneNote notebook package'**
   String get nbOnePkgFileType;
-
-  /// Subtitle counting how many notebooks are in the workspace.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} open'**
-  String nbOpenCount(int count);
-
-  /// Menu item.
-  ///
-  /// In en, this message translates to:
-  /// **'Open this notebook'**
-  String get nbOpenThis;
 
   /// Error when a chosen file could not be opened at all.
   ///
@@ -1733,12 +1661,6 @@ abstract class L {
   /// **'Rename'**
   String get nbRename;
 
-  /// Button that checks every page and fixes what it can.
-  ///
-  /// In en, this message translates to:
-  /// **'Repair'**
-  String get nbRepair;
-
   /// Shown when Repair itself could not run.
   ///
   /// In en, this message translates to:
@@ -1748,7 +1670,7 @@ abstract class L {
   /// Result when Repair fixed something — e.g. 'Repaired 3 boxes across 2 pages.' {boxes} is nbRepairedBoxes and {pages} is nbRepairedPages, each already in its right plural form.
   ///
   /// In en, this message translates to:
-  /// **'Repaired {boxes} across {pages}.'**
+  /// **'Repaired {boxes} on {pages}.'**
   String nbRepaired(String boxes, String pages);
 
   /// How much Repair fixed. A 'box' is one block of content on a page. Substituted into nbRepaired.
@@ -1769,42 +1691,6 @@ abstract class L {
   /// **'Notebooks'**
   String get nbTitle;
 
-  /// Tooltip on the four page-background buttons in the object row. {kind} is one of objectRowBackgroundBlank/Grid/Dotted/Ruled.
-  ///
-  /// In en, this message translates to:
-  /// **'Background: {kind}'**
-  String objectRowBackground(String kind);
-
-  /// A page with no printed background at all. Lower case: it is substituted into objectRowBackground.
-  ///
-  /// In en, this message translates to:
-  /// **'blank'**
-  String get objectRowBackgroundBlank;
-
-  /// A page printed with a grid of dots. Lower case: substituted into objectRowBackground.
-  ///
-  /// In en, this message translates to:
-  /// **'dotted'**
-  String get objectRowBackgroundDotted;
-
-  /// A page printed with squared paper. Lower case: substituted into objectRowBackground.
-  ///
-  /// In en, this message translates to:
-  /// **'grid'**
-  String get objectRowBackgroundGrid;
-
-  /// A page printed with horizontal lines to write on. Lower case: substituted into objectRowBackground.
-  ///
-  /// In en, this message translates to:
-  /// **'ruled'**
-  String get objectRowBackgroundRuled;
-
-  /// Tooltip when the page has no fixed size and simply extends in every direction.
-  ///
-  /// In en, this message translates to:
-  /// **'Canvas mode: boundless — click for pages'**
-  String get objectRowCanvasMode;
-
   /// Row label in the word-count menu: every character including spaces.
   ///
   /// In en, this message translates to:
@@ -1823,23 +1709,11 @@ abstract class L {
   /// **'Landscape'**
   String get objectRowLandscape;
 
-  /// Appended to the paper name when the page is rotated. Keep the leading space — it follows the paper name inside objectRowPageMode.
-  ///
-  /// In en, this message translates to:
-  /// **' landscape'**
-  String get objectRowLandscapeSuffix;
-
   /// A duration in minutes, abbreviated. Shown beside objectRowReadingTime.
   ///
   /// In en, this message translates to:
   /// **'{n} min'**
   String objectRowMinutes(int n);
-
-  /// Tooltip when the page is set to a fixed paper size. {paper} is a paper name like A4 or Letter; {landscape} is either empty or objectRowLandscapeSuffix.
-  ///
-  /// In en, this message translates to:
-  /// **'Page mode: {paper}{landscape} — click for canvas'**
-  String objectRowPageMode(String paper, String landscape);
 
   /// Tooltip on the menu that picks A4, Letter and so on.
   ///
@@ -1856,19 +1730,19 @@ abstract class L {
   /// Tooltip when boxes can be dropped anywhere.
   ///
   /// In en, this message translates to:
-  /// **'Snap to grid: OFF — free placement'**
+  /// **'Snap to grid: off'**
   String get objectRowSnapOff;
 
   /// Tooltip when dragged boxes line up to an invisible grid.
   ///
   /// In en, this message translates to:
-  /// **'Snap to grid: ON (grid shows while dragging)'**
+  /// **'Snap to grid: on'**
   String get objectRowSnapOn;
 
   /// Tooltip on the word count.
   ///
   /// In en, this message translates to:
-  /// **'Words on this page — click for characters and reading time'**
+  /// **'Word count'**
   String get objectRowWordCount;
 
   /// The word count shown in the object row itself. {formatted} is the same number already grouped for this language (1,234 in English) — use it rather than {count} wherever the number is printed; {count} is only there to choose the plural form.
@@ -1886,19 +1760,19 @@ abstract class L {
   /// Tooltip: choose the zoom that puts everything written on the page on screen at once.
   ///
   /// In en, this message translates to:
-  /// **'Zoom to fit content'**
+  /// **'Zoom to fit'**
   String get objectRowZoomFit;
 
   /// Tooltip. Keep the shortcut in brackets as typed.
   ///
   /// In en, this message translates to:
-  /// **'Zoom in  (Ctrl+=)'**
+  /// **'Zoom in (Ctrl+=)'**
   String get objectRowZoomIn;
 
   /// Tooltip. Keep the shortcut in brackets as typed; the two spaces before it separate it from the words.
   ///
   /// In en, this message translates to:
-  /// **'Zoom out  (Ctrl+-)'**
+  /// **'Zoom out (Ctrl+-)'**
   String get objectRowZoomOut;
 
   /// The zoom level, shown on a button between the zoom-out and zoom-in controls. Some languages put a space before the percent sign, or the sign first.
@@ -1910,7 +1784,7 @@ abstract class L {
   /// Tooltip on the zoom percentage, which is itself a button.
   ///
   /// In en, this message translates to:
-  /// **'Back to 100% and the top of the page  (Ctrl+0)'**
+  /// **'Reset zoom (Ctrl+0)'**
   String get objectRowZoomReset;
 
   /// Button starting the Microsoft sign-in.
@@ -1922,49 +1796,31 @@ abstract class L {
   /// Body for the sign-in-to-Microsoft import option.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to Microsoft and pick a notebook. Nothing to export first, and it works on any computer.'**
+  /// **'Choose an exported file, or sign in to Microsoft.'**
   String get onboardingCloudBody;
 
   /// Welcome flow: import straight from Microsoft OneNote over the internet. 'OneNote' is a product name.
   ///
   /// In en, this message translates to:
-  /// **'Bring notes over from OneNote'**
+  /// **'Import from OneNote'**
   String get onboardingCloudTitle;
-
-  /// '.one' and '.onepkg' are file extensions and must not be translated.
-  ///
-  /// In en, this message translates to:
-  /// **'On a Mac, or with only the Store version: export one section at a time as .one, or ask a Windows machine to make the .onepkg. Openote never signs into your Microsoft account — it only reads the file you hand it.'**
-  String get onboardingExportMacNote;
-
-  /// Four numbered steps. 'File ▸ Export ▸ Notebook ▸ OneNote Package' is a menu path INSIDE OneNote — translate it to match OneNote's own wording in this language, or leave it in English if unsure. Keep the newlines and the numbering.
-  ///
-  /// In en, this message translates to:
-  /// **'1. Open OneNote for Windows (the desktop app — the Store and web versions cannot export).\n2. Let the notebook finish syncing, so everything is on this machine.\n3. File ▸ Export ▸ Notebook ▸ OneNote Package (*.onepkg), then Export.\n4. Come back here and choose that file.'**
-  String get onboardingExportSteps;
-
-  /// Heading over the numbered instructions for getting a .onepkg out of OneNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting from OneNote'**
-  String get onboardingExportTitle;
 
   /// Button creating an empty notebook and closing the welcome flow.
   ///
   /// In en, this message translates to:
-  /// **'Start fresh'**
+  /// **'Create'**
   String get onboardingFreshAction;
 
   /// Body for the start-fresh option in the welcome flow.
   ///
   /// In en, this message translates to:
-  /// **'An empty notebook, ready to write in. You can always bring notes over later.'**
+  /// **'An empty notebook. You can import notes later.'**
   String get onboardingFreshBody;
 
   /// Welcome flow: begin with an empty notebook rather than importing or syncing.
   ///
   /// In en, this message translates to:
-  /// **'Start a fresh notebook'**
+  /// **'New notebook'**
   String get onboardingFreshTitle;
 
   /// Shown when the OneNote import has finished successfully.
@@ -1976,7 +1832,7 @@ abstract class L {
   /// Reassurance under the progress spinner: the user does not have to wait.
   ///
   /// In en, this message translates to:
-  /// **'Keep going — this runs in the background, and the card in the corner will say when it\'s done.'**
+  /// **'Carry on. The card in the corner shows when it’s done.'**
   String get onboardingImportRunning;
 
   /// Progress row while a OneNote package is being read.
@@ -1988,38 +1844,14 @@ abstract class L {
   /// Error: this build was compiled without the Rust library that reads .onepkg files. 'the native core' is a component of Openote.
   ///
   /// In en, this message translates to:
-  /// **'OneNote import needs the native core, which this build does not include.'**
+  /// **'This copy of Openote can’t import OneNote files.'**
   String get onboardingNoNativeCore;
 
   /// Button opening the file picker for a .onepkg.
   ///
   /// In en, this message translates to:
-  /// **'Choose file…'**
+  /// **'Choose file'**
   String get onboardingOneNoteAction;
-
-  /// '.onepkg' is a file extension and must not be translated. 'ink' means handwriting.
-  ///
-  /// In en, this message translates to:
-  /// **'Pages, formatting, images, ink and tags from a .onepkg. Runs in the background — keep going while it works.'**
-  String get onboardingOneNoteBody;
-
-  /// Link folding the OneNote export instructions away again.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide steps'**
-  String get onboardingOneNoteHideSteps;
-
-  /// Link folding out the OneNote export instructions.
-  ///
-  /// In en, this message translates to:
-  /// **'How do I export?'**
-  String get onboardingOneNoteHowTo;
-
-  /// Welcome flow: importing an existing Microsoft OneNote notebook. 'OneNote' is a product name.
-  ///
-  /// In en, this message translates to:
-  /// **'Bring notes over from OneNote'**
-  String get onboardingOneNoteTitle;
 
   /// The file-type name shown in the operating system's own file picker, next to the .onepkg extension it filters on.
   ///
@@ -2030,14 +1862,14 @@ abstract class L {
   /// Error shown when opening a notebook Openote found on this computer failed. The reason itself is behind commonDetailsAdvanced.
   ///
   /// In en, this message translates to:
-  /// **'Openote couldn\'t open that notebook.'**
+  /// **'Couldn’t open that notebook.'**
   String get onboardingOpenFailed;
 
-  /// Error shown when the chosen .onepkg could not be read at all.
+  /// A file chosen on the welcome screen could not be read. The reason is under Details (advanced).
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t read that file: {reason}'**
-  String onboardingReadFailed(String reason);
+  /// **'Couldn’t read that file.'**
+  String get onboardingReadFailed;
 
   /// Button ending the welcome flow and putting the user on the page.
   ///
@@ -2048,43 +1880,43 @@ abstract class L {
   /// Welcome flow, step 1 of 3. The core interaction: the page is free-form, not a document that flows top to bottom.
   ///
   /// In en, this message translates to:
-  /// **'Click anywhere and start typing — a box appears where you clicked, and only once you type. Move one by the bar along its top, and drag pictures in from anywhere.'**
+  /// **'Click anywhere and type. Move a box by its top bar, and drag pictures in.'**
   String get onboardingStep1Body;
 
   /// Welcome flow, step 1 of 3. Heading over an animation of clicking on an empty page and typing.
   ///
   /// In en, this message translates to:
-  /// **'The page is a canvas'**
+  /// **'Write anywhere'**
   String get onboardingStep1Title;
 
   /// Welcome flow, step 2 of 3. 'Alt+=' is a keyboard shortcut and must stay as typed. '1/2' is literally what the user types to get a fraction.
   ///
   /// In en, this message translates to:
-  /// **'Type 1/2 or press Alt+= and it builds up as real notation as you write, in a box of its own or mid-sentence. The Draw tab takes a pen, a finger or the mouse.'**
+  /// **'Press Alt+= for an equation, and 1/2 becomes a fraction. Draw with a pen, finger or mouse from the Draw tab.'**
   String get onboardingStep2Body;
 
   /// Welcome flow, step 2 of 3. Heading over a rendered equation and a pen stroke.
   ///
   /// In en, this message translates to:
-  /// **'Maths and drawing, in with the words'**
+  /// **'Maths and drawing'**
   String get onboardingStep2Title;
 
   /// Welcome flow, step 3 of 3. 'no lock-in' means the notes are not trapped in a proprietary service.
   ///
   /// In en, this message translates to:
-  /// **'One open, readable file per notebook — no account, no lock-in. Put it in a folder your cloud already keeps in step and every device stays together.'**
+  /// **'Each notebook is a folder in an open format, with no account needed. Put it in a cloud folder to use it on your other devices.'**
   String get onboardingStep3Body;
 
-  /// Welcome flow, step 3 of 3. Heading over a diagram of one file, a synced folder, and two computers.
+  /// Welcome flow, step 3 of 3. Heading over a diagram of a notebook folder inside a cloud folder, and two devices.
   ///
   /// In en, this message translates to:
-  /// **'Your notes are a file you own'**
+  /// **'Your notes belong to you'**
   String get onboardingStep3Title;
 
   /// Button opening the sync setup dialog.
   ///
   /// In en, this message translates to:
-  /// **'Set up…'**
+  /// **'Set up'**
   String get onboardingSyncAction;
 
   /// Shown when Openote DID find notebooks and has already listed them above.
@@ -2096,7 +1928,7 @@ abstract class L {
   /// Shown when no existing notebook was found nearby. All names are products and stay untranslated; 'NAS' is a network drive at home.
   ///
   /// In en, this message translates to:
-  /// **'Drive, OneDrive, iCloud, Dropbox, Syncthing, a NAS — or a GitHub repository.'**
+  /// **'Google Drive, OneDrive, iCloud, Dropbox, Syncthing or GitHub.'**
   String get onboardingSyncBodyFirst;
 
   /// Welcome flow: one of three ways to get notes in.
@@ -2114,14 +1946,8 @@ abstract class L {
   /// Shown when the signed-in account has no OneNote notebooks.
   ///
   /// In en, this message translates to:
-  /// **'No notebooks were found on this account.'**
+  /// **'No notebooks on this account.'**
   String get oneNoteCloudEmpty;
-
-  /// Reassurance shown before signing in: the import is read-only.
-  ///
-  /// In en, this message translates to:
-  /// **'Openote will read your notebooks from OneNote. It cannot change them.'**
-  String get oneNoteCloudIntro;
 
   /// Shown while the notebook list is being fetched.
   ///
@@ -2129,16 +1955,10 @@ abstract class L {
   /// **'Looking for your notebooks…'**
   String get oneNoteCloudLoading;
 
-  /// Honest note that page nesting is not available over the internet import. Handwriting IS imported.
-  ///
-  /// In en, this message translates to:
-  /// **'Tables are fitted to the page rather than kept at their exact widths, and text colour and font are not carried over.'**
-  String get oneNoteCloudNoInk;
-
   /// Button signing out and starting the sign-in again.
   ///
   /// In en, this message translates to:
-  /// **'Use a different account'**
+  /// **'Use another account'**
   String get oneNoteCloudOther;
 
   /// Button opening the browser to sign in.
@@ -2159,28 +1979,28 @@ abstract class L {
   /// **'Bring a notebook over from OneNote'**
   String get oneNoteCloudTitle;
 
-  /// Body for the file import route. 'OneNote' is a product name.
+  /// Body for the exported-file import route: no sign-in, and where the file comes from.
   ///
   /// In en, this message translates to:
-  /// **'No signing in, and the closest copy: tables keep their exact widths. You will need OneNote on Windows to export the notebook first.'**
+  /// **'No sign-in. Export a notebook or section from OneNote on Windows first.'**
   String get oneNoteFileBody;
 
   /// Import route that needs no Microsoft sign-in, using an exported .onepkg file.
   ///
   /// In en, this message translates to:
-  /// **'Use a file you exported'**
+  /// **'Use an exported file'**
   String get oneNoteFileTitle;
 
   /// Heading above the list of notebooks found in the signed-in account.
   ///
   /// In en, this message translates to:
-  /// **'Which notebook?'**
+  /// **'Which notebooks?'**
   String get oneNotePickTitle;
 
-  /// Body for the Microsoft sign-in import route.
+  /// Body for the Microsoft sign-in import route: which accounts work.
   ///
   /// In en, this message translates to:
-  /// **'Pick a notebook and it comes straight over, with nothing to export first. Works on any computer.'**
+  /// **'Works with a personal Microsoft account.'**
   String get oneNoteSignInBody;
 
   /// Option: the pen side button acts as the eraser.
@@ -2222,13 +2042,13 @@ abstract class L {
   /// Supporting line when it is not. Claude is a product name.
   ///
   /// In en, this message translates to:
-  /// **'Off — connect Claude or other AI helpers.'**
+  /// **'Off. Connect Claude or another AI helper.'**
   String get settingsAiOff;
 
   /// Supporting line when AI access is enabled.
   ///
   /// In en, this message translates to:
-  /// **'On — AI on this computer can read your notes.'**
+  /// **'On. AI helpers on this device can read your notes.'**
   String get settingsAiOn;
 
   /// Section heading.
@@ -2261,16 +2081,34 @@ abstract class L {
   /// **'Help'**
   String get settingsHelp;
 
+  /// Settings, Appearance: how big the whole window is drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface size'**
+  String get settingsUiScale;
+
+  /// The line under that setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes the whole window bigger or smaller.'**
+  String get settingsUiScaleHint;
+
+  /// Shown instead of the hint when the window is too small for the size chosen. {size} is a percentage such as 150%.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {size}: this window is too small for more.'**
+  String settingsUiScaleLimited(String size);
+
   /// Row label in Settings for choosing the interface language.
   ///
   /// In en, this message translates to:
   /// **'Language'**
   String get settingsLanguage;
 
-  /// The default language choice: follow whatever the operating system is set to. Chosen over the word 'Automatic', which does not say what it will do.
+  /// The default language choice: follow whatever the operating system is set to. The same words as every other setting that follows the device (theme, spelling language), and not 'my computer', since the app also runs on phones. Chosen over the word 'Automatic', which does not say what it will do.
   ///
   /// In en, this message translates to:
-  /// **'Same as my computer'**
+  /// **'System default'**
   String get settingsLanguageAuto;
 
   /// Link opening the contributing guide in a browser.
@@ -2294,8 +2132,20 @@ abstract class L {
   /// Hint under it: the tool is borrowed only while the button is held.
   ///
   /// In en, this message translates to:
-  /// **'Held down, it borrows that tool.'**
+  /// **'The tool you get while holding it.'**
   String get settingsPenButtonHint;
+
+  /// Settings, Pen and touch: a switch. Holding the pen still on the page turns it into the eraser.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold still to erase'**
+  String get settingsHoldToErase;
+
+  /// Under the switch: what holding still does, and how it ends.
+  ///
+  /// In en, this message translates to:
+  /// **'It erases until you lift the pen.'**
+  String get settingsHoldToEraseHint;
 
   /// Settings row: opens a dialog showing what the pen and touchscreen report.
   ///
@@ -2321,29 +2171,89 @@ abstract class L {
   /// **'Ctrl+/'**
   String get settingsShortcutsHint;
 
+  /// Row in Settings, Help. Opens the project's issues page on GitHub in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem or share an idea'**
+  String get settingsReportProblem;
+
+  /// Supporting line under the row above. Say plainly that an account is needed.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens GitHub. You need a free GitHub account.'**
+  String get settingsReportProblemHint;
+
   /// Row label.
   ///
   /// In en, this message translates to:
   /// **'Spell check'**
   String get settingsSpellCheck;
 
-  /// Row label for the backup-and-share settings.
+  /// Name of the built-in dark appearance (the original dark theme).
   ///
   /// In en, this message translates to:
-  /// **'Sync'**
-  String get settingsSync;
+  /// **'Night ink'**
+  String get appearanceNightInk;
 
-  /// Supporting line under settingsSync. GitHub is a product name.
+  /// Name of the built-in dark appearance whose page is true black.
   ///
   /// In en, this message translates to:
-  /// **'Back up this notebook to GitHub or a folder.'**
-  String get settingsSyncHint;
+  /// **'Midnight'**
+  String get appearanceMidnight;
 
-  /// Row label: light, dark, or follow the computer.
+  /// Name of the high-contrast appearances (one in the light slot, one in the dark slot).
   ///
   /// In en, this message translates to:
-  /// **'Theme'**
-  String get settingsTheme;
+  /// **'High contrast'**
+  String get appearanceHighContrast;
+
+  /// Row label: switch for following the computer's light/dark setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Match my device'**
+  String get settingsMatchComputer;
+
+  /// Hint under the match-my-computer switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Light or dark, to match your device.'**
+  String get settingsMatchComputerHint;
+
+  /// Caption over the looks used when the computer is light.
+  ///
+  /// In en, this message translates to:
+  /// **'When my device is light'**
+  String get settingsWhenLight;
+
+  /// Caption over the looks used when the computer is dark.
+  ///
+  /// In en, this message translates to:
+  /// **'When my device is dark'**
+  String get settingsWhenDark;
+
+  /// Screen-reader name for the group of look cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Themes'**
+  String get settingsThemeGallery;
+
+  /// Status line while following the computer, which is light.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device is light right now, so Openote shows {name}.'**
+  String settingsThemeFollowingLight(String name);
+
+  /// Status line while following the computer, which is dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device is dark right now, so Openote shows {name}.'**
+  String settingsThemeFollowingDark(String name);
+
+  /// Row label: switch for small seasonal decorations (a hat at Christmas).
+  ///
+  /// In en, this message translates to:
+  /// **'Seasonal decorations'**
+  String get settingsFestive;
 
   /// Theme choice: pale text on a dark page.
   ///
@@ -2356,12 +2266,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Light'**
   String get settingsThemeLight;
-
-  /// Theme choice: follow whatever the computer is set to.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get settingsThemeSystem;
 
   /// Title of the settings dialog.
   ///
@@ -2384,7 +2288,7 @@ abstract class L {
   /// Shown after checking, when nothing newer exists.
   ///
   /// In en, this message translates to:
-  /// **'You\'re up to date ({version} is the newest version).'**
+  /// **'You’re up to date ({version}).'**
   String settingsUpToDate(String version);
 
   /// Row label naming the installed version. Openote is the product name.
@@ -2402,7 +2306,7 @@ abstract class L {
   /// Supporting line naming the flow's three steps.
   ///
   /// In en, this message translates to:
-  /// **'Three minutes on how the canvas works.'**
+  /// **'A short tour of Openote.'**
   String get settingsWelcomeTourHint;
 
   /// Link opening the release notes in a browser.
@@ -2420,14 +2324,8 @@ abstract class L {
   /// Result of a manual sync that found nothing new.
   ///
   /// In en, this message translates to:
-  /// **'Already up to date.'**
+  /// **'Up to date.'**
   String get shellAlreadyUpToDate;
-
-  /// The one-line keyboard cheat sheet along the bottom. Each item is a key followed by what it does; the separator is a middle dot. It is dropped whole when the window is too narrow, never truncated, so a longer translation costs nothing but its own visibility on small windows.
-  ///
-  /// In en, this message translates to:
-  /// **'V select · T text · P pen · H highlight · E erase · Ctrl+Z undo · Ctrl+scroll zoom'**
-  String get shellCheatSheet;
 
   /// Tooltip on the find bar's close button. Esc is the Escape key.
   ///
@@ -2438,13 +2336,13 @@ abstract class L {
   /// Button in the empty state.
   ///
   /// In en, this message translates to:
-  /// **'Create your first page'**
+  /// **'New page'**
   String get shellCreateFirstPage;
 
-  /// Status-bar line in the browser demo, shown instead of the save indicator. One line, resident, never dismissible — see docs/planning/v1.0.2.md §16.
+  /// Status-bar line in the browser demo, shown instead of the save indicator. One line, resident, never dismissible — see docs/planning/archive/v1.0.2.md §16.
   ///
   /// In en, this message translates to:
-  /// **'Demo — nothing is saved'**
+  /// **'Demo. Nothing is saved.'**
   String get shellDemoNothingSaved;
 
   /// Under shellEmptyTitle. Keep the line break.
@@ -2456,19 +2354,13 @@ abstract class L {
   /// Heading shown when no page is open.
   ///
   /// In en, this message translates to:
-  /// **'An open page awaits'**
+  /// **'No pages yet'**
   String get shellEmptyTitle;
-
-  /// Placeholder in the find box.
-  ///
-  /// In en, this message translates to:
-  /// **'Find on this page…'**
-  String get shellFindOnThisPage;
 
   /// Explains how to make a heading. The # is the Markdown character and must stay.
   ///
   /// In en, this message translates to:
-  /// **'Start a line with # to make a heading — the outline builds itself as you write.'**
+  /// **'Start a line with # to make a heading.'**
   String get shellHeadingsHint;
 
   /// Heading in the links panel: pages that point AT this one.
@@ -2522,14 +2414,8 @@ abstract class L {
   /// Result of Replace All when the search text was not on the page.
   ///
   /// In en, this message translates to:
-  /// **'Nothing replaced'**
+  /// **'Nothing replaced.'**
   String get shellNothingReplaced;
-
-  /// Shown in place of a page that has a passcode on it.
-  ///
-  /// In en, this message translates to:
-  /// **'“{title}” is locked'**
-  String shellPageLocked(String title);
 
   /// Tooltip. Keep the keys as typed.
   ///
@@ -2540,7 +2426,7 @@ abstract class L {
   /// Result of a manual sync.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Pulled 1 change} other{Pulled {count} changes}}'**
+  /// **'{count, plural, =1{Received 1 change.} other{Received {count} changes.}}'**
   String shellPulled(int count);
 
   /// Button: replace the match the caret is on.
@@ -2552,44 +2438,26 @@ abstract class L {
   /// Button beside Replace: replace every match at once. Short, because it sits in a narrow bar.
   ///
   /// In en, this message translates to:
-  /// **'All'**
+  /// **'Replace all'**
   String get shellReplaceAll;
 
   /// Placeholder in the replacement box of the find bar.
   ///
   /// In en, this message translates to:
-  /// **'Replace with…'**
+  /// **'Replace with'**
   String get shellReplaceWith;
 
   /// Result of Replace All.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Replaced 1 occurrence} other{Replaced {count} occurrences}}'**
+  /// **'{count, plural, =1{Replaced 1 match.} other{Replaced {count} matches.}}'**
   String shellReplaced(int count);
 
-  /// Tooltip on the engine indicator. 'onote-core' is a component name. {build} is a line naming when the native library was built, already assembled.
+  /// Status-bar text when everything is written. It says nothing about where: the item beside it names the place.
   ///
   /// In en, this message translates to:
-  /// **'The Rust core (onote-core) is linked and computing this page\'s content hash on save.\n{build}'**
-  String shellRustLinked(String build);
-
-  /// Tooltip when the native library is absent. 'onote-core' is a component name.
-  ///
-  /// In en, this message translates to:
-  /// **'Running the pure-Dart engine. Build the onote-core library to link the Rust core.'**
-  String get shellRustMissing;
-
-  /// Tooltip on the save indicator. '.onote' is the file extension.
-  ///
-  /// In en, this message translates to:
-  /// **'This page is saved to your local .onote file.'**
-  String get shellSavedLocally;
-
-  /// Status-bar text when everything is written and the notebook is not synced anywhere.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved on this device'**
-  String get shellSavedOnDevice;
+  /// **'Changes saved'**
+  String get shellChangesSaved;
 
   /// Shown while a page is being written to disk.
   ///
@@ -2603,16 +2471,10 @@ abstract class L {
   /// **'{tag}  ({count})'**
   String shellTagGroup(String tag, int count);
 
-  /// Button in the empty tags panel.
-  ///
-  /// In en, this message translates to:
-  /// **'Tag the line you are on'**
-  String get shellTagTheLine;
-
   /// Explains what tags are, under shellNoTags. The four words are tag names: keep them consistent with tagTodo, tagImportant, tagQuestion, tagDefinition.
   ///
   /// In en, this message translates to:
-  /// **'Tags mark a line — to do, important, question, definition — so you can find it again, revise from it, or give it a deadline.'**
+  /// **'Tag a line to find it again, study it or give it a due date.'**
   String get shellTagsHint;
 
   /// Button that asks for the passcode on a locked page.
@@ -2708,7 +2570,7 @@ abstract class L {
   /// Tag name: something that still has to be done. Title case as a proper label.
   ///
   /// In en, this message translates to:
-  /// **'To Do'**
+  /// **'To-do'**
   String get tagTodo;
 
   /// Setting: a finger always draws, even when a stylus is present. Shown in a small dropdown, so keep it to one word if the language allows.
@@ -2720,7 +2582,7 @@ abstract class L {
   /// Setting: a finger draws until a stylus is used, then touch moves the page instead so a resting palm cannot mark it.
   ///
   /// In en, this message translates to:
-  /// **'Auto (pen takes over)'**
+  /// **'Automatic'**
   String get touchDrawAuto;
 
   /// Setting: fingers only move and zoom the page; drawing needs a stylus or the mouse. Shown in a small dropdown — one word if the language allows.
@@ -2753,22 +2615,16 @@ abstract class L {
   /// **'Downloading… {percent}%'**
   String updateDownloadingPercent(int percent);
 
-  /// Reassurance shown while the update downloads.
+  /// While and before an update installs.
   ///
   /// In en, this message translates to:
-  /// **'Your notes are saved. Openote will close, update itself, and reopen.'**
-  String get updateSavedClosing;
-
-  /// Shown on Windows, where Openote installs the update itself.
-  ///
-  /// In en, this message translates to:
-  /// **'Your notes will be saved first. Openote closes while the update installs, then reopens by itself.'**
+  /// **'Your notes are saved first. Openote then closes, updates and reopens.'**
   String get updateWillRestart;
 
   /// Shown on Linux and macOS, where Openote cannot install the update itself. Deliberately short: the old wording explained the mechanism and people missed the instruction.
   ///
   /// In en, this message translates to:
-  /// **'You’ll need to download and install it yourself.'**
+  /// **'Download and install it yourself.'**
   String get updateInstallYourself;
 
   /// Dismisses the update dialog.
@@ -2788,6 +2644,7710 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Download'**
   String get updateDownload;
+
+  /// Row label. A switch: underline grammar and wording in blue, as well as spelling in red.
+  ///
+  /// In en, this message translates to:
+  /// **'Check grammar'**
+  String get settingsGrammarCheck;
+
+  /// Row label. A switch: fix small, certain typos when a word is finished, for example teh becomes the.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix small typos'**
+  String get settingsAutoCorrect;
+
+  /// Row label. A switch: capitalise the first word of a sentence and a lone i.
+  ///
+  /// In en, this message translates to:
+  /// **'Capitalise sentences'**
+  String get settingsAutoCapitalize;
+
+  /// Row label. Which language Openote checks spelling in.
+  ///
+  /// In en, this message translates to:
+  /// **'Spelling language'**
+  String get settingsSpellLanguage;
+
+  /// Choice: follow the computer’s language and region. Same words as the theme and interface-language choices.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get settingsSpellLanguageSystem;
+
+  /// Choice: the person writes in a language Openote cannot check yet, so nothing is checked or changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Other language (not checked)'**
+  String get settingsSpellLanguageOther;
+
+  /// Choice: Australian English.
+  ///
+  /// In en, this message translates to:
+  /// **'English (Australia)'**
+  String get settingsEnglishAU;
+
+  /// Choice: British English.
+  ///
+  /// In en, this message translates to:
+  /// **'English (United Kingdom)'**
+  String get settingsEnglishGB;
+
+  /// Choice: American English.
+  ///
+  /// In en, this message translates to:
+  /// **'English (United States)'**
+  String get settingsEnglishUS;
+
+  /// Choice: Canadian English.
+  ///
+  /// In en, this message translates to:
+  /// **'English (Canada)'**
+  String get settingsEnglishCA;
+
+  /// Choice: Indian English.
+  ///
+  /// In en, this message translates to:
+  /// **'English (India)'**
+  String get settingsEnglishIN;
+
+  /// Supporting line under the writing switches. Says plainly that grammar, typo fixes and capitals only work in English for now.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammar, typo fixes and capitals work in English only.'**
+  String get settingsWritingEnglishOnly;
+
+  /// Phone only: the name of the first tab at the foot of the screen (writing text). The desktop calls the same tab Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get barTabWrite;
+
+  /// Small word under a greyed-out item that this device cannot do yet. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get insertNotYet;
+
+  /// Spoken label (not shown) of the button on the phone that puts the on-screen keyboard away.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide keyboard'**
+  String get barHideKeyboard;
+
+  /// Short name of a tile in the phone's Page sheet (under its icon). One word.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank'**
+  String get pageSheetBlank;
+
+  /// Short name of a tile in the phone's Page sheet (under its icon). One word.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get pageSheetGrid;
+
+  /// Short name of a tile in the phone's Page sheet (under its icon). One word.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots'**
+  String get pageSheetDots;
+
+  /// Short name of a tile in the phone's Page sheet (under its icon). One word.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruled'**
+  String get pageSheetRuled;
+
+  /// Short name of a tile in the phone's Page sheet (under its icon). One word.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get pageSheetPaper;
+
+  /// Short name of a tile in the phone's Page sheet (under its icon). One word.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas'**
+  String get pageSheetCanvas;
+
+  /// Short name of a tile in the phone's Page sheet (under its icon). One word.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap'**
+  String get pageSheetSnap;
+
+  /// Short name of a tile in the phone's Page sheet (under its icon). One word.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit'**
+  String get pageSheetFit;
+
+  /// Shown with a progress mark in place of the section list while a notebook is still being read in, so an empty outline is not mistaken for an empty or broken notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening notebook…'**
+  String get navOpening;
+
+  /// Menu item and dialog title: open a notebook that already exists in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open from folder'**
+  String get openFolderTitle;
+
+  /// Explains what to choose. Openote then looks inside the chosen folder for notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the folder your notebooks are in, such as one in Google Drive, OneDrive or Dropbox.'**
+  String get openFolderBody;
+
+  /// Button that opens the system's folder picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get openFolderChoose;
+
+  /// Shown when the chosen folder holds no notebook. '.onotebook' is the literal ending of a notebook folder's name; keep it as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'No notebooks there. Choose the folder that holds them, or a notebook’s own folder (ending in .onotebook).'**
+  String get openFolderNone;
+
+  /// Progress line while folders are searched for notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for notebooks…'**
+  String get openFolderLooking;
+
+  /// Progress while a notebook is read from a chosen folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading notes…'**
+  String get openFolderReading;
+
+  /// Message after a notebook was opened from a folder on a phone or tablet.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened. Pictures load as you reach them.'**
+  String get openFolderOpened;
+
+  /// The chosen folder could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that folder. Choose it again and allow access.'**
+  String get openFolderUnreadable;
+
+  /// A folder was chosen or handed to Openote that is not a notebook. .onotebook is a file name ending and is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder isn’t a notebook. Choose one ending in .onotebook.'**
+  String get openFolderNotNotebook;
+
+  /// Reading a notebook from a folder failed. {reason} is technical error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that notebook. {reason}'**
+  String openFolderReadFailed(String reason);
+
+  /// Title of the notice shown when a notebook handed to Openote is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook not found'**
+  String get openNoticeNotFound;
+
+  /// Title of the notice shown when the thing opened is not a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a notebook'**
+  String get openNoticeNotNotebook;
+
+  /// Title of the notice shown when a notebook was copied in.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook added'**
+  String get openNoticeAdded;
+
+  /// Title of the notice shown when a notebook would not open.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open notebook'**
+  String get openNoticeFailed;
+
+  /// Reassurance under a notice that a notebook would not open.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other notebooks haven’t changed.'**
+  String get openNoticeUntouched;
+
+  /// A notebook will not open because its working file is gone. "Working file" matches nbdLocFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open “{title}” because its working file is missing. If it’s on a drive or memory stick, plug that in and try again. Your notes are safe in the notebook folder.'**
+  String openMissing(String title);
+
+  /// A notebook will not open, most likely because something else holds its file.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open “{title}”. Another program may be using it, or the disk may be full. Your notes are safe. Try again shortly.'**
+  String openBusy(String title);
+
+  /// Under the title "Notebook not found".
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been moved, renamed or deleted.'**
+  String get openGone;
+
+  /// A file handed to Openote cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that file. Another program may be using it, or you may not have permission.'**
+  String get openUnreadable;
+
+  /// A file handed to Openote is something else.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn’t an Openote notebook.'**
+  String get openNotNotebook;
+
+  /// Someone opened Openote’s working file instead of a notebook. "Working file" matches nbdLocFile.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s a working file, not a notebook. Open the notebook folder instead.'**
+  String get openWorkingFile;
+
+  /// A notebook file from elsewhere was copied in.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy of “{title}” is now in your notebooks. Your changes go to the copy, not the file you opened.'**
+  String openCopied(String title);
+
+  /// The notebook asked for is the one on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is already open.'**
+  String openAlready(String title);
+
+  /// A notebook was opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened “{title}”.'**
+  String openDone(String title);
+
+  /// The text inside the small file in a notebook folder that opens it when double-clicked. {title} is the notebook name.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote notebook: “{title}”\n\nDouble-click this file to open it.\n\nThe notebook is this whole folder, so keep its files together. To use it on your other devices, keep it in a cloud folder.'**
+  String notebookPointerNote(String title);
+
+  /// Shown on a phone just before the system's folder picker opens. 'Use this folder' is the picker's own button label in Android; translate it to match Android in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the folder your notebooks are in. In Google Drive it’s usually “Openote”. Then tap “Use this folder”.'**
+  String get openFolderAndroidHint;
+
+  /// Heading over the list of notebooks found in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks found'**
+  String get openFolderFound;
+
+  /// Title of the dialog that puts a passcode on a page or section.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock “{title}”'**
+  String protectLockTitle(String title);
+
+  /// Title of the dialog and of the locked page, and the message after locking.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is locked'**
+  String protectLockedTitle(String title);
+
+  /// Shown on a locked page, above the Unlock button. "it" is the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the passcode to read it.'**
+  String get protectReadHint;
+
+  /// First line of the warning in the lock dialog. Must say plainly that locking hides the page but does not encrypt it.
+  ///
+  /// In en, this message translates to:
+  /// **'Beta: locking hides the page. It doesn’t encrypt it yet.'**
+  String get protectBetaHeadline;
+
+  /// The rest of the warning: who can still read a locked page, and that a forgotten passcode is gone for good. The most important sentence to translate exactly.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who can open your notebook’s files can still read it. A forgotten passcode can’t be recovered.'**
+  String get protectBetaBody;
+
+  /// Label of the passcode field.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode'**
+  String get protectPasscode;
+
+  /// Label of the field where the passcode is typed a second time to confirm it.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat passcode'**
+  String get protectPasscodeAgain;
+
+  /// Heading over the choices of how long an unlock lasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask again'**
+  String get protectAskAgain;
+
+  /// Menu item and button that puts a passcode on.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock'**
+  String get protectLock;
+
+  /// Error under an empty passcode field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a passcode.'**
+  String get protectEnterPasscode;
+
+  /// Error when the passcode and its confirmation differ.
+  ///
+  /// In en, this message translates to:
+  /// **'The passcodes don’t match.'**
+  String get protectMismatch;
+
+  /// Error when the passcode typed to unlock is wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong passcode.'**
+  String get protectWrong;
+
+  /// How long an unlock lasts: ask every time the page is opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Every time'**
+  String get protectPolicyAlways;
+
+  /// How long an unlock lasts: ten minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'After 10 minutes'**
+  String get protectPolicyTenMinutes;
+
+  /// How long an unlock lasts: one hour.
+  ///
+  /// In en, this message translates to:
+  /// **'After 1 hour'**
+  String get protectPolicyOneHour;
+
+  /// How long an unlock lasts: until the app is quit.
+  ///
+  /// In en, this message translates to:
+  /// **'After Openote restarts'**
+  String get protectPolicySession;
+
+  /// Title of the dialog that makes a link.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get linkTitleNew;
+
+  /// Title of the dialog when editing an existing link.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit link'**
+  String get linkTitleEdit;
+
+  /// Label of the field for the words the link shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to show'**
+  String get linkTextToShow;
+
+  /// Hint under the words field when nothing was selected before opening the dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was selected.'**
+  String get linkNothingSelected;
+
+  /// Label of the web address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get linkAddress;
+
+  /// Divider above the list of pages the link can point to instead.
+  ///
+  /// In en, this message translates to:
+  /// **'or link to a page'**
+  String get linkOrPage;
+
+  /// Button that removes the link and keeps its words.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get linkRemove;
+
+  /// Button that saves a changed link.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get linkUpdate;
+
+  /// Button that adds the new link.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get linkInsert;
+
+  /// Error when the words field is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the link some words to show.'**
+  String get linkNeedWords;
+
+  /// Error when the address cannot be opened. Keep the example address as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can’t open that address. Try one like https://example.com.'**
+  String get linkBadAddress;
+
+  /// Why a link could not be made: no cursor in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Click where the link should go first.'**
+  String get linkNoCaret;
+
+  /// Why a link could not be made: the selection runs over more than one line.
+  ///
+  /// In en, this message translates to:
+  /// **'Select words on one line.'**
+  String get linkOneLine;
+
+  /// Why a link could not be made: the selection is a picture, table or flashcard.
+  ///
+  /// In en, this message translates to:
+  /// **'Links go on words, not pictures, tables or flashcards.'**
+  String get linkOnObject;
+
+  /// Why a link could not be made: the selection is an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Links can’t go on an equation.'**
+  String get linkOnMaths;
+
+  /// Why a link could not be made: the selected words contain square brackets.
+  ///
+  /// In en, this message translates to:
+  /// **'Select words without square brackets.'**
+  String get linkBrackets;
+
+  /// Why a link could not be made: the words are already formatted or a link.
+  ///
+  /// In en, this message translates to:
+  /// **'Select plain words, or click inside a link to edit it.'**
+  String get linkNested;
+
+  /// Alerts before calendar events: the menu item and the window’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'Event alerts'**
+  String get alertsTitle;
+
+  /// Explains that event types are guessed from event names.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can alert you before an event. Choose which kinds. It guesses the kind from the event’s name.'**
+  String get alertsIntro;
+
+  /// Button that turns on a reminder 10 minutes before classes.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert me 10 minutes before classes'**
+  String get alertsPreset;
+
+  /// Button that turns every reminder off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn all off'**
+  String get alertsAllOff;
+
+  /// Says reminders only appear while the app is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts only show while Openote is open. Missed ones wait here.'**
+  String get alertsWhileRunning;
+
+  /// Reminder choice: when the event starts.
+  ///
+  /// In en, this message translates to:
+  /// **'At start'**
+  String get alertsAtStart;
+
+  /// Reminder choice: a number of minutes before the event, kept very short.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String alertsMinutes(int minutes);
+
+  /// A kind of timetable event.
+  ///
+  /// In en, this message translates to:
+  /// **'Lecture'**
+  String get eventKindLecture;
+
+  /// A kind of timetable event.
+  ///
+  /// In en, this message translates to:
+  /// **'Tutorial'**
+  String get eventKindTutorial;
+
+  /// A kind of timetable event: a lab or practical class.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab / practical'**
+  String get eventKindLab;
+
+  /// A kind of timetable event.
+  ///
+  /// In en, this message translates to:
+  /// **'Workshop'**
+  String get eventKindWorkshop;
+
+  /// A kind of timetable event.
+  ///
+  /// In en, this message translates to:
+  /// **'Seminar'**
+  String get eventKindSeminar;
+
+  /// A kind of timetable event: an exam or test.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam / test'**
+  String get eventKindExam;
+
+  /// A kind of timetable event.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get eventKindMeeting;
+
+  /// Every timetable event that is none of the other kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get eventKindOther;
+
+  /// Button that closes a message after reading it.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get commonOk;
+
+  /// Status bar: a pasted or dropped picture or file could not be saved. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t add that'**
+  String get saveProblemNotAddedShort;
+
+  /// Why a pasted or dropped picture or file is not in the notebook, and what to check.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save that picture or file, so it isn’t in your notebook. Check the disk isn’t full or read-only, then add it again.'**
+  String get saveProblemNotAdded;
+
+  /// Status bar on a phone: changes are not in the shared Drive folder yet. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on Drive yet'**
+  String get saveProblemNotOnDriveShort;
+
+  /// Status bar: notes were saved but the notebook history was not updated. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but not synced'**
+  String get saveProblemNotRecordedShort;
+
+  /// Notes were saved, but the history other devices and backups read from was not updated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes are saved, but other devices and backups may fall behind. Nothing is lost.\n\nCheck the disk isn’t full or read-only, and that your cloud app has finished. Openote tries again each time you save.'**
+  String get saveProblemNotRecorded;
+
+  /// Status bar: a page could not be saved and the changes are only in memory. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save this page'**
+  String get saveProblemPageShort;
+
+  /// A page could not be saved; what happens when the window is closed, and what to check.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes are still on screen. Check the disk isn’t full and no other program has the notebook open. Openote tries again when you type.\n\nIf you close Openote, it stays open once. Close it again and these changes are lost.'**
+  String get saveProblemPage;
+
+  /// Status bar: some pictures could not be found anywhere. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Some pictures may be missing'**
+  String get saveProblemPicturesShort;
+
+  /// Some pictures could not be found on this computer; count is how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture or drawing can’t be found on this device, so it shows blank. It returns if another device syncs it, or if you add it again.\n\nCheck the disk isn’t full or read-only, then reopen the notebook.} other{{count} pictures or drawings can’t be found on this device, so they show blank. They return if another device syncs them, or if you add them again.\n\nCheck the disk isn’t full or read-only, then reopen the notebook.}}'**
+  String saveProblemPictures(int count);
+
+  /// Status bar: the list of notebooks is locked by something else. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook list is read-only'**
+  String get saveProblemListLockedShort;
+
+  /// Status bar: the notebook is read-only because a newer version of the app changed it. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only. Update Openote'**
+  String get saveProblemNewerShort;
+
+  /// Explains why a notebook made by a newer version of the app can be read but not changed.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer Openote changed this notebook. Your notes are safe, but anything you type now isn’t kept.\n\nUpdate Openote to edit it.'**
+  String get saveProblemNewer;
+
+  /// Status bar: the list of notebooks and settings could not be saved. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save your notebook list'**
+  String get saveProblemListShort;
+
+  /// The list of notebooks and settings could not be saved, and what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebook list and settings aren’t saved. Check the disk. If you close Openote, it stays open once.'**
+  String get saveProblemList;
+
+  /// Title of the dialog that lets AI helpers reach the notes.
+  ///
+  /// In en, this message translates to:
+  /// **'AI access'**
+  String get mcpTitle;
+
+  /// What turning on AI access does and its limits.
+  ///
+  /// In en, this message translates to:
+  /// **'Let an AI helper such as Claude read and search your notes, quiz you and make flashcards. It works only on this device while Openote is open. Undo reverses anything it adds.'**
+  String get mcpIntro;
+
+  /// What a passcode does and does not keep from AI tools.
+  ///
+  /// In en, this message translates to:
+  /// **'AI helpers can’t see or change anything with a passcode, even while it’s unlocked. A tool that can open files on your device could still read it.'**
+  String get mcpPasscodeNote;
+
+  /// AI access could not start. The reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t start AI access.'**
+  String get mcpCouldNotStart;
+
+  /// Status line: the AI access server is running; lastUsed is a sentence about when it was last used.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready. {lastUsed}'**
+  String mcpReady(String lastUsed);
+
+  /// Status: no AI helper has made a request yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI helper has used it since Openote opened.'**
+  String get mcpNeverUsed;
+
+  /// Status: an AI helper made a request under a minute ago.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used by an AI helper just now.'**
+  String get mcpUsedJustNow;
+
+  /// Status: when an AI helper last made a request, in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Last used by an AI helper 1 minute ago.} other{Last used by an AI helper {minutes} minutes ago.}}'**
+  String mcpUsedMinutesAgo(int minutes);
+
+  /// Status: when an AI helper last made a request, in hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{Last used by an AI helper 1 hour ago.} other{Last used by an AI helper {hours} hours ago.}}'**
+  String mcpUsedHoursAgo(int hours);
+
+  /// Status: the last request was more than a day ago.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used by an AI helper more than a day ago.'**
+  String get mcpUsedOverADay;
+
+  /// AI helpers only look for the app when they start.
+  ///
+  /// In en, this message translates to:
+  /// **'If your AI helper is already open, restart it.'**
+  String get mcpRestartHint;
+
+  /// Button for an AI tool that is already set up; name is the tool, such as Claude Code.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is set up'**
+  String mcpClientIsSetUp(String name);
+
+  /// Button that sets up an AI tool; name is the tool, such as Claude Code.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up {name}'**
+  String mcpSetUpClient(String name);
+
+  /// The Claude desktop app, as named on a button.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude app'**
+  String get mcpClaudeApp;
+
+  /// The ChatGPT desktop app, as named on a button.
+  ///
+  /// In en, this message translates to:
+  /// **'ChatGPT app'**
+  String get mcpChatGptApp;
+
+  /// Why the ChatGPT and Gemini websites cannot be connected.
+  ///
+  /// In en, this message translates to:
+  /// **'The ChatGPT and Gemini websites can’t connect, as they can’t reach your device. Use their apps or command-line tools.'**
+  String get mcpWebsiteNote;
+
+  /// Button that copies the server address.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy address'**
+  String get mcpCopyAddress;
+
+  /// Button that copies the connection settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy configuration'**
+  String get mcpCopyConfiguration;
+
+  /// Folded section for connecting other AI tools by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Other AI tools (advanced)'**
+  String get mcpOtherTools;
+
+  /// Explains MCP and that the key is a password.
+  ///
+  /// In en, this message translates to:
+  /// **'Any tool that supports MCP can connect. The key is a password, so only paste it into tools you trust.'**
+  String get mcpOtherToolsBody;
+
+  /// The port the server listens on. port is a number shown as is.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening on port {port}, on this device only.'**
+  String mcpListening(String port);
+
+  /// The server is not listening.
+  ///
+  /// In en, this message translates to:
+  /// **'Not listening.'**
+  String get mcpNotListening;
+
+  /// Introduces a command to run in a terminal.
+  ///
+  /// In en, this message translates to:
+  /// **'For command-line tools, run once:'**
+  String get mcpCliIntro;
+
+  /// Button that copies the terminal command.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy command'**
+  String get mcpCopyCommand;
+
+  /// Toast after copying: the key is a password.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied. It holds a password, so only paste it into your own tools.'**
+  String get mcpCopied;
+
+  /// Setting up ChatGPT failed because its settings file was not understood.
+  ///
+  /// In en, this message translates to:
+  /// **'ChatGPT’s settings file wasn’t changed. Copy the configuration under Advanced and add it yourself.'**
+  String get mcpChatGptUnparsable;
+
+  /// The connection could not be saved. The reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the connection.'**
+  String get mcpSaveFailed;
+
+  /// ChatGPT was set up; what to do next.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up. Restart the ChatGPT app.'**
+  String get mcpChatGptSetUp;
+
+  /// Settings saved, but ChatGPT is not installed yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It connects once the ChatGPT app or Codex is installed.'**
+  String get mcpChatGptSavedOnly;
+
+  /// Setting up an AI tool failed because its settings file could not be read; name is the tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read {name}’s settings file, so it wasn’t changed. Use the details under Advanced.'**
+  String mcpClientUnreadable(String name);
+
+  /// An AI tool was set up; what to do next. name is the tool. The quoted example is something to ask it.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up. Restart {name} if it’s open, then try “quiz me on what I wrote this week”.'**
+  String mcpClientSetUp(String name);
+
+  /// Settings saved, but the AI tool is not installed yet; name is the tool.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} doesn’t seem to be installed. It connects once it is.'**
+  String mcpClientNotInstalled(String name);
+
+  /// A review interval that is due immediately, on a grade button.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get timeNow;
+
+  /// A short interval in minutes on a grade button, e.g. 10m. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}m'**
+  String timeMinutesShort(String n);
+
+  /// A short interval in hours, e.g. 5h. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}h'**
+  String timeHoursShort(String n);
+
+  /// A short interval in days, e.g. 3d. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}d'**
+  String timeDaysShort(String n);
+
+  /// A short interval in months, e.g. 2mo. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}mo'**
+  String timeMonthsShort(String n);
+
+  /// A short interval in years, e.g. 1.5y. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}y'**
+  String timeYearsShort(String n);
+
+  /// Exam countdown: the exam is today.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get countdownToday;
+
+  /// Exam countdown: the exam is tomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'tomorrow'**
+  String get countdownTomorrow;
+
+  /// Exam countdown: the exam was yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday'**
+  String get countdownYesterday;
+
+  /// Exam countdown: days left.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String countdownDays(int count);
+
+  /// Exam countdown: how long ago the exam was.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}}'**
+  String countdownDaysAgo(int count);
+
+  /// Exam countdown: the exam was more than two weeks ago.
+  ///
+  /// In en, this message translates to:
+  /// **'passed'**
+  String get countdownPassed;
+
+  /// The twelve short month names, January to December, separated by commas with no spaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec'**
+  String get monthsShort;
+
+  /// A short date in this year: day is a number, month a short month name.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String dateDayMonth(String day, String month);
+
+  /// A short date in another year.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month} {year}'**
+  String dateDayMonthYear(String day, String month, String year);
+
+  /// Flashcard grade: not remembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Again'**
+  String get gradeAgain;
+
+  /// Flashcard grade: remembered with difficulty.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get gradeHard;
+
+  /// Flashcard grade: remembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get gradeGood;
+
+  /// Flashcard grade: remembered easily.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get gradeEasy;
+
+  /// Which cards to study: the open page.
+  ///
+  /// In en, this message translates to:
+  /// **'This page'**
+  String get deckThisPage;
+
+  /// Which cards to study: the open section.
+  ///
+  /// In en, this message translates to:
+  /// **'This section'**
+  String get deckThisSection;
+
+  /// Which cards to study: the whole notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole notebook'**
+  String get deckWholeNotebook;
+
+  /// File type name in the save dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Anki text'**
+  String get studyAnkiText;
+
+  /// Toast after exporting flashcards for the Anki app.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Exported 1 flashcard. In Anki, choose File ▸ Import.} other{Exported {count} flashcards. In Anki, choose File ▸ Import.}}'**
+  String studyExported(int count);
+
+  /// Title of the dialog that resets the review schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset schedule?'**
+  String get studyForgetTitle;
+
+  /// What resetting does; scope is page, section or notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{scope, select, page{Every flashcard on this page becomes new again. Your notes don’t change.} section{Every flashcard in this section becomes new again. Your notes don’t change.} other{Every flashcard in the whole notebook becomes new again. Your notes don’t change.}}'**
+  String studyForgetBody(String scope);
+
+  /// Button that resets the review schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get studyForget;
+
+  /// Toast after resetting cards.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Reset 1 flashcard.} other{Reset {count} flashcards.}}'**
+  String studyResetCards(int count);
+
+  /// Button that ends a review session.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get studyEnd;
+
+  /// Tooltip of the study panel menu.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get studyDeckActions;
+
+  /// Menu item: export cards for Anki.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to Anki'**
+  String get studyExportAnki;
+
+  /// Menu item: set the exam date.
+  ///
+  /// In en, this message translates to:
+  /// **'Set exam date'**
+  String get studySetExam;
+
+  /// Menu item: change the exam date.
+  ///
+  /// In en, this message translates to:
+  /// **'Change exam date'**
+  String get studyChangeExam;
+
+  /// Menu item and tooltip: remove the exam date.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove exam date'**
+  String get studyRemoveExam;
+
+  /// Menu item: reset the review schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset schedule'**
+  String get studyForgetSchedule;
+
+  /// Shown after a large number: how many cards are due.
+  ///
+  /// In en, this message translates to:
+  /// **'due'**
+  String get studyDue;
+
+  /// How many cards a deck has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 flashcard} other{{count} flashcards}}'**
+  String studyCards(int count);
+
+  /// How many cards have never been seen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} new}}'**
+  String studyNew(int count);
+
+  /// Study panel button: study the flashcards that are due (the count is shown above it).
+  ///
+  /// In en, this message translates to:
+  /// **'Study'**
+  String get studyReview;
+
+  /// Nothing is due.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up.'**
+  String get studyAllCaughtUp;
+
+  /// Nothing is due; delay is when the next card is, e.g. 3h.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up. Next flashcard in {delay}.'**
+  String studyAllCaughtUpNext(String delay);
+
+  /// Study panel button: go through every flashcard without changing the schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise all'**
+  String get studyPracticeAll;
+
+  /// Under the practice button.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice doesn\'t change your schedule.'**
+  String get studyPracticeNote;
+
+  /// Banner action: study the section with the next exam.
+  ///
+  /// In en, this message translates to:
+  /// **'Study this section'**
+  String get studyThisSection;
+
+  /// Banner title: the exam, then when it is (a date or a countdown).
+  ///
+  /// In en, this message translates to:
+  /// **'Exam {when}'**
+  String studyExamWhen(String when);
+
+  /// After the exam has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'These flashcards keep their schedule.'**
+  String get studyKeepSchedule;
+
+  /// Exam is today and every card has been seen.
+  ///
+  /// In en, this message translates to:
+  /// **'All flashcards seen. Good luck.'**
+  String get studyExamGoodLuck;
+
+  /// Exam is today; how many cards were never seen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} you haven\'t seen yet.}}'**
+  String studyExamUnseenToday(int count);
+
+  /// Every card has been seen before the exam.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count} seen. Keep studying.'**
+  String studyAllSeen(String count);
+
+  /// How many new cards to learn per day to finish before the exam.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to learn. {perDay} a day gets through them.'**
+  String studyToLearn(String count, String perDay);
+
+  /// Banner title: the exam is today.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam today'**
+  String get studyExamToday;
+
+  /// Study panel heading, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get studySeen;
+
+  /// Progress: n of total.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String studyNOfM(String n, String total);
+
+  /// Button: add an exam date.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exam date'**
+  String get studyAddExam;
+
+  /// How many cards were reviewed today.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} studied today}}'**
+  String studyReviewedToday(int count);
+
+  /// No cards reviewed today.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing studied today'**
+  String get studyNothingToday;
+
+  /// A run of days with reviews that ends unless the person reviews today.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}-day streak. Study today to keep it.'**
+  String studyStreakAtRisk(String days);
+
+  /// A run of days with reviews, and how many today.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}-day streak · {today} today'**
+  String studyStreak(String days, String today);
+
+  /// Tooltip of the activity bars.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcards studied in the last {days} days'**
+  String studyActivityTip(String days);
+
+  /// Label of the deck picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Deck'**
+  String get studyDeck;
+
+  /// The deck has no cards.
+  ///
+  /// In en, this message translates to:
+  /// **'No flashcards yet.'**
+  String get studyNoCards;
+
+  /// How to make a question card.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag a line Question. Indent the answer below it.'**
+  String get studyRecipeQuestion;
+
+  /// How to make a definition card.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag a line Definition, written as “term — meaning”.'**
+  String get studyRecipeDefinition;
+
+  /// How to make a fill-in-the-blank card.
+  ///
+  /// In en, this message translates to:
+  /// **'Or highlight part of a tagged line to blank it out.'**
+  String get studyRecipeCloze;
+
+  /// Explains that cards come from the notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the note and its flashcard changes too.'**
+  String get studyCardsAreNotes;
+
+  /// Session summary title.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Studied 1 flashcard.} other{Studied {count} flashcards.}}'**
+  String studyReviewedCards(int count);
+
+  /// Session summary: cards still due.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} still due in this deck.'**
+  String studyStillDue(String count);
+
+  /// Session summary: nothing else is due.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing else due.'**
+  String get studyNothingElseDue;
+
+  /// Session summary: when the next card is due.
+  ///
+  /// In en, this message translates to:
+  /// **'Next card in {delay}.'**
+  String studyNextCardIn(String delay);
+
+  /// Session summary: cards graded Again.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 needs another look.} other{{count} need another look.}}'**
+  String studyNeedAnotherLook(int count);
+
+  /// Session summary: the exam is today.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam today.'**
+  String get studyExamTodayDot;
+
+  /// Session summary: time left before the exam.
+  ///
+  /// In en, this message translates to:
+  /// **'{countdown} until the exam.'**
+  String studyUntilExam(String countdown);
+
+  /// Session summary: time left and cards never seen.
+  ///
+  /// In en, this message translates to:
+  /// **'{countdown} until the exam · {count} still unseen.'**
+  String studyUntilExamUnseen(String countdown, String count);
+
+  /// Button: review the cards graded Again.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Study that one again} other{Study those again}}'**
+  String studyReviewAgain(int count);
+
+  /// End of a round: carry on with the flashcards still due.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep going'**
+  String get studyKeepGoing;
+
+  /// Badge while practising (the schedule does not change), shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get studyPracticeBadge;
+
+  /// Button that reveals the answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show answer'**
+  String get studyShowAnswer;
+
+  /// Tooltip: open the note the card came from.
+  ///
+  /// In en, this message translates to:
+  /// **'Open note'**
+  String get studyOpenNote;
+
+  /// Placeholder where the answer will appear.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer hidden'**
+  String get studyAnswerHidden;
+
+  /// Heading over a flashcard’s answer while studying, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get studyAnswer;
+
+  /// A flashcard’s question side, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get cardQuestion;
+
+  /// A flashcard’s answer side, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get cardAnswer;
+
+  /// Shown on a flashcard whose question has not been written.
+  ///
+  /// In en, this message translates to:
+  /// **'No question yet'**
+  String get cardNoQuestion;
+
+  /// Shown on a flashcard whose answer has not been written, on the page and in Study.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet'**
+  String get cardNoAnswer;
+
+  /// Faint hint in an empty flashcard question while it is being written.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the question'**
+  String get cardTypeQuestion;
+
+  /// Faint hint in an empty flashcard answer while it is being written.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the answer'**
+  String get cardTypeAnswer;
+
+  /// Screen-reader name of the pencil on a flashcard that opens the side showing for writing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this side'**
+  String get cardEditSide;
+
+  /// Heading over a fill-in-the-blank flashcard, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the blank'**
+  String get studyFillBlank;
+
+  /// Section menu row: the exam date and countdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam {when} · {countdown}'**
+  String studyExamMenu(String when, String countdown);
+
+  /// Title of the exam date dialog and the date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam date'**
+  String get examDateTitle;
+
+  /// Title of the exam date dialog for a named section.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam: {section}'**
+  String examTitleFor(String section);
+
+  /// Toast after removing an exam date.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed the exam date ({date}).'**
+  String examRemoved(String date);
+
+  /// Date picker confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this date'**
+  String get examUseDate;
+
+  /// Time picker heading.
+  ///
+  /// In en, this message translates to:
+  /// **'What time does it start?'**
+  String get examWhatTime;
+
+  /// Label of the date field.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get examDate;
+
+  /// Button: add a start time.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a start time'**
+  String get examAddTime;
+
+  /// Label of the start time field.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get examStarts;
+
+  /// Tooltip: remove the start time.
+  ///
+  /// In en, this message translates to:
+  /// **'No time'**
+  String get examNoTime;
+
+  /// Why a start time is optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional.'**
+  String get examTimeOptional;
+
+  /// What a start time is used for.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the day.'**
+  String get examShownOnDay;
+
+  /// Button that saves the exam date.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get examSet;
+
+  /// The seven short weekday names, Monday to Sunday, separated by commas with no spaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon,Tue,Wed,Thu,Fri,Sat,Sun'**
+  String get weekdaysShort;
+
+  /// One-letter weekday headings for a month grid, Monday to Sunday, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'M,T,W,T,F,S,S'**
+  String get weekdayInitials;
+
+  /// A heading date: weekday and month are short names, day a number.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {day} {month}'**
+  String dateDayFull(String weekday, String day, String month);
+
+  /// The month grid heading.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} {year}'**
+  String planMonthYear(String month, String year);
+
+  /// How far off a dated item is, in days.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{in 1 day} other{in {count} days}}'**
+  String whenInDays(int count);
+
+  /// Planner heading: late items.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get agendaOverdue;
+
+  /// Planner heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get agendaToday;
+
+  /// Planner heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get agendaTomorrow;
+
+  /// Planner heading: the rest of the next seven days.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get agendaThisWeek;
+
+  /// Planner heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get agendaLater;
+
+  /// Planner heading: finished items.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get agendaDone;
+
+  /// Tooltip: switch from the month grid to the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show list'**
+  String get planShowList;
+
+  /// Tooltip: show the month grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Show month'**
+  String get planShowMonth;
+
+  /// Banner: reminders that came due while the app was closed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reminder while you were away} other{{count} reminders while you were away}}'**
+  String planRemindersAway(int count);
+
+  /// Banner: reminders that are due now.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{A reminder} other{{count} reminders}}'**
+  String planRemindersHeading(int count);
+
+  /// Tooltip: dismiss every reminder in the banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all done'**
+  String get planDoneAll;
+
+  /// The timetable could not be refreshed; error is technical.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update the calendar, so the last copy is shown. {error}'**
+  String planTimetableError(String error);
+
+  /// Link to notes about what could not be read from the calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 calendar problem} other{{count} calendar problems}}'**
+  String planCalendarNotes(int count);
+
+  /// Link: leave the picked day and show everything.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get planShowAll;
+
+  /// Nothing on the picked day.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this day.'**
+  String get planNothingOnDay;
+
+  /// Tooltip: dismiss this reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get planDoneReminder;
+
+  /// The planner has nothing in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing dated yet.'**
+  String get planEmptyHeadline;
+
+  /// What shows up in the planner.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam dates, due dates, reminders and calendar events show here.'**
+  String get planEmptyBody;
+
+  /// Action: add a reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add reminder'**
+  String get planAddReminder;
+
+  /// Add a calendar to the planner: the button, the menu item and the window’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add calendar'**
+  String get planSubscribe;
+
+  /// Tooltip of the add menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Add date'**
+  String get planAddDate;
+
+  /// A reminder: the menu item, and a reminder row’s name when it has no words.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get planMenuReminder;
+
+  /// Add menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam date'**
+  String get planMenuExam;
+
+  /// Add menu item: give a tagged line on this page a due date.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date on this page'**
+  String get planMenuTask;
+
+  /// Tooltip of the settings menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Planner settings'**
+  String get planSettings;
+
+  /// Settings menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Change calendar'**
+  String get planChangeTimetable;
+
+  /// Settings menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove calendar'**
+  String get planRemoveTimetable;
+
+  /// Name for a timetable that has none of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get planTimetable;
+
+  /// Tooltip: the timetable failed to refresh; click to try again.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {error}. Refresh'**
+  String planRefreshError(String name, String error);
+
+  /// Tooltip: refresh the timetable.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh {name}'**
+  String planRefresh(String name);
+
+  /// Tooltip: refresh the timetable; when is how long ago it was fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh {name} (updated {when})'**
+  String planRefreshUpdated(String name, String when);
+
+  /// Row menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to today'**
+  String get planMoveToday;
+
+  /// Row menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to tomorrow'**
+  String get planMoveTomorrow;
+
+  /// Row menu item: move the date a week later.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a week later'**
+  String get planMoveWeek;
+
+  /// Row menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete reminder'**
+  String get planDeleteReminder;
+
+  /// Row menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get planClearDate;
+
+  /// Row menu: a calendar row cannot be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'From your calendar. Read-only.'**
+  String get planReadOnly;
+
+  /// Dialog title: choose the section for an exam date.
+  ///
+  /// In en, this message translates to:
+  /// **'Which section?'**
+  String get planWhichSection;
+
+  /// Toast: no tagged line to give a due date to.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag a line on this page first.'**
+  String get planTagFirst;
+
+  /// Dialog title: choose the tagged line to date.
+  ///
+  /// In en, this message translates to:
+  /// **'Which line gets the due date?'**
+  String get planWhichLine;
+
+  /// A tagged line with no text.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty line'**
+  String get planEmptyLine;
+
+  /// Date picker heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get planDueDate;
+
+  /// Toast after setting a reminder: time is a clock time, when is today, tomorrow or in N days.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder set for {time} {when}.'**
+  String planReminderSet(String time, String when);
+
+  /// Toast after subscribing.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar added.'**
+  String get planTimetableAdded;
+
+  /// Toast: the calendar address did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load that calendar. {error}'**
+  String planCouldNotLoad(String error);
+
+  /// Parts of a calendar file that could not be read exactly: the menu item and the window’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar problems'**
+  String get planAboutCalendar;
+
+  /// Explains the notes about a calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'These parts couldn’t be read exactly. Times are in this device’s time zone.'**
+  String get planAboutCalendarBody;
+
+  /// Date picker heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick date'**
+  String get planPickDate;
+
+  /// Tooltip of the snooze menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze'**
+  String get planSnooze;
+
+  /// Snooze choice.
+  ///
+  /// In en, this message translates to:
+  /// **'10 minutes'**
+  String get planSnooze10;
+
+  /// Snooze choice.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get planSnoozeHour;
+
+  /// Snooze choice.
+  ///
+  /// In en, this message translates to:
+  /// **'3 hours'**
+  String get planSnoozeEvening;
+
+  /// Snooze choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get planSnoozeTomorrow;
+
+  /// Reminder dialog title and button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me'**
+  String get planRemindMe;
+
+  /// Example reminder text in the empty field.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back to the proof of 2.7'**
+  String get planReminderHint;
+
+  /// Reminder preset.
+  ///
+  /// In en, this message translates to:
+  /// **'In 30 min'**
+  String get planIn30;
+
+  /// Reminder preset.
+  ///
+  /// In en, this message translates to:
+  /// **'In 1 hour'**
+  String get planInHour;
+
+  /// Reminder preset.
+  ///
+  /// In en, this message translates to:
+  /// **'This evening'**
+  String get planThisEvening;
+
+  /// Reminder preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow morning'**
+  String get planTomorrowMorning;
+
+  /// Reminders only interrupt while the app is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders show while Openote is open. A missed one waits for you.'**
+  String get planNudgeNote;
+
+  /// Where to find a calendar address.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your calendar’s private address, from your timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics. No sign-in needed.'**
+  String get planSubscribeBody;
+
+  /// The timetable is never written to.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote only reads your calendar. It never changes it.'**
+  String get planReadOnlyNote;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get planSubscribeButton;
+
+  /// Small label: the event happening now. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get planNow;
+
+  /// Small label: the next event. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get planNext;
+
+  /// Small label: the event after the current one. Keep it very short.
+  ///
+  /// In en, this message translates to:
+  /// **'Then'**
+  String get planThen;
+
+  /// An event with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled event'**
+  String get planUntitledEvent;
+
+  /// Button: join an online class; provider is e.g. Zoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {provider}'**
+  String planJoin(String provider);
+
+  /// An event starts soon.
+  ///
+  /// In en, this message translates to:
+  /// **'in {minutes} min'**
+  String planInMinutes(String minutes);
+
+  /// An event starts at a clock time.
+  ///
+  /// In en, this message translates to:
+  /// **'at {time}'**
+  String planAtTime(String time);
+
+  /// An event in progress ends at a clock time.
+  ///
+  /// In en, this message translates to:
+  /// **'until {time}'**
+  String planUntil(String time);
+
+  /// Toast.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open that link: {url}'**
+  String planCouldNotOpenLink(String url);
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get planPrevMonth;
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get planNextMonth;
+
+  /// How many alerts are waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting'**
+  String alertWaiting(String count);
+
+  /// Alerts waiting, and how many are hidden below.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting · {hidden} more below'**
+  String alertWaitingMore(String count, String hidden);
+
+  /// Alerts that came due while the app was closed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} while you were away'**
+  String alertWhileAway(String count);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss all'**
+  String get alertDismissAll;
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get alertDismiss;
+
+  /// An event is starting now.
+  ///
+  /// In en, this message translates to:
+  /// **'starting now'**
+  String get alertStartingNow;
+
+  /// An event starts in some minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{in 1 minute} other{in {count} minutes}}'**
+  String alertInMinutes(int count);
+
+  /// A reminder that fired late: when it was due.
+  ///
+  /// In en, this message translates to:
+  /// **'Was due at {time}'**
+  String alertWasDue(String time);
+
+  /// Title of the question asked before any code block runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this code?'**
+  String get runWarningTitle;
+
+  /// The warning before running code: it is not fully sandboxed, so only run code you trust.
+  ///
+  /// In en, this message translates to:
+  /// **'Code runs on your device, and Openote can’t fully contain it. Only run code you trust.'**
+  String get runWarningBody;
+
+  /// Button that goes ahead and runs the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get runWarningRun;
+
+  /// Button that cancels; the default answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t run'**
+  String get runWarningDontRun;
+
+  /// Tick box: stop asking before every run.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t show this again'**
+  String get runWarningDontShow;
+
+  /// Shown in the study panel while the notebook's cards are being brought up to date.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting flashcards ready…'**
+  String get studyGettingReady;
+
+  /// Why the wait is short and happens once.
+  ///
+  /// In en, this message translates to:
+  /// **'This happens once and takes a moment.'**
+  String get studyGettingReadyNote;
+
+  /// A time that has only just passed, used inside sentences such as "Checked {when}."
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get agoJustNow;
+
+  /// A time a few seconds in the past, used inside sentences such as "Checked {when}."
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s ago'**
+  String agoSeconds(int n);
+
+  /// A time some minutes in the past, used inside sentences such as "Checked {when}."
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min ago'**
+  String agoMinutes(int n);
+
+  /// A time some hours in the past, used inside sentences such as "Checked {when}."
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h ago'**
+  String agoHours(int n);
+
+  /// A file size in bytes. {n} is already formatted for the language.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} B'**
+  String sizeBytes(String n);
+
+  /// A file size in kilobytes. {n} is already formatted for the language.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} KB'**
+  String sizeKB(String n);
+
+  /// A file size in megabytes. {n} is already formatted for the language.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} MB'**
+  String sizeMB(String n);
+
+  /// A file size in gigabytes. {n} is already formatted for the language.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} GB'**
+  String sizeGB(String n);
+
+  /// A toolbar badge when there are more than {count} items (it is always 9): "9+".
+  ///
+  /// In en, this message translates to:
+  /// **'{count}+'**
+  String barBadgeOverflow(int count);
+
+  /// Notice after a notebook was moved into a synced folder. {path} is a folder path.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook moved to {path}. Open it from there on your other devices.'**
+  String syncMovedToast(String path);
+
+  /// Title of the message shown after moving a notebook into a cloud folder that needs an offline setting.
+  ///
+  /// In en, this message translates to:
+  /// **'One more step'**
+  String get syncMovedTitle;
+
+  /// First line of that message. {folder} is the cloud name, such as Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebook is now in {folder}.'**
+  String syncMovedBody(String folder);
+
+  /// Button: open the folder in the computer's file manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder'**
+  String get syncOpenFolder;
+
+  /// Button closing an explanation the person has read.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get syncGotIt;
+
+  /// Notice when a folder could not be opened. {path} is the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open {path}.'**
+  String syncCouldNotOpen(String path);
+
+  /// The confirm button of the folder picker when choosing where to sync a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync here'**
+  String get syncPickerConfirm;
+
+  /// Error on a phone when the system folder picker would not open.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the folder picker.'**
+  String get syncPhonePickerFailed;
+
+  /// Progress line when putting a notebook into Google Drive has just begun.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get syncStarting;
+
+  /// Notice after a notebook was put into Google Drive on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to Google Drive.'**
+  String get syncDriveDone;
+
+  /// Heading of the card on a phone that offers to put the notebook in Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep in Google Drive'**
+  String get syncDriveKeepTitle;
+
+  /// Text of that card. "Use this folder" is the button on the phone's own folder picker: use the words the phone uses in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder in Google Drive and tap “Use this folder”. You can then open the notebook on your other devices. No sign-in needed.'**
+  String get syncDriveKeepBody;
+
+  /// Progress label while something is being done.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get syncWorking;
+
+  /// Heading on a phone when the latest changes could not be sent to Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on Drive yet'**
+  String get syncNotOnDriveYet;
+
+  /// Heading on a phone when the notebook is in Google Drive and up to date.
+  ///
+  /// In en, this message translates to:
+  /// **'In Google Drive'**
+  String get syncInGoogleDrive;
+
+  /// Below "Not on Drive yet".
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes are safe on this device. They’ll be sent when Drive can be reached.'**
+  String get syncDriveFailedBody;
+
+  /// Progress line while the phone checks Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking Drive…'**
+  String get syncCheckingDrive;
+
+  /// Below "In Google Drive". {when} is agoJustNow, agoSeconds, agoMinutes or agoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date. Checked {when}.'**
+  String syncDriveAllIn(String when);
+
+  /// How many devices have changed the notebook recently.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 device edited it in the last month.} other{{count} devices edited it in the last month.}}'**
+  String syncDevicesEdited(int count);
+
+  /// Short status on the bottom bar: copies are kept, but nothing is synced.
+  ///
+  /// In en, this message translates to:
+  /// **'Backed up'**
+  String get syncStatusBackedUp;
+
+  /// Tooltip for a synced notebook. {where} is a cloud folder or repository. No full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced with {where}'**
+  String syncTipSyncedWith(String where);
+
+  /// Tooltip for a notebook synced with git, which sends a minute after typing stops.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced with {where} a minute after you stop typing'**
+  String syncTipSyncedDelayed(String where);
+
+  /// The same as syncDevicesEdited, in a tooltip, so with no full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 device edited it in the last month} other{{count} devices edited it in the last month}}'**
+  String syncDevicesEditedTip(int count);
+
+  /// Tooltip: synced, but no second device has used it yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it on another device to sync'**
+  String get syncTipOpenElsewhere;
+
+  /// Tooltip: copies are made, but the notebook is not synced.
+  ///
+  /// In en, this message translates to:
+  /// **'Backed up, but not synced'**
+  String get syncTipBackedUp;
+
+  /// Tooltip: the notebook is only on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'This device only. Put it in a cloud folder to use it on your other devices.'**
+  String get syncTipLocal;
+
+  /// Tooltip line: how many mirrors and backups the notebook has. No full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Also copied to 1 place} other{Also copied to {count} places}}'**
+  String syncTipAlsoCopied(int count);
+
+  /// On a phone, how to open the same notebook on a computer.
+  ///
+  /// In en, this message translates to:
+  /// **'To open it on another device, use Open from folder there.'**
+  String get syncDriveOpenOnComputer;
+
+  /// Button on a phone: fetch and send changes with Google Drive now.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get syncCheckDriveNow;
+
+  /// No notebook is open to put in Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this notebook first.'**
+  String get driveOpenFirst;
+
+  /// The notebook is already kept in Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'This notebook is already in Google Drive.'**
+  String get driveAlready;
+
+  /// Progress while a notebook is put in Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving changes…'**
+  String get driveSaving;
+
+  /// Progress: looking at the chosen folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking folder…'**
+  String get driveChecking;
+
+  /// Progress: making the notebook folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating folder…'**
+  String get driveCreating;
+
+  /// Progress: sending the notes to Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending notes…'**
+  String get driveSendingNotes;
+
+  /// Progress: sending pictures to Google Drive, one at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending picture {done} of {total}…'**
+  String driveSendingPicture(int done, int total);
+
+  /// The folder chosen for Google Drive is itself a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder is a notebook. Choose the folder it’s in, or another one.'**
+  String get driveFolderIsNotebook;
+
+  /// The chosen folder already has many notebooks of this name.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder has too many notebooks with this name. Choose another one.'**
+  String get driveTooMany;
+
+  /// Putting a notebook in Google Drive failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t add the notebook to that folder. Check you’re online and allowed access, then try again.'**
+  String get driveAddFailed;
+
+  /// Confirm button of the folder picker when choosing where backups go.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up here'**
+  String get syncBackUpHere;
+
+  /// Confirm button of the folder picker when choosing where a mirror copy goes.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror here'**
+  String get syncMirrorHere;
+
+  /// When no cloud folder was found on this computer.
+  ///
+  /// In en, this message translates to:
+  /// **'No cloud folders found. Install a cloud app, such as Google Drive or OneDrive, or choose Other folder.'**
+  String get syncNoCloudFolders;
+
+  /// A folding section of the sync dialog about keeping the notebook in git.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with git'**
+  String get syncGitTitle;
+
+  /// Switch: fetch other devices' changes on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Get changes automatically'**
+  String get syncAutoPull;
+
+  /// Under that switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Brings in changes from your other devices'**
+  String get syncAutoPullHint;
+
+  /// Under the switch: watching, and nothing has arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes yet.'**
+  String get syncNoChanges;
+
+  /// Under the switch: when the last change arrived. {when} is like "5 minutes ago".
+  ///
+  /// In en, this message translates to:
+  /// **'Last change {when}.'**
+  String syncLastChangeSeen(String when);
+
+  /// Under the switch: changes from other devices are not being watched for.
+  ///
+  /// In en, this message translates to:
+  /// **'Not watching for changes.'**
+  String get syncNotWatching;
+
+  /// Under the switch: nothing to watch until the notebook has been saved once.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching starts after the first save.'**
+  String get syncWatchingAfterSave;
+
+  /// Under the switch: the folder cannot be watched.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t watch the folder for changes.'**
+  String get syncWatchFailed;
+
+  /// Warning heading: a file that must stay on this computer is inside a cloud folder. {folder} is the cloud name.
+  ///
+  /// In en, this message translates to:
+  /// **'The working file is in {folder}'**
+  String syncWorkingFileTitle(String folder);
+
+  /// Text under that heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing this file can damage the notebook. Moving it to this device is safe, and your notes keep syncing.'**
+  String get syncWorkingFileBody;
+
+  /// Button under that text.
+  ///
+  /// In en, this message translates to:
+  /// **'Move working file'**
+  String get syncMoveWorkingFileOut;
+
+  /// Technical detail behind "Details (advanced)". Keep the technical terms (WAL, SQLite, -wal, -shm, PRAGMA integrity_check, SHA-256, .onotebook) as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'The container is a WAL SQLite database. Its -wal and -shm sidecars are replicated independently of the main file, so a client that copies them out of step can produce a torn database that still passes PRAGMA integrity_check (ADR-0006 §2). Moving it copies the file into your workspace, checkpoints the WAL first, compares SHA-256 of both copies, and only then deletes the original and its sidecars. The .onotebook directory is not touched.'**
+  String get syncWorkingFileDetails;
+
+  /// Notice after the working file was moved out of the cloud folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved the working file to this device.'**
+  String get syncWorkingFileMoved;
+
+  /// Heading of the card for a notebook that syncs through a cloud folder. {folder} is the cloud name.
+  ///
+  /// In en, this message translates to:
+  /// **'In {folder}'**
+  String syncInYourFolder(String folder);
+
+  /// In that card, when only this computer has used the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'To use it on another device, open it there from the same folder.'**
+  String get syncNoOtherDevice;
+
+  /// Button: move an already-synced notebook to another folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Move elsewhere'**
+  String get syncMoveElsewhere;
+
+  /// Kind of an extra copy: dated copies, spread out.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get syncBackup;
+
+  /// Kind of an extra copy: one up-to-date copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror'**
+  String get syncMirror;
+
+  /// Under an extra copy that failed. {reason} is the system's own error text.
+  ///
+  /// In en, this message translates to:
+  /// **'The last copy failed. {reason}'**
+  String syncMirrorUnreachable(String reason);
+
+  /// Tooltip on the cross that removes an extra copy from the list (the copy itself is not deleted).
+  ///
+  /// In en, this message translates to:
+  /// **'Stop copying here'**
+  String get syncRemoveCopy;
+
+  /// Button: add a mirror copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Add mirror'**
+  String get syncAddMirror;
+
+  /// Button: add a backup copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Add backup'**
+  String get syncAddBackup;
+
+  /// Notice after the extra copies were made.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Copied to 1 place.} other{Copied to {count} places.}}'**
+  String syncCopiedTo(int count);
+
+  /// Notice when some extra copies failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t copy to {bad} of {total} places. See the list above.'**
+  String syncCopiesUnreachable(int bad, int total);
+
+  /// Button: make the extra copies now.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy now'**
+  String get syncRunNow;
+
+  /// Button beside a cloud folder: sync the notebook there.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get syncUse;
+
+  /// While file sizes are being measured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring…'**
+  String get syncMeasuring;
+
+  /// When shrinking the notebook file failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t free up space.'**
+  String get syncCouldNotTidy;
+
+  /// Button: undo the storage update.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo storage update'**
+  String get syncStorageUndo;
+
+  /// Button: update how the notebook is stored.
+  ///
+  /// In en, this message translates to:
+  /// **'Update storage'**
+  String get syncStorageUpdate;
+
+  /// After the storage update.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage updated.'**
+  String get syncStorageUpdated;
+
+  /// After undoing the storage update.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage update undone.'**
+  String get syncStorageReverted;
+
+  /// Title of the confirmation for the storage update.
+  ///
+  /// In en, this message translates to:
+  /// **'Update storage?'**
+  String get syncUpdateTitle;
+
+  /// Text of the confirmation for the storage update.
+  ///
+  /// In en, this message translates to:
+  /// **'The working file moves to a hidden place on this device. If the notebook folder doesn’t hold everything, nothing changes.\n\nYour pages, files, recycle bin, sync, backups and earlier versions stay as they are.\n\nThe old ten-minute copies of each page are deleted for good. You can undo the rest here.'**
+  String get syncUpdateBody;
+
+  /// Button confirming the storage update.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get syncUpdateIt;
+
+  /// Title of the confirmation for undoing the storage update.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo storage update?'**
+  String get syncUndoTitle;
+
+  /// Text of that confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'The working file goes back where older versions of Openote look for it. Your notes don’t change.\n\nThe deleted page copies can’t come back.'**
+  String get syncUndoBody;
+
+  /// Button confirming undoing the storage update.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo update'**
+  String get syncPutBack;
+
+  /// In a file row, when that file does not exist yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not created yet'**
+  String get syncNotCreatedYet;
+
+  /// In a file row: the file is on this computer (not in a cloud).
+  ///
+  /// In en, this message translates to:
+  /// **'this device'**
+  String get syncThisComputer;
+
+  /// While looking for unused videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking videos…'**
+  String get syncLookingThroughNotes;
+
+  /// When no unused video was found.
+  ///
+  /// In en, this message translates to:
+  /// **'No unused videos.'**
+  String get syncVideosAllUsed;
+
+  /// Heading over the list of unused videos; a size follows it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unused video} other{{count} unused videos}}'**
+  String syncVideosUnused(int count);
+
+  /// Under the list of unused videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos still in use anywhere are kept, as are ones added in the last month. You can’t undo this.'**
+  String get syncVideosCaveat;
+
+  /// Notice after deleting unused videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size}.'**
+  String syncFreed(String size);
+
+  /// Button: delete the unused videos listed above it (the line above counts them).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete videos'**
+  String get syncDeleteVideos;
+
+  /// While looking for leftover files.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking files…'**
+  String get syncLooking;
+
+  /// When no leftover file was found.
+  ///
+  /// In en, this message translates to:
+  /// **'No unused files.'**
+  String get syncNoLeftovers;
+
+  /// Heading over the list of leftover files.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unused file} other{{count} unused files}}'**
+  String syncLeftovers(int count);
+
+  /// After a leftover file: it is in a shared folder, so it will not be deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'cloud folder'**
+  String get syncSharedFolder;
+
+  /// Under the list of leftover files.
+  ///
+  /// In en, this message translates to:
+  /// **'Files in a cloud folder are kept, as another device may use them.'**
+  String get syncLeftoversCaveat;
+
+  /// Button: delete the unused files listed above it on this device (the line above counts them).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete files'**
+  String get syncDeleteLeftovers;
+
+  /// When the person picked the public half of an SSH key.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s a public key. Choose the file without “.pub” at the end.'**
+  String get syncGitPublicKey;
+
+  /// Inside "Sync with git" when git is not installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Install git from git-scm.com to use this.'**
+  String get syncGitMissing;
+
+  /// Inside "Sync with git".
+  ///
+  /// In en, this message translates to:
+  /// **'Sends your notes to a git repository as you work.'**
+  String get syncGitIntro;
+
+  /// Switch turning git on for this notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with git'**
+  String get syncGitSwitch;
+
+  /// Divider between creating a GitHub repository and typing an existing address.
+  ///
+  /// In en, this message translates to:
+  /// **'or use your own'**
+  String get syncGitOrExisting;
+
+  /// Label of the field for the git repository address.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote address'**
+  String get syncGitRemoteLabel;
+
+  /// Under that field.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to keep history on this device only'**
+  String get syncGitRemoteHelper;
+
+  /// Which SSH key is used, when none was chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual key'**
+  String get syncGitUsualKey;
+
+  /// Button choosing a different SSH key file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose key'**
+  String get syncGitOtherKey;
+
+  /// Button changing the chosen SSH key file.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get syncGitChange;
+
+  /// Tooltip on the cross that stops using the chosen SSH key.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the usual key'**
+  String get syncGitUsualKeyBack;
+
+  /// Under the SSH key row.
+  ///
+  /// In en, this message translates to:
+  /// **'Only needed if this server uses a different key.'**
+  String get syncGitKeyNote;
+
+  /// While git syncs.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncGitSyncing;
+
+  /// Button syncing with git now.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncGitSyncNow;
+
+  /// Under the git controls when connected to GitHub. {login} is the GitHub user name.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {login}. The token stays in this device’s password storage and is only sent to GitHub.'**
+  String syncGitSignedIn(String login);
+
+  /// Under the git controls when not connected to GitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote uses the git sign-in already on this device.'**
+  String get syncGitNoPassword;
+
+  /// Heading of the box that creates a GitHub repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Put this notebook on GitHub'**
+  String get syncGhTitle;
+
+  /// Inside that box before connecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can create the repository for you. First, make a token on GitHub.'**
+  String get syncGhIntro;
+
+  /// When the browser would not open. {url} is a web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open your browser. Go to {url} to make a token.'**
+  String syncGhNoBrowser(String url);
+
+  /// Button opening GitHub's token page.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect GitHub'**
+  String get syncGhConnect;
+
+  /// Steps on GitHub's page. “Generate token” and “repo” are words on GitHub's English page; keep them as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'At the bottom of the page, press “Generate token”, then paste the token here. It only asks for “repo” access.'**
+  String get syncGhPasteSteps;
+
+  /// Label of the token field.
+  ///
+  /// In en, this message translates to:
+  /// **'Token'**
+  String get syncGhPasteLabel;
+
+  /// While the token is being checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get syncGhChecking;
+
+  /// Button checking and saving the token.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get syncGhConnectButton;
+
+  /// Label of the repository name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository name'**
+  String get syncGhRepoName;
+
+  /// Tick box: make the repository private.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get syncGhPrivate;
+
+  /// Under that tick box when ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see it'**
+  String get syncGhPrivateYes;
+
+  /// Warning under that tick box when not ticked. Written in capitals on purpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on the internet can read these notes.'**
+  String get syncGhPublicWarn;
+
+  /// Button creating the repository and sending the notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Create repository'**
+  String get syncGhCreate;
+
+  /// Button disconnecting GitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get syncGhSignOut;
+
+  /// Connect was pressed with the token box empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your GitHub token.'**
+  String get gitPasteToken;
+
+  /// GitHub did not accept the token.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub didn’t accept that token. Check it’s complete and hasn’t expired.'**
+  String get gitTokenRejected;
+
+  /// The token was accepted but could not be stored.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the token in this device’s password storage, so you’re not signed in.'**
+  String get gitTokenNotSaved;
+
+  /// Added on Linux after gitTokenNotSaved. libsecret-tools is a package name.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing “libsecret-tools” usually fixes this.'**
+  String get gitTokenNotSavedLinux;
+
+  /// The token lacks permission. "repo" is GitHub’s own name for it.
+  ///
+  /// In en, this message translates to:
+  /// **'That token can’t create repositories. It needs “repo” access.'**
+  String get gitTokenNoCreate;
+
+  /// No GitHub account is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect GitHub first.'**
+  String get gitConnectFirst;
+
+  /// No notebook is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a notebook first.'**
+  String get gitOpenFirst;
+
+  /// Progress: making the repository on GitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating repository…'**
+  String get gitCreating;
+
+  /// Progress: sending the notes. {name} is the repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to {name}…'**
+  String gitSending(String name);
+
+  /// The notes reached the repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {name}.'**
+  String gitSent(String name);
+
+  /// "Sync now" must match syncGitSyncNow. {reason} is git’s own words.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {name}, but couldn’t send your notes. Press Sync now. {reason}'**
+  String gitCreatedNotSent(String name, String reason);
+
+  /// Making the repository failed. {reason} is technical error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t create the repository. {reason}'**
+  String gitCreateFailed(String reason);
+
+  /// A repository of this name already exists in the account.
+  ///
+  /// In en, this message translates to:
+  /// **'That name is already in use. Choose another.'**
+  String get gitNameTaken;
+
+  /// GitHub could not be reached. {reason} is technical error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach GitHub. {reason}'**
+  String gitUnreachable(String reason);
+
+  /// GitHub’s answer made no sense.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read GitHub’s reply.'**
+  String get gitBadReply;
+
+  /// GitHub rejected the request. {reason} is GitHub’s own words.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub refused those details. {reason}'**
+  String gitRefused(String reason);
+
+  /// Any other error from GitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub error {code}. {reason}'**
+  String gitHubError(int code, String reason);
+
+  /// A git sync failed. {reason} is technical error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t sync. {reason}'**
+  String gitSyncFailed(String reason);
+
+  /// "Notebooks" and "Advanced" must match nbTitle and nbdAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub rejected this device’s token. Connect GitHub again in Notebooks ▸ Advanced.'**
+  String get gitTokenExpired;
+
+  /// "Notebooks" and "Advanced" must match nbTitle and nbdAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'To send changes, connect GitHub on this device in Notebooks ▸ Advanced.'**
+  String get gitNeedsToken;
+
+  /// Description given to a new repository on GitHub. {title} is the notebook name.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote notebook: {title}'**
+  String gitRepoDescription(String title);
+
+  /// Title of the dialog that opens a notebook from a git address.
+  ///
+  /// In en, this message translates to:
+  /// **'Open from git'**
+  String get joinGitTitle;
+
+  /// Under that title.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the address of an Openote notebook’s repository. It’s kept synced from then on.'**
+  String get joinGitBody;
+
+  /// Label of the address box.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository address'**
+  String get joinGitAddress;
+
+  /// A GitHub account is connected. {login} is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {login}.'**
+  String joinGitSignedIn(String login);
+
+  /// "Notebooks" and "Advanced" must match nbTitle and nbdAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'For a private repository, first connect GitHub in Notebooks ▸ Advanced.'**
+  String get joinGitNeedsAccount;
+
+  /// Progress: the repository is being downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get joinGitDownloading;
+
+  /// Open was pressed with the address box empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a repository address.'**
+  String get joinGitPasteAddress;
+
+  /// The repository holds something else.
+  ///
+  /// In en, this message translates to:
+  /// **'That repository isn’t an Openote notebook.'**
+  String get joinGitNotNotebook;
+
+  /// The repository is private and nobody is signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'That repository needs a sign-in. Connect GitHub, then try again.'**
+  String get joinGitNeedsSignIn;
+
+  /// No repository there, or this account cannot see it.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t find that repository. Check the address and the account you’re signed in to.'**
+  String get joinGitNotFound;
+
+  /// The address cannot be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach that address. Check your connection.'**
+  String get joinGitUnreachable;
+
+  /// Any other download failure. {reason} is git’s own words.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t download it. {reason}'**
+  String joinGitFetchFailed(String reason);
+
+  /// When the computer name could not be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save that name.'**
+  String get syncNameSaveFailed;
+
+  /// The name a Windows device starts with, shown to people who share a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows device'**
+  String get deviceWindows;
+
+  /// The name a Linux device starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'Linux device'**
+  String get deviceLinux;
+
+  /// The name an Android phone or tablet starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'Android device'**
+  String get deviceAndroid;
+
+  /// The name an iPhone or iPad starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone or iPad'**
+  String get deviceApple;
+
+  /// The name any other kind of device starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device'**
+  String get deviceOther;
+
+  /// Label of the field naming this computer for people sharing the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Device name'**
+  String get syncNameLabel;
+
+  /// Under that field.
+  ///
+  /// In en, this message translates to:
+  /// **'People who share a notebook see this name beside your changes.'**
+  String get syncNameNote;
+
+  /// Google Drive offline setting on Windows. The quoted names are Google Drive’s own menu items; use its words in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click the notebook folder ▸ “Offline access” ▸ “Available offline”, so your notes open faster and without a connection.'**
+  String get cloudCaveatGoogleDrive;
+
+  /// Google Drive offline setting on a Mac, where there is no submenu. Use the words Google Drive uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click the notebook folder ▸ “Available offline”, so your notes open faster and without a connection.'**
+  String get cloudCaveatGoogleDriveMac;
+
+  /// The Windows menu item that keeps a folder downloaded, used for OneDrive and for iCloud on Windows. Use Windows’ words in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click the notebook folder ▸ “Always keep on this device”, so your notes open faster and without a connection.'**
+  String get cloudCaveatOneDrive;
+
+  /// OneDrive offline setting on a Mac. Use the words OneDrive uses on a Mac.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click the notebook folder ▸ “Always keep on this device”, so your notes open faster and without a connection.'**
+  String get cloudCaveatOneDriveMac;
+
+  /// iCloud offline setting on a Mac. Use the words Finder uses in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Control-click the notebook folder ▸ “Keep Downloaded”, so your notes open faster and without a connection.'**
+  String get cloudCaveatICloud;
+
+  /// Dropbox offline setting. Use the words Dropbox uses in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click the notebook folder ▸ “Make available offline”, so your notes open faster and without a connection.'**
+  String get cloudCaveatDropbox;
+
+  /// Offline advice where Openote does not know the menu names, such as on Linux. {service} is a cloud name.
+  ///
+  /// In en, this message translates to:
+  /// **'In {service}, keep the notebook folder available offline, so your notes open faster and without a connection.'**
+  String cloudCaveatOther(String service);
+
+  /// Button in a notebook's details: put it in any folder (a NAS, a USB drive), not one of the cloud folders listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Other folder'**
+  String get nbdDifferentFolder;
+
+  /// Button under "Where the files are": move the notebook somewhere else.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to folder'**
+  String get nbdMoveFolder;
+
+  /// Heading over the list of mirror and backup copies of a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get nbdBackups;
+
+  /// A fold in a notebook's details holding git, your own server and tidying tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get nbdAdvanced;
+
+  /// Under Advanced, for a notebook you are not working in: git runs only for the open one.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this notebook to set up git.'**
+  String get nbdGitOpenFirst;
+
+  /// Under "Only on this computer", above the list of cloud folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Put it in a cloud folder to use it on your other devices.'**
+  String get nbdOnlyHereHint;
+
+  /// When making a copy of a notebook failed. {reason} is the system's own error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t duplicate the notebook. {reason}'**
+  String nbdDuplicateFailed(String reason);
+
+  /// Stands in for a cloud's name in a sentence when it is not known, as in "It stays in your cloud".
+  ///
+  /// In en, this message translates to:
+  /// **'your cloud'**
+  String get nbdYourCloud;
+
+  /// Confirmation for removing a cloud notebook from this device. {service} is a cloud name such as Google Drive, or nbdYourCloud. "Found in your cloud" must match nbmFound.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays in {service} and on your other devices. Open it again from Found in your cloud.'**
+  String nbdRemoveBody(String service);
+
+  /// Confirmation for removing a shared notebook from this device when it is not in a cloud folder, so it will not show under Found in your cloud.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on your other devices.'**
+  String get nbRemoveElsewhereBody;
+
+  /// When the last notebook on this computer cannot be removed or binned.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your only notebook. Add another one first.'**
+  String get nbdOnlyNotebook;
+
+  /// When removing a notebook from this computer was refused because the last changes would not save.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save your latest changes, so the notebook wasn’t removed.'**
+  String get nbdRefuseUnsaved;
+
+  /// When removing a notebook from this computer was refused because the last changes could not be sent. {service} is a cloud name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your latest changes aren’t in {service} yet, so the notebook wasn’t removed. Try again when you’re online.'**
+  String nbdRefuseUnsent(String service);
+
+  /// When "Remove from this computer" is asked of a notebook that is only on this computer.
+  ///
+  /// In en, this message translates to:
+  /// **'The notebook wasn’t removed. It isn’t in a cloud folder, so you couldn’t open it again.'**
+  String get nbdRefuseNotCloud;
+
+  /// Title of the confirmation for moving a notebook to the recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'Move “{title}” to the recycle bin?'**
+  String nbdBinTitle(String title);
+
+  /// Under the title "Move to the recycle bin?", for a notebook only on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'You can restore it for {days} days.'**
+  String nbdBinBody(int days);
+
+  /// Confirmation text for a notebook in a cloud folder. {service} is a cloud name.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes to this device’s recycle bin for {days} days. It stays in {service} and on your other devices unless you delete it everywhere.'**
+  String nbdBinBodyShared(int days, String service);
+
+  /// Eye beside a notebook's name, and its menu item. Hiding keeps it open and syncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from sidebar'**
+  String get nbdHide;
+
+  /// Tooltip on the eye beside a hidden notebook's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in sidebar'**
+  String get nbdShow;
+
+  /// Read out for a colour swatch. {name} is one of the colour names (colourCoral…).
+  ///
+  /// In en, this message translates to:
+  /// **'Colour: {name}'**
+  String nbdColour(String name);
+
+  /// Name of a colour on the section and notebook colour wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coral'**
+  String get colourCoral;
+
+  /// Name of a colour on the wheel (a warm yellow).
+  ///
+  /// In en, this message translates to:
+  /// **'Brass'**
+  String get colourBrass;
+
+  /// Name of a colour on the wheel (yellow-green).
+  ///
+  /// In en, this message translates to:
+  /// **'Lime'**
+  String get colourLime;
+
+  /// Name of a colour on the wheel (green).
+  ///
+  /// In en, this message translates to:
+  /// **'Fern'**
+  String get colourFern;
+
+  /// Name of a colour on the wheel (light blue).
+  ///
+  /// In en, this message translates to:
+  /// **'Sky'**
+  String get colourSky;
+
+  /// Name of a colour on the wheel (blue-violet, the app's own colour).
+  ///
+  /// In en, this message translates to:
+  /// **'Ink'**
+  String get colourInk;
+
+  /// Name of a colour on the wheel (purple).
+  ///
+  /// In en, this message translates to:
+  /// **'Orchid'**
+  String get colourOrchid;
+
+  /// Name of a colour on the wheel (pink).
+  ///
+  /// In en, this message translates to:
+  /// **'Rose'**
+  String get colourRose;
+
+  /// Heading in the notebook list over the notebooks open on this computer.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get nbmOnThisComputer;
+
+  /// Heading in the notebook list over notebooks found in cloud folders that this computer has not opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in your cloud'**
+  String get nbmFound;
+
+  /// Title of the list of folders Openote looks in, and the tooltip of the gear that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Where Openote looks'**
+  String get nbmWhereLooks;
+
+  /// Above the tick boxes in that list.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote only looks in ticked folders. Unticking one changes nothing inside it.'**
+  String get nbmLooksIntro;
+
+  /// Button adding a folder for Openote to look in.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder'**
+  String get nbmAddFolder;
+
+  /// Under a notebook's name in the list when it is not in any cloud folder.
+  ///
+  /// In en, this message translates to:
+  /// **'This device only'**
+  String get nbmThisComputerOnly;
+
+  /// Button at the foot of the notebook list: mend pages and point out duplicate imports.
+  ///
+  /// In en, this message translates to:
+  /// **'Check notebooks'**
+  String get nbmCheck;
+
+  /// Button opening the menu of ways to add a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add notebook'**
+  String get nbmAdd;
+
+  /// Menu item: make a new, empty notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'New notebook'**
+  String get nbmNewEmpty;
+
+  /// Small label in that menu over the import choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from'**
+  String get nbmImportFrom;
+
+  /// Label beside the largest of a set of copies.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest'**
+  String get nbmKeepLargest;
+
+  /// Label beside the copy that is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open now'**
+  String get nbmOpenNow;
+
+  /// Row in Settings ▸ Connections that opens the notebook manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks and sync'**
+  String get settingsNotebooks;
+
+  /// Under that row.
+  ///
+  /// In en, this message translates to:
+  /// **'Where each notebook lives and how it syncs.'**
+  String get settingsNotebooksHint;
+
+  /// Heading over the tree of notebooks and their sections in the navigator.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks'**
+  String get navNotebooksHeader;
+
+  /// Item in a notebook's menu in the navigator: opens that notebook in the notebook manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and storage'**
+  String get navNotebookDetails;
+
+  /// Read out for the arrow that folds a notebook's sections away in the navigator.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse {name}'**
+  String navFoldNotebook(String name);
+
+  /// Read out for the arrow that shows a notebook's sections in the navigator.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand {name}'**
+  String navUnfoldNotebook(String name);
+
+  /// Read out for the small cloud beside a synced notebook in the navigator.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get navNotebookSynced;
+
+  /// Read out for the three dots on a notebook's row.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook menu'**
+  String get navNotebookMenu;
+
+  /// Row under the notebook tree that opens the notebook manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get navNotebooksPlace;
+
+  /// Read out for the eye beside "Notebooks…": show the hidden notebooks for a look.
+  ///
+  /// In en, this message translates to:
+  /// **'Show hidden notebooks'**
+  String get navRevealHidden;
+
+  /// Read out for that eye while the hidden notebooks are showing.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide them again'**
+  String get navTuckHidden;
+
+  /// Read out for the arrow that folds the navigator to a strip, once the section list is already folded.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide sidebar'**
+  String get navHidePages;
+
+  /// Read out for the arrow on the folded navigator strip that opens it one step.
+  ///
+  /// In en, this message translates to:
+  /// **'Show pages'**
+  String get navShowPages;
+
+  /// Read out for the drag handle on a notebook in the notebook list.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get nbmDragToReorder;
+
+  /// Fold in a notebook's details: how much room the notebook takes, by kind, and the tools to tidy it.
+  ///
+  /// In en, this message translates to:
+  /// **'Files and space'**
+  String get nbdSpaceTitle;
+
+  /// The whole size of a notebook on this device, e.g. "168 MB in all".
+  ///
+  /// In en, this message translates to:
+  /// **'{size} total'**
+  String nbdSpaceTotal(String size);
+
+  /// One kind of thing a notebook takes room for, beside its size.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get nbdPartFiles;
+
+  /// One kind of thing a notebook takes room for, beside its size.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get nbdPartVideos;
+
+  /// One kind of thing a notebook takes room for: the record of every change, which page history and sync are read from. Must not sound like a log that can be cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get nbdPartChanges;
+
+  /// One kind of thing a notebook takes room for: the file that lets the pages open quickly.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get nbdPartPages;
+
+  /// Under the sizes of a notebook: none of the parts is safe to delete outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t delete these files yourself. It can damage the notebook and you could lose notes.'**
+  String get nbdSpaceKeep;
+
+  /// Warning in a notebook's details when its file is in a cloud folder but the rest of it is not.
+  ///
+  /// In en, this message translates to:
+  /// **'Only part of this notebook is in {folder}, so it isn’t syncing. Move it to another folder.'**
+  String nbdHalfSynced(String folder);
+
+  /// Small heading over the tools that make a notebook smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy up'**
+  String get nbdTidyUp;
+
+  /// Short explanation under the Backup copies heading in a notebook's details.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote never reads these back.'**
+  String get nbdBackupsIntro;
+
+  /// Small heading under Advanced in a notebook's details.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own server'**
+  String get nbdServerHeading;
+
+  /// Under the Your own server heading. Syncthing, Nextcloud and rsync are product names and stay as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Point Syncthing, Nextcloud or rsync at the notebook\'s folder. Anything that copies files works.'**
+  String get nbdOwnServer;
+
+  /// Small heading under Advanced over the two paths a notebook is stored at.
+  ///
+  /// In en, this message translates to:
+  /// **'Locations'**
+  String get nbdLocations;
+
+  /// Label over the path of the notebook's own file.
+  ///
+  /// In en, this message translates to:
+  /// **'Working file'**
+  String get nbdLocFile;
+
+  /// Label over the path of the folder that holds the record of changes and the notebook's pictures, files and videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook folder'**
+  String get nbdLocFolder;
+
+  /// Small heading under Advanced over the one-time update of how a notebook is stored.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get nbdStorageHeading;
+
+  /// Title of the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get expTitle;
+
+  /// Choice in the export dialog: export one page.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get expScopePage;
+
+  /// Choice in the export dialog: export a section.
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get expScopeSection;
+
+  /// Choice in the export dialog: export a section group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get expScopeGroup;
+
+  /// Choice in the export dialog: export the whole notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook'**
+  String get expScopeNotebook;
+
+  /// Export: also take the page’s subpages. {count} is how many subpages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This page and its subpage} other{This page and its {count} subpages}}'**
+  String expWholePageGroup(int count);
+
+  /// How many pages an export holds, under its name in the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No pages} =1{1 page} other{{count} pages}}'**
+  String expPages(int count);
+
+  /// Line in the export dialog: the export is a frozen copy, not linked to the notes.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy as it is now.'**
+  String get expNow;
+
+  /// Export format. Keep the abbreviation.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get expPdf;
+
+  /// The one line under PDF in the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'One document, pages in order.'**
+  String get expPdfLine;
+
+  /// Export format. Markdown is a name and stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown'**
+  String get expMd;
+
+  /// The one line under Markdown in the export dialog: what it leaves out.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain files in a zip. No handwriting or drawings.'**
+  String get expMdLine;
+
+  /// Export format: one file that opens as a new notebook in Openote.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote file'**
+  String get expOpenote;
+
+  /// The one line under Openote file in the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens as a new notebook in Openote. Nothing left out.'**
+  String get expOpenoteLine;
+
+  /// Fold in the export dialog, for a single page, with the less common formats.
+  ///
+  /// In en, this message translates to:
+  /// **'More formats for one page'**
+  String get expMore;
+
+  /// Main button of the export dialog: opens the Save dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as'**
+  String get expSave;
+
+  /// In the export dialog when the chosen part has no pages that can be exported.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to export.'**
+  String get expNothing;
+
+  /// In the export dialog and after an export: locked pages are never exported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 locked page is left out.} other{{count} locked pages are left out.}}'**
+  String expLockedOut(int count);
+
+  /// After an export: some files the pages use were not on this device yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files haven’t arrived from the cloud, so the copy doesn’t have them.'**
+  String get expMissing;
+
+  /// Progress line in the export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting page {done} of {total}…'**
+  String expWorking(int done, int total);
+
+  /// Right-click menu item on a page, section, group or notebook: opens the export dialog on it.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get navMenuExport;
+
+  /// Item in Add a notebook: open a file someone exported from Openote, as a new notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Openote file'**
+  String get nbmOpenCopy;
+
+  /// After opening an Openote file.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened “{title}” as a new notebook.'**
+  String copyArrived(String title);
+
+  /// When an Openote file cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t an Openote file, or it is damaged. Nothing was added.'**
+  String get copyUnreadable;
+
+  /// When an Openote file is from a newer version.
+  ///
+  /// In en, this message translates to:
+  /// **'That file was made by a newer Openote. Update Openote to open it.'**
+  String get copyNewer;
+
+  /// When an Openote file holds no pages.
+  ///
+  /// In en, this message translates to:
+  /// **'That file has no pages. Nothing was added.'**
+  String get copyEmpty;
+
+  /// Button (and its confirmation button) in a notebook's Files and space: shrink the notebook's files in one go.
+  ///
+  /// In en, this message translates to:
+  /// **'Free up space'**
+  String get nbdFreeUp;
+
+  /// On that button while it works.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeing up space…'**
+  String get nbdFreeingUp;
+
+  /// Title of the confirmation for that button.
+  ///
+  /// In en, this message translates to:
+  /// **'Free up space?'**
+  String get nbdFreeUpTitle;
+
+  /// Text of that confirmation. Must make clear that nothing is lost: it is the second copy of pictures that goes, not the pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'This makes the working file smaller. Nothing on your pages changes.\n\nOpenote first checks every picture is safe in the notebook folder.\n\nIt then lists unused videos and files for you to choose.'**
+  String get nbdFreeUpBody;
+
+  /// After Free up space, when the notebook was already as small as it gets.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to free up.'**
+  String get nbdFreeUpNothing;
+
+  /// Small label that follows the pointer while a section is dragged over another notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to {notebook}'**
+  String dropMoveToNotebook(String notebook);
+
+  /// Message after a section or group was dragged into another notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved “{name}” to {notebook}. A copy is in the old notebook’s recycle bin.'**
+  String navMoveDone(String name, String notebook);
+
+  /// Message when a section could not be moved because some of its content could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t move “{name}” because some of its files can’t be read. Nothing changed.'**
+  String navMoveUnreadable(String name);
+
+  /// Message when a section could not be moved because a notebook is read-only.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t move it. A newer Openote made one of these notebooks. Update Openote, then try again.'**
+  String get navMoveReadOnly;
+
+  /// Message when a section could not be moved because the other notebook already has it.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t move “{name}”. That notebook already has a copy.'**
+  String navMoveAlreadyThere(String name);
+
+  /// Message when moving a section to another notebook failed; the original is untouched.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t move “{name}”. It’s still where it was.'**
+  String navMoveFailed(String name);
+
+  /// Small label that follows the pointer while a section is dragged onto the notebook it is already in: it leaves its group and goes last.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to end of {notebook}'**
+  String dropMoveToEndOfNotebook(String notebook);
+
+  /// In the export dialog, under the formats, for Markdown and an Openote file: roughly how big the file will be. {size} is a size such as "120 MB".
+  ///
+  /// In en, this message translates to:
+  /// **'About {size} when saved'**
+  String expSizeAbout(String size);
+
+  /// Tick box in the export dialog for the Markdown format.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a folder of files instead of a zip'**
+  String get expMdFolder;
+
+  /// Tooltip on the Files part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures, PDFs and other files you added'**
+  String get nbdPartFilesTip;
+
+  /// Tooltip on the Videos part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos and recordings'**
+  String get nbdPartVideosTip;
+
+  /// Tooltip on the Changes part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Every change, kept for history and sync'**
+  String get nbdPartChangesTip;
+
+  /// Tooltip on the Pages part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pages, ready to open'**
+  String get nbdPartPagesTip;
+
+  /// Tooltip on the Add mirror button.
+  ///
+  /// In en, this message translates to:
+  /// **'One up-to-date copy somewhere else'**
+  String get syncAddMirrorTip;
+
+  /// Tooltip on the Add backup button.
+  ///
+  /// In en, this message translates to:
+  /// **'Dated copies, closer together for recent ones'**
+  String get syncAddBackupTip;
+
+  /// Backup row dropdown: how often a copy is taken. Only shown for a value saved elsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every minute} other{Every {count} minutes}}'**
+  String backupEveryMinutes(int count);
+
+  /// Backup row dropdown: how often a copy is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
+  String backupEveryHours(int count);
+
+  /// Backup row dropdown: how often a copy is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
+  String backupEveryDays(int count);
+
+  /// Backup row dropdown: how often a copy is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every week} other{Every {count} weeks}}'**
+  String backupEveryWeeks(int count);
+
+  /// Backup row dropdown: how many dated copies are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Keep 1 copy} other{Keep {count} copies}}'**
+  String backupKeepCopies(int count);
+
+  /// In the question before a notebook is deleted permanently: its backups go too. {folder} is where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Its backup in {folder} is deleted too.} other{Its {count} backups in {folder} are deleted too.}}'**
+  String binBackupsGoToo(int count, String folder);
+
+  /// In the question before a cloud notebook is removed from this device: its backups are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Its backups on this device stay too.'**
+  String get binBackupsStay;
+
+  /// In the question before the recycle bin is emptied, when a notebook in it has backups.
+  ///
+  /// In en, this message translates to:
+  /// **'The backups of the notebooks in it are deleted too.'**
+  String get binEmptyBackupsToo;
+
+  /// Menu item and window title: a page, section or group as it was at earlier times.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier versions'**
+  String get versionsTitle;
+
+  /// Beside the window title: the name of the page, section or group, in quotes.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}”'**
+  String versionsOf(String name);
+
+  /// The top row of the list of times: the way things are now.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get versionsNow;
+
+  /// Shown when Now is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how it is now. Choose an earlier time to compare.'**
+  String get versionsNowBody;
+
+  /// Day heading in the list of times.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get versionsYesterday;
+
+  /// A day and a time: Yesterday, 3:00 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {time}'**
+  String versionsWhen(String day, String time);
+
+  /// A stretch of work: 10:05 to 11:40 am.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String versionsTimeRange(String start, String end);
+
+  /// Under the stretch of work that made the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Page made'**
+  String get versionsPageMade;
+
+  /// Under the stretch of work that made the section.
+  ///
+  /// In en, this message translates to:
+  /// **'Section made'**
+  String get versionsSectionMade;
+
+  /// Under the stretch of work that made the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group made'**
+  String get versionsGroupMade;
+
+  /// Under a stretch of work: how many pages it changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String versionsPagesTouched(int count);
+
+  /// While the history is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the history…'**
+  String get versionsReading;
+
+  /// When there are no earlier versions.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier versions yet'**
+  String get versionsNoneTitle;
+
+  /// Under the title when there are no earlier versions.
+  ///
+  /// In en, this message translates to:
+  /// **'They appear here after this changes.'**
+  String get versionsNoneBody;
+
+  /// When the page or section has a passcode and is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is locked'**
+  String versionsLockedTitle(String name);
+
+  /// Under the locked title.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock it to see earlier versions.'**
+  String get versionsLockedBody;
+
+  /// When the history doesn't reproduce what is there now, so nothing is offered from it.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t rebuild this from its history'**
+  String get versionsCantTitle;
+
+  /// Under that title, above the list of backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. These backups have the notebook, and each opens as a new notebook.'**
+  String get versionsCantBody;
+
+  /// Under that title when the notebook has no backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. Add a backup in Files and space to keep copies.'**
+  String get versionsCantNoBackups;
+
+  /// When the chosen version is the same as now.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is different from now.'**
+  String get versionsSame;
+
+  /// Above an earlier version of a page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 box is different now.} other{{count} boxes are different now.}}'**
+  String versionsBoxesDifferent(int count);
+
+  /// Above an earlier version of a section.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page is different now.} other{{count} pages are different now.}}'**
+  String versionsPagesDifferent(int count);
+
+  /// Above an earlier version of a group.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 section is different now.} other{{count} sections are different now.}}'**
+  String versionsSectionsDifferent(int count);
+
+  /// After the count above a page: boxes added since, which are not drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 box was added since.} other{{count} boxes were added since.}}'**
+  String versionsBoxesAdded(int count);
+
+  /// Switch: outline what differs from now.
+  ///
+  /// In en, this message translates to:
+  /// **'Show changes'**
+  String get versionsShowChanges;
+
+  /// Label on a box, page or section that changed since.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed since'**
+  String get versionsChanged;
+
+  /// Label on something removed since.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed since'**
+  String get versionsRemoved;
+
+  /// Label on something added since.
+  ///
+  /// In en, this message translates to:
+  /// **'Added since'**
+  String get versionsAdded;
+
+  /// Label on a page or section moved elsewhere since.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved since'**
+  String get versionsMoved;
+
+  /// Label on something just restored, beside Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored'**
+  String get versionsRestored;
+
+  /// Under a page moved since: where it is now.
+  ///
+  /// In en, this message translates to:
+  /// **'Now in “{name}”'**
+  String versionsNowIn(String name);
+
+  /// Under something removed since that is in the recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'In the recycle bin'**
+  String get versionsInBin;
+
+  /// Under a page row: the subpages that come with it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{And 1 subpage} other{And {count} subpages}}'**
+  String versionsAndSubpages(int count);
+
+  /// Under a section row: pages inside it that differ.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page is different} other{{count} pages are different}}'**
+  String versionsInsideDifferent(int count);
+
+  /// Tooltip on a row's arrow: show that page or section as it was.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as it was'**
+  String get versionsShow;
+
+  /// Button: put it, as it was, beside the original.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore as a copy'**
+  String get versionsRestoreCopy;
+
+  /// Main button: put everything back as it was.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore all'**
+  String get versionsRestoreAll;
+
+  /// Question before a section or group is restored. {when} is like Yesterday, 3:00 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore “{name}” to {when}?'**
+  String versionsConfirmTitle(String name, String when);
+
+  /// In that question.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page goes back to how it was.} other{{count} pages go back to how they were.}}'**
+  String versionsConfirmBack(int count);
+
+  /// In that question.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page or section comes back.} other{{count} pages or sections come back.}}'**
+  String versionsConfirmReturns(int count);
+
+  /// In that question.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page or section goes to the recycle bin.} other{{count} pages or sections go to the recycle bin.}}'**
+  String versionsConfirmToBin(int count);
+
+  /// Last line of that question.
+  ///
+  /// In en, this message translates to:
+  /// **'You can undo this.'**
+  String get versionsConfirmUndo;
+
+  /// Notice after Restore all, with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored “{name}” to {when}.'**
+  String versionsRestoredNotice(String name, String when);
+
+  /// Name of a copy made from an earlier version or a backup: Week 3 (10 Mar). Saved with the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({date})'**
+  String versionsCopyName(String name, String date);
+
+  /// Notice after Restore as a copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied “{name}” as it was on {date}.'**
+  String versionsCopiedNotice(String name, String date);
+
+  /// When a backup copy holds no notebook file.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open this backup, as it has no notebook file. Nothing was changed. Try a newer one.'**
+  String get backupNoNotebook;
+
+  /// Heading in Open from folder, above backup folders found.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get backupsHeading;
+
+  /// Under a backup folder in Open from folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 dated copy} other{{count} dated copies}}'**
+  String backupCopies(int count);
+
+  /// When Undo after a restore is refused because someone changed the same things since.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo, as it has changed since. Nothing was changed. Restore it from Earlier versions instead.'**
+  String get versionsUndoChangedSince;
+
+  /// When Undo after a restore couldn't be worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo. Nothing was changed. Restore it from Earlier versions instead.'**
+  String get versionsUndoFailed;
+
+  /// Name of the backup every notebook gets on this device without being set up.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get backupOnThisDevice;
+
+  /// Menu item on a box in an earlier version of a page: put just this box back as it was.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore box'**
+  String get versionsRestoreBox;
+
+  /// Under "Notebook list is read-only": a newer Openote wrote the list of notebooks, so this one only reads it.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer Openote last used your notebook list. Notebooks you add, rename or delete now are forgotten at the next start.\n\nUpdate Openote to fix this.'**
+  String get saveProblemListLocked;
+
+  /// Shown once after start-up when the list of notebooks was damaged and Openote rebuilt it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebook list was automatically repaired.'**
+  String get listRepaired;
+
+  /// Free up space or Update storage could not run: a newer Openote wrote part of this notebook or the list of notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote first. Nothing has changed.'**
+  String get storageNeedsUpdate;
+
+  /// Free up space or Update storage could not run: the notebook folder could not be opened or found.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the notebook folder. Nothing has changed.'**
+  String get storageNoFolder;
+
+  /// Free up space could not run: some pictures are not yet copied into the notebook folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture or drawing isn’t safe in the notebook folder yet. Keep the notebook open for a minute, then try again.} other{{count} pictures or drawings aren’t safe in the notebook folder yet. Keep the notebook open for a minute, then try again.}}'**
+  String storagePicturesNotSafe(int count);
+
+  /// Free up space could not run until the notebook is opened again by this version.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the notebook, open it again, then try again.'**
+  String get storageReopen;
+
+  /// Free up space or Update storage could not run: the notebook is not open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the notebook first.'**
+  String get storageNotOpen;
+
+  /// Free up space or Update storage could not run: Openote is already doing this for a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote is busy with a notebook. Try again when it finishes.'**
+  String get storageBusy;
+
+  /// Free up space or Update storage could not run: the free space on the disk could not be measured.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check the free space, so nothing has changed.'**
+  String get storageNoSpaceCheck;
+
+  /// Free up space or Update storage could not run: not enough free space. {needed} and {free} are sizes such as 120 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs {needed} free, and the disk has {free}. Nothing has changed.'**
+  String storageNeedsSpace(String needed, String free);
+
+  /// Free up space could not run: another program or window has the notebook open.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else is using this notebook. Close it, then try again.'**
+  String get storageInUse;
+
+  /// Free up space stopped partway. Nothing was lost.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t finish freeing up space. Your pictures and drawings are safe.'**
+  String get storageFreeUpFailed;
+
+  /// Update storage did nothing: it was already done.
+  ///
+  /// In en, this message translates to:
+  /// **'Already updated.'**
+  String get storageAlreadyUpdated;
+
+  /// Undo storage update did nothing: it was already undone.
+  ///
+  /// In en, this message translates to:
+  /// **'Already undone.'**
+  String get storageAlreadyUndone;
+
+  /// Update storage could not run: the notebook’s history could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read the notebook’s history. Nothing has changed.'**
+  String get storageHistoryUnreadable;
+
+  /// Update storage could not run: the notebook has no history yet.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s no history yet. Change something, then try again.'**
+  String get storageNoHistory;
+
+  /// Update storage could not run: the history does not describe some pages or sections.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The history is missing 1 page or section, so nothing has changed.} other{The history is missing {count} pages or sections, so nothing has changed.}}'**
+  String storageHistoryMissing(int count);
+
+  /// Update storage failed partway and was rolled back.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update storage. Your notes haven’t changed.'**
+  String get storageUpdateFailed;
+
+  /// Undo storage update failed partway and was rolled back.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo the update. Your notes haven’t changed.'**
+  String get storageUndoFailed;
+
+  /// Looking for unused videos stopped: part of the notebook could not be read just then.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read part of this notebook, so nothing was removed. Try again shortly.'**
+  String get storagePartUnreadable;
+
+  /// Looking for unused videos waits: the notebook is still saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Still saving. Try again shortly.'**
+  String get storageStillSaving;
+
+  /// Looking for unused videos waits: changes from another device are still being added.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes are still arriving. Try again shortly.'**
+  String get storageChangesArriving;
+
+  /// Looking for unused videos stopped: the list of recent deletions could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check recent deletions, so no videos were removed.'**
+  String get storageDeletionsUnreadable;
+
+  /// Free up space could not shrink any handwriting. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t shrink handwriting.'**
+  String get storageShrinkFailed;
+
+  /// Status bar, while Openote updates old tables in this notebook by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating tables…'**
+  String get storageUpdatingTables;
+
+  /// Status bar, while Openote stores old handwriting more compactly by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Shrinking handwriting…'**
+  String get storageShrinkingHandwriting;
+
+  /// Status bar, after Openote stored old handwriting more compactly by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting shrunk.'**
+  String get storageHandwritingShrunk;
+
+  /// Tooltip on the H2 button.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 2'**
+  String get barHeading2;
+
+  /// Tooltip on the H3 button.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 3'**
+  String get barHeading3;
+
+  /// Eraser kind: rubs out only where it touches.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get eraserArea;
+
+  /// Eraser kind: removes every stroke it touches, whole.
+  ///
+  /// In en, this message translates to:
+  /// **'Stroke'**
+  String get eraserStroke;
+
+  /// Draw row: the pen follows the hand (no shape).
+  ///
+  /// In en, this message translates to:
+  /// **'Freehand'**
+  String get inkShapeFreehand;
+
+  /// Draw row shape button. Shift is the key name on the keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Line (hold Shift to keep it straight)'**
+  String get inkShapeLine;
+
+  /// Draw row shape button.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow (hold Shift to keep it straight)'**
+  String get inkShapeArrow;
+
+  /// Draw row shape button.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle (hold Shift for a square)'**
+  String get inkShapeRectangle;
+
+  /// Draw row shape button.
+  ///
+  /// In en, this message translates to:
+  /// **'Ellipse (hold Shift for a circle)'**
+  String get inkShapeEllipse;
+
+  /// Draw row shape button.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangle'**
+  String get inkShapeTriangle;
+
+  /// A colour choice: dark on a light page, light on a dark one.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get colourAutomatic;
+
+  /// Tooltip on Automatic in the colour window.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark on light pages, light on dark pages'**
+  String get colourAutomaticTip;
+
+  /// Colour picker: the row that opens the colour wheel, to make any colour.
+  ///
+  /// In en, this message translates to:
+  /// **'More colours'**
+  String get colourMore;
+
+  /// Colour picker: heading over Openote's own colours for this job (the pen colours for text).
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get colourSuggested;
+
+  /// Colour picker: heading over the grid of ten colours in three shades and the greys.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get colourGrid;
+
+  /// Colour picker: heading over the colours the person has made on the wheel. Same name as in colourKept.
+  ///
+  /// In en, this message translates to:
+  /// **'My colours'**
+  String get colourMine;
+
+  /// Hover on the dashed + at the end of My colours: it opens the colour wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a colour'**
+  String get colourMineAdd;
+
+  /// Colour picker, beside the Use button under the wheel: using the colour also keeps it in My colours.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept in My colours'**
+  String get colourKept;
+
+  /// Colour picker button under the wheel: colour the selection with the colour made, and keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get colourUse;
+
+  /// Right-click or long-press menu on one of My colours: take it out of the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get colourRemove;
+
+  /// Hover on the small cross on one of My colours.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from My colours'**
+  String get colourRemoveTip;
+
+  /// Line in the colour picker after one of My colours was removed, beside Undo. Text already in that colour keeps it.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour removed'**
+  String get colourRemoved;
+
+  /// Colour picker for a highlight, first row: take the highlight off.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlight'**
+  String get colourNoHighlight;
+
+  /// Colour picker for a box's background, first row: take the background colour off.
+  ///
+  /// In en, this message translates to:
+  /// **'No background'**
+  String get colourNoBackground;
+
+  /// Colour picker: the slider under the wheel that makes the colour darker or lighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get colourBrightness;
+
+  /// Screen-reader name of the colour wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour wheel'**
+  String get colourWheel;
+
+  /// Name of a pen or highlighter colour (tooltip on its swatch).
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get colourBlue;
+
+  /// Name of a pen colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get colourRed;
+
+  /// Name of a pen or highlighter colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get colourGreen;
+
+  /// Name of a pen colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get colourPurple;
+
+  /// Name of a pen colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get colourGold;
+
+  /// Name of a highlighter colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get colourYellow;
+
+  /// Name of a highlighter colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get colourPink;
+
+  /// Tooltip on Automatic under Draw with your finger.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingers stop drawing once you use a pen'**
+  String get touchDrawAutoTip;
+
+  /// Title of the colour window when choosing a highlight colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight colour'**
+  String get colourHighlightTitle;
+
+  /// Button: use the colour or setting chosen in this window.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get commonApply;
+
+  /// Font window: the search box.
+  ///
+  /// In en, this message translates to:
+  /// **'Search fonts'**
+  String get fontSearch;
+
+  /// Font window: nothing matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching fonts.'**
+  String get fontNoMatch;
+
+  /// Font window: the app’s own font, the first entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get fontDefault;
+
+  /// Font window: a sample line shown in each font. A short sentence using as many letters of the language as possible.
+  ///
+  /// In en, this message translates to:
+  /// **'The quick brown fox jumps over the lazy dog'**
+  String get fontSample;
+
+  /// Page row: the page is in pages; this switches it to an endless canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to canvas'**
+  String get objectRowSwitchToCanvas;
+
+  /// Page row: the page is an endless canvas; this switches it to pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to pages'**
+  String get objectRowSwitchToPages;
+
+  /// Toolbar icon, shown when a newer Openote is out. The window it opens gives the version.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote'**
+  String get barUpdateOpenote;
+
+  /// Toolbar: the menu holding the buttons that do not fit the window.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get barMore;
+
+  /// Right-click on a box: stop it moving when the pen or mouse brushes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get menuPin;
+
+  /// Right-click on a pinned box: let it move again.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get menuUnpin;
+
+  /// Right-click on a PDF page: pin every page of the same PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin all PDF pages'**
+  String get menuPinAllPdf;
+
+  /// Right-click on a pinned PDF page: unpin every page of the same PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin all PDF pages'**
+  String get menuUnpinAllPdf;
+
+  /// After Pin all PDF pages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Pinned 1 page.} other{Pinned {count} pages.}}'**
+  String menuPinnedPages(int count);
+
+  /// After Unpin all PDF pages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Unpinned 1 page.} other{Unpinned {count} pages.}}'**
+  String menuUnpinnedPages(int count);
+
+  /// Right-click on a picture: save a copy of it as a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save picture as'**
+  String get menuSavePicture;
+
+  /// Right-click on a PDF page: open the PDF in the viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open PDF'**
+  String get menuOpenPdf;
+
+  /// Right-click on a page link: turn it into a window onto that page.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as window'**
+  String get menuShowAsWindow;
+
+  /// Right-click on a window: turn it into a link to its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Change to link'**
+  String get menuChangeToLink;
+
+  /// Right-click on a box: its fill colour. Also the colour window’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'Background colour'**
+  String get menuBackgroundColour;
+
+  /// Right-click on a box with a fill: take the fill off.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove background'**
+  String get menuRemoveBackground;
+
+  /// Right-click: cut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get menuCut;
+
+  /// Right-click: paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get menuPaste;
+
+  /// Right-click: join the selected drawings into one.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get menuGroup;
+
+  /// Right-click: split a group back into its drawings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ungroup'**
+  String get menuUngroup;
+
+  /// Right-click: draw this box over the others.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring to front'**
+  String get menuBringToFront;
+
+  /// Right-click: draw this box under the others.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to back'**
+  String get menuSendToBack;
+
+  /// Right-click: delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get menuDelete;
+
+  /// The Delete key’s name as printed on keyboards, shown beside Delete in a menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Del'**
+  String get menuDeleteKey;
+
+  /// Right-click on the page: its background (blank, grid, dots, ruled).
+  ///
+  /// In en, this message translates to:
+  /// **'Page background'**
+  String get pageBackground;
+
+  /// Saving a picture that has not synced to this device yet.
+  ///
+  /// In en, this message translates to:
+  /// **'That picture hasn’t arrived yet. Try again after it syncs.'**
+  String get pictureNotHere;
+
+  /// Opening a PDF that has not synced to this device yet.
+  ///
+  /// In en, this message translates to:
+  /// **'That PDF hasn’t arrived yet. Try again after it syncs.'**
+  String get pdfNotHere;
+
+  /// After saving a copy of a picture. {path} is where it went.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {path}.'**
+  String savedTo(String path);
+
+  /// Shown while files are dragged over the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to add'**
+  String get dropToAdd;
+
+  /// After files were dropped on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 item.} other{Added {count} items.}}'**
+  String dropAdded(int count);
+
+  /// A folder was dropped on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders can’t be added. Drop files instead.'**
+  String get dropNoFolders;
+
+  /// Something dropped on the page could not be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t add that.'**
+  String get dropFailed;
+
+  /// Clicking a web link failed. {address} is the link.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open {address}.'**
+  String linkCouldNotOpen(String address);
+
+  /// A box showing part of another page, live. The Insert window dialog’s title, and what a screen reader calls the box.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get windowTitle;
+
+  /// Under the Window dialog’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'A live view of part of another page.'**
+  String get windowExplain;
+
+  /// Window dialog: the search box for a page.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a page'**
+  String get windowFindPage;
+
+  /// Window dialog: no page matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching pages.'**
+  String get windowNoMatch;
+
+  /// Window dialog: go back and pick another page.
+  ///
+  /// In en, this message translates to:
+  /// **'Change page'**
+  String get windowChangePage;
+
+  /// Window dialog: how to choose the part of the page to show.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag over “{title}” to choose what to show.'**
+  String windowDragOver(String title);
+
+  /// Window dialog: the page you are on, in the list of pages.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} (this page)'**
+  String windowThisPage(String title);
+
+  /// Window dialog: show the whole page rather than an area.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole page'**
+  String get windowWholePage;
+
+  /// Window dialog: no area chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to choose an area'**
+  String get windowDragArea;
+
+  /// Window dialog: an area has been chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Area chosen'**
+  String get windowAreaChosen;
+
+  /// Window dialog: the button that adds the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert window'**
+  String get windowInsert;
+
+  /// A window made by a newer Openote, which this one cannot draw.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote to see this window.'**
+  String get windowNewer;
+
+  /// The page a window shows has been deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This window’s page was deleted.'**
+  String get windowPageDeleted;
+
+  /// A window set to show the whole of the page it sits on.
+  ///
+  /// In en, this message translates to:
+  /// **'A window can’t show all of its own page.'**
+  String get windowOwnPage;
+
+  /// A window whose area is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to show yet.'**
+  String get windowNothingYet;
+
+  /// A window onto a page with a passcode, before it is given.
+  ///
+  /// In en, this message translates to:
+  /// **'This page has a passcode.'**
+  String get windowHasPasscode;
+
+  /// Tooltip on a window’s name: open the page it shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “{title}”'**
+  String windowOpen(String title);
+
+  /// Tooltip on a window’s name when its page is in the recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is in the recycle bin'**
+  String get windowInBin;
+
+  /// A window’s name when its page is in the recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} (deleted)'**
+  String windowDeletedTitle(String title);
+
+  /// A window’s name when its page no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted page'**
+  String get windowDeletedPage;
+
+  /// Side panel: every tagged line in the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get panelTags;
+
+  /// Side panel: the headings on this page.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get panelOutline;
+
+  /// Side panel: pages linking here and pages this one links to.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get panelLinks;
+
+  /// Tooltip on a side panel’s close button. {panel} is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {panel}'**
+  String panelClose(String panel);
+
+  /// Read aloud for a code box, then its code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code box. {code}'**
+  String a11yCodeBox(String code);
+
+  /// Read aloud for an equation, then the equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Equation. {equation}'**
+  String a11yEquation(String equation);
+
+  /// Read aloud for a file box. {name} is the file’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'File: {name}'**
+  String a11yFile(String name);
+
+  /// Read aloud for a flashcard. {question} is its question side.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcard: {question}'**
+  String a11yFlashcard(String question);
+
+  /// Read aloud for a graph.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph of {equation}'**
+  String a11yGraph(String equation);
+
+  /// Read aloud for a box that works out an equation’s value.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluate {equation}'**
+  String a11yEvaluate(String equation);
+
+  /// A box this version cannot show, on the page and read aloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown box'**
+  String get a11yUnknownBox;
+
+  /// The page title field, before anything is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Page title'**
+  String get pageTitleHint;
+
+  /// Read aloud for the page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Page title: {title}'**
+  String pageTitleA11y(String title);
+
+  /// Button on a selected box.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate (Ctrl+D)'**
+  String get canvasDuplicate;
+
+  /// What a new table’s top cells say until they are typed over.
+  ///
+  /// In en, this message translates to:
+  /// **'Header'**
+  String get tableHeader;
+
+  /// A full date with its weekday, as under a page title: Mon 3 Nov 2026. The names come from weekdaysShort and monthsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {day} {month} {year}'**
+  String dateDayFullYear(String weekday, String day, String month, String year);
+
+  /// Written in a PDF, in place of a page the export could not draw.
+  ///
+  /// In en, this message translates to:
+  /// **'This page couldn’t be exported. Open it in Openote and export it on its own.'**
+  String get exportPageFailed;
+
+  /// After a PDF export: pages that could not be drawn normally went in as a picture of the page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page is in as a picture, as it couldn’t be drawn normally.} other{{count} pages are in as pictures, as they couldn’t be drawn normally.}}'**
+  String expPagesPictured(int count);
+
+  /// After a PDF export: pages that could not be exported at all; each has a sheet saying so.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page couldn’t be exported. Open it and export it on its own.} other{{count} pages couldn’t be exported. Open each one and export it on its own.}}'**
+  String expPagesNotExported(int count);
+
+  /// A planner row for an exam in a section with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled section'**
+  String get planUntitledSection;
+
+  /// Under a calendar event that repeats in a way Openote cannot follow.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats. Later dates aren’t shown.'**
+  String get planRepeats;
+
+  /// A meeting link from an app Openote has no name for: Join Online.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get planOnline;
+
+  /// Adding a calendar: nothing was pasted.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a calendar address.'**
+  String get calNoAddress;
+
+  /// Adding a calendar from a file that could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that file.'**
+  String get calUnreadableFile;
+
+  /// What was pasted is not a web address.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t a web address.'**
+  String get calNotAddress;
+
+  /// The calendar file is bigger than Openote takes. {size} is in MB.
+  ///
+  /// In en, this message translates to:
+  /// **'That calendar is too big. The limit is {size} MB.'**
+  String calTooBig(String size);
+
+  /// The address answered, but not with a calendar (often a sign-in page).
+  ///
+  /// In en, this message translates to:
+  /// **'That address isn’t a calendar.'**
+  String get calNotCalendar;
+
+  /// The calendar asks for a password. Google’s own menu words in each language.
+  ///
+  /// In en, this message translates to:
+  /// **'That calendar needs a password. Use its private address instead. In Google Calendar: Settings ▸ your calendar ▸ “Secret address in iCal format”.'**
+  String get calNeedsPassword;
+
+  /// Nothing at the calendar’s address (404).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is at that address. Check it hasn’t expired.'**
+  String get calNotFound;
+
+  /// The calendar server asked Openote to slow down (429).
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar server is busy. Try again in a few minutes.'**
+  String get calBusy;
+
+  /// The calendar server failed (5xx).
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar server has a problem. Try again later.'**
+  String get calServerProblem;
+
+  /// Any other HTTP status from the calendar server. {code} is the number.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the calendar (error {code}).'**
+  String calStatus(String code);
+
+  /// The calendar’s address could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach that address. Check it and your connection.'**
+  String get calUnreachable;
+
+  /// A secure connection to the calendar server could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t connect securely to that server.'**
+  String get calInsecure;
+
+  /// The calendar server did not answer in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took too long to answer.'**
+  String get calTimeout;
+
+  /// The server hung up before the whole calendar arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar didn’t finish downloading. Download the .ics file and paste its location here.'**
+  String get calUnfinished;
+
+  /// A calendar could not be loaded for a reason Openote cannot name.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the calendar.'**
+  String get calUnknown;
+
+  /// Exporting as a folder, where a folder of that name is already.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder already exists.'**
+  String get exportFolderExists;
+
+  /// The folder chooser’s button when importing a folder of Markdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Import this folder'**
+  String get importThisFolder;
+
+  /// A board column’s heading in an exported Markdown file, when it has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Column'**
+  String get exportColumn;
+
+  /// In an exported file, in place of a window onto a page with a passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Window onto a locked page'**
+  String get exportWindowLocked;
+
+  /// In an exported file, in place of a window. {title} is its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Window: {title}'**
+  String exportWindowOnto(String title);
+
+  /// At the foot of an exported Markdown page that has a drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown can’t show this page’s drawing. Export it as a PDF to see it.'**
+  String get exportMdNoDrawing;
+
+  /// The import card’s heading while a OneNote import runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing notes'**
+  String get importTitle;
+
+  /// On the import card, so nobody waits for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages appear in the sidebar as they arrive. You can use them straight away.'**
+  String get importArriveNote;
+
+  /// Hide the import card; the import carries on.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get importHide;
+
+  /// Stop the import, keeping what has arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop import'**
+  String get importStop;
+
+  /// Under the import’s progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} pages'**
+  String importPagesOf(int done, int total);
+
+  /// Heading of the import card when the import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed'**
+  String get importFailedTitle;
+
+  /// Heading of the import card when the import was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Import cancelled'**
+  String get importCancelledTitle;
+
+  /// Heading of the import card when the notebook is ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook ready'**
+  String get importReadyTitle;
+
+  /// Button on the import card: open the imported notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open notebook'**
+  String get importOpenNotebook;
+
+  /// The chosen file could not be read from disk.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that file.'**
+  String get importNoLocation;
+
+  /// A file import finished. {what} lists what came, such as “332 pages and 40 pictures”.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {what}.'**
+  String importFileDone(String what);
+
+  /// A file import finished, but some sections could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Imported {what}. Couldn’t read 1 section.} other{Imported {what}. Couldn’t read {count} sections.}}'**
+  String importFileDoneSkipped(String what, int count);
+
+  /// A file import found nothing it could read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read anything in that file.'**
+  String get importNothingReadable;
+
+  /// A file import failed. The technical reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t import the file.'**
+  String get importFileFailed;
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 section, to be retried} other{{count} sections, to be retried}}'**
+  String importLostSections(int count);
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page, to be retried} other{{count} pages, to be retried}}'**
+  String importLostPages(int count);
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{handwriting on 1 page} other{handwriting on {count} pages}}'**
+  String importLostInk(int count);
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture} other{{count} pictures}}'**
+  String importLostPictures(int count);
+
+  /// Part of “Not imported: …”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String importLostFiles(int count);
+
+  /// What a file import brought. {n} is {count} with the reader’s thousands separator.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{n} pages}}'**
+  String arrivalPages(int count, String n);
+
+  /// What a file import brought.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture} other{{n} pictures}}'**
+  String arrivalPictures(int count, String n);
+
+  /// What a file import brought: strokes of handwriting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 handwriting stroke} other{{n} handwriting strokes}}'**
+  String arrivalStrokes(int count, String n);
+
+  /// What a file import brought.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 tag} other{{n} tags}}'**
+  String arrivalTags(int count, String n);
+
+  /// The last two of a list: “332 pages, 40 pictures and 12 tags”.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {last}'**
+  String listAnd(String first, String last);
+
+  /// A spreadsheet was bigger than a table holds.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} of {total} rows. A table holds up to {rows} × {columns}.'**
+  String importCsvCapped(int count, int total, int rows, int columns);
+
+  /// A OneNote notebook with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled notebook'**
+  String get importUntitledNotebook;
+
+  /// An imported section with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get importUnnamedSection;
+
+  /// An imported page with no title.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported page'**
+  String get importUnnamedPage;
+
+  /// An imported file with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get importUnnamedFile;
+
+  /// The file chooser’s kind for a .one file.
+  ///
+  /// In en, this message translates to:
+  /// **'OneNote section'**
+  String get importOneNoteSection;
+
+  /// While a .one file is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the section…'**
+  String get importReadingSection;
+
+  /// While a .one file’s pages are written.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing page {done} of {total}…'**
+  String importPageOf(int done, int total);
+
+  /// Strip over a notebook whose import was stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Import stopped with 1 page to go.} other{Import stopped with {count} pages to go.}}'**
+  String unfinishedStopped(int count);
+
+  /// As above, when the count is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Import stopped with some pages to go.'**
+  String get unfinishedStoppedSome;
+
+  /// Strip over a notebook still being imported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Still importing: 1 page to go.} other{Still importing: {count} pages to go.}}'**
+  String unfinishedArriving(int count);
+
+  /// As above, when the count is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Some pages are still to come.'**
+  String get unfinishedArrivingSome;
+
+  /// Button: carry on with an unfinished import now.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish now'**
+  String get unfinishedFinishNow;
+
+  /// Stop offering to finish an unfinished import.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t finish'**
+  String get unfinishedLeave;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Microsoft sign-in expired. Sign in again.'**
+  String get graphSignedOut;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy of Openote can’t sign in to Microsoft.'**
+  String get graphNoSignInSetUp;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open your browser to sign in.'**
+  String get graphNoBrowser;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in wasn’t finished, so nothing was imported.'**
+  String get graphSignInUnfinished;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That sign-in didn’t match, so it was refused.'**
+  String get graphSignInMismatch;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach Microsoft. Check your internet. Imported pages are safe.'**
+  String get graphUnreachable;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read Microsoft’s reply.'**
+  String get graphUnreadableReply;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Your organisation hasn’t approved Openote. An administrator may need to allow it.'**
+  String get graphNotApproved;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft refused this copy of Openote. It isn’t your account. Report this problem.'**
+  String get graphAppRefused;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote needs your permission to read your notebooks.'**
+  String get graphNeedsPermission;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft didn’t finish the sign-in.'**
+  String get graphSignInRefused;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft is busy. Try again later.'**
+  String get graphBusy;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read from OneNote.'**
+  String get graphReadFailed;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft won’t let Openote read that notebook.'**
+  String get graphNotebookRefused;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That notebook is no longer in OneNote.'**
+  String get graphNotebookGone;
+
+  /// A reason a OneNote sign-in or import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped.'**
+  String get graphStopped;
+
+  /// Heading of the browser page after a failed Microsoft sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in failed'**
+  String get graphPageFailed;
+
+  /// Heading of the browser page after signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get graphPageSignedIn;
+
+  /// The browser page after a failed sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this tab.'**
+  String get graphPageClose;
+
+  /// The browser page after signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this tab and go back to Openote.'**
+  String get graphPageBack;
+
+  /// A failed Microsoft sign-in, in Microsoft’s own words.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft said: {reason}'**
+  String graphMicrosoftSaid(String reason);
+
+  /// The PDF viewer’s hint at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Page Up and Page Down turn pages. Drag to select, Ctrl+C to copy.'**
+  String get pdfViewerKeys;
+
+  /// The update’s download did not finish or did not match its checksum.
+  ///
+  /// In en, this message translates to:
+  /// **'The download didn’t finish or was damaged, so nothing was installed. Check your internet and try again.'**
+  String get updateDownloadBroken;
+
+  /// The update’s installer would not start. The reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t start the installer.'**
+  String get updateInstallerFailed;
+
+  /// After release notes that were cut short.
+  ///
+  /// In en, this message translates to:
+  /// **'Read more on the download page.'**
+  String get updateReadMore;
+
+  /// Release notes: show all of them.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get updateShowMore;
+
+  /// Release notes: show fewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get updateShowLess;
+
+  /// Tooltip on the save indicator after a failed save. {problem} is what went wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'{problem} Press for details.'**
+  String shellSaveProblemTip(String problem);
+
+  /// Pen and touch test: what to do. The readings below it stay in English.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw in the box, hover the pen and press its buttons. Then copy the results into your report.'**
+  String get penTestInstructions;
+
+  /// Pen and touch test: inside the box.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw and hover here'**
+  String get penTestDrawHere;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl'**
+  String get keyCtrl;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get keyShift;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter'**
+  String get keyEnter;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Esc'**
+  String get keyEsc;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get keySpace;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Backspace'**
+  String get keyBackspace;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'PgUp'**
+  String get keyPageUp;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'PgDn'**
+  String get keyPageDown;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get keyHome;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get keyEnd;
+
+  /// A key name as printed on keyboards in this language. Shown in the keyboard shortcuts list; tooltips that name the key must spell it the same way.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu key'**
+  String get keyMenu;
+
+  /// The right mouse button, in the keyboard shortcuts list.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click'**
+  String get keyRightClick;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Anywhere'**
+  String get kmAnywhere;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get kmWriting;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get kmPage;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Equations'**
+  String get kmEquations;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables'**
+  String get kmTables;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Code boxes'**
+  String get kmCodeBoxes;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Boards'**
+  String get kmBoards;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF viewer'**
+  String get kmPdf;
+
+  /// Keyboard shortcuts list: a group heading, for where these keys work.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get kmFind;
+
+  /// Keyboard shortcuts list: the keys column, written in words.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab, after a word'**
+  String get kmKeysAfterWord;
+
+  /// Keyboard shortcuts list: the keys column, written in words.
+  ///
+  /// In en, this message translates to:
+  /// **'Just start typing'**
+  String get kmKeysJustType;
+
+  /// Keyboard shortcuts list: the keys column, written in words.
+  ///
+  /// In en, this message translates to:
+  /// **'( \" * … with text selected'**
+  String get kmKeysWrap;
+
+  /// Keyboard shortcuts list: the keys column, written in words. {space} is the Space key name.
+  ///
+  /// In en, this message translates to:
+  /// **'A backslash, a name, then {space}'**
+  String kmKeysSymbol(String space);
+
+  /// Keyboard shortcuts list: the keys column, written in words.
+  ///
+  /// In en, this message translates to:
+  /// **'/ then a number'**
+  String get kmKeysSlash;
+
+  /// Keyboard shortcuts list: the keys column, written in words. {space} is the Space key name.
+  ///
+  /// In en, this message translates to:
+  /// **'= then {space}'**
+  String kmKeysEqualsSpace(String space);
+
+  /// Keyboard shortcuts list: the keys column, written in words. {esc} is the Escape key name.
+  ///
+  /// In en, this message translates to:
+  /// **'{esc}, or ↓ from the last row'**
+  String kmKeysLeaveTable(String esc);
+
+  /// Keyboard shortcuts list: the keys column, written in words. {enter} is the Enter key name; {label} is the line at the foot of a board column.
+  ///
+  /// In en, this message translates to:
+  /// **'{enter} on “{label}”'**
+  String kmKeysAddCard(String enter, String label);
+
+  /// The line at the foot of a board column that adds a card.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a card'**
+  String get boardAddCard;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'This list'**
+  String get kmThisList;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous page'**
+  String get kmNextPrevPage;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous section'**
+  String get kmNextPrevSection;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New page after this one'**
+  String get kmNewPage;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New subpage'**
+  String get kmNewSubpage;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide or show the sidebar'**
+  String get kmSidebar;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New equation, or turn the selected words into one'**
+  String get kmNewEquation;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New equation on its own line'**
+  String get kmNewEquationLine;
+
+  /// Keyboard shortcuts list: what the keys do. Pop-ups are reminders and calendar alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between the sidebar, toolbar, page, panel and pop-ups'**
+  String get kmMoveAround;
+
+  /// Keyboard shortcuts list: what the keys do. {review} is the name of the Review list; {enter} and {del} are key names.
+  ///
+  /// In en, this message translates to:
+  /// **'{review} (English only). ↑ and ↓ move, {enter} accepts, {del} ignores'**
+  String kmReview(String review, String enter, String del);
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu here, or the selected box’s menu'**
+  String get kmMenu;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back one step'**
+  String get kmBack;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold / italic / underline'**
+  String get kmBoldItalicUnderline;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a table. At the start of a line, indent'**
+  String get kmTableOrIndent;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic. Again for bold, then both'**
+  String get kmItalicLadder;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Code / subscript, then strikethrough / superscript / italic, then bold / equation'**
+  String get kmMarkdownLadders;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscript / superscript (H₂O, x²)'**
+  String get kmSubSuper;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour the selection. Again to remove'**
+  String get kmColour;
+
+  /// Keyboard shortcuts list: what the keys do. {tags} is the five tag names, in order.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag the line: {tags}'**
+  String kmTagLine(String tags);
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get kmPaste;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap a character and its U+ code'**
+  String get kmUnicode;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Put them around the selection'**
+  String get kmWrap;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the next / previous box'**
+  String get kmSelectNextBox;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the nearest box that way'**
+  String get kmSelectNearest;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the selected box'**
+  String get kmEditBox;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Write in the selected box'**
+  String get kmWriteInBox;
+
+  /// Keyboard shortcuts list: what the keys do. {shift} is the Shift key name.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the box (add {shift} for 1 px)'**
+  String kmMoveBox(String shift);
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Select, Text, Pen, Highlighter, Eraser'**
+  String get kmTools;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy / cut / paste boxes'**
+  String get kmCopyBoxes;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate the box'**
+  String get kmDuplicateBox;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Group / ungroup'**
+  String get kmGroup;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the selection'**
+  String get kmDelete;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get kmRedo;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the page'**
+  String get kmPrint;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in / out'**
+  String get kmZoom;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset zoom'**
+  String get kmResetZoom;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New equation'**
+  String get kmEqStart;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish and keep writing'**
+  String get kmEqFinish;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous empty box'**
+  String get kmEqNextEmpty;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move along, into fractions and roots'**
+  String get kmEqLeftRight;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between top and bottom, or rows'**
+  String get kmEqUpDown;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbols by name, such as \\alpha or \\sqrt'**
+  String get kmEqSymbols;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'A fraction, such as 1/2'**
+  String get kmEqFraction;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Become ≤ ≥ ≠ →'**
+  String get kmEqBecome;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'A space, or finish a symbol name'**
+  String get kmEqSpace;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Step into a fraction or root before deleting'**
+  String get kmEqBackspace;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscript / superscript'**
+  String get kmSubSuperShort;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy, cut or paste as LaTeX'**
+  String get kmEqClipboard;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New row'**
+  String get kmNewRow;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New column'**
+  String get kmNewColumn;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the answer'**
+  String get kmEqAnswer;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous cell. The last one adds a row'**
+  String get kmTableTab;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between cells'**
+  String get kmTableArrows;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Cell below. The last one adds a row'**
+  String get kmTableEnter;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New line in the cell'**
+  String get kmTableNewLine;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the table'**
+  String get kmTableLeave;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert or delete a row or column'**
+  String get kmTableMenu;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Indent'**
+  String get kmIndent;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the board. Again to edit a card'**
+  String get kmBoardOpen;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move between cards and columns'**
+  String get kmBoardArrows;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the card'**
+  String get kmBoardMove;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'New card'**
+  String get kmBoardNew;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the card'**
+  String get kmBoardDelete;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the board'**
+  String get kmBoardLeave;
+
+  /// Keyboard shortcuts list: what the keys do. {good} is the Good grade.
+  ///
+  /// In en, this message translates to:
+  /// **'Show answer. Again for {good}'**
+  String kmStudyShow(String good);
+
+  /// Keyboard shortcuts list: what the keys do. {grades} is the four grade names, in order.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade: {grades}'**
+  String kmStudyGrade(String grades);
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the flashcard'**
+  String get kmStudySave;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous / next page'**
+  String get kmPdfPage;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'First / last page'**
+  String get kmFirstLast;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get kmScroll;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all / copy'**
+  String get kmSelectAllCopy;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the find bar'**
+  String get kmFindOpen;
+
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous match'**
+  String get kmFindMatch;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can’t save to this folder'**
+  String get startBlockedTitle;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. Windows’ own feature name, as Windows shows it in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Security’s “Controlled folder access” is blocking Openote.'**
+  String get startBlockedGuarded;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote isn’t allowed to save here.'**
+  String get startBlockedDenied;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. The reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t save here.'**
+  String get startBlockedFailed;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. The folder follows on the next line.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebooks are in:'**
+  String get startNotebooksIn;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes are safe and unchanged.'**
+  String get startNotesSafe;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying your notebooks…'**
+  String get startCopying;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy notebooks'**
+  String get startCopyNotebooks;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies them to {folder}. The originals stay.'**
+  String startCopiesTo(String folder);
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. The reason is under Details (advanced).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t copy the notebooks.'**
+  String get startCopyFailed;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Or allow Openote to save here'**
+  String get startAllowHere;
+
+  /// Startup screen shown when Openote can read its notebooks folder but cannot save into it. Menu names are Windows’ own in this language (checked against Microsoft’s help article, 30 Nov 2026).
+  ///
+  /// In en, this message translates to:
+  /// **'1. Open Windows Security, then Virus & threat protection.\n2. Under Ransomware protection, choose Manage ransomware protection.\n3. Choose Allow an app through Controlled folder access, then Add an allowed app, and pick Openote.\n4. Start Openote again.'**
+  String get startAllowSteps;
+
+  /// Startup screen shown when Openote failed to open; the error follows in full for a bug report.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t start'**
+  String get startFailedTitle;
+
+  /// Startup screen shown when Openote failed to open; the error follows in full for a bug report.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes aren’t affected. Report the problem and include the details below.'**
+  String get startFailedBody;
+
+  /// Added after the OneNote import message when some handwriting could not be decoded. Starts with a space.
+  ///
+  /// In en, this message translates to:
+  /// **' Some handwriting couldn’t be read and was left out.'**
+  String get nbSomeInkLeftOut;
+
+  /// The file picker would not open. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the file picker.'**
+  String get insertPickerFailed;
+
+  /// Insert menu: a notice or progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'That file has no rows in it.'**
+  String get insertTableNoRows;
+
+  /// A video could not be copied into the notebook. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t add the video.'**
+  String get insertVideoFailed;
+
+  /// Insert menu: a notice or progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'No other pages yet.'**
+  String get insertNoOtherPages;
+
+  /// Insert menu: a notice or progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the PDF…'**
+  String get insertOpeningPdf;
+
+  /// Insert menu: a notice or progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing page {done} of {total}…'**
+  String insertImportingPage(int done, int total);
+
+  /// A button on a notice that opens the technical detail of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get commonDetails;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in your usual app'**
+  String get fileOpenInApp;
+
+  /// Saves a copy of a file, video or PDF somewhere on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy'**
+  String get commonSaveCopy;
+
+  /// A PDF on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to read and copy'**
+  String get pdfOpenToRead;
+
+  /// A PDF on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page. Open to read and copy.} other{{count} pages. Open to read and copy.}}'**
+  String pdfPagesOpen(int count);
+
+  /// A web link box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can’t open this link'**
+  String get linkCantOpen;
+
+  /// A web link box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the link.'**
+  String get linkOpenFailed;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is missing.'**
+  String get fileMissing;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this device opens this kind of file. Save a copy instead.'**
+  String get fileNoApp;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this device opens this kind of file.'**
+  String get videoNoApp;
+
+  /// A file could not be opened. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the file.'**
+  String get fileOpenFailed;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this file?'**
+  String get fileRunTitle;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is a program, so opening it runs it. Only run it if you know what it is and where it came from.'**
+  String get fileRunBody;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy instead'**
+  String get fileSaveCopyInstead;
+
+  /// A file box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Run it'**
+  String get fileRunIt;
+
+  /// A copy of a file or video could not be saved. The reason is under Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the copy.'**
+  String get copyFailed;
+
+  /// On the face of a PDF whose file has not arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Not here yet. It may still be syncing.'**
+  String get pdfNotHereYet;
+
+  /// A picture box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture missing'**
+  String get pictureMissing;
+
+  /// The name of a video that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get videoDefaultName;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the player'**
+  String get videoClosePlayer;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Play here'**
+  String get videoPlayHere;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in your usual player'**
+  String get videoOpenInPlayer;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Why can’t this play here?'**
+  String get videoWhyCantPlay;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'This video has no file'**
+  String get videoNoFile;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'This video isn’t in this copy of the notebook'**
+  String get videoNotInCopy;
+
+  /// A video would not play. The reason shows on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t play this video.'**
+  String get videoPlayFailed;
+
+  /// A video box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · plays in your usual player'**
+  String videoPlaysElsewhere(String size);
+
+  /// Linux only: the system video library is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing here needs one more package'**
+  String get videoNeedsPackage;
+
+  /// Linux only. {commands} is the install commands, which stay as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote plays video through libmpv, which isn’t installed.\n\n{commands}\n\nThe .deb and .rpm packages install it themselves. This usually only comes up when Openote was unpacked by hand.'**
+  String videoLinuxAdvice(String commands);
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a video or link'**
+  String get mediaLinkTitle;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'A link opens in your browser. Use it for a lecture on Panopto or YouTube.'**
+  String get mediaLinkBody;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a web address that starts with http or https.'**
+  String get mediaLinkNeedsHttp;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get mediaLinkName;
+
+  /// An example name in the link window.
+  ///
+  /// In en, this message translates to:
+  /// **'Lecture 7: Truth tables'**
+  String get mediaLinkExample;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get mediaLinkChooseFile;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Add link'**
+  String get mediaLinkAdd;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying into the notebook'**
+  String get mediaCopying;
+
+  /// The window for adding a video or web link.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {size}'**
+  String mediaCopyProgress(int percent, String size);
+
+  /// {keys} is the shortcut, in this language’s key names.
+  ///
+  /// In en, this message translates to:
+  /// **'Run ({keys})'**
+  String codeRunTip(String keys);
+
+  /// A code box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get codeCopy;
+
+  /// A code box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear output'**
+  String get codeClearOutput;
+
+  /// A code box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the first {count} rows.'**
+  String codeShowingFirst(int count);
+
+  /// Title of the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get codeLanguage;
+
+  /// Label above what a code box printed.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get codeOutput;
+
+  /// Label above an error from a code box.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get codeError;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on this device'**
+  String get codeGroupRunsHere;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'C family'**
+  String get codeGroupCFamily;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Common languages'**
+  String get codeGroupCommon;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Web pages'**
+  String get codeGroupWeb;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Data files'**
+  String get codeGroupData;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get codeGroupTerminal;
+
+  /// A group in the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get codeGroupPlain;
+
+  /// A code box with no programming language.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text'**
+  String get codePlainText;
+
+  /// Written into a code box’s output, in the language of whoever ran it. The error follows on the next line.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t run this code.'**
+  String get codeRunStartFailed;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'The code didn’t print anything readable.'**
+  String get codeNothingReadable;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{Stopped after 1 second.} other{Stopped after {seconds} seconds.}}'**
+  String codeStopped(int seconds);
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} can’t run on this device.'**
+  String codeNoRunner(String language);
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'SQL can’t run safely on this device, so it didn’t run.'**
+  String get codeSqlUnsafe;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'Done.'**
+  String get codeDone;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Nothing was printed.'**
+  String get codeDoneNothingPrinted;
+
+  /// Written into a code box’s output, in the language of whoever ran it. {names} is the table names.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables on this page: {names}'**
+  String codeTablesOnPage(String names);
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. Add a table to this page.'**
+  String get codeNoTablesYet;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy of Openote can’t run code.'**
+  String get codeCantRun;
+
+  /// Written into a code box’s output, in the language of whoever ran it.
+  ///
+  /// In en, this message translates to:
+  /// **'Output cut off at {size} KB.'**
+  String codeOutputCut(int size);
+
+  /// Written into a new board in the language of whoever makes it; editable afterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get boardColTodo;
+
+  /// Written into a new board in the language of whoever makes it; editable afterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'Doing'**
+  String get boardColDoing;
+
+  /// Written into a new board in the language of whoever makes it; editable afterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get boardColDone;
+
+  /// Written into a new board in the language of whoever makes it; editable afterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'New column'**
+  String get boardNewColumn;
+
+  /// A board on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit card'**
+  String get boardEditCard;
+
+  /// A board on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete card'**
+  String get boardDeleteCard;
+
+  /// A board on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a column'**
+  String get boardAddColumn;
+
+  /// A board on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this empty column'**
+  String get boardDeleteEmptyColumn;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Structures'**
+  String get mathDoorShapes;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Operators'**
+  String get mathDoorOperators;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get mathDoorCompare;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculus'**
+  String get mathDoorCalculus;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Greek'**
+  String get mathDoorGreek;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get mathDoorSets;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Functions'**
+  String get mathDoorFunctions;
+
+  /// A tab of the maths bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Subjects'**
+  String get mathDoorSubjects;
+
+  /// What a maths bar tab holds, shown on hover. “Indices” is the school word for powers.
+  ///
+  /// In en, this message translates to:
+  /// **'Indices, roots, brackets, matrices and accents'**
+  String get mathTipShapes;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus or minus, times, divide and more'**
+  String get mathTipOperators;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Equals, inequalities and arrows'**
+  String get mathTipCompare;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Derivatives, integrals, limits, sums and products'**
+  String get mathTipCalculus;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Every Greek letter'**
+  String get mathTipGreek;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership, subsets, number sets and logic'**
+  String get mathTipSets;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'sin, cos, log and more'**
+  String get mathTipFunctions;
+
+  /// What a maths bar tab holds, shown on hover.
+  ///
+  /// In en, this message translates to:
+  /// **'Geometry, statistics and science'**
+  String get mathTipSubjects;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Structures'**
+  String get mathCatBuild;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Common'**
+  String get mathCatCommon;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets and logic'**
+  String get mathCatSets;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get mathCatStats;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Geometry'**
+  String get mathCatGeometry;
+
+  /// A group of maths search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Science'**
+  String get mathCatScience;
+
+  /// Hint in the maths symbol search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search, such as “not equal” or “theta”'**
+  String get mathSearchHint;
+
+  /// Heading over search results. {enter} is the Enter key name.
+  ///
+  /// In en, this message translates to:
+  /// **'{enter} picks the first match'**
+  String mathSearchFirst(String enter);
+
+  /// When a search finds nothing. {more} and {writeLatex} are the menu words.
+  ///
+  /// In en, this message translates to:
+  /// **'No button for that yet. You can write anything from {more} ▸ {writeLatex}.'**
+  String mathNoButton(String more, String writeLatex);
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a symbol by name'**
+  String get mathFindSymbol;
+
+  /// Menu item: type the equation as LaTeX.
+  ///
+  /// In en, this message translates to:
+  /// **'Write LaTeX'**
+  String get mathWriteLatex;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing LaTeX. Anything the buttons can’t do goes here.'**
+  String get mathWritingLatex;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the buttons'**
+  String get mathBackToButtons;
+
+  /// Hint in the LaTeX field; the example stays as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'LaTeX or plain maths, such as \\sum_(n=1)^oo 1/n^2'**
+  String get mathLatexHint;
+
+  /// Tips in the maths More menu. {space} is the Space key name.
+  ///
+  /// In en, this message translates to:
+  /// **'1/2 makes a fraction · \\sqrt \\sum \\theta · = then {space} works it out · Tab goes to the next box'**
+  String mathTips(String space);
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'The buttons can’t show this, so it stays as LaTeX.'**
+  String get mathButtonsCantShow;
+
+  /// {bit} is the LaTeX the buttons can’t show, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'The buttons can’t show “{bit}” yet, so it stays as LaTeX.'**
+  String mathButtonsCantShowBit(String bit);
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph'**
+  String get mathGraph;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph this equation beside it'**
+  String get mathGraphTip;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluate'**
+  String get mathEvaluate;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Try values in this equation, beside it'**
+  String get mathEvaluateTip;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Degrees. Click for radians.'**
+  String get mathDegrees;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Radians. Click for degrees.'**
+  String get mathRadians;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the view'**
+  String get mathResetView;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'As a decimal'**
+  String get mathAsDecimal;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'As a fraction'**
+  String get mathAsFraction;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Work it out again'**
+  String get mathWorkAgain;
+
+  /// Significant figures for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Figures'**
+  String get mathFigures;
+
+  /// Significant figures chosen automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get mathAuto;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to graph yet.'**
+  String get mathNothingToGraph;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to work out yet.'**
+  String get mathNothingToWorkOut;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'This uses something Openote can’t work out yet.'**
+  String get mathCantWorkOutYet;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use only one equals sign.'**
+  String get mathOneEquals;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'A vertical line needs a number, such as x = 3.'**
+  String get mathVerticalNeedsNumber;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'x is on both sides, so it can’t be graphed.'**
+  String get mathXBothSides;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Start it with y = to graph it.'**
+  String get mathStartWithY;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'A vertical line has no value to work out.'**
+  String get mathVerticalNoValue;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that.'**
+  String get mathCantRead;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t work that out.'**
+  String get mathCantWorkOut;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use one side of the equals sign only.'**
+  String get mathOneSide;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'A log needs a base above 1.'**
+  String get mathLogBase;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'A factorial needs a whole number, 0 or more.'**
+  String get mathFactorial;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Put one letter on its own on the left, then try values.'**
+  String get mathOneLetterLeft;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many brackets inside each other.'**
+  String get mathTooDeep;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'It ends too soon.'**
+  String get mathEndsEarly;
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {mark} is a bracket or bar, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing {mark}.'**
+  String mathMissing(String mark);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {text} is what was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote didn’t expect “{text}” here.'**
+  String mathUnexpected(String text);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {text} is what was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'“{text}” isn’t a number.'**
+  String mathBadNumber(String text);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {name} is a function name, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs brackets, such as {name}(a, b).'**
+  String mathNeedsBrackets(String name);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {name} is a function name, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs {count} numbers.'**
+  String mathNeedsNumbers(String name, int count);
+
+  /// A problem shown on a graph, an Evaluate box or an answer. {name} is a letter or word, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote doesn’t know “{name}”.'**
+  String mathUnknownName(String name);
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Its equation was deleted, so there’s nothing to work out.'**
+  String get mathEquationGone;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'No value'**
+  String get mathNoValue;
+
+  /// A problem shown on a graph, an Evaluate box or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in this equation'**
+  String get mathNotInEquation;
+
+  /// Evaluate box: which values still need typing. {names} is a list of letters.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter {names}'**
+  String mathEnterValues(String names);
+
+  /// Shown in place of an equation that can’t be drawn; the maths itself is safe. {name} is a LaTeX environment, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can’t show “{name}” yet. The maths is saved exactly as written.'**
+  String mathCantShowEnv(String name);
+
+  /// Shown in place of an equation that can’t be drawn; the maths itself is safe. {command} is a LaTeX command, as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote doesn’t know {command} yet. The maths is saved exactly as written.'**
+  String mathUnknownCommand(String command);
+
+  /// Shown in place of an equation that can’t be drawn; the maths itself is safe.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote can’t show this equation yet. The maths is saved exactly as written.'**
+  String get mathCantShow;
+
+  /// The maths bar or an equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read that maths, so nothing changed. It’s still on your clipboard.'**
+  String get mathPasteUnreadable;
+
+  /// What a screen reader says an equation does when activated.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate to edit'**
+  String get mathActivateToEdit;
+
+  /// What a screen reader says for an empty equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get mathEmpty;
+
+  /// Between items of a list, before the last two: “332 pages, 40 pictures and 12 tags”. Keep any space.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listSep;
+
+  /// Shown in place of an equation with nothing in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty equation. Click to edit.'**
+  String get mathEmptyEquation;
+
+  /// The Style field on Home: normal text, headings or quote.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get barStyle;
+
+  /// The Style menu entry for a line that is not a heading or a quote.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal text'**
+  String get barNormalText;
+
+  /// Home: takes every mark and colour off the selection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear formatting'**
+  String get barClearFormatting;
+
+  /// Home: makes the selection subscript (H₂O).
+  ///
+  /// In en, this message translates to:
+  /// **'Subscript'**
+  String get barSubscript;
+
+  /// Home: makes the selection superscript (x²).
+  ///
+  /// In en, this message translates to:
+  /// **'Superscript'**
+  String get barSuperscript;
+
+  /// Home: puts a line across the page below the current line.
+  ///
+  /// In en, this message translates to:
+  /// **'Line across the page'**
+  String get barLine;
+
+  /// Draw: the name under the pen size button.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get drawSize;
+
+  /// Equation tab: the name under the button that finds a symbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get mathFind;
+
+  /// Equation tab: the name under the button that switches to writing LaTeX. A product name; usually unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'LaTeX'**
+  String get mathLatex;
+
+  /// Equation tab: the angle button while angles are in degrees.
+  ///
+  /// In en, this message translates to:
+  /// **'Degrees'**
+  String get mathDegreesName;
+
+  /// Equation tab: the angle button while angles are in radians.
+  ///
+  /// In en, this message translates to:
+  /// **'Radians'**
+  String get mathRadiansName;
+
+  /// Draw: the name under the Select tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get drawSelect;
+
+  /// Draw: the name under the Text tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get drawText;
+
+  /// Draw: the name under the Pen tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get drawPen;
+
+  /// Draw: the name under the Highlighter tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlighter'**
+  String get drawHighlighter;
+
+  /// Draw: the name under the Eraser tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get drawEraser;
+
+  /// Draw: the name under the Lasso tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Lasso'**
+  String get drawLasso;
+
+  /// Page: the name under the button that makes things moved on the page line up with its grid. One word (owner, 1 Dec 2026); the tooltip says Snap to grid in full.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap'**
+  String get pageSnap;
+
+  /// Home: the name under the Tag button.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get barTag;
+
+  /// Draw: the six shapes (line, arrow, rectangle…) as one entry under More when the row is narrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes'**
+  String get drawShapes;
+
+  /// A maths symbol’s name, shown on hover and searched. {id} is the symbol’s id. Empty means the English name is used (function abbreviations and Greek letters).
+  ///
+  /// In en, this message translates to:
+  /// **'{id, select, frac{fraction} power{power} subscript{subscript} subsup{power and subscript} sqrt{square root} nthroot{nth root} cbrt{cube root} sum{sum} int{integral} iint{double integral} oint{closed integral} prod{product} sumin{sum from i = 1 to n} suminf{sum to infinity} prodin{product from i = 1 to n} intdx{definite integral, with dx} limx0{limit as x goes to 0} limxinf{limit as x goes to infinity} lim{limit} ddx{derivative} partial{partial derivative} paren{brackets that fit} abs{absolute value} floor{floor} ceil{ceiling} cases{piecewise} matrix{matrix} determinant{determinant} binom{choose} bar{bar} hat{hat} vec{vector arrow} dot{dot} tilde{tilde} prime{prime} words{words} pm{plus or minus} times{times} div{divide} cdot{times} neq{not equal} approx{roughly equal} leq{less than or equal} geq{greater than or equal} lt{less than} gt{greater than} percent{percent} degree{degrees} infty{infinity} factorial{factorial} propto{proportional to} ldots{and so on} equiv{identical to} eq{equals} cong{congruent to} ll{much less than} gg{much greater than} to{goes to} gets{left arrow} leftrightarrow{both ways} implies{implies} impliedby{is implied by} iff{if and only if} mapsto{maps to} therefore{therefore} because{because} in{is in} notin{is not in} subset{subset of} subseteq{subset of or equal} notsubset{not a subset of} cup{union} cap{intersection} emptyset{empty set} setminus{without} naturals{natural numbers} integers{integers} rationals{rational numbers} reals{real numbers} complex{complex numbers} forall{for all} exists{there exists} lnot{not} land{and} lor{or} oplus{exclusive or} mid{divides} nmid{does not divide} xbar{sample mean} xhat{estimate} sim{is distributed as} mu{mean} sigma_sym{standard deviation} variance{variance} prob{probability} expect{expected value} given{given} angle{angle} triangle{triangle} parallel{parallel to} perp{perpendicular to} similar{similar to} congruent{congruent to} rlharp{reversible reaction} Delta_sci{change in} rho{density} lambda_sci{wavelength} hbar{reduced Planck constant} nabla{gradient} fn_arcsin{sin inverse} fn_arccos{cos inverse} fn_arctan{tan inverse} fn_gcd{greatest common divisor} fn_lcm{lowest common multiple} fn_max{larger of} fn_min{smaller of} fn_nCr{combinations} fn_nPr{permutations} fn_logbase{log to a base} fn_etox{e to the power} fn_mod{remainder} fn_dx{with respect to x} nless{not less than} ngtr{not greater than} nleq{not less than or equal} ngeq{not greater than or equal} nsim{not similar to} ncong{not congruent to} nequiv{not identical to} nparallel{not parallel to} nsubseteq{not a subset of or equal} nsupset{does not contain} nsupseteq{does not contain or equal} nexists{there is no} nrightarrow{does not go to} nimplies{does not imply} niff{not equivalent to} mp{minus or plus} ast{star operator} circ{composed with} bullet{bullet} otimes{tensor product} odot{circled dot} surd{root sign} partial_sym{partial} vdots{vertical dots} cdots{middle dots} ddots{diagonal dots} simeq{asymptotically equal} doteq{approaches the limit} models{models} vdash{proves} supset{contains} supseteq{contains or equals} subsetneq{strictly a subset of} ni{contains the element} varnothing{the empty set} aleph{aleph} primes{prime numbers} uparrow{up arrow} downarrow{down arrow} longrightarrow{long arrow} hookrightarrow{injects into} nearrow{increasing} searrow{decreasing} measuredangle{measured angle} square_shape{square} diamond{diamond} rightangle{right angle} propto_sci{proportional to} ell{length} Re{real part} Im{imaginary part} mho{sample space} binomial{binomial distribution} normal{normal distribution} other{}}'**
+  String mathSymbolName(String id);
+
+  /// Right-click a notebook in the sidebar: opens the merge dialog with it ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge into another notebook'**
+  String get mergeMenu;
+
+  /// A notebook's details on the Notebooks screen: opens the merge dialog. Also the dialog's main button.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get mergeButton;
+
+  /// Title of the merge dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge notebooks'**
+  String get mergeTitle;
+
+  /// Merge dialog: heading over the notebooks to tick.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in'**
+  String get mergeBringIn;
+
+  /// Merge dialog: heading over the notebook they all go into.
+  ///
+  /// In en, this message translates to:
+  /// **'Into'**
+  String get mergeInto;
+
+  /// Merge dialog: heading over how they arrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange'**
+  String get mergeArrange;
+
+  /// Merge dialog, the Into choice: make a new notebook for them.
+  ///
+  /// In en, this message translates to:
+  /// **'A new notebook'**
+  String get mergeNewNotebook;
+
+  /// Empty name field for the new notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the new notebook'**
+  String get mergeNameHint;
+
+  /// Arrange choice (the default): each old notebook becomes one group.
+  ///
+  /// In en, this message translates to:
+  /// **'Each as a group'**
+  String get mergeAsGroups;
+
+  /// Under Each as a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Each notebook becomes a group, holding its sections.'**
+  String get mergeAsGroupsLine;
+
+  /// Arrange choice: the sections go straight in.
+  ///
+  /// In en, this message translates to:
+  /// **'As loose sections'**
+  String get mergeLoose;
+
+  /// Under As loose sections.
+  ///
+  /// In en, this message translates to:
+  /// **'The sections go straight in, after the ones already there.'**
+  String get mergeLooseLine;
+
+  /// Merge dialog: under the notebook chosen in Into, which cannot also be ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging into this one'**
+  String get mergeIntoThis;
+
+  /// Merge dialog: why a notebook cannot be ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish bringing it in from OneNote first'**
+  String get mergeWhyImporting;
+
+  /// Merge dialog: why a notebook cannot be ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by a newer Openote, so it can\'t be changed here'**
+  String get mergeWhyReadOnly;
+
+  /// Merge dialog: under each notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{sections, plural, =1{1 section} other{{sections} sections}} · {pages, plural, =1{1 page} other{{pages} pages}}'**
+  String mergeCounts(int sections, int pages);
+
+  /// Merge dialog, a warning before Merge: names are the ticked notebooks that live in a cloud folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{names} is in a cloud folder. Its sections will leave it on your other devices too.} other{{names} are in a cloud folder. Their sections will leave them on your other devices too.}}'**
+  String mergeCloud(int count, String names);
+
+  /// Merge dialog, always shown before Merge: the ticked notebooks go to the recycle bin once emptied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{names} then goes to the recycle bin, empty, for {days} days.} other{{names} then go to the recycle bin, empty, for {days} days.}}'**
+  String mergeToBin(int count, String names, int days);
+
+  /// Merge dialog while it works. name is the notebook they go into.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging into {name}'**
+  String mergeWorkingTitle(String name);
+
+  /// Under the bar while merging: sections and groups of the notebook moving now.
+  ///
+  /// In en, this message translates to:
+  /// **'Section {done} of {total}'**
+  String mergeWorkingLine(int done, int total);
+
+  /// Under the bar while merging.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel stops after this section. What has arrived stays.'**
+  String get mergeWorkingNote;
+
+  /// Done screen, after Cancel or a problem: notebooks only partly moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped partway, so what was left in {names} stays where it is.'**
+  String mergeDoneLeft(String names);
+
+  /// A section or group could not be moved, so the merge stopped. name is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} couldn\'t be moved, so the merge stopped there. It and everything after it stay where they were.'**
+  String mergeDoneProblem(String name);
+
+  /// Merge dialog: cancelled before anything moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped before anything moved.'**
+  String get mergeCancelledNothing;
+
+  /// Merge dialog when nothing was merged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was merged'**
+  String get mergeFailedTitle;
+
+  /// Nothing merged: a picture or file could not be read. notebook ▸ page says where.
+  ///
+  /// In en, this message translates to:
+  /// **'A picture or file in {notebook} ▸ {page} can\'t be read, so nothing was moved.'**
+  String mergeUnreadable(String notebook, String page);
+
+  /// Under the unreadable message.
+  ///
+  /// In en, this message translates to:
+  /// **'Open that page to see which one, or untick {notebook} and merge the others.'**
+  String mergeUnreadableHint(String notebook);
+
+  /// Nothing merged: opens the page with the unreadable picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the page'**
+  String get mergeOpenPage;
+
+  /// Nothing merged: not enough room on the device. size is like 1.2 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'There isn\'t enough room on this device, so nothing was moved. Merging needs about {size} free.'**
+  String mergeNoRoom(String size);
+
+  /// Nothing merged: the free space could not be checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn\'t check how much room is left on this device, so nothing was moved.'**
+  String get mergeCannotMeasure;
+
+  /// Nothing merged: a notebook is still coming in from OneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{notebook} is still coming in from OneNote, so nothing was moved.'**
+  String mergeImportingRefusal(String notebook);
+
+  /// Nothing merged: a notebook was made by a newer Openote.
+  ///
+  /// In en, this message translates to:
+  /// **'{notebook} was made by a newer Openote and can\'t be changed here, so nothing was moved.'**
+  String mergeReadOnlyRefusal(String notebook);
+
+  /// OneNote list: the main button, brings in what is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get oneNoteImport;
+
+  /// OneNote list, above it when there are more than three.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get oneNoteSelectAll;
+
+  /// OneNote list: replaces Select all once everything is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get oneNoteClearAll;
+
+  /// OneNote list, with two or more ticked: heading over the two choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring them in as'**
+  String get oneNoteBringAs;
+
+  /// OneNote list choice (the default): one notebook each.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate notebooks'**
+  String get oneNoteSeparate;
+
+  /// Under Separate notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'One Openote notebook for each, as they are in OneNote.'**
+  String get oneNoteSeparateLine;
+
+  /// OneNote list choice: all of them in one new notebook, which is then named.
+  ///
+  /// In en, this message translates to:
+  /// **'One notebook'**
+  String get oneNoteAsOne;
+
+  /// Under One notebook. The name field follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Each becomes a group in a new notebook.'**
+  String get oneNoteAsOneLine;
+
+  /// Notice: several ticked to come in as one notebook, and one did not finish.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn\'t finish, so nothing was merged. What came in is in separate notebooks for now.'**
+  String oneNoteNotMerged(String name);
+
+  /// Notice: several ticked, and one did not finish, so the rest were not started.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn\'t finish, so the ones after it weren\'t started.'**
+  String oneNoteQueueStopped(String name);
+
+  /// Notice: all came in, but the merge into one notebook could not run.
+  ///
+  /// In en, this message translates to:
+  /// **'The notebooks came in, but couldn\'t be merged. They are separate notebooks for now.'**
+  String get oneNoteMergeFailed;
+
+  /// The import card while several OneNote notebooks come in one after another.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook {index} of {total}: {name}'**
+  String importQueueTitle(int index, int total, String name);
+
+  /// The notice at the bottom once a merge is done (with Undo). target is the notebook they went into.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged into {target}.'**
+  String mergeToast(String target);
+
+  /// Added to a merge or move notice: pictures that had no bytes before it started, which it could not have lost.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One picture was already missing before this, and still is.} other{{count} pictures were already missing before this, and still are.}}'**
+  String mergeAlreadyMissing(int count);
+
+  /// Nothing merged: a chosen notebook already has a group inside a group, which the sidebar cannot show, and the merge would carry it over hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of {notebook} is somewhere the sidebar can\'t show, so nothing was moved.'**
+  String mergeWouldHide(String notebook);
+
+  /// Nothing merged: the check at the end found something the sidebar could not show, so the whole merge was taken back.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of it would have ended up where the sidebar can\'t show it, so the merge was undone. Nothing has changed.'**
+  String get mergeWouldHideAfter;
+
+  /// Nothing merged: the notebook it goes into has, in its recycle bin, an earlier copy of this page (from undoing a merge) that was changed after it arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier copy of “{page}” is in the recycle bin of {notebook}, with changes this merge would replace, so nothing was moved.'**
+  String mergeChangedCopy(String page, String notebook);
+
+  /// Under mergeChangedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the recycle bin of {notebook} and restore that copy or delete it, then merge again.'**
+  String mergeChangedCopyHint(String notebook);
+
+  /// Notice after dragging a section or group to another notebook: an earlier copy in that notebook's recycle bin has changes, so nothing moved.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier copy of “{name}” in the recycle bin of {notebook} has changes, so it wasn’t moved. Restore that copy or delete it there first.'**
+  String navMoveChangedCopy(String name, String notebook);
+
+  /// Menu item under Import from: bring notebooks over from OneNote, from an exported file or by signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'OneNote'**
+  String get nbmOneNote;
+
+  /// File-type name in the operating system's file picker beside .onepkg and .one.
+  ///
+  /// In en, this message translates to:
+  /// **'OneNote notebook or section'**
+  String get nbOneNoteFileType;
+
+  /// Menu item in Add notebook: bring back a whole notebook as it was in one of its backups, as a new notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get nbmRestoreBackup;
+
+  /// Title of the window that lists notebooks with backups, before choosing a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Which notebook?'**
+  String get backupPickNotebook;
+
+  /// Shown when no notebook on this device has a backup yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups on this device yet.'**
+  String get backupNone;
+
+  /// Title of the window listing the dates a notebook can be restored to. {name} is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore “{name}”'**
+  String backupRestoreTitle(String name);
+
+  /// One line under that title: what pressing Restore beside a date does.
+  ///
+  /// In en, this message translates to:
+  /// **'It comes back as a new notebook. Nothing else changes.'**
+  String get backupRestoreNote;
+
+  /// Small print on the Microsoft sign-in import route: a school or work account usually cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'School and work accounts usually need their IT team to allow Openote first.'**
+  String get oneNoteSignInNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

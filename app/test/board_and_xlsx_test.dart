@@ -147,7 +147,7 @@ void main() {
         x: 0,
         y: 0,
         w: 700,
-        content: BoardBlockView.starterContent()));
+        content: BoardBlockView.starterContent(lookupL(const Locale('en')))));
 
     Widget host(Block b) => MaterialApp(
       localizationsDelegates: kOnoteLocalizations,

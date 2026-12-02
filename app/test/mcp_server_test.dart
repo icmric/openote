@@ -125,6 +125,16 @@ void main() {
     expect(badOrigin, 403, reason: 'DNS-rebinding defence, spec §4.3');
   });
 
+  test('list_notebooks says which page is open', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final list = await call('list_notebooks') as List;
+    final open = list.firstWhere((n) => n['open'] == true) as Map;
+    expect(open['openPage'], {'id': app.pageId, 'title': isA<String>()});
+    for (final n in list.where((n) => n['open'] != true)) {
+      expect((n as Map).containsKey('openPage'), isFalse);
+    }
+  });
+
   test('tools/list names the whole v1 surface', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final r = await rpc('tools/list');
@@ -191,7 +201,8 @@ void main() {
     expect(b['content']['columns'][0]['cards'], ['write the api']);
   });
 
-  test('create_flashcards writes the page\'s own card form', () async {
+  test('create_flashcards writes card objects, sides exactly as given',
+      () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final made = await call('create_page', {'title': 'Bio deck'});
     final pageId = made['pageId'] as String;
@@ -199,15 +210,26 @@ void main() {
       'pageId': pageId,
       'cards': [
         {'front': 'What is osmosis', 'back': 'Diffusion of water'},
-        {'front': 'Define ATP', 'back': 'The cell\'s energy currency'},
+        {
+          'front': 'What is f(x) = [x]?',
+          'back': 'A rule (a function)\nthat maps [x] to f(x)',
+        },
       ],
     });
     expect(r['added'], 2);
     final back = await call('read_page', {'pageId': pageId});
-    final text =
-        (back['blocks'] as List).single['content']['text'] as String;
-    expect(text, contains('?[What is osmosis](Diffusion of water)'),
-        reason: 'the study system reads exactly this form off the page');
+    final block = (back['blocks'] as List).single as Map;
+    final text = block['content']['text'] as String;
+    expect(text, isNot(contains('?[')),
+        reason: 'the old form is never written');
+    final atoms = (block['content']['atoms'] as Map).values.toList();
+    expect(atoms, hasLength(2));
+    expect([for (final a in atoms) a['type']], ['card', 'card']);
+    expect(atoms[0]['content']['front'], 'What is osmosis');
+    expect(atoms[1]['content']['front'], 'What is f(x) = [x]?',
+        reason: 'brackets and parentheses are just characters');
+    expect(atoms[1]['content']['back'], 'A rule (a function)\nthat maps [x] to f(x)',
+        reason: 'and so is a line break');
   });
 
   test('search finds what the API wrote', () async {

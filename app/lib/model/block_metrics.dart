@@ -111,10 +111,14 @@ double _imageHeight(Block b) {
   return b.w * nh / nw;
 }
 
+/// A text box's size when it has none of its own, in the page's 120-dpi px.
+/// The editor, the layout, the PDF export and the size field all read it.
+const double kTextBlockFontPx = 15;
+
 double _textHeight(Block b) {
   final text = b.content['text'] as String? ?? '';
   if (text.isEmpty) return 60;
-  final size = (b.content['fontSize'] as num?)?.toDouble() ?? 15;
+  final size = (b.content['fontSize'] as num?)?.toDouble() ?? kTextBlockFontPx;
   final lh = (b.content['lineHeight'] as num?)?.toDouble() ?? 1.5;
   final width = b.w - 20;
   final atoms = text.contains(InlineAtom.scheme)

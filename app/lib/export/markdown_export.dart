@@ -1,52 +1,13 @@
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 
+import '../markdown/md_cards.dart';
 import '../math/substitute.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../store/media_store.dart';
 import 'md_common.dart';
-
-/// Page → Markdown export (OPEN-7 partial, MVP cut).
-///
-/// Freeform layout flattens to reading order (top-to-bottom, then
-/// left-to-right) per the File Format Spec §8 note that page.md is the
-/// convenience projection; page.json remains the fidelity path. Images are
-/// written into an assets/ folder next to the .md, content-addressed.
-Future<String?> exportPageMarkdown(AppState app) async {
-  if (app.pageId == null) return null;
-  final page = app.nodes.firstWhere((n) => n.id == app.pageId);
-  final location = await getSaveLocation(
-    suggestedName: '${safeFilename(page.title, fallback: 'page')}.md',
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'Markdown', extensions: ['md'])
-    ],
-  );
-  if (location == null) return null;
-
-  final assets = <String, String>{}; // hash -> filename
-  final media = <String, String>{}; // stored media name -> filename
-  final md = pageMarkdownOf(app, page.title, app.blocks,
-      assetsOut: assets, mediaOut: media);
-
-  final outPath = location.path;
-  await File(outPath).writeAsString(md);
-  // Write referenced image assets next to the file.
-  if (assets.isNotEmpty) {
-    final assetDir = Directory(p.join(p.dirname(outPath), 'assets'));
-    await assetDir.create(recursive: true);
-    for (final e in assets.entries) {
-      final bytes = app.blob(e.key);
-      if (bytes != null) {
-        await File(p.join(p.dirname(outPath), e.value)).writeAsBytes(bytes);
-      }
-    }
-  }
-  await writeExportedMedia(app, outPath, media);
-  return outPath;
-}
 
 /// Copy the videos and recordings [md] links to into the export's `assets/`.
 ///
@@ -120,6 +81,12 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
                 expandAtoms(b.content['text'] as String? ?? '', b.content))
             .trimRight());
         buf.writeln();
+      case BlockType.flashcard:
+        // Dropped without a word before: a page of cards exported as a page
+        // with no cards. A card is a question you open to see the answer.
+        buf.writeln(cardToMarkdown(b.content['front'] as String? ?? '',
+            b.content['back'] as String? ?? ''));
+        buf.writeln();
       case BlockType.math:
         final latex = b.content['latex'] as String? ?? '';
         if (latex.isNotEmpty) buf.writeln('\$\$\n$latex\n\$\$\n');
@@ -149,7 +116,9 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
         // something with. Silently writing nothing is what a missing case
         // does, and it is why this one is here.
         final latex = b.content['latex'] as String? ?? '';
-        if (latex.isNotEmpty) buf.writeln('Graph of \$$latex\$\n');
+        if (latex.isNotEmpty) {
+          buf.writeln('${app.strings.a11yGraph('\$$latex\$')}\n');
+        }
       case BlockType.substitute:
         // Same reasoning as a graph: Markdown has no live input box, so this
         // carries the equation and the value last typed into it, which is
@@ -170,7 +139,7 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
         final columns = b.content['columns'];
         if (columns is List) {
           for (final col in columns.whereType<Map>()) {
-            buf.writeln('## ${col['title'] ?? 'Column'}\n');
+            buf.writeln('## ${col['title'] ?? app.strings.exportColumn}\n');
             for (final card in (col['cards'] as List? ?? const [])) {
               buf.writeln('- $card');
             }
@@ -184,7 +153,7 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
         final ref = (b.content['ref'] as Map?)?.cast<String, dynamic>();
         final dst = ref?['pageId'] as String?;
         if (dst != null && (withheld?.call(dst) ?? false)) {
-          buf.writeln('> Window onto a page with a passcode\n');
+          buf.writeln('> ${app.strings.exportWindowLocked}\n');
         } else if (dst != null) {
           final title = app.nodes
                   .where((n) => n.id == dst)
@@ -192,8 +161,8 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
                   ?.title
                   .trim() ??
               '';
-          buf.writeln('> Window onto '
-              '[${title.isEmpty ? 'another page' : title}](onote://page/$dst)'
+          final shown = title.isEmpty ? app.strings.windowTitle : title;
+          buf.writeln('> ${app.strings.exportWindowOnto('[$shown](onote://page/$dst)')}'
               '\n');
         }
       case BlockType.file:
@@ -232,8 +201,7 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
     }
   }
   if (inkCount > 0) {
-    buf.writeln('> _This page also contains $inkCount ink strokes '
-        '(not representable in Markdown — see the .onote file or InkML export)._');
+    buf.writeln('> _${app.strings.exportMdNoDrawing}_');
   }
   return buf.toString();
 }

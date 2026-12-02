@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../core/focus_claim.dart';
 import '../editor/wrap_selection.dart';
+import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart' show clockIn, dayFullYearIn;
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 
 /// In-page title band (OneNote-style): the title and date live at the top of
@@ -35,7 +36,8 @@ class _PageTitleViewState extends State<PageTitleView> {
     // page gone — nothing to rename
     if (widget.app.node(pageId) == null) return;
     final t = _controller.text.trim();
-    widget.app.renameNode(pageId, t.isEmpty ? 'Untitled page' : t);
+    widget.app.renameNode(
+        pageId, t.isEmpty ? widget.app.strings.defaultPageName : t);
   }
 
   @override
@@ -57,7 +59,7 @@ class _PageTitleViewState extends State<PageTitleView> {
     final page = _page;
     if (page == null) return;
     _editingPageId = page.id;
-    _controller.text = page.title == 'Untitled page' ? '' : page.title;
+    _controller.text = isDefaultPageName(page.title) ? '' : page.title;
     // **Clicking the title is clicking out of whatever was being typed into.**
     // Leaving the paragraph as the editing block left its editor built, and
     // the standing keyboard claim an editor registers from `build` fires on
@@ -88,7 +90,6 @@ class _PageTitleViewState extends State<PageTitleView> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final page = _page;
     if (page == null) return const SizedBox.shrink();
 
@@ -100,14 +101,14 @@ class _PageTitleViewState extends State<PageTitleView> {
       });
     }
 
-    final titleColor = dark ? OnoteColors.moon0 : OnoteColors.graphite900;
+    final titleColor = context.surfaces.textStrong;
     final titleStyle = TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.w600,
       height: 1.1,
       color: titleColor,
     );
-    final isPlaceholder = page.title == 'Untitled page';
+    final isPlaceholder = isDefaultPageName(page.title);
 
     return SizedBox(
       width: widget.width,
@@ -152,7 +153,7 @@ class _PageTitleViewState extends State<PageTitleView> {
                           autoCloseFences: false)
                     ],
                     decoration: OnoteInput.bare.copyWith(
-                      hintText: 'Page title',
+                      hintText: L.of(context).pageTitleHint,
                     ),
                     onSubmitted: (_) {
                       _commit();
@@ -164,60 +165,45 @@ class _PageTitleViewState extends State<PageTitleView> {
                     },
                   )
                 : Semantics(
-                    label: 'Page title: ${page.title}',
+                    label: L.of(context).pageTitleA11y(page.title),
                     button: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _startEdit,
-                      child: Text(
-                        isPlaceholder ? 'Untitled page' : page.title,
-                        style: titleStyle.copyWith(
-                          color: isPlaceholder
-                              ? OnoteColors.graphite400
-                              : titleColor,
+                    // A click starts typing, so the pointer is the text
+                    // cursor, as over any other text that can be edited.
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.text,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _startEdit,
+                        child: Text(
+                          page.title,
+                          style: titleStyle.copyWith(
+                            color: isPlaceholder
+                                ? context.surfaces.textDisabled
+                                : titleColor,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
           ),
           const SizedBox(height: 2),
           Text(
-            _dateLine(page.createdAt),
+            _dateLine(L.of(context), page.createdAt),
             style:
-                const TextStyle(fontSize: 12, color: OnoteColors.graphite400),
+                TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
           ),
           const SizedBox(height: 6),
-          Container(
-              height: 1,
-              color: dark ? OnoteColors.night200 : OnoteColors.paper200),
+          Container(height: 1, color: context.surfaces.border),
         ],
       ),
     );
   }
 
-  static const _months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December'
-  ];
-  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-  String _dateLine(int ms) {
+  /// When the page was made, in the reader's language and their usual clock.
+  String _dateLine(L l, int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-    final ap = d.hour < 12 ? 'AM' : 'PM';
-    final mm = d.minute.toString().padLeft(2, '0');
-    return '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]} ${d.year}    $h:$mm $ap';
+    return '${dayFullYearIn(l, d)}    ${clockIn(l, d)}';
   }
 }

@@ -155,6 +155,23 @@ void main() {
           isA<_Refused>());
     });
 
+    test('the open page is named, unless a passcode covers it', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      Map openNotebook(dynamic l) =>
+          (l as List).firstWhere((n) => n['open'] == true) as Map;
+
+      // NEGATIVE CONTROL: an ordinary open page is named.
+      final shown = openNotebook(await call('list_notebooks'));
+      expect(shown['openPage'], {'id': lectures.id, 'title': 'Lectures'});
+
+      // Open on the locked page (even unlocked in the app): not named at all.
+      expect(app.unlockNode(diary.id, '2468'), isTrue);
+      await app.selectPage(diary.id);
+      final hidden = openNotebook(await call('list_notebooks'));
+      expect(hidden.containsKey('openPage'), isFalse);
+      expect(jsonEncode(hidden), isNot(contains('Diary')));
+    });
+
     test('a title search cannot be used to find out what is behind one',
         () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -494,7 +511,7 @@ void main() {
           PageProps());
       final md =
           await call('read_page', {'pageId': host.id, 'format': 'markdown'});
-      expect(md, contains('a page with a passcode'));
+      expect(md, contains('a locked page'));
       expect(md, isNot(contains('Diary')));
     });
   });

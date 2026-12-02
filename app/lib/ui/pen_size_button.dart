@@ -11,6 +11,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'command_button.dart';
+
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -104,26 +106,20 @@ class PenSizeButton extends StatelessWidget {
     app.refresh();
   }
 
+  /// A named command (§7a.2c): the current size as a dot, *Size* under it,
+  /// and a click opens the sizes.
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    return Tooltip(
-      message: l.barPenSize(label(app.penSize)),
-      child: InkWell(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: OnoteRadius.smAll,
-        onTap: () => _open(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            // The dot it would put down, so the row still advertises the size
-            // without spending a button per preset to do it.
-            _dot(context, app.penSize, on: true),
-            Icon(Icons.arrow_drop_down,
-                size: 16, color: context.surfaces.textSecondary),
-          ]),
-        ),
-      ),
+    return CommandButton(
+      glyph: SizedBox(
+          width: 20,
+          height: 20,
+          child: FittedBox(child: _dot(context, app.penSize, on: false))),
+      label: l.drawSize,
+      tooltip: l.barPenSize(label(app.penSize)),
+      dropdown: true,
+      onPressed: () => _open(context),
     );
   }
 }

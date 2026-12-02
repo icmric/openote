@@ -29,14 +29,7 @@ class LPt extends L {
   }
 
   @override
-  String get barBlankOut => 'Ocultar a seleção';
-
-  @override
-  String get barBlankOutNeedsSelection =>
-      'Selecione antes as palavras que quer ocultar.';
-
-  @override
-  String get barBold => 'Negrito  (Ctrl+B)';
+  String get barBold => 'Negrito (Ctrl+B)';
 
   @override
   String get barBulletList => 'Lista com marcadores';
@@ -45,13 +38,10 @@ class LPt extends L {
   String get barCheckbox => 'Caixa de seleção';
 
   @override
-  String get barClickIntoTextBox => 'Clique numa caixa de texto';
+  String get barClickIntoTextBox => 'Clique primeiro numa caixa de texto';
 
   @override
-  String get barDefinitionCard => 'Cartão de definição';
-
-  @override
-  String get barDueDateChange => 'Mudar o prazo…';
+  String get barDueDateChange => 'Mudar o prazo';
 
   @override
   String get barDueDateClear => 'Tirar o prazo';
@@ -63,66 +53,40 @@ class LPt extends L {
   String get barDueDatePickerTitle => 'Prazo';
 
   @override
-  String get barDueDateSet => 'Prazo…';
+  String get barDueDateSet => 'Prazo';
 
   @override
   String get barEquationBadge => 'Equação';
 
   @override
-  String get barEraserSplit => 'Corta os traços onde você esfrega';
+  String get barEraserSplit => 'Apaga só onde você esfrega';
 
   @override
-  String get barEraserWhole => 'Apaga o traço inteiro que você tocar';
+  String get barEraserWhole => 'Apaga traços inteiros';
 
   @override
-  String get barEscWhenDone => 'Esc quando terminar';
+  String get barEscWhenDone => 'Pressione Esc quando terminar';
 
   @override
   String get barExport => 'Exportar';
 
   @override
-  String get barExportCanvas => 'Para o Obsidian Canvas (.canvas)';
+  String get barExportCanvas => 'Obsidian Canvas (.canvas)';
 
   @override
   String get barExportInk => 'Só o desenho (.inkml)';
 
   @override
-  String get barExportMarkdown => 'Markdown (.md)';
+  String get barExportPdfPicture => 'PDF (como imagem)';
 
   @override
-  String get barExportNotebook =>
-      'Salvar o caderno inteiro como pastas e arquivos…';
-
-  @override
-  String get barExportNotebookBusy => 'Salvando o caderno…';
-
-  @override
-  String barExportPageProgress(int done, int total) {
-    return 'Página $done de $total…';
-  }
-
-  @override
-  String get barExportPdf => 'PDF (.pdf)';
-
-  @override
-  String get barExportPdfPicture => 'PDF — imagem da página';
-
-  @override
-  String get barExportPrint => 'Imprimir…';
-
-  @override
-  String get barExportTip => 'Exportar a página…';
-
-  @override
-  String barExportedTo(String path) {
-    return 'Exportado para $path';
-  }
+  String get barExportPrint => 'Imprimir';
 
   @override
   String get barFindOnPage => 'Procurar na página';
 
   @override
-  String get barFindOnPageTip => 'Procurar na página  (Ctrl+F)';
+  String get barFindOnPageTip => 'Procurar na página (Ctrl+F)';
 
   @override
   String get barFontSizeDefault => 'Padrão';
@@ -142,49 +106,31 @@ class LPt extends L {
   String get barInkColourTitle => 'Cor da caneta';
 
   @override
-  String get barInkDefaultColour => 'Tinta predefinida — acompanha a página';
-
-  @override
   String get barInkHighlighterColourTitle => 'Cor do marcador';
 
   @override
-  String get barInkMoreColours => 'Mais cores…';
+  String get barInkMoreColours => 'Mais cores';
 
   @override
   String get barInkPickColour => 'Obter uma cor da página';
 
   @override
-  String get barInkPickingHint =>
-      'Clique em algo na página para usar a sua cor';
+  String get barInkPickingHint => 'Clique na página para pegar a cor.';
 
   @override
   String get barInlineCode => 'Código no texto';
 
   @override
-  String get barItalic => 'Itálico  (Ctrl+I)';
+  String get barItalic => 'Itálico (Ctrl+I)';
 
   @override
-  String get barLassoHint =>
-      'Contorne o traço para selecioná-lo — depois arraste ou apague';
-
-  @override
-  String get barMakeCardFromLine => 'Transformar esta linha num cartão';
-
-  @override
-  String get barNewCard => 'Novo cartão';
+  String get barLassoHint => 'Contorne um desenho para selecioná-lo';
 
   @override
   String get barNumberedList => 'Lista numerada';
 
   @override
-  String get barOpenStudyPanel => 'Abrir o painel de estudo';
-
-  @override
   String get barPageOverview => 'Vista geral da página';
-
-  @override
-  String get barPenProximity =>
-      'Aproximar a caneta da página muda para traço.\nSe escolher outra ferramenta com a caneta por perto, ela fica\naté a caneta se afastar e voltar. A ponta traseira da caneta (ou\no botão dela, mantido apertado) apaga.';
 
   @override
   String barPenSize(String size) {
@@ -192,32 +138,26 @@ class LPt extends L {
   }
 
   @override
-  String get barPenSizeExact => 'Tamanho exato…';
+  String get barPenSizeExact => 'Tamanho exato';
 
   @override
   String get barPlanner => 'Agenda';
 
   @override
-  String get barPlannerEmpty => 'Agenda — todas as suas datas num lugar só';
-
-  @override
   String barPlannerOverdue(int count) {
-    return 'Agenda — $count para hoje ou atrasados';
+    return 'Agenda: $count para hoje ou atrasados';
   }
 
   @override
   String barPlannerToday(int count) {
-    return 'Agenda — $count para hoje';
+    return 'Agenda: $count para hoje';
   }
-
-  @override
-  String get barQuestionCard => 'Cartão de pergunta';
 
   @override
   String get barQuote => 'Citação';
 
   @override
-  String get barRedo => 'Refazer  (Ctrl+Y)';
+  String get barRedo => 'Refazer (Ctrl+Y)';
 
   @override
   String barRemindersWaiting(int count) {
@@ -232,14 +172,11 @@ class LPt extends L {
 
   @override
   String barSaveFailed(String reason) {
-    return 'Não deu para salvar: $reason';
+    return 'Não foi possível salvar o arquivo. $reason';
   }
 
   @override
   String get barSettings => 'Configurações';
-
-  @override
-  String get barSettingsTip => 'Configurações…';
 
   @override
   String get barStrikethrough => 'Tachado';
@@ -260,7 +197,7 @@ class LPt extends L {
 
   @override
   String get barStudyEmpty =>
-      'Estudo — marque uma linha como Pergunta ou Definição para virar cartão';
+      'Marque uma linha como Pergunta ou Definição para criar cartões';
 
   @override
   String barStudyExamCountdown(String when) {
@@ -280,7 +217,7 @@ class LPt extends L {
   String get barTabPage => 'Página';
 
   @override
-  String get barTagLine => 'Marcar esta linha (A fazer, Importante, Pergunta…)';
+  String get barTagLine => 'Marcar esta linha';
 
   @override
   String barTagged(String tags) {
@@ -288,55 +225,46 @@ class LPt extends L {
   }
 
   @override
-  String get barTextColour => 'Aplicar cor ao texto';
+  String get barTextColour => 'Cor do texto';
 
   @override
-  String get barTextFont => 'Fonte do texto…';
+  String get barTextFont => 'Fonte';
 
   @override
-  String get barTextSize => 'Tamanho do texto (pontos)';
+  String get barTextSize => 'Tamanho do texto';
 
   @override
-  String get barTextSizeDisabled =>
-      'Clique numa caixa de texto para mudar o tamanho';
+  String get barToolEraser => 'Borracha (E)';
 
   @override
-  String get barToolEraser => 'Borracha  (E)';
+  String get barToolHighlighter => 'Marca-texto (H)';
 
   @override
-  String get barToolHighlighter => 'Marca-texto  (H)';
+  String get barToolLasso => 'Laço';
 
   @override
-  String get barToolLasso => 'Selecionar o traço com o laço';
+  String get barToolPen => 'Caneta (P)';
 
   @override
-  String get barToolPen => 'Caneta  (P)';
+  String get barToolSelect => 'Selecionar (V)';
 
   @override
-  String get barToolSelect => 'Selecionar / mover  (V)';
+  String get barToolText => 'Texto (T)';
 
   @override
-  String get barToolText => 'Texto  (T)';
+  String get barUnderline => 'Sublinhado (Ctrl+U)';
 
   @override
-  String get barUnderline => 'Sublinhado  (Ctrl+U)';
+  String get barUndo => 'Desfazer (Ctrl+Z)';
 
   @override
-  String get barUndo => 'Desfazer  (Ctrl+Z)';
+  String get canvasDeleteSelection => 'Eliminar (Del)';
 
   @override
-  String barUpdateTo(String version) {
-    return 'Atualizar para $version…';
-  }
+  String get canvasGroupSelection => 'Agrupar (Ctrl+G)';
 
   @override
-  String get canvasDeleteSelection => 'Eliminar  (Del)';
-
-  @override
-  String get canvasGroupSelection => 'Agrupar  (Ctrl+G)';
-
-  @override
-  String get canvasUngroupSelection => 'Desagrupar  (Ctrl+Shift+G)';
+  String get canvasUngroupSelection => 'Desagrupar (Ctrl+Shift+G)';
 
   @override
   String get commandNotInDemo => 'Não disponível na demonstração web';
@@ -352,9 +280,6 @@ class LPt extends L {
 
   @override
   String get commonCopy => 'Copiar';
-
-  @override
-  String get commonDelete => 'Apagar';
 
   @override
   String get commonDetailsAdvanced => 'Detalhes (avançado)';
@@ -375,14 +300,11 @@ class LPt extends L {
   String get commonOpen => 'Abrir';
 
   @override
-  String get commonOpenEllipsis => 'Abrir…';
-
-  @override
   String get commonSkip => 'Pular';
 
   @override
   String importBringingIn(String name, int done, int total) {
-    return 'A trazer «$name» — $done de $total páginas…';
+    return 'Importando “$name”: $done de $total páginas…';
   }
 
   @override
@@ -404,26 +326,25 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count páginas importadas, mas não foi possível trazer $detail.',
-      one: '1 página importada, mas não foi possível trazer $detail.',
+      other: '$count páginas importadas. Não importado: $detail.',
+      one: '1 página importada. Não importado: $detail.',
     );
     return '$_temp0';
   }
 
   @override
-  String get importEmptyNotebook => 'Esse bloco de notas não tinha páginas.';
+  String get importEmptyNotebook => 'Esse caderno não tem páginas.';
 
   @override
-  String get importFailedGeneric =>
-      'Não foi possível trazer esse bloco de notas.';
+  String get importFailedGeneric => 'Não foi possível importar esse caderno.';
 
   @override
   String importFoundPages(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count páginas para trazer. A começar…',
-      one: '1 página para trazer. A começar…',
+      other: '$count páginas para importar. Começando…',
+      one: '1 página para importar. Começando…',
     );
     return '$_temp0';
   }
@@ -433,14 +354,14 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count secções encontradas — a ver o que contêm…',
-      one: '1 secção encontrada — a ver o que contém…',
+      other: '$count seções encontradas. Verificando…',
+      one: '1 seção encontrada. Verificando…',
     );
     return '$_temp0';
   }
 
   @override
-  String get importLookingAround => 'A examinar o seu bloco de notas…';
+  String get importLookingAround => 'Verificando o caderno…';
 
   @override
   String importPartialBroke(int count) {
@@ -448,7 +369,9 @@ class LPt extends L {
       count,
       locale: localeName,
       other:
-          'Algo correu mal a meio, mas as $count páginas já trazidas estão aqui. O Openote termina o resto sozinho mais tarde.',
+          'Algo deu errado. $count páginas já estão aqui, e o Openote termina o resto depois.',
+      one:
+          'Algo deu errado. 1 página já está aqui, e o Openote termina o resto depois.',
     );
     return '$_temp0';
   }
@@ -459,7 +382,8 @@ class LPt extends L {
       count,
       locale: localeName,
       other:
-          '$detail As $count páginas já trazidas estão aqui. O Openote termina o resto sozinho mais tarde, ou pode começar de novo quando quiser.',
+          '$detail $count páginas já estão aqui. O Openote termina o resto depois.',
+      one: '$detail 1 página já está aqui. O Openote termina o resto depois.',
     );
     return '$_temp0';
   }
@@ -476,8 +400,8 @@ class LPt extends L {
       count,
       locale: localeName,
       other:
-          'Parado — as $count páginas já trazidas ficam. Pode terminar quando quiser.',
-      one: 'Parado — a página já trazida fica. Pode terminar quando quiser.',
+          'Parado. $count páginas foram importadas. Você pode terminar depois.',
+      one: 'Parado. 1 página foi importada. Você pode terminar depois.',
     );
     return '$_temp0';
   }
@@ -487,12 +411,12 @@ class LPt extends L {
 
   @override
   String importThrottled(int seconds) {
-    return 'A Microsoft pediu ao Openote para abrandar — continua em ${seconds}s. Nada do que já chegou se perde.';
+    return 'A Microsoft pediu ao Openote para ir mais devagar. Continuando em $seconds s.';
   }
 
   @override
   String get importThrottledSoon =>
-      'A Microsoft pediu ao Openote para abrandar — continua num momento. Nada do que já chegou se perde.';
+      'A Microsoft pediu ao Openote para ir mais devagar. Continuando em breve.';
 
   @override
   String importWritingPages(int count) {
@@ -535,7 +459,7 @@ class LPt extends L {
   String get insertGroupBringIn => 'Trazer';
 
   @override
-  String get insertGroupLinkUp => 'Ligar';
+  String get insertGroupLinkUp => 'Links';
 
   @override
   String get insertGroupWrite => 'Escrever';
@@ -550,12 +474,14 @@ class LPt extends L {
   String get insertPageWindow => 'Janela';
 
   @override
-  String get insertPdfAsCard => 'Como cartão — abre numa janela';
+  String get insertPdfAsCard => 'Em um visualizador pop-up';
 
   @override
-  String insertPdfFailed(String reason) {
-    return 'A importação do PDF falhou: $reason';
-  }
+  String get insertPdfAsCardTip =>
+      'Coloca um pequeno botão na página. Clique nele para ler o PDF no visualizador do próprio Openote, sobre suas notas.';
+
+  @override
+  String get insertPdfFailed => 'Não foi possível importar o PDF.';
 
   @override
   String insertPdfImported(int count, String where) {
@@ -565,7 +491,7 @@ class LPt extends L {
       other: '$count slides importados',
       one: '1 slide importado',
     );
-    return '$_temp0$where — pegue a caneta e escreva por cima. O texto dos slides pode ser procurado.';
+    return '$_temp0$where. Escreva neles com a caneta e pesquise o texto.';
   }
 
   @override
@@ -578,10 +504,10 @@ class LPt extends L {
   String get insertPdfPrintout => 'Impresso nesta página';
 
   @override
-  String get insertPdfSlides => 'Slides PDF';
+  String get insertPdfSlides => 'PDF';
 
   @override
-  String get insertPdfUnreadable => 'Não deu para ler esse PDF.';
+  String get insertPdfUnreadable => 'Não foi possível ler o PDF.';
 
   @override
   String get insertPickImages => 'Imagens';
@@ -605,16 +531,10 @@ class LPt extends L {
   String get insertTableFromFileTip => 'CSV ou Excel';
 
   @override
-  String get insertTextBox => 'Caixa';
-
-  @override
   String get insertVideo => 'Vídeo';
 
   @override
   String get insertVideoTip => 'Uma gravação de aula, ou qualquer link da web';
-
-  @override
-  String get linkEdit => 'Editar link…';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -622,148 +542,221 @@ class LPt extends L {
   }
 
   @override
-  String navAllCount(int total) {
-    return 'Todos os $total';
-  }
-
-  @override
   String get navBinEmpty => 'Nada apagado.';
 
   @override
-  String get navBinItems => 'Itens';
-
-  @override
-  String get navBinNotebooks => 'Cadernos';
-
-  @override
   String navBinRetention(int days) {
-    return 'O que está aqui é apagado de vez depois de $days dias.';
+    return 'Os itens são apagados de vez depois de $days dias.';
   }
-
-  @override
-  String get navClose => 'Fechar';
-
-  @override
-  String get navCollapse => 'Fechar o navegador  (Ctrl+\\)';
 
   @override
   String get navColour => 'Cor';
 
   @override
-  String get navColourDefault => 'Padrão';
+  String get navComingUp => 'Em breve';
 
   @override
-  String get navComingUp => 'EM BREVE';
-
-  @override
-  String get navDeleteForever => 'Apagar para sempre';
-
-  @override
-  String navDeleteForeverBody(String title, String caveat) {
-    return '“$title” e todas as suas páginas serão removidas para sempre. Não dá para desfazer.$caveat';
+  String navDeleteForeverTitle(String title) {
+    return 'Apagar «$title» de vez?';
   }
-
-  @override
-  String get navDeleteForeverTitle => 'Apagar de vez?';
 
   @override
   String get navDeletePermanently => 'Apagar de vez';
 
   @override
-  String navDeletedGroup(String title) {
-    return 'Grupo “$title” apagado';
+  String get navSectionsHeader => 'Seções';
+
+  @override
+  String get navNewSectionOrGroup => 'Nova seção ou grupo';
+
+  @override
+  String get dropMoveAbove => 'Mover para cima';
+
+  @override
+  String get dropMoveBelow => 'Mover para baixo';
+
+  @override
+  String get dropGroupTogether => 'Agrupar';
+
+  @override
+  String get dropMoveIntoGroup => 'Mover para o grupo';
+
+  @override
+  String get dropMoveToSection => 'Mover para a seção';
+
+  @override
+  String get navBinEmptyAction => 'Esvaziar';
+
+  @override
+  String get navBinEmptyTitle => 'Esvaziar a lixeira?';
+
+  @override
+  String get navBinEmptyBody =>
+      'Tudo o que está nela é apagado de vez. Não é possível desfazer.';
+
+  @override
+  String get navBinEmptySharedNote =>
+      'Os cadernos de uma pasta na nuvem são removidos apenas deste dispositivo.';
+
+  @override
+  String get navBinDeleteOneBody => 'Não é possível desfazer.';
+
+  @override
+  String get navBinKeepsCloudCopy =>
+      'Ele está numa pasta na nuvem, então os seus outros dispositivos mantêm a cópia deles.';
+
+  @override
+  String get navBinDeleteNotebookBody =>
+      'Todas as páginas dele também são apagadas. Não é possível desfazer.';
+
+  @override
+  String get navBinKindPage => 'Página';
+
+  @override
+  String get navBinKindSection => 'Seção';
+
+  @override
+  String get navBinKindGroup => 'Grupo';
+
+  @override
+  String get navBinKindNotebook => 'Caderno';
+
+  @override
+  String navBinItemLine(String kind, String when) {
+    return '$kind · $when';
   }
 
   @override
-  String navDeletedPage(String title) {
-    return 'Página “$title” apagada';
+  String get reviewTitle => 'Revisar';
+
+  @override
+  String reviewChip(int count) {
+    return '$count para revisar';
   }
 
   @override
-  String navDeletedSection(String title) {
-    return 'Seção “$title” apagada';
+  String get reviewChecking => 'Verificando…';
+
+  @override
+  String fixNoticeRevert(String word) {
+    return 'Voltar para “$word”';
   }
 
   @override
-  String navDeletesInDays(int days) {
+  String reviewSubtitle(int count, String language) {
+    return 'Nesta página · $count para revisar · $language';
+  }
+
+  @override
+  String get reviewSpelling => 'Ortografia';
+
+  @override
+  String get reviewGrammar => 'Gramática';
+
+  @override
+  String get reviewPunctuation => 'Pontuação';
+
+  @override
+  String get reviewFixAll => 'Corrigir tudo';
+
+  @override
+  String get reviewAccept => 'Aceitar';
+
+  @override
+  String get reviewIgnore => 'Ignorar';
+
+  @override
+  String get reviewAddToDictionary => 'Adicionar ao dicionário';
+
+  @override
+  String get reviewNotInDictionary => 'Não está no dicionário';
+
+  @override
+  String get reviewRemove => 'Remover';
+
+  @override
+  String get reviewAllClear => 'Nada para revisar.';
+
+  @override
+  String reviewFixedSpelling(int count) {
     String _temp0 = intl.Intl.pluralLogic(
-      days,
+      count,
       locale: localeName,
-      other: 'Apaga em $days dias',
-      one: 'Apaga em 1 dia',
+      other: '$count erros de ortografia corrigidos.',
+      one: '1 erro de ortografia corrigido.',
     );
     return '$_temp0';
   }
 
   @override
-  String get navDeletesSoon => 'Apaga em breve';
-
-  @override
-  String navExamCountdown(String when, String countdown) {
-    return 'Prova $when · $countdown…';
+  String reviewFixedGrammar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count erros gramaticais corrigidos.',
+      one: '1 erro gramatical corrigido.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get navExpand => 'Abrir o navegador  (Ctrl+\\)';
+  String reviewFixedPunctuation(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count erros de pontuação corrigidos.',
+      one: '1 erro de pontuação corrigido.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get navHideSections => 'Ocultar a lista de seções';
+  String get navHideSections => 'Ocultar seções';
 
   @override
-  String get navHome => 'Início';
+  String get navRecent => 'Recentes';
+
+  @override
+  String get navFavourites => 'Favoritos';
 
   @override
   String get navHomeEmpty =>
-      'Ainda não há nada aqui.\n\nClique com o botão direito numa página e escolha Favorita para fixá-la; as páginas que você abre aparecem em Recentes.';
+      'As páginas que você abre aparecem aqui. Adicione uma página aos favoritos pelo menu dela.';
 
   @override
-  String get navHomeTip => 'Início — favoritos e recentes';
+  String get navRecentTip => 'Páginas recentes e favoritas';
 
   @override
-  String get navInPageContent => 'No conteúdo das páginas';
+  String get navInPageContent => 'Dentro das páginas';
 
   @override
-  String get navLinkCopied => 'Link copiado — cole em qualquer página';
+  String get navLinkCopied => 'Link copiado.';
 
   @override
   String navLockedCannotDelete(String title) {
-    return '“$title” está bloqueada. Tire a senha antes de apagá-la.';
-  }
-
-  @override
-  String navLockedNotEncrypted(String title) {
-    return '“$title” está bloqueada. Ela fica escondida dentro do Openote, não criptografada no arquivo.';
+    return '“$title” está bloqueada. Tire a senha primeiro.';
   }
 
   @override
   String get navMenuAddFavourite => 'Adicionar aos favoritos';
 
   @override
-  String get navMenuCopyLink => 'Copiar o link da página';
-
-  @override
-  String get navMenuDelete => 'Apagar';
+  String get navMenuCopyLink => 'Copiar link';
 
   @override
   String get navMenuDuplicate => 'Duplicar';
 
   @override
-  String get navMenuExportSectionPdf => 'Exportar a seção em PDF…';
-
-  @override
-  String get navMenuLock => 'Bloquear com uma senha…';
-
-  @override
   String get navMenuMakeSubpage => 'Tornar subpágina';
 
   @override
-  String get navMenuMoveBackOut => 'Tirar de subpágina';
+  String get navMenuMoveBackOut => 'Subir um nível';
 
   @override
   String get navMenuMoveDown => 'Mover para baixo';
 
   @override
-  String get navMenuMoveToGroup => 'Mover para um grupo…';
+  String get navMenuMoveToGroup => 'Mover para um grupo';
 
   @override
   String get navMenuMoveUp => 'Mover para cima';
@@ -772,13 +765,10 @@ class LPt extends L {
   String get navMenuNewPage => 'Nova página';
 
   @override
-  String get navMenuPrint => 'Imprimir…';
+  String get navMenuPrint => 'Imprimir';
 
   @override
-  String get navMenuPrintSection => 'Imprimir a seção…';
-
-  @override
-  String get navMenuRecentChanges => 'Alterações recentes…';
+  String get navMenuPrintSection => 'Imprimir a seção';
 
   @override
   String get navMenuRemoveExam => 'Tirar a data da prova';
@@ -787,25 +777,19 @@ class LPt extends L {
   String get navMenuRemoveFavourite => 'Tirar dos favoritos';
 
   @override
-  String get navMenuRemovePasscode => 'Tirar a senha…';
+  String get navMenuRemovePasscode => 'Tirar a senha';
 
   @override
   String get navMenuRename => 'Renomear';
 
   @override
-  String get navMenuSetExam => 'Definir a data da prova…';
+  String get navMenuSetExam => 'Definir a data da prova';
 
   @override
-  String get navMenuSharePdf => 'Compartilhar em PDF…';
-
-  @override
-  String get navMenuSortAZ => 'Ordenar as páginas de A a Z';
+  String get navMenuSortAZ => 'Ordenar por nome';
 
   @override
   String get navMenuSortEdited => 'Ordenar pela última edição';
-
-  @override
-  String get navMoveSectionTo => 'Mover a seção para…';
 
   @override
   String navNewPageIn(String section) {
@@ -816,10 +800,10 @@ class LPt extends L {
   String get navNewSection => 'Nova seção';
 
   @override
-  String get navNewSectionGroup => 'Novo grupo de seções';
+  String get navNewSectionGroup => 'Novo grupo';
 
   @override
-  String get navNoGroupTopLevel => '(Sem grupo — nível principal)';
+  String get navNoGroupTopLevel => 'Sem grupo';
 
   @override
   String navNoMatches(String query) {
@@ -830,14 +814,13 @@ class LPt extends L {
   String get navNoPages => 'Ainda não há páginas';
 
   @override
-  String get navNoSections => 'Ainda não há seções.\nCrie uma para começar.';
-
-  @override
-  String get navNotebooksTip =>
-      'Cadernos — trocar, renomear, duplicar, importar';
+  String get navNoSections => 'Ainda não há seções';
 
   @override
   String get navOpen => 'Abrir';
+
+  @override
+  String get navSeeAll => 'Ver tudo';
 
   @override
   String navPasscodeRemoved(String title) {
@@ -851,27 +834,42 @@ class LPt extends L {
   String get navRestore => 'Restaurar';
 
   @override
-  String get navSave => 'Salvar';
+  String get navSearchHint => 'Procurar';
 
   @override
-  String navSavedTo(String path) {
-    return 'Salvo em $path';
-  }
-
-  @override
-  String get navSearchHint => 'Procurar ou ir para…';
-
-  @override
-  String get navSection => 'Seção';
-
-  @override
-  String get navShowSections => 'Mostrar a lista de seções';
+  String get navShowSections => 'Mostrar seções';
 
   @override
   String get navUndo => 'Desfazer';
 
   @override
+  String navMovedToBin(String title) {
+    return '«$title» foi para a lixeira.';
+  }
+
+  @override
   String get navUntitled => 'Sem título';
+
+  @override
+  String get defaultNotebookName => 'Meu caderno';
+
+  @override
+  String defaultSectionName(int number) {
+    return 'Seção $number';
+  }
+
+  @override
+  String defaultGroupName(int number) {
+    return 'Grupo $number';
+  }
+
+  @override
+  String get defaultPageName => 'Página sem título';
+
+  @override
+  String defaultCopyName(String name) {
+    return '$name (cópia)';
+  }
 
   @override
   String nbCheckingPageProgress(int done, int total) {
@@ -882,8 +880,24 @@ class LPt extends L {
   String get nbCheckingPages => 'Conferindo as páginas…';
 
   @override
-  String get nbConfirmBin =>
-      'Mover para a lixeira? Dá para restaurar por aqui.';
+  String get nbRemoveFromComputer => 'Remover deste dispositivo';
+
+  @override
+  String get nbDeleteEverywhere => 'Apagar em todos os lugares';
+
+  @override
+  String nbDeleteEverywhereTitle(String title) {
+    return 'Apagar “$title” em todos os lugares?';
+  }
+
+  @override
+  String get nbDeleteEverywhereBody =>
+      'Ele é apagado da pasta na nuvem e de todos os dispositivos que a usam. Não dá para desfazer.';
+
+  @override
+  String nbRemoveSharedTitle(String title) {
+    return 'Remover “$title” deste dispositivo?';
+  }
 
   @override
   String get nbCoreMissing =>
@@ -896,42 +910,26 @@ class LPt extends L {
   String get nbDuplicate => 'Duplicar';
 
   @override
-  String nbDuplicateGroup(int copies, String title, int pages, String size) {
-    return '$copies cópias de “$title” · $pages páginas cada · $size voltariam';
+  String nbDuplicateGroup(int copies, String title, String size) {
+    return '“$title” · $copies cópias · $size a liberar';
   }
 
   @override
-  String get nbDuplicates =>
-      'Possíveis duplicados · mesmo título e mesmo número de páginas';
+  String get nbDuplicates => 'Possíveis duplicados';
 
   @override
   String get nbDuplicatesHint =>
-      'Fique com o maior — o menor costuma ser uma importação interrompida no meio. As cópias apagadas vão para a lixeira.';
-
-  @override
-  String get nbGetStarted => 'Começar';
-
-  @override
-  String get nbImport => 'Importar';
+      'Eles têm o mesmo nome e número de páginas. Fique com o maior, porque um menor pode ser uma importação incompleta.';
 
   @override
   String get nbImportBusy =>
       'Já há uma importação em andamento — uma de cada vez.';
 
   @override
-  String get nbImportGit => 'De um endereço git';
-
-  @override
-  String get nbImportInto => 'Importar para um caderno novo';
+  String get nbImportGit => 'Endereço git';
 
   @override
   String get nbImportMarkdown => 'Pasta de Markdown';
-
-  @override
-  String get nbImportOne => 'Seção do OneNote (.one)';
-
-  @override
-  String get nbImportOnepkg => 'Caderno do OneNote (.onepkg)';
 
   @override
   String get nbImportStarted =>
@@ -940,11 +938,6 @@ class LPt extends L {
   @override
   String nbImportedFromOneNote(String what, String strokeNote) {
     return 'Importado $what do OneNote.$strokeNote';
-  }
-
-  @override
-  String nbImportedNamed(String name) {
-    return '$name importado';
   }
 
   @override
@@ -970,27 +963,10 @@ class LPt extends L {
   }
 
   @override
-  String nbImportedProgress(String done) {
-    return 'Importado $done';
-  }
-
-  @override
-  String nbInBin(int days) {
-    return 'Na lixeira · apagado depois de $days dias';
-  }
-
-  @override
   String get nbMoveToBin => 'Mover para a lixeira';
 
   @override
   String get nbNameHint => 'Nome do caderno';
-
-  @override
-  String get nbNeedsNativeCore =>
-      'A importação do OneNote precisa do núcleo Rust — compile onote_core.dll e coloque ao lado do aplicativo.';
-
-  @override
-  String get nbNew => 'Novo';
 
   @override
   String get nbNewTitle => 'Caderno novo';
@@ -999,22 +975,13 @@ class LPt extends L {
   String get nbNoMarkdown => 'Nenhum arquivo Markdown encontrado nessa pasta.';
 
   @override
-  String get nbNothingToRepair =>
-      'Nada a reparar — todas as páginas estão em dia.';
+  String get nbNothingToRepair => 'Nada para reparar.';
 
   @override
   String get nbOneFileEmpty => 'Não deu para ler nada desse arquivo .one.';
 
   @override
   String get nbOnePkgFileType => 'Pacote de caderno do OneNote';
-
-  @override
-  String nbOpenCount(int count) {
-    return '$count abertos';
-  }
-
-  @override
-  String get nbOpenThis => 'Abrir este caderno';
 
   @override
   String nbReadFileFailed(String reason) {
@@ -1031,9 +998,6 @@ class LPt extends L {
 
   @override
   String get nbRename => 'Renomear';
-
-  @override
-  String get nbRepair => 'Reparar';
 
   @override
   String nbRepairFailed(String reason) {
@@ -1071,27 +1035,6 @@ class LPt extends L {
   String get nbTitle => 'Cadernos';
 
   @override
-  String objectRowBackground(String kind) {
-    return 'Fundo: $kind';
-  }
-
-  @override
-  String get objectRowBackgroundBlank => 'em branco';
-
-  @override
-  String get objectRowBackgroundDotted => 'pontilhado';
-
-  @override
-  String get objectRowBackgroundGrid => 'quadriculado';
-
-  @override
-  String get objectRowBackgroundRuled => 'pautado';
-
-  @override
-  String get objectRowCanvasMode =>
-      'Modo tela livre: sem limites — clique para páginas';
-
-  @override
   String get objectRowCharacters => 'Caracteres';
 
   @override
@@ -1101,16 +1044,8 @@ class LPt extends L {
   String get objectRowLandscape => 'Paisagem';
 
   @override
-  String get objectRowLandscapeSuffix => ' paisagem';
-
-  @override
   String objectRowMinutes(int n) {
     return '$n min';
-  }
-
-  @override
-  String objectRowPageMode(String paper, String landscape) {
-    return 'Modo página: $paper$landscape — clique para tela livre';
   }
 
   @override
@@ -1120,15 +1055,13 @@ class LPt extends L {
   String get objectRowReadingTime => 'Tempo de leitura';
 
   @override
-  String get objectRowSnapOff => 'Alinhar à grade: NÃO — posição livre';
+  String get objectRowSnapOff => 'Alinhar à grade: não';
 
   @override
-  String get objectRowSnapOn =>
-      'Alinhar à grade: SIM (a grade aparece ao arrastar)';
+  String get objectRowSnapOn => 'Alinhar à grade: sim';
 
   @override
-  String get objectRowWordCount =>
-      'Palavras nesta página — clique para ver caracteres e tempo de leitura';
+  String get objectRowWordCount => 'Contagem de palavras';
 
   @override
   String objectRowWordTally(int count, String formatted) {
@@ -1146,13 +1079,13 @@ class LPt extends L {
   String get objectRowWords => 'Palavras';
 
   @override
-  String get objectRowZoomFit => 'Ajustar o zoom ao conteúdo';
+  String get objectRowZoomFit => 'Ajustar à tela';
 
   @override
-  String get objectRowZoomIn => 'Aproximar  (Ctrl+=)';
+  String get objectRowZoomIn => 'Aproximar (Ctrl+=)';
 
   @override
-  String get objectRowZoomOut => 'Afastar  (Ctrl+-)';
+  String get objectRowZoomOut => 'Afastar (Ctrl+-)';
 
   @override
   String objectRowZoomPercent(int percent) {
@@ -1160,46 +1093,34 @@ class LPt extends L {
   }
 
   @override
-  String get objectRowZoomReset =>
-      'Voltar a 100% e ao topo da página  (Ctrl+0)';
+  String get objectRowZoomReset => 'Redefinir o zoom (Ctrl+0)';
 
   @override
   String get onboardingCloudAction => 'Iniciar sessão';
 
   @override
   String get onboardingCloudBody =>
-      'Inicie sessão na Microsoft e escolha um bloco de notas. Não é preciso exportar nada antes, e funciona em qualquer computador.';
+      'Escolha um arquivo exportado ou entre na Microsoft.';
 
   @override
-  String get onboardingCloudTitle => 'Trazer notas do OneNote';
+  String get onboardingCloudTitle => 'Importar do OneNote';
 
   @override
-  String get onboardingExportMacNote =>
-      'No Mac, ou só com a versão da Store: exporte uma seção por vez como .one, ou peça a um computador com Windows para gerar o .onepkg. O Openote nunca entra na sua conta da Microsoft — ele só lê o arquivo que você entrega.';
-
-  @override
-  String get onboardingExportSteps =>
-      '1. Abra o OneNote para Windows (o aplicativo de computador — as versões da Store e da web não exportam).\n2. Deixe o caderno terminar de sincronizar, para estar tudo neste computador.\n3. Arquivo ▸ Exportar ▸ Bloco de Anotações ▸ Pacote do OneNote (*.onepkg), e então Exportar.\n4. Volte aqui e escolha esse arquivo.';
-
-  @override
-  String get onboardingExportTitle => 'Exportar do OneNote';
-
-  @override
-  String get onboardingFreshAction => 'Começar do zero';
+  String get onboardingFreshAction => 'Criar';
 
   @override
   String get onboardingFreshBody =>
-      'Um bloco de notas vazio, pronto a escrever. Pode trazer as suas notas mais tarde.';
+      'Um caderno vazio. Você pode importar notas depois.';
 
   @override
-  String get onboardingFreshTitle => 'Começar um bloco de notas novo';
+  String get onboardingFreshTitle => 'Novo caderno';
 
   @override
   String get onboardingImportDone => 'Seu caderno está pronto';
 
   @override
   String get onboardingImportRunning =>
-      'Pode continuar — isto roda em segundo plano, e o cartão no canto avisa quando terminar.';
+      'Pode continuar. O cartão no canto mostra quando terminar.';
 
   @override
   String onboardingImportingFile(String fileName) {
@@ -1208,63 +1129,46 @@ class LPt extends L {
 
   @override
   String get onboardingNoNativeCore =>
-      'A importação do OneNote precisa do núcleo nativo, que esta versão não inclui.';
+      'Esta cópia do Openote não pode importar arquivos do OneNote.';
 
   @override
-  String get onboardingOneNoteAction => 'Escolher arquivo…';
-
-  @override
-  String get onboardingOneNoteBody =>
-      'Páginas, formatação, imagens, traços e marcadores de um .onepkg. Roda em segundo plano — pode continuar enquanto isso.';
-
-  @override
-  String get onboardingOneNoteHideSteps => 'Esconder os passos';
-
-  @override
-  String get onboardingOneNoteHowTo => 'Como eu exporto?';
-
-  @override
-  String get onboardingOneNoteTitle => 'Trazer anotações do OneNote';
+  String get onboardingOneNoteAction => 'Escolher arquivo';
 
   @override
   String get onboardingOnePkgFileType => 'Pacote de caderno do OneNote';
 
   @override
-  String get onboardingOpenFailed =>
-      'O Openote não conseguiu abrir esse caderno.';
+  String get onboardingOpenFailed => 'Não foi possível abrir esse caderno.';
 
   @override
-  String onboardingReadFailed(String reason) {
-    return 'Não deu para ler esse arquivo: $reason';
-  }
+  String get onboardingReadFailed => 'Não foi possível ler esse arquivo.';
 
   @override
   String get onboardingStartWriting => 'Começar a escrever';
 
   @override
   String get onboardingStep1Body =>
-      'Clique em qualquer lugar e comece a escrever — a caixa aparece onde você clicou, e só quando você digita. Mova pela barra de cima, e arraste imagens de onde quiser.';
+      'Clique em qualquer lugar e digite. Mova uma caixa pela barra de cima e arraste imagens para dentro.';
 
   @override
-  String get onboardingStep1Title => 'A página é uma tela';
+  String get onboardingStep1Title => 'Escreva em qualquer lugar';
 
   @override
   String get onboardingStep2Body =>
-      'Digite 1/2 ou aperte Alt+= e a notação de verdade vai se formando enquanto você escreve, numa caixa própria ou no meio da frase. A aba Desenhar aceita caneta, dedo ou mouse.';
+      'Pressione Alt+= para uma equação, e 1/2 vira uma fração. Desenhe com caneta, dedo ou mouse na aba Desenhar.';
 
   @override
-  String get onboardingStep2Title =>
-      'Matemática e desenho, junto com as palavras';
+  String get onboardingStep2Title => 'Matemática e desenho';
 
   @override
   String get onboardingStep3Body =>
-      'Um arquivo aberto e legível por caderno — sem conta, sem amarras. Coloque numa pasta que sua nuvem já sincroniza e todos os aparelhos ficam juntos.';
+      'Cada caderno é uma pasta num formato aberto, sem precisar de conta. Ponha-o numa pasta na nuvem para o usar nos seus outros dispositivos.';
 
   @override
-  String get onboardingStep3Title => 'Suas anotações são um arquivo seu';
+  String get onboardingStep3Title => 'As suas notas são suas';
 
   @override
-  String get onboardingSyncAction => 'Configurar…';
+  String get onboardingSyncAction => 'Configurar';
 
   @override
   String get onboardingSyncBodyAlso =>
@@ -1272,7 +1176,7 @@ class LPt extends L {
 
   @override
   String get onboardingSyncBodyFirst =>
-      'Drive, OneDrive, iCloud, Dropbox, Syncthing, um NAS — ou um repositório do GitHub.';
+      'Google Drive, OneDrive, iCloud, Dropbox, Syncthing ou GitHub.';
 
   @override
   String get onboardingSyncTitle => 'Sincronizar com outro aparelho';
@@ -1281,19 +1185,10 @@ class LPt extends L {
   String get oneNoteCloudContinue => 'Continuar com a Microsoft';
 
   @override
-  String get oneNoteCloudEmpty =>
-      'Não foram encontrados blocos de notas nesta conta.';
-
-  @override
-  String get oneNoteCloudIntro =>
-      'O Openote vai ler os seus blocos de notas do OneNote. Não os pode alterar.';
+  String get oneNoteCloudEmpty => 'Nenhum caderno nesta conta.';
 
   @override
   String get oneNoteCloudLoading => 'A procurar os seus blocos de notas…';
-
-  @override
-  String get oneNoteCloudNoInk =>
-      'As tabelas são ajustadas à página em vez de manterem a largura exacta, e a cor e o tipo de letra do texto não são mantidos.';
 
   @override
   String get oneNoteCloudOther => 'Usar outra conta';
@@ -1309,17 +1204,16 @@ class LPt extends L {
 
   @override
   String get oneNoteFileBody =>
-      'Sem iniciar sessão, e a cópia mais fiel: as tabelas mantêm a largura exacta. Vai precisar do OneNote no Windows para exportar o bloco de notas primeiro.';
+      'Sem iniciar sessão. Exporte primeiro um bloco de anotações ou uma secção a partir do OneNote no Windows.';
 
   @override
-  String get oneNoteFileTitle => 'Usar um ficheiro exportado';
+  String get oneNoteFileTitle => 'Usar um arquivo exportado';
 
   @override
-  String get oneNotePickTitle => 'Qual bloco de notas?';
+  String get oneNotePickTitle => 'Quais blocos de notas?';
 
   @override
-  String get oneNoteSignInBody =>
-      'Escolha um bloco de notas e vem directamente, sem exportar nada antes. Funciona em qualquer computador.';
+  String get oneNoteSignInBody => 'Funciona com uma conta Microsoft pessoal.';
 
   @override
   String get penButtonEraser => 'Borracha';
@@ -1341,11 +1235,11 @@ class LPt extends L {
 
   @override
   String get settingsAiOff =>
-      'Não — conecte o Claude ou outros assistentes de IA.';
+      'Desativado. Conecte o Claude ou outro assistente de IA.';
 
   @override
   String get settingsAiOn =>
-      'Sim — a IA deste computador pode ler suas anotações.';
+      'Ativado. Assistentes de IA neste dispositivo podem ler suas notas.';
 
   @override
   String get settingsAppearance => 'Aparência';
@@ -1363,10 +1257,21 @@ class LPt extends L {
   String get settingsHelp => 'Ajuda';
 
   @override
+  String get settingsUiScale => 'Tamanho da interface';
+
+  @override
+  String get settingsUiScaleHint => 'Torna a janela inteira maior ou menor.';
+
+  @override
+  String settingsUiScaleLimited(String size) {
+    return 'A mostrar a $size: esta janela é demasiado pequena para mais.';
+  }
+
+  @override
   String get settingsLanguage => 'Idioma';
 
   @override
-  String get settingsLanguageAuto => 'O mesmo do computador';
+  String get settingsLanguageAuto => 'Padrão do sistema';
 
   @override
   String get settingsLanguageContribute =>
@@ -1380,7 +1285,13 @@ class LPt extends L {
 
   @override
   String get settingsPenButtonHint =>
-      'Mantenha pressionado para usar essa ferramenta.';
+      'A ferramenta que você usa enquanto o segura.';
+
+  @override
+  String get settingsHoldToErase => 'Segurar a caneta parada para apagar';
+
+  @override
+  String get settingsHoldToEraseHint => 'Apaga até você levantar a caneta.';
 
   @override
   String get settingsPenTest => 'Teste de caneta e toque';
@@ -1395,26 +1306,59 @@ class LPt extends L {
   String get settingsShortcutsHint => 'Ctrl+/';
 
   @override
+  String get settingsReportProblem =>
+      'Comunicar um problema ou sugerir uma ideia';
+
+  @override
+  String get settingsReportProblemHint =>
+      'Abre o GitHub. É preciso uma conta gratuita do GitHub.';
+
+  @override
   String get settingsSpellCheck => 'Corretor ortográfico';
 
   @override
-  String get settingsSync => 'Sincronização';
+  String get appearanceNightInk => 'Tinta noturna';
 
   @override
-  String get settingsSyncHint =>
-      'Faça backup deste caderno no GitHub ou numa pasta.';
+  String get appearanceMidnight => 'Meia-noite';
 
   @override
-  String get settingsTheme => 'Tema';
+  String get appearanceHighContrast => 'Alto contraste';
+
+  @override
+  String get settingsMatchComputer => 'Acompanhar o meu dispositivo';
+
+  @override
+  String get settingsMatchComputerHint =>
+      'Claro ou escuro, como seu dispositivo.';
+
+  @override
+  String get settingsWhenLight => 'Quando o meu dispositivo é claro';
+
+  @override
+  String get settingsWhenDark => 'Quando o meu dispositivo é escuro';
+
+  @override
+  String get settingsThemeGallery => 'Temas';
+
+  @override
+  String settingsThemeFollowingLight(String name) {
+    return 'O seu dispositivo está no modo claro agora, por isso o Openote mostra $name.';
+  }
+
+  @override
+  String settingsThemeFollowingDark(String name) {
+    return 'O seu dispositivo está no modo escuro agora, por isso o Openote mostra $name.';
+  }
+
+  @override
+  String get settingsFestive => 'Decorações sazonais';
 
   @override
   String get settingsThemeDark => 'Escuro';
 
   @override
   String get settingsThemeLight => 'Claro';
-
-  @override
-  String get settingsThemeSystem => 'Sistema';
 
   @override
   String get settingsTitle => 'Configurações';
@@ -1427,7 +1371,7 @@ class LPt extends L {
 
   @override
   String settingsUpToDate(String version) {
-    return 'Está tudo em dia ($version é a versão mais recente).';
+    return 'Você está atualizado ($version).';
   }
 
   @override
@@ -1439,8 +1383,7 @@ class LPt extends L {
   String get settingsWelcomeTour => 'Tour de boas-vindas';
 
   @override
-  String get settingsWelcomeTourHint =>
-      'Três minutos sobre como funciona a tela.';
+  String get settingsWelcomeTourHint => 'Um breve tour pelo Openote.';
 
   @override
   String get settingsWhatsNew => 'Novidades';
@@ -1449,34 +1392,27 @@ class LPt extends L {
   String get settingsWriting => 'Escrita e desenho';
 
   @override
-  String get shellAlreadyUpToDate => 'Já está em dia.';
-
-  @override
-  String get shellCheatSheet =>
-      'V selecionar · T texto · P caneta · H marcar · E apagar · Ctrl+Z desfazer · Ctrl+roda zoom';
+  String get shellAlreadyUpToDate => 'Em dia.';
 
   @override
   String get shellCloseEsc => 'Fechar (Esc)';
 
   @override
-  String get shellCreateFirstPage => 'Crie sua primeira página';
+  String get shellCreateFirstPage => 'Nova página';
 
   @override
-  String get shellDemoNothingSaved => 'Demonstração — nada é guardado';
+  String get shellDemoNothingSaved => 'Demonstração. Nada é salvo.';
 
   @override
   String get shellEmptyBody =>
       'Tudo o que você faz aqui fica no seu aparelho,\nnum formato aberto que é seu.';
 
   @override
-  String get shellEmptyTitle => 'Uma página aberta espera por você';
-
-  @override
-  String get shellFindOnThisPage => 'Procurar nesta página…';
+  String get shellEmptyTitle => 'Ainda não há páginas';
 
   @override
   String get shellHeadingsHint =>
-      'Comece uma linha com # para fazer um título — a estrutura se monta sozinha enquanto você escreve.';
+      'Comece uma linha com # para criar um título.';
 
   @override
   String get shellLinkedFrom => 'Ligada a partir de';
@@ -1503,12 +1439,7 @@ class LPt extends L {
   String get shellNoTags => 'Ainda não há marcadores neste caderno.';
 
   @override
-  String get shellNothingReplaced => 'Nada foi substituído';
-
-  @override
-  String shellPageLocked(String title) {
-    return '“$title” está bloqueada';
-  }
+  String get shellNothingReplaced => 'Nada foi substituído.';
 
   @override
   String get shellPreviousMatch => 'Resultado anterior (Shift+Enter)';
@@ -1518,8 +1449,8 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count alterações recebidas',
-      one: '1 alteração recebida',
+      other: '$count alterações recebidas.',
+      one: '1 alteração recebida.',
     );
     return '$_temp0';
   }
@@ -1528,37 +1459,24 @@ class LPt extends L {
   String get shellReplace => 'Substituir';
 
   @override
-  String get shellReplaceAll => 'Todas';
+  String get shellReplaceAll => 'Substituir tudo';
 
   @override
-  String get shellReplaceWith => 'Substituir por…';
+  String get shellReplaceWith => 'Substituir por';
 
   @override
   String shellReplaced(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count ocorrências substituídas',
-      one: '1 ocorrência substituída',
+      other: '$count correspondências substituídas.',
+      one: '1 correspondência substituída.',
     );
     return '$_temp0';
   }
 
   @override
-  String shellRustLinked(String build) {
-    return 'O núcleo Rust (onote-core) está ligado e calcula o hash do conteúdo desta página ao salvar.\n$build';
-  }
-
-  @override
-  String get shellRustMissing =>
-      'Rodando com o motor em Dart puro. Compile a biblioteca onote-core para ligar o núcleo Rust.';
-
-  @override
-  String get shellSavedLocally =>
-      'Esta página está salva no seu arquivo .onote local.';
-
-  @override
-  String get shellSavedOnDevice => 'Salvo neste dispositivo';
+  String get shellChangesSaved => 'Alterações salvas';
 
   @override
   String get shellSaving => 'Salvando…';
@@ -1569,11 +1487,8 @@ class LPt extends L {
   }
 
   @override
-  String get shellTagTheLine => 'Marcar a linha em que você está';
-
-  @override
   String get shellTagsHint =>
-      'Os marcadores assinalam uma linha — a fazer, importante, pergunta, definição — para você achar de novo, revisar ou dar um prazo.';
+      'Marque uma linha para encontrá-la de novo, estudá-la ou dar-lhe um prazo.';
 
   @override
   String get shellUnlock => 'Desbloquear';
@@ -1627,7 +1542,7 @@ class LPt extends L {
   String get touchDrawAlways => 'Sempre';
 
   @override
-  String get touchDrawAuto => 'Auto (a caneta manda)';
+  String get touchDrawAuto => 'Automático';
 
   @override
   String get touchDrawNever => 'Nunca';
@@ -1651,16 +1566,11 @@ class LPt extends L {
   }
 
   @override
-  String get updateSavedClosing =>
-      'Suas notas estão salvas. O Openote vai fechar, atualizar-se e abrir novamente.';
-
-  @override
   String get updateWillRestart =>
-      'Suas notas serão salvas primeiro. O Openote fecha enquanto a atualização é instalada e depois abre sozinho.';
+      'Suas notas são salvas primeiro. Depois o Openote fecha, atualiza e abre de novo.';
 
   @override
-  String get updateInstallYourself =>
-      'Você vai precisar baixar e instalar você mesmo.';
+  String get updateInstallYourself => 'Baixe e instale você mesmo.';
 
   @override
   String get updateNotNow => 'Agora não';
@@ -1670,4 +1580,5232 @@ class LPt extends L {
 
   @override
   String get updateDownload => 'Baixar';
+
+  @override
+  String get settingsGrammarCheck => 'Verificar a gramática';
+
+  @override
+  String get settingsAutoCorrect => 'Corrigir pequenos erros de digitação';
+
+  @override
+  String get settingsAutoCapitalize => 'Maiúscula no início das frases';
+
+  @override
+  String get settingsSpellLanguage => 'Idioma da ortografia';
+
+  @override
+  String get settingsSpellLanguageSystem => 'Padrão do sistema';
+
+  @override
+  String get settingsSpellLanguageOther => 'Outro idioma (não verificado)';
+
+  @override
+  String get settingsEnglishAU => 'Inglês (Austrália)';
+
+  @override
+  String get settingsEnglishGB => 'Inglês (Reino Unido)';
+
+  @override
+  String get settingsEnglishUS => 'Inglês (Estados Unidos)';
+
+  @override
+  String get settingsEnglishCA => 'Inglês (Canadá)';
+
+  @override
+  String get settingsEnglishIN => 'Inglês (Índia)';
+
+  @override
+  String get settingsWritingEnglishOnly =>
+      'Gramática, correção de erros de digitação e maiúsculas só funcionam em inglês.';
+
+  @override
+  String get barTabWrite => 'Escrever';
+
+  @override
+  String get insertNotYet => 'Ainda não';
+
+  @override
+  String get barHideKeyboard => 'Ocultar o teclado';
+
+  @override
+  String get pageSheetBlank => 'Em branco';
+
+  @override
+  String get pageSheetGrid => 'Grade';
+
+  @override
+  String get pageSheetDots => 'Pontos';
+
+  @override
+  String get pageSheetRuled => 'Pautada';
+
+  @override
+  String get pageSheetPaper => 'Papel';
+
+  @override
+  String get pageSheetCanvas => 'Tela';
+
+  @override
+  String get pageSheetSnap => 'Ajustar';
+
+  @override
+  String get pageSheetFit => 'Encaixar';
+
+  @override
+  String get navOpening => 'Abrindo caderno…';
+
+  @override
+  String get openFolderTitle => 'Abrir de uma pasta';
+
+  @override
+  String get openFolderBody =>
+      'Escolha a pasta onde estão seus cadernos, como uma do Google Drive, OneDrive ou Dropbox.';
+
+  @override
+  String get openFolderChoose => 'Escolher pasta';
+
+  @override
+  String get openFolderNone =>
+      'Não há cadernos ali. Escolha a pasta que os contém, ou a pasta de um caderno (que termina em .onotebook).';
+
+  @override
+  String get openFolderLooking => 'Procurando cadernos…';
+
+  @override
+  String get openFolderReading => 'Lendo as notas…';
+
+  @override
+  String get openFolderOpened =>
+      'Aberto. As imagens carregam quando você chega nelas.';
+
+  @override
+  String get openFolderUnreadable =>
+      'Não foi possível ler essa pasta. Escolha-a de novo e permita o acesso.';
+
+  @override
+  String get openFolderNotNotebook =>
+      'Essa pasta não é um caderno. Escolha uma que termine em .onotebook.';
+
+  @override
+  String openFolderReadFailed(String reason) {
+    return 'Não foi possível ler esse caderno. $reason';
+  }
+
+  @override
+  String get openNoticeNotFound => 'Caderno não encontrado';
+
+  @override
+  String get openNoticeNotNotebook => 'Não é um caderno';
+
+  @override
+  String get openNoticeAdded => 'Caderno adicionado';
+
+  @override
+  String get openNoticeFailed => 'Não foi possível abrir o caderno';
+
+  @override
+  String get openNoticeUntouched => 'Seus outros cadernos não mudaram.';
+
+  @override
+  String openMissing(String title) {
+    return 'Não foi possível abrir “$title” porque o arquivo de trabalho está faltando. Se ele estiver num disco ou pendrive, conecte-o e tente de novo. Suas notas estão seguras na pasta do caderno.';
+  }
+
+  @override
+  String openBusy(String title) {
+    return 'Não foi possível abrir “$title”. Outro programa pode estar usando-o, ou o disco pode estar cheio. Suas notas estão seguras. Tente de novo em instantes.';
+  }
+
+  @override
+  String get openGone => 'Ele pode ter sido movido, renomeado ou apagado.';
+
+  @override
+  String get openUnreadable =>
+      'Não foi possível ler esse arquivo. Outro programa pode estar usando-o, ou você pode não ter permissão.';
+
+  @override
+  String get openNotNotebook => 'Esse arquivo não é um caderno do Openote.';
+
+  @override
+  String get openWorkingFile =>
+      'Isso é um arquivo de trabalho, não um caderno. Abra a pasta do caderno.';
+
+  @override
+  String openCopied(String title) {
+    return 'Agora há uma cópia de “$title” nos seus cadernos. Suas alterações vão para a cópia, não para o arquivo que você abriu.';
+  }
+
+  @override
+  String openAlready(String title) {
+    return '“$title” já está aberto.';
+  }
+
+  @override
+  String openDone(String title) {
+    return '“$title” aberto.';
+  }
+
+  @override
+  String notebookPointerNote(String title) {
+    return 'Caderno do Openote: “$title”\n\nClique duas vezes neste arquivo para abri-lo.\n\nO caderno é esta pasta inteira, então mantenha os arquivos juntos. Para usá-lo nos seus outros dispositivos, guarde-o numa pasta na nuvem.';
+  }
+
+  @override
+  String get openFolderAndroidHint =>
+      'Escolha a pasta onde estão seus cadernos. No Google Drive costuma ser “Openote”. Depois toque em “Usar esta pasta”.';
+
+  @override
+  String get openFolderFound => 'Cadernos encontrados';
+
+  @override
+  String protectLockTitle(String title) {
+    return 'Bloquear “$title”';
+  }
+
+  @override
+  String protectLockedTitle(String title) {
+    return '“$title” está bloqueada';
+  }
+
+  @override
+  String get protectReadHint => 'Digite a senha para lê-la.';
+
+  @override
+  String get protectBetaHeadline =>
+      'Beta: bloquear esconde a página. Ainda não a criptografa.';
+
+  @override
+  String get protectBetaBody =>
+      'Quem consegue abrir os arquivos do seu caderno ainda pode lê-la. Uma senha esquecida não pode ser recuperada.';
+
+  @override
+  String get protectPasscode => 'Senha';
+
+  @override
+  String get protectPasscodeAgain => 'Repita a senha';
+
+  @override
+  String get protectAskAgain => 'Pedir de novo';
+
+  @override
+  String get protectLock => 'Bloquear';
+
+  @override
+  String get protectEnterPasscode => 'Digite uma senha.';
+
+  @override
+  String get protectMismatch => 'As senhas não coincidem.';
+
+  @override
+  String get protectWrong => 'Senha incorreta.';
+
+  @override
+  String get protectPolicyAlways => 'Sempre';
+
+  @override
+  String get protectPolicyTenMinutes => 'Depois de 10 minutos';
+
+  @override
+  String get protectPolicyOneHour => 'Depois de 1 hora';
+
+  @override
+  String get protectPolicySession => 'Quando o Openote reiniciar';
+
+  @override
+  String get linkTitleNew => 'Link';
+
+  @override
+  String get linkTitleEdit => 'Editar link';
+
+  @override
+  String get linkTextToShow => 'Texto exibido';
+
+  @override
+  String get linkNothingSelected => 'Nada foi selecionado.';
+
+  @override
+  String get linkAddress => 'Endereço';
+
+  @override
+  String get linkOrPage => 'ou criar link para uma página';
+
+  @override
+  String get linkRemove => 'Remover link';
+
+  @override
+  String get linkUpdate => 'Atualizar';
+
+  @override
+  String get linkInsert => 'Inserir';
+
+  @override
+  String get linkNeedWords => 'Dê ao link um texto para exibir.';
+
+  @override
+  String get linkBadAddress =>
+      'O Openote não consegue abrir esse endereço. Tente um como https://example.com.';
+
+  @override
+  String get linkNoCaret => 'Clique primeiro onde o link deve ficar.';
+
+  @override
+  String get linkOneLine => 'Selecione palavras de uma só linha.';
+
+  @override
+  String get linkOnObject =>
+      'Links ficam em palavras, não em imagens, tabelas ou cartões.';
+
+  @override
+  String get linkOnMaths => 'Links não podem ficar numa equação.';
+
+  @override
+  String get linkBrackets => 'Selecione palavras sem colchetes.';
+
+  @override
+  String get linkNested =>
+      'Selecione palavras sem formatação ou clique dentro de um link para editá-lo.';
+
+  @override
+  String get alertsTitle => 'Alertas de eventos';
+
+  @override
+  String get alertsIntro =>
+      'O Openote pode avisar você antes de um evento. Escolha quais tipos. Ele deduz o tipo pelo nome do evento.';
+
+  @override
+  String get alertsPreset => 'Avisar-me 10 minutos antes das aulas';
+
+  @override
+  String get alertsAllOff => 'Desativar todos';
+
+  @override
+  String get alertsWhileRunning =>
+      'Os alertas só aparecem com o Openote aberto. Os perdidos ficam esperando aqui.';
+
+  @override
+  String get alertsAtStart => 'No início';
+
+  @override
+  String alertsMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get eventKindLecture => 'Aula teórica';
+
+  @override
+  String get eventKindTutorial => 'Tutoria';
+
+  @override
+  String get eventKindLab => 'Laboratório / prática';
+
+  @override
+  String get eventKindWorkshop => 'Oficina';
+
+  @override
+  String get eventKindSeminar => 'Seminário';
+
+  @override
+  String get eventKindExam => 'Prova / teste';
+
+  @override
+  String get eventKindMeeting => 'Reunião';
+
+  @override
+  String get eventKindOther => 'Outros';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get saveProblemNotAddedShort => 'Não foi possível adicionar';
+
+  @override
+  String get saveProblemNotAdded =>
+      'Não foi possível salvar essa imagem ou arquivo, então ele não está no seu caderno. Verifique se o disco não está cheio ou somente leitura e adicione de novo.';
+
+  @override
+  String get saveProblemNotOnDriveShort => 'Ainda não está no Drive';
+
+  @override
+  String get saveProblemNotRecordedShort => 'Salvo, mas não sincronizado';
+
+  @override
+  String get saveProblemNotRecorded =>
+      'Suas notas estão salvas, mas outros dispositivos e backups podem ficar para trás. Nada se perde.\n\nVerifique se o disco não está cheio ou somente leitura e se o seu app de nuvem terminou. O Openote tenta de novo sempre que você salva.';
+
+  @override
+  String get saveProblemPageShort => 'Esta página não foi salva';
+
+  @override
+  String get saveProblemPage =>
+      'Suas alterações ainda estão na tela. Verifique se o disco não está cheio e se nenhum outro programa está com o caderno aberto. O Openote tenta de novo quando você digita.\n\nSe você fechar o Openote, ele fica aberto uma vez. Feche de novo e essas alterações se perdem.';
+
+  @override
+  String get saveProblemPicturesShort => 'Algumas imagens podem estar faltando';
+
+  @override
+  String saveProblemPictures(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count imagens ou desenhos não foram encontrados neste dispositivo, então aparecem em branco. Eles voltam se outro dispositivo os sincronizar ou se você os adicionar de novo.\n\nVerifique se o disco não está cheio ou somente leitura e abra o caderno de novo.',
+      one:
+          '1 imagem ou desenho não foi encontrado neste dispositivo, então aparece em branco. Ele volta se outro dispositivo o sincronizar ou se você o adicionar de novo.\n\nVerifique se o disco não está cheio ou somente leitura e abra o caderno de novo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get saveProblemListLockedShort =>
+      'A lista de cadernos é somente leitura';
+
+  @override
+  String get saveProblemNewerShort => 'Somente leitura. Atualize o Openote';
+
+  @override
+  String get saveProblemNewer =>
+      'Um Openote mais recente alterou este caderno. Suas notas estão seguras, mas o que você digitar agora não é mantido.\n\nAtualize o Openote para editá-lo.';
+
+  @override
+  String get saveProblemListShort => 'Sua lista de cadernos não foi salva';
+
+  @override
+  String get saveProblemList =>
+      'Sua lista de cadernos e suas configurações não foram salvas. Verifique o disco. Se você fechar o Openote, ele fica aberto uma vez.';
+
+  @override
+  String get mcpTitle => 'Acesso de IA';
+
+  @override
+  String get mcpIntro =>
+      'Deixe um assistente de IA como o Claude ler e pesquisar suas notas, fazer perguntas e criar cartões. Só funciona neste dispositivo enquanto o Openote está aberto. Desfazer reverte tudo o que ele adicionar.';
+
+  @override
+  String get mcpPasscodeNote =>
+      'Assistentes de IA não podem ver nem alterar nada que tenha código, mesmo desbloqueado. Uma ferramenta que abra arquivos no seu dispositivo ainda poderia lê-lo.';
+
+  @override
+  String get mcpCouldNotStart => 'Não foi possível iniciar o acesso de IA.';
+
+  @override
+  String mcpReady(String lastUsed) {
+    return 'Pronto. $lastUsed';
+  }
+
+  @override
+  String get mcpNeverUsed =>
+      'Nenhum assistente de IA usou desde que o Openote foi aberto.';
+
+  @override
+  String get mcpUsedJustNow => 'Usado por um assistente de IA agora mesmo.';
+
+  @override
+  String mcpUsedMinutesAgo(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Usado por um assistente de IA há $minutes minutos.',
+      one: 'Usado por um assistente de IA há 1 minuto.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcpUsedHoursAgo(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Usado por um assistente de IA há $hours horas.',
+      one: 'Usado por um assistente de IA há 1 hora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcpUsedOverADay =>
+      'Usado por um assistente de IA há mais de um dia.';
+
+  @override
+  String get mcpRestartHint =>
+      'Se o seu assistente de IA já estiver aberto, reinicie-o.';
+
+  @override
+  String mcpClientIsSetUp(String name) {
+    return '$name está configurado';
+  }
+
+  @override
+  String mcpSetUpClient(String name) {
+    return 'Configurar $name';
+  }
+
+  @override
+  String get mcpClaudeApp => 'App do Claude';
+
+  @override
+  String get mcpChatGptApp => 'App do ChatGPT';
+
+  @override
+  String get mcpWebsiteNote =>
+      'Os sites do ChatGPT e do Gemini não conseguem se conectar, pois não alcançam seu dispositivo. Use os apps ou as ferramentas de linha de comando.';
+
+  @override
+  String get mcpCopyAddress => 'Copiar endereço';
+
+  @override
+  String get mcpCopyConfiguration => 'Copiar configuração';
+
+  @override
+  String get mcpOtherTools => 'Outras ferramentas de IA (avançado)';
+
+  @override
+  String get mcpOtherToolsBody =>
+      'Qualquer ferramenta compatível com MCP pode se conectar. A chave é uma senha, então só cole em ferramentas de confiança.';
+
+  @override
+  String mcpListening(String port) {
+    return 'Escutando na porta $port, só neste dispositivo.';
+  }
+
+  @override
+  String get mcpNotListening => 'Não está escutando.';
+
+  @override
+  String get mcpCliIntro =>
+      'Para ferramentas de linha de comando, execute uma vez:';
+
+  @override
+  String get mcpCopyCommand => 'Copiar comando';
+
+  @override
+  String get mcpCopied =>
+      'Copiado. Contém uma senha, então só cole nas suas próprias ferramentas.';
+
+  @override
+  String get mcpChatGptUnparsable =>
+      'O arquivo de configurações do ChatGPT não foi alterado. Copie a configuração em Avançado e adicione você mesmo.';
+
+  @override
+  String get mcpSaveFailed => 'Não foi possível salvar a conexão.';
+
+  @override
+  String get mcpChatGptSetUp => 'Configurado. Reinicie o app do ChatGPT.';
+
+  @override
+  String get mcpChatGptSavedOnly =>
+      'Salvo. Conecta assim que o app do ChatGPT ou o Codex for instalado.';
+
+  @override
+  String mcpClientUnreadable(String name) {
+    return 'Não foi possível ler o arquivo de configurações do $name, então ele não foi alterado. Use os dados em Avançado.';
+  }
+
+  @override
+  String mcpClientSetUp(String name) {
+    return 'Configurado. Reinicie o $name se estiver aberto e tente “me faça perguntas sobre o que escrevi esta semana”.';
+  }
+
+  @override
+  String mcpClientNotInstalled(String name) {
+    return '$name não parece estar instalado. Conecta assim que estiver.';
+  }
+
+  @override
+  String get timeNow => 'agora';
+
+  @override
+  String timeMinutesShort(String n) {
+    return '$n min';
+  }
+
+  @override
+  String timeHoursShort(String n) {
+    return '$n h';
+  }
+
+  @override
+  String timeDaysShort(String n) {
+    return '$n d';
+  }
+
+  @override
+  String timeMonthsShort(String n) {
+    return '$n mês';
+  }
+
+  @override
+  String timeYearsShort(String n) {
+    return '$n a';
+  }
+
+  @override
+  String get countdownToday => 'hoje';
+
+  @override
+  String get countdownTomorrow => 'amanhã';
+
+  @override
+  String get countdownYesterday => 'ontem';
+
+  @override
+  String countdownDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dias',
+      one: '1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countdownDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'há $count dias',
+      one: 'há 1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get countdownPassed => 'já passou';
+
+  @override
+  String get monthsShort => 'jan,fev,mar,abr,mai,jun,jul,ago,set,out,nov,dez';
+
+  @override
+  String dateDayMonth(String day, String month) {
+    return '$day de $month';
+  }
+
+  @override
+  String dateDayMonthYear(String day, String month, String year) {
+    return '$day de $month de $year';
+  }
+
+  @override
+  String get gradeAgain => 'De novo';
+
+  @override
+  String get gradeHard => 'Difícil';
+
+  @override
+  String get gradeGood => 'Bom';
+
+  @override
+  String get gradeEasy => 'Fácil';
+
+  @override
+  String get deckThisPage => 'Esta página';
+
+  @override
+  String get deckThisSection => 'Esta seção';
+
+  @override
+  String get deckWholeNotebook => 'Caderno inteiro';
+
+  @override
+  String get studyAnkiText => 'Texto do Anki';
+
+  @override
+  String studyExported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cartões exportados. No Anki, escolha Arquivo ▸ Importar.',
+      one: '1 cartão exportado. No Anki, escolha Arquivo ▸ Importar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyForgetTitle => 'Redefinir a programação?';
+
+  @override
+  String studyForgetBody(String scope) {
+    String _temp0 = intl.Intl.selectLogic(
+      scope,
+      {
+        'page':
+            'Todos os cartões desta página voltam a ser novos. Suas notas não mudam.',
+        'section':
+            'Todos os cartões desta seção voltam a ser novos. Suas notas não mudam.',
+        'other':
+            'Todos os cartões do caderno inteiro voltam a ser novos. Suas notas não mudam.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyForget => 'Redefinir';
+
+  @override
+  String studyResetCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cartões redefinidos.',
+      one: '1 cartão redefinido.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyEnd => 'Encerrar';
+
+  @override
+  String get studyDeckActions => 'Mais';
+
+  @override
+  String get studyExportAnki => 'Exportar para o Anki';
+
+  @override
+  String get studySetExam => 'Definir a data da prova';
+
+  @override
+  String get studyChangeExam => 'Mudar a data da prova';
+
+  @override
+  String get studyRemoveExam => 'Remover data da prova';
+
+  @override
+  String get studyForgetSchedule => 'Redefinir a programação';
+
+  @override
+  String get studyDue => 'para revisar';
+
+  @override
+  String studyCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cartões',
+      one: '1 cartão',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyNew(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count novos',
+      one: '1 novo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyReview => 'Estudar';
+
+  @override
+  String get studyAllCaughtUp => 'Tudo em dia.';
+
+  @override
+  String studyAllCaughtUpNext(String delay) {
+    return 'Tudo em dia. Próximo cartão em $delay.';
+  }
+
+  @override
+  String get studyPracticeAll => 'Praticar todos';
+
+  @override
+  String get studyPracticeNote => 'Praticar não muda seu agendamento.';
+
+  @override
+  String get studyThisSection => 'Estudar esta seção';
+
+  @override
+  String studyExamWhen(String when) {
+    return 'Prova $when';
+  }
+
+  @override
+  String get studyKeepSchedule => 'Estes cartões mantêm a programação.';
+
+  @override
+  String get studyExamGoodLuck => 'Todos os cartões vistos. Boa sorte.';
+
+  @override
+  String studyExamUnseenToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count que você ainda não viu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyAllSeen(String count) {
+    return 'Todos os $count vistos. Continue estudando.';
+  }
+
+  @override
+  String studyToLearn(String count, String perDay) {
+    return '$count para aprender. $perDay por dia dão conta.';
+  }
+
+  @override
+  String get studyExamToday => 'Prova hoje';
+
+  @override
+  String get studySeen => 'Vistos';
+
+  @override
+  String studyNOfM(String n, String total) {
+    return '$n de $total';
+  }
+
+  @override
+  String get studyAddExam => 'Adicionar data da prova';
+
+  @override
+  String studyReviewedToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count estudados hoje',
+      one: '1 estudado hoje',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyNothingToday => 'Nada estudado hoje';
+
+  @override
+  String studyStreakAtRisk(String days) {
+    return 'Sequência de $days dias. Estude hoje para mantê-la.';
+  }
+
+  @override
+  String studyStreak(String days, String today) {
+    return 'Sequência de $days dias · $today hoje';
+  }
+
+  @override
+  String studyActivityTip(String days) {
+    return 'Cartões estudados nos últimos $days dias';
+  }
+
+  @override
+  String get studyDeck => 'Baralho';
+
+  @override
+  String get studyNoCards => 'Ainda não há cartões.';
+
+  @override
+  String get studyRecipeQuestion =>
+      'Marque uma linha como Pergunta. Recue a resposta abaixo dela.';
+
+  @override
+  String get studyRecipeDefinition =>
+      'Marque uma linha como Definição, escrita como “termo — significado”.';
+
+  @override
+  String get studyRecipeCloze =>
+      'Ou realce parte de uma linha marcada para escondê-la.';
+
+  @override
+  String get studyCardsAreNotes => 'Edite a nota e o cartão dela muda também.';
+
+  @override
+  String studyReviewedCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cartões estudados.',
+      one: '1 cartão estudado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyStillDue(String count) {
+    return '$count ainda para revisar neste baralho.';
+  }
+
+  @override
+  String get studyNothingElseDue => 'Nada mais para revisar.';
+
+  @override
+  String studyNextCardIn(String delay) {
+    return 'Próximo cartão em $delay.';
+  }
+
+  @override
+  String studyNeedAnotherLook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count precisam de outra olhada.',
+      one: '1 precisa de outra olhada.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyExamTodayDot => 'Prova hoje.';
+
+  @override
+  String studyUntilExam(String countdown) {
+    return '$countdown até a prova.';
+  }
+
+  @override
+  String studyUntilExamUnseen(String countdown, String count) {
+    return '$countdown até a prova · $count ainda não vistos.';
+  }
+
+  @override
+  String studyReviewAgain(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Estudar esses de novo',
+      one: 'Estudar esse de novo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyKeepGoing => 'Continuar';
+
+  @override
+  String get studyPracticeBadge => 'Prática';
+
+  @override
+  String get studyShowAnswer => 'Mostrar resposta';
+
+  @override
+  String get studyOpenNote => 'Abrir nota';
+
+  @override
+  String get studyAnswerHidden => 'Resposta oculta';
+
+  @override
+  String get studyAnswer => 'Resposta';
+
+  @override
+  String get cardQuestion => 'Pergunta';
+
+  @override
+  String get cardAnswer => 'Resposta';
+
+  @override
+  String get cardNoQuestion => 'Ainda sem pergunta';
+
+  @override
+  String get cardNoAnswer => 'Ainda sem resposta';
+
+  @override
+  String get cardTypeQuestion => 'Escreva a pergunta';
+
+  @override
+  String get cardTypeAnswer => 'Escreva a resposta';
+
+  @override
+  String get cardEditSide => 'Editar este lado';
+
+  @override
+  String get studyFillBlank => 'Preencha a lacuna';
+
+  @override
+  String studyExamMenu(String when, String countdown) {
+    return 'Prova $when · $countdown';
+  }
+
+  @override
+  String get examDateTitle => 'Data da prova';
+
+  @override
+  String examTitleFor(String section) {
+    return 'Prova: $section';
+  }
+
+  @override
+  String examRemoved(String date) {
+    return 'Data da prova removida ($date).';
+  }
+
+  @override
+  String get examUseDate => 'Usar esta data';
+
+  @override
+  String get examWhatTime => 'Que horas começa?';
+
+  @override
+  String get examDate => 'Data';
+
+  @override
+  String get examAddTime => 'Adicionar horário de início';
+
+  @override
+  String get examStarts => 'Começa';
+
+  @override
+  String get examNoTime => 'Sem horário';
+
+  @override
+  String get examTimeOptional => 'Opcional.';
+
+  @override
+  String get examShownOnDay => 'Aparece no dia.';
+
+  @override
+  String get examSet => 'Definir';
+
+  @override
+  String get weekdaysShort => 'seg,ter,qua,qui,sex,sáb,dom';
+
+  @override
+  String get weekdayInitials => 'S,T,Q,Q,S,S,D';
+
+  @override
+  String dateDayFull(String weekday, String day, String month) {
+    return '$weekday, $day de $month';
+  }
+
+  @override
+  String planMonthYear(String month, String year) {
+    return '$month de $year';
+  }
+
+  @override
+  String whenInDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'em $count dias',
+      one: 'em 1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agendaOverdue => 'Atrasado';
+
+  @override
+  String get agendaToday => 'Hoje';
+
+  @override
+  String get agendaTomorrow => 'Amanhã';
+
+  @override
+  String get agendaThisWeek => 'Esta semana';
+
+  @override
+  String get agendaLater => 'Mais tarde';
+
+  @override
+  String get agendaDone => 'Concluído';
+
+  @override
+  String get planShowList => 'Mostrar lista';
+
+  @override
+  String get planShowMonth => 'Mostrar mês';
+
+  @override
+  String planRemindersAway(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lembretes enquanto você estava fora',
+      one: '1 lembrete enquanto você estava fora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemindersHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lembretes',
+      one: 'Um lembrete',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planDoneAll => 'Marcar tudo como feito';
+
+  @override
+  String planTimetableError(String error) {
+    return 'Não foi possível atualizar o calendário, então a última cópia é mostrada. $error';
+  }
+
+  @override
+  String planCalendarNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problemas do calendário',
+      one: '1 problema do calendário',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planShowAll => 'Mostrar tudo';
+
+  @override
+  String get planNothingOnDay => 'Nada neste dia.';
+
+  @override
+  String get planDoneReminder => 'Marcar como feito';
+
+  @override
+  String get planEmptyHeadline => 'Nada com data ainda.';
+
+  @override
+  String get planEmptyBody =>
+      'Datas de prova, prazos, lembretes e eventos do calendário aparecem aqui.';
+
+  @override
+  String get planAddReminder => 'Adicionar lembrete';
+
+  @override
+  String get planSubscribe => 'Adicionar calendário';
+
+  @override
+  String get planAddDate => 'Adicionar data';
+
+  @override
+  String get planMenuReminder => 'Lembrete';
+
+  @override
+  String get planMenuExam => 'Data da prova';
+
+  @override
+  String get planMenuTask => 'Prazo nesta página';
+
+  @override
+  String get planSettings => 'Configurações do planejador';
+
+  @override
+  String get planChangeTimetable => 'Mudar calendário';
+
+  @override
+  String get planRemoveTimetable => 'Remover calendário';
+
+  @override
+  String get planTimetable => 'Calendário';
+
+  @override
+  String planRefreshError(String name, String error) {
+    return '$name: $error. Atualizar';
+  }
+
+  @override
+  String planRefresh(String name) {
+    return 'Atualizar $name';
+  }
+
+  @override
+  String planRefreshUpdated(String name, String when) {
+    return 'Atualizar $name (atualizado $when)';
+  }
+
+  @override
+  String get planMoveToday => 'Mover para hoje';
+
+  @override
+  String get planMoveTomorrow => 'Mover para amanhã';
+
+  @override
+  String get planMoveWeek => 'Adiar uma semana';
+
+  @override
+  String get planDeleteReminder => 'Excluir lembrete';
+
+  @override
+  String get planClearDate => 'Limpar data';
+
+  @override
+  String get planReadOnly => 'Do seu calendário. Somente leitura.';
+
+  @override
+  String get planWhichSection => 'Qual seção?';
+
+  @override
+  String get planTagFirst => 'Marque primeiro uma linha desta página.';
+
+  @override
+  String get planWhichLine => 'Qual linha recebe o prazo?';
+
+  @override
+  String get planEmptyLine => 'Linha vazia';
+
+  @override
+  String get planDueDate => 'Prazo';
+
+  @override
+  String planReminderSet(String time, String when) {
+    return 'Lembrete para $time $when.';
+  }
+
+  @override
+  String get planTimetableAdded => 'Calendário adicionado.';
+
+  @override
+  String planCouldNotLoad(String error) {
+    return 'Não foi possível carregar esse calendário. $error';
+  }
+
+  @override
+  String get planAboutCalendar => 'Problemas do calendário';
+
+  @override
+  String get planAboutCalendarBody =>
+      'Estas partes não puderam ser lidas com exatidão. Os horários estão no fuso horário deste dispositivo.';
+
+  @override
+  String get planPickDate => 'Escolher data';
+
+  @override
+  String get planSnooze => 'Adiar';
+
+  @override
+  String get planSnooze10 => '10 minutos';
+
+  @override
+  String get planSnoozeHour => '1 hora';
+
+  @override
+  String get planSnoozeEvening => '3 horas';
+
+  @override
+  String get planSnoozeTomorrow => 'Amanhã';
+
+  @override
+  String get planRemindMe => 'Lembrar-me';
+
+  @override
+  String get planReminderHint => 'Voltar à demonstração do 2.7';
+
+  @override
+  String get planIn30 => 'Em 30 min';
+
+  @override
+  String get planInHour => 'Em 1 hora';
+
+  @override
+  String get planThisEvening => 'Hoje à noite';
+
+  @override
+  String get planTomorrowMorning => 'Amanhã de manhã';
+
+  @override
+  String get planNudgeNote =>
+      'Os lembretes aparecem enquanto o Openote está aberto. Um perdido fica esperando você.';
+
+  @override
+  String get planSubscribeBody =>
+      'Cole o endereço privado do seu calendário, do seu horário, Google Agenda, Outlook ou Calendário da Apple. Geralmente termina em .ics. Não precisa entrar.';
+
+  @override
+  String get planReadOnlyNote =>
+      'O Openote só lê seu calendário. Nunca o altera.';
+
+  @override
+  String get planSubscribeButton => 'Adicionar';
+
+  @override
+  String get planNow => 'Agora';
+
+  @override
+  String get planNext => 'Próximo';
+
+  @override
+  String get planThen => 'Depois';
+
+  @override
+  String get planUntitledEvent => 'Evento sem título';
+
+  @override
+  String planJoin(String provider) {
+    return 'Entrar no $provider';
+  }
+
+  @override
+  String planInMinutes(String minutes) {
+    return 'em $minutes min';
+  }
+
+  @override
+  String planAtTime(String time) {
+    return 'às $time';
+  }
+
+  @override
+  String planUntil(String time) {
+    return 'até $time';
+  }
+
+  @override
+  String planCouldNotOpenLink(String url) {
+    return 'Não foi possível abrir esse link: $url';
+  }
+
+  @override
+  String get planPrevMonth => 'Mês anterior';
+
+  @override
+  String get planNextMonth => 'Próximo mês';
+
+  @override
+  String alertWaiting(String count) {
+    return '$count aguardando';
+  }
+
+  @override
+  String alertWaitingMore(String count, String hidden) {
+    return '$count aguardando · mais $hidden abaixo';
+  }
+
+  @override
+  String alertWhileAway(String count) {
+    return '$count enquanto você estava fora';
+  }
+
+  @override
+  String get alertDismissAll => 'Dispensar tudo';
+
+  @override
+  String get alertDismiss => 'Dispensar';
+
+  @override
+  String get alertStartingNow => 'começando agora';
+
+  @override
+  String alertInMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'em $count minutos',
+      one: 'em 1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertWasDue(String time) {
+    return 'Era para as $time';
+  }
+
+  @override
+  String get runWarningTitle => 'Executar este código?';
+
+  @override
+  String get runWarningBody =>
+      'O código roda no seu dispositivo, e o Openote não consegue isolá-lo totalmente. Só rode código em que você confia.';
+
+  @override
+  String get runWarningRun => 'Executar';
+
+  @override
+  String get runWarningDontRun => 'Não executar';
+
+  @override
+  String get runWarningDontShow => 'Não mostrar novamente';
+
+  @override
+  String get studyGettingReady => 'Preparando os cartões…';
+
+  @override
+  String get studyGettingReadyNote =>
+      'Isso acontece uma vez e leva um instante.';
+
+  @override
+  String get agoJustNow => 'agora mesmo';
+
+  @override
+  String agoSeconds(int n) {
+    return 'há $n s';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return 'há $n min';
+  }
+
+  @override
+  String agoHours(int n) {
+    return 'há $n h';
+  }
+
+  @override
+  String sizeBytes(String n) {
+    return '$n B';
+  }
+
+  @override
+  String sizeKB(String n) {
+    return '$n KB';
+  }
+
+  @override
+  String sizeMB(String n) {
+    return '$n MB';
+  }
+
+  @override
+  String sizeGB(String n) {
+    return '$n GB';
+  }
+
+  @override
+  String barBadgeOverflow(int count) {
+    return '$count+';
+  }
+
+  @override
+  String syncMovedToast(String path) {
+    return 'Caderno movido para $path. Abra-o a partir de lá nos seus outros dispositivos.';
+  }
+
+  @override
+  String get syncMovedTitle => 'Mais um passo';
+
+  @override
+  String syncMovedBody(String folder) {
+    return 'Seu caderno agora está em $folder.';
+  }
+
+  @override
+  String get syncOpenFolder => 'Abrir pasta';
+
+  @override
+  String get syncGotIt => 'Entendi';
+
+  @override
+  String syncCouldNotOpen(String path) {
+    return 'Não foi possível abrir $path.';
+  }
+
+  @override
+  String get syncPickerConfirm => 'Sincronizar aqui';
+
+  @override
+  String get syncPhonePickerFailed =>
+      'Não foi possível abrir o seletor de pastas.';
+
+  @override
+  String get syncStarting => 'Iniciando…';
+
+  @override
+  String get syncDriveDone => 'Adicionado ao Google Drive.';
+
+  @override
+  String get syncDriveKeepTitle => 'Manter no Google Drive';
+
+  @override
+  String get syncDriveKeepBody =>
+      'Escolha uma pasta no Google Drive e toque em “Usar esta pasta”. Depois você poderá abrir o caderno nos seus outros dispositivos. Não precisa fazer login.';
+
+  @override
+  String get syncWorking => 'Trabalhando…';
+
+  @override
+  String get syncNotOnDriveYet => 'Ainda não está no Drive';
+
+  @override
+  String get syncInGoogleDrive => 'No Google Drive';
+
+  @override
+  String get syncDriveFailedBody =>
+      'Suas alterações estão seguras neste dispositivo. Elas serão enviadas quando o Drive puder ser acessado.';
+
+  @override
+  String get syncCheckingDrive => 'Verificando o Drive…';
+
+  @override
+  String syncDriveAllIn(String when) {
+    return 'Em dia. Verificado $when.';
+  }
+
+  @override
+  String syncDevicesEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dispositivos o editaram no último mês.',
+      one: '1 dispositivo o editou no último mês.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStatusBackedUp => 'Com backup';
+
+  @override
+  String syncTipSyncedWith(String where) {
+    return 'Sincronizado com $where';
+  }
+
+  @override
+  String syncTipSyncedDelayed(String where) {
+    return 'Sincroniza com $where um minuto depois que você para de digitar';
+  }
+
+  @override
+  String syncDevicesEditedTip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dispositivos o editaram no último mês',
+      one: '1 dispositivo o editou no último mês',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncTipOpenElsewhere =>
+      'Abra-o em outro dispositivo para sincronizar';
+
+  @override
+  String get syncTipBackedUp => 'Com backup, mas sem sincronizar';
+
+  @override
+  String get syncTipLocal =>
+      'Só neste dispositivo. Coloque-o numa pasta na nuvem para usá-lo nos seus outros dispositivos.';
+
+  @override
+  String syncTipAlsoCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Também copiado para $count locais',
+      one: 'Também copiado para 1 local',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncDriveOpenOnComputer =>
+      'Para abri-lo em outro dispositivo, use lá Abrir de uma pasta.';
+
+  @override
+  String get syncCheckDriveNow => 'Verificar agora';
+
+  @override
+  String get driveOpenFirst => 'Abra este caderno primeiro.';
+
+  @override
+  String get driveAlready => 'Este caderno já está no Google Drive.';
+
+  @override
+  String get driveSaving => 'Salvando alterações…';
+
+  @override
+  String get driveChecking => 'Verificando a pasta…';
+
+  @override
+  String get driveCreating => 'Criando pasta…';
+
+  @override
+  String get driveSendingNotes => 'Enviando notas…';
+
+  @override
+  String driveSendingPicture(int done, int total) {
+    return 'Enviando imagem $done de $total…';
+  }
+
+  @override
+  String get driveFolderIsNotebook =>
+      'Essa pasta é um caderno. Escolha a pasta onde ela está ou outra.';
+
+  @override
+  String get driveTooMany =>
+      'Essa pasta tem cadernos demais com esse nome. Escolha outra.';
+
+  @override
+  String get driveAddFailed =>
+      'Não foi possível adicionar o caderno a essa pasta. Verifique se você está on-line e permitiu o acesso e tente de novo.';
+
+  @override
+  String get syncBackUpHere => 'Fazer backup aqui';
+
+  @override
+  String get syncMirrorHere => 'Espelhar aqui';
+
+  @override
+  String get syncNoCloudFolders =>
+      'Nenhuma pasta na nuvem encontrada. Instale um app de nuvem, como o Google Drive ou o OneDrive, ou escolha Outra pasta.';
+
+  @override
+  String get syncGitTitle => 'Sincronizar com git';
+
+  @override
+  String get syncAutoPull => 'Receber alterações automaticamente';
+
+  @override
+  String get syncAutoPullHint =>
+      'Traz as alterações dos seus outros dispositivos';
+
+  @override
+  String get syncNoChanges => 'Nenhuma alteração ainda.';
+
+  @override
+  String syncLastChangeSeen(String when) {
+    return 'Última alteração $when.';
+  }
+
+  @override
+  String get syncNotWatching => 'As alterações não estão sendo acompanhadas.';
+
+  @override
+  String get syncWatchingAfterSave =>
+      'O acompanhamento começa após o primeiro salvamento.';
+
+  @override
+  String get syncWatchFailed =>
+      'Não foi possível acompanhar as alterações da pasta.';
+
+  @override
+  String syncWorkingFileTitle(String folder) {
+    return 'O arquivo de trabalho está em $folder';
+  }
+
+  @override
+  String get syncWorkingFileBody =>
+      'Sincronizar esse arquivo pode danificar o caderno. Movê-lo para este dispositivo é seguro, e suas notas continuam sincronizando.';
+
+  @override
+  String get syncMoveWorkingFileOut => 'Mover arquivo de trabalho';
+
+  @override
+  String get syncWorkingFileDetails =>
+      'O contêiner é um banco de dados SQLite em modo WAL. Os arquivos auxiliares -wal e -shm são replicados independentemente do arquivo principal, então um cliente que os copie fora de sincronia pode produzir um banco de dados corrompido que ainda assim passa no PRAGMA integrity_check (ADR-0006 §2). Mover copia o arquivo para o seu espaço de trabalho, faz antes o checkpoint do WAL, compara o SHA-256 das duas cópias e só então apaga o original e os auxiliares. A pasta .onotebook não é alterada.';
+
+  @override
+  String get syncWorkingFileMoved =>
+      'Arquivo de trabalho movido para este dispositivo.';
+
+  @override
+  String syncInYourFolder(String folder) {
+    return 'Em $folder';
+  }
+
+  @override
+  String get syncNoOtherDevice =>
+      'Para usá-lo em outro dispositivo, abra-o lá a partir da mesma pasta.';
+
+  @override
+  String get syncMoveElsewhere => 'Mover para outro lugar';
+
+  @override
+  String get syncBackup => 'Backup';
+
+  @override
+  String get syncMirror => 'Espelho';
+
+  @override
+  String syncMirrorUnreachable(String reason) {
+    return 'A última cópia falhou. $reason';
+  }
+
+  @override
+  String get syncRemoveCopy => 'Parar de copiar aqui';
+
+  @override
+  String get syncAddMirror => 'Adicionar espelho';
+
+  @override
+  String get syncAddBackup => 'Adicionar backup';
+
+  @override
+  String syncCopiedTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copiado para $count locais.',
+      one: 'Copiado para 1 local.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncCopiesUnreachable(int bad, int total) {
+    return 'Não foi possível copiar para $bad de $total locais. Veja a lista acima.';
+  }
+
+  @override
+  String get syncRunNow => 'Copiar agora';
+
+  @override
+  String get syncUse => 'Usar';
+
+  @override
+  String get syncMeasuring => 'Medindo…';
+
+  @override
+  String get syncCouldNotTidy => 'Não foi possível liberar espaço.';
+
+  @override
+  String get syncStorageUndo => 'Desfazer a atualização do armazenamento';
+
+  @override
+  String get syncStorageUpdate => 'Atualizar o armazenamento';
+
+  @override
+  String get syncStorageUpdated => 'Armazenamento atualizado.';
+
+  @override
+  String get syncStorageReverted => 'Atualização do armazenamento desfeita.';
+
+  @override
+  String get syncUpdateTitle => 'Atualizar o armazenamento?';
+
+  @override
+  String get syncUpdateBody =>
+      'O arquivo de trabalho vai para um local oculto neste dispositivo. Se a pasta do caderno não tiver tudo, nada muda.\n\nSuas páginas, arquivos, lixeira, sincronização, backups e versões anteriores continuam como estão.\n\nAs antigas cópias de cada página a cada dez minutos são apagadas para sempre. O resto pode ser desfeito aqui.';
+
+  @override
+  String get syncUpdateIt => 'Atualizar';
+
+  @override
+  String get syncUndoTitle => 'Desfazer a atualização do armazenamento?';
+
+  @override
+  String get syncUndoBody =>
+      'O arquivo de trabalho volta para onde as versões antigas do Openote o procuram. Suas notas não mudam.\n\nAs cópias de página apagadas não podem voltar.';
+
+  @override
+  String get syncPutBack => 'Desfazer a atualização';
+
+  @override
+  String get syncNotCreatedYet => 'Ainda não criado';
+
+  @override
+  String get syncThisComputer => 'este dispositivo';
+
+  @override
+  String get syncLookingThroughNotes => 'Verificando vídeos…';
+
+  @override
+  String get syncVideosAllUsed => 'Nenhum vídeo sem uso.';
+
+  @override
+  String syncVideosUnused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vídeos sem uso',
+      one: '1 vídeo sem uso',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncVideosCaveat =>
+      'Vídeos ainda em uso em algum lugar são mantidos, assim como os adicionados no último mês. Não dá para desfazer.';
+
+  @override
+  String syncFreed(String size) {
+    return '$size liberados.';
+  }
+
+  @override
+  String get syncDeleteVideos => 'Apagar vídeos';
+
+  @override
+  String get syncLooking => 'Verificando arquivos…';
+
+  @override
+  String get syncNoLeftovers => 'Nenhum arquivo sem uso.';
+
+  @override
+  String syncLeftovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count arquivos sem uso',
+      one: '1 arquivo sem uso',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncSharedFolder => 'pasta na nuvem';
+
+  @override
+  String get syncLeftoversCaveat =>
+      'Os arquivos numa pasta na nuvem são mantidos, pois outro dispositivo pode usá-los.';
+
+  @override
+  String get syncDeleteLeftovers => 'Apagar arquivos';
+
+  @override
+  String get syncGitPublicKey =>
+      'Essa é uma chave pública. Escolha o arquivo sem “.pub” no final.';
+
+  @override
+  String get syncGitMissing => 'Instale o git em git-scm.com para usar isto.';
+
+  @override
+  String get syncGitIntro =>
+      'Envia suas notas para um repositório git enquanto você trabalha.';
+
+  @override
+  String get syncGitSwitch => 'Sincronizar com git';
+
+  @override
+  String get syncGitOrExisting => 'ou use o seu';
+
+  @override
+  String get syncGitRemoteLabel => 'Endereço remoto';
+
+  @override
+  String get syncGitRemoteHelper =>
+      'Deixe vazio para manter o histórico só neste dispositivo';
+
+  @override
+  String get syncGitUsualKey => 'Chave padrão';
+
+  @override
+  String get syncGitOtherKey => 'Escolher chave';
+
+  @override
+  String get syncGitChange => 'Alterar';
+
+  @override
+  String get syncGitUsualKeyBack => 'Usar a chave padrão';
+
+  @override
+  String get syncGitKeyNote =>
+      'Só é necessário se esse servidor usar outra chave.';
+
+  @override
+  String get syncGitSyncing => 'Sincronizando…';
+
+  @override
+  String get syncGitSyncNow => 'Sincronizar agora';
+
+  @override
+  String syncGitSignedIn(String login) {
+    return 'Conectado como $login. O token fica no cofre de senhas deste dispositivo e só é enviado ao GitHub.';
+  }
+
+  @override
+  String get syncGitNoPassword =>
+      'O Openote usa o login do git que já está neste dispositivo.';
+
+  @override
+  String get syncGhTitle => 'Colocar este caderno no GitHub';
+
+  @override
+  String get syncGhIntro =>
+      'O Openote pode criar o repositório para você. Primeiro, crie um token no GitHub.';
+
+  @override
+  String syncGhNoBrowser(String url) {
+    return 'Não foi possível abrir o navegador. Acesse $url para criar um token.';
+  }
+
+  @override
+  String get syncGhConnect => 'Conectar o GitHub';
+
+  @override
+  String get syncGhPasteSteps =>
+      'No final da página, clique em “Generate token” e cole o token aqui. Ele só pede acesso “repo”.';
+
+  @override
+  String get syncGhPasteLabel => 'Token';
+
+  @override
+  String get syncGhChecking => 'Verificando…';
+
+  @override
+  String get syncGhConnectButton => 'Conectar';
+
+  @override
+  String get syncGhRepoName => 'Nome do repositório';
+
+  @override
+  String get syncGhPrivate => 'Privado';
+
+  @override
+  String get syncGhPrivateYes => 'Só você pode vê-lo';
+
+  @override
+  String get syncGhPublicWarn =>
+      'Qualquer pessoa na internet pode ler estas notas.';
+
+  @override
+  String get syncGhCreate => 'Criar repositório';
+
+  @override
+  String get syncGhSignOut => 'Sair';
+
+  @override
+  String get gitPasteToken => 'Cole seu token do GitHub.';
+
+  @override
+  String get gitTokenRejected =>
+      'O GitHub não aceitou esse token. Verifique se ele está completo e não expirou.';
+
+  @override
+  String get gitTokenNotSaved =>
+      'Não foi possível salvar o token no cofre de senhas deste dispositivo, por isso você não está conectado.';
+
+  @override
+  String get gitTokenNotSavedLinux =>
+      'Instalar o “libsecret-tools” costuma resolver.';
+
+  @override
+  String get gitTokenNoCreate =>
+      'Esse token não pode criar repositórios. Ele precisa de acesso “repo”.';
+
+  @override
+  String get gitConnectFirst => 'Conecte o GitHub primeiro.';
+
+  @override
+  String get gitOpenFirst => 'Abra um caderno primeiro.';
+
+  @override
+  String get gitCreating => 'Criando repositório…';
+
+  @override
+  String gitSending(String name) {
+    return 'Enviando para $name…';
+  }
+
+  @override
+  String gitSent(String name) {
+    return 'Enviado para $name.';
+  }
+
+  @override
+  String gitCreatedNotSent(String name, String reason) {
+    return '$name foi criado, mas não foi possível enviar suas notas. Clique em Sincronizar agora. $reason';
+  }
+
+  @override
+  String gitCreateFailed(String reason) {
+    return 'Não foi possível criar o repositório. $reason';
+  }
+
+  @override
+  String get gitNameTaken => 'Esse nome já está em uso. Escolha outro.';
+
+  @override
+  String gitUnreachable(String reason) {
+    return 'Não foi possível acessar o GitHub. $reason';
+  }
+
+  @override
+  String get gitBadReply => 'Não foi possível ler a resposta do GitHub.';
+
+  @override
+  String gitRefused(String reason) {
+    return 'O GitHub recusou esses dados. $reason';
+  }
+
+  @override
+  String gitHubError(int code, String reason) {
+    return 'Erro $code do GitHub. $reason';
+  }
+
+  @override
+  String gitSyncFailed(String reason) {
+    return 'Não foi possível sincronizar. $reason';
+  }
+
+  @override
+  String get gitTokenExpired =>
+      'O GitHub recusou o token deste dispositivo. Conecte o GitHub de novo em Cadernos ▸ Avançado.';
+
+  @override
+  String get gitNeedsToken =>
+      'Para enviar alterações, conecte o GitHub neste dispositivo em Cadernos ▸ Avançado.';
+
+  @override
+  String gitRepoDescription(String title) {
+    return 'Caderno do Openote: $title';
+  }
+
+  @override
+  String get joinGitTitle => 'Abrir do git';
+
+  @override
+  String get joinGitBody =>
+      'Cole o endereço do repositório de um caderno do Openote. A partir daí ele fica sincronizado.';
+
+  @override
+  String get joinGitAddress => 'Endereço do repositório';
+
+  @override
+  String joinGitSignedIn(String login) {
+    return 'Conectado como $login.';
+  }
+
+  @override
+  String get joinGitNeedsAccount =>
+      'Para um repositório privado, conecte primeiro o GitHub em Cadernos ▸ Avançado.';
+
+  @override
+  String get joinGitDownloading => 'Baixando…';
+
+  @override
+  String get joinGitPasteAddress => 'Cole um endereço de repositório.';
+
+  @override
+  String get joinGitNotNotebook =>
+      'Esse repositório não é um caderno do Openote.';
+
+  @override
+  String get joinGitNeedsSignIn =>
+      'Esse repositório exige login. Conecte o GitHub e tente de novo.';
+
+  @override
+  String get joinGitNotFound =>
+      'Não foi possível encontrar esse repositório. Verifique o endereço e a conta conectada.';
+
+  @override
+  String get joinGitUnreachable =>
+      'Não foi possível acessar esse endereço. Verifique sua conexão.';
+
+  @override
+  String joinGitFetchFailed(String reason) {
+    return 'Não foi possível baixá-lo. $reason';
+  }
+
+  @override
+  String get syncNameSaveFailed => 'Não foi possível salvar esse nome.';
+
+  @override
+  String get deviceWindows => 'Dispositivo Windows';
+
+  @override
+  String get deviceLinux => 'Dispositivo Linux';
+
+  @override
+  String get deviceAndroid => 'Dispositivo Android';
+
+  @override
+  String get deviceApple => 'iPhone ou iPad';
+
+  @override
+  String get deviceOther => 'Outro dispositivo';
+
+  @override
+  String get syncNameLabel => 'Nome do dispositivo';
+
+  @override
+  String get syncNameNote =>
+      'Quem compartilha um caderno vê este nome ao lado das suas alterações.';
+
+  @override
+  String get cloudCaveatGoogleDrive =>
+      'Clique com o botão direito na pasta do caderno ▸ “Acesso off-line” ▸ “Disponível off-line” para que suas notas abram mais rápido e sem conexão.';
+
+  @override
+  String get cloudCaveatGoogleDriveMac =>
+      'Clique com o botão direito na pasta do caderno ▸ “Disponível off-line” para que suas notas abram mais rápido e sem conexão.';
+
+  @override
+  String get cloudCaveatOneDrive =>
+      'Clique com o botão direito na pasta do caderno ▸ “Sempre manter neste dispositivo” para que suas notas abram mais rápido e sem conexão.';
+
+  @override
+  String get cloudCaveatOneDriveMac =>
+      'Clique com o botão direito na pasta do caderno ▸ “Sempre manter neste dispositivo” para que suas notas abram mais rápido e sem conexão.';
+
+  @override
+  String get cloudCaveatICloud =>
+      'Com a tecla Control pressionada, clique na pasta do caderno ▸ “Manter Downloads” para que suas notas abram mais rápido e sem conexão.';
+
+  @override
+  String get cloudCaveatDropbox =>
+      'Clique com o botão direito na pasta do caderno ▸ “Tornar disponível off-line” para que suas notas abram mais rápido e sem conexão.';
+
+  @override
+  String cloudCaveatOther(String service) {
+    return 'No $service, mantenha a pasta do caderno disponível off-line para que suas notas abram mais rápido e sem conexão.';
+  }
+
+  @override
+  String get nbdDifferentFolder => 'Outra pasta';
+
+  @override
+  String get nbdMoveFolder => 'Mover para pasta';
+
+  @override
+  String get nbdBackups => 'Backups';
+
+  @override
+  String get nbdAdvanced => 'Avançado';
+
+  @override
+  String get nbdGitOpenFirst => 'Abra este caderno para configurar o git.';
+
+  @override
+  String get nbdOnlyHereHint =>
+      'Coloque-o numa pasta na nuvem para usá-lo nos seus outros dispositivos.';
+
+  @override
+  String nbdDuplicateFailed(String reason) {
+    return 'Não foi possível duplicar o caderno. $reason';
+  }
+
+  @override
+  String get nbdYourCloud => 'sua nuvem';
+
+  @override
+  String nbdRemoveBody(String service) {
+    return 'Ele fica em $service e nos seus outros dispositivos. Abra-o de novo em “Encontrados na sua nuvem”.';
+  }
+
+  @override
+  String get nbRemoveElsewhereBody => 'Ele fica nos seus outros dispositivos.';
+
+  @override
+  String get nbdOnlyNotebook =>
+      'Este é o seu único caderno. Adicione outro primeiro.';
+
+  @override
+  String get nbdRefuseUnsaved =>
+      'Não foi possível salvar suas últimas alterações, então o caderno não foi removido.';
+
+  @override
+  String nbdRefuseUnsent(String service) {
+    return 'Suas últimas alterações ainda não estão em $service, então o caderno não foi removido. Tente de novo quando estiver online.';
+  }
+
+  @override
+  String get nbdRefuseNotCloud =>
+      'O caderno não foi removido. Ele não está numa pasta na nuvem, então você não poderia abri-lo de novo.';
+
+  @override
+  String nbdBinTitle(String title) {
+    return 'Mover “$title” para a lixeira?';
+  }
+
+  @override
+  String nbdBinBody(int days) {
+    return 'Você pode restaurá-lo por $days dias.';
+  }
+
+  @override
+  String nbdBinBodyShared(int days, String service) {
+    return 'Vai para a lixeira deste dispositivo por $days dias. Fica em $service e nos seus outros dispositivos, a menos que você o apague em todos os lugares.';
+  }
+
+  @override
+  String get nbdHide => 'Ocultar da barra lateral';
+
+  @override
+  String get nbdShow => 'Mostrar na barra lateral';
+
+  @override
+  String nbdColour(String name) {
+    return 'Cor: $name';
+  }
+
+  @override
+  String get colourCoral => 'Coral';
+
+  @override
+  String get colourBrass => 'Latão';
+
+  @override
+  String get colourLime => 'Lima';
+
+  @override
+  String get colourFern => 'Feto';
+
+  @override
+  String get colourSky => 'Céu';
+
+  @override
+  String get colourInk => 'Tinta';
+
+  @override
+  String get colourOrchid => 'Orquídea';
+
+  @override
+  String get colourRose => 'Rosa';
+
+  @override
+  String get nbmOnThisComputer => 'Neste dispositivo';
+
+  @override
+  String get nbmFound => 'Encontrados na sua nuvem';
+
+  @override
+  String get nbmWhereLooks => 'Onde o Openote procura';
+
+  @override
+  String get nbmLooksIntro =>
+      'O Openote só procura nas pastas marcadas. Desmarcar uma não muda nada dentro dela.';
+
+  @override
+  String get nbmAddFolder => 'Adicionar pasta';
+
+  @override
+  String get nbmThisComputerOnly => 'Só este dispositivo';
+
+  @override
+  String get nbmCheck => 'Verificar cadernos';
+
+  @override
+  String get nbmAdd => 'Adicionar caderno';
+
+  @override
+  String get nbmNewEmpty => 'Novo caderno';
+
+  @override
+  String get nbmImportFrom => 'Importar de';
+
+  @override
+  String get nbmKeepLargest => 'O maior';
+
+  @override
+  String get nbmOpenNow => 'Aberto agora';
+
+  @override
+  String get settingsNotebooks => 'Cadernos e sincronização';
+
+  @override
+  String get settingsNotebooksHint =>
+      'Onde vive cada caderno e como se sincroniza.';
+
+  @override
+  String get navNotebooksHeader => 'Cadernos';
+
+  @override
+  String get navNotebookDetails => 'Sincronização e armazenamento';
+
+  @override
+  String navFoldNotebook(String name) {
+    return 'Recolher $name';
+  }
+
+  @override
+  String navUnfoldNotebook(String name) {
+    return 'Expandir $name';
+  }
+
+  @override
+  String get navNotebookSynced => 'Sincronizado';
+
+  @override
+  String get navNotebookMenu => 'Menu do caderno';
+
+  @override
+  String get navNotebooksPlace => 'Gerenciar';
+
+  @override
+  String get navRevealHidden => 'Mostrar cadernos ocultos';
+
+  @override
+  String get navTuckHidden => 'Ocultar de novo';
+
+  @override
+  String get navHidePages => 'Ocultar barra lateral';
+
+  @override
+  String get navShowPages => 'Mostrar páginas';
+
+  @override
+  String get nbmDragToReorder => 'Arraste para reordenar';
+
+  @override
+  String get nbdSpaceTitle => 'Arquivos e espaço';
+
+  @override
+  String nbdSpaceTotal(String size) {
+    return '$size no total';
+  }
+
+  @override
+  String get nbdPartFiles => 'Arquivos';
+
+  @override
+  String get nbdPartVideos => 'Vídeos';
+
+  @override
+  String get nbdPartChanges => 'Alterações';
+
+  @override
+  String get nbdPartPages => 'Páginas';
+
+  @override
+  String get nbdSpaceKeep =>
+      'Não apague esses arquivos por conta própria. Isso pode danificar o caderno e você pode perder notas.';
+
+  @override
+  String nbdHalfSynced(String folder) {
+    return 'Só uma parte deste caderno está em $folder, por isso ele não está sincronizando. Mova-o para outra pasta.';
+  }
+
+  @override
+  String get nbdTidyUp => 'Arrumar';
+
+  @override
+  String get nbdBackupsIntro => 'O Openote nunca lê essas cópias.';
+
+  @override
+  String get nbdServerHeading => 'Seu próprio servidor';
+
+  @override
+  String get nbdOwnServer =>
+      'Aponte o Syncthing, o Nextcloud ou o rsync para a pasta do caderno. Serve qualquer coisa que copie arquivos.';
+
+  @override
+  String get nbdLocations => 'Localizações';
+
+  @override
+  String get nbdLocFile => 'Arquivo de trabalho';
+
+  @override
+  String get nbdLocFolder => 'Pasta do caderno';
+
+  @override
+  String get nbdStorageHeading => 'Armazenamento';
+
+  @override
+  String get expTitle => 'Exportar';
+
+  @override
+  String get expScopePage => 'Página';
+
+  @override
+  String get expScopeSection => 'Secção';
+
+  @override
+  String get expScopeGroup => 'Grupo';
+
+  @override
+  String get expScopeNotebook => 'Caderno';
+
+  @override
+  String expWholePageGroup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Esta página e suas $count subpáginas',
+      one: 'Esta página e sua subpágina',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas',
+      one: '1 página',
+      zero: 'Nenhuma página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expNow => 'Uma cópia tal como está agora.';
+
+  @override
+  String get expPdf => 'PDF';
+
+  @override
+  String get expPdfLine => 'Um documento, com as páginas por ordem.';
+
+  @override
+  String get expMd => 'Markdown';
+
+  @override
+  String get expMdLine =>
+      'Ficheiros simples num zip. Sem escrita à mão nem desenhos.';
+
+  @override
+  String get expOpenote => 'Ficheiro Openote';
+
+  @override
+  String get expOpenoteLine =>
+      'Abre como um caderno novo no Openote. Não fica nada de fora.';
+
+  @override
+  String get expMore => 'Mais formatos para uma página';
+
+  @override
+  String get expSave => 'Salvar como';
+
+  @override
+  String get expNothing => 'Nada para exportar.';
+
+  @override
+  String expLockedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas bloqueadas ficaram de fora.',
+      one: '1 página bloqueada ficou de fora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expMissing =>
+      'Alguns arquivos ainda não chegaram da nuvem, então a cópia não os tem.';
+
+  @override
+  String expWorking(int done, int total) {
+    return 'Exportando a página $done de $total…';
+  }
+
+  @override
+  String get navMenuExport => 'Exportar';
+
+  @override
+  String get nbmOpenCopy => 'Abrir arquivo do Openote';
+
+  @override
+  String copyArrived(String title) {
+    return '«$title» foi aberto como um caderno novo.';
+  }
+
+  @override
+  String get copyUnreadable =>
+      'Isso não é um ficheiro Openote, ou está danificado. Não foi adicionado nada.';
+
+  @override
+  String get copyNewer =>
+      'Esse ficheiro foi criado por um Openote mais recente. Atualize o Openote para o abrir.';
+
+  @override
+  String get copyEmpty => 'Esse arquivo não tem páginas. Nada foi adicionado.';
+
+  @override
+  String get nbdFreeUp => 'Liberar espaço';
+
+  @override
+  String get nbdFreeingUp => 'A libertar espaço…';
+
+  @override
+  String get nbdFreeUpTitle => 'Liberar espaço?';
+
+  @override
+  String get nbdFreeUpBody =>
+      'Isso deixa o arquivo de trabalho menor. Nada muda nas suas páginas.\n\nO Openote verifica primeiro se cada imagem está segura na pasta do caderno.\n\nDepois lista os vídeos e arquivos sem uso para você escolher.';
+
+  @override
+  String get nbdFreeUpNothing => 'Nada para liberar.';
+
+  @override
+  String dropMoveToNotebook(String notebook) {
+    return 'Mover para «$notebook»';
+  }
+
+  @override
+  String navMoveDone(String name, String notebook) {
+    return '«$name» foi movido para «$notebook». Há uma cópia na lixeira do caderno anterior.';
+  }
+
+  @override
+  String navMoveUnreadable(String name) {
+    return 'Não foi possível mover «$name» porque alguns arquivos dele não podem ser lidos. Nada mudou.';
+  }
+
+  @override
+  String get navMoveReadOnly =>
+      'Não foi possível mover. Um destes cadernos foi criado por um Openote mais recente. Atualize o Openote e tente de novo.';
+
+  @override
+  String navMoveAlreadyThere(String name) {
+    return 'Não foi possível mover «$name». Esse caderno já tem uma cópia.';
+  }
+
+  @override
+  String navMoveFailed(String name) {
+    return 'Não foi possível mover «$name». Continua onde estava.';
+  }
+
+  @override
+  String dropMoveToEndOfNotebook(String notebook) {
+    return 'Mover para o fim de «$notebook»';
+  }
+
+  @override
+  String expSizeAbout(String size) {
+    return 'Cerca de $size depois de guardado';
+  }
+
+  @override
+  String get expMdFolder => 'Guardar como pasta de ficheiros em vez de um zip';
+
+  @override
+  String get nbdPartFilesTip =>
+      'Imagens, PDFs e outros arquivos que você adicionou';
+
+  @override
+  String get nbdPartVideosTip => 'Vídeos e gravações';
+
+  @override
+  String get nbdPartChangesTip =>
+      'Cada alteração, guardada para o histórico e a sincronização';
+
+  @override
+  String get nbdPartPagesTip => 'Suas páginas, prontas para abrir';
+
+  @override
+  String get syncAddMirrorTip => 'Uma cópia atualizada em outro lugar';
+
+  @override
+  String get syncAddBackupTip => 'Cópias datadas, mais próximas as recentes';
+
+  @override
+  String backupEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A cada $count minutos',
+      one: 'A cada minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A cada $count horas',
+      one: 'A cada hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A cada $count dias',
+      one: 'Todos os dias',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A cada $count semanas',
+      one: 'Toda semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupKeepCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Manter $count cópias',
+      one: 'Manter 1 cópia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String binBackupsGoToo(int count, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Os $count backups dele em $folder também são apagados.',
+      one: 'O backup dele em $folder também é apagado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get binBackupsStay =>
+      'Os backups dele neste dispositivo também ficam.';
+
+  @override
+  String get binEmptyBackupsToo =>
+      'Os backups dos cadernos nela também são apagados.';
+
+  @override
+  String get versionsTitle => 'Versões anteriores';
+
+  @override
+  String versionsOf(String name) {
+    return '“$name”';
+  }
+
+  @override
+  String get versionsNow => 'Agora';
+
+  @override
+  String get versionsNowBody =>
+      'É assim que está agora. Escolha um momento anterior para comparar.';
+
+  @override
+  String get versionsYesterday => 'Ontem';
+
+  @override
+  String versionsWhen(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String versionsTimeRange(String start, String end) {
+    return 'das $start às $end';
+  }
+
+  @override
+  String get versionsPageMade => 'Página criada';
+
+  @override
+  String get versionsSectionMade => 'Seção criada';
+
+  @override
+  String get versionsGroupMade => 'Grupo criado';
+
+  @override
+  String versionsPagesTouched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas',
+      one: '1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsReading => 'Lendo o histórico…';
+
+  @override
+  String get versionsNoneTitle => 'Ainda não há versões anteriores';
+
+  @override
+  String get versionsNoneBody => 'Elas aparecem aqui depois que isto mudar.';
+
+  @override
+  String versionsLockedTitle(String name) {
+    return '“$name” está bloqueado';
+  }
+
+  @override
+  String get versionsLockedBody =>
+      'Desbloqueie para ver as versões anteriores.';
+
+  @override
+  String get versionsCantTitle =>
+      'Não foi possível reconstruir isto a partir do histórico';
+
+  @override
+  String get versionsCantBody =>
+      'Nada foi alterado. Estes backups têm o caderno, e cada um abre como um caderno novo.';
+
+  @override
+  String get versionsCantNoBackups =>
+      'Nada foi alterado. Adicione um backup em Arquivos e espaço para guardar cópias.';
+
+  @override
+  String get versionsSame => 'Nada está diferente de agora.';
+
+  @override
+  String versionsBoxesDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count caixas estão diferentes agora.',
+      one: '1 caixa está diferente agora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsPagesDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas estão diferentes agora.',
+      one: '1 página está diferente agora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsSectionsDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seções estão diferentes agora.',
+      one: '1 seção está diferente agora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsBoxesAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Desde então, $count caixas foram adicionadas.',
+      one: 'Desde então, 1 caixa foi adicionada.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsShowChanges => 'Mostrar alterações';
+
+  @override
+  String get versionsChanged => 'Alterado desde então';
+
+  @override
+  String get versionsRemoved => 'Removido desde então';
+
+  @override
+  String get versionsAdded => 'Adicionado desde então';
+
+  @override
+  String get versionsMoved => 'Movido desde então';
+
+  @override
+  String get versionsRestored => 'Restaurado';
+
+  @override
+  String versionsNowIn(String name) {
+    return 'Agora em “$name”';
+  }
+
+  @override
+  String get versionsInBin => 'Na lixeira';
+
+  @override
+  String versionsAndSubpages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'E $count subpáginas',
+      one: 'E 1 subpágina',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsInsideDifferent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas estão diferentes',
+      one: '1 página está diferente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsShow => 'Mostrar como era';
+
+  @override
+  String get versionsRestoreCopy => 'Restaurar como cópia';
+
+  @override
+  String get versionsRestoreAll => 'Restaurar tudo';
+
+  @override
+  String versionsConfirmTitle(String name, String when) {
+    return 'Restaurar “$name” para $when?';
+  }
+
+  @override
+  String versionsConfirmBack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas voltam a ser como eram.',
+      one: '1 página volta a ser como era.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsConfirmReturns(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas ou seções voltam.',
+      one: '1 página ou seção volta.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String versionsConfirmToBin(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas ou seções vão para a lixeira.',
+      one: '1 página ou seção vai para a lixeira.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsConfirmUndo => 'Você pode desfazer isso.';
+
+  @override
+  String versionsRestoredNotice(String name, String when) {
+    return '“$name” restaurado para $when.';
+  }
+
+  @override
+  String versionsCopyName(String name, String date) {
+    return '$name ($date)';
+  }
+
+  @override
+  String versionsCopiedNotice(String name, String date) {
+    return '“$name” copiado como estava em $date.';
+  }
+
+  @override
+  String get backupNoNotebook =>
+      'Não foi possível abrir este backup, pois ele não tem arquivo de caderno. Nada foi alterado. Tente um mais recente.';
+
+  @override
+  String get backupsHeading => 'Backups';
+
+  @override
+  String backupCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cópias datadas',
+      one: '1 cópia datada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionsUndoChangedSince =>
+      'Não foi possível desfazer, pois isso mudou desde então. Nada foi alterado. Restaure pelo Versões anteriores.';
+
+  @override
+  String get versionsUndoFailed =>
+      'Não foi possível desfazer. Nada foi alterado. Restaure pelo Versões anteriores.';
+
+  @override
+  String get backupOnThisDevice => 'Neste dispositivo';
+
+  @override
+  String get versionsRestoreBox => 'Restaurar caixa';
+
+  @override
+  String get saveProblemListLocked =>
+      'Um Openote mais recente usou sua lista de cadernos por último. Os cadernos que você adicionar, renomear ou apagar agora serão esquecidos na próxima inicialização.\n\nAtualize o Openote para resolver isso.';
+
+  @override
+  String get listRepaired =>
+      'Sua lista de cadernos foi reparada automaticamente.';
+
+  @override
+  String get storageNeedsUpdate => 'Atualize o Openote primeiro. Nada mudou.';
+
+  @override
+  String get storageNoFolder =>
+      'Não foi possível abrir a pasta do caderno. Nada mudou.';
+
+  @override
+  String storagePicturesNotSafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count imagens ou desenhos ainda não estão seguros na pasta do caderno. Deixe o caderno aberto por um minuto e tente de novo.',
+      one:
+          '1 imagem ou desenho ainda não está seguro na pasta do caderno. Deixe o caderno aberto por um minuto e tente de novo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageReopen =>
+      'Feche o caderno, abra-o de novo e tente outra vez.';
+
+  @override
+  String get storageNotOpen => 'Abra o caderno primeiro.';
+
+  @override
+  String get storageBusy =>
+      'O Openote está ocupado com um caderno. Tente de novo quando terminar.';
+
+  @override
+  String get storageNoSpaceCheck =>
+      'Não foi possível verificar o espaço livre, então nada mudou.';
+
+  @override
+  String storageNeedsSpace(String needed, String free) {
+    return 'Isso precisa de $needed livres, e o disco tem $free. Nada mudou.';
+  }
+
+  @override
+  String get storageInUse =>
+      'Outra coisa está usando este caderno. Feche-a e tente de novo.';
+
+  @override
+  String get storageFreeUpFailed =>
+      'Não foi possível terminar de liberar espaço. Suas imagens e desenhos estão seguros.';
+
+  @override
+  String get storageAlreadyUpdated => 'Já atualizado.';
+
+  @override
+  String get storageAlreadyUndone => 'Já desfeito.';
+
+  @override
+  String get storageHistoryUnreadable =>
+      'Não foi possível ler o histórico do caderno. Nada mudou.';
+
+  @override
+  String get storageNoHistory =>
+      'Ainda não há histórico. Altere algo e tente de novo.';
+
+  @override
+  String storageHistoryMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Faltam $count páginas ou seções no histórico, então nada mudou.',
+      one: 'Falta 1 página ou seção no histórico, então nada mudou.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageUpdateFailed =>
+      'Não foi possível atualizar o armazenamento. Suas notas não mudaram.';
+
+  @override
+  String get storageUndoFailed =>
+      'Não foi possível desfazer a atualização. Suas notas não mudaram.';
+
+  @override
+  String get storagePartUnreadable =>
+      'Não foi possível ler parte deste caderno, então nada foi removido. Tente de novo em instantes.';
+
+  @override
+  String get storageStillSaving =>
+      'Ainda salvando. Tente de novo em instantes.';
+
+  @override
+  String get storageChangesArriving =>
+      'Ainda estão chegando alterações. Tente de novo em instantes.';
+
+  @override
+  String get storageDeletionsUnreadable =>
+      'Não foi possível verificar as exclusões recentes, então nenhum vídeo foi removido.';
+
+  @override
+  String get storageShrinkFailed => 'Não foi possível reduzir a escrita à mão.';
+
+  @override
+  String get storageUpdatingTables => 'Atualizando tabelas…';
+
+  @override
+  String get storageShrinkingHandwriting => 'Reduzindo a escrita à mão…';
+
+  @override
+  String get storageHandwritingShrunk => 'Escrita à mão reduzida.';
+
+  @override
+  String get barHeading2 => 'Título 2';
+
+  @override
+  String get barHeading3 => 'Título 3';
+
+  @override
+  String get eraserArea => 'Área';
+
+  @override
+  String get eraserStroke => 'Traço';
+
+  @override
+  String get inkShapeFreehand => 'À mão livre';
+
+  @override
+  String get inkShapeLine => 'Linha (segure Shift para mantê-la reta)';
+
+  @override
+  String get inkShapeArrow => 'Seta (segure Shift para mantê-la reta)';
+
+  @override
+  String get inkShapeRectangle => 'Retângulo (segure Shift para um quadrado)';
+
+  @override
+  String get inkShapeEllipse => 'Elipse (segure Shift para um círculo)';
+
+  @override
+  String get inkShapeTriangle => 'Triângulo';
+
+  @override
+  String get colourAutomatic => 'Automático';
+
+  @override
+  String get colourAutomaticTip =>
+      'Escuro em páginas claras, claro em páginas escuras';
+
+  @override
+  String get colourMore => 'Mais cores';
+
+  @override
+  String get colourSuggested => 'Sugeridas';
+
+  @override
+  String get colourGrid => 'Cores';
+
+  @override
+  String get colourMine => 'Minhas cores';
+
+  @override
+  String get colourMineAdd => 'Criar uma cor';
+
+  @override
+  String get colourKept => 'Salva em “Minhas cores”';
+
+  @override
+  String get colourUse => 'Usar';
+
+  @override
+  String get colourRemove => 'Remover';
+
+  @override
+  String get colourRemoveTip => 'Remover de “Minhas cores”';
+
+  @override
+  String get colourRemoved => 'Cor removida';
+
+  @override
+  String get colourNoHighlight => 'Sem destaque';
+
+  @override
+  String get colourNoBackground => 'Sem fundo';
+
+  @override
+  String get colourBrightness => 'Brilho';
+
+  @override
+  String get colourWheel => 'Roda de cores';
+
+  @override
+  String get colourBlue => 'Azul';
+
+  @override
+  String get colourRed => 'Vermelho';
+
+  @override
+  String get colourGreen => 'Verde';
+
+  @override
+  String get colourPurple => 'Roxo';
+
+  @override
+  String get colourGold => 'Dourado';
+
+  @override
+  String get colourYellow => 'Amarelo';
+
+  @override
+  String get colourPink => 'Rosa';
+
+  @override
+  String get touchDrawAutoTip =>
+      'Os dedos param de desenhar quando você usa uma caneta';
+
+  @override
+  String get colourHighlightTitle => 'Cor do realce';
+
+  @override
+  String get commonApply => 'Aplicar';
+
+  @override
+  String get fontSearch => 'Pesquisar fontes';
+
+  @override
+  String get fontNoMatch => 'Nenhuma fonte encontrada.';
+
+  @override
+  String get fontDefault => 'Padrão';
+
+  @override
+  String get fontSample =>
+      'Zebras caolhas de Java querem passar fax para moças gigantes de New York';
+
+  @override
+  String get objectRowSwitchToCanvas => 'Mudar para tela';
+
+  @override
+  String get objectRowSwitchToPages => 'Mudar para páginas';
+
+  @override
+  String get barUpdateOpenote => 'Atualizar o Openote';
+
+  @override
+  String get barMore => 'Mais';
+
+  @override
+  String get menuPin => 'Fixar';
+
+  @override
+  String get menuUnpin => 'Soltar';
+
+  @override
+  String get menuPinAllPdf => 'Fixar todas as páginas do PDF';
+
+  @override
+  String get menuUnpinAllPdf => 'Soltar todas as páginas do PDF';
+
+  @override
+  String menuPinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas fixadas.',
+      one: '1 página fixada.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuUnpinnedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas soltas.',
+      one: '1 página solta.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuSavePicture => 'Salvar imagem como';
+
+  @override
+  String get menuOpenPdf => 'Abrir PDF';
+
+  @override
+  String get menuShowAsWindow => 'Mostrar como janela';
+
+  @override
+  String get menuChangeToLink => 'Mudar para link';
+
+  @override
+  String get menuBackgroundColour => 'Cor de fundo';
+
+  @override
+  String get menuRemoveBackground => 'Remover o fundo';
+
+  @override
+  String get menuCut => 'Recortar';
+
+  @override
+  String get menuPaste => 'Colar';
+
+  @override
+  String get menuGroup => 'Agrupar';
+
+  @override
+  String get menuUngroup => 'Desagrupar';
+
+  @override
+  String get menuBringToFront => 'Trazer para a frente';
+
+  @override
+  String get menuSendToBack => 'Enviar para trás';
+
+  @override
+  String get menuDelete => 'Eliminar';
+
+  @override
+  String get menuDeleteKey => 'Del';
+
+  @override
+  String get pageBackground => 'Fundo da página';
+
+  @override
+  String get pictureNotHere =>
+      'Essa imagem ainda não chegou. Tente de novo depois que sincronizar.';
+
+  @override
+  String get pdfNotHere =>
+      'Esse PDF ainda não chegou. Tente de novo depois que sincronizar.';
+
+  @override
+  String savedTo(String path) {
+    return 'Salvo em $path.';
+  }
+
+  @override
+  String get dropToAdd => 'Solte para adicionar';
+
+  @override
+  String dropAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens adicionados.',
+      one: '1 item adicionado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dropNoFolders =>
+      'Não é possível adicionar pastas. Solte arquivos.';
+
+  @override
+  String get dropFailed => 'Não foi possível adicionar.';
+
+  @override
+  String linkCouldNotOpen(String address) {
+    return 'Não foi possível abrir $address.';
+  }
+
+  @override
+  String get windowTitle => 'Janela';
+
+  @override
+  String get windowExplain => 'Uma visão ao vivo de parte de outra página.';
+
+  @override
+  String get windowFindPage => 'Procurar uma página';
+
+  @override
+  String get windowNoMatch => 'Nenhuma página encontrada.';
+
+  @override
+  String get windowChangePage => 'Mudar de página';
+
+  @override
+  String windowDragOver(String title) {
+    return 'Arraste sobre “$title” para escolher o que mostrar.';
+  }
+
+  @override
+  String windowThisPage(String title) {
+    return '$title (esta página)';
+  }
+
+  @override
+  String get windowWholePage => 'Página inteira';
+
+  @override
+  String get windowDragArea => 'Arraste para escolher uma área';
+
+  @override
+  String get windowAreaChosen => 'Área escolhida';
+
+  @override
+  String get windowInsert => 'Inserir janela';
+
+  @override
+  String get windowNewer => 'Atualize o Openote para ver esta janela.';
+
+  @override
+  String get windowPageDeleted => 'A página desta janela foi apagada.';
+
+  @override
+  String get windowOwnPage =>
+      'Uma janela não pode mostrar a própria página inteira.';
+
+  @override
+  String get windowNothingYet => 'Nada para mostrar ainda.';
+
+  @override
+  String get windowHasPasscode => 'Esta página tem senha.';
+
+  @override
+  String windowOpen(String title) {
+    return 'Abrir “$title”';
+  }
+
+  @override
+  String get windowInBin => 'Esta página está na lixeira';
+
+  @override
+  String windowDeletedTitle(String title) {
+    return '$title (apagada)';
+  }
+
+  @override
+  String get windowDeletedPage => 'Página apagada';
+
+  @override
+  String get panelTags => 'Marcadores';
+
+  @override
+  String get panelOutline => 'Estrutura';
+
+  @override
+  String get panelLinks => 'Links';
+
+  @override
+  String panelClose(String panel) {
+    return 'Fechar $panel';
+  }
+
+  @override
+  String a11yCodeBox(String code) {
+    return 'Caixa de código. $code';
+  }
+
+  @override
+  String a11yEquation(String equation) {
+    return 'Equação. $equation';
+  }
+
+  @override
+  String a11yFile(String name) {
+    return 'Arquivo: $name';
+  }
+
+  @override
+  String a11yFlashcard(String question) {
+    return 'Cartão: $question';
+  }
+
+  @override
+  String a11yGraph(String equation) {
+    return 'Gráfico de $equation';
+  }
+
+  @override
+  String a11yEvaluate(String equation) {
+    return 'Avaliar $equation';
+  }
+
+  @override
+  String get a11yUnknownBox => 'Caixa desconhecida';
+
+  @override
+  String get pageTitleHint => 'Título da página';
+
+  @override
+  String pageTitleA11y(String title) {
+    return 'Título da página: $title';
+  }
+
+  @override
+  String get canvasDuplicate => 'Duplicar (Ctrl+D)';
+
+  @override
+  String get tableHeader => 'Cabeçalho';
+
+  @override
+  String dateDayFullYear(
+      String weekday, String day, String month, String year) {
+    return '$weekday, $day de $month de $year';
+  }
+
+  @override
+  String get exportPageFailed =>
+      'Esta página não pôde ser exportada. Abra-a no Openote e exporte-a sozinha.';
+
+  @override
+  String expPagesPictured(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count páginas foram incluídas como imagens, porque não puderam ser desenhadas normalmente.',
+      one:
+          '1 página foi incluída como imagem, porque não pôde ser desenhada normalmente.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expPagesNotExported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count páginas não puderam ser exportadas. Abra cada uma e exporte-a sozinha.',
+      one: '1 página não pôde ser exportada. Abra-a e exporte-a sozinha.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planUntitledSection => 'Seção sem título';
+
+  @override
+  String get planRepeats => 'Repete. As datas seguintes não são mostradas.';
+
+  @override
+  String get planOnline => 'online';
+
+  @override
+  String get calNoAddress => 'Cole um endereço de calendário.';
+
+  @override
+  String get calUnreadableFile => 'Não foi possível ler esse arquivo.';
+
+  @override
+  String get calNotAddress => 'Isso não é um endereço da web.';
+
+  @override
+  String calTooBig(String size) {
+    return 'Esse calendário é grande demais. O limite é $size MB.';
+  }
+
+  @override
+  String get calNotCalendar => 'Esse endereço não é um calendário.';
+
+  @override
+  String get calNeedsPassword =>
+      'Esse calendário pede senha. Use o endereço privado dele. No Google Agenda: Configurações ▸ sua agenda ▸ “Endereço secreto no formato iCal”.';
+
+  @override
+  String get calNotFound =>
+      'Não há nada nesse endereço. Verifique se não expirou.';
+
+  @override
+  String get calBusy =>
+      'O servidor do calendário está ocupado. Tente de novo em alguns minutos.';
+
+  @override
+  String get calServerProblem =>
+      'O servidor do calendário está com problema. Tente de novo mais tarde.';
+
+  @override
+  String calStatus(String code) {
+    return 'Não foi possível carregar o calendário (erro $code).';
+  }
+
+  @override
+  String get calUnreachable =>
+      'Não foi possível acessar esse endereço. Verifique-o e sua conexão.';
+
+  @override
+  String get calInsecure =>
+      'Não foi possível conectar com segurança a esse servidor.';
+
+  @override
+  String get calTimeout => 'O servidor demorou demais para responder.';
+
+  @override
+  String get calUnfinished =>
+      'O calendário não terminou de baixar. Baixe o arquivo .ics e cole a localização dele aqui.';
+
+  @override
+  String get calUnknown => 'Não foi possível carregar o calendário.';
+
+  @override
+  String get exportFolderExists => 'Essa pasta já existe.';
+
+  @override
+  String get importThisFolder => 'Importar esta pasta';
+
+  @override
+  String get exportColumn => 'Coluna';
+
+  @override
+  String get exportWindowLocked => 'Janela para uma página bloqueada';
+
+  @override
+  String exportWindowOnto(String title) {
+    return 'Janela: $title';
+  }
+
+  @override
+  String get exportMdNoDrawing =>
+      'O Markdown não consegue mostrar o desenho desta página. Exporte-a como PDF para vê-lo.';
+
+  @override
+  String get importTitle => 'Importando notas';
+
+  @override
+  String get importArriveNote =>
+      'As páginas aparecem na barra lateral conforme chegam. Você já pode usá-las.';
+
+  @override
+  String get importHide => 'Ocultar';
+
+  @override
+  String get importStop => 'Parar importação';
+
+  @override
+  String importPagesOf(int done, int total) {
+    return '$done de $total páginas';
+  }
+
+  @override
+  String get importFailedTitle => 'A importação falhou';
+
+  @override
+  String get importCancelledTitle => 'Importação cancelada';
+
+  @override
+  String get importReadyTitle => 'Caderno pronto';
+
+  @override
+  String get importOpenNotebook => 'Abrir caderno';
+
+  @override
+  String get importNoLocation => 'Não foi possível ler esse arquivo.';
+
+  @override
+  String importFileDone(String what) {
+    return 'Importado: $what.';
+  }
+
+  @override
+  String importFileDoneSkipped(String what, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Importado: $what. Não foi possível ler $count seções.',
+      one: 'Importado: $what. Não foi possível ler 1 seção.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importNothingReadable =>
+      'Não foi possível ler nada nesse arquivo.';
+
+  @override
+  String get importFileFailed => 'Não foi possível importar o arquivo.';
+
+  @override
+  String importLostSections(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seções, serão tentadas de novo',
+      one: '1 seção, será tentada de novo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas, serão tentadas de novo',
+      one: '1 página, será tentada de novo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostInk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'escrita à mão em $count páginas',
+      one: 'escrita à mão em 1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostPictures(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imagens',
+      one: '1 imagem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLostFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count arquivos',
+      one: '1 arquivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalPages(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n páginas',
+      one: '1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalPictures(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n imagens',
+      one: '1 imagem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalStrokes(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n traços à mão',
+      one: '1 traço à mão',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String arrivalTags(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n marcadores',
+      one: '1 marcador',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listAnd(String first, String last) {
+    return '$first e $last';
+  }
+
+  @override
+  String importCsvCapped(int count, int total, int rows, int columns) {
+    return '$count de $total linhas importadas. Uma tabela comporta até $rows × $columns.';
+  }
+
+  @override
+  String get importUntitledNotebook => 'Caderno sem título';
+
+  @override
+  String get importUnnamedSection => 'Seção';
+
+  @override
+  String get importUnnamedPage => 'Página importada';
+
+  @override
+  String get importUnnamedFile => 'Arquivo';
+
+  @override
+  String get importOneNoteSection => 'Seção do OneNote';
+
+  @override
+  String get importReadingSection => 'Lendo a seção…';
+
+  @override
+  String importPageOf(int done, int total) {
+    return 'Importando a página $done de $total…';
+  }
+
+  @override
+  String unfinishedStopped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Importação parada com $count páginas faltando.',
+      one: 'Importação parada com 1 página faltando.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unfinishedStoppedSome =>
+      'Importação parada com algumas páginas faltando.';
+
+  @override
+  String unfinishedArriving(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ainda importando: faltam $count páginas.',
+      one: 'Ainda importando: falta 1 página.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unfinishedArrivingSome => 'Algumas páginas ainda vão chegar.';
+
+  @override
+  String get unfinishedFinishNow => 'Terminar agora';
+
+  @override
+  String get unfinishedLeave => 'Não terminar';
+
+  @override
+  String get graphSignedOut =>
+      'Sua sessão da Microsoft expirou. Entre de novo.';
+
+  @override
+  String get graphNoSignInSetUp =>
+      'Esta cópia do Openote não consegue entrar na Microsoft.';
+
+  @override
+  String get graphNoBrowser =>
+      'Não foi possível abrir o navegador para entrar.';
+
+  @override
+  String get graphSignInUnfinished =>
+      'A entrada não foi concluída, então nada foi importado.';
+
+  @override
+  String get graphSignInMismatch =>
+      'Essa entrada não correspondia, então foi recusada.';
+
+  @override
+  String get graphUnreachable =>
+      'Não foi possível acessar a Microsoft. Verifique sua internet. As páginas importadas estão seguras.';
+
+  @override
+  String get graphUnreadableReply =>
+      'Não foi possível ler a resposta da Microsoft.';
+
+  @override
+  String get graphNotApproved =>
+      'Sua organização não aprovou o Openote. Talvez um administrador precise permitir.';
+
+  @override
+  String get graphAppRefused =>
+      'A Microsoft recusou esta cópia do Openote. Não é sua conta. Relate o problema.';
+
+  @override
+  String get graphNeedsPermission =>
+      'O Openote precisa da sua permissão para ler seus cadernos.';
+
+  @override
+  String get graphSignInRefused => 'A Microsoft não concluiu a entrada.';
+
+  @override
+  String get graphBusy => 'A Microsoft está ocupada. Tente de novo mais tarde.';
+
+  @override
+  String get graphReadFailed => 'Não foi possível ler do OneNote.';
+
+  @override
+  String get graphNotebookRefused =>
+      'A Microsoft não deixa o Openote ler esse caderno.';
+
+  @override
+  String get graphNotebookGone => 'Esse caderno não está mais no OneNote.';
+
+  @override
+  String get graphStopped => 'Parado.';
+
+  @override
+  String get graphPageFailed => 'A entrada falhou';
+
+  @override
+  String get graphPageSignedIn => 'Conectado';
+
+  @override
+  String get graphPageClose => 'Você pode fechar esta aba.';
+
+  @override
+  String get graphPageBack => 'Você pode fechar esta aba e voltar ao Openote.';
+
+  @override
+  String graphMicrosoftSaid(String reason) {
+    return 'A Microsoft disse: $reason';
+  }
+
+  @override
+  String get pdfViewerKeys =>
+      'Page Up e Page Down passam as páginas. Arraste para selecionar, Ctrl+C para copiar.';
+
+  @override
+  String get updateDownloadBroken =>
+      'O download não terminou ou está danificado, então nada foi instalado. Verifique sua internet e tente de novo.';
+
+  @override
+  String get updateInstallerFailed => 'Não foi possível iniciar o instalador.';
+
+  @override
+  String get updateReadMore => 'Leia mais na página de download.';
+
+  @override
+  String get updateShowMore => 'Mostrar mais';
+
+  @override
+  String get updateShowLess => 'Mostrar menos';
+
+  @override
+  String shellSaveProblemTip(String problem) {
+    return '$problem Pressione para ver detalhes.';
+  }
+
+  @override
+  String get penTestInstructions =>
+      'Desenhe na caixa, aproxime a caneta e aperte os botões dela. Depois copie os resultados no seu relatório.';
+
+  @override
+  String get penTestDrawHere => 'Desenhe e passe a caneta aqui';
+
+  @override
+  String get keyCtrl => 'Ctrl';
+
+  @override
+  String get keyShift => 'Shift';
+
+  @override
+  String get keyEnter => 'Enter';
+
+  @override
+  String get keyEsc => 'Esc';
+
+  @override
+  String get keySpace => 'Espaço';
+
+  @override
+  String get keyBackspace => 'Backspace';
+
+  @override
+  String get keyPageUp => 'PgUp';
+
+  @override
+  String get keyPageDown => 'PgDn';
+
+  @override
+  String get keyHome => 'Home';
+
+  @override
+  String get keyEnd => 'End';
+
+  @override
+  String get keyMenu => 'Tecla de menu';
+
+  @override
+  String get keyRightClick => 'Clique direito';
+
+  @override
+  String get kmAnywhere => 'Em qualquer lugar';
+
+  @override
+  String get kmWriting => 'Escrita';
+
+  @override
+  String get kmPage => 'Página';
+
+  @override
+  String get kmEquations => 'Equações';
+
+  @override
+  String get kmTables => 'Tabelas';
+
+  @override
+  String get kmCodeBoxes => 'Caixas de código';
+
+  @override
+  String get kmBoards => 'Quadros';
+
+  @override
+  String get kmPdf => 'Visualizador de PDF';
+
+  @override
+  String get kmFind => 'Procurar';
+
+  @override
+  String get kmKeysAfterWord => 'Tab depois de uma palavra';
+
+  @override
+  String get kmKeysJustType => 'Comece a digitar';
+
+  @override
+  String get kmKeysWrap => '( \" * … com texto selecionado';
+
+  @override
+  String kmKeysSymbol(String space) {
+    return 'Barra invertida, um nome e $space';
+  }
+
+  @override
+  String get kmKeysSlash => '/ e um número';
+
+  @override
+  String kmKeysEqualsSpace(String space) {
+    return '= e $space';
+  }
+
+  @override
+  String kmKeysLeaveTable(String esc) {
+    return '$esc, ou ↓ na última linha';
+  }
+
+  @override
+  String kmKeysAddCard(String enter, String label) {
+    return '$enter em “$label”';
+  }
+
+  @override
+  String get boardAddCard => 'Adicionar um cartão';
+
+  @override
+  String get kmThisList => 'Esta lista';
+
+  @override
+  String get kmNextPrevPage => 'Próxima página / anterior';
+
+  @override
+  String get kmNextPrevSection => 'Próxima seção / anterior';
+
+  @override
+  String get kmNewPage => 'Nova página depois desta';
+
+  @override
+  String get kmNewSubpage => 'Nova subpágina';
+
+  @override
+  String get kmSidebar => 'Ocultar ou mostrar a barra lateral';
+
+  @override
+  String get kmNewEquation =>
+      'Nova equação, ou transformar as palavras selecionadas em uma';
+
+  @override
+  String get kmNewEquationLine => 'Nova equação em linha própria';
+
+  @override
+  String get kmMoveAround =>
+      'Alternar entre a barra lateral, a barra de ferramentas, a página, o painel e os pop-ups';
+
+  @override
+  String kmReview(String review, String enter, String del) {
+    return '$review (só em inglês). ↑ e ↓ movem, $enter aceita, $del ignora';
+  }
+
+  @override
+  String get kmMenu => 'Abrir o menu aqui, ou o da caixa selecionada';
+
+  @override
+  String get kmBack => 'Voltar um passo';
+
+  @override
+  String get kmBoldItalicUnderline => 'Negrito / itálico / sublinhado';
+
+  @override
+  String get kmTableOrIndent =>
+      'Começar uma tabela. No início de uma linha, recuar';
+
+  @override
+  String get kmItalicLadder => 'Itálico. De novo para negrito, depois ambos';
+
+  @override
+  String get kmMarkdownLadders =>
+      'Código / subscrito, depois tachado / sobrescrito / itálico, depois negrito / equação';
+
+  @override
+  String get kmSubSuper => 'Subscrito / sobrescrito (H₂O, x²)';
+
+  @override
+  String get kmColour => 'Colorir a seleção. De novo para remover';
+
+  @override
+  String kmTagLine(String tags) {
+    return 'Marcar a linha: $tags';
+  }
+
+  @override
+  String get kmPaste => 'Colar';
+
+  @override
+  String get kmUnicode => 'Trocar um caractere pelo código U+';
+
+  @override
+  String get kmWrap => 'Colocá-los em volta da seleção';
+
+  @override
+  String get kmSelectNextBox => 'Selecionar a próxima caixa / anterior';
+
+  @override
+  String get kmSelectNearest => 'Selecionar a caixa mais próxima nessa direção';
+
+  @override
+  String get kmEditBox => 'Editar a caixa selecionada';
+
+  @override
+  String get kmWriteInBox => 'Escrever na caixa selecionada';
+
+  @override
+  String kmMoveBox(String shift) {
+    return 'Mover a caixa (adicione $shift para 1 px)';
+  }
+
+  @override
+  String get kmTools => 'Selecionar, Texto, Caneta, Marca-texto, Borracha';
+
+  @override
+  String get kmCopyBoxes => 'Copiar / recortar / colar caixas';
+
+  @override
+  String get kmDuplicateBox => 'Duplicar a caixa';
+
+  @override
+  String get kmGroup => 'Agrupar / desagrupar';
+
+  @override
+  String get kmDelete => 'Excluir a seleção';
+
+  @override
+  String get kmRedo => 'Refazer';
+
+  @override
+  String get kmPrint => 'Imprimir a página';
+
+  @override
+  String get kmZoom => 'Aproximar / afastar';
+
+  @override
+  String get kmResetZoom => 'Redefinir o zoom';
+
+  @override
+  String get kmEqStart => 'Nova equação';
+
+  @override
+  String get kmEqFinish => 'Terminar e continuar escrevendo';
+
+  @override
+  String get kmEqNextEmpty => 'Próxima caixa vazia / anterior';
+
+  @override
+  String get kmEqLeftRight => 'Avançar, entrando em frações e raízes';
+
+  @override
+  String get kmEqUpDown => 'Alternar entre cima e baixo, ou entre linhas';
+
+  @override
+  String get kmEqSymbols => 'Símbolos pelo nome, como \\alpha ou \\sqrt';
+
+  @override
+  String get kmEqFraction => 'Uma fração, como 1/2';
+
+  @override
+  String get kmEqBecome => 'Viram ≤ ≥ ≠ →';
+
+  @override
+  String get kmEqSpace => 'Um espaço, ou concluir o nome de um símbolo';
+
+  @override
+  String get kmEqBackspace => 'Entrar numa fração ou raiz antes de apagar';
+
+  @override
+  String get kmSubSuperShort => 'Subscrito / sobrescrito';
+
+  @override
+  String get kmEqClipboard => 'Copiar, recortar ou colar como LaTeX';
+
+  @override
+  String get kmNewRow => 'Nova linha';
+
+  @override
+  String get kmNewColumn => 'Nova coluna';
+
+  @override
+  String get kmEqAnswer => 'Adicionar o resultado';
+
+  @override
+  String get kmTableTab =>
+      'Próxima célula / anterior. Na última, adiciona uma linha';
+
+  @override
+  String get kmTableArrows => 'Mover entre células';
+
+  @override
+  String get kmTableEnter => 'Célula abaixo. Na última, adiciona uma linha';
+
+  @override
+  String get kmTableNewLine => 'Nova linha na célula';
+
+  @override
+  String get kmTableLeave => 'Sair da tabela';
+
+  @override
+  String get kmTableMenu => 'Inserir ou excluir uma linha ou coluna';
+
+  @override
+  String get kmIndent => 'Recuar';
+
+  @override
+  String get kmBoardOpen => 'Abrir o quadro. De novo para editar um cartão';
+
+  @override
+  String get kmBoardArrows => 'Mover entre cartões e colunas';
+
+  @override
+  String get kmBoardMove => 'Mover o cartão';
+
+  @override
+  String get kmBoardNew => 'Novo cartão';
+
+  @override
+  String get kmBoardDelete => 'Excluir o cartão';
+
+  @override
+  String get kmBoardLeave => 'Sair do quadro';
+
+  @override
+  String kmStudyShow(String good) {
+    return 'Mostrar resposta. De novo para $good';
+  }
+
+  @override
+  String kmStudyGrade(String grades) {
+    return 'Avaliar: $grades';
+  }
+
+  @override
+  String get kmStudySave => 'Salvar o cartão';
+
+  @override
+  String get kmPdfPage => 'Página anterior / próxima';
+
+  @override
+  String get kmFirstLast => 'Primeira / última página';
+
+  @override
+  String get kmScroll => 'Rolar';
+
+  @override
+  String get kmSelectAllCopy => 'Selecionar tudo / copiar';
+
+  @override
+  String get kmFindOpen => 'Abrir a barra de pesquisa';
+
+  @override
+  String get kmFindMatch => 'Próximo resultado / anterior';
+
+  @override
+  String get startBlockedTitle => 'O Openote não consegue salvar nesta pasta';
+
+  @override
+  String get startBlockedGuarded =>
+      'O “Acesso controlado a pastas” da Segurança do Windows está bloqueando o Openote.';
+
+  @override
+  String get startBlockedDenied =>
+      'O Openote não tem permissão para salvar aqui.';
+
+  @override
+  String get startBlockedFailed => 'O Openote não conseguiu salvar aqui.';
+
+  @override
+  String get startNotebooksIn => 'Seus cadernos estão em:';
+
+  @override
+  String get startNotesSafe => 'Suas notas estão seguras e inalteradas.';
+
+  @override
+  String get startCopying => 'Copiando seus cadernos…';
+
+  @override
+  String get startCopyNotebooks => 'Copiar cadernos';
+
+  @override
+  String startCopiesTo(String folder) {
+    return 'Copia para $folder. Os originais ficam.';
+  }
+
+  @override
+  String get startCopyFailed => 'Não foi possível copiar os cadernos.';
+
+  @override
+  String get startAllowHere => 'Ou permita que o Openote salve aqui';
+
+  @override
+  String get startAllowSteps =>
+      '1. Abra Segurança do Windows e depois Proteção contra vírus e ameaças.\n2. Em Proteção contra ransomware, escolha Gerenciar a proteção contra ransomware.\n3. Escolha Permitir um aplicativo por meio do Acesso controlado a pastas, depois Adicionar um aplicativo permitido, e selecione o Openote.\n4. Abra o Openote de novo.';
+
+  @override
+  String get startFailedTitle => 'O Openote não conseguiu iniciar';
+
+  @override
+  String get startFailedBody =>
+      'Suas notas não foram afetadas. Relate o problema e inclua os detalhes abaixo.';
+
+  @override
+  String get nbSomeInkLeftOut =>
+      ' Parte da escrita à mão não pôde ser lida e foi deixada de fora.';
+
+  @override
+  String get insertPickerFailed =>
+      'Não foi possível abrir o seletor de arquivos.';
+
+  @override
+  String get insertTableNoRows => 'Esse arquivo não tem linhas.';
+
+  @override
+  String get insertVideoFailed => 'Não foi possível adicionar o vídeo.';
+
+  @override
+  String get insertNoOtherPages => 'Ainda não há outras páginas.';
+
+  @override
+  String get insertOpeningPdf => 'Abrindo o PDF…';
+
+  @override
+  String insertImportingPage(int done, int total) {
+    return 'Importando a página $done de $total…';
+  }
+
+  @override
+  String get commonDetails => 'Detalhes';
+
+  @override
+  String get fileOpenInApp => 'Abrir no seu app de costume';
+
+  @override
+  String get commonSaveCopy => 'Salvar uma cópia';
+
+  @override
+  String get pdfOpenToRead => 'Abrir para ler e copiar';
+
+  @override
+  String pdfPagesOpen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas. Abra para ler e copiar.',
+      one: '1 página. Abra para ler e copiar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get linkCantOpen => 'O Openote não consegue abrir este link';
+
+  @override
+  String get linkOpenFailed => 'Não foi possível abrir o link.';
+
+  @override
+  String get fileMissing => 'O arquivo está faltando.';
+
+  @override
+  String get fileNoApp =>
+      'Nenhum app neste dispositivo abre esse tipo de arquivo. Salve uma cópia.';
+
+  @override
+  String get videoNoApp =>
+      'Nenhum app neste dispositivo abre esse tipo de arquivo.';
+
+  @override
+  String get fileOpenFailed => 'Não foi possível abrir o arquivo.';
+
+  @override
+  String get fileRunTitle => 'Executar este arquivo?';
+
+  @override
+  String get fileRunBody =>
+      'Este arquivo é um programa, então abri-lo o executa. Só execute se souber o que é e de onde veio.';
+
+  @override
+  String get fileSaveCopyInstead => 'Salvar uma cópia';
+
+  @override
+  String get fileRunIt => 'Executar';
+
+  @override
+  String get copyFailed => 'Não foi possível salvar a cópia.';
+
+  @override
+  String get pdfNotHereYet => 'Ainda não chegou. Pode estar sincronizando.';
+
+  @override
+  String get pictureMissing => 'Imagem faltando';
+
+  @override
+  String get videoDefaultName => 'Gravação';
+
+  @override
+  String get videoClosePlayer => 'Fechar o player';
+
+  @override
+  String get videoPlayHere => 'Reproduzir aqui';
+
+  @override
+  String get videoOpenInPlayer => 'Abrir no seu player de costume';
+
+  @override
+  String get videoWhyCantPlay => 'Por que não dá para reproduzir aqui?';
+
+  @override
+  String get videoNoFile => 'Este vídeo não tem arquivo';
+
+  @override
+  String get videoNotInCopy => 'Este vídeo não está nesta cópia do caderno';
+
+  @override
+  String get videoPlayFailed => 'Não foi possível reproduzir este vídeo.';
+
+  @override
+  String videoPlaysElsewhere(String size) {
+    return '$size · reproduz no seu player de costume';
+  }
+
+  @override
+  String get videoNeedsPackage => 'Para reproduzir aqui falta mais um pacote';
+
+  @override
+  String videoLinuxAdvice(String commands) {
+    return 'O Openote reproduz vídeo com a libmpv, que não está instalada.\n\n$commands\n\nOs pacotes .deb e .rpm a instalam sozinhos. Isso costuma acontecer só quando o Openote foi descompactado à mão.';
+  }
+
+  @override
+  String get mediaLinkTitle => 'Adicionar um vídeo ou link';
+
+  @override
+  String get mediaLinkBody =>
+      'Um link abre no navegador. Use para uma aula no Panopto ou no YouTube.';
+
+  @override
+  String get mediaLinkNeedsHttp =>
+      'Use um endereço web que comece com http ou https.';
+
+  @override
+  String get mediaLinkName => 'Nome (opcional)';
+
+  @override
+  String get mediaLinkExample => 'Aula 7: Tabelas-verdade';
+
+  @override
+  String get mediaLinkChooseFile => 'Escolher um arquivo';
+
+  @override
+  String get mediaLinkAdd => 'Adicionar link';
+
+  @override
+  String get mediaCopying => 'Copiando para o caderno';
+
+  @override
+  String mediaCopyProgress(int percent, String size) {
+    return '$percent% de $size';
+  }
+
+  @override
+  String codeRunTip(String keys) {
+    return 'Executar ($keys)';
+  }
+
+  @override
+  String get codeCopy => 'Copiar código';
+
+  @override
+  String get codeClearOutput => 'Limpar saída';
+
+  @override
+  String codeShowingFirst(int count) {
+    return 'Mostrando as primeiras $count linhas.';
+  }
+
+  @override
+  String get codeLanguage => 'Linguagem';
+
+  @override
+  String get codeOutput => 'Saída';
+
+  @override
+  String get codeError => 'Erro';
+
+  @override
+  String get codeGroupRunsHere => 'Roda neste dispositivo';
+
+  @override
+  String get codeGroupCFamily => 'Família C';
+
+  @override
+  String get codeGroupCommon => 'Linguagens comuns';
+
+  @override
+  String get codeGroupWeb => 'Páginas web';
+
+  @override
+  String get codeGroupData => 'Arquivos de dados';
+
+  @override
+  String get codeGroupTerminal => 'Terminal';
+
+  @override
+  String get codeGroupPlain => 'Simples';
+
+  @override
+  String get codePlainText => 'Texto simples';
+
+  @override
+  String get codeRunStartFailed => 'Não foi possível executar este código.';
+
+  @override
+  String get codeNothingReadable => 'O código não imprimiu nada legível.';
+
+  @override
+  String codeStopped(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Parado após $seconds segundos.',
+      one: 'Parado após 1 segundo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String codeNoRunner(String language) {
+    return '$language não pode ser executado neste dispositivo.';
+  }
+
+  @override
+  String get codeSqlUnsafe =>
+      'O SQL não pode rodar com segurança neste dispositivo, então não foi executado.';
+
+  @override
+  String get codeDone => 'Pronto.';
+
+  @override
+  String get codeDoneNothingPrinted => 'Pronto. Nada foi impresso.';
+
+  @override
+  String codeTablesOnPage(String names) {
+    return 'Tabelas nesta página: $names';
+  }
+
+  @override
+  String get codeNoTablesYet =>
+      'Nenhuma ainda. Adicione uma tabela a esta página.';
+
+  @override
+  String get codeCantRun => 'Esta cópia do Openote não pode executar código.';
+
+  @override
+  String codeOutputCut(int size) {
+    return 'Saída cortada em $size KB.';
+  }
+
+  @override
+  String get boardColTodo => 'A fazer';
+
+  @override
+  String get boardColDoing => 'Fazendo';
+
+  @override
+  String get boardColDone => 'Feito';
+
+  @override
+  String get boardNewColumn => 'Nova coluna';
+
+  @override
+  String get boardEditCard => 'Editar cartão';
+
+  @override
+  String get boardDeleteCard => 'Excluir cartão';
+
+  @override
+  String get boardAddColumn => 'Adicionar uma coluna';
+
+  @override
+  String get boardDeleteEmptyColumn => 'Excluir esta coluna vazia';
+
+  @override
+  String get mathDoorShapes => 'Estruturas';
+
+  @override
+  String get mathDoorOperators => 'Operadores';
+
+  @override
+  String get mathDoorCompare => 'Comparar';
+
+  @override
+  String get mathDoorCalculus => 'Cálculo';
+
+  @override
+  String get mathDoorGreek => 'Grego';
+
+  @override
+  String get mathDoorSets => 'Conjuntos';
+
+  @override
+  String get mathDoorFunctions => 'Funções';
+
+  @override
+  String get mathDoorSubjects => 'Matérias';
+
+  @override
+  String get mathTipShapes =>
+      'Potências, raízes, parênteses, matrizes e acentos';
+
+  @override
+  String get mathTipOperators => 'Mais ou menos, vezes, dividir e mais';
+
+  @override
+  String get mathTipCompare => 'Igual, desigualdades e setas';
+
+  @override
+  String get mathTipCalculus =>
+      'Derivadas, integrais, limites, somas e produtos';
+
+  @override
+  String get mathTipGreek => 'Todas as letras gregas';
+
+  @override
+  String get mathTipSets =>
+      'Pertinência, subconjuntos, conjuntos numéricos e lógica';
+
+  @override
+  String get mathTipFunctions => 'sen, cos, log e mais';
+
+  @override
+  String get mathTipSubjects => 'Geometria, estatística e ciências';
+
+  @override
+  String get mathCatBuild => 'Estruturas';
+
+  @override
+  String get mathCatCommon => 'Comuns';
+
+  @override
+  String get mathCatSets => 'Conjuntos e lógica';
+
+  @override
+  String get mathCatStats => 'Estatística';
+
+  @override
+  String get mathCatGeometry => 'Geometria';
+
+  @override
+  String get mathCatScience => 'Ciências';
+
+  @override
+  String get mathSearchHint => 'Pesquisar, como “diferente” ou “teta”';
+
+  @override
+  String mathSearchFirst(String enter) {
+    return '$enter escolhe o primeiro resultado';
+  }
+
+  @override
+  String mathNoButton(String more, String writeLatex) {
+    return 'Ainda não há botão para isso. Você pode escrever qualquer coisa em $more ▸ $writeLatex.';
+  }
+
+  @override
+  String get mathFindSymbol => 'Procurar um símbolo pelo nome';
+
+  @override
+  String get mathWriteLatex => 'Escrever LaTeX';
+
+  @override
+  String get mathWritingLatex =>
+      'Escrevendo LaTeX. Tudo o que os botões não fazem entra aqui.';
+
+  @override
+  String get mathBackToButtons => 'Voltar aos botões';
+
+  @override
+  String get mathLatexHint =>
+      'LaTeX ou matemática simples, como \\sum_(n=1)^oo 1/n^2';
+
+  @override
+  String mathTips(String space) {
+    return '1/2 vira fração · \\sqrt \\sum \\theta · = e depois $space calcula · Tab vai para a próxima caixa';
+  }
+
+  @override
+  String get mathButtonsCantShow =>
+      'Os botões não conseguem mostrar isto, então fica em LaTeX.';
+
+  @override
+  String mathButtonsCantShowBit(String bit) {
+    return 'Os botões ainda não conseguem mostrar “$bit”, então fica em LaTeX.';
+  }
+
+  @override
+  String get mathGraph => 'Gráfico';
+
+  @override
+  String get mathGraphTip => 'Desenhar o gráfico desta equação ao lado';
+
+  @override
+  String get mathEvaluate => 'Calcular';
+
+  @override
+  String get mathEvaluateTip => 'Testar valores nesta equação, ao lado';
+
+  @override
+  String get mathDegrees => 'Graus. Clique para radianos.';
+
+  @override
+  String get mathRadians => 'Radianos. Clique para graus.';
+
+  @override
+  String get mathResetView => 'Redefinir a visualização';
+
+  @override
+  String get mathAsDecimal => 'Como decimal';
+
+  @override
+  String get mathAsFraction => 'Como fração';
+
+  @override
+  String get mathWorkAgain => 'Calcular de novo';
+
+  @override
+  String get mathFigures => 'Algarismos';
+
+  @override
+  String get mathAuto => 'Auto';
+
+  @override
+  String get mathNothingToGraph => 'Ainda não há nada para desenhar.';
+
+  @override
+  String get mathNothingToWorkOut => 'Ainda não há nada para calcular.';
+
+  @override
+  String get mathCantWorkOutYet =>
+      'Isto usa algo que o Openote ainda não sabe calcular.';
+
+  @override
+  String get mathOneEquals => 'Use só um sinal de igual.';
+
+  @override
+  String get mathVerticalNeedsNumber =>
+      'Uma reta vertical precisa de um número, como x = 3.';
+
+  @override
+  String get mathXBothSides =>
+      'x está dos dois lados, então não dá para desenhar.';
+
+  @override
+  String get mathStartWithY => 'Comece com y = para desenhar.';
+
+  @override
+  String get mathVerticalNoValue =>
+      'Uma reta vertical não tem valor para calcular.';
+
+  @override
+  String get mathCantRead => 'Não foi possível ler.';
+
+  @override
+  String get mathCantWorkOut => 'Não foi possível calcular.';
+
+  @override
+  String get mathOneSide => 'Use só um lado do sinal de igual.';
+
+  @override
+  String get mathLogBase => 'Um logaritmo precisa de base maior que 1.';
+
+  @override
+  String get mathFactorial =>
+      'Um fatorial precisa de um número inteiro, 0 ou maior.';
+
+  @override
+  String get mathOneLetterLeft =>
+      'Deixe uma letra sozinha à esquerda e depois teste valores.';
+
+  @override
+  String get mathTooDeep => 'Parênteses demais uns dentro dos outros.';
+
+  @override
+  String get mathEndsEarly => 'Termina cedo demais.';
+
+  @override
+  String mathMissing(String mark) {
+    return 'Falta $mark.';
+  }
+
+  @override
+  String mathUnexpected(String text) {
+    return 'O Openote não esperava “$text” aqui.';
+  }
+
+  @override
+  String mathBadNumber(String text) {
+    return '“$text” não é um número.';
+  }
+
+  @override
+  String mathNeedsBrackets(String name) {
+    return '$name precisa de parênteses, como $name(a, b).';
+  }
+
+  @override
+  String mathNeedsNumbers(String name, int count) {
+    return '$name precisa de $count números.';
+  }
+
+  @override
+  String mathUnknownName(String name) {
+    return 'O Openote não conhece “$name”.';
+  }
+
+  @override
+  String get mathEquationGone =>
+      'A equação foi excluída, então não há nada para calcular.';
+
+  @override
+  String get mathNoValue => 'Sem valor';
+
+  @override
+  String get mathNotInEquation => 'Não está nesta equação';
+
+  @override
+  String mathEnterValues(String names) {
+    return 'Digite $names';
+  }
+
+  @override
+  String mathCantShowEnv(String name) {
+    return 'O Openote ainda não consegue mostrar “$name”. A matemática está salva exatamente como foi escrita.';
+  }
+
+  @override
+  String mathUnknownCommand(String command) {
+    return 'O Openote ainda não conhece $command. A matemática está salva exatamente como foi escrita.';
+  }
+
+  @override
+  String get mathCantShow =>
+      'O Openote ainda não consegue mostrar esta equação. A matemática está salva exatamente como foi escrita.';
+
+  @override
+  String get mathPasteUnreadable =>
+      'Não foi possível ler essa matemática, então nada mudou. Ela continua na área de transferência.';
+
+  @override
+  String get mathActivateToEdit => 'Ative para editar';
+
+  @override
+  String get mathEmpty => 'Vazia';
+
+  @override
+  String get listSep => ', ';
+
+  @override
+  String get mathEmptyEquation => 'Equação vazia. Clique para editar.';
+
+  @override
+  String get barStyle => 'Estilo';
+
+  @override
+  String get barNormalText => 'Texto normal';
+
+  @override
+  String get barClearFormatting => 'Limpar formatação';
+
+  @override
+  String get barSubscript => 'Subscrito';
+
+  @override
+  String get barSuperscript => 'Sobrescrito';
+
+  @override
+  String get barLine => 'Linha divisória';
+
+  @override
+  String get drawSize => 'Tamanho';
+
+  @override
+  String get mathFind => 'Procurar';
+
+  @override
+  String get mathLatex => 'LaTeX';
+
+  @override
+  String get mathDegreesName => 'Graus';
+
+  @override
+  String get mathRadiansName => 'Radianos';
+
+  @override
+  String get drawSelect => 'Selecionar';
+
+  @override
+  String get drawText => 'Texto';
+
+  @override
+  String get drawPen => 'Caneta';
+
+  @override
+  String get drawHighlighter => 'Marca-texto';
+
+  @override
+  String get drawEraser => 'Borracha';
+
+  @override
+  String get drawLasso => 'Laço';
+
+  @override
+  String get pageSnap => 'Encaixe';
+
+  @override
+  String get barTag => 'Marcador';
+
+  @override
+  String get drawShapes => 'Formas';
+
+  @override
+  String mathSymbolName(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'frac': 'fração',
+        'power': 'potência',
+        'subscript': 'subscrito',
+        'subsup': 'potência e subscrito',
+        'sqrt': 'raiz quadrada',
+        'nthroot': 'raiz enésima',
+        'cbrt': 'raiz cúbica',
+        'sum': 'soma',
+        'int': 'integral',
+        'iint': 'integral dupla',
+        'oint': 'integral fechada',
+        'prod': 'produto',
+        'sumin': 'soma de i = 1 a n',
+        'suminf': 'soma até o infinito',
+        'prodin': 'produto de i = 1 a n',
+        'intdx': 'integral definida, com dx',
+        'limx0': 'limite quando x tende a 0',
+        'limxinf': 'limite quando x tende ao infinito',
+        'lim': 'limite',
+        'ddx': 'derivada',
+        'partial': 'derivada parcial',
+        'paren': 'parênteses ajustáveis',
+        'abs': 'valor absoluto',
+        'floor': 'piso',
+        'ceil': 'teto',
+        'cases': 'por partes',
+        'matrix': 'matriz',
+        'determinant': 'determinante',
+        'binom': 'combinação',
+        'bar': 'barra',
+        'hat': 'chapéu',
+        'vec': 'seta de vetor',
+        'dot': 'ponto',
+        'tilde': 'til',
+        'prime': 'linha',
+        'words': 'palavras',
+        'pm': 'mais ou menos',
+        'times': 'vezes',
+        'div': 'dividido por',
+        'cdot': 'vezes',
+        'neq': 'diferente',
+        'approx': 'aproximadamente igual',
+        'leq': 'menor ou igual',
+        'geq': 'maior ou igual',
+        'lt': 'menor que',
+        'gt': 'maior que',
+        'percent': 'por cento',
+        'degree': 'graus',
+        'infty': 'infinito',
+        'factorial': 'fatorial',
+        'propto': 'proporcional a',
+        'ldots': 'e assim por diante',
+        'equiv': 'idêntico a',
+        'eq': 'igual',
+        'cong': 'congruente a',
+        'll': 'muito menor que',
+        'gg': 'muito maior que',
+        'to': 'tende a',
+        'gets': 'seta para a esquerda',
+        'leftrightarrow': 'nos dois sentidos',
+        'implies': 'implica',
+        'impliedby': 'é implicado por',
+        'iff': 'se e somente se',
+        'mapsto': 'leva a',
+        'therefore': 'portanto',
+        'because': 'porque',
+        'in': 'pertence a',
+        'notin': 'não pertence a',
+        'subset': 'subconjunto de',
+        'subseteq': 'subconjunto ou igual',
+        'notsubset': 'não é subconjunto de',
+        'cup': 'união',
+        'cap': 'interseção',
+        'emptyset': 'conjunto vazio',
+        'setminus': 'menos',
+        'naturals': 'números naturais',
+        'integers': 'números inteiros',
+        'rationals': 'números racionais',
+        'reals': 'números reais',
+        'complex': 'números complexos',
+        'forall': 'para todo',
+        'exists': 'existe',
+        'lnot': 'não',
+        'land': 'e',
+        'lor': 'ou',
+        'oplus': 'ou exclusivo',
+        'mid': 'divide',
+        'nmid': 'não divide',
+        'xbar': 'média amostral',
+        'xhat': 'estimativa',
+        'sim': 'tem distribuição',
+        'mu': 'média',
+        'sigma_sym': 'desvio padrão',
+        'variance': 'variância',
+        'prob': 'probabilidade',
+        'expect': 'valor esperado',
+        'given': 'dado',
+        'angle': 'ângulo',
+        'triangle': 'triângulo',
+        'parallel': 'paralela a',
+        'perp': 'perpendicular a',
+        'similar': 'semelhante a',
+        'congruent': 'congruente a',
+        'rlharp': 'reação reversível',
+        'Delta_sci': 'variação de',
+        'rho': 'densidade',
+        'lambda_sci': 'comprimento de onda',
+        'hbar': 'constante de Planck reduzida',
+        'nabla': 'gradiente',
+        'fn_arcsin': 'arco seno',
+        'fn_arccos': 'arco cosseno',
+        'fn_arctan': 'arco tangente',
+        'fn_gcd': 'máximo divisor comum',
+        'fn_lcm': 'mínimo múltiplo comum',
+        'fn_max': 'o maior de',
+        'fn_min': 'o menor de',
+        'fn_nCr': 'combinações',
+        'fn_nPr': 'permutações',
+        'fn_logbase': 'logaritmo na base',
+        'fn_etox': 'e elevado a',
+        'fn_mod': 'resto',
+        'fn_dx': 'em relação a x',
+        'nless': 'não menor que',
+        'ngtr': 'não maior que',
+        'nleq': 'não menor ou igual',
+        'ngeq': 'não maior ou igual',
+        'nsim': 'não semelhante a',
+        'ncong': 'não congruente a',
+        'nequiv': 'não idêntico a',
+        'nparallel': 'não paralela a',
+        'nsubseteq': 'não é subconjunto nem igual',
+        'nsupset': 'não contém',
+        'nsupseteq': 'não contém nem é igual',
+        'nexists': 'não existe',
+        'nrightarrow': 'não tende a',
+        'nimplies': 'não implica',
+        'niff': 'não equivalente a',
+        'mp': 'menos ou mais',
+        'ast': 'operador asterisco',
+        'circ': 'composta com',
+        'bullet': 'marcador',
+        'otimes': 'produto tensorial',
+        'odot': 'ponto circulado',
+        'surd': 'sinal de raiz',
+        'partial_sym': 'parcial',
+        'vdots': 'pontos verticais',
+        'cdots': 'pontos centrais',
+        'ddots': 'pontos diagonais',
+        'simeq': 'assintoticamente igual',
+        'doteq': 'tende ao limite',
+        'models': 'modela',
+        'vdash': 'prova',
+        'supset': 'contém',
+        'supseteq': 'contém ou é igual',
+        'subsetneq': 'subconjunto próprio de',
+        'ni': 'contém o elemento',
+        'varnothing': 'o conjunto vazio',
+        'aleph': 'álefe',
+        'primes': 'números primos',
+        'uparrow': 'seta para cima',
+        'downarrow': 'seta para baixo',
+        'longrightarrow': 'seta longa',
+        'hookrightarrow': 'injeta em',
+        'nearrow': 'crescente',
+        'searrow': 'decrescente',
+        'measuredangle': 'ângulo medido',
+        'square_shape': 'quadrado',
+        'diamond': 'losango',
+        'rightangle': 'ângulo reto',
+        'propto_sci': 'proporcional a',
+        'ell': 'comprimento',
+        'Re': 'parte real',
+        'Im': 'parte imaginária',
+        'mho': 'espaço amostral',
+        'binomial': 'distribuição binomial',
+        'normal': 'distribuição normal',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeMenu => 'Juntar a outro caderno';
+
+  @override
+  String get mergeButton => 'Juntar';
+
+  @override
+  String get mergeTitle => 'Juntar cadernos';
+
+  @override
+  String get mergeBringIn => 'Trazer';
+
+  @override
+  String get mergeInto => 'Em';
+
+  @override
+  String get mergeArrange => 'Organizar';
+
+  @override
+  String get mergeNewNotebook => 'Um caderno novo';
+
+  @override
+  String get mergeNameHint => 'Nome do caderno novo';
+
+  @override
+  String get mergeAsGroups => 'Cada um como grupo';
+
+  @override
+  String get mergeAsGroupsLine =>
+      'Cada caderno vira um grupo com as suas seções.';
+
+  @override
+  String get mergeLoose => 'Como seções soltas';
+
+  @override
+  String get mergeLooseLine =>
+      'As seções entram diretamente, depois das que já estão lá.';
+
+  @override
+  String get mergeIntoThis => 'Vão ser juntados neste';
+
+  @override
+  String get mergeWhyImporting => 'Primeiro termine de trazê-lo do OneNote';
+
+  @override
+  String get mergeWhyReadOnly =>
+      'Feito com um Openote mais recente, então não pode ser alterado aqui';
+
+  @override
+  String mergeCounts(int sections, int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sections,
+      locale: localeName,
+      other: '$sections seções',
+      one: '1 seção',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages páginas',
+      one: '1 página',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String mergeCloud(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$names estão numa pasta na nuvem. As seções deles também vão sair deles nos seus outros dispositivos.',
+      one:
+          '$names está numa pasta na nuvem. As seções dele também vão sair dele nos seus outros dispositivos.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeToBin(int count, String names, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Depois, $names vão para a lixeira, vazios, por $days dias.',
+      one: 'Depois, $names vai para a lixeira, vazio, por $days dias.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeWorkingTitle(String name) {
+    return 'Juntando em $name';
+  }
+
+  @override
+  String mergeWorkingLine(int done, int total) {
+    return 'Seção $done de $total';
+  }
+
+  @override
+  String get mergeWorkingNote =>
+      'Cancelar para depois desta seção. O que já chegou fica.';
+
+  @override
+  String mergeDoneLeft(String names) {
+    return 'Parou no meio, então o que sobrou em $names fica onde está.';
+  }
+
+  @override
+  String mergeDoneProblem(String name) {
+    return 'Não foi possível mover $name, então a junção parou aí. Isso e tudo o que vinha depois ficam onde estavam.';
+  }
+
+  @override
+  String get mergeCancelledNothing => 'Parou antes de mover qualquer coisa.';
+
+  @override
+  String get mergeFailedTitle => 'Nada foi juntado';
+
+  @override
+  String mergeUnreadable(String notebook, String page) {
+    return 'Não é possível ler uma imagem ou um arquivo em $notebook ▸ $page, então nada foi movido.';
+  }
+
+  @override
+  String mergeUnreadableHint(String notebook) {
+    return 'Abra essa página para ver qual é, ou desmarque $notebook e junte os outros.';
+  }
+
+  @override
+  String get mergeOpenPage => 'Abrir a página';
+
+  @override
+  String mergeNoRoom(String size) {
+    return 'Não há espaço suficiente neste dispositivo, então nada foi movido. A junção precisa de cerca de $size livres.';
+  }
+
+  @override
+  String get mergeCannotMeasure =>
+      'O Openote não conseguiu verificar quanto espaço resta neste dispositivo, então nada foi movido.';
+
+  @override
+  String mergeImportingRefusal(String notebook) {
+    return '$notebook ainda está vindo do OneNote, então nada foi movido.';
+  }
+
+  @override
+  String mergeReadOnlyRefusal(String notebook) {
+    return '$notebook foi feito com um Openote mais recente e não pode ser alterado aqui, então nada foi movido.';
+  }
+
+  @override
+  String get oneNoteImport => 'Importar';
+
+  @override
+  String get oneNoteSelectAll => 'Selecionar tudo';
+
+  @override
+  String get oneNoteClearAll => 'Limpar seleção';
+
+  @override
+  String get oneNoteBringAs => 'Trazer como';
+
+  @override
+  String get oneNoteSeparate => 'Cadernos separados';
+
+  @override
+  String get oneNoteSeparateLine =>
+      'Um caderno do Openote para cada um, como no OneNote.';
+
+  @override
+  String get oneNoteAsOne => 'Um só caderno';
+
+  @override
+  String get oneNoteAsOneLine => 'Cada um vira um grupo num caderno novo.';
+
+  @override
+  String oneNoteNotMerged(String name) {
+    return '$name não terminou, então nada foi juntado. O que chegou está, por enquanto, em cadernos separados.';
+  }
+
+  @override
+  String oneNoteQueueStopped(String name) {
+    return '$name não terminou, então os seguintes não foram iniciados.';
+  }
+
+  @override
+  String get oneNoteMergeFailed =>
+      'Os cadernos chegaram, mas não puderam ser juntados. Por enquanto são cadernos separados.';
+
+  @override
+  String importQueueTitle(int index, int total, String name) {
+    return 'Caderno $index de $total: $name';
+  }
+
+  @override
+  String mergeToast(String target) {
+    return 'Juntado em $target.';
+  }
+
+  @override
+  String mergeAlreadyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imagens já estavam faltando antes e continuam faltando.',
+      one: 'Uma imagem já estava faltando antes e continua faltando.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeWouldHide(String notebook) {
+    return 'Uma parte de $notebook está num lugar que a barra lateral não consegue mostrar, então nada foi movido.';
+  }
+
+  @override
+  String get mergeWouldHideAfter =>
+      'Uma parte teria ficado onde a barra lateral não consegue mostrá-la, então a junção foi desfeita. Nada mudou.';
+
+  @override
+  String mergeChangedCopy(String page, String notebook) {
+    return 'Há uma cópia anterior de «$page» na lixeira de $notebook, com alterações que esta junção substituiria, então nada foi movido.';
+  }
+
+  @override
+  String mergeChangedCopyHint(String notebook) {
+    return 'Abra a lixeira de $notebook, restaure essa cópia ou exclua-a e depois junte de novo.';
+  }
+
+  @override
+  String navMoveChangedCopy(String name, String notebook) {
+    return 'Uma cópia anterior de «$name» na lixeira de $notebook tem alterações, então nada foi movido. Primeiro restaure essa cópia ou exclua-a lá.';
+  }
+
+  @override
+  String get nbmOneNote => 'OneNote';
+
+  @override
+  String get nbOneNoteFileType => 'Bloco de anotações ou secção do OneNote';
+
+  @override
+  String get nbmRestoreBackup => 'Restaurar uma cópia de segurança';
+
+  @override
+  String get backupPickNotebook => 'Que bloco de anotações?';
+
+  @override
+  String get backupNone =>
+      'Ainda não há cópias de segurança neste dispositivo.';
+
+  @override
+  String backupRestoreTitle(String name) {
+    return 'Restaurar «$name»';
+  }
+
+  @override
+  String get backupRestoreNote =>
+      'Volta como um novo bloco de anotações. Nada mais muda.';
+
+  @override
+  String get oneNoteSignInNote =>
+      'As contas escolares e de trabalho costumam precisar primeiro da autorização da sua equipa de informática.';
 }

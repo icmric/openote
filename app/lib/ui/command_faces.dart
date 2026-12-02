@@ -25,6 +25,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 
 import '../math/active_math.dart';
 import '../math/evaluate.dart';
@@ -33,6 +34,10 @@ import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import 'click_cursor.dart';
+import 'command_button.dart';
+import 'compacting_toolbar.dart';
+import 'line_icons.dart';
 import 'math_bar.dart';
 
 /// The palette, while an equation is being written.
@@ -84,123 +89,157 @@ class EquationFace extends StatelessWidget {
       );
 }
 
-/// The page's own controls: ruling, sheet or canvas, paper, snap and zoom.
+/// **The page's own controls**: its ruling, sheet or canvas, paper, snap and
+/// zoom, as named commands (§7a.2c).
 ///
 /// These were the View tab, then the page half of the object row, and are now
 /// the Page tab — which is where somebody looking for "how do I make this page
-/// ruled" would have looked first each time. The trip back is not an
-/// admission that the band was wrong: the band existed to keep the chrome one
-/// height, and it still is one height.
-class PageFace extends StatelessWidget {
-  const PageFace({super.key, required this.app});
+/// ruled" would have looked first each time.
+List<ToolbarControl> pageControls(BuildContext context, AppState app) {
+  final l = L.of(context);
+  final paged = app.pageProps.isPaged;
+  ToolbarControl sheet(String v, IconData icon, String name) => namedControl(
+        context,
+        icon: icon,
+        label: name,
+        selected: app.pageProps.background == v,
+        onPressed: () => app.setBackground(v),
+      );
+  const divider = ToolbarControl.separator(inline: CommandDivider());
+  void landscape() =>
+      app.setPageLayout('paged', landscape: !app.pageProps.landscape);
+  return [
+    sheet('blank', Icons.crop_din, l.pageSheetBlank),
+    sheet('grid', Icons.grid_4x4, l.pageSheetGrid),
+    sheet('dotted', Icons.apps, l.pageSheetDots),
+    sheet('ruled', Icons.notes, l.pageSheetRuled),
+    divider,
+    // Lit for a canvas; the paper size and landscape grey out with it,
+    // where they stay rather than vanishing (§7a.2).
+    namedControl(
+      context,
+      icon: Icons.dashboard_customize_outlined,
+      label: l.pageSheetCanvas,
+      tooltip: paged ? l.objectRowSwitchToCanvas : l.objectRowSwitchToPages,
+      selected: !paged,
+      onPressed: () => app.setPageLayout(paged ? 'canvas' : 'paged'),
+    ),
+    namedControl(
+      context,
+      icon: Icons.aspect_ratio,
+      label: l.objectRowPaperSize,
+      dropdown: true,
+      onPressed: paged ? () {} : null,
+      inline: _PaperSizeButton(app: app),
+      submenu: [
+        for (final p in PaperSize.all)
+          ToolbarSubmenuItem(
+              icon: Icons.aspect_ratio,
+              label: p.name,
+              onPressed:
+                  paged ? () => app.setPageLayout('paged', paper: p.name) : null),
+      ],
+    ),
+    namedControl(
+      context,
+      icon: Icons.crop_landscape,
+      label: l.objectRowLandscape,
+      selected: paged && app.pageProps.landscape,
+      onPressed: paged ? landscape : null,
+    ),
+    divider,
+    namedControl(
+      context,
+      icon: Icons.grid_goldenratio,
+      // The board's Snap, two corners and the point they meet at: parity
+      // with the board (owner, 1 Dec 2026). The Material icon stays for More.
+      glyph: const LineIcon(LineGlyph.snap),
+      label: l.pageSnap,
+      tooltip: app.snapToGrid ? l.objectRowSnapOn : l.objectRowSnapOff,
+      selected: app.snapToGrid,
+      onPressed: app.toggleSnap,
+    ),
+    divider,
+    glyphControl(Icons.remove, l.objectRowZoomOut,
+        () => app.canvas.setZoom(app.canvas.scale / 1.2),
+        label: l.objectRowZoomOut),
+    ToolbarControl(
+      width: 56,
+      icon: Icons.center_focus_strong_outlined,
+      label: l.objectRowZoomReset,
+      onPressed: app.canvas.reset,
+      // Listened to directly: the zoom changes with every pinch, and the
+      // command bar does not rebuild for that.
+      inline: AnimatedBuilder(
+        animation: app.canvas,
+        builder: (context, _) => Tooltip(
+          message: l.objectRowZoomReset,
+          excludeFromSemantics: true,
+          child: Semantics(
+            label: l.objectRowZoomReset,
+            button: true,
+            excludeSemantics: true,
+            child: SizedBox(
+              width: 54,
+              height: 30,
+              child: TextButton(
+                onPressed: app.canvas.reset,
+                style: TextButton.styleFrom(
+                  foregroundColor: context.surfaces.textPrimary,
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(54, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6)),
+                ),
+                child: Text(
+                    l.objectRowZoomPercent((app.canvas.scale * 100).round()),
+                    style: OnoteType.small),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    glyphControl(Icons.add, l.objectRowZoomIn,
+        () => app.canvas.setZoom(app.canvas.scale * 1.2),
+        label: l.objectRowZoomIn),
+    glyphControl(Icons.fit_screen_outlined, l.objectRowZoomFit,
+        () => app.canvas.fitTo(app.contentBounds().inflate(24)),
+        label: l.objectRowZoomFit),
+  ];
+}
 
+/// Paper size, a named command whose click opens the sizes.
+class _PaperSizeButton extends StatelessWidget {
+  const _PaperSizeButton({required this.app});
   final AppState app;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final l = L.of(context);
-    Widget bg(String v, IconData icon, String tip) => IconButton(
-          icon: Icon(icon, size: OnoteIcon.md),
-          tooltip: l.objectRowBackground(tip),
-          isSelected: app.pageProps.background == v,
-          visualDensity: VisualDensity.compact,
-          color: app.pageProps.background == v ? scheme.primary : null,
-          onPressed: () => app.setBackground(v),
-        );
     final paged = app.pageProps.isPaged;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      bg('blank', Icons.crop_din, l.objectRowBackgroundBlank),
-      bg('grid', Icons.grid_4x4, l.objectRowBackgroundGrid),
-      bg('dotted', Icons.apps, l.objectRowBackgroundDotted),
-      bg('ruled', Icons.notes, l.objectRowBackgroundRuled),
-      const _Sep(),
-      // Canvas or paper. Per page, not per notebook: one notebook holds the
-      // lecture you scribble on and the essay you hand in, and making you
-      // choose once for both is why people keep two apps.
-      IconButton(
-        icon: Icon(paged ? Icons.description : Icons.dashboard_customize,
-            size: OnoteIcon.md),
-        tooltip: paged
-            ? l.objectRowPageMode(app.pageProps.paper.name,
-                app.pageProps.landscape ? l.objectRowLandscapeSuffix : '')
-            : l.objectRowCanvasMode,
-        isSelected: paged,
-        visualDensity: VisualDensity.compact,
-        color: paged ? scheme.primary : null,
-        onPressed: () => app.setPageLayout(paged ? 'canvas' : 'paged'),
+    return MenuAnchor(
+      builder: (context, controller, _) => CommandButton(
+        icon: Icons.aspect_ratio,
+        label: l.objectRowPaperSize,
+        dropdown: true,
+        onPressed: paged
+            ? () => controller.isOpen ? controller.close() : controller.open()
+            : null,
       ),
-      // At the END of its group, so its arrival displaces nothing.
-      if (paged)
-        PopupMenuButton<String>(
-          tooltip: l.objectRowPaperSize,
-          icon: const Icon(Icons.aspect_ratio, size: OnoteIcon.md),
-          onSelected: (v) => v == '_rotate'
-              ? app.setPageLayout('paged',
-                  landscape: !app.pageProps.landscape)
-              : app.setPageLayout('paged', paper: v),
-          itemBuilder: (_) => [
-            for (final p in PaperSize.all)
-              CheckedPopupMenuItem(
-                value: p.name,
-                checked: app.pageProps.paperSize == p.name,
-                child: Text(p.name),
-              ),
-            const PopupMenuDivider(),
-            CheckedPopupMenuItem(
-              value: '_rotate',
-              checked: app.pageProps.landscape,
-              child: Text(l.objectRowLandscape),
-            ),
-          ],
-        ),
-      const _Sep(),
-      IconButton(
-        icon: Icon(app.snapToGrid ? Icons.grid_goldenratio : Icons.grid_off,
-            size: OnoteIcon.md),
-        tooltip: app.snapToGrid ? l.objectRowSnapOn : l.objectRowSnapOff,
-        isSelected: app.snapToGrid,
-        visualDensity: VisualDensity.compact,
-        color: app.snapToGrid ? scheme.primary : null,
-        onPressed: app.toggleSnap,
-      ),
-      const _Sep(),
-      IconButton(
-        icon: const Icon(Icons.remove, size: OnoteIcon.md),
-        tooltip: l.objectRowZoomOut,
-        visualDensity: VisualDensity.compact,
-        onPressed: () => app.canvas.setZoom(app.canvas.scale / 1.2),
-      ),
-      // **A button, and it says so before you press it.** It was the only
-      // control on this row with no tooltip, sitting between a minus and a
-      // plus, reading as the number those two were changing — and pressing
-      // it resets the OFFSET as well as the scale, so somebody at the bottom
-      // of a long page was thrown back to the top with no warning.
-      Tooltip(
-        message: l.objectRowZoomReset,
-        child: AnimatedBuilder(
-          animation: app.canvas,
-          builder: (context, _) => TextButton(
-            onPressed: app.canvas.reset,
-            child: Text(l.objectRowZoomPercent((app.canvas.scale * 100).round()),
-                style: OnoteType.small),
+      menuChildren: [
+        for (final p in PaperSize.all)
+          MenuItemButton(
+            trailingIcon: app.pageProps.paperSize == p.name
+                ? Icon(Icons.check,
+                    size: 16, color: Theme.of(context).colorScheme.primary)
+                : null,
+            onPressed: () => app.setPageLayout('paged', paper: p.name),
+            child: Text(p.name),
           ),
-        ),
-      ),
-      IconButton(
-        icon: const Icon(Icons.add, size: OnoteIcon.md),
-        tooltip: l.objectRowZoomIn,
-        visualDensity: VisualDensity.compact,
-        onPressed: () => app.canvas.setZoom(app.canvas.scale * 1.2),
-      ),
-      IconButton(
-        icon: const Icon(Icons.fit_screen_outlined, size: OnoteIcon.md),
-        tooltip: l.objectRowZoomFit,
-        visualDensity: VisualDensity.compact,
-        onPressed: () => app.canvas.fitTo(app.contentBounds().inflate(24)),
-      ),
-      const SizedBox(width: 4),
-    ]);
+      ],
+    );
   }
 }
 
@@ -217,7 +256,11 @@ class PageFace extends StatelessWidget {
 /// twenty times an hour has no business behind a tab. Characters and reading
 /// time stay one click behind it, because those are not.
 class WordCount extends StatefulWidget {
-  const WordCount({super.key, required this.app, this.width});
+  const WordCount(
+      {super.key, required this.app, this.width, this.compact = false});
+
+  /// Shorter, for the status bar's 24-point row.
+  final bool compact;
 
   final AppState app;
 
@@ -280,7 +323,8 @@ class _WordCountState extends State<WordCount> {
           PopupMenuItem<void>(
             enabled: false,
             height: 34,
-            child: _row(l.objectRowCharactersNoSpaces, _n(stats.charactersNoSpaces)),
+            child: _row(
+                l.objectRowCharactersNoSpaces, _n(stats.charactersNoSpaces)),
           ),
           const PopupMenuDivider(),
           PopupMenuItem<void>(
@@ -295,20 +339,23 @@ class _WordCountState extends State<WordCount> {
                     : l.objectRowMinutes(stats.readingMinutes)),
           ),
         ],
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: SizedBox(
-            width: widget.width == null ? null : widget.width! - 16,
-            child: Text(
-              // Through a plural message, not an `== 1` in Dart: "1 words" is
-              // the sort of thing that makes a student trust nothing else the
-              // app tells them, and every language draws that line somewhere
-              // different — several have a form for two, and for a few.
-              l.objectRowWordTally(stats.words, _n(stats.words)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: OnoteType.small.copyWith(color: s.textSecondary),
+        child: ClickCursor(
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+                horizontal: 8, vertical: widget.compact ? 2 : 6),
+            child: SizedBox(
+              width: widget.width == null ? null : widget.width! - 16,
+              child: Text(
+                // Through a plural message, not an `== 1` in Dart: "1 words" is
+                // the sort of thing that makes a student trust nothing else the
+                // app tells them, and every language draws that line somewhere
+                // different — several have a form for two, and for a few.
+                l.objectRowWordTally(stats.words, _n(stats.words)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: OnoteType.small.copyWith(color: s.textSecondary),
+              ),
             ),
           ),
         ),
@@ -330,25 +377,8 @@ class _WordCountState extends State<WordCount> {
       );
 
   /// Thousands separated, because 12480 and 1248 are one glance apart and a
-  /// word limit is exactly the number you are squinting at.
-  static String _n(int v) {
-    final digits = v.toString();
-    final out = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
-      out.write(digits[i]);
-    }
-    return out.toString();
-  }
-}
-
-class _Sep extends StatelessWidget {
-  const _Sep();
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 1,
-        height: 20,
-        margin: const EdgeInsets.symmetric(horizontal: 6),
-        color: context.surfaces.border,
-      );
+  /// word limit is exactly the number you are squinting at — and separated
+  /// the reader's way (12.480 in German, 12 480 in French).
+  String _n(int v) =>
+      NumberFormat.decimalPattern(L.of(context).localeName).format(v);
 }

@@ -1,7 +1,7 @@
 /// Which copied-in videos nothing points at any more — and, far more
 /// importantly, which ones something still does.
 ///
-/// [VideoSweep.sources] is the full set of places a stored name can survive, and
+/// The list of places noted in [VideoSweep] is the full set where a stored name can survive, and
 /// the scan takes all of them.
 ///
 /// **The rule this file exists to enforce: a wrong KEEP costs disk space, a wrong
@@ -82,45 +82,42 @@ class VideoSweep {
 
   int get freeableBytes => unused.fold(0, (a, b) => a + b.bytes);
 
-  /// Every place a stored media name can survive, as at the time this was
-  /// written. Kept here as prose because the scan's correctness is entirely a
-  /// question of whether this list is complete, and a future reader adding a
-  /// sixth kind of snapshot needs to find this note.
-  ///
-  ///  1. `page_mirror.json` — live pages.
-  ///  2. `page_mirror.json` — pages in the recycle bin. Deleting a page only
-  ///     stamps `nodes.deleted_at`; the content row is untouched, and the
-  ///     usual `WHERE deleted_at IS NULL` filter would hide exactly the pages
-  ///     whose videos are most likely to look unused.
-  ///  3. `recent_deletions.pins` — the media names held by the last ten notable
-  ///     deletions, each of which the student can still put back.
-  ///
-  ///     **This entry replaced a much bigger one** (v0.17 plan, decision 1). It
-  ///     used to be `page_versions.snapshot` — up to thirty autosaves per page,
-  ///     each a full copy of the page as it was — and that pinned by accident
-  ///     and for ever: a snapshot is evicted only when thirty newer snapshots of
-  ///     the SAME page exist, so a video deleted from a page the student then
-  ///     stops editing was pinned permanently, and on a single-device notebook
-  ///     (the majority case) it was the ONLY pin, because `_eliminateInFiles`
-  ///     skips this device's own log. Ten explicit, bounded entries are strictly
-  ///     less pinning, and [kVideoReclaimMinimumAge] becomes the actual bound —
-  ///     which is what it was written to be.
-  ///  4. `ops/<device>.oplog`, for EVERY device — append-only, never
-  ///     compacted, so every name ever written is in there permanently.
-  ///  5. Workspace templates. Saved page-shaped JSON, stored outside the
-  ///     notebook and appliable into any other one.
-  ///  6. The undo and redo stacks — a hundred page snapshots per page, in
-  ///     memory, which is precisely how "I deleted it by accident" is undone.
-  ///  7. The block clipboard, which is never cleared and survives switching
-  ///     page and notebook.
-  ///  8. The blocks on screen right now, which for the 700 ms of the save
-  ///     debounce are the only copy that exists anywhere.
-  ///
-  /// Not on the list, having been checked: page embeds hold a page pointer and
-  /// never copy block content; flashcards store text; board cards are strings.
-  static const sources = '''
-live pages · the recycle bin · the last ten deletions · every device's op log ·
-workspace templates · undo and redo · the block clipboard · unsaved blocks''';
+  // Every place a stored media name can survive, as at the time this was
+  // written. Kept here as prose because the scan's correctness is entirely a
+  // question of whether this list is complete, and a future reader adding a
+  // sixth kind of snapshot needs to find this note.
+  //
+  //  1. `page_mirror.json` — live pages.
+  //  2. `page_mirror.json` — pages in the recycle bin. Deleting a page only
+  //     stamps `nodes.deleted_at`; the content row is untouched, and the
+  //     usual `WHERE deleted_at IS NULL` filter would hide exactly the pages
+  //     whose videos are most likely to look unused.
+  //  3. `recent_deletions.pins` — the media names held by the last ten notable
+  //     deletions, each of which keeps its media for as long as it is listed.
+  //
+  //     **This entry replaced a much bigger one** (v0.17 plan, decision 1). It
+  //     used to be `page_versions.snapshot` — up to thirty autosaves per page,
+  //     each a full copy of the page as it was — and that pinned by accident
+  //     and for ever: a snapshot is evicted only when thirty newer snapshots of
+  //     the SAME page exist, so a video deleted from a page the student then
+  //     stops editing was pinned permanently, and on a single-device notebook
+  //     (the majority case) it was the ONLY pin, because `_eliminateInFiles`
+  //     skips this device's own log. Ten explicit, bounded entries are strictly
+  //     less pinning, and [kVideoReclaimMinimumAge] becomes the actual bound —
+  //     which is what it was written to be.
+  //  4. `ops/<device>.oplog`, for EVERY device — append-only, never
+  //     compacted, so every name ever written is in there permanently.
+  //  5. Workspace templates. Saved page-shaped JSON, stored outside the
+  //     notebook and appliable into any other one.
+  //  6. The undo and redo stacks — a hundred page snapshots per page, in
+  //     memory, which is precisely how "I deleted it by accident" is undone.
+  //  7. The block clipboard, which is never cleared and survives switching
+  //     page and notebook.
+  //  8. The blocks on screen right now, which for the 700 ms of the save
+  //     debounce are the only copy that exists anywhere.
+  //
+  // Not on the list, having been checked: page embeds hold a page pointer and
+  // never copy block content; flashcards store text; board cards are strings.
 }
 
 /// How long a file is left alone regardless of what the scan concludes.
@@ -170,10 +167,17 @@ abstract final class MediaGc {
   /// one file in the notebook that is HISTORY rather than a reference — see
   /// [_eliminateInFiles]. Passing null scans every log, which is safe and, on
   /// a notebook that has ever synced, reclaims nothing.
+  ///
+  /// [cannotRead] is the refusal, in the reader's language, when part of the
+  /// notebook could not be read just then. One sentence, no cause: the causes
+  /// are a locked database, a cloud placeholder that is not downloaded, a log
+  /// mid-write, none of which the reader can act on and all of which are
+  /// fixed by waiting.
   static Future<VideoSweep> sweep({
     required NotebookRef ref,
     required Iterable<String> Function() containerText,
     required Iterable<String> Function() liveText,
+    required String cannotRead,
     String? ownDevice,
     Duration minimumAge = kVideoReclaimMinimumAge,
     DateTime? now,
@@ -210,7 +214,7 @@ abstract final class MediaGc {
         candidates[name] = e;
       }
     } catch (e) {
-      return VideoSweep(refusal: _cannotRead(e));
+      return VideoSweep(refusal: cannotRead);
     }
     if (candidates.isEmpty) {
       return VideoSweep(keptFiles: keptFiles, keptBytes: keptBytes);
@@ -223,7 +227,7 @@ abstract final class MediaGc {
         await _eliminateInFiles(candidates, ref, ownDevice);
       }
     } catch (e) {
-      return VideoSweep(refusal: _cannotRead(e));
+      return VideoSweep(refusal: cannotRead);
     }
 
     final unused = <UnusedVideo>[];
@@ -392,10 +396,4 @@ abstract final class MediaGc {
     return false;
   }
 
-  /// One sentence, no cause. The causes are a locked database, a cloud
-  /// placeholder that is not downloaded, a log mid-write — none of which the
-  /// reader can act on, and all of which are fixed by waiting.
-  static String _cannotRead(Object _) =>
-      'Some of this notebook could not be read just now, so nothing was '
-      'removed. Try again in a moment.';
 }

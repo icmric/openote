@@ -20,6 +20,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/export/import_job.dart';
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/l10n/labels.dart';
 import 'package:openote/export/import_status.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -72,18 +74,19 @@ void main() {
       ..isFirstNotebook = true
       ..pagesDone = 12
       ..pagesTotal = 332
-      ..message = 'Bringing in "Week 1" — 12 of 332 pages…';
+      ..status = const ImportStatus(ImportStage.bringingIn,
+          name: 'Week 1', count: 12, total: 332);
     ImportJob.current = job;
     await pump(tester, app);
 
-    expect(find.text('Bringing your notes over'), findsOneWidget);
+    expect(find.text('Importing notes'), findsOneWidget);
     expect(find.text('12 of 332 pages'), findsOneWidget);
     // The sentence that stops somebody sitting and watching a bar.
     expect(
-        find.textContaining('no need to wait here', findRichText: true),
+        find.textContaining('You can use them straight away', findRichText: true),
         findsOneWidget);
     // And a way to make it go away that does NOT stop the import.
-    expect(find.text('Keep importing, hide this'), findsOneWidget);
+    expect(find.text('Hide'), findsOneWidget);
   });
 
   testWidgets('the panel is not a modal — it dismisses without stopping',
@@ -97,7 +100,7 @@ void main() {
     ImportJob.current = job;
     await pump(tester, app);
 
-    await tester.tap(find.text('Keep importing, hide this'));
+    await tester.tap(find.text('Hide'));
     await tester.pump();
 
     expect(ImportJob.current, isNull, reason: 'the panel is gone');
@@ -135,10 +138,10 @@ void main() {
 
     expect(find.textContaining('Week 1'), findsOneWidget,
         reason: "the section name is the user's own and is not translated");
-    expect(find.textContaining('übertragen'), findsOneWidget,
+    expect(find.textContaining('„Week 1“ wird importiert'), findsOneWidget,
         reason: 'but the sentence around it is');
-    // And the English fallback is still there for anything without a context.
-    expect(job.message, isNotEmpty);
+    // And in English too, for anything that asks in English.
+    expect(job.status.describe(lookupL(const Locale('en'))), isNotEmpty);
   });
 
   testWidgets('a later import keeps the small corner card', (tester) async {
@@ -151,7 +154,7 @@ void main() {
     ImportJob.current = job;
     await pump(tester, app);
 
-    expect(find.text('Bringing your notes over'), findsNothing);
+    expect(find.text('Importing notes'), findsNothing);
     expect(find.textContaining('Importing'), findsOneWidget);
   });
 
@@ -163,14 +166,14 @@ void main() {
     final job = ImportJob.debugCreate(app, 'Computing Science')
       ..isFirstNotebook = true
       ..state = ImportJobState.done
-      ..message = 'Imported 332 pages.';
+      ..status = const ImportStatus(ImportStage.imported, count: 332);
     ImportJob.current = job;
     await pump(tester, app);
 
     // A finished import has a notebook to show for itself; the explanation
     // has done its job and the result belongs in the corner with its
     // Open button.
-    expect(find.text('Bringing your notes over'), findsNothing);
+    expect(find.text('Importing notes'), findsNothing);
     expect(find.text('Notebook ready'), findsOneWidget);
   });
 }

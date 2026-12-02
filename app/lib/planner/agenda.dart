@@ -161,24 +161,21 @@ class DatedItem {
 enum AgendaBucket {
   /// Late, and the only bucket that is a complaint. Sorted oldest first like
   /// every other bucket, so the thing you have been ignoring longest is top.
-  overdue('Overdue'),
-  today('Today'),
-  tomorrow('Tomorrow'),
+  overdue,
+  today,
+  tomorrow,
 
   /// The next seven days, *excluding* today and tomorrow — those have their
   /// own headings and repeating them here would double-count every row.
-  thisWeek('This week'),
-  later('Later'),
+  thisWeek,
+  later,
 
   /// Completed, regardless of when it was due. A finished task is not a
   /// deadline any more, so it never appears under [overdue].
-  done('Done');
+  done;
 
-  const AgendaBucket(this.title);
-
-  /// The heading the panel shows. Here rather than in the widget so that two
-  /// call sites cannot drift into "This week" and "This Week".
-  final String title;
+  // The heading the panel shows is `AgendaBucketWords.titleIn(L)` in
+  // `lib/l10n/planner_words.dart`.
 }
 
 /// Which section of the agenda [item] belongs in, as of [now].
@@ -287,40 +284,6 @@ int _compare(_Ranked a, _Ranked b) {
 int _compareTitles(String a, String b) {
   final folded = a.toLowerCase().compareTo(b.toLowerCase());
   return folded != 0 ? folded : a.compareTo(b);
-}
-
-/// How far away [item] is, phrased the way a student would say it out loud —
-/// 'today', 'tomorrow', 'in 3 days', '2 days ago', or the clock time for
-/// something timed today ('4:30pm').
-///
-/// Same tone as `formatCountdown`, with two deliberate differences:
-///
-/// * **A timed item today shows its time instead of the word "today".** Under a
-///   heading that already says TODAY, "today" is the one thing the row does not
-///   need to repeat; the time is the information. Items on other days keep the
-///   day phrasing, because "4pm" under LATER says nothing — a caller that wants
-///   "tomorrow · 4pm" can compose it from [formatClock].
-///
-///   "Today" here means the calendar day, *not* the bucket: a timed item whose
-///   instant has already passed is filed under [AgendaBucket.overdue] by
-///   [bucketFor] and still reads "9am", not "today". That is deliberate and the
-///   day is never ambiguous, because only same-day items reach this branch —
-///   under OVERDUE the clock time is precisely what says *which* of today's
-///   items was missed, where "today" would say nothing at all.
-/// * **Nothing is clamped to "passed".** `formatCountdown` gives up past a
-///   fortnight, which it can afford because the exam date is printed beside it.
-///   An overdue row has no such date, and "3 weeks ago" versus "yesterday" is
-///   the difference between a task to abandon and one to do this evening.
-String relativeWhen(DatedItem item, DateTime now) {
-  final days = daysBetween(now, item.when);
-  if (days == 0 && !item.allDay) return formatClock(item.when);
-  return switch (days) {
-    0 => 'today',
-    1 => 'tomorrow',
-    -1 => 'yesterday',
-    < 0 => '${-days} days ago',
-    _ => 'in $days days',
-  };
 }
 
 /// A time of day as a student writes it: `4pm`, `4:30pm`, `12am`.

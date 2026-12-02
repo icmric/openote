@@ -36,6 +36,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/command_bar.dart';
+import 'package:openote/ui/command_faces.dart' show WordCount;
 import 'package:openote/ui/compacting_toolbar.dart';
 
 import 'support/app.dart';
@@ -47,17 +48,17 @@ import 'support/sqlite.dart';
 /// you add one.
 const _actionsOnly = {
   'applyTextColor', 'applyHighlightColor', 'toggleHighlight',
-  'blankOutSelection', 'insertFlashcard', 'makeCardAtCaret',
+  'insertFlashcard',
   'recolorSelectedInk', 'redo', 'refresh', 'rememberCustomColor',
-  'setPenButton',
+  'setPenButton', 'clearFormatting', 'insertLineBelow', 'setLineStyle',
   'setInkShape',
   'setActiveBlockFont',
   'setActiveBlockFontSize', 'setAngleMode', 'setBackground', 'setEraserMode',
   'setInkColor', 'setPageLayout', 'setPickingInkColor', 'setTagDue', 'setTool',
-  'togglePageOverview',
-  'setTouchDrawing', 'toggleFind', 'toggleLinePrefix', 'toggleLinksPanel',
+  'togglePageOverview', 'toggleReview',
+  'setTouchDrawing', 'toggleFind', 'toggleLinePrefix',
   'toggleList', 'togglePlannerPanel', 'toggleSnap', 'toggleStudyPanel',
-  'toggleTagOnSelection', 'toggleTagsPanel', 'toggleTocPanel', 'undo',
+  'toggleTagOnSelection', 'undo',
   'wrapSelection',
   // Read only inside an `onPressed`, to seed a picker or a fit-to-content.
   'activeEditor', 'contentBounds',
@@ -160,6 +161,9 @@ void main() {
             listenable: app,
             builder: (_, __) => CommandBar(app: app),
           ),
+          // The word count, as the status bar holds it: in a parent that
+          // never rebuilds for a keystroke.
+          WordCount(app: app, compact: true),
         ]),
       )));
       await tester.pump(const Duration(milliseconds: 450));
@@ -237,7 +241,7 @@ void main() {
       app.cancelPendingSave();
     });
 
-    testWidgets('the word count stays live inside a row that did not rebuild',
+    testWidgets('the word count stays live inside a parent that did not rebuild',
         (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await pump(tester);

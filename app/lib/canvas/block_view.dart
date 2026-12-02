@@ -1,9 +1,12 @@
+import '../ui/touch_long_press.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kMiddleMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/pen_buttons.dart';
+import '../core/pointer_claims.dart';
+import '../l10n/l10n.dart';
 import '../editor/board_block_view.dart';
 import '../editor/code_block_view.dart';
 import '../editor/file_block_view.dart';
@@ -17,6 +20,7 @@ import '../editor/text_block_view.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import '../ui/color_picker.dart';
 import '../ui/context_menus.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
@@ -78,10 +82,60 @@ const double _kChromePad = 8;
 /// ever used a text box.
 const double _kBarH = 16;
 
+/// The box's corner radius (`xl`), which the bar's top corners share.
+const double _kBoxRadius = 12;
+
+/// The bar: filled, and outlined on three sides in the box's frame, its top
+/// corners rounded as the box's are. The open bottom runs into the box's
+/// sides; its fill covers the box's top edge, so no line parts the two.
+class _BarPainter extends CustomPainter {
+  _BarPainter({required this.frame, required this.width, required this.fill});
+  final Color frame;
+  final double width;
+  final Color fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = _kBoxRadius;
+    final body = RRect.fromRectAndCorners(Offset.zero & size,
+        topLeft: const Radius.circular(r), topRight: const Radius.circular(r));
+    canvas.drawRRect(body, Paint()..color = fill);
+    if (frame.a == 0) return;
+    // Inside the edge by half the stroke, as `Border.all` draws the box's.
+    final h = width / 2;
+    final ri = r - h;
+    final edge = Path()
+      ..moveTo(h, size.height)
+      ..lineTo(h, r)
+      ..arcToPoint(Offset(r, h), radius: Radius.circular(ri))
+      ..lineTo(size.width - r, h)
+      ..arcToPoint(Offset(size.width - h, r), radius: Radius.circular(ri))
+      ..lineTo(size.width - h, size.height);
+    canvas.drawPath(
+        edge,
+        Paint()
+          ..color = frame
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width);
+  }
+
+  @override
+  bool shouldRepaint(_BarPainter old) =>
+      old.frame != frame || old.width != width || old.fill != fill;
+}
+
 class _BlockViewState extends State<BlockView> {
   bool _hoverBody = false;
   bool _hoverChrome = false;
-  bool get _hover => _hoverBody || _hoverChrome;
+
+  /// Over a resize handle, whose outer half lies outside the box.
+  bool _hoverHandle = false;
+
+  /// A resize drag is under way: the handles stay while it lasts, wherever
+  /// the pointer has gone, or the handle being dragged would vanish (now that
+  /// they show on hover, a box nobody chose has nothing else holding them).
+  bool _resizing = false;
+  bool get _hover => _hoverBody || _hoverChrome || _hoverHandle || _resizing;
 
   /// **Rebuild for hover only when hover can change what is drawn.**
   ///
@@ -104,14 +158,22 @@ class _BlockViewState extends State<BlockView> {
   /// Over the part of the menu that overlaps this block the pointer re-enters
   /// and the loop continues; over the part hanging past the block's edge there
   /// is nothing to enter, so it settles.
-  void _setHover({bool? body, bool? chrome}) {
+  void _setHover({bool? body, bool? chrome, bool? handle}) {
     if (body != null) _hoverBody = body;
     if (chrome != null) _hoverChrome = chrome;
+    if (handle != null) _hoverHandle = handle;
     if (editing || selected) return;
     setState(() {});
   }
   bool _dragUndoPushed = false;
   bool _resizeUndoPushed = false;
+
+  void _resizeStart(DragStartDetails _) => setState(() => _resizing = true);
+
+  void _resizeEnd([DragEndDetails? _]) {
+    _resizeUndoPushed = false;
+    if (mounted) setState(() => _resizing = false);
+  }
 
   /// Whether the in-progress body drag is allowed to move the block. Editable
   /// blocks say no unless Alt is held — see [_bodyDragStart].
@@ -304,6 +366,10 @@ class _BlockViewState extends State<BlockView> {
 
   void _pointerMove(PointerMoveEvent e) {
     if (_isMiddle(e)) return; // see [_isMiddle]
+    // A control inside the text has this pointer for a drag of its own (a
+    // picture's resize grip): selecting text under it is what made the
+    // picture flick between selected and not. See [PointerClaims].
+    if (PointerClaims.isClaimed(e.pointer)) return;
     final from = _pressGlobal;
     // **A finger dragged over a box scrolls the page** (v1.0.2 bug 8, the
     // owner's own note before release: *"dragging over a box still selects
@@ -520,8 +586,23 @@ class _BlockViewState extends State<BlockView> {
   /// also gives block actions a home that isn't sitting on top of the block's
   /// own first line of text, and clicking it selects the whole container,
   /// which is the reliable way to get a text box into a multi-selection.
-  Widget _moveBar(BuildContext context, Color primaryColor, bool dark) {
-    final live = selected || editing;
+  ///
+  /// **It is the top of the box, not a slab on it** (owner, 1 Dec 2026: "It
+  /// isnt formed to the box at all, feels a bit weird and out of style"). It
+  /// was a solid accent strip with tighter corners than the box under it, so
+  /// the box's own corners curved away beneath its square bottom. Now one
+  /// outline runs round both, in the box's own colour, weight and radius; the
+  /// bar is the selection tint inside it, with no line between bar and box;
+  /// and the grip sits in the middle, where a handle is looked for, with
+  /// Duplicate and Delete at the right in the accent rather than white.
+  Widget _moveBar(BuildContext context,
+      {required Color frame,
+      required double frameWidth,
+      required Color fill,
+      required bool live}) {
+    final ink = live
+        ? Theme.of(context).colorScheme.primary
+        : context.surfaces.textSecondary;
     return MouseRegion(
       onEnter: (_) => _setHover(chrome: true),
       onExit: (_) => _setHover(chrome: false),
@@ -546,29 +627,40 @@ class _BlockViewState extends State<BlockView> {
         onSecondaryTapUp: (d) => showBlockMenu(context, app, b, d.globalPosition),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: _kChromePad),
-          child: Container(
-            decoration: BoxDecoration(
-              color: live
-                  ? primaryColor.withValues(alpha: .85)
-                  : (dark ? OnoteColors.night200 : OnoteColors.paper200),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-            ),
-            child: Row(
+          child: CustomPaint(
+            painter: _BarPainter(
+                frame: frame, width: frameWidth, fill: fill),
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                const SizedBox(width: 6),
-                Icon(Icons.drag_indicator,
-                    size: 12,
-                    color: live
-                        ? Theme.of(context).colorScheme.onPrimary
-                        : OnoteColors.graphite400),
-                const Spacer(),
-                if (primary) ...[
-                  _barButton(context, Icons.copy_all_outlined,
-                      'Duplicate (Ctrl+D)', () => app.duplicateBlock(b.id), live),
-                  _barButton(context, Icons.close, 'Delete (Del)',
-                      () => app.removeSelected(), live),
-                  const SizedBox(width: 2),
-                ],
+                // Six dots across: a handle, the way a sheet's is drawn.
+                RotatedBox(
+                  quarterTurns: 1,
+                  child: Icon(Icons.drag_indicator, size: 13, color: ink),
+                ),
+                // On hover as well as when chosen (owner, 1 Dec 2026), so a
+                // box can be copied or removed without choosing it first.
+                // Not on a box that is one of several chosen but not the
+                // first: the selection's own bin deletes those, and one thing
+                // never offers two deletes (selection_delete_test.dart).
+                if (primary || !selected)
+                Positioned(
+                    right: 3,
+                    top: 0,
+                    bottom: 0,
+                    child: Row(children: [
+                      _barButton(context, Icons.copy_all_outlined,
+                          L.of(context).canvasDuplicate,
+                          () => app.duplicateBlock(b.id), ink),
+                      _barButton(context, Icons.close,
+                          L.of(context).canvasDeleteSelection,
+                          // Chosen, it goes with whatever else is chosen, as
+                          // Delete does; only hovered, it goes on its own.
+                          () => selected
+                              ? app.removeSelected()
+                              : app.removeBlock(b.id), ink),
+                    ]),
+                  ),
               ],
             ),
           ),
@@ -578,42 +670,39 @@ class _BlockViewState extends State<BlockView> {
   }
 
   Widget _barButton(BuildContext context, IconData icon, String tip,
-          VoidCallback onTap, bool live) =>
+          VoidCallback onTap, Color ink) =>
       Tooltip(
         message: tip,
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
+          borderRadius: BorderRadius.circular(4),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: Icon(icon,
-                size: 11,
-                color: live
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : OnoteColors.graphite400),
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+            child: Icon(icon, size: 12, color: ink),
           ),
         ),
       );
 
-  String _a11yLabel() {
+  /// What a screen reader says for this box: its kind in the reader's
+  /// language, then what is in it.
+  String _a11yLabel(L l) {
+    String of(String key) => '${b.content[key] ?? ''}';
     final t = switch (b.type) {
-      BlockType.text => b.content['text'] as String? ?? '',
-      BlockType.code =>
-        'Code block. ${b.content['source'] as String? ?? ''}',
-      BlockType.math =>
-        'Equation. ${b.content['linearSource'] ?? b.content['latex'] ?? ''}',
-      BlockType.image => 'Image',
-      BlockType.file => 'Attachment: ${b.content['name'] ?? 'file'}',
-      BlockType.flashcard =>
-        'Flashcard: ${b.content['front'] ?? 'empty'}',
-      BlockType.embed => 'Window to another page',
-      BlockType.board => 'Task board',
-      BlockType.graph => 'Graph of ${b.content['latex'] ?? 'an equation'}',
-      BlockType.substitute =>
-        'Evaluate ${b.content['latex'] ?? 'an equation'}',
-      _ => '${b.type.name} block',
+      BlockType.text => of('text'),
+      BlockType.code => l.a11yCodeBox(of('source')),
+      BlockType.math => l.a11yEquation(
+          '${b.content['linearSource'] ?? b.content['latex'] ?? ''}'),
+      BlockType.image => l.insertPicture,
+      BlockType.file => l.a11yFile(of('name')),
+      BlockType.flashcard => l.a11yFlashcard(of('front')),
+      BlockType.embed => l.windowTitle,
+      BlockType.board => l.insertBoard,
+      BlockType.graph => l.a11yGraph(of('latex')),
+      BlockType.substitute => l.a11yEvaluate(of('latex')),
+      _ => l.a11yUnknownBox,
     };
-    return t.trim().isEmpty ? '${b.type.name} block' : t;
+    return t.trim().isEmpty ? l.a11yUnknownBox : t.trim();
   }
 
   bool get _locked => b.locked;
@@ -621,10 +710,13 @@ class _BlockViewState extends State<BlockView> {
   /// Height is only draggable for blocks that own one. A text block's height
   /// comes from its text, so a height handle there would fight the content.
   bool get _canResizeHeight =>
-      b.type == BlockType.ink ||
-      b.type == BlockType.image ||
-      b.type == BlockType.table ||
-      b.h != null;
+      // A card is as tall as its taller side, like a text box: there is no
+      // height to drag, only the width.
+      b.type != BlockType.flashcard &&
+      (b.type == BlockType.ink ||
+          b.type == BlockType.image ||
+          b.type == BlockType.table ||
+          b.h != null);
 
   void _resize(DragUpdateDetails d) => _resizeBy(d, width: true, height: false);
 
@@ -762,15 +854,15 @@ class _BlockViewState extends State<BlockView> {
       BlockType.graph => GraphBlockView(block: b, app: app),
       BlockType.substitute => SubstituteBlockView(block: b, app: app),
       _ => Padding(
-          padding: const EdgeInsets.all(8),
-          child: Text('Unsupported block: ${b.type.name}',
-              style: const TextStyle(color: OnoteColors.graphite400)),
+          padding: EdgeInsets.all(8),
+          child: Text(L.of(context).a11yUnknownBox,
+              style: TextStyle(color: context.surfaces.textDisabled)),
         ),
     };
     // Expose content to assistive tech (PLAT-5).
     final labelled = Semantics(
       container: true,
-      label: _a11yLabel(),
+      label: _a11yLabel(L.of(context)),
       selected: selected,
       child: content,
     );
@@ -790,6 +882,31 @@ class _BlockViewState extends State<BlockView> {
         !_locked &&
         !_pendingEmpty &&
         (_hover || selected || editing);
+
+    // The frame, shared by the box and its bar so the two are one outline.
+    final frameWidth = primary && !editing ? 2.0 : 1.0;
+    final frameColor = editing
+        ? primaryColor.withValues(alpha: .55)
+        : selected
+            ? primaryColor
+            : _hover
+                ? (context.surfaces.borderStrong)
+                : Colors.transparent;
+    final boxFill = dark ? OnoteColors.night50 : OnoteColors.paper0;
+    // The resize handles: the accent when the box is chosen, the hover
+    // frame's own colour when it is only pointed at, so they belong to the
+    // outline they sit on.
+    // Solid, so the line they sit on does not show through them.
+    final handleColor =
+        selected || editing ? primaryColor : context.surfaces.borderStrong;
+    // The bar's fill: the selection tint when the box is chosen, a quieter
+    // one on hover. Opaque, because it covers the box's top edge where the
+    // two meet.
+    final barFill = Color.alphaBlend(
+        (selected || editing ? primaryColor : context.surfaces.textPrimary)
+            .withValues(
+            alpha: selected || editing ? (dark ? .24 : .14) : (dark ? .08 : .05)),
+        boxFill);
 
     const devices = {
       // Trackpad two-finger scrolls arrive as PointerPanZoom events, which
@@ -811,7 +928,11 @@ class _BlockViewState extends State<BlockView> {
       cursor: _editableType && !editing && !_groupTakesGesture
           ? SystemMouseCursors.text
           : MouseCursor.defer,
-      child: GestureDetector(
+      child: TouchLongPress(
+        onMenu: editing || PenButtons.suppressesMenu(app.penButton)
+            ? null
+            : (p) => showBlockMenu(context, app, b, p),
+        child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         supportedDevices: devices,
         onTap: editing ? null : _tap,
@@ -830,7 +951,9 @@ class _BlockViewState extends State<BlockView> {
         onPanEnd: editing || _locked ? null : _bodyDragEnd,
         child: Container(
           width: displayW,
-          height: b.h,
+          // A card sizes itself to its taller side (cards saved by an earlier
+          // version carry a fixed height, which is simply not used).
+          height: b.type == BlockType.flashcard ? null : b.h,
           constraints: const BoxConstraints(minHeight: 36),
           decoration: !_pendingEmpty
               ? BoxDecoration(
@@ -852,28 +975,22 @@ class _BlockViewState extends State<BlockView> {
                       // up, and it is a shape the page will never print. The border
                       // below already says "this one", which is what hover is for.
                       (editing || selected
-                          ? (dark ? OnoteColors.night50 : OnoteColors.paper0)
+                          ? boxFill
                           : Colors.transparent),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    width: primary && !editing ? 2 : 1,
-                    color: editing
-                        ? primaryColor.withValues(alpha: .55)
-                        : selected
-                            ? primaryColor
-                            : _hover
-                                ? (dark
-                                    ? OnoteColors.night300
-                                    : OnoteColors.paper300)
-                                : Colors.transparent,
-                  ),
+                  // Square at the top while the bar is there: the bar's own
+                  // corners are the box's, so the two read as one shape.
+                  borderRadius: showChrome
+                      ? const BorderRadius.vertical(
+                          bottom: Radius.circular(_kBoxRadius))
+                      : BorderRadius.circular(_kBoxRadius),
+                  border: Border.all(width: frameWidth, color: frameColor),
                 )
               // OneNote-style: no visible box at all until the first
               // keystroke — not even the faint hover/selection tint.
               : const BoxDecoration(),
           child: labelled,
         ),
-      ),
+      )),
     );
 
     // Touch has no hover, so the bar cannot be the only way to move a block.
@@ -897,7 +1014,10 @@ class _BlockViewState extends State<BlockView> {
       // mean the content box.
       left: b.x - _kChromePad,
       top: b.y - _kBarH,
-      child: IgnorePointer(
+      child: _FollowDrag(
+        app: app,
+        block: b,
+        child: IgnorePointer(
         ignoring: inkToolActive,
         // Raw pointer stream: claims the pointer so the canvas ignores it, and
         // drives text drag-selection. `deferToChild` (the default) means the
@@ -949,9 +1069,14 @@ class _BlockViewState extends State<BlockView> {
                   left: 0,
                   right: 0,
                   top: 0,
-                  height: _kBarH,
+                  // Down over the box's top edge, so no line parts them.
+                  height: showChrome ? _kBarH + frameWidth : _kBarH,
                   child: showChrome
-                      ? _moveBar(context, primaryColor, dark)
+                      ? _moveBar(context,
+                          frame: frameColor,
+                          frameWidth: frameWidth,
+                          fill: barFill,
+                          live: selected || editing)
                       : MouseRegion(
                           onEnter: (_) => _setHover(chrome: true),
                           onExit: (_) => _setHover(chrome: false),
@@ -962,14 +1087,24 @@ class _BlockViewState extends State<BlockView> {
               // box, each handle's full visual extent is grabbable instead of
               // the 4px sliver that was all the old negative offsets left
               // inside the box.
-              if (primary && !_locked && !_pendingEmpty) ...[
+              // On hover as well as when chosen (owner, 1 Dec 2026), and
+              // **centred on the frame's line**: the box's edge is
+              // `_kChromePad` in from the strip's edge, and the line is
+              // `frameWidth` thick inside that, so a strip twice as wide as
+              // the distance to the line's middle puts its centre on it. They
+              // used to sit a couple of pixels outside it, and off its middle
+              // along it too, the bar's and the bottom padding's heights
+              // being counted as part of the edge.
+              if (showChrome) ...[
                 Positioned(
                   right: 0,
                   top: _kBarH,
-                  bottom: 0,
-                  width: _kChromePad + 6,
+                  bottom: _kChromePad,
+                  width: 2 * _kChromePad + frameWidth,
                   child: MouseRegion(
                     cursor: SystemMouseCursors.resizeLeftRight,
+                    onEnter: (_) => _setHover(handle: true),
+                    onExit: (_) => _setHover(handle: false),
                     child: GestureDetector(
                       // Opaque, or the strip is grabbable only over the pill:
                       // the default deferToChild hit-tests only where a child
@@ -979,14 +1114,16 @@ class _BlockViewState extends State<BlockView> {
                       // unless I'm directly over the grab bar".
                       behavior: HitTestBehavior.opaque,
                       supportedDevices: devices,
+                      onPanStart: _resizeStart,
                       onPanUpdate: _resize,
-                      onPanEnd: (_) => _resizeUndoPushed = false,
+                      onPanEnd: _resizeEnd,
+                      onPanCancel: _resizeEnd,
                       child: Center(
                         child: Container(
                           width: 10,
                           height: 28,
                           decoration: BoxDecoration(
-                            color: primaryColor.withValues(alpha: .85),
+                            color: handleColor,
                             borderRadius: BorderRadius.circular(5),
                           ),
                         ),
@@ -1000,24 +1137,30 @@ class _BlockViewState extends State<BlockView> {
                 // would be a control that appears not to work.
                 if (_canResizeHeight) ...[
                   Positioned(
-                    left: _kChromePad,
+                    // Clear of the corner at both ends, so the pill is in the
+                    // middle of the edge.
+                    left: _kChromePad + 12,
                     right: _kChromePad + 12,
                     bottom: 0,
-                    height: _kChromePad + 6,
+                    height: 2 * _kChromePad + frameWidth,
                     child: MouseRegion(
                       cursor: SystemMouseCursors.resizeUpDown,
+                      onEnter: (_) => _setHover(handle: true),
+                      onExit: (_) => _setHover(handle: false),
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque, // whole strip, as above
                         supportedDevices: devices,
+                        onPanStart: _resizeStart,
                         onPanUpdate: (d) =>
                             _resizeBy(d, width: false, height: true),
-                        onPanEnd: (_) => _resizeUndoPushed = false,
+                        onPanEnd: _resizeEnd,
+                        onPanCancel: _resizeEnd,
                         child: Center(
                           child: Container(
                             width: 28,
                             height: 10,
                             decoration: BoxDecoration(
-                              color: primaryColor.withValues(alpha: .85),
+                              color: handleColor,
                               borderRadius: BorderRadius.circular(5),
                             ),
                           ),
@@ -1026,20 +1169,25 @@ class _BlockViewState extends State<BlockView> {
                     ),
                   ),
                   Positioned(
-                    right: 1,
-                    bottom: 1,
+                    // Its middle on the corner of the frame's line.
+                    right: _kChromePad + frameWidth / 2 - 7,
+                    bottom: _kChromePad + frameWidth / 2 - 7,
                     child: MouseRegion(
                       cursor: SystemMouseCursors.resizeDownRight,
+                      onEnter: (_) => _setHover(handle: true),
+                      onExit: (_) => _setHover(handle: false),
                       child: GestureDetector(
                         supportedDevices: devices,
+                        onPanStart: _resizeStart,
                         onPanUpdate: (d) =>
                             _resizeBy(d, width: true, height: true),
-                        onPanEnd: (_) => _resizeUndoPushed = false,
+                        onPanEnd: _resizeEnd,
+                        onPanCancel: _resizeEnd,
                         child: Container(
                           width: 14,
                           height: 14,
                           decoration: BoxDecoration(
-                            color: primaryColor,
+                            color: handleColor,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -1052,8 +1200,71 @@ class _BlockViewState extends State<BlockView> {
           ),
         ),
       ),
+      ),
     );
   }
+}
+
+/// Carries a block with the drag in progress, at paint time.
+///
+/// The drag is not written into the block until it ends (see
+/// [AppState.dragOffset]), so a dragged block is drawn where it was plus the
+/// distance travelled — without the page, or even this block, being rebuilt.
+/// A `Transform` hit-tests where it paints, so the block is also clicked where
+/// it is seen. Always in the tree, moving or not: swapping it in when a drag
+/// starts would remount the block, and a text box would lose its caret.
+class _FollowDrag extends StatefulWidget {
+  const _FollowDrag(
+      {required this.app, required this.block, required this.child});
+
+  final AppState app;
+  final Block block;
+  final Widget child;
+
+  @override
+  State<_FollowDrag> createState() => _FollowDragState();
+}
+
+class _FollowDragState extends State<_FollowDrag> {
+  Offset _shown = Offset.zero;
+
+  Offset get _wanted => widget.app.movesWithDrag(widget.block)
+      ? widget.app.dragOffset.value
+      : Offset.zero;
+
+  void _moved() {
+    // Every block listens, and only those the drag carries — or one that has
+    // just been let go — rebuild: a Transform and nothing under it.
+    final want = _wanted;
+    if (want != _shown) setState(() => _shown = want);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = _wanted;
+    widget.app.dragOffset.addListener(_moved);
+  }
+
+  @override
+  void didUpdateWidget(_FollowDrag old) {
+    super.didUpdateWidget(old);
+    if (old.app != widget.app) {
+      old.app.dragOffset.removeListener(_moved);
+      widget.app.dragOffset.addListener(_moved);
+    }
+    _shown = _wanted;
+  }
+
+  @override
+  void dispose() {
+    widget.app.dragOffset.removeListener(_moved);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Transform.translate(offset: _shown, child: widget.child);
 }
 
 /// Reports the child's laid-out size (post-frame) so the app can hit-test,

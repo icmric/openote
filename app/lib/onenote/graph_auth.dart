@@ -43,6 +43,10 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/platform_open.dart';
+import 'package:flutter/widgets.dart' show Locale;
+
+import '../l10n/l10n.dart';
+import 'graph_problem.dart';
 import '../core/secret_store.dart';
 
 /// The Openote app registration in Microsoft Entra.
@@ -122,20 +126,27 @@ class GraphSession {
       DateTime.now().isBefore(expiresAt.subtract(const Duration(minutes: 1)));
 }
 
-/// Why a sign-in did not finish. Every one of these is shown to a person, so
-/// every one is a sentence rather than a code.
+/// Why a sign-in did not finish: a kind, which the screen says in the
+/// reader's language, and the technical detail for *Details (advanced)*.
 class GraphAuthException implements Exception {
-  GraphAuthException(this.message, {this.details});
-  final String message;
+  GraphAuthException(this.problem, {this.details});
+  final GraphProblem problem;
   final String? details;
+
+  /// What is stored and logged: the kind's name.
+  String get message => problem.name;
   @override
   String toString() => details == null ? message : '$message ($details)';
 }
 
 /// Drives the sign-in and keeps the token fresh.
 class GraphAuth {
-  GraphAuth({HttpClient? client, this.clientId = kGraphClientId})
-      : _client = client ?? HttpClient();
+  GraphAuth({HttpClient? client, this.clientId = kGraphClientId, L? words})
+      : _client = client ?? HttpClient(),
+        _words = words ?? lookupL(const Locale('en'));
+
+  /// The language of the page the browser shows after signing in.
+  final L _words;
 
   final HttpClient _client;
   final String clientId;
@@ -163,7 +174,7 @@ class GraphAuth {
       .replaceAll('=', '');
 
   @visibleForTesting
-  static String friendlyTokenError(String? code, String? description) =>
+  static GraphProblem friendlyTokenError(String? code, String? description) =>
       _friendlyTokenError(code, description);
 
   /// A token that is good right now, signing in or refreshing as needed.
@@ -172,9 +183,7 @@ class GraphAuth {
     if (s != null && s.isFresh) return s.accessToken;
     final refreshed = await _refreshFromStore();
     if (refreshed != null) return refreshed.accessToken;
-    throw GraphAuthException(
-        'You are not signed in to Microsoft any more. Sign in again to keep '
-        'importing.');
+    throw GraphAuthException(GraphProblem.signedOut);
   }
 
   /// Is there a stored sign-in to resume?
@@ -196,8 +205,7 @@ class GraphAuth {
     Duration timeout = const Duration(minutes: 5),
   }) async {
     if (!graphSignInConfigured) {
-      throw GraphAuthException(
-          'This build of Openote has no Microsoft sign-in set up.',
+      throw GraphAuthException(GraphProblem.noSignInSetUp,
           details: 'OPENOTE_GRAPH_CLIENT_ID was not compiled in');
     }
     final verifier = _randomUrlSafe(64);
@@ -243,15 +251,13 @@ class GraphAuth {
       final opener = debugOpenBrowser ?? PlatformOpen.url;
       final opened = await opener(url);
       if (!opened) {
-        throw GraphAuthException(
-            'Openote could not open your browser to sign you in.',
-            details: redirect);
+        throw GraphAuthException(GraphProblem.noBrowser, details: redirect);
       }
 
       final code = await _awaitCode(server, state).timeout(
         timeout,
-        onTimeout: () => throw GraphAuthException(
-            'The sign-in was not finished, so nothing was imported.'),
+        onTimeout: () =>
+            throw GraphAuthException(GraphProblem.signInUnfinished),
       );
       // **Before the exchange, and this is worth thirty seconds.**
       //
@@ -299,8 +305,8 @@ class GraphAuth {
 
       String body;
       if (error != null) {
-        body = _page('Openote could not sign you in',
-            'Microsoft said: $error\n\nYou can close this tab.');
+        body = _page(_words.graphPageFailed,
+            '${_words.graphMicrosoftSaid(error)}\n\n${_words.graphPageClose}');
       } else if (code == null) {
         // Browsers ask for /favicon.ico off their own bat; that is not the
         // redirect and must not end the wait.
@@ -310,11 +316,9 @@ class GraphAuth {
       } else if (gotState != state) {
         // The one check that makes the loopback safe against another program
         // on this machine firing a request at the port mid-flow.
-        body = _page('Openote could not sign you in',
-            'That sign-in did not match the one Openote started.');
+        body = _page(_words.graphPageFailed, _words.graphSignInMismatch);
       } else {
-        body = _page('You are signed in',
-            'You can close this tab and go back to Openote.');
+        body = _page(_words.graphPageSignedIn, _words.graphPageBack);
       }
 
       request.response
@@ -328,17 +332,18 @@ class GraphAuth {
         ..write(body);
       await request.response.close();
 
-      if (error != null) throw GraphAuthException(error);
+      if (error != null) {
+        throw GraphAuthException(GraphProblem.microsoftSaid, details: error);
+      }
       // The state is checked TWICE — here and in the branch above — and both
       // are deliberate. Neutralising either one alone leaves the other holding
       // the property, which is exactly what belt and braces means; a mutation
       // run confirmed it takes removing both to let a foreign code through.
       // Do not delete one as redundant.
       if (code != null && gotState == state) return code;
-      throw GraphAuthException('That sign-in did not match the one Openote '
-          'started, so it was refused.');
+      throw GraphAuthException(GraphProblem.signInMismatch);
     }
-    throw GraphAuthException('The sign-in window closed before it finished.');
+    throw GraphAuthException(GraphProblem.signInUnfinished);
   }
 
   /// Swap a stored refresh token for a live one.
@@ -385,17 +390,14 @@ class GraphAuth {
       response = await req.close();
       text = await response.transform(utf8.decoder).join();
     } on SocketException catch (e) {
-      throw GraphAuthException(
-          'Openote could not reach Microsoft. Check your internet connection '
-          'and try again.',
-          details: '$e');
+      throw GraphAuthException(GraphProblem.unreachable, details: '$e');
     }
 
     Map<String, dynamic> json;
     try {
       json = jsonDecode(text) as Map<String, dynamic>;
     } catch (_) {
-      throw GraphAuthException('Microsoft sent something Openote could not read.',
+      throw GraphAuthException(GraphProblem.unreadableReply,
           details: 'HTTP ${response.statusCode}');
     }
     return _sessionFrom(response.statusCode, json);
@@ -416,35 +418,27 @@ class GraphAuth {
     );
   }
 
-  /// The failures a student can actually do something about, in words.
-  static String _friendlyTokenError(String? code, String? description) {
+  /// The failures a student can actually do something about.
+  static GraphProblem _friendlyTokenError(String? code, String? description) {
     // Checked BEFORE the code, because Microsoft returns this one under
     // several different codes and it is the only failure here a student
     // cannot fix alone. Read from the code alone it arrives as
     // `invalid_grant`, which would tell them their sign-in had expired and
     // send them round the loop again for ever.
     if (description != null && description.contains('AADSTS65001')) {
-      return 'Your organisation has not approved Openote yet. A university or '
-          'workplace account may need an administrator to allow it.';
+      return GraphProblem.notApproved;
     }
-    switch (code) {
-      case 'invalid_grant':
-        return 'That sign-in has expired. Please sign in again.';
-      case 'invalid_client':
-      case 'unauthorized_client':
-        return 'Microsoft would not accept this copy of Openote. This is a '
-            'problem with the app rather than with your account — please '
-            'report it.';
-      case 'consent_required':
-      case 'interaction_required':
-        return 'Microsoft needs you to approve access before Openote can read '
-            'your notebooks.';
-      case 'access_denied':
-        // The commonest "failure" of all, and not a failure: they said no.
-        return 'Openote was not given permission to read your notebooks.';
-      default:
-        return 'Microsoft would not complete the sign-in.';
-    }
+    return switch (code) {
+      'invalid_grant' => GraphProblem.signedOut,
+      'invalid_client' || 'unauthorized_client' => GraphProblem.appRefused,
+      // The commonest "failure" of all, access_denied, is not one: they said
+      // no. It and the consent codes all come down to permission.
+      'consent_required' ||
+      'interaction_required' ||
+      'access_denied' =>
+        GraphProblem.needsPermission,
+      _ => GraphProblem.signInRefused,
+    };
   }
 
   static String _randomUrlSafe(int bytes) {

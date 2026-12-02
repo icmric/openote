@@ -33,6 +33,7 @@ import 'package:path/path.dart' as p;
 import '../export/import_job.dart';
 import '../export/onenote_import.dart' show OneNoteUnavailable;
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart';
 import '../math/math_view.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -40,7 +41,9 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onenote_cloud_dialog.dart';
 import 'onote_dialog.dart';
-import 'sync_dialog.dart';
+import 'notebook_details.dart' show findExistingNotebooks;
+import 'notebook_manager.dart';
+import 'advanced_details.dart';
 
 /// Show the welcome flow if this workspace has never been used.
 ///
@@ -197,7 +200,10 @@ class _OnboardingState extends State<_Onboarding>
     } on OneNoteUnavailable {
       setState(() => _error = (l) => l.onboardingNoNativeCore);
     } catch (e) {
-      setState(() => _error = (l) => l.onboardingReadFailed('$e'));
+      setState(() {
+        _error = (l) => l.onboardingReadFailed;
+        _errorDetail = '$e';
+      });
     }
   }
 
@@ -233,24 +239,26 @@ class _OnboardingState extends State<_Onboarding>
             padding: const EdgeInsets.fromLTRB(
                 OnoteSpace.x8, OnoteSpace.x6, OnoteSpace.x8, 0),
             child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(_title(l), style: OnoteType.title.copyWith(color: s.textPrimary)),
-              const SizedBox(height: OnoteSpace.x3),
-              Text(_body(l),
-                  style: OnoteType.ui
-                      .copyWith(color: s.textSecondary, height: 1.5)),
-              if (_step == 2) ...[
-                const SizedBox(height: OnoteSpace.x6),
-                ..._startingPoints(s, l),
-              ],
-              if (_error != null) ...[
-                const SizedBox(height: OnoteSpace.x5),
-                Text(_error!(l),
-                    style: OnoteType.small.copyWith(color: OnoteColors.danger)),
-                if (_errorDetail != null) _details(s, l),
-              ],
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_title(l),
+                    style: OnoteType.title.copyWith(color: s.textPrimary)),
+                const SizedBox(height: OnoteSpace.x3),
+                Text(_body(l),
+                    style: OnoteType.ui
+                        .copyWith(color: s.textSecondary, height: 1.5)),
+                if (_step == 2) ...[
+                  const SizedBox(height: OnoteSpace.x6),
+                  ..._startingPoints(s, l),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: OnoteSpace.x5),
+                  Text(_error!(l),
+                      style:
+                          OnoteType.small.copyWith(color: OnoteColors.danger)),
+                  if (_errorDetail != null) _details(s, l),
+                ],
               ],
             ),
           ),
@@ -265,8 +273,8 @@ class _OnboardingState extends State<_Onboarding>
   /// The picture, full width, on its own tint — so the eye lands there first
   /// and the words are read second.
   Widget _band(OnoteSurfaces s, bool still) => ClipRRect(
-        borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(OnoteRadius.xl)),
+        borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(OnoteRadius.xl)),
         child: Container(
           height: 148,
           width: double.infinity,
@@ -361,7 +369,7 @@ class _OnboardingState extends State<_Onboarding>
           action: l.onboardingSyncAction,
           onTap: () async {
             Navigator.of(context).pop();
-            await showSyncDialog(context, app);
+            await showNotebookManager(context, app, focusId: app.notebookId);
           },
         ),
         // The import runs in the BACKGROUND, and that is the design: picking
@@ -532,7 +540,7 @@ class _OnboardingState extends State<_Onboarding>
                               .copyWith(color: s.textPrimary)),
                       Text(
                           job.isFinished
-                              ? job.message
+                              ? job.status.describe(l)
                               : l.onboardingImportRunning,
                           style: OnoteType.caption
                               .copyWith(color: s.textSecondary)),
@@ -554,24 +562,7 @@ class _OnboardingState extends State<_Onboarding>
   /// Exporting from OneNote is the step people get stuck on, and it is not
   /// discoverable — the desktop app hides it, and the web and store versions
   /// cannot do it at all. Saying so plainly beats letting someone hunt.
-  Widget _details(OnoteSurfaces s, L l) => Theme(
-        // The divider lines an ExpansionTile draws by default cut the dialog
-        // in half for one folded line of text.
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: EdgeInsets.zero,
-          title: Text(l.commonDetailsAdvanced,
-              style: OnoteType.caption.copyWith(color: s.textSecondary)),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SelectableText(_errorDetail!,
-                  style: OnoteType.mono.copyWith(color: s.textSecondary)),
-            ),
-          ],
-        ),
-      );
+  Widget _details(OnoteSurfaces s, L l) => AdvancedDetails(_errorDetail!);
 
   /// Dots, Back, and one forward button that becomes "Start writing" on the
   /// last step — so the flow always ends by putting you on the page rather
@@ -678,8 +669,7 @@ class _CanvasStoryPainter extends CustomPainter {
       // The move bar — the answer to "how do I move this?", which is the
       // second thing everyone asks.
       final bar = Rect.fromLTWH(box.left + 3, box.top - 6, box.width - 6, 5);
-      canvas.drawRRect(
-          RRect.fromRectAndRadius(bar, const Radius.circular(2.5)),
+      canvas.drawRRect(RRect.fromRectAndRadius(bar, const Radius.circular(2.5)),
           Paint()..color = accent.withValues(alpha: .75 * alpha));
     }
 
@@ -816,8 +806,8 @@ class _InkPainter extends CustomPainter {
       old.accent != accent || old.surfaces != surfaces;
 }
 
-/// One file, in a folder that happens to sync, reaching every machine you
-/// own. No cloud account in the middle — which is the claim being made.
+/// A notebook folder inside a cloud folder, reaching every device you own. No
+/// account of ours in the middle, which is the claim being made.
 class _OwnItPainter extends CustomPainter {
   _OwnItPainter({required this.surfaces, required this.accent});
   final OnoteSurfaces surfaces;
@@ -831,61 +821,48 @@ class _OwnItPainter extends CustomPainter {
       ..strokeWidth = 1.2
       ..color = surfaces.border;
 
-    // The notebook file, with its corner folded — the one artefact everything
-    // else in the picture is about.
-    const w = 54.0, h = 68.0, fold = 14.0;
-    final fileAt = Offset(18, mid - h / 2);
-    final file = Path()
-      ..moveTo(fileAt.dx, fileAt.dy)
-      ..lineTo(fileAt.dx + w - fold, fileAt.dy)
-      ..lineTo(fileAt.dx + w, fileAt.dy + fold)
-      ..lineTo(fileAt.dx + w, fileAt.dy + h)
-      ..lineTo(fileAt.dx, fileAt.dy + h)
-      ..close();
-    canvas.drawPath(file, Paint()..color = surfaces.canvas);
-    canvas.drawPath(file, line..color = accent.withValues(alpha: .7));
-    canvas.drawPath(
-        Path()
-          ..moveTo(fileAt.dx + w - fold, fileAt.dy)
-          ..lineTo(fileAt.dx + w - fold, fileAt.dy + fold)
-          ..lineTo(fileAt.dx + w, fileAt.dy + fold),
-        line);
-    for (var i = 0; i < 4; i++) {
-      final y = fileAt.dy + 20 + i * 10;
+    // The cloud folder: drawn as a folder, not a branded cloud, because the
+    // promise is "any folder that already syncs", not one service.
+    final cloud = Rect.fromLTWH(24, mid - 46, 140, 92);
+    _folder(canvas, cloud, line..color = surfaces.textSecondary);
+
+    // The notebook, which is a folder too, sitting inside it. In the accent:
+    // it is what everything else in the picture is about.
+    final notebook = Rect.fromCenter(
+        center: cloud.center + const Offset(0, 5), width: 74, height: 54);
+    _folder(canvas, notebook, line..color = accent.withValues(alpha: .7));
+    for (var i = 0; i < 3; i++) {
+      final y = notebook.top + 22 + i * 10;
       canvas.drawLine(
-          Offset(fileAt.dx + 9, y),
-          Offset(fileAt.dx + w - (i == 3 ? 22 : 11), y),
+          Offset(notebook.left + 11, y),
+          Offset(notebook.right - (i == 2 ? 30 : 13), y),
           Paint()
             ..strokeWidth = 2.6
             ..strokeCap = StrokeCap.round
             ..color = surfaces.textDisabled.withValues(alpha: .5));
     }
 
-    // A folder that syncs — drawn as a folder, not a branded cloud, because
-    // the promise is "any folder that already syncs", not one service.
-    final folder = Rect.fromCenter(
-        center: Offset(size.width / 2, mid), width: 66, height: 50);
-    final tab = Path()
-      ..moveTo(folder.left, folder.bottom)
-      ..lineTo(folder.left, folder.top + 8)
-      ..lineTo(folder.left + 22, folder.top + 8)
-      ..lineTo(folder.left + 28, folder.top)
-      ..lineTo(folder.right, folder.top)
-      ..lineTo(folder.right, folder.bottom)
-      ..close();
-    canvas.drawPath(tab, Paint()..color = surfaces.canvas);
-    canvas.drawPath(tab, line..color = surfaces.textSecondary);
-
-    // Two machines, because "every device" is the whole point of the middle.
+    // Two devices, because "every device" is the whole point.
     _screen(canvas, Rect.fromLTWH(size.width - 92, mid - 34, 62, 40), line);
     _screen(canvas, Rect.fromLTWH(size.width - 62, mid + 6, 44, 30), line);
 
     // Arrows both ways: it is the same notebook in both places, not a copy
     // pushed one direction.
-    _arrows(canvas, Offset(fileAt.dx + w + 8, mid),
-        Offset(folder.left - 8, mid), accent);
-    _arrows(canvas, Offset(folder.right + 8, mid),
-        Offset(size.width - 96, mid), accent);
+    _arrows(canvas, Offset(cloud.right + 12, mid),
+        Offset(size.width - 104, mid), accent);
+  }
+
+  void _folder(Canvas canvas, Rect r, Paint line) {
+    final path = Path()
+      ..moveTo(r.left, r.bottom)
+      ..lineTo(r.left, r.top + 8)
+      ..lineTo(r.left + 22, r.top + 8)
+      ..lineTo(r.left + 28, r.top)
+      ..lineTo(r.right, r.top)
+      ..lineTo(r.right, r.bottom)
+      ..close();
+    canvas.drawPath(path, Paint()..color = surfaces.canvas);
+    canvas.drawPath(path, line);
   }
 
   void _screen(Canvas canvas, Rect r, Paint line) {

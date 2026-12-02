@@ -20,6 +20,9 @@ and does not go stale because it describes a competitor. [03 — Technology
 evaluation](03-technology-evaluation.md) is why Flutter and Rust, kept because the
 reasoning is what makes the decision reviewable.
 
+[What Openote does that OneNote doesn't](differences-from-onenote.md) is the running
+list for demos and posts. Add to it whenever such a feature lands.
+
 [05 — Style guide](05-style-guide.md) is how it looks and speaks. It has not been
 read against the shipped theme value by value, so treat a disagreement there as an
 open question.
@@ -59,6 +62,7 @@ implemented and the one whose shipped feature is a knowing compromise.
 | [PLANNING.md](../PLANNING.md) | Eric's asks, in his own words, in priority order |
 | [Releasing](RELEASING.md) | How a commit on `master` becomes a download, and the four steps that are manual on purpose |
 | [Pre-release checklist](pre-release-checklist.md) | The fixed manual pass before every release, covering only what a headless suite cannot see |
+| [Writing tests](writing-tests.md) | The rules that keep a red CI run meaning "the app is broken", what CI does when a test fails, and the register of flaky tests found |
 | [TESTING.md](../TESTING.md) | The rolling frontier: built, covered by tests, never touched by a human |
 | [Reviews](reviews/) | Three whole-tree audits. History rather than current assessment — the requirement scoreboard in the 2026-07 one is the part still worth reading |
 

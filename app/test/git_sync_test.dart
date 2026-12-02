@@ -286,8 +286,8 @@ void main() {
           "fatal: could not read Username for 'https://github.com': "
           'terminal prompts disabled',
           connected: false);
-      expect(msg, contains('Connect GitHub'));
-      expect(msg, contains('THIS computer'));
+      expect(msg, contains('connect GitHub on this device'));
+      expect(msg, contains('Notebooks ▸ Advanced'));
       expect(msg, isNot(contains('terminal prompts')),
           reason: "git's words never reach the user for auth failures");
     });
@@ -298,7 +298,7 @@ void main() {
           'remote: Permission to x/y.git denied.\n'
           'fatal: unable to access: The requested URL returned error: 403',
           connected: true);
-      expect(msg, contains('fresh token'));
+      expect(msg, contains('Connect GitHub again'));
     });
 
     test('non-auth failures keep their first git line', () {

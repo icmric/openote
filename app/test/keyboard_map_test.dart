@@ -23,7 +23,7 @@ import 'support/sqlite.dart';
 void main() {
   group('the map itself', () {
     test('every binding is complete: keys and a real description', () {
-      for (final s in keyboardMap) {
+      for (final s in keyboardMapIn(lookupL(const Locale('en')))) {
         expect(s.title.trim(), isNotEmpty);
         expect(s.bindings, isNotEmpty,
             reason: 'section "${s.title}" documents nothing');
@@ -37,9 +37,9 @@ void main() {
 
     test('no duplicate keys inside a section, no duplicate section titles',
         () {
-      final titles = keyboardMap.map((s) => s.title).toList();
+      final titles = keyboardMapIn(lookupL(const Locale('en'))).map((s) => s.title).toList();
       expect(titles.toSet().length, titles.length);
-      for (final s in keyboardMap) {
+      for (final s in keyboardMapIn(lookupL(const Locale('en')))) {
         final keys = s.bindings.map((b) => b.keys).toList();
         expect(keys.toSet().length, keys.length,
             reason: 'duplicate keys in "${s.title}"');
@@ -49,7 +49,7 @@ void main() {
     test('canonical rows exist — deleting one is a decision, not an accident',
         () {
       final all = [
-        for (final s in keyboardMap)
+        for (final s in keyboardMapIn(lookupL(const Locale('en'))))
           for (final b in s.bindings) b.keys
       ];
       for (final pinned in [
@@ -62,6 +62,50 @@ void main() {
       ]) {
         expect(all, contains(pinned));
       }
+    });
+  });
+
+  group('key names in each language (wording sheet 11, Q1)', () {
+    test('the list swaps in the names printed on that keyboard', () {
+      final de = lookupL(const Locale('de'));
+      expect(keysIn(de, 'Ctrl+Shift+G'), 'Strg+Umschalt+G');
+      expect(keysIn(de, 'Del'), 'Entf');
+      expect(keysIn(de, 'PgUp / PgDn / Space'), 'Bild↑ / Bild↓ / Leertaste');
+      // Arrows, letters and symbols stay; a word that only contains a key
+      // name is left alone.
+      expect(keysIn(de, 'Ctrl+↑↓←→'), 'Strg+↑↓←→');
+      expect(keysIn(de, 'Shift+F10 / Menu key'), 'Umschalt+F10 / Menütaste');
+      expect(keysIn(de, 'Endless'), 'Endless');
+    });
+
+    test('every tooltip that names a key spells it the way the list does',
+        () {
+      for (final locale in kOnoteLocales) {
+        final l = lookupL(locale);
+        final why = '${locale.languageCode}: the tooltip and the shortcuts '
+            'list must name the key the same way';
+        expect(l.barBold, contains('${l.keyCtrl}+B'), reason: why);
+        expect(l.barFindOnPageTip, contains('${l.keyCtrl}+F'), reason: why);
+        expect(l.canvasUngroupSelection,
+            contains('${l.keyCtrl}+${l.keyShift}+G'),
+            reason: why);
+        expect(l.canvasDeleteSelection, contains('(${l.menuDeleteKey})'),
+            reason: why);
+        expect(l.shellNextMatch, contains('(${l.keyEnter})'), reason: why);
+        expect(l.shellPreviousMatch, contains('(${l.keyShift}+${l.keyEnter})'),
+            reason: why);
+        expect(l.shellCloseEsc, contains('(${l.keyEsc})'), reason: why);
+      }
+    });
+
+    test('the German list says Strg, all the way through', () {
+      final all = [
+        for (final s in keyboardMapIn(lookupL(const Locale('de'))))
+          for (final b in s.bindings) b.keys
+      ].join(' ');
+      expect(all, contains('Strg+N'));
+      expect(all, isNot(contains('Ctrl')));
+      expect(all, isNot(contains('Shift')));
     });
   });
 
@@ -94,7 +138,7 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      for (final s in keyboardMap) {
+      for (final s in keyboardMapIn(lookupL(const Locale('en')))) {
         expect(find.text(s.title), findsOneWidget);
         for (final b in s.bindings) {
           expect(find.text(b.action), findsWidgets,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/system_fonts.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 
@@ -24,20 +25,26 @@ class _FontPickerDialog extends StatefulWidget {
 class _FontPickerDialogState extends State<_FontPickerDialog> {
   String _query = '';
 
+  /// The app's own face, first in the list. Stands for "no font set", which
+  /// is what picking it returns (an empty name).
+  static const _default = '';
+
   @override
   Widget build(BuildContext context) {
+    final l = L.of(context);
+    String shownName(String f) => f == _default ? l.fontDefault : f;
     return AlertDialog(
-      title: const Text('Font'),
+      title: Text(l.barTextFont),
       content: SizedBox(
         width: 360,
         height: 420,
         child: Column(children: [
           TextField(
             autofocus: true,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               isDense: true,
-              prefixIcon: Icon(Icons.search, size: 18),
-              hintText: 'Search fonts…',
+              prefixIcon: const Icon(Icons.search, size: 18),
+              hintText: l.fontSearch,
             ),
             onChanged: (v) => setState(() => _query = v.toLowerCase()),
           ),
@@ -50,7 +57,7 @@ class _FontPickerDialogState extends State<_FontPickerDialog> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 final all = [
-                  'Default',
+                  _default,
                   // The bundled faces never appear in the OS font enumeration,
                   // so they'd be unpickable without this — and they are the
                   // two we most want people to pick.
@@ -63,11 +70,11 @@ class _FontPickerDialogState extends State<_FontPickerDialog> {
                     ? all
                     : [
                         for (final f in all)
-                          if (f.toLowerCase().contains(_query)) f
+                          if (shownName(f).toLowerCase().contains(_query)) f
                       ];
                 if (shown.isEmpty) {
                   return Center(
-                      child: Text('No fonts match',
+                      child: Text(l.fontNoMatch,
                           style:
                               TextStyle(color: context.surfaces.textSecondary)));
                 }
@@ -76,27 +83,27 @@ class _FontPickerDialogState extends State<_FontPickerDialog> {
                   itemBuilder: (context, i) {
                     final f = shown[i];
                     final isCurrent = f == widget.current ||
-                        (f == 'Default' && widget.current == null);
+                        (f == _default &&
+                            (widget.current == null || widget.current == ''));
                     return ListTile(
                       dense: true,
                       selected: isCurrent,
                       title: Text(
-                        f,
+                        shownName(f),
                         style: TextStyle(
                             fontSize: 15,
-                            fontFamily: f == 'Default' ? null : f),
+                            fontFamily: f == _default ? null : f),
                       ),
-                      subtitle: f == 'Default'
+                      subtitle: f == _default
                           ? null
-                          : Text('The quick brown fox jumps over the lazy dog',
+                          : Text(l.fontSample,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   fontSize: 12,
                                   fontFamily: f,
                                   color: context.surfaces.textSecondary)),
-                      onTap: () =>
-                          Navigator.pop(context, f == 'Default' ? '' : f),
+                      onTap: () => Navigator.pop(context, f),
                     );
                   },
                 );
@@ -107,7 +114,8 @@ class _FontPickerDialogState extends State<_FontPickerDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.commonCancel)),
       ],
     );
   }

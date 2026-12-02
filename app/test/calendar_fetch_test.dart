@@ -11,7 +11,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:openote/planner/calendar_fetch.dart';
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/l10n/planner_words.dart' show calendarProblemIn;
 
 const _ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x\r\nSUMMARY:Lecture\r\n'
     'DTSTART:20260805T090000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
@@ -103,7 +106,7 @@ void main() {
           .having((e) => e.status, 'status', 403)
           // The message has to be actionable: a 403 on a calendar feed is
           // almost always "you used the public URL, you need the private one".
-          .having((e) => e.message, 'message', contains('Secret address'))),
+          .having((e) => e.problem, 'problem', CalendarProblem.needsPassword)),
     );
     expect(attempts, 1, reason: 'retrying a 403 only makes the user wait');
   });
@@ -116,7 +119,7 @@ void main() {
     await expectLater(
       fetchCalendar(url, sleep: (_) async {}),
       throwsA(isA<CalendarFetchException>()
-          .having((e) => e.message, 'message', contains('nothing at that'))),
+          .having((e) => e.problem, 'problem', CalendarProblem.notFound)),
     );
   });
 
@@ -129,11 +132,8 @@ void main() {
     });
     await expectLater(
       fetchCalendar(url, sleep: (_) async {}),
-      throwsA(isA<CalendarFetchException>().having(
-          (e) => e.message,
-          'message',
-          allOf(contains('closed the connection'),
-              contains('downloading the .ics file')))),
+      throwsA(isA<CalendarFetchException>()
+          .having((e) => e.problem, 'problem', CalendarProblem.unfinished)),
     );
   });
 
@@ -194,7 +194,7 @@ void main() {
     await expectLater(
       fetchCalendar('/definitely/not/here.ics'),
       throwsA(isA<CalendarFetchException>()
-          .having((e) => e.message, 'message', contains('Could not read'))),
+          .having((e) => e.problem, 'problem', CalendarProblem.unreadableFile)),
     );
   });
 
@@ -205,7 +205,25 @@ void main() {
     await expectLater(
       fetchCalendar('webcal://127.0.0.1:1/x', sleep: (_) async {}),
       throwsA(isA<CalendarFetchException>()
-          .having((e) => e.message, 'message', isNot(contains('valid URL')))),
+          .having((e) => e.problem, 'problem', isNot(CalendarProblem.notAddress))),
     );
+  });
+
+  test('each problem is said in words, and an old sentence is left as it is',
+      () {
+    final en = lookupL(const Locale('en'));
+    expect(calendarProblemIn(en, CalendarProblem.needsPassword.code()),
+        contains('Secret address in iCal format'));
+    expect(calendarProblemIn(en, CalendarProblem.notFound.code()),
+        'Nothing is at that address. Check it hasn’t expired.');
+    expect(calendarProblemIn(en, CalendarProblem.status.code(418)),
+        'Couldn’t load the calendar (error 418).');
+    expect(calendarProblemIn(en, CalendarProblem.tooBig.code(16)),
+        'That calendar is too big. The limit is 16 MB.');
+    expect(calendarProblemIn(en, CalendarProblem.unfinished.code()),
+        contains('Download the .ics file'));
+    // Stored by an older Openote, before the codes: shown as it was.
+    expect(calendarProblemIn(en, 'Could not reach that address'),
+        'Could not reach that address');
   });
 }

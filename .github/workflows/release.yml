@@ -98,10 +98,20 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/onote_core
+          workspaces: |
+            rust/onote_core
+            rust/onote_text
 
       - name: Build Rust core
         working-directory: rust/onote_core
+        run: cargo build --release
+
+      # The writing checker (spelling and grammar, built on Harper). The CMake
+      # hook builds it during `flutter build` as well; building it here first
+      # puts its ~13-minute cold compile in a step of its own, where the cache
+      # and the log both show it, and a failure names it.
+      - name: Build the writing checker
+        working-directory: rust/onote_text
         run: cargo build --release
 
       # Pinned to the version CI tests — see the comment in ci.yml. A tag
@@ -119,62 +129,26 @@ jobs:
           # package documents this command for release builds.
           dart run pdfrx:remove_wasm_modules
           dart run tool/strip_web_assets.dart
-          # 48,423,670 B of libmpv and ANGLE — 48% of the whole download —
-          # stop being copied next to openote.exe and become the one-off
-          # fetch in lib/media/video_engine.dart. The next step packages them.
-          dart run tool/split_video_engine.dart
-          flutter build windows --release --build-name=$env:VERSION
+          # The video player (libmpv and ANGLE) ships in the bundle, beside
+          # openote.exe: it used to be a separate download fetched the first
+          # time somebody played a video, and the owner chose one download
+          # over the smaller first one (30 Nov 2026).
+          # Retries only a plugin's broken download; see the tool's header.
+          dart run tool/build_desktop.dart windows --release --build-name=$env:VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dart run tool/shake_icons.dart windows
 
-      # The download the app fetches the first time somebody plays a video.
-      #
-      # Built from the very DLLs this build would otherwise have shipped, and
-      # CHECKED against the hashes the app pins. Those two must agree or every
-      # student's download is refused with a hash mismatch and video simply
-      # stops working — an upgrade of media_kit is exactly how that happens,
-      # and it must fail here, in the release, not in the field.
-      - name: Package the video player
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $src = 'app/build/windows/x64'
-          $manifest = Get-Content app/lib/media/video_engine.dart -Raw
-          # EngineFile('name.dll', 123, 'hash') — across the line break the
-          # formatter puts in.
-          $pins = [regex]::Matches(
-            $manifest,
-            "EngineFile\('([^']+)',\s*(\d+),\s*\r?\n?\s*'([0-9a-f]{64})'\)")
-          if ($pins.Count -lt 7) {
-            throw "Only $($pins.Count) engine files found in video_engine.dart — the pinned manifest could not be read, so nothing here is verified."
-          }
-          $stage = New-Item -ItemType Directory -Force -Path video-engine
-          foreach ($m in $pins) {
-            $name = $m.Groups[1].Value
-            $bytes = [int64]$m.Groups[2].Value
-            $want = $m.Groups[3].Value
-            $found = Get-ChildItem -Path $src -Filter $name -Recurse -File |
-              Select-Object -First 1
-            if (-not $found) { throw "$name is not under $src — did split_video_engine run before the build?" }
-            $got = (Get-FileHash $found.FullName -Algorithm SHA256).Hash.ToLower()
-            if ($got -ne $want -or $found.Length -ne $bytes) {
-              throw "$name does not match what the app pins ($got / $($found.Length) vs $want / $bytes). Update the manifest in app/lib/media/video_engine.dart, or the first video anybody plays will refuse the download."
-            }
-            Copy-Item $found.FullName $stage
-          }
-          Compress-Archive -Path "$($stage.FullName)/*" `
-            -DestinationPath "openote-$env:VERSION-video-engine-windows-x64.zip"
-
-      # And the shipped bundle must NOT contain them, or the split saved
-      # nothing and the release notes are wrong about the download size.
-      - name: Verify the engine is not in the bundle
+      # The video player must BE in the bundle: without it a video plays only
+      # in another app, and nothing in the build would say so.
+      - name: Verify the video player is in the bundle
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $rel = 'app/build/windows/x64/runner/Release'
-          $leaked = Get-ChildItem $rel -File |
-            Where-Object { $_.Name -in @('libmpv-2.dll','libEGL.dll','libGLESv2.dll','d3dcompiler_47.dll','vk_swiftshader.dll','vulkan-1.dll','zlib.dll') }
-          if ($leaked) {
-            throw "The video engine is still in the bundle: $($leaked.Name -join ', '). split_video_engine.dart did not take effect."
+          $want = @('libmpv-2.dll','libEGL.dll','libGLESv2.dll','d3dcompiler_47.dll','vk_swiftshader.dll','vulkan-1.dll','zlib.dll')
+          $missing = $want | Where-Object { -not (Test-Path (Join-Path $rel $_)) }
+          if ($missing) {
+            throw "The video player is not in the bundle: $($missing -join ', ') missing beside openote.exe."
           }
 
       # The FFI loader (app/lib/core/onote_ffi.dart) looks next to the exe
@@ -186,6 +160,22 @@ jobs:
           $stage = "openote-$env:VERSION-windows-x64"
           Copy-Item -Recurse app/build/windows/x64/runner/Release $stage
           Copy-Item rust/onote_core/target/release/onote_core.dll $stage/ -Force
+          Copy-Item rust/onote_text/target/release/onote_text.dll $stage/ -Force
+          # The Visual C++ runtime, beside the exe. A clean Windows install (a
+          # fresh VM, a reset laptop) does not have it, and then openote.exe
+          # stops with "MSVCP140.dll was not found". Microsoft allows these
+          # three to ship with an app (the "app-local" files in Visual Studio's
+          # redist folder). The same $stage folder feeds the installer below,
+          # so the setup carries them too. Fail the build rather than ship
+          # without them.
+          $crt = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory -ErrorAction SilentlyContinue |
+            Sort-Object FullName | Select-Object -Last 1
+          if (-not $crt) { throw "Visual C++ runtime folder not found on this runner" }
+          foreach ($n in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            $f = Join-Path $crt.FullName $n
+            if (-not (Test-Path $f)) { throw "$n missing from $($crt.FullName)" }
+            Copy-Item $f $stage/ -Force
+          }
           Compress-Archive -Path $stage -DestinationPath "$stage.zip"
 
       # The setup .exe — what a non-technical user should be downloading.
@@ -286,17 +276,26 @@ jobs:
           }
           Move-Item packaging/windows/openote-*-setup.exe . -Force
 
+      # The installer's SHA-256, published beside it. The in-app updater
+      # downloads the installer and runs it, and refuses to unless the bytes
+      # match this file (app/lib/update/app_update.dart). Same `sha256sum`
+      # layout, so a person can check it by hand too.
+      - name: Checksum the installer
+        shell: pwsh
+        run: |
+          Get-ChildItem openote-*-setup.exe | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)" | Out-File -FilePath "$($_.Name).sha256" -Encoding ascii
+          }
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64
           path: |
             openote-*.zip
             openote-*-setup.exe
+            openote-*-setup.exe.sha256
           if-no-files-found: error
-      # `openote-*.zip` above already picks up the video-player archive; it is
-      # named so that it can never end with `-setup.exe`, which is the exact
-      # string the in-app updater matches on to find the installer
-      # (app/lib/update/app_update.dart, and video_engine_test.dart pins it).
 
   linux:
     name: linux x64
@@ -426,10 +425,20 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/onote_core
+          workspaces: |
+            rust/onote_core
+            rust/onote_text
 
       - name: Build Rust core
         working-directory: rust/onote_core
+        run: cargo build --release
+
+      # The writing checker (spelling and grammar, built on Harper). The CMake
+      # hook builds it during `flutter build` as well; building it here first
+      # puts its ~13-minute cold compile in a step of its own, where the cache
+      # and the log both show it, and a failure names it.
+      - name: Build the writing checker
+        working-directory: rust/onote_text
         run: cargo build --release
 
       # Pinned to the version CI tests — see the comment in ci.yml. A tag
@@ -445,13 +454,15 @@ jobs:
           flutter pub get
           dart run pdfrx:remove_wasm_modules
           dart run tool/strip_web_assets.dart
-          flutter build linux --release --build-name="$VERSION"
+          dart run tool/build_desktop.dart linux --release --build-name="$VERSION"
           dart run tool/shake_icons.dart linux
 
       # Loader contract: libonote_core.so next to the 'openote' binary. The
       # CMake hook installs it; this is belt-and-braces.
-      - name: Stage native library into the bundle
-        run: cp rust/onote_core/target/release/libonote_core.so app/build/linux/x64/release/bundle/
+      - name: Stage native libraries into the bundle
+        run: |
+          cp rust/onote_core/target/release/libonote_core.so app/build/linux/x64/release/bundle/
+          cp rust/onote_text/target/release/libonote_text.so app/build/linux/x64/release/bundle/
 
       # The check that would have caught shipping a jammy-linked binary to
       # Fedora. libmpv is a LINK-time dependency of media_kit_video's plugin,
@@ -491,13 +502,13 @@ jobs:
           # Per-file breakdown FIRST, so a failure below names its culprit —
           # the aggregate alone says "GLIBC_2.38" without saying which library
           # demanded it, and the prebuilt ones (pdfium) are the likely suspects.
-          for f in "$bundle/openote" "$bundle/libonote_core.so" "$bundle"/lib/*.so; do
+          for f in "$bundle/openote" "$bundle/libonote_core.so" "$bundle/libonote_text.so" "$bundle"/lib/*.so; do
             m="$({ objdump -T "$f" 2>/dev/null || true; } \
               | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sed 's/GLIBC_//' | sort -uV | tail -1 || true)"
             echo "  ${m:-none}  ${f##*/}"
           done | sort -V
           floor="$(
-            { objdump -T "$bundle/openote" "$bundle/libonote_core.so" "$bundle"/lib/*.so 2>/dev/null || true; } \
+            { objdump -T "$bundle/openote" "$bundle/libonote_core.so" "$bundle/libonote_text.so" "$bundle"/lib/*.so 2>/dev/null || true; } \
               | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sed 's/GLIBC_//' | sort -uV | tail -1 || true
           )"
           echo "highest glibc symbol version required by this bundle: ${floor:-none found}"
@@ -560,7 +571,7 @@ jobs:
           echo "--- deb ---"
           dpkg-deb -c "$deb" | sed 's/ -> .*$//' | awk '{print $NF}' > deb.list
           echo "--- rpm ---"; rpm -qlp "$rpm" > rpm.list
-          for want in /opt/openote/openote                       /opt/openote/libonote_core.so                       /opt/openote/data/flutter_assets                       /usr/bin/openote                       /usr/share/applications/org.openote.openote.desktop                       /usr/share/icons/hicolor/512x512/apps/openote.png; do
+          for want in /opt/openote/openote                       /opt/openote/libonote_core.so                       /opt/openote/libonote_text.so                       /opt/openote/data/flutter_assets                       /usr/bin/openote                       /usr/share/applications/org.openote.openote.desktop                       /usr/share/icons/hicolor/512x512/apps/openote.png; do
             grep -q -- "$want" deb.list || { echo "::error::deb is missing $want"; exit 1; }
             grep -q -- "$want" rpm.list || { echo "::error::rpm is missing $want"; exit 1; }
           done
@@ -589,7 +600,9 @@ jobs:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/onote_core
+          workspaces: |
+            rust/onote_core
+            rust/onote_text
 
       # Flutter's macOS release build is universal by default; the dylib must
       # match or Intel Macs silently lose the Rust core through a Rosetta
@@ -614,6 +627,16 @@ jobs:
             target/aarch64-apple-darwin/release/libonote_core.dylib \
             target/x86_64-apple-darwin/release/libonote_core.dylib
 
+      # The writing checker, the same way: both Apple targets, joined.
+      - name: Build the writing checker (universal)
+        working-directory: rust/onote_text
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+          lipo -create -output libonote_text.dylib \
+            target/aarch64-apple-darwin/release/libonote_text.dylib \
+            target/x86_64-apple-darwin/release/libonote_text.dylib
+
       # Pinned to the version CI tests — see the comment in ci.yml. A tag
       # must never build with a toolchain no push has been verified against.
       - uses: subosito/flutter-action@v2
@@ -628,6 +651,15 @@ jobs:
           dart run pdfrx:remove_wasm_modules
           dart run tool/strip_web_assets.dart
           flutter build macos --release --build-name="$VERSION"
+
+      # Flutter 3.44 writes App.framework in a form macOS 11 and earlier can't
+      # load (the app dies at once on Catalina). Relinked with Apple's linker,
+      # as Flutter did up to 3.43; checked before it replaces anything. See
+      # the script for the whole story. Before the signing below, which seals
+      # the app around the relinked framework.
+      - name: Relink App.framework for older macOS
+        working-directory: app
+        run: bash macos/relink_app_framework.sh
 
       # Loader contract: dylib next to the exe = Contents/MacOS/. Inserting it
       # breaks Flutter's ad-hoc signature seal, so re-sign ad-hoc or the app
@@ -647,18 +679,41 @@ jobs:
           APP=app/build/macos/Build/Products/Release/openote.app
           cp rust/onote_core/libonote_core.dylib "$APP/Contents/MacOS/"
           codesign --force --sign - "$APP/Contents/MacOS/libonote_core.dylib"
+          cp rust/onote_text/libonote_text.dylib "$APP/Contents/MacOS/"
+          codesign --force --sign - "$APP/Contents/MacOS/libonote_text.dylib"
           codesign --force --sign - \
             --entitlements app/macos/Runner/Release.entitlements "$APP"
           codesign --verify --strict --verbose=2 "$APP"
 
+      # The opened disk wears the Openote icon: the app's own icon as the
+      # volume's `.VolumeIcon.icns`, flagged as a custom icon. That needs a
+      # writable image, mounted, so it is made writable, given the icon, then
+      # compressed. The `.dmg` FILE keeps macOS's disk-image icon in
+      # Downloads: an icon set on the file itself does not survive a browser
+      # download. Every icon step may fail without failing the release — a
+      # plain disk still installs the app.
       - name: Package dmg (unsigned)
         run: |
           APP=app/build/macos/Build/Products/Release/openote.app
+          DMG="openote-${VERSION}-macos-universal.dmg"
           mkdir dmg-staging
           cp -R "$APP" dmg-staging/
           ln -s /Applications dmg-staging/Applications
+          # In before the disk is made, so it has room for it.
+          cp "$APP/Contents/Resources/AppIcon.icns" dmg-staging/.VolumeIcon.icns \
+            || echo "::warning::no app icon to give the disk"
           hdiutil create -volname "Openote" -srcfolder dmg-staging -ov \
-            -format UDZO "openote-${VERSION}-macos-universal.dmg"
+            -format UDRW rw.dmg
+          if MNT=$(hdiutil attach rw.dmg -readwrite -noverify -noautoopen \
+                | grep -o '/Volumes/.*' | head -1) && [ -n "$MNT" ]; then
+            SetFile -a C "$MNT" \
+              || echo "::warning::the disk icon could not be set"
+            hdiutil detach "$MNT"
+          else
+            echo "::warning::could not open the disk to give it an icon"
+          fi
+          hdiutil convert rw.dmg -format UDZO -o "$DMG" -ov
+          rm rw.dmg
 
       - uses: actions/upload-artifact@v4
         with:
@@ -708,108 +763,113 @@ jobs:
           # if that opening grows. The rule, and why, is written down in
           # docs/RELEASING.md §"Writing the notes".
           body: |
-            <!-- Draft: review — the What's new below was written with the
-                 tag, from CHANGELOG.md's 1.0.2 section — then publish. -->
+            <!-- Draft: review. The What's new below was written with the
+                 tag, from CHANGELOG.md's 1.0.3 section. Then publish. -->
 
             ## What's new
 
-            - **Group anything with anything**: Ctrl+G, and a written word moves as one.
-            - **Your pen's side button works**, and lassoes by default, as in OneNote.
-            - **Highlight in any colour**, not only the one yellow.
-            - **Equations take formulas**: `F = m·a` asks for m and a, and names the answer.
-            - **Duplicate a page** from the right-click menu, filed right beneath it.
-            - **Touch is calmer**: a finger scrolls the page, and a pinch zooms where it began.
-            - **Try Openote in a browser** at openote.org/demo, before anyone installs it.
+            - **Flashcards, rebuilt**: write each side like a page, with maths, lists and pictures.
+            - **Every notebook in one sidebar**, each in its own colour. Drag sections between them.
+            - **Earlier versions**: see a page as it was, and bring back what you lost.
+            - **Spelling and grammar in your English**, with every suggestion on the page in one list.
+            - **Export anything** to PDF, Markdown or a single Openote file.
+            - **New looks**: Midnight, high contrast, and the whole window from 75 to 200 per cent.
+            - **Big PDFs open on Windows**, so a 30 MB lecture deck just works.
 
-            ## All of it, in more detail
+            ## The big ones
 
-            **Group anything with anything.** Select a text box, a graph, a picture and
-            some handwriting, press Ctrl+G, and they move, copy, cut and delete as one.
-            Ctrl+Shift+G takes them apart again, and both are on the right-click menu and
-            the button above the selection, for a tablet held with a pen in the other hand.
-            Every stroke is now its own mark, so group the strokes of a word and it is one
-            thing to pick up. A group is a relationship, not a container: nothing moves
-            when you make one or undo one, and you can still type into a grouped box.
+            ### Flashcards, rebuilt
 
-            **The lasso selects, and stops rearranging.** It used to weld everything it
-            caught into one new piece of handwriting, for good. Now it selects what it
-            caught — boxes, pictures and graphs too, not only ink — and changes nothing
-            else. What you lasso stays selected when you let go, and the pen drags it: a
-            press inside the selection moves it, a press anywhere else draws.
+            Insert ▸ Flashcard makes a card with a question side and an answer side, and each side is a full
+            text box. Bold, lists, equations, code and pictures all work, with the same buttons as the rest
+            of the page. Tap a card to flip it.
 
-            **Your pen's buttons do what you told Windows they were for.** The side button
-            never reached Openote at all — Flutter reports every pen touch as a plain
-            click. It is read directly now. A button your driver maps to the eraser
-            erases; the other kind lassoes by default, and Settings can make it Select,
-            Eraser or nothing. The eraser shows a faint ring of how far it reaches, even
-            while the pen hovers. Settings › Pen and touch test shows exactly what your pen
-            and fingers report, so a problem can be answered with evidence.
+            Your existing cards upgrade themselves and keep their review schedules. The Study badge now
+            counts only cards you have studied that are due again, so twenty new cards made before bed no
+            longer greet you with a 20 in the morning.
 
-            **Highlight in any colour.** The highlighter has a picker, like the text
-            colour beside it, and a highlight and a text colour are separate, so a word can
-            have both. In dark mode your colour is softened rather than swapped, so the
-            words stay readable and the colour is still yours. The text colour picker
-            opens with **Automatic** at the top, which is the way back to the default.
+            ### All your notebooks, side by side
 
-            **Equations take formulas, not just functions of x.** `F = m·a`, `v = u + at`
-            and `c = √(a² + b²)` used to be refused with "unknown m". Evaluate is now a
-            button beside Graph; it asks for each letter in the order you wrote it and
-            names the answer — `v = 14`, not a bare `= 14`. There are prefilled sums,
-            integrals and limits, every symbol answers to its own name (`\integral`,
-            `\infinity`), and selecting part of an equation and pressing `(` wraps it.
+            Every notebook now sits in the sidebar as a row that folds open to its sections. Give each a
+            colour, drag them into your own order, and hide the ones you rarely need. Drag a section or a whole
+            group from one notebook into another, and Ctrl+Z puts it back.
 
-            **Pictures behave like pictures.** Click one to select it; Backspace beside
-            one deletes the whole picture instead of leaving a long code behind; and a
-            picture keeps its own line while you type around it. A picture dropped on
-            empty canvas makes a box you can write under, and SVG drawings are drawn as
-            drawings, sharp at any zoom and in an exported PDF.
+            Click **Notebooks** for the manager: where each notebook lives, how much room it takes, and its
+            backups. To combine two, choose **Merge into another notebook** from its menu, and one Ctrl+Z
+            undoes the lot. Importing from OneNote? Tick several notebooks and bring them over at once.
 
-            **Touch.** Dragging a finger across a box scrolls the page instead of
-            selecting its words. Two fingers zoom even when one lands on a box, the zoom
-            holds the point you started on, and a pinch that slides also pans.
+            ### Earlier versions
 
-            **Settings is one group at a time** — Appearance, Writing and drawing,
-            Connections, Help, About down the left — with every description read again and
-            most of them shortened.
+            Right-click a page, section or group and choose **Earlier versions**. Pick a time, from any of
+            your devices, and see the page exactly as it was beside how it is now, with the changes marked.
+            Bring back the whole page, one box, or a copy.
 
-            **Smaller things that add up.**
+            For a second safety net, switch on **Backups** in a notebook's Files and space. **Restore** opens
+            any dated copy as a new notebook.
 
-            - Rename is on the right-click menu for pages, sections and groups.
-            - A new page takes its ruling, grid and paper from the page it is filed next to.
-            - Each notebook opens on the page you left it on.
-            - Board cards can be edited and deleted; a flashcard resizes with its box.
-            - Any text style combines with any other — bold and a colour, italic in bold.
-            - Dragged boxes keep up with the cursor at every zoom level.
-            - Clicking a page's title, or a box while another is open, takes one click.
-            - Paste a box you cut into another box, and its writing lands at the caret.
-            - An AI helper can now edit, move and delete, not only add — and Ctrl+Z undoes it.
-            - The folder picker names which Google Drive account each drive belongs to.
-            - "N devices" counts devices in use, and a crash no longer adds one.
-            - Moving or erasing older handwriting is no longer undone by the next save.
+            ### Spelling and grammar in your English
 
-            ## Before you update
+            Openote checks grammar as well as spelling now, in Australian, British, Canadian, Indian or
+            American English (Settings ▸ Writing). Each kind has its own line and colour, chosen to stay clear
+            for colour-blind eyes, and names, dates and contractions are no longer underlined.
 
-            **Page templates are gone.** A layout you want again is a page you keep, and
-            Duplicate copies it. Nothing you saved has been deleted.
+            Small slips like `dont` and `recieve` are fixed as you finish the word, and a marker under it puts
+            it back in one click. Before you hand something in, press **F7** for **Review writing**: every
+            suggestion on the page in one list, with **Fix all**. Writing in another language? It stays out
+            of your way.
 
-            **A passcode now keeps AI helpers out entirely** — a locked page is not listed,
-            searched, read or changed by one, even while you have it open. A page set to
-            ask "every time it is opened" can be unlocked again; before, it never could.
-            Passcodes are still a beta lock on Openote, not encryption of the file.
+            ### Export anything
 
-            ## For the technically curious
+            Export a page, a section, a group or a whole notebook from any right-click menu. **PDF** is
+            ready to hand in. **Markdown** is plain files for other apps, without handwriting. An **Openote
+            file** is the whole thing in one file that a friend opens as a new notebook, nothing left out.
 
-            Handwriting is now documented byte for byte in the ink specification, with a
-            worked example, so any program can read it without Openote. Strokes are stored
-            together and come back apart: 200 separate strokes take 26 KB, the same as
-            when a word was one object, instead of the 123 KB they took apart.
+            ## Also new
 
-            The web demo found two bugs no desktop could show. The browser had no zlib to
-            inflate a stroke, and dart2js turns integer bit operations unsigned, so every
-            backwards stroke decoded as a line about 268 million pixels long. Both are
-            fixed with code that gives the same answer on every platform.
+            **Writing and drawing**
 
-            Over 4,000 automated tests run on every push.
+            - **Hold the pen still to erase.** Keep it still for a moment and it erases until you lift it.
+            - **A new colour picker**, with a wheel for any colour and room for 16 of your own.
+            - **Hold Space and drag** to move around the page, with a pen, mouse or finger.
+            - **Copy boxes into Word or Google Docs** and the formatting comes too.
+            - **The toolbar names its buttons**, and Home gains Clear formatting and a Line.
+
+            **Notebooks and the sidebar**
+
+            - Drag a section onto another to group them.
+            - The Recycle bin holds notebooks too, and says when each thing went in.
+            - Right-click the empty part of a list to make a page, section, group or notebook.
+            - Deleting a notebook in a shared folder asks: remove it from this device, or delete everywhere?
+
+            **Looks and the rest**
+
+            - New themes: **Midnight** (a black page) and **high contrast**, light and dark. Thanks to
+              @setzor, whose theme groundwork made room for them ([#22](https://github.com/icmric/openote/pull/22)).
+            - **Interface size** in Settings ▸ Appearance makes the whole window bigger or smaller.
+            - Code blocks ask before they run.
+            - On Windows, videos play straight away, with nothing extra to download.
+            - On a Mac, Openote has its own icon at last.
+
+            ## Fixed
+
+            - **Dollar signs stay put.** Opening a page could turn "Lunch was $5 and the bus $3" into "Lunch
+              was 5 and the bus 3", and a typed equation like `x=5` into plain text. If it happened to one of
+              your pages, Earlier versions has the original.
+            - **Handwriting no longer multiplies.** A page saved while it wasn't open (ticking its to-do in
+              the planner, for one) could copy its strokes many times over. Affected pages are put right as
+              you open them.
+            - **PDFs over about 1 MB open on Windows**, by every route.
+            - **Older Intel Macs (macOS 10.15) open Openote again**, and typing in a flashcard or table cell
+              on a Mac keeps every letter.
+            - **Closing waits for your last save**, and says so if it can't finish. Thanks to
+              @Noxy229 ([#9](https://github.com/icmric/openote/pull/9)).
+            - **Paste pastes what you copied**, right where the pointer is.
+            - **OneNote imports** keep numbered lists' numbers and pictures in table cells, without a second
+              copy of the table.
+            - Dragging is smooth on a busy page, and notices go away on their own.
+            - More of the app speaks your language, including the planner and Sync window.
+
+            The page menu's **Recent changes** is gone. Earlier versions does its job, and more.
 
             ## Downloads
             - **Windows**: `openote-*-windows-x64-setup.exe` — the installer.
@@ -836,10 +896,9 @@ jobs:
             ### Both warnings below are expected. Here is exactly why.
 
             Openote is not code-signed. Signing certificates cost a few hundred
-            dollars a year each, and while the project is this young that money
-            is better spent on nothing at all. Nothing about the warnings says
-            the software is unsafe — only that we have not paid to tell your
-            operating system who we are. Every build here is produced by the
+            dollars a year each, and Openote is free, so that money isn't spent.
+            Nothing about the warnings says the software is unsafe. It only
+            says we have not paid to tell your operating system who we are. Every build here is produced by the
             public workflow in this repository, from the tagged commit, and you
             can read both.
 
@@ -848,12 +907,17 @@ jobs:
             Click **More info**, then **Run anyway**. SmartScreen shows this for
             any installer it has not seen often enough to have an opinion about.
 
-            **macOS: "openote is damaged and can't be opened"**
+            **macOS: "openote can't be opened" or "is damaged"**
 
-            Gatekeeper quarantines unsigned downloads. After copying to
-            Applications, clear the flag once:
+            macOS holds back apps it hasn't been told about. Copy Openote to
+            Applications and try to open it once. Then open **System Settings ▸
+            Privacy & Security** (on macOS 12 and earlier, **System Preferences
+            ▸ Security & Privacy ▸ General**) and click **Open Anyway** next to
+            Openote. You only do this once.
+
+            If there is no Open Anyway button, run this once in Terminal instead:
 
                 xattr -cr /Applications/openote.app
 
-            Your notes never leave your machine either way — see the project's
+            Your notes never leave your device either way. See the project's
             local-first principles.

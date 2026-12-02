@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../model/inline_atom.dart';
+import 'inline_atom_view.dart';
 import 'live_markdown_engine.dart';
 
 /// The rich-text **editor-engine seam** (ADR-0004).
@@ -37,10 +39,28 @@ abstract class OnoteTextEditor {
   /// Open an editing session for [block]. [onChanged] is called with the new
   /// document text on every edit; the host owns undo, dirty-marking and
   /// persistence, so an engine must never write to the block itself.
+  ///
+  /// **[part]: a field that is one piece of a block, not the block's text** —
+  /// a side of a flashcard. It starts from [text] rather than from the block,
+  /// and it is the same editor in every way a person can feel (lists, the
+  /// chords, maths, pictures, spelling), except that it carries no inline
+  /// objects of its own and leaves the block's alone: the block's object map
+  /// belongs to the block's own text, and a part that reconciled against it
+  /// would delete every object its own text does not mention. [block] is still
+  /// the box being edited, which is what the queued-style and spelling
+  /// machinery key on. [partObjects] gives a part objects of its OWN (a card's
+  /// code blocks, kept in the card): told the session's keyboard hand-over,
+  /// it returns the host they are drawn and saved through.
   OnoteEditSession openSession({
     required Block block,
     required AppState app,
     required ValueChanged<String> onChanged,
+    String? text,
+    bool part = false,
+    InlineAtomHost Function(
+            {required void Function(bool holding) onKeyboard,
+            required void Function(String id) onExit})?
+        partObjects,
   });
 
   /// Width of the longest line of [text] at [style], excluding chrome. Used for
@@ -226,6 +246,12 @@ abstract class OnoteEditSession {
   /// "insert a table" from the ribbon passes false and gets one wherever the
   /// caret is.
   bool startInlineTable({bool onlyAfterText = false}) => false;
+
+  /// **Put an object ([atom]) into the writing at the caret**, on a line of
+  /// its own, through the same host the field draws its objects from (a
+  /// paragraph's, or a card's own). False when this field cannot hold objects,
+  /// and the caller then does what it does without one.
+  bool insertObject(InlineAtom atom, {required String alt}) => false;
 
   void dispose();
 }

@@ -26,8 +26,10 @@ library;
 
 import '../core/ids.dart';
 import '../editor/code_languages.dart';
+import '../model/card_upgrade.dart';
 import '../model/inline_atom.dart';
 import '../model/models.dart';
+import 'md_cards.dart';
 import 'md_table.dart';
 
 /// Default box widths for blocks made from Markdown — the Markdown folder
@@ -122,13 +124,18 @@ List<Block> markdownToBlocks(
       prose.removeLast();
     }
     if (prose.isEmpty) return;
-    final r = atomizePipeTables(prose.join('\n'), madeIn: madeIn);
+    // Cards first (a `<details>` written by the exporter), then tables.
+    final cards = atomizeDetailsCards(prose.join('\n'), madeIn: madeIn);
+    final r = atomizePipeTables(cards.text, madeIn: madeIn);
     final content = <String, dynamic>{'text': r.text, 'autoWidth': false};
-    for (final a in r.atoms) {
+    for (final a in [...cards.atoms, ...r.atoms]) {
       InlineAtom.putIn(content, a);
     }
-    blocks.add(Block(
-        type: BlockType.text, x: 0, y: 0, w: textWidth, content: content));
+    final block = Block(
+        type: BlockType.text, x: 0, y: 0, w: textWidth, content: content);
+    // A card written the old way (`?[front](back)`) is converted as it comes
+    // in, so the old form is never stored by a new build.
+    blocks.add(upgradeLegacyCards(block, madeIn: madeIn)?.block ?? block);
     prose.clear();
   }
 

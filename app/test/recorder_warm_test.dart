@@ -66,7 +66,7 @@ void main() {
       final (repo, app, nb, _) = await fixture('onote_warm_fresh_');
 
       expect(syncStateOf(app, nb), SyncState.local);
-      expect(syncStateTooltip(app, nb), contains('this computer only'));
+      expect(syncStateTooltip(app, nb), contains('This device only'));
 
       // The old path opened a recorder to count devices, and opening a
       // recorder CREATES `.onotebook/` — so merely painting a dot minted log
@@ -271,9 +271,9 @@ void main() {
         expect(problem.message, isNot(contains(jargon)),
             reason: 'the plain sentence must not contain "$jargon"');
       }
-      expect(problem.message, contains('saved your notes on this computer'),
+      expect(problem.message, contains('Your notes are saved'),
           reason: 'it has to say what actually happened…');
-      expect(problem.message, contains('disk is not full'),
+      expect(problem.message, contains('Check the disk isn’t full'),
           reason: '…and what the reader can do about it');
       expect('$problem', problem.message,
           reason: 'interpolating a problem must not be able to leak the error, '

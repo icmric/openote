@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../model/block_metrics.dart' show kTextBlockFontPx;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
 import '../model/models.dart';
 import '../model/inline_atom.dart';
@@ -10,6 +11,7 @@ import '../model/tags.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import 'onote_text_editor.dart';
+import '../theme/tokens.dart';
 
 /// Text block — the **host** for a text container, not an editor.
 ///
@@ -91,9 +93,9 @@ class TextBlockView extends StatefulWidget {
   /// pen has worked this way since the same report was made about ink; a
   /// chosen colour is never overridden, here or there.
   static TextStyle baseStyle(Block b,
-          {required bool dark, bool onDocument = false}) =>
+          {required bool dark, bool onDocument = false, Color? ink}) =>
       TextStyle(
-        fontSize: (b.content['fontSize'] as num?)?.toDouble() ?? 15,
+        fontSize: (b.content['fontSize'] as num?)?.toDouble() ?? kTextBlockFontPx,
         height: _lineHeightOf(b),
         letterSpacing: letterSpacing,
         fontFamily: _fontFamilyOf(b.content['font'] as String?),
@@ -104,7 +106,7 @@ class TextBlockView extends StatefulWidget {
         fontFamilyFallback: onoteFontFallback,
         color: onDocument
             ? OnoteColors.graphite900
-            : (dark ? OnoteColors.moon100 : OnoteColors.graphite700),
+            : (ink ?? (dark ? OnoteColors.moon100 : OnoteColors.graphite700)),
       );
 
   /// The line-height multiplier for a block, healing the legacy import value.
@@ -303,11 +305,17 @@ class _TextBlockViewState extends State<TextBlockView> {
       _lastUndoAt = 0;
       widget.app.clearActiveEditor(widget.block.id);
       _closeSession();
+      final blockId = widget.block.id;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (_engine.deserialize(widget.block.content).trim().isEmpty) {
           widget.app.removeBlock(widget.block.id, recordUndo: false);
+          return;
         }
+        // A card typed or pasted the old way (`?[front](back)`) becomes a card
+        // object now the box is finished with. Not while typing: a half-typed
+        // line is not a card yet.
+        widget.app.upgradeBlockCards(blockId);
       });
     }
     _wasEditing = editing;
@@ -418,7 +426,9 @@ class _TextBlockViewState extends State<TextBlockView> {
       block: widget.block,
       app: widget.app,
       baseStyle: TextBlockView.baseStyle(widget.block,
-          dark: dark, onDocument: widget.app.overDocument(widget.block)),
+          dark: dark,
+          onDocument: widget.app.overDocument(widget.block),
+          ink: context.surfaces.textPrimary),
       inset: TextBlockView.insetFor(widget.block),
       dark: dark,
       // **Name first, then the marks.** The caret is already blinking here,
@@ -448,7 +458,15 @@ class _TextBlockViewState extends State<TextBlockView> {
       session.pendingCaretGlobal ??= widget.app.pendingCaretGlobal;
       widget.app.pendingCaretGlobal = null;
       final ctrl = session.commandController;
-      if (ctrl != null) {
+      // Not while something INSIDE the paragraph has the keyboard. A card's
+      // side registers itself, and this runs on every rebuild of the box: it
+      // would hand Bold, the chords and Insert back to the paragraph while the
+      // caret the person can see is in the card.
+      // (A table cell does not register, so the paragraph stays registered
+      // then, as it always has, and its own `inlineChildFocused` is what turns
+      // the buttons off.)
+      if (ctrl != null &&
+          !(session.inlineChildFocused && widget.app.writingInCard)) {
         widget.app.setActiveEditor(ctrl, widget.block, _engine.textStorageKey,
             session: session);
       }

@@ -16,9 +16,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/canvas/block_view.dart';
+import 'package:openote/editor/card_view.dart';
 import 'package:openote/editor/flashcard_block_view.dart';
-import 'package:openote/editor/live_markdown_controller.dart';
 import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/model/tags.dart';
 import 'package:openote/state/app_state.dart';
@@ -65,11 +66,12 @@ void main() {
           reason: 'rewriting both sides keeps the schedule');
     });
 
-    test('a half-written card is not dealt into the deck', () {
-      // Reviewing a blank front teaches nothing and cannot be graded honestly,
-      // and a card is blank for as long as it takes to type the second half.
-      expect(cardsFromBlock(card(front: '', back: 'Paris'), 'p', 't'), isEmpty);
-      expect(cardsFromBlock(card(front: 'Q', back: ''), 'p', 't'), isEmpty);
+    test('a half-written card is dealt in; a blank one is not', () {
+      // Its empty side shows "No answer yet" in Study.
+      expect(cardsFromBlock(card(front: '', back: 'Paris'), 'p', 't'),
+          hasLength(1));
+      expect(cardsFromBlock(card(front: 'Q', back: ''), 'p', 't'),
+          hasLength(1));
       expect(cardsFromBlock(card(front: '   ', back: ' '), 'p', 't'), isEmpty);
     });
 
@@ -87,105 +89,24 @@ void main() {
     });
   });
 
-  group('a card written into a paragraph', () {
-    // "would be nice if i could have them in the same box with text and other
-    // stuff. Ideally id like to be able to have everything in a single box at
-    // once." `?[front](back)` on its own line, mirroring the in-flow image
-    // form — and reaching the deck through the same function, so the study
-    // panel needed nothing.
+  group('the old one-line form is no longer read as a card', () {
+    // `?[front](back)` is converted into a card object when a page is opened or
+    // a box is left (card_upgrade_test.dart), and then it is gone. Nothing
+    // reads it any more, so a line that could not be converted stays as the
+    // text it is rather than being a second, parallel kind of card.
     Block prose(String text) =>
         Block(id: 'b1', type: BlockType.text, x: 0, y: 0, content: {'text': text});
 
-    test('it becomes a card, sharing the block with the writing', () {
-      final cards = cardsFromBlock(
-          prose('''
-Some notes about the war.
-?[When did it start?](1914)
-And some more notes.'''),
-          'p1',
-          'History');
-      expect(cards, hasLength(1));
-      expect(cards.single.front, 'When did it start?');
-      expect(cards.single.back, '1914');
-      expect(cards.single.line, 1, reason: 'its id tracks the line it is on');
-      expect(cards.single.id, 'b1:1');
+    test('it is text, not a card', () {
+      expect(
+          cardsFromBlock(
+              prose('Notes\n?[When did it start?](1914)\nmore'), 'p', 't'),
+          isEmpty);
     });
 
-    test('several in one block all count', () {
-      final cards = cardsFromBlock(
-          prose('''
-?[A](1)
-prose in between
-?[B](2)'''), 'p', 't');
-      expect(cards.map((c) => c.front), ['A', 'B']);
-    });
-
-    test('a half-written one is not dealt into the deck', () {
-      expect(cardsFromBlock(prose('?[Only a question]()'), 'p', 't'), isEmpty);
-      expect(cardsFromBlock(prose('?[](Only an answer)'), 'p', 't'), isEmpty);
-    });
-
-    test('it does not need a tag, and does not disturb tags that are there',
-        () {
-      // A block used to be skipped outright when it had no tags. An in-flow
-      // card carries no tag — writing it IS the marking — so that early return
-      // had to learn about this shape.
-      final both = Block(id: 'b2', type: BlockType.text, x: 0, y: 0, content: {
-        'text': 'Osmosis — movement of water across a membrane\n'
-            '?[Symbol for sodium?](Na)',
-        'tags': [
-          {'kind': TagKind.definition.name, 'line': 0}
-        ],
-      });
-      final cards = cardsFromBlock(both, 'p', 't');
-      expect(cards.map((c) => c.front), containsAll(['Osmosis', 'Symbol for sodium?']));
-    });
-
-    test('editing it rewrites the line, and only that line', () {
-      // The edit path an in-flow card actually has. It cannot be a caret: the
-      // card handles the tap (it flips), so no click ever puts a caret on its
-      // line, and the raw text is laid out at a hairline size behind it. A
-      // card you could see and not change was the regression.
-      final c = LiveMarkdownController(
-          text: 'before\n?[Old Q](Old A)\nafter', dark: false);
-      addTearDown(c.dispose);
-      var told = 0;
-      c.onSelfEdit = () => told++;
-
-      const line = '?[Old Q](Old A)';
-      final at = c.text.indexOf(line);
-      c.replaceCardLine(at, at + line.length, line, 'New Q', 'New A');
-
-      expect(c.text, 'before\n?[New Q](New A)\nafter');
-      expect(told, 1, reason: 'a programmatic edit must tell the host once');
-    });
-
-    test('brackets typed into a card do not break the line', () {
-      // The delimiters are what make the line a card, so they cannot survive
-      // inside it. Losing a bracket beats losing the card.
-      final c = LiveMarkdownController(text: '?[a](b)', dark: false);
-      addTearDown(c.dispose);
-      c.replaceCardLine(0, 7, '?[a](b)', 'f(x) [sic]', 'y = f(x)');
-      expect(inlineCardRe.hasMatch(c.text), isTrue,
-          reason: 'still a card: \${c.text}');
-      final m = inlineCardRe.firstMatch(c.text)!;
-      expect(m.group(1), 'f x sic');
-      expect(m.group(2), 'y = f x');
-    });
-
-    test('a stale edit is dropped rather than applied to other text', () {
-      final c = LiveMarkdownController(text: '?[a](b)', dark: false);
-      addTearDown(c.dispose);
-      c.text = 'entirely different';
-      c.replaceCardLine(0, 7, '?[a](b)', 'x', 'y');
-      expect(c.text, 'entirely different');
-    });
-
-    test('it is not confused with a picture or a wiki link', () {
-      expect(cardsFromBlock(prose('![alt](sha256:abc)'), 'p', 't'), isEmpty);
-      expect(cardsFromBlock(prose('[[Some page]]'), 'p', 't'), isEmpty);
-      expect(cardsFromBlock(prose('a ?[mid](line) card'), 'p', 't'), isEmpty,
-          reason: 'line-anchored, exactly like the image form');
+    test('a card object in the same paragraph is one', () {
+      // The shape that replaced it; see card_object_test.dart for the rest.
+      expect(cardsFromBlock(prose('just writing'), 'p', 't'), isEmpty);
     });
   });
 
@@ -237,13 +158,17 @@ prose in between
     Future<void> show(WidgetTester t, Block b) async {
       app.blocks = [b];
       await t.pumpWidget(MaterialApp(
-      localizationsDelegates: kOnoteLocalizations,
-      supportedLocales: kOnoteLocales,
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
         home: Scaffold(
           body: SizedBox(
               width: 340,
-              height: 260,
-              child: FlashcardBlockView(block: b, app: app)),
+              height: 360,
+              // Listening, as the canvas does: opening the editor is a change
+              // to the app, and the card follows it.
+              child: ListenableBuilder(
+                  listenable: app,
+                  builder: (_, __) => FlashcardBlockView(block: b, app: app))),
         ),
       ));
       await t.pumpAndSettle();
@@ -254,8 +179,29 @@ prose in between
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await show(t, card());
       expect(find.text('Capital of France?'), findsOneWidget);
-      expect(find.text('Paris'), findsNothing);
+      // The side showing is named. (Both sides are built, so the card is as
+      // tall as the taller one; only one is visible and named.)
       expect(find.text('QUESTION'), findsOneWidget);
+      expect(find.text('ANSWER'), findsNothing);
+    });
+
+    testWidgets('a side can hold a list, and both sides are the same size',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await show(
+          t,
+          card(
+              front: 'Mitochondria?',
+              back: '**Mitochondria**\n\n- double membrane\n- makes ATP\n'
+                  '- has its own DNA'));
+      final before = t.getSize(find.byType(CardFlip));
+      await t.tap(find.byType(CardFlip));
+      await t.pumpAndSettle();
+      expect(t.getSize(find.byType(CardFlip)), before,
+          reason: 'turning the card over never changes its size');
+      expect(before.height, greaterThan(150),
+          reason: 'it is as tall as the taller side, here the list');
+      expect(find.textContaining('double membrane'), findsOneWidget);
     });
 
     testWidgets('tapping it turns it over', (t) async {
@@ -290,59 +236,31 @@ prose in between
       await t.pumpAndSettle();
     });
 
-    testWidgets('a fresh card opens ready to be written', (t) async {
-      // Dropped from the Insert menu it has nothing on it; showing an empty
-      // rectangle you have to work out how to fill is how a feature goes
-      // unused, which is the whole complaint this replaces.
-      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      await show(t, card(front: '', back: ''));
-      expect(find.byType(TextField), findsNWidgets(2));
-      expect(find.text('Done'), findsOneWidget);
-    });
-
-    testWidgets('editing it writes through to the block, once, undoably',
+    // **An old card box has no editor of its own.** Its pencil upgrades it
+    // there and then into a text box holding the card, and opens the card in
+    // the one card editor every card uses (tested in card_object_test and
+    // inline_card_writing_shell_test). There is one way a card is written.
+    testWidgets('its pencil upgrades the box and opens the card to write',
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      final b = card(front: '', back: '');
-      await show(t, b);
-      await t.enterText(find.byType(TextField).first, 'What is 7 x 8?');
-      await t.enterText(find.byType(TextField).last, '56');
-      await t.ensureVisible(find.text('Done'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Done'));
-      await t.pumpAndSettle();
-      // Saving is debounced; the pending timer outlives the widget tree and
-      // trips the binding's "a Timer is still pending" invariant otherwise.
-      app.cancelPendingSave();
-
-      expect(b.content['front'], 'What is 7 x 8?');
-      expect(b.content['back'], '56');
-      expect(find.text('What is 7 x 8?'), findsOneWidget,
-          reason: 'and it is showing the card again, not the editor');
-
-      // Against app.blocks, not the local reference: undo restores a snapshot
-      // of fresh Block objects, so `b` is detached from the page afterwards.
-      app.undo();
-      app.cancelPendingSave(); // undo saves too
-      expect(app.blocks.single.content['front'], anyOf('', isNull),
-          reason: 'one Ctrl+Z takes the card back to blank');
-    });
-
-    testWidgets('an existing card can be edited without losing the other half',
-        (t) async {
-      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+      await app.selectPage(page.id);
       final b = card();
+      app.blocks = [b];
       await show(t, b);
-      await t.tap(find.byIcon(Icons.edit_outlined));
+      app.select(b.id);
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField).first, 'Capital of Japan?');
-      await t.ensureVisible(find.text('Done'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Done'));
-      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('card-pencil')));
+      await t.pump();
+      final now = app.blockById(b.id)!;
+      expect(now.type, BlockType.text, reason: 'upgraded in place');
+      final atom = InlineAtom.allIn(now.content).values.single;
+      expect(atom.content['front'], 'Capital of France?');
+      expect(atom.content['back'], 'Paris', reason: 'nothing lost');
+      expect(app.editingBlockId, b.id);
+      expect(app.pendingCardWrite?.atomId, atom.id,
+          reason: 'the card opens as its box does');
       app.cancelPendingSave();
-      expect(b.content['front'], 'Capital of Japan?');
-      expect(b.content['back'], 'Paris', reason: 'the answer was not touched');
     });
 
     testWidgets('the canvas knows how to draw one', (t) async {

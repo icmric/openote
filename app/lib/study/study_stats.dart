@@ -181,28 +181,3 @@ ExamPlan? examPlan({
   );
 }
 
-/// The countdown as a student would say it out loud.
-String formatCountdown(int daysLeft) {
-  if (daysLeft < 0) {
-    final ago = -daysLeft;
-    if (ago == 1) return 'yesterday';
-    return ago < 14 ? '$ago days ago' : 'passed';
-  }
-  return switch (daysLeft) {
-    0 => 'today',
-    1 => 'tomorrow',
-    _ => '$daysLeft days',
-  };
-}
-
-/// A date the way it appears next to the countdown: `12 Aug`, or `12 Aug 2027`
-/// when it isn't the year we're in (an exam eight months out is common enough
-/// that dropping the year would be genuinely ambiguous).
-String formatExamDate(DateTime d, DateTime today) {
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  final base = '${d.day} ${months[d.month - 1]}';
-  return d.year == today.year ? base : '$base ${d.year}';
-}

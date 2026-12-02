@@ -29,6 +29,9 @@ import 'package:openote/ui/math_bar.dart';
 
 import 'support/sqlite.dart';
 
+/// A door's name as the English bar shows it.
+String _t(String id) => mathTitleIn(lookupL(const Locale('en')), id);
+
 /// One backslash, named so the expectations read as what a student types.
 const String bs = '\\';
 
@@ -154,7 +157,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final badge = find.ancestor(
-        of: find.byTooltip('Esc when you are done'),
+        of: find.byTooltip('Press Esc when done'),
         matching: find.byType(ExcludeFocus));
     expect(badge, findsOneWidget, reason: 'the badge is up');
     expect(
@@ -199,9 +202,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(inserted.single.id, 'frac');
 
-    await tester.tap(find.byTooltip('More'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Write the LaTeX by hand'));
+    await tester.tap(find.text('LaTeX'));
     await tester.pumpAndSettle();
     expect(toggled, 1);
     settle();
@@ -478,10 +479,10 @@ void main() {
       // The pair of tests below is that promise at both ends.
       await pumpBar(tester, onInsert: (_) {});
       for (final door in kMathDoors) {
-        expect(find.text(door.label), findsOneWidget,
+        expect(find.text(_t(door.label)), findsOneWidget,
             reason: '${door.label} should be on the row when there is room');
       }
-      expect(find.text(kMathFoldLabel), findsNothing,
+      expect(find.text('More'), findsNothing,
           reason: 'and the fold does not sit there doing nothing');
     });
 
@@ -511,9 +512,9 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'no overflow: the row fits whatever it is given');
 
-      expect(find.text(kMathFoldLabel), findsOneWidget,
+      expect(find.text('More'), findsOneWidget,
           reason: 'something had to fold at this width');
-      expect(find.text('Shapes'), findsOneWidget,
+      expect(find.text('Structures'), findsOneWidget,
           reason: 'the nearest door never folds');
       expect(find.text('Subjects'), findsNothing,
           reason: 'the furthest one goes first');
@@ -525,7 +526,7 @@ void main() {
 
       // Reachable, not merely alive: the fold's panel is the hidden doors'
       // own contents under their own names.
-      await tester.tap(find.text(kMathFoldLabel));
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
       expect(find.text('Subjects'), findsOneWidget,
           reason: "the folded door's name is the heading over its symbols");
@@ -552,7 +553,7 @@ void main() {
       expect(find.byType(MathChip), findsNWidgets(onRowOnly),
           reason: 'nothing open yet');
 
-      await tester.tap(find.text(kMathFoldLabel));
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
       expect(find.byType(MathChip).evaluate().length,
           greaterThan(onRowOnly), reason: "the fold's panel is open");
@@ -561,7 +562,7 @@ void main() {
       // would now be an empty list under no headings.
       tester.view.physicalSize = const Size(2600, 900);
       await tester.pumpAndSettle();
-      expect(find.text(kMathFoldLabel), findsNothing,
+      expect(find.text('More'), findsNothing,
           reason: 'nothing folds at this width');
       expect(find.byType(MathChip), findsNWidgets(onRowOnly),
           reason: 'and its panel closed rather than showing nothing');
@@ -623,7 +624,7 @@ void main() {
     testWidgets('a door opens a GRID and inserts on tap', (tester) async {
       MathItem? got;
       await pumpBar(tester, onInsert: (i) => got = i);
-      await tester.tap(find.text('Shapes'));
+      await tester.tap(find.text('Structures'));
       await tester.pumpAndSettle();
 
       // A grid, not a column. Every gallery used to be one symbol per row —
@@ -653,7 +654,7 @@ void main() {
       // search box, for anyone who can see the door.
       await pumpBar(tester, onInsert: (_) {});
       for (final door in kMathDoors) {
-        expect(find.text(door.label), findsOneWidget,
+        expect(find.text(_t(door.label)), findsOneWidget,
             reason: door.label + ' is missing from the row');
         expect(mathDoorItems(door), isNotEmpty,
             reason: door.label + ' opens on nothing');
@@ -687,8 +688,9 @@ void main() {
         of: find.byType(MathBar),
         matching: find.byIcon(Icons.arrow_drop_down),
       );
-      expect(arrows, findsNWidgets(kMathDoors.length + 1),
-          reason: 'one per door, plus the search');
+      // Find has none: it opens a search box, not a menu of choices.
+      expect(arrows, findsNWidgets(kMathDoors.length),
+          reason: 'one per door');
     });
 
     testWidgets('clicking a second door opens it in the SAME click',
@@ -731,7 +733,7 @@ void main() {
       await tester.tap(find.text('Subjects'));
       await tester.pumpAndSettle();
       expect(find.text('Geometry'), findsOneWidget);
-      expect(find.text('Stats'), findsOneWidget);
+      expect(find.text('Statistics'), findsOneWidget);
       expect(find.text('Science'), findsOneWidget);
 
       // …and a single-subject door does not get one.
@@ -750,19 +752,19 @@ void main() {
       await tester.pumpAndSettle();
       // Where the student is looking, rather than a message that appears
       // somewhere else only after they press Enter.
-      expect(find.textContaining('Write the LaTeX by hand'), findsOneWidget);
+      expect(find.textContaining('Equation ▸ LaTeX'), findsOneWidget,
+          reason: 'the way to the LaTeX button, by its tab and name');
     });
 
-    testWidgets('the LaTeX view is one item behind the more menu',
+    testWidgets('LaTeX is a named button on the row, not behind a menu',
         (tester) async {
+      // It used to be one item behind ⋯, to save row width. On the command
+      // row (§7a.2c) nothing is behind a ⋯: a control shows its name, and the
+      // names go on every tab at once when there is no room for them.
       var toggled = 0;
       await pumpBar(tester, onInsert: (_) {}, onToggle: () => toggled++);
-      expect(find.text('LaTeX'), findsNothing,
-          reason: 'a word-labelled button for the escape hatch spends row '
-              'width on something most students never press');
-      await tester.tap(find.byTooltip('More'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Write the LaTeX by hand'));
+      expect(find.byTooltip('More'), findsNothing);
+      await tester.tap(find.text('LaTeX'));
       await tester.pumpAndSettle();
       expect(toggled, 1);
     });
@@ -781,10 +783,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(drawn, 1);
 
-      await tester.tap(find.byTooltip('More'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Draw the graph'), findsNothing,
-          reason: 'and it is not in both places');
+      expect(find.byTooltip('More'), findsNothing,
+          reason: 'and there is no second place for it to be');
     });
 
     testWidgets('and it is on the LaTeX face too, or the two disagree',
@@ -803,7 +803,7 @@ void main() {
     testWidgets('and in LaTeX mode the row says so in plain words',
         (tester) async {
       await pumpBar(tester, onInsert: (_) {}, latexMode: true);
-      expect(find.textContaining('Writing the LaTeX by hand'), findsOneWidget);
+      expect(find.textContaining('Writing LaTeX'), findsOneWidget);
       expect(find.byType(MathChip), findsNothing);
     });
 
@@ -841,9 +841,8 @@ void main() {
         // people look first again.
         await pumpBar(tester,
             onInsert: (_) {}, onEvaluateAtValue: () {});
-        await tester.tap(find.byTooltip('More'));
-        await tester.pumpAndSettle();
-        expect(find.textContaining('Evaluate at a value'), findsNothing);
+        expect(find.byTooltip('More'), findsNothing,
+            reason: 'there is no fold left for it to hide in');
       });
 
       testWidgets('is on the LaTeX face too, the same as Graph', (tester) async {

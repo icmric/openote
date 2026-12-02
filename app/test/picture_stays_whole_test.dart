@@ -10,8 +10,7 @@
 // A picture is `![](sha256:…)` with the line to itself, and it is drawn only
 // while that is true — so the same "hash where the picture was" also came from
 // typing just after one, deleting a selection so that its line joined the one
-// above, and pasting a copied picture into a sentence. A card written into the
-// prose (`?[front](back)`) is drawn the same way and broke the same way.
+// above, and pasting a copied picture into a sentence.
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,7 +34,6 @@ const _pic = '![](sha256:$_hash)';
 /// Sized, as a real picture is - a 1x1 PNG drawn at its own size is smaller
 /// than its resize grip, and a click on it lands on the grip.
 const _sized = '![](sha256:$_hash =120x80)';
-const _card = '?[osmosis](water crossing a membrane)';
 
 void main() {
   final png = base64Decode(
@@ -77,11 +75,6 @@ void main() {
     test('and Delete just before one', () {
       final c = make('Intro\n$_pic\nMore', caret: 6);
       expect(press(c, forward: true), 'Intro\n\nMore');
-    });
-
-    test('a card standing on its line is the same', () {
-      final c = make('$_card\nMore', caret: _card.length);
-      expect(press(c, forward: false), '\nMore');
     });
 
     test('NEGATIVE CONTROL: Backspace in ordinary text deletes one letter', () {
@@ -137,12 +130,6 @@ void main() {
       final c = make(_pic, caret: _pic.length);
       type(c, '\n');
       expect(c.text, '$_pic\n');
-    });
-
-    test('a card keeps its line too', () {
-      final c = make(_card, caret: _card.length);
-      type(c, 'x');
-      expect(c.text, '$_card\nx');
     });
 
     test('a note written with a picture mid-sentence is left as it was', () {

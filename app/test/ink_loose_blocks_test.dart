@@ -197,6 +197,17 @@ void main() {
       expect(again.map((b) => firstXs(b).first), [0, 60]);
     });
 
+    test('NOR WHEN ONLY ONE IS LEFT', () {
+      // One stroke is nothing to gather, so it reaches the save on its own,
+      // untouched and still holding the reference to all three.
+      final saved = InkStorage.persistAll(
+          [for (var i = 0; i < 3; i++) loose(i * 30.0, 0)], put);
+      final back = InkStorage.workingAll(saved, get)..removeRange(1, 3);
+
+      final again = InkStorage.workingAll(InkStorage.persistAll(back, put), get);
+      expect(again.map((b) => firstXs(b).first), [0]);
+    });
+
     test('a stroke added beside loaded ones keeps both', () {
       final saved =
           InkStorage.persistAll([loose(0, 0), loose(30, 0)], put);

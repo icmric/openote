@@ -19,6 +19,7 @@ library;
 import 'package:flutter/services.dart';
 
 import '../code/code_runner.dart';
+import '../l10n/l10n.dart';
 import 'wrap_selection.dart';
 
 /// The language a new — or unrecognised — code cell carries.
@@ -28,13 +29,31 @@ const String kDefaultLanguageId = 'text';
 /// "will this actually run?" is the one question the menu can answer that a
 /// student cannot; then families, so C, C++ and C# sit together instead of
 /// being scattered by spelling ("More logical ordering … c -> c++, c#").
-const String kRunsHereGroup = 'Runs on this device';
-const String _cFamily = 'C family';
-const String _common = 'Common languages';
-const String _web = 'Web pages';
-const String _data = 'Data files';
-const String _terminal = 'Terminal';
-const String _plain = 'Plain';
+///
+/// Ids, not words: [codeGroupIn] says them in the reader's language.
+const String kRunsHereGroup = 'runsHere';
+const String _cFamily = 'cFamily';
+const String _common = 'common';
+const String _web = 'web';
+const String _data = 'data';
+const String _terminal = 'terminal';
+const String _plain = 'plain';
+
+/// A group of the language picker, in [l]'s words.
+String codeGroupIn(L l, String group) => switch (group) {
+      kRunsHereGroup => l.codeGroupRunsHere,
+      _cFamily => l.codeGroupCFamily,
+      _common => l.codeGroupCommon,
+      _web => l.codeGroupWeb,
+      _data => l.codeGroupData,
+      _terminal => l.codeGroupTerminal,
+      _ => l.codeGroupPlain,
+    };
+
+/// A language's name as a person reads it. Names are the same everywhere
+/// (*Python*, *C++*) except *Plain text*, which is words.
+String codeLanguageNameIn(L l, CodeLanguage lang) =>
+    lang.id == kDefaultLanguageId ? l.codePlainText : lang.name;
 
 /// Brackets pair in every language; quotes do not, so they are per-language.
 const Map<String, String> _brackets = {'(': ')', '[': ']', '{': '}'};
@@ -209,6 +228,7 @@ const List<CodeLanguage> codeLanguages = [
 
   CodeLanguage(
       id: kDefaultLanguageId,
+      // stays-english: worded on screen by codeLanguageNameIn
       name: 'Plain text',
       group: _plain,
       aliases: ['plain', 'plaintext', 'txt'],

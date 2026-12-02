@@ -30,34 +30,8 @@ enum InkShape {
   ellipse,
   triangle;
 
-  /// What to call it, in the plainest word there is.
-  ///
-  /// Not translated, matching [EraserMode.label] in the same toolbar row. Both
-  /// are a gap rather than a decision — see the note on [tooltip].
-  String get label => switch (this) {
-        InkShape.line => 'Line',
-        InkShape.arrow => 'Arrow',
-        InkShape.rectangle => 'Rectangle',
-        InkShape.ellipse => 'Ellipse',
-        InkShape.triangle => 'Triangle',
-      };
-
-  /// The name, plus what Shift does to THIS shape.
-  ///
-  /// On the button rather than written beside the row, which is where it
-  /// started. Two reasons, and the second is the real one: a line of text in
-  /// the toolbar costs width on the control people came for, and "Shift =
-  /// regular" is exactly the sort of half-sentence somebody has to decode —
-  /// the year-10 bar says tell them what it does to the thing they are
-  /// pointing at. Nobody discovers a modifier key on their own, and a tooltip
-  /// is where they look when they wonder.
-  String get tooltip => switch (this) {
-        InkShape.line => 'Line — hold Shift to keep it straight',
-        InkShape.arrow => 'Arrow — hold Shift to keep it straight',
-        InkShape.rectangle => 'Rectangle — hold Shift for a square',
-        InkShape.ellipse => 'Ellipse — hold Shift for a circle',
-        InkShape.triangle => 'Triangle',
-      };
+  // The names, with what Shift does to each shape, are in
+  // `lib/l10n/labels.dart` as `InkShapeLabel.tooltip(L)`.
 }
 
 /// How many segments an ellipse is drawn with.

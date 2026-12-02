@@ -503,9 +503,6 @@ const int kInlineNestDepth = 4;
 // real marker as you typed it and came back as literal text the moment you
 // clicked away. See editor/list_editing.dart for the parser these feed.
 
-/// Every bullet character Markdown allows, and that people actually type.
-const String kBulletChars = r'-*+';
-
 final RegExp mdHeadingRe = RegExp(r'^(#{1,3})( +)');
 final RegExp mdCheckboxRe = RegExp(r'^([ \t]*)[-*+] \[( |x|X)\]\s?(.*)$');
 final RegExp mdBulletRe = RegExp(r'^([ \t]*)[-*+][ \t]+(.*)$');

@@ -11,8 +11,30 @@ on:
   # The cost is runner minutes on feature branches; the concurrency group below
   # already cancels superseded runs, and a wasted build is much cheaper than
   # discovering a break once it is on master.
+  #
+  # Not for a push that only changes WORDS: the docs, the website and the
+  # Markdown notes beside the code. No test reads any of them, and a full run
+  # is three systems and about twenty minutes. `app/assets/` is code whatever
+  # it is written in (the demo notebook's README is bundled and tested), so it
+  # is counted back in. Later patterns win.
   push:
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!site/**'
+      - '!**.md'
+      - 'app/assets/**'
+  # Only for a pull request from someone else's copy of the repository. One
+  # from a branch here was already run by its push, and running it twice
+  # only doubles the wait for the same answer (see `if:` on each job).
+  # The same list as above, written out (not shared through a YAML anchor).
   pull_request:
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!site/**'
+      - '!**.md'
+      - 'app/assets/**'
   workflow_dispatch:
 
 # A newer push to the same branch supersedes an in-flight run; three-OS desktop
@@ -27,9 +49,22 @@ jobs:
   # test/support/sqlite.dart skips every storage test when it can't find one.
   # Under CI that helper throws instead of skipping, so a broken build can't
   # masquerade as a green test run.
+  #
+  # SPLIT so the run is not as slow as one Mac. The Mac ran the whole suite on
+  # three cores after a 13-minute universal release build: 43 minutes, with
+  # every other job long finished. Now each system's RELEASE build (the one
+  # that ships, and on the Mac the older-Mac relink) is a job of its own with
+  # no tests, and the test FILES are shared between machines (see Test)
+  # that each make a quick debug build, which is all the tests need from a
+  # build: SQLite beside the runner (test/support/sqlite.dart looks in Debug
+  # and Release alike). The Rust parts are built `--release` whatever the
+  # build type, so every job on one system shares the same Rust cache.
+  # Linux is quick enough as one job and keeps analyze and the browser test.
   app:
-    name: app (${{ matrix.os }})
+    name: app (${{ matrix.os }}${{ matrix.part }})
     runs-on: ${{ matrix.os }}
+    # A pull request from a branch here was already run by its push.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
@@ -42,7 +77,19 @@ jobs:
         # pin keeps testing the release host, which is the promise this
         # matrix exists to keep. (24.04 rather than 22.04 for the libmpv
         # soname — see the comment on release.yml's linux job.)
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        #
+        # `build` is the flutter build mode; `shards` empty means no tests,
+        # and `shard` is which share of the test files this job runs.
+        include:
+          - { os: ubuntu-24.04, part: '', build: release, shards: '1', shard: '0' }
+          - { os: macos-latest, part: ', release build', build: release, shards: '', shard: '' }
+          - { os: macos-latest, part: ', tests 1/3', build: debug, shards: '3', shard: '0' }
+          - { os: macos-latest, part: ', tests 2/3', build: debug, shards: '3', shard: '1' }
+          - { os: macos-latest, part: ', tests 3/3', build: debug, shards: '3', shard: '2' }
+          - { os: windows-latest, part: ', release build', build: release, shards: '', shard: '' }
+          - { os: windows-latest, part: ', tests 1/3', build: debug, shards: '3', shard: '0' }
+          - { os: windows-latest, part: ', tests 2/3', build: debug, shards: '3', shard: '1' }
+          - { os: windows-latest, part: ', tests 3/3', build: debug, shards: '3', shard: '2' }
     defaults:
       run:
         working-directory: app
@@ -66,7 +113,11 @@ jobs:
       # app build pays a cold lto/codegen-units=1 compile.
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/onote_core
+          # The writing checker (rust/onote_text) is built by the same hook, and
+          # compiling Harper cold takes ~13 minutes, so it is cached too.
+          workspaces: |
+            rust/onote_core
+            rust/onote_text
 
       # macOS needs BOTH Apple targets installed, and this job is the only
       # automated exercise the macOS build hook
@@ -99,8 +150,18 @@ jobs:
       # their CMake hook, which builds without `--target`. macOS cannot: it
       # must name a target per architecture to produce a universal dylib.
       - name: Build Rust core for the tests (host-native)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.shards != ''
         working-directory: rust/onote_core
+        run: cargo build --release
+
+      # The same for the writing checker: `flutter test` loads it from
+      # `../rust/onote_text/target/release/` (OnoteText._find), and the tests
+      # that need it SKIP rather than fail when it is absent — so without this
+      # they would skip on macOS and pass everywhere else, and nobody would
+      # see the difference.
+      - name: Build the writing checker for the tests (host-native)
+        if: runner.os == 'macOS' && matrix.shards != ''
+        working-directory: rust/onote_text
         run: cargo build --release
 
       # PINNED for determinism: `channel: stable` resolves whatever is
@@ -156,15 +217,23 @@ jobs:
 
       - name: Build (Linux)
         if: runner.os == 'Linux'
-        run: flutter build linux --release
+        # Retries only a plugin's broken download; see the tool's header.
+        run: dart run tool/build_desktop.dart linux --${{ matrix.build }}
 
       - name: Build (macOS)
         if: runner.os == 'macOS'
-        run: flutter build macos --release
+        run: flutter build macos --${{ matrix.build }}
+
+      # The same relink the release does (see app/macos/relink_app_framework.sh),
+      # here so every push proves it still works, not only a tag. On the
+      # release build only: it reads the release build's app.o.
+      - name: Relink App.framework for older macOS
+        if: runner.os == 'macOS' && matrix.build == 'release'
+        run: bash macos/relink_app_framework.sh
 
       - name: Build (Windows)
         if: runner.os == 'Windows'
-        run: flutter build windows --release
+        run: dart run tool/build_desktop.dart windows --${{ matrix.build }}
 
       # Flutter's desktop build never subsets the Material icon font, because
       # `tool_backend.dart` passes `-dTreeShakeIcons="true"` WITH the quotes
@@ -184,10 +253,33 @@ jobs:
       # The github reporter annotates failures in the PR view and stays
       # quiet on success — `expanded` streamed a line per test (1,000+) into
       # the log websocket, which is not free on a Windows runner.
+      # Each test job runs its share of the FILES: every third file, say,
+      # sorted by name. Not `flutter test --total-shards`, which shares out
+      # the TESTS: every machine then compiled and loaded every one of the 396
+      # files to run a third of what was in them, and compiling is most of
+      # the time (first try, 28 November: 350 files ran on all three Macs,
+      # and two machines saved Windows under two minutes). The release-build
+      # jobs run none. Linux runs them all (`shards: 1`).
+      #
+      # The list goes on the command line, and on Windows `flutter` is a
+      # batch file, which cmd.exe limits to 8191 characters. A third of the
+      # files is about 4,100 today; this stops, saying why, well before the
+      # limit rather than letting Windows cut the list short.
       - name: Test
+        if: matrix.shards != ''
+        shell: bash
         env:
           CI: 'true'
-        run: flutter test --reporter github --file-reporter json:test-results.json
+        run: |
+          files=$(find test -name '*_test.dart' | sort \
+            | awk -v n=${{ matrix.shards }} -v i=${{ matrix.shard }} '(NR-1)%n==i' \
+            | tr '\n' ' ')
+          echo "$(wc -w <<< "$files") test files on this machine (${#files} characters)"
+          if [ "$RUNNER_OS" = Windows ] && [ ${#files} -gt 7000 ]; then
+            echo "::error::The list of test files is ${#files} characters, near cmd.exe's limit of 8191. Add a test machine to this system in ci.yml."
+            exit 1
+          fi
+          flutter test $files --reporter github --file-reporter json:test-results.json
 
       # The browser compiles Dart differently enough to break working code,
       # and until now nothing here ever compiled for one: the demo shipped
@@ -205,39 +297,20 @@ jobs:
           CI: 'true'
         run: flutter test --platform chrome --reporter github test/ink_decodes_on_the_web_test.dart
 
-      # NAME the failing tests in an annotation of our own. The github
+      # NAME the failing tests in an annotation of our own, and run each one
+      # again on its own to say whether it looks real or flaky. The github
       # reporter's only annotation is a count — "1069 passed, 1 failed" —
       # and job LOGS require authentication even on a public repository, so
-      # a red Test step named nothing to anyone without push access. This
-      # was learned the slow way: a full day of diagnosing this workflow was
-      # done through the anonymous API, where step names and timings are
-      # public but the one line that says WHICH test failed is not.
-      # Annotations are public; put the answer there.
-      - name: Name the failing tests
+      # a red Test step named nothing to anyone without push access.
+      # Annotations are public; put the answer there. The job stays red
+      # either way: a re-run that passes marks the TEST as the bug (see
+      # docs/writing-tests.md), it never turns the run green.
+      - name: Name the failing tests, and re-run each once
         if: failure()
         shell: bash
-        run: |
-          # failure() is true when ANY earlier step failed; without the file
-          # this step would stack a FileNotFoundError on top of the real
-          # failure (a broken build, say) and point everyone the wrong way.
-          [ -f test-results.json ] || exit 0
-          python - <<'PY'
-          import json
-          names = {}
-          for line in open('test-results.json', encoding='utf-8'):
-              try:
-                  e = json.loads(line)
-              except ValueError:
-                  continue
-              if e.get('type') == 'testStart':
-                  t = e['test']
-                  names[t['id']] = (t.get('name', '?'), t.get('url') or '')
-              elif (e.get('type') == 'testDone'
-                    and e.get('result') != 'success'
-                    and not e.get('hidden')):
-                  n, u = names.get(e['testID'], ('?', ''))
-                  print(f'::error::FAILED: {n}  [{u}]')
-          PY
+        env:
+          CI: 'true'
+        run: python tool/ci_failures.py
 
   # The Rust core (Apache-2.0 tier). Independent of Flutter by design — the core
   # is meant to be usable standalone, so CI proves it builds and tests without a
@@ -245,6 +318,8 @@ jobs:
   core:
     name: core (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # A pull request from a branch here was already run by its push.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
@@ -272,12 +347,37 @@ jobs:
       - name: Clippy
         run: cargo clippy -p onote_core --all-targets -- -D warnings
 
+  # The writing checker (AGPL tier, built on Harper). Tested on its own, with no
+  # Flutter anywhere: release mode, because Harper's dictionary and grammar
+  # rules in a debug build are slow enough to time a job out.
+  text:
+    name: writing checker (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # A pull request from a branch here was already run by its push.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: rust/onote_text
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/onote_text
+      - run: cargo test --release
+
   # Guards the licensing invariant recorded in ADR-0005: onote_core is the
   # permissive tier, and a single copyleft crate in its dependency graph would
   # silently void the promise that anyone can read and write .onote files.
   licence-invariant:
     name: core stays permissive
     runs-on: ubuntu-latest
+    # A pull request from a branch here was already run by its push.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -287,4 +387,10 @@ jobs:
           tool: cargo-deny
       - name: Check dependency licences
         working-directory: rust/onote_core
+        run: cargo deny check licenses
+      # The writing checker is allowed more licences than the core (its tree
+      # has MPL-2.0 and BSD), but the list is closed: a Harper upgrade that
+      # brings in anything else fails here and gets read, not shipped.
+      - name: Check the writing checker's dependency licences
+        working-directory: rust/onote_text
         run: cargo deny check licenses

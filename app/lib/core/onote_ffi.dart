@@ -29,8 +29,8 @@ export 'onote_ffi_native.dart'
 /// `\$` is here for the second repair: a symbol from OneNote's palette was
 /// imported wrapped in `\$…\$`, which reads correctly until you click into the
 /// box. A page containing no dollar at all — almost all of them — still costs
-/// one substring scan and nothing else, and the repair itself leaves real
-/// equations alone.
+/// one substring scan and nothing else, and the repair itself only takes the
+/// dollars from around a lone symbol, never from prices or typed equations.
 ///
 /// Pure Dart, so it stays in the shared file: the test for "does this page
 /// need repairing" is worth having on every platform even where the repair

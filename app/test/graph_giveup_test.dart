@@ -21,6 +21,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/l10n/labels.dart';
 import 'package:openote/export/import_job.dart';
 import 'package:openote/export/import_status.dart';
 import 'package:openote/export/onenote_import.dart';
@@ -54,6 +57,11 @@ Map<String, dynamic> section(String name, List<Map<String, dynamic>> pages) => {
       'section': {'pages': pages},
     };
 
+
+/// What the import card says, in English.
+final _en = lookupL(const Locale('en'));
+String _said(ImportJob job) => job.status.describe(_en);
+
 void main() {
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
@@ -77,8 +85,7 @@ void main() {
 
       await expectLater(
         c.pageHtml('p1'),
-        throwsA(isA<GraphGaveUp>().having((e) => e.message, 'message',
-            allOf(contains('limiting'), contains('Try again')))),
+        throwsA(isA<GraphGaveUp>().having((e) => e.problem, 'problem', GraphProblem.busy)),
       );
       // The point is that it gave up, not that it gave up quickly — but ten
       // retries at up to two minutes each is over twenty minutes of silence,
@@ -199,9 +206,7 @@ void main() {
 
       await expectLater(
         c.pageHtml('p1'),
-        throwsA(isA<GraphException>().having((e) => e.message, 'message',
-            allOf(contains('lost its connection'), contains('nothing already '
-                'imported has been lost')))),
+        throwsA(isA<GraphException>().having((e) => e.problem, 'problem', GraphProblem.unreachable)),
       );
       expect(n, lessThanOrEqualTo(5),
           reason: 'a few quick tries, not a long silence');
@@ -277,7 +282,7 @@ void main() {
       // which is right for one page and catastrophic here: swallowed, a
       // give-up would produce a notebook of hundreds of empty pages and call
       // it a success.
-      expect(GraphGaveUp('x'), isA<GraphException>());
+      expect(GraphGaveUp(GraphProblem.busy), isA<GraphException>());
     });
   });
 
@@ -322,8 +327,7 @@ void main() {
           sectionsTotal: 6,
         ));
         // …and then the service stops letting anything through.
-        throw GraphGaveUp('Microsoft is limiting how fast Openote can read '
-            'this account. Everything brought in so far has been kept.');
+        throw GraphGaveUp(GraphProblem.busy);
       });
       expect(job, isNotNull);
       await settle(job!);
@@ -339,7 +343,7 @@ void main() {
       // failure invites the student to delete it and start over, which is the
       // one action that would actually lose the work.
       expect(job.state, ImportJobState.done);
-      expect(job.message, contains('2 pages already brought over are here'));
+      expect(_said(job), contains('2 pages are here'));
     });
 
     test('an unexpected fault keeps them too', () async {
@@ -369,7 +373,7 @@ void main() {
       expect(repo.loadNodes(nb.id).where((n) => n.kind == NodeKind.page),
           hasLength(1));
       expect(job.state, ImportJobState.done);
-      expect(job.message, contains('1 page'));
+      expect(_said(job), contains('1 page'));
     });
 
     test('the long wait before the first page says something', () async {
@@ -392,7 +396,7 @@ void main() {
             sectionsTotal: sections,
             preparing: true,
           ));
-          said.add(ImportJob.current!.message);
+          said.add(_said(ImportJob.current!));
         }
 
         tick(0, 0); // before anything is known
@@ -403,7 +407,7 @@ void main() {
       });
       await settle(job!);
 
-      expect(said[0], 'Looking through your notebook…');
+      expect(said[0], 'Checking notebook…');
       expect(said[1], contains('12 sections'));
       expect(said[2], contains('332 pages'));
       for (final m in said) {
@@ -439,15 +443,14 @@ void main() {
           preparing: true,
         ));
         // …then fail with something worth reading.
-        throw GraphException('Microsoft would not answer for that notebook.',
-            details: 'HTTP 404');
+        throw GraphException(GraphProblem.notebookGone, details: 'HTTP 404');
       });
       await settle(job!);
 
       expect(job.state, ImportJobState.failed);
       expect(job.status.stage, isNot(ImportStage.foundSections),
           reason: 'finishing must not leave a progress stage on screen');
-      expect(job.status.stage, ImportStage.raw);
+      expect(job.status.stage, ImportStage.graphFailed);
     });
 
     test('the reason survives into the card body', () async {
@@ -456,14 +459,12 @@ void main() {
 
       final job = ImportJob.startFromCloud(app, 'Computing Science',
           (sink, onProgress, shouldCancel) async {
-        throw GraphException('Microsoft would not answer for that notebook.',
-            details: 'HTTP 404');
+        throw GraphException(GraphProblem.notebookGone, details: 'HTTP 404');
       });
       await settle(job!);
 
-      expect(job.status.stage, ImportStage.raw);
-      expect(job.status.detail, contains('would not answer'));
-      expect(job.message, contains('would not answer'));
+      expect(job.status.stage, ImportStage.graphFailed);
+      expect(_said(job), 'That notebook is no longer in OneNote.');
     });
 
     test('a notebook that got nothing at all is still cleaned up', () async {
@@ -473,7 +474,7 @@ void main() {
 
       final job = ImportJob.startFromCloud(app, 'Nothing Doing',
           (sink, onProgress, shouldCancel) async {
-        throw GraphGaveUp('refused from the first request');
+        throw GraphGaveUp(GraphProblem.busy, details: 'refused from the first request');
       });
       await settle(job!);
 

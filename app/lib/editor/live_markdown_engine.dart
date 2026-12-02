@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
 import 'package:flutter/services.dart';
 
 import '../markdown/md_render.dart';
@@ -11,16 +14,23 @@ import '../update/app_update.dart' show kAppVersion;
 import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../model/tags.dart';
+import '../core/onote_text.dart' show OnoteText, TextFinding;
+import '../spell/autocorrect_table.dart';
 import '../spell/spell_checker.dart';
+import '../spell/writing_review.dart' show ReviewCategory;
+import '../spell/writing_checker.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import '../math/equation_editor.dart';
 import '../math/evaluate.dart';
 import '../math/math_editor.dart';
 import '../math/math_field.dart';
 import '../canvas/portal_view.dart';
+import 'auto_writing.dart';
 import 'block_atom_host.dart';
 import 'emphasis_guard.dart';
+import 'fix_notice.dart';
+import 'inline_atom_view.dart' show InlineAtomHost;
 import 'inline_math_editor.dart';
 import 'list_editing.dart';
 import 'math_paste_formatter.dart';
@@ -55,6 +65,8 @@ class LiveMarkdownEngine extends OnoteTextEditor {
       child: MarkdownView(
         text: deserialize(block.content),
         baseStyle: s.baseStyle,
+        // The word Review writing is on, lit up in the page.
+        mark: app.reviewMarkFor(block.id),
         onWikiLink: (label, id) => app.openWikiLink(label, id),
         // In-flow images (Data Model §5.1): resolve sha256: refs from the
         // notebook's content-addressed blob store.
@@ -106,12 +118,19 @@ class LiveMarkdownEngine extends OnoteTextEditor {
     required Block block,
     required AppState app,
     required ValueChanged<String> onChanged,
+    String? text,
+    bool part = false,
+    InlineAtomHost Function(
+            {required void Function(bool holding) onKeyboard,
+            required void Function(String id) onExit})?
+        partObjects,
   }) {
     final session = _LiveMarkdownSession(
       app: app,
       blockId: block.id,
+      part: part,
       controller: LiveMarkdownController(
-          text: deserialize(block.content), dark: false)
+          text: text ?? deserialize(block.content), dark: false)
         // The same resolver the read view gets, so an in-flow image is a
         // picture in both — see the note in live_markdown_controller.dart on
         // how it stays there without desyncing a single caret offset.
@@ -124,10 +143,22 @@ class LiveMarkdownEngine extends OnoteTextEditor {
       // one call, made before the text is saved, so what is written is always
       // a block whose references and payloads agree.
       onChanged: (text) {
-        reconcileBlockAtoms(app, block.id, text);
+        // Never for a part: the block's objects belong to the block's own
+        // text, which this is not (see [OnoteTextEditor.openSession]).
+        if (!part) reconcileBlockAtoms(app, block.id, text);
         onChanged(text);
       },
     );
+    if (part) {
+      if (partObjects != null) {
+        session.controller.atomHost = partObjects(
+            onKeyboard: session._atomTookKeyboard,
+            onExit: session._leaveAtom);
+      }
+      return session
+        ..spellCheckEnabled = app.spellCheckEnabled
+        ..scheduleInitialSpellCheck();
+    }
     session.controller.atomHost = blockAtomHost(
       app,
       block.id,
@@ -304,6 +335,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     required this.controller,
     required this.blockId,
     required this.onChanged,
+    this.part = false,
   }) {
     // Resizing a picture rewrites the buffer from inside the controller, and a
     // programmatic edit never fires TextField.onChanged — without this the new
@@ -435,6 +467,11 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// before the reference to it reaches the buffer.
   final String blockId;
 
+  /// One piece of the block (a card's side), not its text: no inline objects
+  /// are made here and nothing reaches past the field to move the box. See
+  /// [OnoteTextEditor.openSession].
+  final bool part;
+
   @override
   bool get inlineMathFocused => _mathFocus.hasFocus;
 
@@ -459,8 +496,11 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// would be a reference to nothing for as long as that took.
   @override
   bool startInlineTable({bool onlyAfterText = false}) {
-    final b = app.blockById(blockId);
-    if (b == null) return false;
+    // Made through whichever host this field draws its objects from: the
+    // paragraph's, or a card's own. One way to make a table, wherever it goes.
+    final host = controller.atomHost;
+    final add = host?.add;
+    if (add == null) return false;
     final v = controller.value;
     final t = v.text;
     if (!v.selection.isValid || !v.selection.isCollapsed) return false;
@@ -492,7 +532,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
       type: 'table',
       content: {...table.toContent(), 'madeIn': kAppVersion},
     );
-    InlineAtom.putIn(b.content, atom);
+    add(atom);
     // An empty line means you are starting from scratch, so the caret goes
     // in the FIRST cell; a line with writing on it has just become that
     // cell, so the caret goes to the next one.
@@ -506,6 +546,32 @@ class _LiveMarkdownSession extends OnoteEditSession {
     _applyEdit(TextEditingValue(
       text: t.replaceRange(start, end, ref),
       selection: TextSelection.collapsed(offset: start + ref.length),
+      composing: TextRange.empty,
+    ));
+    return true;
+  }
+
+  @override
+  bool insertObject(InlineAtom atom, {required String alt}) {
+    final add = controller.atomHost?.add;
+    if (add == null) return false;
+    final v = controller.value;
+    final t = v.text;
+    final at =
+        v.selection.isValid ? v.selection.start.clamp(0, t.length) : t.length;
+    final end = v.selection.isValid ? v.selection.end.clamp(0, t.length) : at;
+    // On a line of its own: an object is a block in the writing.
+    final lead = at == 0 || t[at - 1] == '\n' ? '' : '\n';
+    final trail = end < t.length && t[end] == '\n' ? '' : '\n';
+    // The object before its reference, as for a table: the save that follows
+    // keeps objects and references in step, and a reference that arrived
+    // first would point at nothing.
+    add(atom);
+    final ref = atom.reference(alt);
+    final insert = '$lead$ref$trail';
+    _applyEdit(TextEditingValue(
+      text: t.replaceRange(at, end, insert),
+      selection: TextSelection.collapsed(offset: at + insert.length),
       composing: TextRange.empty,
     ));
     return true;
@@ -863,6 +929,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
       }
     }
     onChanged(controller.text);
+    _typed = true;
     _scheduleSpellCheck();
   }
 
@@ -972,11 +1039,12 @@ class _LiveMarkdownSession extends OnoteEditSession {
     final sel = controller.selection;
     if (!sel.isValid || !sel.isCollapsed) return false;
     final at = sel.baseOffset;
-    final b = app.blockById(blockId);
-    if (b == null) return false;
+    // The objects this field draws: the block's, or a card side's own.
+    final host = controller.atomHost;
+    if (host == null) return false;
     for (final r in InlineAtom.referencesIn(controller.text)) {
       if (at != (fromRight ? r.end : r.start)) continue;
-      final atom = InlineAtom.allIn(b.content)[r.id];
+      final atom = host.atoms()[r.id];
       // A picture, or something a newer build made: nothing to step into, so
       // the caret goes on past it as it always did.
       if (atom == null || atom.type != 'table') return false;
@@ -1125,18 +1193,322 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// the whole span tree mid-word makes typing feel busy.
   Timer? _spellDebounce;
 
+  /// Grammar findings for the text as last checked, kept for the right-click
+  /// menu (which needs their message and fixes, not just where they are).
+  List<TextFinding> _grammarFindings = const [];
+
+  /// The misspellings as last checked, with their suggestions (see above).
+  List<TextFinding> _spellingFindings = const [];
+
+  // ── No red flash on the word being typed ─────────────────────────────────
+  //
+  // `didnt` is underlined for the moment between its last letter and the space
+  // that finishes it, and then the space fixes it: a red line that appears and
+  // vanishes. A word is only wrong once it is FINISHED, so while the person is
+  // typing, the word the caret is at the end of is left alone. It is marked as
+  // soon as the caret leaves it (a space, a click elsewhere), if it is still
+  // wrong by then.
+
+  /// The text the findings below were found in, and the old word list's ranges
+  /// (it attaches no findings).
+  String _checkedText = '';
+  List<TextRange> _fallbackRanges = const [];
+
+  /// Whether the person has typed in this box since it opened. Opening a note
+  /// and putting the caret at the end of a word that was already wrong must
+  /// still show the line.
+  bool _typed = false;
+  int _lastCaret = -1;
+  bool _watchingCaret = false;
+
+  /// The red marks to show now: every misspelling, except the word the caret is
+  /// still at the end of while it is being typed.
+  List<TextRange> _visibleSpelling() {
+    final all = _spellingFindings.isEmpty
+        ? _fallbackRanges
+        : [
+            for (final f in _spellingFindings)
+              TextRange(start: f.start, end: f.end)
+          ];
+    final sel = controller.selection;
+    final caret = sel.isValid && sel.isCollapsed ? sel.baseOffset : -1;
+    if (!_typed || caret < 0) return all;
+    return [for (final r in all) if (r.end != caret) r];
+  }
+
+  void _onCaretMoved() {
+    final sel = controller.selection;
+    final caret = sel.isValid && sel.isCollapsed ? sel.baseOffset : -1;
+    if (caret == _lastCaret) return;
+    _lastCaret = caret;
+    // Findings for text that has since changed would land on the wrong
+    // letters: wait for the check that follows the edit.
+    if (_disposed || controller.text != _checkedText) return;
+    final next = _visibleSpelling();
+    final now = controller.misspellings;
+    if (next.length == now.length) {
+      var same = true;
+      for (var i = 0; i < next.length; i++) {
+        if (next[i] != now[i]) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
+    controller.misspellings = next;
+  }
+
   void _scheduleSpellCheck({Duration delay = const Duration(milliseconds: 300)}) {
-    if (!spellCheckEnabled) {
+    if (!_watchingCaret) {
+      _watchingCaret = true;
+      controller.addListener(_onCaretMoved);
+    }
+    final dialect = app.writingDialect;
+    final spelling = spellCheckEnabled;
+    final grammar = app.grammarCheckEnabled;
+    // Load the checker in the background now, so that neither the first
+    // underline nor the first automatic fix has to wait for it.
+    if (dialect != null) unawaited(OnoteText.warmUp(dialect));
+    // Nothing to do, or not English: show nothing. A language the checker does
+    // not know must never be underlined with English's rules.
+    if (dialect == null || (!spelling && !grammar)) {
       controller.misspellings = const [];
+      controller.grammarMarks = const [];
+      controller.punctuationMarks = const [];
+      _grammarFindings = const [];
+      _spellingFindings = const [];
       return;
     }
     _spellDebounce?.cancel();
     _spellDebounce = Timer(delay, () async {
-      final checker = SpellChecker.loaded ?? await SpellChecker.instance();
-      // The session may have been disposed while the dictionary loaded.
-      if (_disposed) return;
-      controller.misspellings = checker.check(controller.text);
+      final text = controller.text;
+      final result = await WritingChecker.check(text,
+          dialect: dialect, spelling: spelling, grammar: grammar);
+      // The session may have been disposed while the checker ran, and the
+      // person may have kept typing: an answer for text that is gone would
+      // underline the wrong letters.
+      if (_disposed || controller.text != text) return;
+      // What was ignored in Review writing stays ignored here too.
+      bool kept(TextFinding f) => !app.isWritingIgnored(blockId, text, f);
+      final spelled = [for (final f in result.spellingFindings) if (kept(f)) f];
+      final flagged = [for (final f in result.grammar) if (kept(f)) f];
+      _checkedText = text;
+      _fallbackRanges = result.spelling;
+      _spellingFindings = spelled;
+      _grammarFindings = flagged;
+      controller.misspellings = _visibleSpelling();
+      // Grammar and punctuation are drawn differently (a double line and a
+      // dotted one), the same way the review panel tells them apart.
+      controller.grammarMarks = [
+        for (final f in flagged)
+          if (ReviewCategory.of(f) != ReviewCategory.punctuation)
+            TextRange(start: f.start, end: f.end)
+      ];
+      controller.punctuationMarks = [
+        for (final f in flagged)
+          if (ReviewCategory.of(f) == ReviewCategory.punctuation)
+            TextRange(start: f.start, end: f.end)
+      ];
     });
+  }
+
+  /// The last automatic fix, while Backspace can still take it back; and the
+  /// words the person has put back as typed, which are not fixed again.
+  AutoFix? _lastFix;
+  final Set<String> _keepAsTyped = {};
+
+  /// Backspace straight after a fix: put the word back as it was typed, keep
+  /// the character that finished it, and remember the word. True when it did.
+  bool _undoAutoFix() {
+    final fix = _lastFix;
+    if (fix == null || _disposed) return false;
+    _lastFix = null;
+    final v = controller.value;
+    // Only straight after the fix: nothing typed, caret not moved.
+    if (v.text != fix.value.text ||
+        !v.selection.isCollapsed ||
+        v.selection.baseOffset != fix.value.selection.baseOffset) {
+      return false;
+    }
+    _keepAsTyped.add(fix.original.toLowerCase());
+    _dismissNotice();
+    controller.value = fix.before.copyWith(composing: TextRange.empty);
+    onChanged(controller.text);
+    _scheduleSpellCheck(delay: const Duration(milliseconds: 10));
+    _armRedo(
+        undone: fix.value, current: controller.value, key: fix.original.toLowerCase());
+    return true;
+  }
+
+  /// After an automatic fix is taken back, Redo puts it back. The fix's undo is
+  /// not a step on the app's stack, so without this Redo was dead after it:
+  /// whatever undo has just done, redo has to be there to do it again. Only
+  /// while the text is exactly as the undo left it.
+  void _armRedo(
+      {required TextEditingValue undone,
+      required TextEditingValue current,
+      required String key}) {
+    app.autoFixRedo = () {
+      if (_disposed) return false;
+      final v = controller.value;
+      if (v.text != current.text ||
+          v.selection.baseOffset != current.selection.baseOffset) {
+        return false;
+      }
+      _keepAsTyped.remove(key);
+      controller.value = undone.copyWith(composing: TextRange.empty);
+      onChanged(controller.text);
+      _scheduleSpellCheck(delay: const Duration(milliseconds: 10));
+      return true;
+    };
+  }
+
+  // ── "I changed that word": the marker under an automatic fix ────────────
+
+  FixNotice? _notice;
+  OverlayEntry? _noticeEntry;
+  final ValueNotifier<Offset?> _noticeAt = ValueNotifier<Offset?>(null);
+  bool _noticeWatching = false;
+
+  /// A fix has just been made. Shown once the text has the fix in it (this is
+  /// called while the field is still working out the edit).
+  void _noticeFix(AutoFix f) {
+    _dismissNotice();
+    final notice = FixNotice(
+      start: f.start,
+      typed: f.typed,
+      put: f.put,
+      keepKey: f.original.toLowerCase(),
+      textAtFix: f.value.text,
+    );
+    _notice = notice;
+    if (!_noticeWatching) {
+      _noticeWatching = true;
+      controller.addListener(_onNoticeText);
+      app.canvas.addListener(_onNoticeMoved);
+      _focus.addListener(_onNoticeFocus);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_disposed || _notice != notice) return;
+      if (!notice.stillWanted(controller.text, controller.selection)) {
+        _dismissNotice();
+        return;
+      }
+      controller.fixedMarks = [TextRange(start: notice.start, end: notice.end)];
+      _placeNotice();
+    });
+    // The post-frame callback needs a frame to run in.
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _onNoticeText() {
+    final n = _notice;
+    if (n == null) return;
+    if (!n.stillWanted(controller.text, controller.selection)) {
+      _dismissNotice();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _placeNotice());
+  }
+
+  void _onNoticeMoved() {
+    if (_notice == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _placeNotice());
+  }
+
+  void _onNoticeFocus() {
+    if (!_focus.hasFocus) _dismissNotice();
+  }
+
+  /// Put the marker under the fixed word, in the overlay.
+  void _placeNotice() {
+    final n = _notice;
+    final ctx = _lastContext;
+    if (_disposed || n == null || ctx == null || !ctx.mounted) return;
+    final st = _editableState();
+    final overlay = Overlay.maybeOf(ctx);
+    if (st == null || overlay == null) return;
+    try {
+      final r = st.renderEditable;
+      if (!r.hasSize || n.start > controller.text.length) return;
+      final local = r.getLocalRectForCaret(TextPosition(offset: n.start));
+      final g = r.localToGlobal(Offset(local.left, local.bottom));
+      final box = overlay.context.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) return;
+      final o = box.globalToLocal(g);
+      // Inside the window: never half off the right-hand edge.
+      final maxLeft = (box.size.width - 160).clamp(0.0, double.infinity);
+      _noticeAt.value = Offset(o.dx.clamp(4.0, maxLeft), o.dy + 3);
+      if (_noticeEntry == null) {
+        final entry = OverlayEntry(
+          builder: (_) => ValueListenableBuilder<Offset?>(
+            valueListenable: _noticeAt,
+            builder: (context, at, _) {
+              final cur = _notice;
+              if (at == null || cur == null) return const SizedBox.shrink();
+              return Stack(children: [
+                Positioned(
+                  left: at.dx,
+                  top: at.dy,
+                  child: FixNoticeChip(typed: cur.typed, onTap: _revertNotice),
+                ),
+              ]);
+            },
+          ),
+        );
+        overlay.insert(entry);
+        _noticeEntry = entry;
+      }
+    } catch (_) {
+      // No layout yet, or the field went away between frames: no marker.
+    }
+  }
+
+  /// Put the word back as it was typed, and do not change it again.
+  void _revertNotice() {
+    final n = _notice;
+    if (n == null || _disposed) return;
+    final text = controller.text;
+    if (!n.stillWanted(text, controller.selection) ||
+        text.substring(n.start, n.end) != n.put) {
+      _dismissNotice();
+      return;
+    }
+    final caret = controller.selection.baseOffset;
+    final delta = n.typed.length - n.put.length;
+    final before = controller.value;
+    _keepAsTyped.add(n.keepKey);
+    _lastFix = null;
+    _dismissNotice();
+    controller.value = TextEditingValue(
+      text: text.replaceRange(n.start, n.end, n.typed),
+      selection: TextSelection.collapsed(offset: caret >= n.end ? caret + delta : caret),
+    );
+    onChanged(controller.text);
+    _armRedo(undone: before, current: controller.value, key: n.keepKey);
+    _scheduleSpellCheck(delay: const Duration(milliseconds: 10));
+    _focus.requestFocus();
+  }
+
+  void _dismissNotice() {
+    if (_notice == null && _noticeEntry == null) return;
+    _notice = null;
+    _noticeAt.value = null;
+    try {
+      _noticeEntry?.remove();
+      _noticeEntry?.dispose();
+    } catch (_) {}
+    _noticeEntry = null;
+    if (_noticeWatching) {
+      _noticeWatching = false;
+      controller.removeListener(_onNoticeText);
+      app.canvas.removeListener(_onNoticeMoved);
+      _focus.removeListener(_onNoticeFocus);
+    }
+    if (!_disposed && controller.fixedMarks.isNotEmpty) {
+      controller.fixedMarks = const [];
+    }
   }
 
   /// Check the text a session opens with, without waiting for a keystroke.
@@ -1215,7 +1587,9 @@ class _LiveMarkdownSession extends OnoteEditSession {
     // to belong to yet. The first real keystroke clears
     // `pendingEmptyBlockId` (see `TextBlockView`'s `onChanged`), so this
     // never fires again once the student has actually started writing.
-    if (!hw.isShiftPressed && app.pendingEmptyBlockId == app.editingBlockId) {
+    if (!part &&
+        !hw.isShiftPressed &&
+        app.pendingEmptyBlockId == app.editingBlockId) {
       final nudge = app.navigateNudge;
       if (nudge != null) {
         final dx = switch (k) {
@@ -1268,6 +1642,9 @@ class _LiveMarkdownSession extends OnoteEditSession {
       // exists to remove, reappearing on the one keystroke that declines.
       if (next == null) return KeyEventResult.handled;
     } else if (k == LogicalKeyboardKey.backspace) {
+      // Straight after an automatic fix, Backspace takes the fix back (and only
+      // the fix): the word returns as typed and is not fixed again.
+      if (!hw.isShiftPressed && _undoAutoFix()) return KeyEventResult.handled;
       // Backspace at an equation's right edge steps INSIDE it (v0.20 B.5) -
       // the default would eat the closing dollar nobody can see and revert
       // the whole equation to source, the exact defect class markerAwareDelete
@@ -1528,6 +1905,32 @@ class _LiveMarkdownSession extends OnoteEditSession {
     );
   }
 
+  /// **On a Mac (and the web), `readOnly` would take the keyboard, not give it
+  /// away.**
+  ///
+  /// Everywhere else a read-only field drops its keyboard connection, which is
+  /// what [_field] relies on to hand the keyboard to a card, a cell or an
+  /// equation inside this paragraph. On macOS and the web Flutter keeps a
+  /// read-only field connected, so its text can be selected through the
+  /// system (`EditableTextState._shouldCreateInputConnection`), and on those
+  /// two it also RECONNECTS a read-only field that has focus every time it is
+  /// rebuilt (`didUpdateWidget`: `oldWidget.readOnly && _hasFocus`, with no
+  /// look at the new value). This paragraph "has focus" while anything inside
+  /// it does, and it is rebuilt whenever the card in it changes. So: the first
+  /// letter reached the card, the paragraph was rebuilt, took the keyboard,
+  /// and every letter after that went to a read-only field and vanished, while
+  /// Arrows and Backspace (key events, which follow the focus) still worked.
+  /// *"i can only type one character at a time ... it doesnt register any key
+  /// presses"*, on a 2014 MacBook Air, 28 November 2026.
+  ///
+  /// There, read-only is not set at all. It never closed the connection there
+  /// in the first place, so nothing is lost; the caret and the keys are still
+  /// switched off by [inlineChildFocused] (`showCursor`, `_onKey`), and the
+  /// paragraph's own connection only comes back when it asks for the focus
+  /// itself.
+  static bool get _readOnlyKeepsKeyboard =>
+      kIsWeb || defaultTargetPlatform == TargetPlatform.macOS;
+
   Widget _field(BuildContext context, TextSurface s) => ListenableBuilder(
       // The host keeps focus while an inline equation is edited (the field is
       // its focus DESCENDANT), so without this the paragraph blinks a second
@@ -1537,7 +1940,13 @@ class _LiveMarkdownSession extends OnoteEditSession {
       // becomes it again, which is precisely when this field's caret, its key
       // handling and its keyboard have to change hands.
       listenable: Listenable.merge([_focus, _mathFocus, _atomFocus]),
-      builder: (context, _) => TextField(
+      builder: (context, _) {
+        return _textField(
+            context, s, inlineChildFocused && !_readOnlyKeepsKeyboard);
+      });
+
+  Widget _textField(BuildContext context, TextSurface s, bool readOnly) =>
+      TextField(
       controller: controller,
       focusNode: _focus,
       // Fires ONCE, after the caret has been placed, and never for a tap
@@ -1575,7 +1984,9 @@ class _LiveMarkdownSession extends OnoteEditSession {
       // This is the third gate, after the key handler and the caret: the
       // first two decide who ACTS on a keystroke, and this one decides who
       // receives it at all.
-      readOnly: inlineChildFocused,
+      // Not on a Mac or the web, where it does the opposite: see
+      // [_readOnlyKeepsKeyboard].
+      readOnly: readOnly,
       maxLines: null,
       style: s.baseStyle,
       // NON-FORCED strut, explicitly. TextField's default when none is
@@ -1604,6 +2015,32 @@ class _LiveMarkdownSession extends OnoteEditSession {
         // and this one is what stops the very next space from taking that
         // apart in front of the student. It needs to see the wrapped text.
         EmphasisGuardFormatter(app, s.block.id),
+        // After everything else, on the text as it will actually be: a
+        // certain typo or a missing capital, fixed as the word is finished.
+        // English only; see auto_writing.dart.
+        AutoWritingFormatter(
+          enabled: () => app.writingDialect != null,
+          autoCorrect: () => app.autoCorrectEnabled,
+          autoCapitalize: () => app.autoCapitalizeEnabled,
+          correct: (w) {
+            // A list of spellings that are wrong in every context, not the
+            // checker's nearest word: see autocorrect_table.dart.
+            if (app.writingDialect == null ||
+                learnedWords.contains(w.toLowerCase())) {
+              return null;
+            }
+            return autocorrectFor(w);
+          },
+          keep: _keepAsTyped,
+          onFix: (f) {
+            _lastFix = f;
+            // Ctrl+Z straight after this takes back just this fix.
+            app.autoFixUndo = _undoAutoFix;
+            // And a marker under the word says it was changed, with a way back
+            // for as long as it is still fresh.
+            _noticeFix(f);
+          },
+        ),
       ],
       decoration: InputDecoration(
         isDense: true,
@@ -1621,7 +2058,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
         filled: false,
         hintText: s.hintText,
         hintStyle:
-            const TextStyle(color: OnoteColors.graphite400, fontSize: 13),
+            TextStyle(color: context.surfaces.textDisabled, fontSize: 13),
       ),
       // Spell suggestions on right-click. Flutter's own spell-check menu
       // is unreachable here (see spell/spell_checker.dart for why), so the
@@ -1636,19 +2073,21 @@ class _LiveMarkdownSession extends OnoteEditSession {
         // same rule, stated the same way as the caret is two lines up.
         if (inlineChildFocused) return const SizedBox.shrink();
         final items = [...editable.contextMenuButtonItems];
-        final extra = _spellMenuItems(editable);
+        final extra = _spellMenuItems(context, editable);
         final picture = _pictureMenuItems(context, editable);
         final link = _linkMenuItems(context, editable);
         // The block menu's clothes, so the two menus a right-click can
         // produce are one object with two contents — see
         // [onoteTextContextMenu].
         return onoteTextContextMenu(
-            context, editable, [...picture, ...link, ...extra, ...items]);
+            context, editable, [...picture, ...link, ...extra, ...items],
+            suggestions: _suggestionItems);
       },
       onChanged: (v) {
         onChanged(v);
+        _typed = true;
         _scheduleSpellCheck();
-      }));
+      });
 
   /// **"Save image as…" for a picture sitting IN the sentence.**
   ///
@@ -1668,7 +2107,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     if (ref == null) return const [];
     return [
       ContextMenuButtonItem(
-        label: 'Save image as…',
+        label: L.of(context).menuSavePicture,
         onPressed: () {
           editable.hideToolbar();
           // An in-flow reference records no mime — it is the hash and nothing
@@ -1676,7 +2115,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
           unawaited(savePictureBytes(
             context,
             app.blob(ref.hash),
-            notHereYet: "That picture isn't here yet — it may still be syncing.",
+            notHereYet: L.of(context).pictureNotHere,
           ));
         },
       ),
@@ -1730,7 +2169,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     if (!site.ok || !site.isEdit) return const [];
     return [
       ContextMenuButtonItem(
-        label: 'Edit link…',
+        label: L.of(context).linkTitleEdit,
         onPressed: () {
           editable.hideToolbar();
           unawaited(
@@ -1751,9 +2190,11 @@ class _LiveMarkdownSession extends OnoteEditSession {
       // the target, because a page id is opaque and a guess about somebody's
       // data is a bug waiting for the one id that breaks it. A web address has
       // no window to become.
-      if (site.wiki && (site.url?.isNotEmpty ?? false))
+      // Not from a card's side: the window would go below the box, leaving
+      // the card's words without the link they were written around.
+      if (!part && site.wiki && (site.url?.isNotEmpty ?? false))
         ContextMenuButtonItem(
-          label: 'Show as a page window',
+          label: L.of(context).menuShowAsWindow,
           onPressed: () async {
             editable.hideToolbar();
             // A page with a passcode asks for it first (bug 33).
@@ -1795,20 +2236,52 @@ class _LiveMarkdownSession extends OnoteEditSession {
     app.select(made.id);
   }
 
+  /// The rows of the last spelling or grammar menu that are corrections, so the
+  /// menu can set them apart from Cut, Copy and Paste.
+  final Set<ContextMenuButtonItem> _suggestionItems = {};
+
+  /// How many corrections one menu offers. More than this is a list to read
+  /// rather than a quick fix, and the best are first.
+  static const int _kMenuSuggestions = 5;
+
   /// Correction items for the word under the caret, plus "Add to dictionary".
   /// Empty when the click didn't land on a misspelling — the menu then looks
   /// exactly as it always did.
-  List<ContextMenuButtonItem> _spellMenuItems(EditableTextState editable) {
-    final checker = SpellChecker.loaded;
-    if (checker == null || !spellCheckEnabled) return const [];
-    final sel = controller.selection;
-    if (!sel.isValid) return const [];
+  List<ContextMenuButtonItem> _spellMenuItems(
+      BuildContext context, EditableTextState editable) {
+    _suggestionItems.clear();
     final text = controller.text;
-    final range = checker.misspelledAt(text, sel.baseOffset.clamp(0, text.length));
-    if (range == null) return const [];
-    final word = text.substring(range.start, range.end);
+    // **The word the pointer is on, not the one the caret was last left in.**
+    // A right-click does not always move the caret before the menu is built
+    // (the field may not even have focus yet), so asking the caret meant the
+    // first right-click on a misspelling offered nothing but Paste and Select
+    // all until the word had been left-clicked. The menu's own anchor is where
+    // the press happened; the caret is only the answer for a menu opened from
+    // the keyboard, where the two are the same place.
+    int at;
+    try {
+      final anchor = editable.contextMenuAnchors.primaryAnchor;
+      at = editable.renderEditable
+          .getPositionForPoint(anchor)
+          .offset
+          .clamp(0, text.length);
+    } catch (_) {
+      final sel = controller.selection;
+      if (!sel.isValid) return const [];
+      at = sel.baseOffset.clamp(0, text.length);
+    }
 
-    void replaceWith(String replacement) {
+    /// Is this finding still true of the text as it is now? The marks are from
+    /// the last check, which can be a moment behind the keyboard; a fix spliced
+    /// in at stale offsets would damage the note, so a finding that no longer
+    /// matches the characters it points at is not offered.
+    bool current(TextFinding f) =>
+        f.start >= 0 &&
+        f.end <= text.length &&
+        f.start < f.end &&
+        text.substring(f.start, f.end) == f.word;
+
+    void replaceRange(TextRange range, String replacement) {
       final next = text.replaceRange(range.start, range.end, replacement);
       controller.value = controller.value.copyWith(
         text: next,
@@ -1821,18 +2294,71 @@ class _LiveMarkdownSession extends OnoteEditSession {
       editable.hideToolbar();
     }
 
-    return [
-      for (final s in checker.suggest(word))
-        ContextMenuButtonItem(label: s, onPressed: () => replaceWith(s)),
-      ContextMenuButtonItem(
-        label: 'Add to dictionary',
-        onPressed: () {
-          learnWord(word);
-          _scheduleSpellCheck(delay: const Duration(milliseconds: 10));
-          editable.hideToolbar();
-        },
-      ),
-    ];
+    List<ContextMenuButtonItem> spellingItems(
+        TextRange range, String word, List<String> fixes) {
+      final picks = [
+        for (final s in WritingChecker.suggestionsFor(word, fixes: fixes)
+            .take(_kMenuSuggestions))
+          ContextMenuButtonItem(
+              label: s.isEmpty ? L.of(context).reviewRemove : s,
+              onPressed: () => replaceRange(range, s)),
+      ];
+      _suggestionItems.addAll(picks);
+      return [
+        ...picks,
+        ContextMenuButtonItem(
+          label: L.of(context).reviewAddToDictionary,
+          onPressed: () {
+            learnWord(word);
+            _scheduleSpellCheck(delay: const Duration(milliseconds: 10));
+            editable.hideToolbar();
+          },
+        ),
+      ];
+    }
+
+    if (spellCheckEnabled) {
+      // A misspelling under the caret (spelling wins over grammar on the same
+      // words, as the underline does).
+      for (final f in _spellingFindings) {
+        if (at >= f.start && at <= f.end && current(f)) {
+          return spellingItems(
+              TextRange(start: f.start, end: f.end), f.word, f.fixes);
+        }
+      }
+    }
+
+    // A grammar finding: say what is wrong, then offer the fixes.
+    for (final f in _grammarFindings) {
+      if (at >= f.start && at <= f.end && current(f)) {
+        final range = TextRange(start: f.start, end: f.end);
+        return [
+          // The reason, shown as a disabled row so it reads as a label.
+          if (f.message.isNotEmpty)
+            ContextMenuButtonItem(label: f.message, onPressed: null),
+          for (final fix in f.fixes.toSet().take(_kMenuSuggestions))
+            ContextMenuButtonItem(
+                label: fix.isEmpty ? L.of(context).reviewRemove : fix,
+                onPressed: () => replaceRange(range, fix)),
+        ]..forEach((i) {
+            if (i.onPressed != null) _suggestionItems.add(i);
+          });
+      }
+    }
+
+    // The old word list, but ONLY when it is the one doing the checking (no
+    // native checker). When the native one is in charge, a word it accepts
+    // must not get a "misspelled" menu because the old list has never heard of
+    // it.
+    if (!OnoteText.available && spellCheckEnabled) {
+      final checker = SpellChecker.loaded;
+      final range = checker?.misspelledAt(text, at);
+      if (range != null) {
+        return spellingItems(range, text.substring(range.start, range.end),
+            const []);
+      }
+    }
+    return const [];
   }
 
   /// Convert the code point at the caret (or the selection) in place. Returns
@@ -1854,11 +2380,14 @@ class _LiveMarkdownSession extends OnoteEditSession {
   @override
   void dispose() {
     _disposed = true;
+    _dismissNotice();
+    _noticeAt.dispose();
     // The one exit path runs even on teardown, so Alt+= followed by clicking
     // a different block cannot leave an empty `$$` in the note.
     closeInlineMath(MathExit.done, reposition: false);
     EquationSourcePanel.dismiss();
     _lastContext = null;
+    if (_watchingCaret) controller.removeListener(_onCaretMoved);
     _spellDebounce?.cancel();
     controller.removeListener(_maybeCloseOnCaretExit);
     controller.removeListener(_maybeCancelPendingStyle);

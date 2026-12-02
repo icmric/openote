@@ -18,6 +18,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'math_problem.dart';
+
 /// What an answer *is*, when it can only be one thing.
 ///
 /// The owner: *"give units when it could only be that unit, like with
@@ -114,16 +116,16 @@ class EvalResult {
 /// typing, and half-written input is the normal case, not an exception.
 EvalResult evaluateLinear(String input) {
   final src = input.trim();
-  if (src.isEmpty) return const EvalResult.err('empty');
+  if (src.isEmpty) return EvalResult.err(MathProblem.nothingToWorkOut.code());
   // An equation, not an expression — we evaluate, we don't solve.
   if (src.contains('=')) {
-    return const EvalResult.err('not an expression');
+    return EvalResult.err(MathProblem.oneSide.code());
   }
   try {
     final p = _Parser(src);
     final expr = p.parseExpression();
     p.skipSpace();
-    if (!p.atEnd) return EvalResult.err('unexpected "${p.rest}"');
+    if (!p.atEnd) return EvalResult.err(MathProblem.unexpected.code([p.rest]));
     return EvalResult.ok(
       expr(const <String, double>{}),
       unit: !p.angleOut
@@ -135,7 +137,7 @@ EvalResult evaluateLinear(String input) {
   } on _EvalError catch (e) {
     return EvalResult.err(e.message);
   } catch (_) {
-    return const EvalResult.err('could not evaluate');
+    return EvalResult.err(MathProblem.cantWorkOut.code());
   }
 }
 
@@ -182,20 +184,20 @@ class CompiledMath {
 /// rather than silently drawing the curve for c = 0.
 CompiledMath compileFunction(String input, {String variable = 'x'}) {
   final src = input.trim();
-  if (src.isEmpty) return const CompiledMath.err('empty');
+  if (src.isEmpty) return CompiledMath.err(MathProblem.nothingToWorkOut.code());
   if (src.contains('=')) {
-    return const CompiledMath.err('give me one side of the equals sign');
+    return CompiledMath.err(MathProblem.oneSide.code());
   }
   final MathExpr expr;
   try {
     final p = _Parser(src);
     expr = p.parseExpression();
     p.skipSpace();
-    if (!p.atEnd) return CompiledMath.err('unexpected "${p.rest}"');
+    if (!p.atEnd) return CompiledMath.err(MathProblem.unexpected.code([p.rest]));
   } on _EvalError catch (e) {
     return CompiledMath.err(e.message);
   } catch (_) {
-    return const CompiledMath.err('could not read that');
+    return CompiledMath.err(MathProblem.cantRead.code());
   }
 
   final vars = <String, double>{variable: 0};
@@ -294,20 +296,20 @@ class CompiledFormula {
 /// stops telling us about the names further along it.
 CompiledFormula compileFormula(String input) {
   final src = input.trim();
-  if (src.isEmpty) return const CompiledFormula.err('empty');
+  if (src.isEmpty) return CompiledFormula.err(MathProblem.nothingToWorkOut.code());
   if (src.contains('=')) {
-    return const CompiledFormula.err('give me one side of the equals sign');
+    return CompiledFormula.err(MathProblem.oneSide.code());
   }
   final MathExpr expr;
   try {
     final p = _Parser(src);
     expr = p.parseExpression();
     p.skipSpace();
-    if (!p.atEnd) return CompiledFormula.err('unexpected "${p.rest}"');
+    if (!p.atEnd) return CompiledFormula.err(MathProblem.unexpected.code([p.rest]));
   } on _EvalError catch (e) {
     return CompiledFormula.err(e.message);
   } catch (_) {
-    return const CompiledFormula.err('could not read that');
+    return CompiledFormula.err(MathProblem.cantRead.code());
   }
 
   final found = <String>[];
@@ -362,12 +364,12 @@ class _EvalError implements Exception {
 
 /// A name with no value bound to it, carrying the name itself.
 ///
-/// The message is unchanged — `unknown "c"` is what the student has always
-/// been shown, and [compileFunction] still matches on it — but [freeVariables]
+/// The message is the code `unknown:c` ([MathProblem.unknown]), which
+/// [compileFunction] matches on by its start — but [freeVariables]
 /// needs the name back out, and reading it out of the sentence again would be
 /// a contract held together by a regular expression.
 class _UnknownName extends _EvalError {
-  _UnknownName(this.name) : super('unknown "$name"');
+  _UnknownName(this.name) : super(MathProblem.unknown.code([name]));
   final String name;
 }
 
@@ -548,17 +550,17 @@ class _Parser {
 
   MathExpr _parseAtom() {
     skipSpace();
-    if (atEnd) throw _EvalError('unexpected end');
+    if (atEnd) throw _EvalError(MathProblem.endsEarly.code());
 
     if (_eat('(')) {
       final v = parseExpression();
-      if (!_eat(')')) throw _EvalError('missing )');
+      if (!_eat(')')) throw _EvalError(MathProblem.missing.code([')']));
       return v;
     }
     // |x| absolute value.
     if (_eat('|')) {
       final v = parseExpression();
-      if (!_eat('|')) throw _EvalError('missing |');
+      if (!_eat('|')) throw _EvalError(MathProblem.missing.code(['|']));
       angleOut = false;
       return (e) => v(e).abs();
     }
@@ -571,7 +573,7 @@ class _Parser {
     final c = s[i];
     if (_isDigit(c) || c == '.') return _parseNumber();
     if (_isLetter(c)) return _parseNameOrCall();
-    throw _EvalError('unexpected "$c"');
+    throw _EvalError(MathProblem.unexpected.code([c]));
   }
 
   MathExpr _parseNumber() {
@@ -593,7 +595,7 @@ class _Parser {
       }
     }
     final v = double.tryParse(s.substring(start, i));
-    if (v == null) throw _EvalError('bad number "${s.substring(start, i)}"');
+    if (v == null) throw _EvalError(MathProblem.badNumber.code([s.substring(start, i)]));
     angleOut = false;
     return (_) => v;
   }
@@ -626,7 +628,7 @@ class _Parser {
     final many = _callFunctions[name];
     if (many != null) {
       if (atEnd || s[i] != '(') {
-        throw _EvalError('$name needs brackets: $name(a, b)');
+        throw _EvalError(MathProblem.needsBrackets.code([name]));
       }
       i++;
       final parts = <MathExpr>[parseExpression()];
@@ -636,9 +638,9 @@ class _Parser {
         parts.add(parseExpression());
         skipSpace();
       }
-      if (!_eat(')')) throw _EvalError('missing )');
+      if (!_eat(')')) throw _EvalError(MathProblem.missing.code([')']));
       if (parts.length < many.min) {
-        throw _EvalError('$name needs ${many.min} numbers');
+        throw _EvalError(MathProblem.needsNumbers.code([name, '${many.min}']));
       }
       angleOut = false;
       final run = many.run;
@@ -651,7 +653,7 @@ class _Parser {
     final based = RegExp(r'^log([0-9]+)$').firstMatch(name);
     if (based != null) {
       final b = double.parse(based.group(1)!);
-      if (b <= 0 || b == 1) throw _EvalError('a log needs a base above 1');
+      if (b <= 0 || b == 1) throw _EvalError(MathProblem.logBase.code());
       final inner = _readOneArgument();
       angleOut = false;
       final lnb = math.log(b);
@@ -689,7 +691,7 @@ class _Parser {
       i++;
       final from = i;
       final inner = parseExpression();
-      if (!_eat(')')) throw _EvalError('missing )');
+      if (!_eat(')')) throw _EvalError(MathProblem.missing.code([')']));
       final src = s.substring(from, i - 1);
       angleOut = givesAngle;
       return (v) => _outAngle(givesAngle, fn(_asAngle(name, inner(v), src)));
@@ -707,7 +709,7 @@ class _Parser {
     if (!atEnd && s[i] == '(') {
       i++;
       final v = parseExpression();
-      if (!_eat(')')) throw _EvalError('missing )');
+      if (!_eat(')')) throw _EvalError(MathProblem.missing.code([')']));
       return v;
     }
     return _parseUnary();
@@ -839,7 +841,7 @@ class _Parser {
 
   static double _factorial(double v) {
     if (v < 0 || v != v.roundToDouble()) {
-      throw _EvalError('factorial needs a non-negative whole number');
+      throw _EvalError(MathProblem.factorial.code());
     }
     if (v > 170) return double.infinity; // beyond double range anyway
     var out = 1.0;

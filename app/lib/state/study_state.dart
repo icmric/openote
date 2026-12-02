@@ -66,6 +66,15 @@ abstract interface class StudyDocument {
   /// at all, which is most of them.
   Set<String> pageIdsWithTags();
 
+  /// Ids of pages that can hold a card by ANY route: a tag, a card on a line,
+  /// a card in a paragraph, or a card block. What the deck is built from;
+  /// [pageIdsWithTags] alone left out every closed page whose cards had no tag.
+  Set<String> pageIdsWithCards();
+
+  /// True while this notebook's old-form cards are still being turned into
+  /// card objects. See [StudyState._persistCardStates].
+  bool get cardUpgradePending;
+
   /// Every block id in the notebook, from a raw scan of the stored JSON.
   /// May over-collect (a lookalike string in note text); must never miss a
   /// real block. Exists so [StudyState]'s prune guard does not force a full
@@ -275,10 +284,12 @@ class StudyState extends ChangeNotifier {
       if (_deckCache.length >= _deckCacheMax) _deckCache.clear();
       final out = <Flashcard>[];
       // The prefilter is what makes opening the study tab on a big notebook
-      // instant instead of a multi-second decode of every page: cards come
-      // only from tagged lines, so an untagged page cannot contribute one,
-      // and most pages of a real notebook are untagged.
-      final tagged = _doc.pageIdsWithTags();
+      // instant instead of a multi-second decode of every page: a page that
+      // holds no tag, no card line, no card object and no card block cannot
+      // contribute one, and most pages of a real notebook hold none. It used to
+      // ask for tags alone, which silently dropped every closed page whose
+      // cards were written any other way.
+      final tagged = _doc.pageIdsWithCards();
       for (final n in _doc.nodes.where(inScope)) {
         if (n.id == openId) continue; // the live half, below
         if (!tagged.contains(n.id)) continue;
@@ -355,10 +366,6 @@ class StudyState extends ChangeNotifier {
     return due.length <= max ? due : due.sublist(0, max);
   }
 
-  /// Kept for callers that only want the schedule.
-  List<Flashcard> dueCards({String? sectionId, int max = 40}) =>
-      sessionCards(sectionId: sectionId, max: max);
-
   /// Record a grade.
   ///
   /// [schedule] false is cram mode: going over a card early must not push its
@@ -428,12 +435,37 @@ class StudyState extends ChangeNotifier {
     studyRevision++;
   }
 
-  /// Forget a card's schedule — it becomes new again.
-  void resetCard(String cardId) {
-    if (_cardStates.remove(cardId) == null) return;
-    _persistCardStates();
+  /// A closed page was rewritten behind the deck's back (the upgrade of old
+  /// cards does this), so what it remembers about closed pages is out of date.
+  ///
+  /// Deliberately not a bump of the page revision every block widget is keyed
+  /// by: that would rebuild the editor somebody may be typing in.
+  void forgetClosedPages() {
+    _deckCache.clear();
     studyRevision++;
     notifyListeners();
+  }
+
+  /// **Carry review schedules onto the cards that replaced them.**
+  ///
+  /// Each move says: the card that used to be `oldId` is now `newId`. The
+  /// schedule is COPIED, never moved, so there is no instant at which a card's
+  /// history is held nowhere, and a schedule the new id already has is never
+  /// overwritten (this device may have studied the new card already, or another
+  /// run of the same upgrade may have got there first). Returns how many were
+  /// carried.
+  int copyCardStates(List<({String oldId, String newId})> moves) {
+    var n = 0;
+    for (final m in moves) {
+      final was = _cardStates[m.oldId];
+      if (was == null || _cardStates.containsKey(m.newId)) continue;
+      _cardStates[m.newId] = was.copy();
+      n++;
+    }
+    if (n == 0) return 0;
+    _writeCardStates();
+    studyRevision++;
+    return n;
   }
 
   /// Forget every schedule in a scope. Returns how many were cleared.
@@ -467,6 +499,16 @@ class StudyState extends ChangeNotifier {
     // The deliberate leak: a card whose block was DELETED is not in
     // `_notebookBlockIds` either, so its state survives. Keeping a few dead
     // rows costs bytes; guessing wrong costs somebody their schedule.
+    // **Not while cards are still being brought up to date.** A page that has
+    // not been reached yet holds its cards in the old form, which the deck does
+    // not read, so "not in the deck" would mean "not upgraded yet" and the
+    // clean-up would delete the review history of every card the upgrade is
+    // about to carry across. Writing the schedules is still done; only the
+    // removal waits.
+    if (_doc.cardUpgradePending) {
+      _writeCardStates();
+      return;
+    }
     final alive = {for (final c in deck()) c.id};
     final mine = _notebookBlockIds;
     _cardStates.removeWhere((k, _) {
@@ -477,10 +519,16 @@ class StudyState extends ChangeNotifier {
     _writeCardStates();
   }
 
-  /// Counts for the study surface: (due now, total).
+  /// Counts for the Study badge: (reviews due now, total).
+  ///
+  /// **Reviews only**: a card never studied is "due" from the moment it is made
+  /// (`dueAt == 0`), and counting those lit the badge with every card the
+  /// person wrote. The badge is a reminder that a review they started has come
+  /// round again (owner, 25 Nov), so new cards are left out here; the study
+  /// panel still offers them.
   (int, int) deckCounts({String? sectionId}) {
     final s = deckStats(sectionId: sectionId);
-    return (s.due, s.total);
+    return (s.due - s.unseen, s.total);
   }
 
   /// Everything a study surface needs to say something useful.

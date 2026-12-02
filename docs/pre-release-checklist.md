@@ -126,7 +126,7 @@ still tells you whether it is one bug or a bad build.
 
 | # | Action | Expected result |
 |---|---|---|
-| H1 | Type something, then watch the status bar | It says saving, then settles on "Saved on this device" within a couple of seconds. |
+| H1 | Type something, then watch the status bar | It says saving, then settles on "Changes saved" within a couple of seconds. |
 | H2 | Quit the app normally and relaunch | Everything is there, on the page you were on. |
 | H3 | Type something, then **kill the process** (Task Manager / `kill -9`) and relaunch | You lose at most the last few seconds. The notebook opens; nothing is corrupt; no error dialog. |
 | H4 | Open the notebook folder in a file manager | It is `Name.onotebook`, with **Open this notebook** inside it, and the files have plausible names and sizes. |
@@ -202,10 +202,11 @@ release still needs a human on each OS.
 
 | # | Action | Expected result |
 |---|---|---|
-| M1 | Open the `.dmg`, drag to Applications, launch | The "damaged and can't be opened" wall appears; `xattr -cr /Applications/openote.app` clears it and it launches. |
+| M1 | Open the `.dmg`, drag to Applications, launch | macOS holds it back; **Open Anyway** in Privacy & Security (or `xattr -cr /Applications/openote.app`) lets it launch. The app and the opened disk show the Openote icon. |
 | M2 | Trackpad: two-finger scroll, pinch | The page pans and zooms the way every other Mac app does. |
 | M3 | Cmd-based shortcuts | Cmd+Z, Cmd+C, Cmd+V, Cmd+S do what a Mac user expects — not Ctrl. |
 | M4 | Menu bar and full-screen | The app has a sensible menu bar and behaves in full screen. |
+| M5 | **On an older Intel Mac on macOS 10.15** (the 2014 MacBook Air), install and launch | It opens. If it dies at once with "Isolate snapshot invalid", the relink step (`app/macos/relink_app_framework.sh`) did not run or did not take; the release build's log lists any other file that needs a newer macOS. |
 
 ## Linux
 

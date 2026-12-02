@@ -6,6 +6,8 @@
 // wore a face that said everything was fine.
 import 'dart:io';
 
+import 'dart:ui' show Locale;
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/math/math_inventory.dart';
@@ -13,6 +15,7 @@ import 'package:openote/math/math_tree.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/sync/mirrors.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/l10n/l10n.dart';
 import 'package:openote/ui/keyboard_map.dart';
 
 import 'support/sqlite.dart';
@@ -198,7 +201,7 @@ void main() {
   group('the shortcut list only promises what happens', () {
     test('Alt+= does not claim to finish an equation', () {
       final rows = [
-        for (final section in keyboardMap)
+        for (final section in keyboardMapIn(lookupL(const Locale('en'))))
           for (final b in section.bindings)
             if (b.keys.contains('Alt+=')) b.action
       ].join(' ');
@@ -210,7 +213,7 @@ void main() {
 
     test('and the menu key is listed, now that it does something', () {
       final all = [
-        for (final section in keyboardMap)
+        for (final section in keyboardMapIn(lookupL(const Locale('en'))))
           for (final b in section.bindings) b.keys
       ].join(' ');
       expect(all, contains('F10'),

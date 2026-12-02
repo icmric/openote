@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../math/equation_editor.dart';
 import '../math/math_view.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 
 /// Math block: the equation is built VISUALLY while editing — symbols drawn as
 /// they will print, with dotted boxes showing where characters go — and drawn
@@ -151,8 +152,7 @@ class _MathBlockViewState extends State<MathBlockView> {
   @override
   Widget build(BuildContext context) {
     _handleExitTransition();
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = dark ? OnoteColors.moon0 : OnoteColors.graphite900;
+    final textColor = context.surfaces.textStrong;
 
     if (editing) {
       // Consume the click-point token the canvas set, once the field exists
@@ -185,15 +185,15 @@ class _MathBlockViewState extends State<MathBlockView> {
     final latex = _latex;
     if (latex.isEmpty) {
       // F-3: never render an invisible, unclickable husk.
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(10),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.functions, size: 16, color: OnoteColors.graphite400),
+            Icon(Icons.functions, size: 16, color: context.surfaces.textDisabled),
             SizedBox(width: 6),
-            Text('Empty equation — click to edit',
-                style: TextStyle(fontSize: 12, color: OnoteColors.graphite400)),
+            Text(L.of(context).mathEmptyEquation,
+                style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
           ],
         ),
       );

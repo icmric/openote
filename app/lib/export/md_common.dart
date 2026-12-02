@@ -11,6 +11,7 @@
 ///  * [tableToMarkdown] — one GFM-table renderer.
 library;
 
+import '../markdown/md_cards.dart';
 import '../model/inline_atom.dart';
 
 // Characters illegal in Windows/macOS/Linux filenames, plus control chars.
@@ -176,6 +177,20 @@ String plainLine(String line) {
   return s.trim();
 }
 
+/// A code block's content (`{language, source}`) as a fenced block. The fence
+/// is longer than any run of backticks inside the source, so code that itself
+/// holds a fence (a Markdown example) stays one block.
+String codeToMarkdown(Map<String, dynamic> content) {
+  final src = content['source'] as String? ?? '';
+  final lang = content['language'] as String? ?? '';
+  var longest = 0;
+  for (final m in RegExp('`+').allMatches(src)) {
+    if (m.end - m.start > longest) longest = m.end - m.start;
+  }
+  final fence = '`' * (longest < 3 ? 3 : longest + 1);
+  return '$fence$lang\n$src\n$fence';
+}
+
 /// **A block's text with every inline atom written out as Markdown.**
 ///
 /// `page.md` is the lossy convenience path (Data Model Spec §5.2, §10 §8):
@@ -196,6 +211,23 @@ String expandAtoms(String text, Map<String, dynamic> content) {
     buf.write(text.substring(last, r.start));
     last = r.end;
     final atom = atoms[r.id];
+    if (atom != null && atom.type == 'card') {
+      // A card is a question you open to see the answer, which is exactly
+      // what a `<details>` is — see `markdown/md_cards.dart`. Its sides carry
+      // objects of their own (a code block), written out the same way.
+      final md = cardToMarkdown(
+        expandAtoms(atom.content['front'] as String? ?? '', atom.content),
+        expandAtoms(atom.content['back'] as String? ?? '', atom.content),
+      );
+      buf.write('\n\n$md\n');
+      continue;
+    }
+    if (atom != null && atom.type == 'code') {
+      // A code block inside a card's side: the fenced block it is anywhere
+      // else, on lines of its own.
+      buf.write('\n\n${codeToMarkdown(atom.content)}\n');
+      continue;
+    }
     if (atom == null || atom.type != 'table') {
       buf.write(text.substring(r.start, r.end));
       continue;

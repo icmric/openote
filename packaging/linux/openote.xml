@@ -50,4 +50,15 @@
     <icon name="openote"/>
     <glob pattern="*.onotelink"/>
   </mime-type>
+  <!--
+    The Openote file: a zip (copy.json, blobs/, media/) that opens as a new
+    notebook. A subclass of zip so anything that can open a zip still can, and
+    no magic of its own: a zip's magic would claim every zip on the machine.
+  -->
+  <mime-type type="application/x-openote-copy">
+    <comment>Openote file</comment>
+    <sub-class-of type="application/zip"/>
+    <icon name="openote"/>
+    <glob pattern="*.openote"/>
+  </mime-type>
 </mime-info>

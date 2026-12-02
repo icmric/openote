@@ -183,15 +183,10 @@ String detectCsvDelimiter(String text) {
   );
   app.select(b.id);
   if (r.droppedRows > 0 || r.droppedCols > 0) {
-    final parts = [
-      if (r.droppedRows > 0) '${r.droppedRows} more rows',
-      if (r.droppedCols > 0) '${r.droppedCols} more columns',
-    ];
     return (
       placed: true,
-      note: 'Imported the first ${r.cells.length} rows — the file has '
-          '${parts.join(' and ')} (a table block caps at $kCsvMaxRows×'
-          '$kCsvMaxCols to keep the page fast).',
+      note: app.strings.importCsvCapped(r.cells.length,
+          r.cells.length + r.droppedRows, kCsvMaxRows, kCsvMaxCols),
     );
   }
   return (placed: true, note: null);

@@ -4,11 +4,14 @@
 > spacing, icons, component patterns, canvas interaction, motion and
 > accessibility. Values marked *operative* are what new code must use.
 >
-> **Not yet verified against the shipped app.** The colour tokens, the type
-> ramp and the surface roles are implemented in `theme/tokens.dart` and
-> `theme/onote_theme.dart`, but no one has read this document against them
-> line by line, so treat a disagreement as an open question rather than as a
-> bug in the code. Noted in the [backlog](planning/backlog.md).
+> **Status (26 November 2026).** Reviewed against the code this day: the
+> colour tokens (§3.1–3.4 match `OnoteColors`), the type ramp (§4.2a matches
+> `OnoteType`), the surface roles (§3.7), and now the **colour-use rules (§3.9)**
+> and **button hierarchy (§7a.2b)**, which `onoteTheme()` implements and
+> `test/button_style_rules_test.dart` guards. Anything in a section dated
+> before November that disagrees with the code is out of date, not a bug: say
+> so and fix the text. Known gaps are listed in §13. Sections 7b and 7i
+> describe the navigator and the notebook manager as they are now.
 >
 > **Related:** [Vision](00-product-vision.md) · [Requirements](02-product-requirements.md)
 
@@ -90,6 +93,14 @@ Used sparingly — highlights, the pen/ink tool active state, small celebratory 
 | `brass-500` | `#D9971F` | accent pressed / text-on-light |
 | `brass-700` | `#9A6A12` | accent text meeting AA on light |
 
+> **Brass is the accent, and an accent is never a button.** It marks a tool
+> that is switched on, a highlight, a moment of celebration, and one series in
+> a chart. A button is ink (§7a.2b). Until 26 November the one tonal button in
+> the app (*Add notebook*) took Material's default secondary colour, which is
+> brass, and read as a different product; the theme now makes tonal a tint of
+> the primary. `brass-300` is specified here and not yet defined in code: add it
+> when first needed.
+
 > Accessibility note: amber on white rarely meets 4.5:1 — use `brass-700` for accent *text*, and reserve `brass-400` for fills, indicators, and iconography with sufficient area/contrast.
 
 ### 3.3 Neutrals — Paper & Graphite
@@ -146,7 +157,8 @@ Dark-mode interactive uses `ink-400`; dark-mode accent uses `brass-400`. Both ar
 | Sync-live | `ink-500` | `ink-400` | active sync / collaboration presence |
 
 > Implementation note (2026-08-05): `danger` and `success` exist in
-> `OnoteColors`; `warning` and `info` are specified here but not yet defined in
+> `OnoteColors`; `warning` is in code since 1 Dec (`OnoteColors.warning` / `warningDark`,
+> read through `context.surfaces.warning`); `info` is specified here but not yet defined in
 > code — add them to `tokens.dart` when first needed rather than inventing
 > near-misses inline.
 
@@ -188,6 +200,55 @@ this section exists to stop — that is what a role is for.
 role's foreground colour — `hover .05` · `selected .10` · `selected-strong .14`
 · `drag .18` · `border-on-tint .35` — replacing the twelve ad-hoc opacity
 values counted in the 2026-08 review. Clicks never ripple (§7 Buttons).
+
+### 3.8 Colours for data: bars, charts and legends *(added 26 November)*
+
+A bar or a chart must never use a neutral grey for a real part of the whole.
+A grey stretch reads as "empty" or "unused", and the largest part is often the
+one that got grey (the notebook's own pages, in *Files and space*, did exactly
+this). Rules:
+
+1. **Every part of a whole is a colour, and the parts add up to the whole.**
+   Grey (`textSecondary`, `border`) is for the *track* behind a bar, for
+   "nothing here", and for disabled things, and nowhere else.
+2. **Use the app's own colours, in this order:** ink (the main part, usually
+   what the person wrote), then fern, then brass, then the section palette
+   (§3.7's neighbour, `theme/section_palette.dart`) for more. A part that
+   belongs to another (the changes kept for sync belong to the pages) is that
+   part's colour at 45% opacity, not a new hue.
+3. **Colour never carries it alone** (§9): every segment has a legend row with
+   its name and its figure, in the same order as the bar.
+4. **Each colour has a light-theme and a dark-theme value** (the section palette
+   already does); a chart asks `sectionColorIn(context, token)` and never picks
+   by brightness.
+5. At least 3:1 against the surface it sits on, and a segment is never narrower
+   than a sliver, so a small part is still seen.
+
+*Files and space*: pages ink · pictures and files fern · videos brass · changes
+kept for sync ink at 45%.
+
+### 3.9 Where each colour is used *(operative, added 26 November)*
+
+One table, so no screen has to decide. If a use is not here, it does not get a
+colour: ask first and add it here.
+
+| Colour | Used for | Never used for |
+|---|---|---|
+| **Ink** (`primary`) | the one primary action in a view, every button's text and icon, links, focus rings, the selected row's tint, the "on" state of a toggle, the active tab | decoration, large panels, data other than "the main part" |
+| **Ink tint** (`primary` at 13% light / 26% dark) | secondary (tonal) buttons, selected rows, an "on" toggle's fill | text on its own; anything that must be noticed first |
+| **Brass** (`secondary`) | the accent: a tool switched on (pen, highlighter), a highlight, one data series, a small celebration | **buttons**, backgrounds, text, status |
+| **Danger red** | destructive actions and the confirmation of one, errors, the *Delete* row at the end of a menu | decoration, "important", anything that is not about loss or failure |
+| **Success green** | saved, synced, a tick that something worked | buttons, decoration |
+| **Warning** / **Info** | reversible caution / neutral information. Warning is `context.surfaces.warning` (1 Dec); Info is not yet in code: add to `tokens.dart` at first use | buttons |
+| **Section colours** (the eight) | a section's or notebook's own mark, chosen by the person | button or chrome colour; they label content, they do not style the app |
+| **Paper / night surfaces** (§3.7) | regions, by role | text, or a status |
+| **Graphite / moon text** | body, secondary and disabled text by role | a data colour |
+
+Two rules sit above the table. **Chrome is quiet:** nothing in the frame is
+louder than the page, so colour in the frame is ink, a tint of ink, or neutral.
+**One accent at a time:** a surface shows ink as its action colour and, at
+most, one of brass or the section colours as content; red and green appear only
+when something is lost or worked.
 
 ---
 
@@ -318,6 +379,8 @@ Prefer **borders and subtle tints over heavy shadows** (flat, paper-like). Three
 - **Right panel** is optional and on-demand (backlinks, search, page properties).
 - **Tablet:** navigator becomes a slide-over; the pen toolbar can dock to a screen edge and be repositioned. **Phone (later):** single-column, canvas-first, gestures over chrome.
 
+**Pinning to an edge** *(added 2026-11-25)*. To push something to the far end of a row, use the row's `mainAxisAlignment: end` (or an `Expanded` on what comes before it). Never a `Spacer()` beside a `Flexible`: the two share the row 1:1, so the flexible thing gets half the row and stops short of the edge by whatever of that half it does not use. That is why the word count sat away from the right of the status bar.
+
 ---
 
 ## 6. Iconography *(revised 2026-08-05)*
@@ -346,7 +409,7 @@ Baseline patterns; a component library/tokens file is a next-pass deliverable.
 
 **Inputs** — 1px `paper-300`/`night-300` border, `radius-sm`, focus → `ink-500` border + ring. Labels above, hint/error below. Error state uses danger color **plus** an icon and message.
 
-**Command bar** *(implemented)* — a **compact tabbed command bar** (Home · Insert · Draw · View): OneNote's few-clicks accessibility in Openote's calm language. A slim tab row (~32px) over one command row (~44px) of icon buttons in divided groups; never more than two rows, never wrapping (overflow → "more" menu). Tabs organize breadth; the row stays quiet. Right-click **context menus** on blocks and canvas carry the same commands to the pointer — most actions reachable in ≤2 clicks. *(Supersedes v0.1's "contextual toolbar only" stance: the stakeholder explicitly values OneNote's everything-close-at-hand model; we keep the calm, drop the clutter.)*
+**Command bar** *(implemented)* — a **compact tabbed command bar** (Home · Insert · Draw · Page, and Equation while an equation is open): OneNote's few-clicks accessibility in Openote's calm language. A slim tab row (32px) over one command row (60px, or 44px with the names off; see §7a.2c) in divided groups; never more than two rows, never wrapping (overflow → "more" menu). Tabs organize breadth; the row stays quiet. Right-click **context menus** on blocks and canvas carry the same commands to the pointer — most actions reachable in ≤2 clicks. *(Supersedes v0.1's "contextual toolbar only" stance: the stakeholder explicitly values OneNote's everything-close-at-hand model; we keep the calm, drop the clutter.)*
 Two refinements from the 2026-08 review (v0.6 stage 4): with no editor
 focused, formatting groups **collapse to their group heads** instead of
 rendering ~20 disabled glyphs — "disabled ≠ hidden" (§7a.2) holds, but the
@@ -396,25 +459,91 @@ These standardise what every menu, button, and click does, so the UI stays consi
 - **Anatomy:** rows are 36px tall; a 16px leading icon; 13px label; right-aligned shortcut hint in `caption` size/`graphite-400` where a shortcut exists; `PopupMenuDivider`/thin divider between logical groups; max ~9 items per group before a submenu or dialog is preferred.
 - **Context menus** open at the pointer, never centered. Every context-menu action must also be reachable from the command bar or a dialog (menus are accelerators, not sole homes).
 - **Dismissal:** Esc, click-away, or action. Menus never nest more than one level.
-- **Destructive items** (Delete, Remove permanently) sit last, coloured `danger`, separated by a divider.
+- **Destructive items** (Move to recycle bin, Delete permanently) sit last, coloured `danger`, separated by a divider.
 
 ### 7a.2 Buttons & clicks
 - **Single click** = primary action (select an object; *editable blocks: enter editing*; navigator: open page). **Drag** = move. **Right-click** = context menu. **Double-click** is never the *only* path to anything.
 - **Toggle buttons** (snap, panels, tools) show selected state via `primary` tint + `primary.withValues(.14)` fill — never colour alone; the tooltip states the current state and what a click does ("Snap to grid: ON …").
+- **A setting that is simply on or off is a `Switch`, on its own row** *(added 25 November, with the theme gallery)*. Label on the left, a sentence under it only if the label does not say enough, the switch on the right, so the row reads the same as every other row in Settings. Before this, on/off choices in Settings were two-segment buttons; a switch is what people already know for "on or off", so new on/off rows use it and the older ones move over when they are next touched. A choice between *more than two* things is still a segmented control or a dropdown, and a choice that has a *look* (a theme, a colour) is shown as that look, not as a name (`ui/theme_gallery.dart`).
 - **Split buttons** (e.g. text colour): the main area applies the *current/last* value; the attached arrow (or long-press) opens the full picker. The button displays the current value (colour swatch underline, font name).
-- **Icon-only buttons** always carry a tooltip; tooltips always include the shortcut in the form "Label  (Ctrl+X)".
+- **Anything that can be pressed shows the hand pointer and a hover box** *(added 2026-11-24, after the flashcard's pencil, tick and Question / Answer switch shipped without either)*. On a desktop the hand is the clearest sign a thing is pressable, and Flutter does not give it: an `InkWell`, `InkResponse` or `GestureDetector` defaults to the plain arrow on Windows, macOS and Linux, and takes no theme for it. The theme covers every Material button (`click_cursor_test.dart`); everything hand-built must do it itself:
+  - Build small icon controls from **`IconTap`** (`ui/icon_tap.dart`). It has the hand, a faint rounded box under the icon on hover (`radius-md`, the glyph's colour at `selected` .10), a focus ring for the keyboard, Enter/Space to press, no tooltip and a screen-reader label. Do not write a private copy of it.
+  - **Draw a hover box yourself; do not rely on ink.** An `InkWell` paints its hover on the nearest `Material` *behind* it, so anything opaque in between (a card's white face, a filled panel) hides it completely: the card's pencil had the hand and no box for exactly this reason. `IconTap` draws its box as its own decoration.
+  - A bare `InkWell` / `InkResponse` passes `mouseCursor: WidgetStateMouseCursor.clickable` and a `hoverColor`. `click_cursor_source_test.dart` fails the build when one omits the cursor.
+  - A `GestureDetector` with `onTap` sits under a `MouseRegion(cursor: SystemMouseCursors.click)`. No test can find these, so reviewers check by hand.
+  - A `PopupMenuButton` built with a `child:` (not an `icon:`) is an `InkWell` the app cannot reach, and the theme's pointer is for the menu's rows, not for it: wrap the child in `ClickCursor` (`lib/ui/click_cursor.dart`). The word count, *Add date* and *Page background* all showed the arrow for this reason (25 Nov, "why has that been such an ongoing issue?"); `click_cursor_source_test.dart` now fails the build for one without it.
+  - A whole-app test with a real mouse (`card_cursor_shell_test.dart` is the pattern) is the proof for a control that lives inside the canvas or an editor, where something above it could set a pointer of its own.
+- **Icon-only buttons** always carry a tooltip; tooltips always include the shortcut in the form "Label (Ctrl+X)". *(Exception, §12 / the "quiet icons" rule: controls whose glyph says it all, such as close, undo, the card's pencil and tick, use `IconTap` with no tooltip.)*
 - **A label does not change a command's colour** *(added 2026-08-05)*. Icon-only and icon-plus-label commands are the same control at two widths, and both take their foreground from `textPrimary`. This has to be said because Material 3 gives `TextButton` a `primary` foreground by default: the Insert tab, built from `TextButton.icon` because `Icons.functions` does not read as "equation" the way `B` reads as bold, therefore rendered its whole row in the accent while every other tab rendered in ink — so switching tabs changed the toolbar's palette. The accent is reserved for **state** (§3.5); spending it on "this is a button" leaves nothing to say "this one is on". Use the shared `CommandButton` / `CommandTextButton` rather than a bare `TextButton` anywhere in the command bar.
-- **Disabled ≠ hidden, and a command row never changes shape** *(strengthened 2026-08-05)*. Commands that could apply but currently don't (formatting with no editor focused) render **disabled in place**, with a one-line hint appended *after* the last control so it displaces nothing.
+- **Disabled ≠ hidden, and a command row never changes shape** *(strengthened 2026-08-05)*. Commands that could apply but currently don't (formatting with no editor focused) render **disabled in place**, and the tooltip says why (§7a.2c). (A one-line hint after the last control did this until 30 November.)
 
   This is stronger than it was, and the earlier version caused a real defect. A previous revision let the Home row collapse to three group heads when nothing was focused, reasoning that ~20 greyed glyphs reads as broken. It traded one problem for a worse one: clicking into a text box made fifteen buttons appear and shoved everything to their right across the toolbar, so the control being reached for moved out from under the pointer at the exact moment the app started being used. **Layout that moves while you aim at it is a harder failure than layout that looks quiet.** A command bar's positions are muscle memory; nothing may take that away to look tidier.
 
   The permitted way to make a disabled row calm is *contrast* (see §3.7 `textDisabled`), never *absence*.
 
+### 7a.2c The command row *(operative, added 30 November with the command row rework)*
+
+One rule for every tab: **a control shows its name, shows its value, or is a glyph every text editor uses.**
+
+- **Named commands** (Graph, Pen, Blank, every Insert command) are `CommandButton`: the icon on top and its name under it, 11px, at least 54px wide and 52px tall, `radius-md`+1 (7px), ink foreground. On, it takes the selection tint and the accent; a command that opens a menu has a small ▾ beside its icon, and a click opens the menu (its first entry is the command itself when it has one). **The name is centred under the icon, not under icon and ▾** (owner, 1 December): it is moved by half the ▾'s width when painted, so no button grows. Names are one word where one will do (*Snap*, not *Snap to grid*; the tooltip says it in full).
+- **Icons are one line weight**: Material outlined icons use 2 units in 24; a symbol drawn to sit beside them (`ui/line_icons.dart`) uses 2.4, as a lone symbol has less ink than an icon with a frame. **Where the board draws an icon Material does not have, the app draws the board's** (Snap, Subjects), so the two never disagree. The Equation tab's family symbols (±, ≤, ∫, α, ∈, f(x)) are drawn as line icons at that weight (`mathFamilyGlyph`), not set in the maths font, whose ±, ≤, ∫ and ∈ are hairlines and have no bold.
+- **Value controls** (Style, Font, Size) are fields: a 30px box with a 1px border showing the current value and a ▾. They need no name; the tooltip carries it.
+- **Glyph controls** (bold, italic, lists, the colour buttons, Tag, zoom) are 30px square with an 18px icon on the 44px row, and 36px with a 22px icon on the 60px row, so a tab of glyphs fills the height the names give it rather than sitting in dead space (owner, 1 December). Their name is a tooltip. A colour button has a 3px bar under its glyph in the colour it will use and an arrow for the picker. Tag has a ▾ and shows the caret line's tag in its own colour. Home has no names: Tag had the only one, and it stood out.
+- Small controls sit in the middle of the row. Groups are divided by the bar's hairline.
+- **Narrowing.** The row is 60px while every tab fits with its names. When any tab would not, the names go on **every** tab at once and the row is 44px, so switching tabs or opening an equation never changes the row's height. Only then does anything fold into **More**: from the end of the row, except where a tab says otherwise (Home folds the font field first and keeps bold, italic and underline to the last). Hints that only explain fold away first. The Equation tab is the one exception to the order: its families fold into its own More before the names go, because its row is by far the widest and would otherwise take the names off every tab at an ordinary window.
+- **The Equation tab** appears after Page, divided from it, only while an equation is open, in the accent with the selection tint behind it. It opens by itself when an equation is entered, and not again until the next one, so clicking Home sticks. Leaving the equation removes it and the row returns to the tab that was chosen.
+- With nothing to act on, a control greys out in place and its tooltip says why. There is no hint text at the end of the row.
+
+### 7a.2b Button hierarchy *(operative, added 26 November — one family)*
+
+Buttons used to differ without a rule: some filled, some boxed, some bare text,
+and one (*Add notebook*) bronze. They do different jobs, so they may differ,
+but **the difference is the job, never the screen**. There are four weights,
+all in one hue (ink), and one meaning for red.
+
+| Weight | Flutter | Look | Use it for | How many |
+|---|---|---|---|---|
+| **Primary** | `FilledButton` | solid ink, white text (graphite on dark) | the one thing this dialog or panel is for: *Save*, *Export*, *Done*, *Accept*, and the confirm in a question | **one per view** |
+| **Secondary** | `FilledButton.tonal` | ink tint, ink text, no outline | a prominent action that is not the main one, or an invitation to add: *Add notebook*, *Join* | a few; never two beside each other |
+| **Standard** | `OutlinedButton` | hairline border, ink text, no fill | tools in a row and actions on a thing: *Duplicate*, *Export…*, *Open folder*, *Open* on a found notebook | any number |
+| **Quiet** | `TextButton` | no box, ink text (`textSecondary` in dense chrome where it must not compete) | *Cancel*, dismiss, *Ignore*, inline and footer tools such as *Recycle bin* | any number |
+
+**Destructive** uses the same four shapes in danger red, and the weight says how
+final it is: the entry point (*Move to recycle bin*) is **Standard** in red; the
+**filled** red button appears only inside the question that asks "are you
+sure", as its confirm. Red is for loss and failure; it is never decoration.
+
+**Rules.**
+1. **Pick the weight by the job.** The same job has the same weight everywhere:
+   every "do this to the selected thing" in a details pane is Standard; every
+   *Cancel* is Quiet; every confirm is Primary (or red-filled if it destroys).
+2. **A footer reads left to right: Quiet, then Primary** (`Cancel` · `Save`),
+   right-aligned. A question puts the safe answer in the Quiet slot.
+3. **One hue.** Text and icon on every weight are ink, or red for destructive.
+   Brass, section colours and green are never a button's colour (§3.9);
+   `test/button_style_rules_test.dart` fails the build for a button style that
+   uses them.
+4. **One shape.** A rounded rectangle at `radius-md` (§5.2), never a pill. A pill
+   is a *chip* (a suggested fix, a filter), which is a choice and not a button.
+5. **One size.** At least 28 px high at the standard density, 16 px leading icon,
+   `ui` text, sentence case, no counts (§7e), no "…" (§11.3).
+6. **Icon-only controls** are `IconTap` (§7a.2) or a themed `IconButton`, and are
+   not part of this hierarchy. A **toggle that is on** is an ink tint fill with
+   an ink glyph, not a Secondary button.
+7. **States.** Hover: a faint box in the label colour (`hover .05`); pressed has
+   no ripple (§7); disabled is `textDisabled`, not hidden (§7a.2); focus is a
+   visible ring. The hand pointer is on all of them (`click_cursor_test.dart`).
+8. **Don't override in place.** A screen that needs another look for a button
+   asks for a new weight here first. `styleFrom` is for size and padding, or
+   red; not for a new colour or shape.
+
 ### 7a.3 Dialogs & pickers
-- Dialogs are for **choices too rich for a menu** (colour wheel, font list, templates, recycle bin, version history). `radius-xl`, max-height 60% of window, content scrolls — never the chrome.
+- Dialogs are for **choices too rich for a menu** (colour wheel, font list, recycle bin, version history). `radius-xl`, max-height 60% of window, content scrolls — never the chrome.
 - **Pickers over ~10 options are searchable** (font picker). Lists render each option in its own value where meaningful (fonts in their face, colours as swatches).
 - Enter = confirm/primary, Esc = cancel, focus starts in the search field where present.
-- **Colour picker standard:** preset palette grid (theme colours + standard hues) → recent/custom row → expandable custom area with hue slider + saturation/value field + RGBA sliders + hex entry. "Custom" colours persist per workspace.
+- **Colour picker standard** (built 30 Nov; `ui/color_picker.dart`, board *Colour picker*): a **panel that drops under the button** that opened it (a sheet from the bottom under 600 px wide), not a dialog. Top to bottom: the way back (*Automatic* for text and pen, *No highlight*, *No background*), **Suggested** (Openote's own colours for the job: the pen colours, or the highlighter's), one grid of ten hues in a pale, full and dark shade plus six greys, **My colours** (made on the wheel, newest first, sixteen at most, each with a × on hover and *Remove* on right-click or long press, Undo in the panel, ending in a dashed + that opens the wheel), and **More colours**: a wheel, one Brightness slider, the colour shown as it will look, the hex code, and one primary button, **Use**, which applies the colour and keeps it in My colours. One click on a swatch applies and closes; with the wheel open a swatch loads it and a second click uses it. No RGB or transparency sliders; a stored `RRGGBBAA` colour still reads and writes.
+- **One of several, explained: a choice card** (`ui/choice_card.dart`). A bordered card with a radio, a name and one line saying what it means; the chosen one is outlined in the ink hue on a faint tint. Used by Export's formats, a merge's *Each as a group* / *As loose sections*, and the OneNote import's *Separate notebooks* / *One notebook*. Not for two words that need no line under them (use a segmented control).
+- **Merge notebooks** (built 1 Dec; `ui/merge_dialog.dart`, board *Merging notebooks*): **Bring in** (tick boxes; a notebook that cannot take part is greyed with the reason, never hidden), **Into** (*A new notebook* with a name field, or a notebook not ticked), **Arrange** (choice cards, *Each as a group* first), then two sentences only when they apply: a cloud folder's sections leave it on the other devices (warning colour), and the old notebooks go to the recycle bin (always, before Merge). Then a bar. **Done is not a screen** (owner, 1 Dec: "no reason they should have to click through so many screens"): the dialog closes, the merged notebook opens, and a notice says *Merged into …* with **Undo**. Only when nothing moved does the dialog stay, as *Nothing was merged* with the reason and *Back*, because then there is something to do.
 
 ### 7a.4 Shortcuts
 - Shortcuts are **accelerators only** — never the sole route to a function (the colour-flick Ctrl+Shift+C accelerates the picker's last-used value; the picker is the primary path).
@@ -457,11 +586,24 @@ browsing never loses your place, and the rail.
 - **One active section** at a time (`AppState.activeSectionId`); it stays in sync with the open page, so navigating by any route (search, page link, backlink) keeps the navigator honest.
 - **Activating a section restores your place there** — the page you were last on, not its first page.
 - **Direct manipulation first:** double-click renames inline (never a dialog); drag reparents (page→section, page→page = subpage, section→group); right-click opens the node menu. Every node kind — group, section, page, **and notebook** — must expose the same interaction vocabulary.
-- **Destructive actions are recoverable:** delete soft-deletes to the recycle bin with an Undo affordance; a notebook delete additionally confirms, keeps its `.onote` file on disk, and can be restored losslessly. The bin auto-purges after **30 days** and shows each item's remaining lifetime.
+- **Destructive actions are recoverable:** delete soft-deletes to the recycle bin with an Undo notice, and Ctrl+Z / redo undo and redo it. That holds for a **notebook** too (clicked row and Delete, or right-click ▸ Delete; no question, as for a section). A notebook in a shared folder asks first, because the other devices keep theirs. A notebook keeps its file on disk and is restored losslessly. The bin auto-purges after **30 days** and shows each item's remaining lifetime.
 - The last notebook cannot be deleted (there is always somewhere to be).
 - **Default widths must not truncate a typical title** ("Week 1 — Propositional
   logic"); ellipsis is for the outliers, not the norm (v0.6 stage 5 tunes the
   defaults and minimums).
+
+### 7b-2. Several notebooks in the navigator *(added 26 November)*
+
+With more than one notebook the left column is a tree: each notebook is a
+folding row (its own mark and colour, a small cloud when synced, a `⋮` menu),
+and its sections and groups fold inside it. Notebooks and sections drag: a
+notebook to reorder (a line shows where; below the last puts it last), a
+section or group to another notebook, onto a specific row there, above or
+below, with Ctrl+Z to undo the move. Folded groups stay as you left them when
+you switch notebook. The notebook menu: *Rename · New section · New section
+group · Sync and storage · Export · Hide from sidebar · Move to recycle bin*
+(red, last, after a divider). Under the tree, one row opens the notebook
+manager: **Manage** (longer is cut off at the usual width).
 
 ## 7c. Side panels *(added 2026-08-05 — normative)*
 
@@ -470,8 +612,17 @@ page outline) that each hand-rolled the same anatomy at four different widths
 (240–320px), and all five could open at once — 1,360px of chrome on a Row,
 which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
 
-- **One slot, one panel.** Right-hand panels share a single **320px** slot;
-  opening one closes the current one. The command bar presents the panel
+- **One slot, one panel.** Right-hand panels share a single slot, **320px** to
+  start; opening one closes the current one.
+- **Every panel is resized and placed the same way** *(added 2026-11-24; Review
+  writing did it first)*. Beside the page, its left edge is a handle that drags
+  it between 280 and 560px (never so wide the page keeps under 460), and each
+  panel remembers its own width. When the page would keep less than 460px, the
+  panel becomes a sheet along the bottom of the window instead, with a grab bar
+  that drags its height (one remembered share for all panels). The shell decides
+  and provides `PanelPlacement`; `SidePanel` draws the edge or the sheet, so a
+  panel built on `SidePanel` gets all of this and writes none of it. A panel
+  that needs touch-sized rows in the sheet asks `SidePanel.isSheet(context)`. The command bar presents the panel
   toggles as one segmented group. *(Rationale: no found workflow needs two at
   once, and OneNote's task-pane model is the familiar shape. If a real
   two-panel workflow emerges, the slot gains a pin — the Row does not gain a
@@ -503,7 +654,8 @@ paired to an icon per §9; the right cluster carries the shortcut cheat-sheet
 drop from the right (least important first) rather than every label
 ellipsising, because "Sync…" is not a shorter way of saying "Synced 2 min ago",
 it is a different, useless message. A dropped cluster stays reachable from its
-tooltip.
+tooltip. The sync item names **the place** the notes go (*Google Drive*), never
+a count of devices; its tooltip says how many use it.
 
 **Breadcrumb** — the notebook ▸ section trail above the page. `caption`,
 `textSecondary`, on `chrome`. It is **context, not navigation duplication**:
@@ -543,6 +695,14 @@ application's.
 you*. **A badge shows only actionable counts** — a number that is permanently
 non-zero stops being read, so badge "due now", never "total". Colour never
 carries the meaning alone (§9): the tooltip says which state it is.
+*(25 November, owner:)* **a badge never shows more than "9+"**, and every
+badge is the one `CountBadge` widget (`ui/count_badge.dart`), so the cap,
+size and place are the same everywhere. The **Study** badge counts only
+reviews the person has started that have come due, never cards not yet
+studied; any later study tool follows the same rule. **No other button
+carries a count** (sections in a group, items in the bin, hidden notebooks):
+a number earns a place only where it is the content, such as the pages an
+export will hold.
 
 **Inline counts** in list headers ("Question (12)") are plain `caption` in
 `textSecondary`, never badges — a badge in a list header is decoration.
@@ -570,6 +730,21 @@ the app and most of it is invisible until pointed at.
   size, so overflowed chrome is ungrabbable (§8.1).
 - **The move bar** is the only chrome that is always visible on a hovered
   block, because it is the only affordance that has no other discoverable path.
+  **It is the top of the box, not a slab on it** (owner, 1 December): one
+  outline runs round bar and box in the frame's own colour and weight, the bar's
+  top corners take the box's `xl` radius and the box's top corners go square
+  beneath it, and no line parts the two. The bar is a tint inside the outline
+  (`primary` at .14, .24 in dark, when chosen; `textPrimary` at .05, .08 in
+  dark, on hover), never a solid accent. A six-dot grip sits in the middle;
+  Duplicate and Delete sit at the right in `primary` (in `textSecondary` on
+  hover). Same 16px strip, same place. **Everything a box offers is there on
+  hover**, not only once it is chosen: the bar, Duplicate, Delete and the resize
+  handles (owner, 1 December). Delete on a box only hovered removes that box;
+  chosen, it removes the selection. A box that is one of several chosen, but
+  not the first, shows no buttons of its own, as the selection's bin covers it.
+  The resize handles are solid and **centred on the frame's line**, in
+  `primary` when chosen and `borderStrong` (the hover frame's colour) when only
+  pointed at; they stay for the whole of a resize drag.
 - **Media blocks** (image, PDF slide, attachment) carry no frame of their own;
   the block frame above is the whole treatment. An attachment shows its icon,
   filename in `ui`, and size in `caption`/`textSecondary`.
@@ -665,6 +840,26 @@ copy than any other surface, which is exactly why they need rules.
   blank page at every step; nothing it asks for is required to start writing.
 - **Paths are selectable text**, never a `Text` a user cannot copy.
 
+## 7i. The notebook manager *(added 26 November — normative)*
+
+One window, two panes. **Left, the list (300 px):** *Notebooks* and a close
+button; *On this device*, one row per notebook (drag handle, mark in the
+notebook's colour, name in `ui-strong`, where it lives in `caption` with a cloud
+or a computer, an eye-off when hidden; the open one wears the ink tint);
+*Found in your cloud* with a settings cog and, for each, an **Open** (Standard);
+a quiet foot of **Recycle bin** and **Check notebooks** (Quiet, each with its
+icon); and **Add notebook** (Secondary, full width) that opens one menu of
+everything you do once: new, open from a folder, open an Openote file, and the
+imports. **Right, the details:** name, hide, colour, where it lives, *Files and
+space* and *Advanced* folds, then one row of Standard actions (*Duplicate*,
+*Export…*, *Remove from this device* when synced) with **Move to recycle bin**
+(Standard, red) on the right. *Files and space* leads with one bar and a legend
+(§3.8), then **Free up space**, one button that does the safe things in order.
+
+The **export dialog** is one dialog for a page, section, group or notebook: scope
+across the top, three formats (PDF first and chosen), a size line for Markdown
+and Openote files, and **Export** as the Primary with *Cancel* Quiet.
+
 ## 8. Canvas interaction guidelines
 
 The canvas is the product; its interaction model deserves explicit rules so it stays predictable across platforms and input methods.
@@ -681,6 +876,7 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 - **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); scrollbars for both axes; middle-drag optional.
 - **Zoom:** Ctrl/⌘-scroll, pinch, and `Ctrl +/-`; zoom centers on the cursor/pinch point. Provide **zoom-to-fit**, **reset (100%)**, and a zoom indicator.
 - Momentum/inertial scroll on touch; never trap the user with no way back to content (edge hints / minimap, CANVAS-10/12).
+- **A read-only page shown in a dialog** (Earlier versions) zooms the same way: Ctrl/⌘-scroll about the pointer, pinch, `Ctrl +/-`, and `Ctrl 0` to fit. It opens **fitted to the width, never above 100%**, and scrolls both ways with both bars showing. **− 100% +** sits in the bottom-right corner on a raised surface with a 1px border, not a shadow. Clicking the percentage fits the page again. The controls are `IconTap`, with no tooltips.
 
 ### 8.3 Placement: free vs. snap (CANVAS-5)
 - A visible, one-tap toggle switches **Free** ↔ **Snap-to-grid**. In snap mode, an optional light grid shows and objects align on move/resize; holding a modifier temporarily inverts the mode (snap→free or free→snap) for one action.
@@ -731,15 +927,159 @@ How Openote speaks in UI copy, docs, and messages.
 - **Never scold, never dumb down.** No dark patterns, no guilt, no fake urgency.
 - **Honesty about openness.** When we talk about the open format or lock-in, we're *precise* (e.g. we don't call OneNote's format "completely closed" — it's "documented but impractical to use elsewhere"). Accuracy is part of the brand.
 
-Microcopy examples: empty page → "Click anywhere to start writing, or grab the pen to draw." · first launch → "Everything you make here lives on your device, in an open format you own." · sync off → "Working offline. Turn on sync to use these notes on your other devices."
+### 11.1 Names and labels *(operative, added 26 November)*
+
+- **A thing has a one-word name** wherever it can, and the shortest clear one where it can't. The names are fixed in §11.2. A chart's legend names are one word; the longer explanation is a tooltip, not part of the name.
+- **A button label is as short as it can be and still clear:** *Add notebook*, not *Add a notebook*; *Open from folder*, not *Open one from a folder*. Drop articles and filler (*a*, *the*, *this notebook*, *one*) first. Keep a word only if dropping it makes it ambiguous: **"Remove" alone reads as delete, and "Remove from device" is vaguer than "Remove from this device"**, so that label keeps all four words. Four words that are clear beat one that is not.
+- **A verb that deletes says so** (*Move to recycle bin*, *Delete*, *Delete everywhere*); *Remove* and *Stop* are for things that leave a list or stop happening and leave the thing itself alone, and the tooltip says which (*Stop copying here*).
+- **Say how to use a control in a short tooltip, not grey text under it,** when the control is clear without the words and the hint is a one-liner (*Add mirror* → "One up-to-date copy somewhere else"). **Keep permanent text** when it is a warning, the state the person is in (*This device only* and its hint), or something they must read before acting (a deletion's consequences). A tooltip is never the only place a warning lives, and an icon whose meaning everyone knows gets no tooltip (§7a.2).
+- Every string is in all seven languages in the same change (`english_text_ratchet_test.dart`).
+
+### 11.2 Word list *(operative, agreed 26 November)*
+
+One name for each thing, in every string. "Not" lists the words the name replaces. Older strings are being moved over section by section (`planning/wording-sweep.md`); new and changed strings follow this now.
+
+**Your notes**
+
+| Name | Means | Not |
+|---|---|---|
+| **Device** | Whatever Openote is running on | computer, phone, PC |
+| **Notebook** | The top level. A folder that syncs on its own | library |
+| **Group** | Holds sections and other groups | section group |
+| **Section** | Holds pages. Has a colour | |
+| **Page** | One sheet or canvas of notes | |
+| **Subpage** | A page tucked under another (up to two deep) | sub-page |
+| **Page and subpages** | A page together with the ones under it, as in Export | page group |
+| **Favourite** | A page you chose to keep in the favourites list | |
+| **Recent** | Pages opened lately | |
+| **Passcode** | The code that hides a page or section inside Openote. Verbs: **Lock**, **Unlock** | password |
+
+**On a page**
+
+| Name | Means | Not |
+|---|---|---|
+| **Box** | Anything placed on a page that can be selected and moved | block, object |
+| **Text box** | A box of writing | |
+| **Table** | Rows and columns, inside writing | |
+| **Picture** | A still image | image |
+| **Video** | A video or a lecture recording | |
+| **File** | Any other attached file | attachment |
+| **Code** | A box of code that can be run. In a sentence: *code box* | code cell, code block |
+| **Equation** | One piece of maths. **Maths** is the subject and the bar | maths equation |
+| **Graph** | A curve drawn from an equation | |
+| **Result** | An equation with values put in, and its answer. The button is **Evaluate** | |
+| **Board** | Columns of cards you move along | task board |
+| **Card** | One item on a board. Nothing else is called a card | |
+| **Flashcard** | A question and an answer to study | card |
+| **Window** | A live view of part of another page | page window, portal |
+| **Link** | Clickable words that open a page or web address | |
+| **Drawing** | Pen and highlighter strokes. **Handwriting** only when it is words. **Ink** only as a colour | ink |
+| **PDF** | The heading and item that brings a PDF in | PDF slides |
+| **PDF printout** | A PDF's pages shown on the page | slides |
+| **Pop-up viewer** | Openote's own window for reading a PDF over your notes. PDF's third choice is *In a pop-up viewer*: a small button on the page that opens it | as a file to open, attach the file |
+| **Tag** | A mark on a line: **To-do**, Important, Question, Definition, Remember, Idea, Contact, Critical | To Do |
+
+*Window* is also what the operating system calls the app's own frame. Don't use it for that in messages: say *Openote* ("Openote stays open").
+
+**Parts of the app**
+
+| Name | Means | Not |
+|---|---|---|
+| **Toolbar** | The bar across the top, with tabs **Home, Insert, Draw, Page** | ribbon |
+| **Sidebar** | The left side: notebooks, sections and pages | navigator, section list |
+| **Panel** | The right side: **Study, Planner, Tags, Outline, Links** | side panel |
+| **Notebooks** | The screen that lists and manages notebooks | notebook manager |
+| **Settings** | App-wide choices | |
+| **Theme** | A set of app colours | look, appearance |
+| **Hide** / **Show** | For a pane, or a notebook in the sidebar | fold away |
+| **Collapse** / **Expand** | For a list that opens and closes in place | fold, unfold |
+
+**Where notes are kept**
+
+| Name | Means | Not |
+|---|---|---|
+| **Notebook folder** | The notebook itself: a folder of files. The part that syncs | notebook file |
+| **Working file** | Openote's own file for opening a notebook quickly. Stays on this device | notebook file, container |
+| **Openote file** | A copy made by Export, to give to someone | |
+| **Cloud folder** | A folder a service keeps the same across devices (Drive, OneDrive, iCloud, Dropbox, Syncthing) | shared folder |
+| **Sync** | Keeping a notebook the same on every device, both ways | keep in step |
+| **Mirror** | One up-to-date copy somewhere else. Never read back | |
+| **Backup** | Dated copies, taken as often as chosen (once a day unless changed), as many kept as chosen (5 unless changed), closer together for recent ones, and none when nothing changed. **On this device** is one switch, off until turned on; turned off, its copies stay and so does **Restore**. Never read back into the notebook: **Restore** on the backup's row opens a dated copy as a new notebook | |
+| **History** | The record of changes that sync relies on | change log |
+| **Earlier version** | A page, section or group as it was at an earlier time, from the history. Buttons: **Restore** (one thing), **Restore all**, **Restore as a copy** | page version, snapshot |
+| **Recycle bin** | Where deleted things wait before they are gone | bin, deleted items |
+| **Merge** | Put one or more notebooks into another, each as a group (or as loose sections); the emptied ones go to the recycle bin. Menu item: *Merge into another notebook* | combine, join |
+| **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
+
+**Study and planner**
+
+| Name | Means | Not |
+|---|---|---|
+| **Study** | Going through flashcards that are due | review |
+| **Practice** | Going through flashcards without changing the schedule | |
+| **Deck** | The flashcards being studied: this page, this section or the whole notebook | |
+| **Review** | Checking spelling, grammar and punctuation | |
+| **Due date** | The date a tagged line is due | deadline |
+| **Reminder** | A message at a time you chose | nudge |
+| **Alert** | The pop-up before a calendar event | |
+| **Calendar** | A calendar you subscribe to, shown read-only | timetable |
+| **Event** | One item in a calendar | |
+| **Exam date** | The date a section is being studied for | |
+
+**Actions**
+
+| Word | Use it when |
+|---|---|
+| **New** | Making an empty thing: *New page*. Not *Create*, except on the button that confirms a new notebook |
+| **Add** | Putting a thing into a list or onto another: *Add notebook*, *Add backup* |
+| **Insert** | Putting something on a page |
+| **Open** | Showing a thing that already exists |
+| **Move to recycle bin** | A page, section, group or notebook goes to the recycle bin. The same words in menus and on buttons |
+| **Delete** | Something inside a page (a box, row, card, reminder). Undo brings it back |
+| **Delete permanently** | It cannot come back. Not *forever* or *for good* |
+| **Delete everywhere** | It goes from every device |
+| **Remove** | Taking something off a list or a thing; the thing itself survives |
+| **Clear** | Emptying a value or a field: *Clear due date* |
+| **Empty** | The recycle bin only |
+| **Reset** | Back to the starting state. Not *Forget* |
+| **Duplicate** | A second one beside the first |
+| **Copy** | To the clipboard, or to another place |
+| **Import** | Bringing notes in from elsewhere. Not *bring in*, *bring over* |
+| **Export** | Saving a copy out |
+| **Pin** / **Unpin** | Fixing a box in place |
+
+### 11.3 Writing rules *(operative, agreed 26 November)*
+
+1. **Plain words.** A year-10 student understands it. Technical words only under *Advanced*.
+2. **Australian English:** colour, organise, maths.
+3. **Sentence case everywhere.** Names are lower case inside a sentence (*notebook*, *recycle bin*). Capitals only for the first word, brands (*Openote*, *OneNote*, *Google Drive*) and a quoted menu path.
+4. **Headings in capitals are styled that way**, never typed in capitals.
+5. **Buttons and menu items:** verb first, as short as stays clear, no counts, no full stop.
+6. **No "…" on anything you press or type into.** A button or menu item says what it does; that it asks something next needs no mark. "…" is only for work in progress (*Saving…*).
+7. **Titles:** no full stop. A question names the thing: *Delete “Chemistry” permanently?*
+8. **Sentences** (body text, messages, errors) end with a full stop.
+9. **Messages after an action** are past tense: *Moved “Week 3” to the recycle bin.*
+10. **Errors:** what failed, what is safe, what to do. *Couldn't save this page. Your changes are still on screen. Check that the disk isn't full.* Don't start with *Openote*.
+11. **No dashes joining two thoughts.** Use two sentences, and first ask whether the second is needed: drop it, or make it useful (*Saved. You can close this now.*).
+12. **Tooltips:** one line, no full stop. A shortcut goes in brackets: *Bold (Ctrl+B)*.
+13. **Contractions:** *can't*, *couldn't*, *isn't*.
+14. **Quotes and apostrophes** are curly: “ ” ’.
+15. **Speak to "you".** No *please*, *successfully* or *simply*.
+16. **Names of the person's things** go in quotes: “Chemistry”.
+17. **Menu paths:** *Insert ▸ Window*.
+18. **Numbers** are digits, and plurals are handled in every language.
+19. **Be accurate about openness.** A notebook is a folder in an open, documented format. It is not one file.
+20. **Another app’s menus** are quoted in that app’s own words, for the system and language in use: *▸ “Always keep on this device”*. Where Openote doesn’t know the words, say what to do and name no menu.
+
+Microcopy examples: empty page → "Click anywhere to start writing, or grab the pen to draw." · first launch → "Everything you make here lives on your device, in an open format you own." · sync off → "This device only. Put it in a cloud folder to use it on your other devices."
 
 ---
 
 ## 12. Do & don't (quick reference)
 
-**Do:** let the canvas breathe · use Ink for one primary action per view · pair color with icon/text · animate with purpose · write plainly · meet AA · honor platform conventions · keep tools contextual.
+**Do:** let the canvas breathe · use Ink for one primary action per view · pick a button's weight by its job (§7a.2b) · give every part of a bar a colour (§3.8) · pair color with icon/text · animate with purpose · write plainly · meet AA · honor platform conventions · keep tools contextual.
 
-**Don't:** rebuild the cluttered ribbon · use brass as a dominant color · rely on color alone · add gratuitous shadows/gradients · use modal dialogs where inline undo works · overstate claims · trap the user in a zoom/pan dead-end · ship an inaccessible canvas.
+**Don't:** rebuild the cluttered ribbon · use brass as a dominant color, or at all for a button · draw a part of a whole in grey · make a button a pill · rely on color alone · add gratuitous shadows/gradients · use modal dialogs where inline undo works · overstate claims · trap the user in a zoom/pan dead-end · ship an inaccessible canvas.
 
 ---
 
@@ -757,6 +1097,11 @@ stages produce the two artifacts this section has asked for since v0.1:
 2. **Component themes** filling `onoteTheme()` so no stock-Material metric or
    shape is visible anywhere (buttons, menus, dialogs, pickers, toasts,
    checkboxes, focus, hover, splash).
+
+Known gaps, 26 November: the `info` colour is not in code (§3.5; `warning` is, since 1 Dec);
+`brass-300` is not in code (§3.2); several older dialogs still set their own
+button sizes with `styleFrom` (allowed for size, not colour or shape); the
+translation of about 200 older English strings is the next piece of work.
 
 Still ahead of the app, unchanged: logo & icon assets (wordmark, app icon,
 custom glyphs) in SVG; a canvas interaction spec expanding §8 into a per-input

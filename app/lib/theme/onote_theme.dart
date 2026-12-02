@@ -113,6 +113,12 @@ abstract final class OnoteColors {
   static const danger = Color(0xFFC63838);
   static const success = Color(0xFF2E8B57);
 
+  /// Reversible caution (style guide §3.5): a sentence to read before acting
+  /// that is not about loss. Always with an icon. Read it through
+  /// `context.surfaces.warning`, which picks the light or dark one.
+  static const warning = Color(0xFFC67A12);
+  static const warningDark = Color(0xFFF0B03E);
+
   /// Default content-ink pen colors (style guide §3.6).
   static const penColors = <Color>[
     graphite900,
@@ -124,6 +130,21 @@ abstract final class OnoteColors {
   ];
   /// Also the swatch order. The first pen colour is the DEFAULT ink, which is
   /// stored as `auto` rather than as this hex — see `AppState.penInk`.
+  /// The colour picker's row of greys, white to black, under its grid of
+  /// hues (style guide §7a.3).
+  static const pickerGreys = <Color>[
+    paper0,
+    Color(0xFFD9D7D1),
+    Color(0xFFA9A69E),
+    graphite500,
+    graphite700,
+    Color(0xFF000000),
+  ];
+
+  /// "Auto" ink where a picture or a PDF page is underneath: those bring a
+  /// white page with them whatever the theme.
+  static const inkOnDocument = graphite900;
+
   static const highlighterColors = <Color>[
     Color(0xFFF7E27A),
     Color(0xFFB6E39A),
@@ -163,22 +184,35 @@ String inkHexOf(Color c) =>
 /// The rule for anything added later: if a Material component can appear in
 /// the app, it gets a theme here. A component that inherits M3 defaults is a
 /// component that will look like a different product.
-ThemeData onoteTheme(Brightness brightness) {
+/// The accent colour a family uses unless an appearance names its own.
+Color onoteDefaultPrimary(Brightness b) =>
+    b == Brightness.dark ? OnoteColors.ink400 : OnoteColors.ink500;
+
+ThemeData onoteTheme(Brightness brightness,
+    {OnoteSurfaces? surfaces, Color? primaryColor}) {
   final dark = brightness == Brightness.dark;
-  final surfaces = dark ? OnoteSurfaces.dark : OnoteSurfaces.light;
-  final primary = dark ? OnoteColors.ink400 : OnoteColors.ink500;
+  surfaces ??= dark ? OnoteSurfaces.dark : OnoteSurfaces.light;
+  final primary =
+      primaryColor ?? onoteDefaultPrimary(brightness);
   final scheme = ColorScheme(
     brightness: brightness,
     primary: primary,
     onPrimary: dark ? OnoteColors.graphite900 : Colors.white,
+    // Brass is the accent: a tool that is on, a highlight, a celebration. It
+    // is never a button. A button that wants less weight than the filled
+    // primary is the tonal one, which is a tint of the primary (below), so
+    // every button in the app is in one hue (style guide §3.9).
     secondary: OnoteColors.brass400,
     onSecondary: OnoteColors.graphite900,
+    secondaryContainer: Color.alphaBlend(
+        primary.withValues(alpha: dark ? .26 : .13), surfaces.raised),
+    onSecondaryContainer: dark ? OnoteColors.ink200 : OnoteColors.ink800,
     error: OnoteColors.danger,
     onError: Colors.white,
     surface: surfaces.chrome,
     onSurface: surfaces.textPrimary,
     surfaceContainerHighest: surfaces.chrome2,
-    outline: dark ? OnoteColors.night300 : OnoteColors.paper300,
+    outline: surfaces.borderStrong,
   );
 
   // The chrome ramp (style guide §4.2a) as Material's text theme, so anything
@@ -252,7 +286,12 @@ ThemeData onoteTheme(Brightness brightness) {
         shape: const WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: OnoteRadius.mdAll)),
         splashFactory: NoSplash.splashFactory,
-        visualDensity: VisualDensity.compact,
+        // **Standard, not the app's compact density.** #41: "the height of
+        // their hitbox is too small". Compact takes 8 px off the minimum, so
+        // the 28 px asked for above was drawn 20 px tall — Material kept the
+        // clickable box at 40, but nobody aims at a box they cannot see. The
+        // rest of the app stays compact; buttons are drawn at their own size.
+        visualDensity: VisualDensity.standard,
       );
 
   return ThemeData(
@@ -335,7 +374,13 @@ ThemeData onoteTheme(Brightness brightness) {
         side: BorderSide(color: surfaces.border),
       ),
       menuPadding: const EdgeInsets.symmetric(vertical: OnoteSpace.x2),
+      // Every row of every popup menu: "New section", "New group", Rename...
+      mouseCursor: clickable,
     ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(mouseCursor: clickable),
+    ),
+    tabBarTheme: const TabBarThemeData(mouseCursor: clickable),
     menuTheme: MenuThemeData(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(surfaces.raised),
@@ -353,6 +398,7 @@ ThemeData onoteTheme(Brightness brightness) {
     // often as buttons are, and were arrows for the same reason.
     menuButtonTheme: const MenuButtonThemeData(
       style: ButtonStyle(
+        mouseCursor: clickable,
         minimumSize:
             WidgetStatePropertyAll(Size(0, OnoteSize.menuRow)),
         padding: WidgetStatePropertyAll(
@@ -381,6 +427,10 @@ ThemeData onoteTheme(Brightness brightness) {
       ),
       titleTextStyle: OnoteType.title.copyWith(color: surfaces.textPrimary),
       contentTextStyle: OnoteType.ui.copyWith(color: surfaces.textPrimary),
+      // A slimmer foot than Material's 24 all round (owner, 25 Nov: the
+      // Settings foot "chops off a lot of the useable space"). One value for
+      // every dialog, so they all end the same way.
+      actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
     ),
 
     // Date and time pickers are the planner's flagship interactions and were

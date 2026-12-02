@@ -18,6 +18,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/planner/agenda.dart';
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/l10n/planner_words.dart' show relativeWhenIn;
 
 /// Terse builder — every test cares about two or three fields at most, and the
 /// noise of a full constructor call hides which one is under test.
@@ -37,6 +40,12 @@ DatedItem item(
       allDay: allDay,
       done: done,
     );
+
+
+/// What the planner row says, in English.
+final _en = lookupL(const Locale('en'));
+String relativeWhen(DatedItem item, DateTime now) =>
+    relativeWhenIn(_en, item, now);
 
 void main() {
   // A fixed "now": mid-afternoon, so both "earlier today" and "later today"
@@ -269,7 +278,7 @@ void main() {
       expect(relativeWhen(item(DateTime(2026, 8, 2)), now), '2 days ago');
     });
 
-    // formatCountdown collapses anything older than a fortnight to "passed",
+    // countdownIn collapses anything older than a fortnight to "passed",
     // which it can afford because the exam date is printed beside it. An
     // overdue planner row has no date beside it, and "26 days ago" versus
     // "yesterday" is the difference between abandoning a task and doing it

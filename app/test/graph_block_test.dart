@@ -22,6 +22,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/theme/tokens.dart';
+import 'package:openote/math/math_problem.dart';
 
 import 'support/sqlite.dart';
 
@@ -90,7 +91,7 @@ void main() {
     test('x on both sides is an equation to solve, and says so', () {
       final g = graphSourceFromLinear('x^2+y=x');
       expect(g.isOk, isFalse);
-      expect(g.error, contains('solve'));
+      expect(g.error, MathProblem.xBothSides.code());
     });
 
     test('and it reads the LaTeX the editor actually stores', () {
@@ -103,7 +104,7 @@ void main() {
     });
 
     test('nothing to graph says so in plain words', () {
-      expect(graphSourceFromLatex('').error, 'nothing to graph yet');
+      expect(graphSourceFromLatex('').error, MathProblem.nothingToGraph.code());
       expect(graphSourceFromLatex(r'\begin{pmatrix}1\\2\end{pmatrix}').isOk,
           isFalse);
     });

@@ -1,32 +1,63 @@
+import 'opening_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
-import '../export/pdf_vector_export.dart';
+import '../export/notebook_move.dart';
 import '../export/print_page.dart';
 import '../model/models.dart';
 import '../planner/agenda.dart';
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
+import '../l10n/study_words.dart';
 import '../state/app_state.dart';
 import '../study/study_stats.dart';
+import '../theme/festive.dart';
 import '../theme/onote_theme.dart';
 import 'exam_date.dart';
+import 'export_dialog.dart';
+import 'merge_dialog.dart';
+import 'icon_tap.dart';
+import 'notebook_details.dart' show colourName;
 import 'notebook_manager.dart';
-import 'page_history_dialog.dart';
+import 'earlier_versions_dialog.dart';
 import 'protect_dialog.dart';
-import 'sync_dot.dart';
-import 'planner_format.dart';
+import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'open_notebook.dart';
+import 'toast.dart';
 
-Color _sectionColor(String? token, bool dark) => switch (token) {
-      'brass-400' => OnoteColors.brass400,
-      'green' => OnoteColors.success,
-      'blue' => const Color(0xFF2F6FB3),
-      'violet' => const Color(0xFF6A4BC0),
-      'red' => OnoteColors.danger,
-      _ => dark ? OnoteColors.ink400 : OnoteColors.ink500,
-    };
+Color _sectionColor(String? token, bool dark) => sectionColorFor(token, dark);
+
+/// The ring that marks a section, in its colour (see `theme/section_palette`).
+class _SectionRing extends StatelessWidget {
+  const _SectionRing({required this.color});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      width: 16,
+      height: 16,
+      child: CustomPaint(painter: SectionRingPainter(color)));
+}
+
+/// The navigator's column headers are the command row's height, so their
+/// line meets the line under it.
+const _kHeaderH = 44.0;
+
+/// Hover wash for navigator rows: neutral, and quieter than the tinted wash a
+/// selected section gets, so the two never read as the same thing.
+Color _hoverWash(bool dark) =>
+    dark ? const Color(0x12E6E3EC) : const Color(0x0F211F1B);
+
+/// A group's colour, from the first section on its rail.
+Color _groupColor(AppState app, TreeNode group, bool dark) {
+  final first = app.nodes
+      .where((n) => n.kind == NodeKind.section && n.parentId == group.id)
+      .firstOrNull;
+  return groupColorFor(first?.color, dark, hasSections: first != null);
+}
 
 /// The page rows for a section, honouring subpage collapse. Children are
 /// NESTED under a [_Reveal] rather than skipped from a flat list, so
@@ -49,6 +80,7 @@ List<Widget> _pageEntriesFor(AppState app, TreeNode section) {
           app: app, page: p, hasChildren: hasKids, collapsed: collapsed));
       if (hasKids) {
         out.add(_Reveal(
+          key: ValueKey('fold-${p.id}'),
           open: !collapsed,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,25 +131,97 @@ class _DoubleTapGate {
 @visibleForTesting
 DateTime Function() sidebarNow = DateTime.now;
 
-/// Animated expand/collapse for tree groups (Eric: "an animation when
-/// opening and closing groups (both page and section)"). The child stays
-/// in the tree; its height animates between natural and zero in the app's
-/// one motion register (150 ms, ease-out).
-class _Reveal extends StatelessWidget {
-  const _Reveal({required this.open, required this.child});
+/// The caret beside anything that folds: one chevron that swings a quarter
+/// turn with the fold, in step with [_Reveal], rather than two glyphs that
+/// swap.
+class _FoldCaret extends StatelessWidget {
+  const _FoldCaret({required this.open});
   final bool open;
-  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedRotation(
+        turns: open ? .25 : 0,
+        duration: _Reveal.duration,
+        curve: Curves.easeInOutCubic,
+        child: Icon(Icons.chevron_right,
+            size: 16, color: context.surfaces.textSecondary),
+      );
+}
+
+/// Animated unfold for everything in the tree that folds: a notebook, a
+/// section group, a page with subpages (owner, 25 Nov: "smoothly animate the
+/// unfold, smoothly pushing anything below it down as it expands").
+///
+/// The contents slide out from under their header and back in, and the rows
+/// below move with the edge. The earlier version swapped the contents for an
+/// empty box and let `AnimatedSize` shrink the gap, so on closing the rows
+/// vanished at once and only the empty space animated — the "dodgy" one.
+/// Here the contents stay built until they have folded away, and are not
+/// built at all while folded ([builder] runs only when they can be seen, so a
+/// folded notebook does not read its file).
+///
+/// With the system's reduce-motion setting on, it folds at once.
+class _Reveal extends StatefulWidget {
+  const _Reveal({super.key, required this.open, this.child, this.builder})
+      : assert((child == null) != (builder == null));
+  final bool open;
+  final Widget? child;
+  final WidgetBuilder? builder;
+
+  /// One register for every fold in the navigator.
+  static const duration = Duration(milliseconds: 220);
+
+  @override
+  State<_Reveal> createState() => _RevealState();
+}
+
+class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: _Reveal.duration, value: widget.open ? 1 : 0);
+  late final Animation<double> _size =
+      CurvedAnimation(parent: _c, curve: Curves.easeInOutCubic);
+
+  @override
+  void didUpdateWidget(_Reveal old) {
+    super.didUpdateWidget(old);
+    if (old.open == widget.open) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _c.value = widget.open ? 1 : 0;
+    } else if (widget.open) {
+      _c.forward();
+    } else {
+      _c.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Only the end of a fold changes what is built (the contents go); the
+    // frames in between are the SizeTransition's own.
+    _c.addStatusListener((s) {
+      if (s == AnimationStatus.dismissed && mounted) setState(() {});
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_c.isDismissed && !widget.open) {
+      return const SizedBox(width: double.infinity, height: 0);
+    }
+    // One shape whether moving or still, so a row inside keeps its state
+    // (a rename in progress, focus) when a fold starts or ends.
     return ClipRect(
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOutCubic,
+      child: SizeTransition(
+        sizeFactor: _size,
         alignment: Alignment.topCenter,
-        child: open
-            ? child
-            : const SizedBox(width: double.infinity, height: 0),
+        child: widget.child ?? widget.builder!(context),
       ),
     );
   }
@@ -177,10 +281,15 @@ class _SidebarState extends State<Sidebar> {
               ? app.navPagesW
               : app.navSectionsW + app.navPagesW,
           color: context.surfaces.chrome2,
-          child: Column(
+          // One traversal group: Tab walks the navigator in reading order
+          // (the search row, then the tree, then the places) before it
+          // leaves, rather than jumping from the fold arrow at its top
+          // corner to whatever is level with it in the top bar.
+          child: FocusTraversalGroup(
+            policy: ReadingOrderTraversalPolicy(),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _NotebookHeader(app: app),
               _searchRow(context),
               const Divider(height: 1),
               Expanded(
@@ -194,6 +303,7 @@ class _SidebarState extends State<Sidebar> {
               const Divider(height: 1),
               _footer(context),
             ],
+          ),
           ),
         ),
         // The navigator's own right edge resizes the pages column, so the
@@ -215,12 +325,15 @@ class _SidebarState extends State<Sidebar> {
     final l = L.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 2, 4, 6),
+      // The top bar's tab row is 32 points, and so is this: the navigator's
+      // lines meet the top bar's (owner, 25 Nov: "it would be nice if this all
+      // aligned").
+      padding: const EdgeInsets.fromLTRB(8, 1, 4, 1),
       child: Row(
         children: [
           Expanded(
             child: SizedBox(
-              height: 32,
+              height: 30,
               child: TextField(
                 controller: _searchCtl,
                 onChanged: (v) => setState(() => _query = v),
@@ -256,6 +369,32 @@ class _SidebarState extends State<Sidebar> {
               ),
             ),
           ),
+          // **One arrow that folds one step at a time** (owner, 25 Nov): the
+          // sections column first, then the whole navigator to a strip of
+          // rings. The other arrow appears once something is folded and opens
+          // one step. More clicks, fewer controls, and nothing jumps.
+          const SizedBox(width: 2),
+          IconTap(
+            key: const ValueKey('nav-step-close'),
+            icon: Icons.chevron_left,
+            label: app.navSectionsCollapsed ? l.navHidePages : l.navHideSections,
+            size: 20,
+            width: 32,
+            height: 30,
+            onPressed: app.navSectionsCollapsed
+                ? app.toggleNavCollapsed
+                : app.toggleNavSectionsCollapsed,
+          ),
+          if (app.navSectionsCollapsed)
+            IconTap(
+              key: const ValueKey('nav-step-open'),
+              icon: Icons.chevron_right,
+              label: l.navShowSections,
+              size: 20,
+              width: 32,
+              height: 30,
+              onPressed: app.toggleNavSectionsCollapsed,
+            ),
         ],
       ),
     );
@@ -381,15 +520,8 @@ class _SidebarState extends State<Sidebar> {
     final l = L.of(context);
     final sections =
         app.nodes.where((n) => n.kind == NodeKind.section).toList();
-    if (sections.isEmpty) {
-      return _EmptyHint(
-        icon: Icons.folder_outlined,
-        text: l.navNoSections,
-        actionLabel: l.navNewSection,
-        onAction: app.addSection,
-      );
-    }
-    final active = app.activeSection ?? sections.first;
+    if (sections.isEmpty && app.openingNotebook) return const OpeningMark();
+    final active = app.activeSection ?? sections.firstOrNull;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -401,8 +533,11 @@ class _SidebarState extends State<Sidebar> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _HomeTile(app: app),
-                Expanded(child: _sectionsColumn(context)),
+                _SectionsHeader(app: app),
+                Expanded(
+                    child: _CreateOnEmpty(
+                        app: app, child: _sectionsColumn(context))),
+                _NotebooksPlace(app: app),
               ],
             ),
           ),
@@ -421,7 +556,14 @@ class _SidebarState extends State<Sidebar> {
             color: context.surfaces.chrome,
             child: app.navHome
                 ? _HomePane(app: app)
-                : _pagesZone(context, active),
+                : active == null
+                    ? _EmptyHint(
+                        icon: Icons.folder_outlined,
+                        text: l.navNoSections,
+                        actionLabel: l.navNewSection,
+                        onAction: app.addSection,
+                      )
+                    : _pagesZone(context, active),
           ),
         ),
       ],
@@ -436,16 +578,15 @@ class _SidebarState extends State<Sidebar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 4, 2),
+        Container(
+          height: _kHeaderH,
+          padding: const EdgeInsets.fromLTRB(10, 0, 4, 0),
+          decoration: BoxDecoration(
+              border: Border(
+                  bottom: BorderSide(color: context.surfaces.border))),
           child: Row(
             children: [
-              Container(
-                width: 3.5,
-                height: 14,
-                decoration: BoxDecoration(
-                    color: color, borderRadius: BorderRadius.circular(4)),
-              ),
+              _SectionRing(color: color),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -455,23 +596,23 @@ class _SidebarState extends State<Sidebar> {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .6,
-                    color: dark
-                        ? OnoteColors.moon300
-                        : OnoteColors.graphite500,
+                    color: context.surfaces.textSecondary,
                   ),
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.add, size: 16),
-                visualDensity: VisualDensity.compact,
-                tooltip: l.navNewPageIn(section.title),
+              _PlusButton(
+                key: const ValueKey('nav-add-page'),
+                label: l.navNewPageIn(section.title),
                 onPressed: () => app.addPage(sectionId: section.id),
               ),
             ],
           ),
         ),
         Expanded(
-          child: _DropAtEnd(
+          child: _CreateOnEmpty(
+            app: app,
+            section: section,
+            child: _DropAtEnd(
             app: app,
             kind: NodeKind.page,
             child: pages.isEmpty
@@ -485,6 +626,7 @@ class _SidebarState extends State<Sidebar> {
                     padding: const EdgeInsets.only(bottom: 12),
                     children: pages,
                   ),
+          ),
           ),
         ),
       ],
@@ -503,34 +645,31 @@ class _SidebarState extends State<Sidebar> {
         .where((n) => n.kind == NodeKind.section && n.parentId == null)
         .toList();
 
-    if (groups.isEmpty && looseSections.isEmpty) {
-      return _EmptyHint(
-        icon: Icons.folder_outlined,
-        text: l.navNoSections,
-        actionLabel: l.navNewSection,
-        onAction: app.addSection,
-      );
-    }
-
     Widget row(TreeNode s) => _SectionHeader(
+        key: ValueKey(s.id),
         app: app,
         section: s,
         dark: dark,
         active: app.activeSectionId == s.id);
 
-    return _DropAtEnd(
-      app: app,
-      kind: NodeKind.section,
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 8),
-        children: [
+    // The open notebook's sections: everything they could do before (drag,
+    // group, rename, menus), indented under its row.
+    final mine = <Widget>[
+        if (groups.isEmpty && looseSections.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 4, 8, 6),
+            child: Text(l.navNoSections,
+                style: TextStyle(
+                    fontSize: 12, color: context.surfaces.textSecondary)),
+          ),
         for (final g in groups) ...[
-          _GroupHeader(app: app, group: g),
+          _GroupHeader(key: ValueKey(g.id), app: app, group: g),
           // Indented AND railed. Indentation alone says "these are children";
           // the rail is what says where the group ENDS — with several groups
           // in a column, an indent that just stops is ambiguous, because the
           // next group's header looks like an outdented sibling either way.
           _Reveal(
+            key: ValueKey('fold-${g.id}'),
             open: !app.collapsedGroups.contains(g.id),
             child: Padding(
               padding: const EdgeInsets.only(left: 13),
@@ -538,9 +677,7 @@ class _SidebarState extends State<Sidebar> {
                 decoration: BoxDecoration(
                   border: Border(
                     left: BorderSide(
-                        color: dark
-                            ? OnoteColors.night300
-                            : OnoteColors.paper300),
+                        width: 2, color: _groupColor(app, g, dark)),
                   ),
                 ),
                 child: Column(
@@ -556,51 +693,117 @@ class _SidebarState extends State<Sidebar> {
           ),
         ],
         for (final s in looseSections) row(s),
+    ];
+
+    // Every shown notebook, in the person's order; the hat goes on the first.
+    final notebooks = app.shownNotebooks;
+    return _DropAtEnd(
+      app: app,
+      kind: NodeKind.section,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 8),
+        children: [
+          for (final (i, nb) in notebooks.indexed)
+            // The row and its fold are ONE drop target: a notebook dragged
+            // over either is placed above or below the whole block, and a
+            // section dragged over either moves into this notebook.
+            _NotebookBlock(
+              key: ValueKey('nb-block-${nb.id}'),
+              app: app,
+              notebook: nb,
+              row: _NotebookRow(
+                  key: ValueKey('nb-row-${nb.id}'),
+                  app: app,
+                  notebook: nb,
+                  festive: i == 0 && app.festiveDecorations),
+              fold: _Reveal(
+                key: ValueKey('nb-fold-${nb.id}'),
+                open: app.isNotebookUnfolded(nb.id),
+                builder: (_) => Padding(
+                  padding: const EdgeInsets.only(left: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children:
+                        nb.id == app.notebookId
+                            ? mine
+                            : _otherTree(nb.id, dark),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  // ── Footer toolbar ────────────────────────────────────────────────────
-
-  Widget _footer(BuildContext context) {
-    final l = L.of(context);
-    return Padding(
-        padding: const EdgeInsets.all(6),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextButton.icon(
-                icon: const Icon(Icons.create_new_folder_outlined, size: 16),
-                label: Text(l.navSection, style: const TextStyle(fontSize: 12)),
-                onPressed: app.addSection,
+  /// Another notebook's groups and sections, from its own file. A click on a
+  /// section opens that notebook there.
+  List<Widget> _otherTree(String nb, bool dark) {
+    final tree = app.treeOf(nb);
+    final out = <Widget>[];
+    Iterable<Widget> sectionsUnder(String? parent) => [
+          for (final s in tree.where(
+              (n) => n.kind == NodeKind.section && n.parentId == parent))
+            _OtherSectionRow(app: app, notebookId: nb, section: s),
+        ];
+    // The groups fold here exactly as they do in the open notebook, from the
+    // same record: a group folded away stays folded when you switch notebooks,
+    // and can be folded and unfolded while you are in another one (owner,
+    // 25 Nov: switching used to throw every group open with no way to close it).
+    for (final g in tree.where(
+        (n) => n.kind == NodeKind.sectionGroup && n.parentId == null)) {
+      final first = tree
+          .where((n) => n.kind == NodeKind.section && n.parentId == g.id)
+          .firstOrNull;
+      out.add(_OtherGroupRow(app: app, notebookId: nb, group: g, dark: dark));
+      out.add(_Reveal(
+        key: ValueKey('fold-${g.id}'),
+        open: !app.collapsedGroups.contains(g.id),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 13),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(
+                    width: 2,
+                    color: groupColorFor(first?.color, dark,
+                        hasSections: first != null)),
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.topic_outlined, size: 16),
-              tooltip: l.navNewSectionGroup,
-              onPressed: app.addSectionGroup,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [...sectionsUnder(g.id)],
             ),
-            // **Restore-from-bin, not a bin.** A plain `delete_outline` next
-            // to two "make a new thing" buttons reads as the button that
-            // deletes the thing you are on — the owner's words: "it looks
-            // like a delete button at the moment rather than a place to
-            // restore things from". The arrow coming back out of the bin is
-            // the whole difference, and it is the icon every desktop uses for
-            // exactly this.
-            IconButton(
-              icon: const Icon(Icons.restore_from_trash_outlined, size: 16),
-              tooltip: l.navRecycleBin,
-              onPressed: () => showRecycleBin(context, app),
-            ),
-          ],
+          ),
         ),
-      );
+      ));
+    }
+    out.addAll(sectionsUnder(null));
+    return out;
   }
+
+  // ── Footer toolbar ────────────────────────────────────────────────────
+
+  /// Whether the recycle bin's panel is up, so its place can show it.
+  bool _binOpen = false;
+
+  /// **Places, not buttons.** Adding a section or a group moved to the plus
+  /// above the section list, which leaves the foot of the navigator for where
+  /// you go: Recent, and the Recycle bin. Both on one row, so they take half
+  /// the height the two stacked rows did. See [_Places].
+  Widget _footer(BuildContext context) => _Places(
+        app: app,
+        binOpen: _binOpen,
+        onBin: (row) async {
+          setState(() => _binOpen = true);
+          await showRecycleBin(context, app, anchor: row);
+          if (mounted) setState(() => _binOpen = false);
+        },
+      );
 }
 
 class _GroupHeader extends StatefulWidget {
-  const _GroupHeader({required this.app, required this.group});
+  const _GroupHeader({super.key, required this.app, required this.group});
   final AppState app;
   final TreeNode group;
 
@@ -629,90 +832,183 @@ class _GroupHeaderState extends State<_GroupHeader> {
   TreeNode get group => widget.group;
 
   @override
+  void initState() {
+    super.initState();
+    // A group that has just been made opens for its name to be typed over.
+    if (app.groupToRename == group.id) {
+      app.groupToRename = null;
+      _renaming = true;
+    }
+  }
+
+  @override
   void dispose() {
+    _DropPill.hide();
     _rowFocus.dispose();
     super.dispose();
+  }
+
+  /// Where a dragged GROUP hovers on this one: the top half puts it above,
+  /// the bottom half below (owner, 1 Dec: "We also currently cant order
+  /// groups"). Sections dropped here still go into the group.
+  _DropZone _zone = _DropZone.none;
+
+  bool _isOwnGroup(String id) =>
+      id != group.id && app.node(id)?.kind == NodeKind.sectionGroup;
+
+  _DropZone _halfAt(Offset globalOffset) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.height <= 0) {
+      return _DropZone.after;
+    }
+    return box.globalToLocal(globalOffset).dy < box.size.height / 2
+        ? _DropZone.before
+        : _DropZone.after;
   }
 
   @override
   Widget build(BuildContext context) {
     final collapsed = app.collapsedGroups.contains(group.id);
     final scheme = Theme.of(context).colorScheme;
-    // Drop a section ONTO a group → move it into the group (ORG-1).
+    final l = L.of(context);
+    // Drop a section ONTO a group → move it into the group (ORG-1). Drop a
+    // group on it → above or below it, by which half.
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) =>
-          app.node(d.data)?.kind == NodeKind.section,
-      onAcceptWithDetails: (d) => app.moveSectionToGroup(d.data, group.id),
-      builder: (ctx, cand, rej) {
-        final target = cand.isNotEmpty;
-        final labelStyle = TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            fontStyle: target ? FontStyle.italic : FontStyle.normal,
-            color: target ? scheme.primary : null);
-        return InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          focusNode: _rowFocus,
-          onFocusChange: (has) {
-            if (has) _keyboardEnteredRow(app);
-          },
-          // No onDoubleTap — it deferred every click (see _DoubleTapGate).
-          onTap: _renaming
-              ? null
-              : () {
-                  if (_taps.tap()) {
-                    setState(() => _renaming = true);
-                    return;
-                  }
-                  // The click is what aims the keyboard at this row; an InkWell
-                  // does not take focus on tap of its own accord.
-                  _rowFocus.requestFocus();
-                  app.toggleGroupCollapsed(group.id);
-                },
-          onTapDown: (d) => _downPos = d.globalPosition,
-          onSecondaryTapUp: (d) => showNodeMenu(context, app, group,
-              canIndent: false,
-              position: d.globalPosition,
-              onRename: _startRename),
-          onLongPress: () => showNodeMenu(context, app, group,
-              canIndent: false, position: _downPos, onRename: _startRename),
-          child: Container(
-            decoration: target
-                ? BoxDecoration(
-                    border: Border.all(color: scheme.primary, width: 1.5),
-                    borderRadius: BorderRadius.circular(6),
-                    color: scheme.primary.withValues(alpha: .06))
-                : null,
-            padding: const EdgeInsets.fromLTRB(8, 10, 8, 2),
-            child: Row(
-              children: [
-                Icon(collapsed ? Icons.chevron_right : Icons.expand_more,
-                    size: 16, color: context.surfaces.textSecondary),
-                const SizedBox(width: 4),
-                const Icon(Icons.topic_outlined,
-                    size: 16, color: OnoteColors.graphite500),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _renaming
-                      ? _InlineRename(
-                          initial: group.title,
-                          style: labelStyle,
-                          onSubmit: (v) {
-                            app.renameNode(group.id, v);
-                            if (mounted) setState(() => _renaming = false);
-                          },
-                          onCancel: () {
-                            if (mounted) setState(() => _renaming = false);
-                          },
-                        )
-                      : Text(target ? 'move section here' : group.title,
-                          overflow: TextOverflow.ellipsis, style: labelStyle),
-                ),
-              ],
-            ),
-          ),
-        );
+          app.node(d.data)?.kind == NodeKind.section ||
+          _sectionOutside(app, d.data, app.notebookId!) ||
+          _isOwnGroup(d.data),
+      onMove: (d) {
+        if (_isOwnGroup(d.data)) {
+          final zone = _halfAt(d.offset);
+          if (zone != _zone) setState(() => _zone = zone);
+          _DropPill.show(
+              context,
+              d.offset,
+              zone == _DropZone.before ? l.dropMoveAbove : l.dropMoveBelow,
+              Icons.drag_indicator);
+          return;
+        }
+        _DropPill.show(
+            context, d.offset, l.dropMoveIntoGroup, Icons.folder_outlined);
       },
+      onLeave: (_) {
+        _DropPill.hide();
+        if (_zone != _DropZone.none) setState(() => _zone = _DropZone.none);
+      },
+      onAcceptWithDetails: (d) {
+        _DropPill.hide();
+        final zone = _zone;
+        setState(() => _zone = _DropZone.none);
+        if (_isOwnGroup(d.data)) {
+          app.reorderNode(d.data, group.id, after: zone != _DropZone.before);
+          return;
+        }
+        if (app.node(d.data) == null) {
+          _moveAcross(context, app, d.data, app.notebookId!,
+              intoGroupId: group.id);
+          return;
+        }
+        app.moveSectionToGroup(d.data, group.id);
+      },
+      builder: (ctx, cand, rej) {
+        final over = cand.isNotEmpty;
+        final reordering = over && _isOwnGroup(cand.first!);
+        final target = over && !reordering;
+        final header = _header(context, collapsed, scheme, target);
+        if (_renaming) return header;
+        // The group itself is draggable: above or below the other groups.
+        final row = Draggable<String>(
+          data: group.id,
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          feedback: dragChip(context, group.title, Icons.folder_outlined),
+          childWhenDragging:
+              Opacity(opacity: .4, child: _header(context, collapsed, scheme, false)),
+          child: header,
+        );
+        if (!reordering) return row;
+        final line = Container(
+            height: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: scheme.primary);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_zone == _DropZone.before) line,
+          row,
+          if (_zone == _DropZone.after) line,
+        ]);
+      },
+    );
+  }
+
+  Widget _header(BuildContext context, bool collapsed, ColorScheme scheme,
+      bool target) {
+    final labelStyle = TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        fontStyle: target ? FontStyle.italic : FontStyle.normal,
+        color: target ? scheme.primary : null);
+    return InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
+      focusNode: _rowFocus,
+      onFocusChange: (has) {
+        if (has) _keyboardEnteredRow(app);
+      },
+      // No onDoubleTap — it deferred every click (see _DoubleTapGate).
+      onTap: _renaming
+          ? null
+          : () {
+              if (_taps.tap()) {
+                setState(() => _renaming = true);
+                return;
+              }
+              // The click is what aims the keyboard at this row; an InkWell
+              // does not take focus on tap of its own accord.
+              _rowFocus.requestFocus();
+              app.toggleGroupCollapsed(group.id);
+            },
+      onTapDown: (d) => _downPos = d.globalPosition,
+      onSecondaryTapUp: (d) => showNodeMenu(context, app, group,
+          canIndent: false, position: d.globalPosition, onRename: _startRename),
+      onLongPress: () => showNodeMenu(context, app, group,
+          canIndent: false, position: _downPos, onRename: _startRename),
+      child: Container(
+        decoration: target
+            ? BoxDecoration(
+                border: Border.all(color: scheme.primary, width: 1.5),
+                borderRadius: BorderRadius.circular(6),
+                color: scheme.primary.withValues(alpha: .06))
+            : null,
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 2),
+        child: Row(
+          children: [
+            _FoldCaret(open: !collapsed),
+            const SizedBox(width: 6),
+            // A small folder in the group's colour, not a dot: a dot beside
+            // a name is what "unread" and "unsaved" look like.
+            Icon(Icons.folder_outlined,
+                size: 14,
+                color: _groupColor(app, group,
+                    Theme.of(context).brightness == Brightness.dark)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _renaming
+                  ? _InlineRename(
+                      initial: group.title,
+                      style: labelStyle,
+                      onSubmit: (v) {
+                        app.renameNode(group.id, v);
+                        if (mounted) setState(() => _renaming = false);
+                      },
+                      onCancel: () {
+                        if (mounted) setState(() => _renaming = false);
+                      },
+                    )
+                  : Text(group.title,
+                      overflow: TextOverflow.ellipsis, style: labelStyle),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -753,18 +1049,28 @@ class _DropAtEnd extends StatefulWidget {
 class _DropAtEndState extends State<_DropAtEnd> {
   bool _over = false;
 
+  bool _isNotebookId(String id) => widget.app.notebooks.any((n) => n.id == id);
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) =>
-          widget.app.node(d.data)?.kind == widget.kind,
+          widget.app.node(d.data)?.kind == widget.kind ||
+          (widget.kind == NodeKind.section && _isNotebookId(d.data)),
       onMove: (_) {
         if (!_over) setState(() => _over = true);
       },
       onLeave: (_) => setState(() => _over = false),
       onAcceptWithDetails: (d) {
         setState(() => _over = false);
+        // A notebook let go below the last one goes last: the same "drop it
+        // anywhere below" a page or a section already has.
+        if (_isNotebookId(d.data)) {
+          widget.app
+              .moveNotebookTo(d.data, widget.app.orderedNotebooks.length);
+          return;
+        }
         // A section dropped below every group belongs to the notebook now,
         // not to whichever group it was dragged out of. A page's section is
         // decided by the column it was dropped in, which has not changed.
@@ -810,45 +1116,357 @@ class _VDragHandle extends StatelessWidget {
   }
 }
 
-/// The Home entry above the section list: favourites and recents, which were
-/// persisted state with no surface at all until this pane existed.
-class _HomeTile extends StatelessWidget {
-  const _HomeTile({required this.app});
+/// A plus beside a list's heading: 28 square, tinted while what it opened is
+/// still open. The page list's and the section list's are the same button, so
+/// the two headings line up and the two plusses read as one idea.
+class _PlusButton extends StatelessWidget {
+  const _PlusButton(
+      {super.key,
+      required this.label,
+      required this.onPressed,
+      this.open = false});
+
+  /// What it does, for a screen reader. No tooltip: a plus beside a list's
+  /// heading says what it adds to, and a bubble on hover is clutter.
+  final String label;
+  final VoidCallback onPressed;
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: label,
+      button: true,
+      excludeSemantics: true,
+      child: InkWell(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        borderRadius: BorderRadius.circular(6),
+        onTap: onPressed,
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+              color: open ? scheme.primary.withValues(alpha: .14) : null,
+              borderRadius: BorderRadius.circular(6)),
+          child: Icon(Icons.add,
+              size: 16,
+              color: open ? scheme.primary : context.surfaces.textPrimary),
+        ),
+      ),
+    );
+  }
+}
+
+/// The heading above the section list, with the plus that adds to it.
+///
+/// **One plus, like the page list has.** It opens a short menu rather than
+/// adding at once, because a section list can be added to two ways: a section,
+/// or a group to put sections in. The new-section row carries the colour the
+/// section would take, so nothing about it is a surprise.
+class _SectionsHeader extends StatefulWidget {
+  const _SectionsHeader({required this.app});
   final AppState app;
+
+  @override
+  State<_SectionsHeader> createState() => _SectionsHeaderState();
+}
+
+class _SectionsHeaderState extends State<_SectionsHeader> {
+  bool _open = false;
+
+  Future<void> _menu(BuildContext button) async {
+    final app = widget.app;
+    final l = L.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final overlay = Overlay.of(button).context.findRenderObject() as RenderBox;
+    final box = button.findRenderObject() as RenderBox;
+    final rect = Rect.fromPoints(
+        box.localToGlobal(Offset.zero, ancestor: overlay),
+        box.localToGlobal(box.size.bottomRight(Offset.zero),
+            ancestor: overlay));
+    setState(() => _open = true);
+    final chosen = await showMenu<String>(
+      context: button,
+      position: RelativeRect.fromRect(rect, Offset.zero & overlay.size),
+      items: [
+        PopupMenuItem<String>(
+          value: 'section',
+          height: 36,
+          child: Row(children: [
+            _SectionRing(
+                color: _sectionColor(app.nextSectionColorToken, dark)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(l.navNewSection,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13))),
+          ]),
+        ),
+        _nodeItem('group', Icons.create_new_folder_outlined,
+            l.navNewSectionGroup),
+        const PopupMenuDivider(),
+        // The colour it will take, beside it, as New section shows its own.
+        PopupMenuItem<String>(
+          value: 'notebook',
+          height: 36,
+          child: Row(children: [
+            NotebookIcon(
+                color: sectionColorIn(context, app.nextNotebookColour),
+                size: 16),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(l.nbNewTitle,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13))),
+          ]),
+        ),
+      ],
+    );
+    if (mounted) setState(() => _open = false);
+    switch (chosen) {
+      case 'section':
+        await app.addSection(nameIt: true);
+      case 'group':
+        app.addSectionGroup();
+      case 'notebook':
+        if (!mounted) return;
+        final title = await promptForText(context,
+            title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
+        if (title != null) await app.createNotebook(title);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final active = app.navHome;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-      child: InkWell(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(6),
-        onTap: app.openHome,
-        child: Container(
-          decoration: active
-              ? BoxDecoration(
-                  color: scheme.primary.withValues(alpha: .09),
-                  borderRadius: BorderRadius.circular(6))
-              : null,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-          child: Row(children: [
-            Icon(Icons.star_outline,
-                size: 16,
-                color: active ? scheme.primary : OnoteColors.brass400),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(l.navHome,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: active ? scheme.primary : null)),
+    return Container(
+      height: _kHeaderH,
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
+      decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.surfaces.border))),
+      child: Row(
+        children: [
+          // The heading opens the notebook manager too, as Notebooks… below
+          // does (owner, 25 Nov). It hugs its words so the space beside it
+          // stays plain.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                key: const ValueKey('nav-notebooks-heading'),
+                mouseCursor: WidgetStateMouseCursor.clickable,
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => showNotebookManager(context, widget.app),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                  child: Text(
+                    l.navNotebooksHeader.toUpperCase(),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .6,
+                      color: context.surfaces.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Builder(
+            builder: (button) => _PlusButton(
+                key: const ValueKey('nav-add-section'),
+                label: l.navNewSectionOrGroup,
+                open: _open,
+                onPressed: () => _menu(button)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The label that follows the pointer while something is dragged over the
+/// navigator, saying what letting go will do.
+///
+/// Drawn in the overlay, not in the row: a row is clipped to its list and
+/// painted over by the row below it, and this has to sit across both. One at a
+/// time, so it is one shared thing rather than one per row.
+class _DropPill {
+  static OverlayEntry? _entry;
+  static final _what =
+      ValueNotifier<({Offset at, String label, IconData icon})?>(null);
+
+  static void show(
+      BuildContext context, Offset at, String label, IconData icon) {
+    _what.value = (at: at, label: label, icon: icon);
+    if (_entry != null) return;
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+    _entry = OverlayEntry(
+      builder: (ctx) => ValueListenableBuilder(
+        valueListenable: _what,
+        builder: (ctx, v, _) {
+          if (v == null) return const SizedBox.shrink();
+          final s = ctx.surfaces;
+          return Positioned(
+            left: v.at.dx + 18,
+            top: v.at.dy + 30,
+            child: IgnorePointer(
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  height: 26,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: s.textPrimary,
+                    borderRadius: BorderRadius.circular(13),
+                    boxShadow: const [
+                      BoxShadow(
+                          color: Color(0x66000000),
+                          blurRadius: 12,
+                          offset: Offset(0, 4))
+                    ],
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(v.icon, size: 16, color: s.canvas),
+                    const SizedBox(width: 6),
+                    Text(v.label,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: s.canvas)),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    overlay.insert(_entry!);
+  }
+
+  static void hide() {
+    _what.value = null;
+    final e = _entry;
+    _entry = null;
+    if (e == null) return;
+    e.remove();
+    e.dispose();
+  }
+}
+
+/// The places at the foot of the navigator: **Recent** and the **Recycle bin**,
+/// on one row.
+///
+/// Not two buttons stacked, and not a bare icon: a place with a name and a
+/// count reads as somewhere you go, where a bin with a small arrow in it read
+/// as "delete this". The navigator's own width decides how much is drawn: the
+/// bin's name goes first, the count moves onto its corner, and below that only
+/// the icons stay, each with its tooltip.
+class _Places extends StatelessWidget {
+  const _Places({required this.app, required this.binOpen, required this.onBin});
+  final AppState app;
+  final bool binOpen;
+
+  /// Called with the rectangle of the whole row, so the panel can open above it.
+  final void Function(Rect row) onBin;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth;
+      final recentLabel = w > 150;
+      final binLabel = w > 230;
+      // No number (owner, 25 Nov): the icon says whether anything is in it.
+      final full = app.binCount > 0;
+      return SizedBox(
+        height: 36,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Flexible(
+              child: _Place(
+                  icon: Icons.history,
+                  label: recentLabel ? l.navRecent : null,
+                  tooltip: l.navRecentTip,
+                  on: app.navHome,
+                  onTap: app.openHome),
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: _Place(
+                  icon: full ? Icons.delete : Icons.delete_outline,
+                  label: binLabel ? l.navRecycleBin : null,
+                  tooltip: l.navRecycleBin,
+                  on: binOpen,
+                  onTap: () {
+                    final row = context.findRenderObject() as RenderBox;
+                    onBin(row.localToGlobal(Offset.zero) & row.size);
+                  }),
             ),
           ]),
         ),
+      );
+    });
+  }
+}
+
+class _Place extends StatelessWidget {
+  const _Place({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.label,
+    this.on = false,
+  });
+  final IconData icon;
+  final String? label;
+  final String tooltip;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final s = context.surfaces;
+    final fg = on ? scheme.primary : s.textSecondary;
+    // A place with its name showing needs no bubble saying it again. Only when
+    // the navigator is too narrow for the name (the icon stands alone) does
+    // the tooltip earn its place.
+    Widget named(Widget child) =>
+        label == null ? Tooltip(message: tooltip, child: child) : child;
+    return named(
+      InkWell(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Container(
+            height: 28,
+            padding: EdgeInsets.symmetric(horizontal: label == null ? 8 : 9),
+            decoration: BoxDecoration(
+                color: on ? scheme.primary.withValues(alpha: .14) : null,
+                borderRadius: BorderRadius.circular(6)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 16, color: fg),
+              if (label != null) ...[
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(label!,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: fg)),
+                ),
+              ],
+            ]),
+          ),
+        ]),
       ),
     );
   }
@@ -903,12 +1521,11 @@ class _HomePane extends StatelessWidget {
         );
 
     if (favourites.isEmpty && recents.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(14),
+      return Padding(
+        padding: const EdgeInsets.all(14),
         child: Text(
-          'Nothing here yet.\n\nRight-click a page and choose Favourite to '
-          'pin it; pages you visit show up under Recent.',
-          style: TextStyle(fontSize: 12, height: 1.45),
+          L.of(context).navHomeEmpty,
+          style: const TextStyle(fontSize: 12, height: 1.45),
         ),
       );
     }
@@ -918,12 +1535,12 @@ class _HomePane extends StatelessWidget {
       children: [
         _ComingUp(app: app),
         if (favourites.isNotEmpty) ...[
-          label('FAVOURITES'),
+          label(L.of(context).navFavourites.toUpperCase()),
           for (final p in favourites)
             row(p, Icons.star, iconColor: OnoteColors.brass400),
         ],
         if (recents.isNotEmpty) ...[
-          label('RECENT'),
+          label(L.of(context).navRecent.toUpperCase()),
           for (final p in recents) row(p, Icons.history),
         ],
       ],
@@ -977,7 +1594,7 @@ class _ComingUp extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 6, 4),
           child: Row(children: [
-            Text(l.navComingUp,
+            Text(l.navComingUp.toUpperCase(),
                 style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -989,7 +1606,7 @@ class _ComingUp extends StatelessWidget {
               onTap: app.openPlanner,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: Text(total > _max ? l.navAllCount(total) : l.navOpen,
+                child: Text(total > _max ? l.navSeeAll : l.navOpen,
                     style: TextStyle(fontSize: 11, color: scheme.primary)),
               ),
             ),
@@ -1007,7 +1624,7 @@ class _ComingUp extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                      '$alerts reminder${alerts == 1 ? '' : 's'} waiting',
+                      l.barRemindersWaiting(alerts),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: 12,
@@ -1043,7 +1660,7 @@ class _ComingUp extends StatelessWidget {
                               it.done ? TextDecoration.lineThrough : null)),
                 ),
                 const SizedBox(width: 6),
-                Text(plannerWhen(it, now),
+                Text(plannerWhenIn(L.of(context), it, now),
                     style: TextStyle(
                         fontSize: 11,
                         color: bucketFor(it, now) == AgendaBucket.overdue
@@ -1080,11 +1697,11 @@ class _NavRail extends StatelessWidget {
   final AppState app;
   final bool dark;
 
+  /// The navigator folded all the way: the arrow that opens one step, and the
+  /// open notebook's sections as their rings (owner, 25 Nov).
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final current = app.notebooks.firstWhere((n) => n.id == app.notebookId);
     final sections =
         app.nodes.where((n) => n.kind == NodeKind.section).toList();
     return Container(
@@ -1092,95 +1709,44 @@ class _NavRail extends StatelessWidget {
       color: context.surfaces.chrome2,
       child: Column(
         children: [
-          const SizedBox(height: 6),
-          IconButton(
-            icon: const Icon(Icons.keyboard_double_arrow_right, size: 18),
-            tooltip: l.navExpand,
-            visualDensity: VisualDensity.compact,
+          const SizedBox(height: 4),
+          IconTap(
+            key: const ValueKey('nav-step-open'),
+            icon: Icons.chevron_right,
+            label: l.navShowPages,
+            size: 20,
+            width: 32,
+            height: 30,
             onPressed: app.toggleNavCollapsed,
           ),
-          Tooltip(
-            message: current.title,
-            child: InkWell(
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => showNotebookManager(context, app),
-              child: Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: .14),
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  current.title.isEmpty
-                      ? '?'
-                      : current.title.characters.first.toUpperCase(),
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 2),
-          IconButton(
-            icon: const Icon(Icons.star_outline, size: 16),
-            color: OnoteColors.brass400,
-            tooltip: l.navHomeTip,
-            visualDensity: VisualDensity.compact,
-            onPressed: () {
-              app.toggleNavCollapsed();
-              app.openHome();
-            },
-          ),
-          const Divider(height: 10, indent: 10, endIndent: 10),
-          // Initial chips, not bare colour dots: section colours only exist on
-          // imported notebooks, so dots alone would be fifteen identical grey
-          // circles. A letter is scannable either way; the colour tints it
-          // when there is one.
+          const SizedBox(height: 4),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.only(bottom: 8),
               children: [
                 for (final s in sections)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 1),
                     child: Center(
                       child: Tooltip(
                         message: s.title,
                         child: InkWell(
                           mouseCursor: WidgetStateMouseCursor.clickable,
                           borderRadius: BorderRadius.circular(6),
-                          onTap: () {
-                            app.toggleNavCollapsed();
-                            app.activateSection(s.id);
-                          },
+                          onTap: () => app.activateSection(s.id),
                           child: Container(
-                            width: 24,
-                            height: 24,
+                            width: 32,
+                            height: 28,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _sectionColor(s.color, dark)
-                                  .withValues(alpha: .18),
-                              borderRadius: BorderRadius.circular(6),
-                              border: app.activeSectionId == s.id
-                                  ? Border.all(color: scheme.primary)
+                              color: app.activeSectionId == s.id
+                                  ? _sectionColor(s.color, dark)
+                                      .withValues(alpha: .18)
                                   : null,
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(
-                              s.title.isEmpty
-                                  ? '·'
-                                  : s.title.characters.first.toUpperCase(),
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: dark
-                                      ? OnoteColors.moon100
-                                      : OnoteColors.graphite700),
-                            ),
+                            child: _SectionRing(
+                                color: _sectionColor(s.color, dark)),
                           ),
                         ),
                       ),
@@ -1195,108 +1761,9 @@ class _NavRail extends StatelessWidget {
   }
 }
 
-/// The notebook bar: shows the current notebook and opens the notebook manager.
-///
-/// **One surface, not two.** This used to be a dropdown for switching plus a
-/// manager panel for everything else, which read as two different menus for one
-/// job. The manager now does both — its rows switch notebooks *and* carry the
-/// per-notebook actions — so there is a single place notebooks are dealt with,
-/// and switching still takes the same two clicks it did through the dropdown.
-class _NotebookHeader extends StatelessWidget {
-  const _NotebookHeader({required this.app});
-  final AppState app;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final current =
-        app.notebooks.firstWhere((n) => n.id == app.notebookId,
-            // **Never throws.** This ran `firstWhere` with no `orElse`, so a
-            // `notebookId` naming a notebook that had just been deleted took
-            // the entire sidebar down with `Bad state: No element` — and an
-            // error widget inside a stretched Column then reported an
-            // overflow of ninety-odd thousand pixels, which is what somebody
-            // actually sees.
-            //
-            // The cause is fixed where it belongs, in
-            // `discardImportedNotebook`. This stays because a header is not
-            // a place worth crashing from: whatever goes wrong upstream, the
-            // chrome should still draw.
-            orElse: () => NotebookRef(
-                  id: app.notebookId ?? '',
-                  title: '',
-                  file: '',
-                ));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 10, 6, 4),
-      child: Tooltip(
-        message: l.navNotebooksTip,
-        waitDuration: const Duration(milliseconds: 600),
-        child: InkWell(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => showNotebookManager(context, app),
-          onSecondaryTapUp: (_) =>
-              showNotebookManager(context, app, focusId: current.id),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Row(
-              children: [
-                Icon(Icons.menu_book_outlined, size: 18, color: scheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(current.title,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                          overflow: TextOverflow.ellipsis),
-                      // Where the open notebook lives, said once where the
-                      // notebook is named. The status bar's chip answers the
-                      // same question but is easy to never look at.
-                      SyncDotWithLabel(app: app, notebookId: current.id),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.unfold_more, size: 16),
-                // **Beside the one that folds the whole navigator**, because
-                // it is the same question asked about a smaller part of it.
-                // Not in the pages pane's own header, which would read better
-                // and is not drawn on Home — and a button you can fold the
-                // sections away with but then cannot find again is worse than
-                // no button at all.
-                IconButton(
-                  icon: Icon(
-                      app.navSectionsCollapsed
-                          ? Icons.chevron_right
-                          : Icons.chevron_left,
-                      size: 16),
-                  tooltip: app.navSectionsCollapsed
-                      ? l.navShowSections
-                      : l.navHideSections,
-                  isSelected: app.navSectionsCollapsed,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: app.toggleNavSectionsCollapsed,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.keyboard_double_arrow_left, size: 16),
-                  tooltip: l.navCollapse,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: app.toggleNavCollapsed,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _SectionHeader extends StatefulWidget {
   const _SectionHeader({
+    super.key,
     required this.app,
     required this.section,
     required this.dark,
@@ -1333,51 +1800,182 @@ class _SectionHeaderState extends State<_SectionHeader> {
   bool get dark => widget.dark;
 
   @override
+  void initState() {
+    super.initState();
+    // A section that has just been made opens for its name to be typed over.
+    if (app.sectionToRename == section.id) {
+      app.sectionToRename = null;
+      _renaming = true;
+    }
+  }
+
+  @override
   void dispose() {
+    _DropPill.hide();
     _rowFocus.dispose();
     super.dispose();
   }
 
+  /// Where in the row a dragged SECTION hovers: the top and bottom quarters
+  /// put it above or below, the middle joins the two. The same three places a
+  /// dragged page has on a page row.
+  _DropZone _zone = _DropZone.none;
+
+  _DropZone _dropZoneAt(Offset globalOffset) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.height <= 0) {
+      return _DropZone.into;
+    }
+    final y = box.globalToLocal(globalOffset).dy / box.size.height;
+    if (y < 0.25) return _DropZone.before;
+    if (y > 0.75) return _DropZone.after;
+    return _DropZone.into;
+  }
+
+  bool _isSection(String id) => app.node(id)?.kind == NodeKind.section;
+
+  /// A section of ANOTHER notebook, which this row can take in beside it.
+  bool _isForeign(String id) => _sectionOutside(app, id, app.notebookId!);
+
+  /// The half of the row the pointer is in: above or below.
+  _DropZone _halfAt(Offset globalOffset) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.height <= 0) {
+      return _DropZone.after;
+    }
+    return box.globalToLocal(globalOffset).dy < box.size.height / 2
+        ? _DropZone.before
+        : _DropZone.after;
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Drop a page ONTO a section header → move it into that section (ORG-2).
+    final l = L.of(context);
+    // Two kinds of thing can be let go here. A PAGE dropped on a section is
+    // moved into it (ORG-2); a SECTION dropped on one goes above or below it,
+    // or, in the middle, is grouped with it.
     return DragTarget<String>(
-      onWillAcceptWithDetails: (d) => app.node(d.data)?.kind == NodeKind.page,
-      onAcceptWithDetails: (d) => app.movePageToSection(d.data, section.id),
+      onWillAcceptWithDetails: (d) =>
+          app.node(d.data)?.kind == NodeKind.page ||
+          (d.data != section.id && _isSection(d.data)) ||
+          _isForeign(d.data),
+      onMove: (d) {
+        if (_isForeign(d.data)) {
+          // From another notebook: above or below this row, by which half.
+          final zone = _halfAt(d.offset);
+          if (zone != _zone) setState(() => _zone = zone);
+          final l = L.of(context);
+          _DropPill.show(
+              context,
+              d.offset,
+              zone == _DropZone.before ? l.dropMoveAbove : l.dropMoveBelow,
+              Icons.drag_indicator);
+          return;
+        }
+        if (!_isSection(d.data)) {
+          _DropPill.show(context, d.offset, l.dropMoveToSection,
+              Icons.drive_file_move_outlined);
+          return;
+        }
+        final zone = _dropZoneAt(d.offset);
+        if (zone != _zone) setState(() => _zone = zone);
+        _DropPill.show(
+            context,
+            d.offset,
+            switch (zone) {
+              _DropZone.before => l.dropMoveAbove,
+              _DropZone.after => l.dropMoveBelow,
+              _ => section.parentId != null
+                  ? l.dropMoveIntoGroup
+                  : l.dropGroupTogether,
+            },
+            zone == _DropZone.before || zone == _DropZone.after
+                ? Icons.drag_indicator
+                : Icons.folder_outlined);
+      },
+      onLeave: (_) {
+        _DropPill.hide();
+        if (_zone != _DropZone.none) setState(() => _zone = _DropZone.none);
+      },
+      onAcceptWithDetails: (d) {
+        _DropPill.hide();
+        final zone = _zone;
+        setState(() => _zone = _DropZone.none);
+        if (_isForeign(d.data)) {
+          _moveAcross(context, app, d.data, app.notebookId!,
+              besideId: section.id, after: zone != _DropZone.before);
+          return;
+        }
+        if (!_isSection(d.data)) {
+          app.movePageToSection(d.data, section.id);
+          return;
+        }
+        switch (zone) {
+          case _DropZone.before:
+            app.reorderNode(d.data, section.id, after: false);
+          case _DropZone.after:
+            app.reorderNode(d.data, section.id, after: true);
+          case _DropZone.into:
+          case _DropZone.none:
+            app.groupSectionsTogether(d.data, section.id);
+        }
+      },
       builder: (ctx, cand, rej) {
-        final header = _header(context, pageTarget: cand.isNotEmpty);
+        final over = cand.isNotEmpty;
+        final sectionOver =
+            over && (_isSection(cand.first!) || _isForeign(cand.first!));
+        final edge = sectionOver &&
+            (_zone == _DropZone.before || _zone == _DropZone.after);
+        // The row lights up for a page dropped on it, and for a section
+        // dropped on its middle: the two places letting go puts the thing
+        // INSIDE it.
+        final header = _header(context,
+            target: over && !edge);
         if (_renaming) return header;
-        // Section itself is draggable into groups.
-        return Draggable<String>(
+        // Section itself is draggable: into groups, and above or below others.
+        final row = Draggable<String>(
           data: section.id,
           dragAnchorStrategy: pointerDragAnchorStrategy,
           feedback: dragChip(context, section.title, Icons.folder_outlined),
           childWhenDragging: Opacity(opacity: .4, child: _header(context)),
           child: header,
         );
+        if (!edge) return row;
+        // The insertion line, the same one a page row draws.
+        final line = Container(
+            height: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: Theme.of(context).colorScheme.primary);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_zone == _DropZone.before) line,
+          row,
+          if (_zone == _DropZone.after) line,
+        ]);
       },
     );
   }
 
-  Widget _header(BuildContext context, {bool pageTarget = false}) {
+  Widget _header(BuildContext context, {bool target = false}) {
+    final pageTarget = target;
     final color = _sectionColor(section.color, dark);
     final scheme = Theme.of(context).colorScheme;
     final active = widget.active;
-    final emphasised = pageTarget || active;
     // Plain 12px rows, not tracked small-caps: a narrow sections column has
     // to fit real course names, and the caps identity now lives on the pages
     // pane's header where there is room for it.
     final labelStyle = TextStyle(
         fontSize: 12,
-        fontWeight: FontWeight.w600,
+        fontWeight:
+            (active || pageTarget) ? FontWeight.w600 : FontWeight.w400,
         fontStyle: pageTarget ? FontStyle.italic : FontStyle.normal,
-        color: emphasised
+        // The selected row is told apart by its tint and weight, not by
+        // recolouring the name: the colour belongs to the section's ring.
+        color: pageTarget
             ? scheme.primary
-            : dark
-                ? OnoteColors.moon100
-                : OnoteColors.graphite700);
+            : context.surfaces.textPrimary);
     return InkWell(
       mouseCursor: WidgetStateMouseCursor.clickable,
+      hoverColor: _hoverWash(dark),
       focusNode: _rowFocus,
       onFocusChange: (has) {
         if (has) _keyboardEnteredRow(app);
@@ -1410,19 +2008,14 @@ class _SectionHeaderState extends State<_SectionHeader> {
                 color: scheme.primary.withValues(alpha: .06))
             : active
                 ? BoxDecoration(
-                    color: scheme.primary.withValues(alpha: .09),
+                    color: color.withValues(alpha: .15),
                     borderRadius: BorderRadius.circular(6))
                 : null,
         padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
         child: Row(
           children: [
             const SizedBox(width: 4),
-            Container(
-              width: 3.5,
-              height: 16,
-              decoration: BoxDecoration(
-                  color: color, borderRadius: BorderRadius.circular(4)),
-            ),
+            _SectionRing(color: color),
             const SizedBox(width: 8),
             Expanded(
               child: _renaming
@@ -1438,7 +2031,7 @@ class _SectionHeaderState extends State<_SectionHeader> {
                       },
                     )
                   : Text(
-                      pageTarget ? 'move here' : section.title,
+                      section.title,
                       overflow: TextOverflow.ellipsis,
                       style: labelStyle,
                     ),
@@ -1450,144 +2043,330 @@ class _SectionHeaderState extends State<_SectionHeader> {
   }
 }
 
-/// How long until a trashed item (deleted at [deletedAt]) is auto-purged.
-String _retentionSubtitle(int deletedAt, int retentionDays) {
-  final expireMs =
-      deletedAt + Duration(days: retentionDays).inMilliseconds;
-  final remaining = expireMs - DateTime.now().millisecondsSinceEpoch;
-  final days = (remaining / const Duration(days: 1).inMilliseconds).ceil();
-  if (days <= 0) return 'Deletes soon';
-  return 'Deletes in $days day${days == 1 ? '' : 's'}';
+/// "Section · 2 days ago": what a recycle bin row is, and when it went in.
+String _binLine(L l, String kind, int deletedAtMs) {
+  final days = DateTime.now()
+      .difference(DateTime.fromMillisecondsSinceEpoch(deletedAtMs))
+      .inDays;
+  final when = days <= 0
+      ? l.countdownToday
+      : days == 1
+          ? l.countdownYesterday
+          : l.countdownDaysAgo(days);
+  final what = switch (kind) {
+    'page' => l.navBinKindPage,
+    'section' => l.navBinKindSection,
+    'notebook' => l.navBinKindNotebook,
+    _ => l.navBinKindGroup,
+  };
+  return l.navBinItemLine(what, when);
 }
 
-/// Recycle bin (ORG-7): restore or permanently delete soft-deleted notebooks
-/// and, within the current notebook, sections/pages/groups. Items are
-/// auto-purged after the retention window (swept on open).
-Future<void> showRecycleBin(BuildContext context, AppState app) async {
-  final l = L.of(context);
+/// The recycle bin (ORG-7): restore or remove for good what was deleted from
+/// the open notebook, and deleted notebooks. Things go for good on their own
+/// after the retention window (swept when this opens).
+///
+/// A small panel that opens above [anchor] (the places row it came from), not
+/// a dialog in the middle of the window: it is somewhere you glance into. The
+/// main action on a row is **Restore**; removing for good is a small cross,
+/// which asks first, as does **Empty**.
+Future<void> showRecycleBin(BuildContext context, AppState app,
+    {Rect? anchor}) async {
   await app.purgeExpiredTrash();
   if (!context.mounted) return;
-  final retention = app.recycleRetentionDays;
+  final size = MediaQuery.sizeOf(context);
+  const width = 304.0;
   await showOnoteDialog<void>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setLocal) {
-        final notebooks = app.trashedNotebooks;
-        final items = app.deletedNodes();
-        return AlertDialog(
-          title: Text(l.navRecycleBin),
-          content: SizedBox(
-            width: 400,
-            child: (notebooks.isEmpty && items.isEmpty)
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(l.navBinEmpty))
-                : ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 400),
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
-                          child: Text(
-                              l.navBinRetention(retention),
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  color: context.surfaces.textSecondary)),
-                        ),
-                        if (notebooks.isNotEmpty) ...[
-                          _BinSectionLabel(l.navBinNotebooks),
-                          for (final nb in notebooks)
-                            ListTile(
-                              dense: true,
-                              leading: const Icon(Icons.menu_book_outlined,
-                                  size: 16),
-                              title: Text(nb.title,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13)),
-                              subtitle: Text(
-                                  _retentionSubtitle(
-                                      nb.deletedAt ?? 0, retention),
-                                  style: const TextStyle(fontSize: 11)),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  TextButton(
-                                    onPressed: () async {
-                                      await app.restoreNotebook(nb.id);
-                                      setLocal(() {});
-                                    },
-                                    child: Text(l.navRestore),
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(Icons.delete_forever,
-                                        size: 16, color: OnoteColors.danger),
-                                    tooltip: l.navDeletePermanently,
-                                    onPressed: () async {
-                                      final ok = await _confirmPurgeNotebook(
-                                          ctx, nb,
-                                          caveat: app.purgeCaveat(nb.id));
-                                      if (ok) {
-                                        await app.purgeNotebook(nb.id);
-                                        setLocal(() {});
-                                      }
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          if (items.isNotEmpty) _BinSectionLabel(l.navBinItems),
-                        ],
-                        for (final it in items)
-                          ListTile(
-                            dense: true,
-                            leading: Icon(
-                                it.kind == 'page'
-                                    ? Icons.description_outlined
-                                    : it.kind == 'section'
-                                        ? Icons.folder_outlined
-                                        : Icons.topic_outlined,
-                                size: 16),
-                            title: Text(it.title,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13)),
-                            subtitle: Text(
-                                _retentionSubtitle(it.deletedAt, retention),
-                                style: const TextStyle(fontSize: 11)),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TextButton(
-                                  onPressed: () async {
-                                    await app.restoreDeleted(it.id);
-                                    setLocal(() {});
-                                  },
-                                  child: Text(l.navRestore),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_forever,
-                                      size: 16, color: OnoteColors.danger),
-                                  tooltip: l.navDeletePermanently,
-                                  onPressed: () {
-                                    app.purgeDeleted(it.id);
-                                    setLocal(() {});
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx), child: Text(l.navClose)),
-          ],
-        );
-      },
-    ),
+    growFrom: anchor == null ? null : Offset(anchor.left + 20, anchor.top),
+    builder: (ctx) {
+      final panel = _RecycleBinPanel(app: app, width: width);
+      if (anchor == null) return Center(child: panel);
+      final left = anchor.left.clamp(8.0, size.width - width - 8.0);
+      return Stack(children: [
+        Positioned(
+          left: left,
+          bottom: size.height - anchor.top + 4,
+          child: panel,
+        ),
+      ]);
+    },
   );
+}
+
+class _RecycleBinPanel extends StatefulWidget {
+  const _RecycleBinPanel({required this.app, required this.width});
+  final AppState app;
+  final double width;
+
+  @override
+  State<_RecycleBinPanel> createState() => _RecycleBinPanelState();
+}
+
+class _RecycleBinPanelState extends State<_RecycleBinPanel> {
+  AppState get app => widget.app;
+
+  Future<bool> _sure(String body,
+      {required String title, String? extra, String? confirm}) async {
+    final l = L.of(context);
+    final ok = await showOnoteDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(extra == null ? body : '$body\n\n$extra'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l.commonCancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: OnoteColors.danger),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(confirm ?? l.navDeletePermanently),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _removeNotebook(NotebookRef nb) async {
+    if (app.livesInSharedFolder(nb.id)) {
+      final choice = await askSharedRemoval(context, nb,
+          service: app.cloudNameOf(nb.id),
+          backups: app.backupsToDeleteWith(nb.id));
+      if (choice == SharedRemoval.cancel) return;
+      if (choice == SharedRemoval.everywhere) {
+        await app.purgeNotebookEverywhere(nb.id);
+      } else {
+        await app.purgeNotebook(nb.id);
+      }
+    } else {
+      final l = L.of(context);
+      final ok = await _confirmPurgeNotebook(context, nb, caveat: [
+        if (backupsGoTooLine(l, app.backupsToDeleteWith(nb.id)) case final b?) b,
+        if (app.purgeCaveat(nb.id, l) case final c?) c,
+      ].join('\n\n'));
+      if (!ok) return;
+      await app.purgeNotebook(nb.id);
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _empty(List<NotebookRef> notebooks,
+      List<({String id, String kind, String title, int deletedAt})> items) async {
+    final l = L.of(context);
+    final shared = notebooks.any((n) => app.livesInSharedFolder(n.id));
+    // Backups go with the notebooks that are deleted for good, which is every
+    // one not in a cloud folder (those are only taken off this device).
+    final backups = notebooks.any((n) =>
+        !app.livesInSharedFolder(n.id) &&
+        app.backupsToDeleteWith(n.id).count > 0);
+    final extra = [
+      if (backups) l.binEmptyBackupsToo,
+      if (shared) l.navBinEmptySharedNote,
+    ];
+    final ok = await _sure(l.navBinEmptyBody,
+        title: l.navBinEmptyTitle,
+        extra: extra.isEmpty ? null : extra.join('\n\n'),
+        confirm: l.navBinEmptyAction);
+    if (!ok) return;
+    for (final it in items) {
+      app.purgeDeleted(it.id);
+    }
+    // A notebook in a shared folder is taken off this computer only: the same
+    // default as removing it from here by hand, and the note above says so.
+    for (final nb in notebooks) {
+      await app.purgeNotebook(nb.id);
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final notebooks = app.trashedNotebooks;
+    final items = app.deletedNodes();
+    final empty = notebooks.isEmpty && items.isEmpty;
+    final retention = app.recycleRetentionDays;
+    final maxH = MediaQuery.sizeOf(context).height * .6;
+    return Material(
+      color: s.raised,
+      elevation: 8,
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+            maxWidth: widget.width, minWidth: widget.width, maxHeight: maxH),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 0),
+              child: Row(children: [
+                Expanded(
+                  child: Text(l.navRecycleBin,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600)),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 24),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      foregroundColor: s.textSecondary),
+                  onPressed: empty ? null : () => _empty(notebooks, items),
+                  child: Text(l.navBinEmptyAction,
+                      style: const TextStyle(fontSize: 12)),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Text(l.navBinRetention(retention),
+                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
+            ),
+            Divider(height: 1, color: s.border),
+            if (empty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(l.navBinEmpty,
+                    style: TextStyle(fontSize: 12, color: s.textSecondary)),
+              )
+            else
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  children: [
+                    for (final nb in notebooks)
+                      _BinRow(
+                        icon: Icons.menu_book_outlined,
+                        title: nb.title,
+                        line: _binLine(l, 'notebook', nb.deletedAt ?? 0),
+                        onRestore: () async {
+                          await app.restoreNotebook(nb.id);
+                          if (mounted) setState(() {});
+                        },
+                        onForever: () => _removeNotebook(nb),
+                      ),
+                    for (final it in items)
+                      _BinRow(
+                        icon: it.kind == 'page'
+                            ? Icons.description_outlined
+                            : it.kind == 'section'
+                                ? Icons.folder_outlined
+                                : Icons.topic_outlined,
+                        title: it.title,
+                        line: _binLine(l, it.kind, it.deletedAt),
+                        onRestore: () async {
+                          await app.restoreDeleted(it.id);
+                          if (mounted) setState(() {});
+                        },
+                        onForever: () async {
+                          final name =
+                              it.title.isEmpty ? l.navUntitled : it.title;
+                          if (await _sure(l.navBinDeleteOneBody,
+                              title: l.navDeleteForeverTitle(name))) {
+                            app.purgeDeleted(it.id);
+                            if (mounted) setState(() {});
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One thing in the recycle bin: what it is and when it went in, a **Restore**
+/// that does what it says, and a small cross that only turns red when the
+/// pointer reaches for it.
+class _BinRow extends StatefulWidget {
+  const _BinRow({
+    required this.icon,
+    required this.title,
+    required this.line,
+    required this.onRestore,
+    required this.onForever,
+  });
+  final IconData icon;
+  final String title;
+  final String line;
+  final VoidCallback onRestore;
+  final VoidCallback onForever;
+
+  @override
+  State<_BinRow> createState() => _BinRowState();
+}
+
+class _BinRowState extends State<_BinRow> {
+  bool _overCross = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
+      child: Row(children: [
+        Icon(widget.icon, size: 16, color: s.textSecondary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.title.isEmpty ? l.navUntitled : widget.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w500)),
+              Text(widget.line,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
+            ],
+          ),
+        ),
+        TextButton.icon(
+          style: TextButton.styleFrom(
+              minimumSize: const Size(0, 26),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              foregroundColor: scheme.primary),
+          icon: const Icon(Icons.restore_from_trash_outlined, size: 16),
+          label: Text(l.navRestore, style: const TextStyle(fontSize: 12)),
+          onPressed: widget.onRestore,
+        ),
+        MouseRegion(
+          onEnter: (_) => setState(() => _overCross = true),
+          onExit: (_) => setState(() => _overCross = false),
+          child: Tooltip(
+            message: l.navDeletePermanently,
+            child: InkWell(
+              mouseCursor: WidgetStateMouseCursor.clickable,
+              borderRadius: BorderRadius.circular(6),
+              onTap: widget.onForever,
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                    color: _overCross ? s.border.withValues(alpha: .7) : null,
+                    borderRadius: BorderRadius.circular(6)),
+                child: Icon(Icons.close,
+                    size: 16,
+                    color: _overCross ? OnoteColors.danger : s.textSecondary),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 Future<bool> _confirmPurgeNotebook(BuildContext context, NotebookRef nb,
@@ -1595,10 +2374,11 @@ Future<bool> _confirmPurgeNotebook(BuildContext context, NotebookRef nb,
   final ok = await showOnoteDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(L.of(ctx).navDeleteForeverTitle),
-      content: Text(
-          '“${nb.title}” and all its pages will be removed for good. This can\'t '
-          'be undone.${caveat == null ? '' : '\n\n$caveat'}'),
+      title: Text(L.of(ctx).navDeleteForeverTitle(nb.title)),
+      content: Text([
+        L.of(ctx).navBinDeleteNotebookBody,
+        if (caveat != null && caveat.isNotEmpty) caveat,
+      ].join('\n\n')),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -1606,27 +2386,12 @@ Future<bool> _confirmPurgeNotebook(BuildContext context, NotebookRef nb,
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: OnoteColors.danger),
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(L.of(ctx).navDeleteForever),
+          child: Text(L.of(ctx).navDeletePermanently),
         ),
       ],
     ),
   );
   return ok == true;
-}
-
-class _BinSectionLabel extends StatelessWidget {
-  const _BinSectionLabel(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
-        child: Text(text.toUpperCase(),
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .6,
-                color: context.surfaces.textSecondary)),
-      );
 }
 
 /// Inline rename field (§7a: rename is a direct-manipulation action, no
@@ -1790,6 +2555,7 @@ class _PageTileState extends State<_PageTile> {
 
   @override
   void dispose() {
+    _DropPill.hide();
     _rowFocus.dispose();
     super.dispose();
   }
@@ -1806,9 +2572,26 @@ class _PageTileState extends State<_PageTile> {
         // show what the drop will do BEFORE the user commits (ORG-2).
         final zone = _dropZoneAt(d.offset);
         if (zone != _zone) setState(() => _zone = zone);
+        final l = L.of(context);
+        _DropPill.show(
+            context,
+            d.offset,
+            switch (zone) {
+              _DropZone.before => l.dropMoveAbove,
+              _DropZone.after => l.dropMoveBelow,
+              _ => l.navMenuMakeSubpage,
+            },
+            switch (zone) {
+              _DropZone.before || _DropZone.after => Icons.drag_indicator,
+              _ => Icons.subdirectory_arrow_right,
+            });
       },
-      onLeave: (_) => setState(() => _zone = _DropZone.none),
+      onLeave: (_) {
+        _DropPill.hide();
+        setState(() => _zone = _DropZone.none);
+      },
       onAcceptWithDetails: (d) {
+        _DropPill.hide();
         final zone = _zone;
         setState(() => _zone = _DropZone.none);
         switch (zone) {
@@ -1923,12 +2706,7 @@ class _PageTileState extends State<_PageTile> {
                     ? InkWell(
                         mouseCursor: WidgetStateMouseCursor.clickable,
                         onTap: () => app.togglePageCollapsed(page.id),
-                        child: Icon(
-                            widget.collapsed
-                                ? Icons.chevron_right
-                                : Icons.expand_more,
-                            size: 16,
-                            color: context.surfaces.textSecondary),
+                        child: _FoldCaret(open: !widget.collapsed),
                       )
                     : null,
               ),
@@ -1953,7 +2731,7 @@ class _PageTileState extends State<_PageTile> {
                         },
                       )
                     : Text(
-                        subpageTarget ? '↳ make subpage' : page.title,
+                        page.title,
                         overflow: TextOverflow.ellipsis,
                         style: labelStyle,
                       ),
@@ -2094,7 +2872,7 @@ class _NavPaneKeysState extends State<_NavPaneKeys> {
     final page = app.node(app.pageId);
     if (page == null) return KeyEventResult.ignored;
     if (app.protectionFor(page.id) != null || app.isLocked(page.id)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      ScaffoldMessenger.of(context).showToast(SnackBar(
           content: Text(L.of(context).navLockedCannotDelete(page.title))));
       return KeyEventResult.handled;
     }
@@ -2154,7 +2932,7 @@ KeyEventResult _nodeDeleteKey(BuildContext context, AppState app, TreeNode node,
   // [AppState.isLocked] catches a page sitting inside a section that is still
   // locked.
   if (app.protectionFor(node.id) != null || app.isLocked(node.id)) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    ScaffoldMessenger.of(context).showToast(SnackBar(
         content: Text(L.of(context).navLockedCannotDelete(node.title))));
     return KeyEventResult.handled;
   }
@@ -2162,8 +2940,48 @@ KeyEventResult _nodeDeleteKey(BuildContext context, AppState app, TreeNode node,
   return KeyEventResult.handled;
 }
 
-/// "Deleted section X" with an **Undo** beside it, for every route that
-/// deletes a node.
+/// Move a notebook to the recycle bin from the navigator (right-click ▸
+/// Delete, or the Delete key with the notebook row clicked).
+///
+/// The same promise a section makes: no question, a notice with **Undo**, and
+/// 30 days in the bin. The one exception is a notebook that lives in a shared
+/// folder, which asks first in the words the details window uses, because the
+/// other devices keep their copy. The last notebook cannot go (there is always
+/// somewhere to be), and says so.
+Future<void> moveNotebookToBin(
+    BuildContext context, AppState app, NotebookRef nb) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l = L.of(context);
+  if (app.orderedNotebooks.length <= 1) {
+    messenger.showToast(SnackBar(content: Text(l.nbdOnlyNotebook)));
+    return;
+  }
+  if (app.livesInSharedFolder(nb.id)) {
+    final service = app.syncStatus(nb.id).folder?.name ?? l.nbdYourCloud;
+    final ok = await confirmAction(context,
+        title: l.nbdBinTitle(nb.title),
+        body: l.nbdBinBodyShared(app.recycleRetentionDays, service),
+        confirm: l.nbMoveToBin,
+        danger: true);
+    if (!ok) return;
+  }
+  final wasOpen = nb.id == app.notebookId;
+  if (!await app.deleteNotebook(nb.id)) {
+    messenger.showToast(SnackBar(content: Text(l.nbdOnlyNotebook)));
+    return;
+  }
+  // After the switch, which would otherwise clear it: Ctrl+Z brings it back.
+  app.pushNotebookUndo(nb.id, wasOpen: wasOpen);
+  messenger.hideCurrentSnackBar();
+  messenger.showToast(SnackBar(
+    content: Text(l.navMovedToBin(nb.title)),
+    action: SnackBarAction(
+        label: l.navUndo, onPressed: () => app.undoNotebookDelete(nb.id)),
+  ));
+}
+
+/// "Moved X to the recycle bin" with an **Undo** beside it, for every route
+/// that deletes a node.
 ///
 /// Short on purpose. It used to read "Deleted “X” — restore it from the
 /// recycle bin", which is a sentence asking you to go and find something at
@@ -2172,18 +2990,29 @@ KeyEventResult _nodeDeleteKey(BuildContext context, AppState app, TreeNode node,
 /// ([AppState.pushNodeUndo]), so the sentence has nothing left to explain.
 void showDeletedSnackBar(
     ScaffoldMessengerState messenger, L l, AppState app, TreeNode node) {
-  final title = node.title;
-  final text = switch (node.kind) {
-    NodeKind.page => l.navDeletedPage(title),
-    NodeKind.section => l.navDeletedSection(title),
-    NodeKind.sectionGroup => l.navDeletedGroup(title),
-  };
+  final title = node.title.isEmpty ? l.navUntitled : node.title;
   messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(SnackBar(
-    content: Text(text),
+  final toast = messenger.showToast(SnackBar(
+    content: Text(l.navMovedToBin(title)),
     action: SnackBarAction(
         label: l.navUndo, onPressed: () => app.undoNodeDelete(node.id)),
   ));
+  // Ctrl+Z (or anything else that brings the thing back) leaves a button on
+  // screen offering to do what has already been done. Close the notice the
+  // moment the node is in the tree again. Armed only once it has been seen
+  // gone, so a caller that shows this a beat before the delete lands is safe.
+  var wasGone = app.node(node.id) == null;
+  void watch() {
+    final back = app.node(node.id) != null;
+    if (!back) {
+      wasGone = true;
+    } else if (wasGone) {
+      toast.close();
+    }
+  }
+
+  app.addListener(watch);
+  toast.closed.whenComplete(() => app.removeListener(watch));
 }
 
 Future<void> _deleteNodeFromKey(BuildContext context, AppState app,
@@ -2261,6 +3090,93 @@ void _keyboardEnteredRow(AppState app) {
 /// which is the same thing the double-click does — the row owns that state, so
 /// the menu asks it rather than reaching for it. Required, so a new kind of
 /// row cannot quietly ship without it.
+/// **Right-click on the empty part of a list: make something.** #43.
+///
+/// *"OneNote has a menu when you right-click in the section list — New
+/// Section, New Section Group, New Notebook…, Open Notebook… — and it is
+/// tidier."* Right-clicking empty space did nothing at all, in either list,
+/// so the menu people's hands already reach for was not there. The plus
+/// buttons stay: folding them into this would put a click in front of the
+/// commonest action, and this is a second route, not a replacement.
+///
+/// [section] is the section whose pages are showing; New page is offered only
+/// when there is one, and it goes there.
+Future<void> showNavCreateMenu(BuildContext context, AppState app,
+    {required Offset position, TreeNode? section}) async {
+  final l = L.of(context);
+  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final action = await showMenu<String>(
+    context: context,
+    position: RelativeRect.fromLTRB(
+      position.dx,
+      position.dy,
+      overlay == null ? position.dx : overlay.size.width - position.dx,
+      position.dy,
+    ),
+    items: [
+      if (section != null) ...[
+        _nodeItem('page', Icons.note_add_outlined, l.navMenuNewPage),
+        // The page list is where the pages are sorted (owner, 1 Dec).
+        _nodeItem('sortaz', Icons.sort_by_alpha, l.navMenuSortAZ),
+        _nodeItem('sortdate', Icons.schedule, l.navMenuSortEdited),
+        const PopupMenuDivider(),
+      ],
+      _nodeItem('section', Icons.add_box_outlined, l.navNewSection),
+      _nodeItem('group', Icons.create_new_folder_outlined, l.navNewSectionGroup),
+      const PopupMenuDivider(),
+      _nodeItem('notebook', Icons.menu_book_outlined, l.nbNewTitle),
+      _nodeItem('open', Icons.folder_open_outlined, l.openFolderTitle),
+    ],
+  );
+  if (!context.mounted) return;
+  switch (action) {
+    case 'page':
+      await app.addPage(sectionId: section!.id);
+    case 'sortaz':
+      app.sortSection(section!.id, byTitle: true);
+    case 'sortdate':
+      app.sortSection(section!.id, byTitle: false);
+    case 'section':
+      await app.addSection(nameIt: true);
+    case 'group':
+      app.addSectionGroup();
+    case 'notebook':
+      final title = await promptForText(context,
+          title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
+      if (title != null) await app.createNotebook(title);
+    case 'open':
+      if (messenger != null) {
+        await openNotebookFromFolder(context, app, messenger: messenger);
+      }
+  }
+}
+
+/// The empty part of a navigator list, made to answer a right-click with
+/// [showNavCreateMenu]. A row inside still answers with its own menu: the
+/// row's recogniser is the deeper one, so it wins the press. Not a long press
+/// as well, which would race the rows' touch drag to reorder; a touch screen
+/// has the plus buttons.
+class _CreateOnEmpty extends StatelessWidget {
+  const _CreateOnEmpty({required this.app, this.section, required this.child});
+
+  final AppState app;
+  final TreeNode? section;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onSecondaryTapUp: (d) => showNavCreateMenu(context, app,
+            position: d.globalPosition, section: section),
+        child: child,
+      );
+}
+
+/// The *Move to group* choice that makes a new group: not an id any group can
+/// have.
+const _kNewGroup = '+new-group';
+
 Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
     {required bool canIndent,
     required Offset position,
@@ -2268,6 +3184,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
   final l = L.of(context);
   final isPage = node.kind == NodeKind.page;
   final isSection = node.kind == NodeKind.section;
+  final isGroup = node.kind == NodeKind.sectionGroup;
   final overlay =
       Overlay.of(context).context.findRenderObject() as RenderBox?;
   final action = await showMenu<String>(
@@ -2286,9 +3203,23 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       // would mean copying every page in it, which is a different question.
       if (isPage)
         _nodeItem('duplicate', Icons.copy_all_outlined, l.navMenuDuplicate),
+      // Made HERE, from wherever in the section list the right-click was
+      // (owner, 1 Dec): a section below this one, or in this group.
+      if (isSection || isGroup) ...[
+        const PopupMenuDivider(),
+        _nodeItem('newsection', Icons.add_box_outlined, l.navNewSection),
+        _nodeItem(
+            'newgroup', Icons.create_new_folder_outlined, l.navNewSectionGroup),
+      ],
       const PopupMenuDivider(),
       _nodeItem('up', Icons.keyboard_arrow_up, l.navMenuMoveUp),
       _nodeItem('down', Icons.keyboard_arrow_down, l.navMenuMoveDown),
+      // Sorting is about the PAGES, so it lives with the pages (owner, 1 Dec):
+      // a page's menu sorts the section it is in.
+      if (isPage) ...[
+        _nodeItem('sortaz', Icons.sort_by_alpha, l.navMenuSortAZ),
+        _nodeItem('sortdate', Icons.schedule, l.navMenuSortEdited),
+      ],
       if (isSection) ...[
         const PopupMenuDivider(),
         // The colour chip is the obvious thing to right-click, so this is
@@ -2305,18 +3236,11 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         // section, and this covers the rest.
         _nodeItem('newpage', Icons.note_add_outlined, l.navMenuNewPage),
         _nodeItem('togroup', Icons.drive_file_move_outline, l.navMenuMoveToGroup),
-        _nodeItem('sortaz', Icons.sort_by_alpha, l.navMenuSortAZ),
-        _nodeItem('sortdate', Icons.schedule, l.navMenuSortEdited),
         // The navigator is where a student thinks in subjects rather than in
         // decks, so it is the more natural of the two places an exam date is
         // set. The label carries the current value: a menu that says only
         // "Exam date…" makes you open a dialog to find out whether there is
         // one.
-        // The unit a student shares is "my notes for week 6", which is a
-        // section far more often than a page — and for an imported deck it is
-        // the whole deck. Vector export made the output worth sending.
-        _nodeItem('sectionpdf', Icons.picture_as_pdf_outlined,
-            l.navMenuExportSectionPdf),
         _nodeItem('printsection', Icons.print_outlined, l.navMenuPrintSection),
         if (app.study.examDate(node.id) case final exam?) ...[
           _nodeItem('exam', Icons.flag_outlined,
@@ -2338,21 +3262,26 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
             'favourite',
             app.isFavourite(node.id) ? Icons.star : Icons.star_border,
             app.isFavourite(node.id) ? l.navMenuRemoveFavourite : l.navMenuAddFavourite),
-        _nodeItem('sharepdf', Icons.picture_as_pdf_outlined, l.navMenuSharePdf),
         _nodeItem('print', Icons.print_outlined, l.navMenuPrint),
         _nodeItem('copylink', Icons.link, l.navMenuCopyLink),
-        _nodeItem('history', Icons.history, l.navMenuRecentChanges),
       ],
       const PopupMenuDivider(),
+      // **Export…** on every kind (v1.0.3 S12): the one dialog, opened on
+      // this page, section or group. It replaced "Share as PDF…" and "Export
+      // section as PDF…", which are its PDF choice now.
+      _nodeItem('export', Icons.ios_share_outlined, l.navMenuExport),
       // Available on every kind, because the ask was "a page ... a section, or
       // a section group" and protection is resolved by walking up from a page
       // to whichever of those carries it.
       if (app.protectionFor(node.id) != null)
         _nodeItem('unprotect', Icons.lock_open_outlined, l.navMenuRemovePasscode)
       else
-        _nodeItem('protect', Icons.lock_outline, l.navMenuLock),
+        _nodeItem('protect', Icons.lock_outline, l.protectLock),
+      // Just above the recycle bin, on a page, a section and a group alike
+      // (restore plan; design board, Restore 1).
+      _nodeItem('versions', Icons.history, l.versionsTitle),
       const PopupMenuDivider(),
-      _nodeItem('delete', Icons.delete_outline, l.navMenuDelete, danger: true),
+      _nodeItem('delete', Icons.delete_outline, l.nbMoveToBin, danger: true),
     ],
   );
   if (!context.mounted) return;
@@ -2368,14 +3297,14 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       if (set == null) return;
       app.protectNode(node.id, set.passcode, set.policy);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(L.of(context).navLockedNotEncrypted(node.title))));
+        ScaffoldMessenger.of(context).showToast(SnackBar(
+            content: Text(L.of(context).protectLockedTitle(node.title))));
       }
     case 'unprotect':
       final ok = await askToUnlock(
           context, node.title, (pw) => app.unprotectNode(node.id, pw));
       if (ok && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showToast(
             SnackBar(content: Text(L.of(context).navPasscodeRemoved(node.title))));
       }
     case 'up':
@@ -2384,10 +3313,20 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       app.moveNode(node.id, 1);
     case 'newpage':
       await app.addPage(sectionId: node.id);
+    case 'newsection':
+      await (isGroup
+          ? app.addSection(groupId: node.id, nameIt: true)
+          : app.addSection(afterId: node.id, nameIt: true));
+    case 'newgroup':
+      app.addSectionGroup(afterId: node.id);
     case 'sortaz':
-      app.sortSection(node.id, byTitle: true);
+      if (node.parentId case final section?) {
+        app.sortSection(section, byTitle: true);
+      }
     case 'sortdate':
-      app.sortSection(node.id, byTitle: false);
+      if (node.parentId case final section?) {
+        app.sortSection(section, byTitle: false);
+      }
     case 'exam':
       await pickExamDate(context, app, node.id);
     case 'examclear':
@@ -2404,29 +3343,17 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       await _onPage(app, node.id, () => printCurrentPage(app));
     case 'printsection':
       await printSection(app, node.id);
-    case 'sharepdf':
-      if (app.pageId != node.id) await app.selectPage(node.id);
-      if (!context.mounted) return;
-      final cameFrom = app.pageId == node.id ? null : app.pageId;
-      final saved = await exportPagePdfVector(app);
-      if (cameFrom != null) await app.selectPage(cameFrom);
-      if (saved != null && context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l.navSavedTo(saved))));
-      }
-    case 'sectionpdf':
-      final messenger = ScaffoldMessenger.of(context);
-      final saved = await exportSectionPdfVector(app, node.id);
-      if (saved != null) {
-        messenger.showSnackBar(SnackBar(content: Text(l.navSavedTo(saved))));
-      }
+    case 'export':
+      await showExportDialog(context, app, nodeId: node.id);
+    case 'versions':
+      await showEarlierVersions(context, app, node);
     case 'copylink':
       // The wiki-link form the editor already resolves. Copying it means
       // cross-referencing is paste, not retype-and-hope.
       await Clipboard.setData(
           ClipboardData(text: '[[${node.title}|${node.id}]]'));
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        ScaffoldMessenger.of(context).showToast(SnackBar(
             content: Text(L.of(context).navLinkCopied)));
       }
     case 'togroup':
@@ -2436,7 +3363,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       final choice = await showOnoteDialog<String>(
         context: context,
         builder: (ctx) => SimpleDialog(
-          title: Text(L.of(ctx).navMoveSectionTo),
+          title: Text(L.of(ctx).navMenuMoveToGroup),
           children: [
             SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, ''),
@@ -2445,20 +3372,26 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
               SimpleDialogOption(
                   onPressed: () => Navigator.pop(ctx, g.id),
                   child: Text(g.title)),
+            // #18: the group it should go in often does not exist yet.
+            SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, _kNewGroup),
+                child: Row(children: [
+                  const Icon(Icons.create_new_folder_outlined, size: 16),
+                  const SizedBox(width: 8),
+                  Text(L.of(ctx).navNewSectionGroup),
+                ])),
           ],
         ),
       );
-      if (choice != null) {
+      if (choice == _kNewGroup) {
+        app.groupSectionAlone(node.id);
+      } else if (choice != null) {
         app.moveSectionToGroup(node.id, choice.isEmpty ? null : choice);
       }
     case 'indent':
       app.indentPage(node.id, 1);
     case 'outdent':
       app.indentPage(node.id, -1);
-    case 'history':
-      await _onPage(app, node.id, () async {
-        if (context.mounted) await showVersionHistory(context, app);
-      });
     case 'delete':
       final messenger = ScaffoldMessenger.of(context);
       final l = L.of(context);
@@ -2470,18 +3403,6 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       }
   }
 }
-
-/// The page's change history.
-///
-/// **One door, three answers.** It used to be `page_versions` alone — up to
-/// thirty automatic snapshots of this page, and nothing at all about who made
-/// a change or what was deleted. Step 8a of the v0.17 plan adds the two things
-/// the owner actually asked for (*"keeping track of who made what edits (that
-/// are currently visible and maybe recent deletions, like the last 10 noteable
-/// deletions)"*) and they belong behind the same button, so the whole of
-/// "what happened to this page" is in one place rather than two.
-Future<void> showVersionHistory(BuildContext context, AppState app) =>
-    showPageHistory(context, app);
 
 /// The colour swatches inside a section's context menu.
 ///
@@ -2504,16 +3425,34 @@ class _SectionColorRowState extends State<_SectionColorRow> {
     final l = L.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    final current = widget.app.node(widget.section.id)?.color;
+    final rawCurrent = widget.app.node(widget.section.id)?.color;
+    final current = pickerTokenFor(rawCurrent);
     return Row(children: [
       Text(l.navColour,
-          style: TextStyle(fontSize: 13, color: OnoteColors.graphite500)),
+          style: TextStyle(fontSize: 13, color: context.surfaces.textSecondary)),
       const SizedBox(width: 10),
+      // A colour from an earlier version isn't offered again, but a section
+      // wearing one still shows it here, chosen, so nothing looks unset.
+      if (isLegacySectionColor(rawCurrent))
+        Padding(
+          padding: const EdgeInsets.only(right: 3),
+          child: Container(
+            width: 17,
+            height: 17,
+            decoration: BoxDecoration(
+              color: _sectionColor(rawCurrent, dark),
+              shape: BoxShape.circle,
+              border: Border.all(color: scheme.onSurface, width: 2),
+            ),
+          ),
+        ),
+      // Eight swatches (nine when a section carries an older colour) have to
+      // fit the menu's 256 px beside the label, hence 17 px with 3 px between.
       for (final token in AppState.sectionColorTokens)
         Padding(
-          padding: const EdgeInsets.only(right: 5),
+          padding: const EdgeInsets.only(right: 3),
           child: Tooltip(
-            message: token ?? l.navColourDefault,
+            message: colourName(l, token ?? sectionPalette.first.token),
             child: InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
               borderRadius: BorderRadius.circular(12),
@@ -2522,8 +3461,8 @@ class _SectionColorRowState extends State<_SectionColorRow> {
                 Navigator.of(context).pop();
               },
               child: Container(
-                width: 19,
-                height: 19,
+                width: 17,
+                height: 17,
                 decoration: BoxDecoration(
                   color: _sectionColor(token, dark),
                   shape: BoxShape.circle,
@@ -2548,10 +3487,11 @@ String _examMenuLabel(
     BuildContext context, AppState app, String sectionId, DateTime exam) {
   final now = DateTime.now();
   final minute = app.study.examMinuteOfDay(sectionId);
-  final when = minute == null
-      ? formatExamDate(exam, now)
-      : '${formatExamDate(exam, now)}, ${examTimeLabel(context, minute)}';
-  return 'Exam $when · ${formatCountdown(daysBetween(now, exam))}…';
+  final l = L.of(context);
+  final date = shortDateIn(l, exam, now);
+  final when =
+      minute == null ? date : '$date, ${examTimeLabel(context, minute)}';
+  return l.studyExamMenu(when, countdownIn(l, daysBetween(now, exam)));
 }
 
 /// Do something that needs [pageId] open, then go back to where you were.
@@ -2572,3 +3512,575 @@ Future<void> _onPage(AppState app, String pageId, Future<void> Function() body)
   }
 }
 
+
+// ── Several notebooks (v1.0.3, S11 stage 1) ──────────────────────────────
+
+/// Whether [id] names a section or a section group that does NOT belong to
+/// [notebookId]: the kind of thing that can be moved into it.
+bool _movableInto(AppState app, String id, String notebookId) {
+  final from = app.notebookOfNode(id);
+  if (from == null || from == notebookId) return false;
+  final k = app.treeOf(from).firstWhere((n) => n.id == id).kind;
+  return k == NodeKind.section || k == NodeKind.sectionGroup;
+}
+
+/// A section (only, not a group) that belongs to a notebook other than
+/// [notebookId]: what a group can take from another notebook.
+bool _sectionOutside(AppState app, String id, String notebookId) =>
+    _movableInto(app, id, notebookId) &&
+    app.treeOf(app.notebookOfNode(id)!).firstWhere((n) => n.id == id).kind ==
+        NodeKind.section;
+
+/// Move a dragged section or group into [toNb], then say what happened.
+///
+/// The words are said in a toast either way: a move that is refused must not
+/// look like a drop that did nothing. The section is copied across first and
+/// only then sent to its old notebook's recycle bin (see `notebook_move.dart`),
+/// so a refusal leaves everything where it was.
+Future<void> _moveAcross(BuildContext context, AppState app, String id,
+    String toNb,
+    {String? intoGroupId, String? besideId, bool after = true}) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final l = L.of(context);
+  final into = app.notebooks.where((n) => n.id == toNb).firstOrNull?.title ?? '';
+  final r = await moveNodeToNotebook(app, id, toNb,
+      intoGroupId: intoGroupId, besideId: besideId, after: after);
+  final name = r.title ?? '';
+  final text = switch (r.refusal) {
+    null => r.missing > 0
+        ? '${l.navMoveDone(name, into)} ${l.mergeAlreadyMissing(r.missing)}'
+        : l.navMoveDone(name, into),
+    NodeMoveRefusal.sameNotebook => null,
+    NodeMoveRefusal.unreadable => l.navMoveUnreadable(name),
+    NodeMoveRefusal.readOnly => l.navMoveReadOnly,
+    NodeMoveRefusal.alreadyThere => l.navMoveAlreadyThere(name),
+    NodeMoveRefusal.changedCopyInBin => l.navMoveChangedCopy(name, into),
+    NodeMoveRefusal.notFound || NodeMoveRefusal.failed => l.navMoveFailed(name),
+  };
+  if (text != null) messenger?.showToast(SnackBar(content: Text(text)));
+}
+
+/// One notebook as a single drop target: its row and everything folded under
+/// it.
+///
+/// **Dragged by the row, placed by the block** (owner, 25 Nov: "it should
+/// behave more like dragging a page or section … the bar appears below the
+/// notebook title even if it is expanded, which means it looks like we are
+/// suggesting to move it into the notebook"). A notebook dropped here goes
+/// above or below the WHOLE block, with the line drawn at that edge, and a
+/// section or group dropped here moves into this notebook.
+class _NotebookBlock extends StatelessWidget {
+  const _NotebookBlock({
+    super.key,
+    required this.app,
+    required this.notebook,
+    required this.row,
+    required this.fold,
+  });
+  final AppState app;
+  final NotebookRef notebook;
+  final Widget row;
+  final Widget fold;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    int indexOf(String id) =>
+        app.orderedNotebooks.indexWhere((n) => n.id == id);
+    bool isNotebook(String id) => app.notebooks.any((n) => n.id == id);
+    final scheme = Theme.of(context).colorScheme;
+    // A section of THIS notebook, when this is the open one: dropping it on
+    // the notebook's own row takes it out of its group to the end.
+    bool ownSection(String id) =>
+        notebook.id == app.notebookId &&
+        app.node(id)?.kind == NodeKind.section;
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          (d.data != notebook.id && isNotebook(d.data)) ||
+          _movableInto(app, d.data, notebook.id) ||
+          ownSection(d.data),
+      onMove: (d) {
+        if (isNotebook(d.data)) return;
+        _DropPill.show(
+            context,
+            d.offset,
+            ownSection(d.data)
+                ? l.dropMoveToEndOfNotebook(notebook.title)
+                : l.dropMoveToNotebook(notebook.title),
+            Icons.drive_file_move_outlined);
+      },
+      onLeave: (_) => _DropPill.hide(),
+      onAcceptWithDetails: (d) {
+        _DropPill.hide();
+        if (isNotebook(d.data)) {
+          app.moveNotebookTo(d.data, indexOf(notebook.id));
+        } else if (ownSection(d.data)) {
+          // Out of its group and to the end, as a drop below the last section.
+          app.moveNodeToEnd(d.data, reparent: true);
+        } else {
+          _moveAcross(context, app, d.data, notebook.id);
+        }
+      },
+      builder: (context, candidates, _) {
+        final over = candidates.isEmpty ? null : candidates.first;
+        final reordering = over != null && isNotebook(over);
+        final moving = over != null && !reordering;
+        final line = Container(
+            height: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: scheme.primary);
+        final below = reordering && indexOf(over) < indexOf(notebook.id);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (reordering && !below) line,
+          DecoratedBox(
+            decoration: moving
+                ? BoxDecoration(
+                    border: Border.all(color: scheme.primary, width: 1.5),
+                    borderRadius: BorderRadius.circular(6),
+                    color: scheme.primary.withValues(alpha: .06))
+                : const BoxDecoration(),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [row, fold]),
+          ),
+          if (reordering && below) line,
+        ]);
+      },
+    );
+  }
+}
+
+/// A group in a notebook that is not the open one: a fold, and a place to drop
+/// a section from another notebook.
+class _OtherGroupRow extends StatelessWidget {
+  const _OtherGroupRow(
+      {required this.app,
+      required this.notebookId,
+      required this.group,
+      required this.dark});
+  final AppState app;
+  final String notebookId;
+  final TreeNode group;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    final collapsed = app.collapsedGroups.contains(group.id);
+    final first = app
+        .treeOf(notebookId)
+        .where((n) => n.kind == NodeKind.section && n.parentId == group.id)
+        .firstOrNull;
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          _sectionOutside(app, d.data, notebookId),
+      onMove: (d) => _DropPill.show(
+          context, d.offset, l.dropMoveIntoGroup, Icons.folder_outlined),
+      onLeave: (_) => _DropPill.hide(),
+      onAcceptWithDetails: (d) {
+        _DropPill.hide();
+        _moveAcross(context, app, d.data, notebookId, intoGroupId: group.id);
+      },
+      builder: (context, cand, _) {
+        final target = cand.isNotEmpty;
+        return InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          hoverColor: Theme.of(context).hoverColor,
+          onTap: () => app.toggleGroupCollapsed(group.id),
+          child: Container(
+            decoration: target
+                ? BoxDecoration(
+                    border: Border.all(color: scheme.primary, width: 1.5),
+                    borderRadius: BorderRadius.circular(6),
+                    color: scheme.primary.withValues(alpha: .06))
+                : null,
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+            child: Row(children: [
+              _FoldCaret(open: !collapsed),
+              const SizedBox(width: 6),
+              Icon(Icons.folder_outlined,
+                  size: 14,
+                  color: groupColorFor(first?.color, dark,
+                      hasSections: first != null)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(group.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: target ? scheme.primary : s.textPrimary)),
+              ),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One notebook in the navigator: fold it, open it, and its menu.
+///
+/// Its icon and colour are the notebook's own; a synced notebook carries a
+/// small cloud (a notebook only here carries nothing, owner 25 Nov). A hidden
+/// notebook shown for a peek is dimmed, and its eye-off mark is a button that
+/// shows it again.
+class _NotebookRow extends StatefulWidget {
+  const _NotebookRow({
+    super.key,
+    required this.app,
+    required this.notebook,
+    required this.festive,
+  });
+  final AppState app;
+  final NotebookRef notebook;
+  final bool festive;
+
+  @override
+  State<_NotebookRow> createState() => _NotebookRowState();
+}
+
+class _NotebookRowState extends State<_NotebookRow> {
+  AppState get app => widget.app;
+  NotebookRef get notebook => widget.notebook;
+  bool get festive => widget.festive;
+
+  /// The row's place in the keyboard, so a click on a notebook and a press of
+  /// Delete is aimed at THE NOTEBOOK, as it is for a section or a page. Without
+  /// it the key went on to the pane behind and deleted the open page.
+  late final NavRowFocus _rowFocus = NavRowFocus(
+      debugLabel: 'nav-notebook',
+      onKeyEvent: (n, e) {
+        if (e is! KeyDownEvent) return KeyEventResult.ignored;
+        if (e.logicalKey != LogicalKeyboardKey.delete &&
+            e.logicalKey != LogicalKeyboardKey.backspace) {
+          return KeyEventResult.ignored;
+        }
+        if (_textFieldHasKeyboard()) return KeyEventResult.ignored;
+        moveNotebookToBin(context, app, notebook);
+        return KeyEventResult.handled;
+      });
+
+  @override
+  void dispose() {
+    _rowFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _menu(BuildContext context, Offset at) async {
+    final l = L.of(context);
+    final hidden = app.isNotebookHidden(notebook.id);
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    PopupMenuItem<String> item(String v, IconData icon, String label) =>
+        PopupMenuItem<String>(
+          value: v,
+          height: 36,
+          child: Row(children: [
+            Icon(icon, size: 16, color: context.surfaces.textSecondary),
+            const SizedBox(width: 10),
+            Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
+          ]),
+        );
+    final chosen = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
+      items: [
+        item('rename', Icons.edit_outlined, l.nbRename),
+        item('section', Icons.add, l.navNewSection),
+        item('group', Icons.create_new_folder_outlined, l.navNewSectionGroup),
+        const PopupMenuDivider(),
+        item('details', Icons.sync, l.navNotebookDetails),
+        item('export', Icons.ios_share_outlined, l.navMenuExport),
+        // Only when there is somewhere else for it to go.
+        if (app.notebooks.length >= 2)
+          item('merge', Icons.merge_type, l.mergeMenu),
+        const PopupMenuDivider(),
+        item('hide', hidden ? Icons.visibility_outlined
+            : Icons.visibility_off_outlined,
+            hidden ? l.nbdShow : l.nbdHide),
+        const PopupMenuDivider(),
+        _nodeItem('delete', Icons.delete_outline, l.nbMoveToBin,
+            danger: true),
+      ],
+    );
+    if (!context.mounted) return;
+    switch (chosen) {
+      case 'rename':
+        final title = await promptForText(context,
+            title: l.nbRename, okLabel: l.nbRename, hintText: notebook.title);
+        if (title != null) await app.renameNotebook(notebook.id, title);
+      case 'section':
+        if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
+        app.setNotebookUnfolded(notebook.id, true);
+        await app.addSection(nameIt: true);
+      case 'group':
+        if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
+        app.setNotebookUnfolded(notebook.id, true);
+        app.addSectionGroup();
+      case 'details':
+        await showNotebookManager(context, app, focusId: notebook.id);
+      case 'export':
+        // Opened for the length of the dialog and put back after.
+        await showExportDialogForNotebook(context, app, notebook.id);
+      case 'merge':
+        await showMergeDialog(context, app, from: notebook.id);
+      case 'hide':
+        app.setNotebookHidden(notebook.id, !hidden);
+      case 'delete':
+        await moveNotebookToBin(context, app, notebook);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Draggable<String>(
+        data: notebook.id,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        feedback: dragChip(context, notebook.title, Icons.menu_book_outlined),
+        childWhenDragging: Opacity(opacity: .4, child: _row(context)),
+        child: _row(context),
+      );
+
+  Widget _row(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final current = notebook.id == app.notebookId;
+    final open = app.isNotebookUnfolded(notebook.id);
+    final hidden = app.isNotebookHidden(notebook.id);
+    final synced = app.syncStatus(notebook.id).isSynced;
+    final colour = sectionColorIn(context, app.notebookColour(notebook.id));
+    Offset down = Offset.zero;
+    return Opacity(
+      opacity: hidden ? .55 : 1,
+      child: InkWell(
+        focusNode: _rowFocus,
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        hoverColor: Theme.of(context).hoverColor,
+        onTapDown: (d) => down = d.globalPosition,
+        onTap: () async {
+          // Aim the keyboard here: a Delete now means this notebook.
+          _rowFocus.requestFocus();
+          // Opening a notebook unfolds it; clicking the open one folds or
+          // unfolds it, as its caret does.
+          if (current) {
+            app.setNotebookUnfolded(notebook.id, !open);
+            return;
+          }
+          app.setNotebookUnfolded(notebook.id, true);
+          await app.selectNotebook(notebook.id);
+        },
+        onSecondaryTapUp: (d) => _menu(context, d.globalPosition),
+        onLongPress: () => _menu(context, down),
+        child: SizedBox(
+          height: 32,
+          child: Row(children: [
+            IconTap(
+              icon: Icons.chevron_right,
+              turns: open ? .25 : 0,
+              turnDuration: _Reveal.duration,
+              label: open ? l.navFoldNotebook(notebook.title)
+                  : l.navUnfoldNotebook(notebook.title),
+              size: 15,
+              width: 22,
+              height: 28,
+              color: s.textSecondary,
+              onPressed: () => app.setNotebookUnfolded(notebook.id, !open),
+            ),
+            festiveDecorated(
+                enabled: festive, child: NotebookIcon(color: colour, size: 16)),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(notebook.title,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: current ? s.textPrimary : s.textSecondary)),
+            ),
+            if (synced) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.cloud_outlined,
+                  size: 13, color: OnoteColors.success,
+                  semanticLabel: l.navNotebookSynced),
+            ],
+            if (hidden)
+              IconTap(
+                icon: Icons.visibility_off_outlined,
+                label: l.nbdShow,
+                size: 14,
+                width: 24,
+                height: 26,
+                color: s.textSecondary,
+                onPressed: () => app.setNotebookHidden(notebook.id, false),
+              ),
+            Builder(
+              builder: (b) => IconTap(
+                icon: Icons.more_vert,
+                label: l.navNotebookMenu,
+                size: 15,
+                width: 24,
+                height: 26,
+                color: s.textSecondary,
+                onPressed: () {
+                  final box = b.findRenderObject() as RenderBox;
+                  _menu(b, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+                },
+              ),
+            ),
+            const SizedBox(width: 2),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A section in a notebook that is not the open one: its ring and name.
+/// A click opens that notebook at that section.
+class _OtherSectionRow extends StatefulWidget {
+  const _OtherSectionRow(
+      {required this.app, required this.notebookId, required this.section});
+  final AppState app;
+  final String notebookId;
+  final TreeNode section;
+
+  @override
+  State<_OtherSectionRow> createState() => _OtherSectionRowState();
+}
+
+class _OtherSectionRowState extends State<_OtherSectionRow> {
+  AppState get app => widget.app;
+  String get notebookId => widget.notebookId;
+  TreeNode get section => widget.section;
+
+  /// Above or below, while a section from another notebook is over the row.
+  _DropZone _zone = _DropZone.none;
+
+  Widget _row(BuildContext context) => InkWell(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        hoverColor: Theme.of(context).hoverColor,
+        onTap: () => app.openSectionIn(notebookId, section.id),
+        child: SizedBox(
+          height: 28,
+          child: Row(children: [
+            const SizedBox(width: 6),
+            _SectionRing(color: sectionColorIn(context, section.color)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(section.title,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 12, color: context.surfaces.textPrimary)),
+            ),
+          ]),
+        ),
+      );
+
+  /// Draggable onto another notebook, as the open notebook's sections are, and
+  /// a place to drop a section from another notebook, above or below this row
+  /// (owner, 25 Nov: "a specific spot within another notebook").
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          d.data != section.id && _sectionOutside(app, d.data, notebookId),
+      onMove: (d) {
+        final box = context.findRenderObject() as RenderBox?;
+        final zone = box == null || !box.hasSize || box.size.height <= 0
+            ? _DropZone.after
+            : box.globalToLocal(d.offset).dy < box.size.height / 2
+                ? _DropZone.before
+                : _DropZone.after;
+        if (zone != _zone) setState(() => _zone = zone);
+        _DropPill.show(
+            context,
+            d.offset,
+            zone == _DropZone.before ? l.dropMoveAbove : l.dropMoveBelow,
+            Icons.drag_indicator);
+      },
+      onLeave: (_) {
+        _DropPill.hide();
+        if (_zone != _DropZone.none) setState(() => _zone = _DropZone.none);
+      },
+      onAcceptWithDetails: (d) {
+        _DropPill.hide();
+        final zone = _zone;
+        setState(() => _zone = _DropZone.none);
+        _moveAcross(context, app, d.data, notebookId,
+            besideId: section.id, after: zone != _DropZone.before);
+      },
+      builder: (context, cand, _) {
+        final row = Draggable<String>(
+          data: section.id,
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          feedback: dragChip(context, section.title, Icons.folder_outlined),
+          childWhenDragging: Opacity(opacity: .4, child: _row(context)),
+          child: _row(context),
+        );
+        if (cand.isEmpty) return row;
+        final line = Container(
+            height: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: Theme.of(context).colorScheme.primary);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_zone == _DropZone.before) line,
+          row,
+          if (_zone != _DropZone.before) line,
+        ]);
+      },
+    );
+  }
+}
+
+/// The row under the notebooks: **Notebooks…**, which opens the manager, and,
+/// only while a notebook is hidden, an eye that shows the hidden ones for a
+/// look and tucks them away again. No numbers (owner, 25 Nov).
+class _NotebooksPlace extends StatelessWidget {
+  const _NotebooksPlace({required this.app});
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    final anyHidden = app.notebooks.any((n) => app.isNotebookHidden(n.id));
+    return Container(
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: s.border))),
+      padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
+      child: Row(children: [
+        Expanded(
+          child: InkWell(
+            mouseCursor: WidgetStateMouseCursor.clickable,
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => showNotebookManager(context, app),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Row(children: [
+                NotebookIcon(color: scheme.primary, size: 15),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(l.navNotebooksPlace,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: s.textPrimary)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        if (anyHidden)
+          IconTap(
+            icon: app.revealHidden
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
+            label: app.revealHidden ? l.navTuckHidden : l.navRevealHidden,
+            selected: app.revealHidden,
+            size: 15,
+            onPressed: () => app.setRevealHidden(!app.revealHidden),
+          ),
+      ]),
+    );
+  }
+}

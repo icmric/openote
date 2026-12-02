@@ -173,12 +173,6 @@ class NotableDeletion {
   /// hash named here — a bounded, explicit, ten-deep root, where
   /// `page_versions` pinned blobs by accident and for ever.
   final List<String> pins;
-
-  /// The row's identity for the flush: the op that caused it.
-  String get opKey => '$device#$seq';
-
-  /// Whether this is a whole page/section rather than one block on a page.
-  bool get isNode => kind != DeletionKind.block;
 }
 
 /// A node as far as this index needs to know it: enough to name a deleted
@@ -292,7 +286,7 @@ class NotebookHistory {
     // An op this build cannot read must not be attributed to anybody: its
     // payload may not even be a map. Same gate, and the same reasoning, as
     // `Materializer.apply`.
-    if (op.version > opFormatVersion || op.encryption != 'none') return;
+    if (!op.envelopeReadable) return;
     final d = op.map;
     switch (op.kind) {
       case OpKind.blockSet:
@@ -573,11 +567,6 @@ class NotebookHistory {
     _deletionsChanged = true;
   }
 
-  /// Drop the entry for [targetId] — it has been put back, so it is no longer
-  /// something the student might want back, and its blobs stop being pinned by
-  /// a root that no longer means anything.
-  void forget(String targetId) => _forget(targetId);
-
   void _forget(String targetId) {
     final before = _deletions.length;
     _deletions.removeWhere((e) => e.targetId == targetId);
@@ -592,15 +581,3 @@ class NotebookHistory {
   }
 }
 
-/// What the interface calls a device.
-///
-/// **Never a raw device id.** Attribution that says *"last changed by
-/// 019fdff4-8c31-7a2e-…"* is worse than no attribution: it is jargon, it is
-/// unreadable, and it is the thing a student would screenshot to ask what went
-/// wrong. When the notebook's manifest has no name for a device, the line reads
-/// *"another computer"*, which is true and is not jargon.
-String deviceDisplayName(String? label, {bool isThisComputer = false}) {
-  final l = label?.trim();
-  if (l != null && l.isNotEmpty) return l;
-  return isThisComputer ? 'this computer' : 'another computer';
-}
