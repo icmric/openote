@@ -6270,6 +6270,11 @@ class LEs extends L {
   }
 
   @override
+  String mathCommaGroup(String number, String whole, String decimal) {
+    return '¿$number es $whole o $decimal? Escribe el que quieres decir.';
+  }
+
+  @override
   String mathNeedsBrackets(String name) {
     return '$name necesita paréntesis, como $name(a, b).';
   }

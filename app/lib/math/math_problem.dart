@@ -34,6 +34,9 @@ enum MathProblem {
 
   /// Digits that are not a number. Argument: the digits.
   badNumber,
+  /// `1,000`: a thousand or one. Arguments: as written, without the comma,
+  /// then with a point.
+  commaGroup,
 
   /// A function written without its brackets. Argument: its name.
   needsBrackets,
@@ -86,6 +89,12 @@ String mathProblemIn(L l, String stored) {
     MathProblem.missing => l.mathMissing(arg),
     MathProblem.unexpected => l.mathUnexpected(arg),
     MathProblem.badNumber => l.mathBadNumber(arg),
+    MathProblem.commaGroup => () {
+        final parts = arg.split('|');
+        return parts.length == 3
+            ? l.mathCommaGroup(parts[0], parts[1], parts[2])
+            : stored;
+      }(),
     MathProblem.needsBrackets => l.mathNeedsBrackets(arg),
     MathProblem.needsNumbers =>
       l.mathNeedsNumbers(first, int.tryParse(rest) ?? 0),

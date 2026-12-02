@@ -8320,6 +8320,24 @@
       }
     }
   },
+  "mathCommaGroup": "Is {number} {whole} or {decimal}? Write the one you mean.",
+  "@mathCommaGroup": {
+    "description": "A problem shown on a graph, an Evaluate box or an answer, when a number such as 1,000 could be a thousand or one. {number} is as typed (1,000), {whole} without the comma (1000), {decimal} with a point (1.000).",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "1,000"
+      },
+      "whole": {
+        "type": "String",
+        "example": "1000"
+      },
+      "decimal": {
+        "type": "String",
+        "example": "1.000"
+      }
+    }
+  },
   "mathNeedsBrackets": "{name} needs brackets, such as {name}(a, b).",
   "@mathNeedsBrackets": {
     "description": "A problem shown on a graph, an Evaluate box or an answer. {name} is a function name, as typed.",

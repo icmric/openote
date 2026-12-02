@@ -9767,6 +9767,12 @@ abstract class L {
   /// **'“{text}” isn’t a number.'**
   String mathBadNumber(String text);
 
+  /// A problem shown on a graph, an Evaluate box or an answer, when a number such as 1,000 could be a thousand or one. {number} is as typed (1,000), {whole} without the comma (1000), {decimal} with a point (1.000).
+  ///
+  /// In en, this message translates to:
+  /// **'Is {number} {whole} or {decimal}? Write the one you mean.'**
+  String mathCommaGroup(String number, String whole, String decimal);
+
   /// A problem shown on a graph, an Evaluate box or an answer. {name} is a function name, as typed.
   ///
   /// In en, this message translates to:

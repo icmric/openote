@@ -207,14 +207,15 @@ class _Parser {
 
   /// Parses until a token that belongs to the caller (`}`, `&`, `\\`,
   /// `\right`, `\end`) or the end of the input.
-  MRow parseRow({required int depth, bool stopAtComma = false}) {
+  MRow parseRow({required int depth, String? stopAt}) {
     final row = MRow();
     while (!atEnd && unknown == null) {
       final c = s[i];
       if (c == '}' || c == '&') break;
-      // A comma separates one argument of a call from the next; anywhere else
-      // it is an ordinary character and this flag is false.
-      if (stopAtComma && c == ',') break;
+      // A comma (or a `;`, when the values have decimal commas) separates
+      // one argument of a call from the next; anywhere else it is an
+      // ordinary character and this is null.
+      if (c == stopAt) break;
       if (c == r'\' && (_peekCmd() == r'\\' || _peekCmd() == r'\right' || _peekCmd() == r'\end')) {
         break;
       }
@@ -511,14 +512,22 @@ class _Parser {
       i = save;
       return null;
     }
-    final args = <MRow>[];
-    while (true) {
-      args.add(parseRow(depth: depth + 1, stopAtComma: true));
-      if (!atEnd && s[i] == ',') {
-        i++;
-        continue;
+    // `;` first: `max(2,5;3)` is two values with a decimal comma. Then `,`,
+    // which is how every call without a decimal comma is written.
+    final from = i;
+    var args = <MRow>[];
+    for (final sep in const [';', ',']) {
+      i = from;
+      args = <MRow>[];
+      while (true) {
+        args.add(parseRow(depth: depth + 1, stopAt: sep));
+        if (!atEnd && s[i] == sep) {
+          i++;
+          continue;
+        }
+        break;
       }
-      break;
+      if (args.length == (kCallFunctions[name] ?? -1)) break;
     }
     if (_peekCmd() != r'\right') {
       i = save;

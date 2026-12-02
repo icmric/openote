@@ -6285,6 +6285,11 @@ class LIt extends L {
   }
 
   @override
+  String mathCommaGroup(String number, String whole, String decimal) {
+    return '$number è $whole o $decimal? Scrivi quello che intendi.';
+  }
+
+  @override
   String mathNeedsBrackets(String name) {
     return '$name ha bisogno di parentesi, come $name(a, b).';
   }

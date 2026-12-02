@@ -594,18 +594,29 @@ class _AppShellState extends State<AppShell> {
     // Navigator chords, BEFORE the editable early-return: none of these can
     // collide with typing (no field inserts a character for Ctrl+PageDown),
     // and OneNote users reach for them mid-sentence.
+    // F1 — the shortcut reference too, and the same key on every keyboard,
+    // for anyone whose `/` is out of reach of Ctrl (an AltGr character).
+    // Not over someone else's dialog; over the list itself it closes it.
+    if (k == LogicalKeyboardKey.f1 &&
+        !ctrl &&
+        !shift &&
+        (_shortcutsOpen || !_routeOnTop)) {
+      _toggleShortcutOverlay();
+      return true;
+    }
     if (ctrl) {
       // Ctrl+/ — the shortcut reference (keyboard_map.dart). With the
       // navigator chords, before the typing early-return: the whole point is
       // reaching it from wherever you are, and no field types on Ctrl+/.
-      if (k == LogicalKeyboardKey.slash) {
+      // By the character, so a German Ctrl+Shift+7 is Ctrl+/ (`keyTypes`).
+      if (keyTypes(e, LogicalKeyboardKey.slash, '/')) {
         _toggleShortcutOverlay();
         return true;
       }
       if (k == LogicalKeyboardKey.pageDown) return _cyclePage(1);
       if (k == LogicalKeyboardKey.pageUp) return _cyclePage(-1);
       if (k == LogicalKeyboardKey.tab) return _cycleSection(shift ? -1 : 1);
-      if (k == LogicalKeyboardKey.backslash) {
+      if (keyTypes(e, LogicalKeyboardKey.backslash, r'\')) {
         app.toggleNavCollapsed();
         return true;
       }

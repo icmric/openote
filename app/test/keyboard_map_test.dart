@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/core/key_alone.dart';
+import 'package:openote/editor/key_chords.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -279,6 +281,43 @@ void main() {
 
       await chord(tester, LogicalKeyboardKey.slash);
       expect(find.text('Keyboard shortcuts'), findsOneWidget);
+    });
+
+    testWidgets('F1 opens and closes it too, on any keyboard', (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await pumpShell(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+      await tester.pumpAndSettle();
+      expect(find.text('Keyboard shortcuts'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+      await tester.pumpAndSettle();
+      expect(find.text('Keyboard shortcuts'), findsNothing);
+    });
+
+    testWidgets('on a German keyboard, Ctrl+Shift+7 is Ctrl+/',
+        (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      // What Windows says the 7 key types with Shift on a German layout.
+      chordKeyAlone = (e) =>
+          e.logicalKey == LogicalKeyboardKey.digit7 &&
+                  HardwareKeyboard.instance.isShiftPressed
+              ? '/'
+              : null;
+      addTearDown(() => chordKeyAlone = characterOfKeyAlone);
+      await pumpShell(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit7);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('Keyboard shortcuts'), findsOneWidget);
+
+      // Ctrl+7 with no Shift types 7 there, so it is not the list.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await chord(tester, LogicalKeyboardKey.digit7);
+      expect(find.text('Keyboard shortcuts'), findsNothing);
     });
   });
 

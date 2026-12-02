@@ -112,6 +112,8 @@ void main() {
       'text': r'\text{if } x > 0',
       'divides': r'2 \mid n \quad 2 \nmid n',
       'blackboard': r'\mathbb{N} \subseteq \mathbb{Z}',
+      // How a decimal comma is stored, so it draws without a gap after it.
+      'decimal comma': r'2{,}5+\mathrm{max}\left( 1{,}5;3\right) ',
     };
 
     for (final e in fine.entries) {

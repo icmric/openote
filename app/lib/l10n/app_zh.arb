@@ -1610,6 +1610,7 @@
   "mathMissing": "缺少 {mark}。",
   "mathUnexpected": "此处不应出现“{text}”。",
   "mathBadNumber": "“{text}”不是数字。",
+  "mathCommaGroup": "{number} 是 {whole} 还是 {decimal}？请写出你想要的那个。",
   "mathNeedsBrackets": "{name} 需要括号，例如 {name}(a, b)。",
   "mathNeedsNumbers": "{name} 需要 {count} 个数。",
   "mathUnknownName": "Openote 不认识“{name}”。",

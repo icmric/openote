@@ -63,11 +63,11 @@ void main() {
       expect(answerOf('gcd(12,18)*2'), '12');
     });
 
-    test('and a comma is still just a comma everywhere else', () {
-      // Nothing else in the grammar takes one, so this must READ as a
-      // failure rather than quietly meaning something.
-      expect(evaluateLinear('1,2').isOk, isFalse);
-      expect(evaluateLinear('sin(30,2)').isOk, isFalse);
+    test('and anywhere else a comma between digits is a decimal comma', () {
+      // It used to be a failure. Now `1,2` is 1.2, the way much of the world
+      // writes it; math_decimal_comma_test.dart has the rest.
+      expect(answerOf('1,2'), '1.2');
+      expect(evaluateLinear('1, 2').isOk, isFalse);
     });
 
     test('too few arguments says so rather than guessing', () {

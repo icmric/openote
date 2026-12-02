@@ -6216,6 +6216,11 @@ class LEn extends L {
   }
 
   @override
+  String mathCommaGroup(String number, String whole, String decimal) {
+    return 'Is $number $whole or $decimal? Write the one you mean.';
+  }
+
+  @override
   String mathNeedsBrackets(String name) {
     return '$name needs brackets, such as $name(a, b).';
   }
