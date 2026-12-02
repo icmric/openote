@@ -28,7 +28,9 @@ class LZh extends L {
   }
 
   @override
-  String get barBold => '加粗 (Ctrl+B)';
+  String barBold(String keys) {
+    return '加粗 ($keys)';
+  }
 
   @override
   String get barBulletList => '项目符号列表';
@@ -85,7 +87,9 @@ class LZh extends L {
   String get barFindOnPage => '在页面中查找';
 
   @override
-  String get barFindOnPageTip => '在页面中查找 (Ctrl+F)';
+  String barFindOnPageTip(String keys) {
+    return '在页面中查找 ($keys)';
+  }
 
   @override
   String get barFontSizeDefault => '默认';
@@ -120,7 +124,9 @@ class LZh extends L {
   String get barInlineCode => '行内代码';
 
   @override
-  String get barItalic => '斜体 (Ctrl+I)';
+  String barItalic(String keys) {
+    return '斜体 ($keys)';
+  }
 
   @override
   String get barLassoHint => '圈住绘图即可选中';
@@ -156,7 +162,9 @@ class LZh extends L {
   String get barQuote => '引用';
 
   @override
-  String get barRedo => '重做 (Ctrl+Y)';
+  String barRedo(String keys) {
+    return '重做 ($keys)';
+  }
 
   @override
   String barRemindersWaiting(int count) {
@@ -248,19 +256,29 @@ class LZh extends L {
   String get barToolText => '文字 (T)';
 
   @override
-  String get barUnderline => '下划线 (Ctrl+U)';
+  String barUnderline(String keys) {
+    return '下划线 ($keys)';
+  }
 
   @override
-  String get barUndo => '撤销 (Ctrl+Z)';
+  String barUndo(String keys) {
+    return '撤销 ($keys)';
+  }
 
   @override
-  String get canvasDeleteSelection => '删除 (Del)';
+  String canvasDeleteSelection(String keys) {
+    return '删除 ($keys)';
+  }
 
   @override
-  String get canvasGroupSelection => '组合 (Ctrl+G)';
+  String canvasGroupSelection(String keys) {
+    return '组合 ($keys)';
+  }
 
   @override
-  String get canvasUngroupSelection => '取消组合 (Ctrl+Shift+G)';
+  String canvasUngroupSelection(String keys) {
+    return '取消组合 ($keys)';
+  }
 
   @override
   String get commandNotInDemo => '网页演示版中不可用';
@@ -1029,10 +1047,14 @@ class LZh extends L {
   String get objectRowZoomFit => '缩放至合适大小';
 
   @override
-  String get objectRowZoomIn => '放大 (Ctrl+=)';
+  String objectRowZoomIn(String keys) {
+    return '放大 ($keys)';
+  }
 
   @override
-  String get objectRowZoomOut => '缩小 (Ctrl+-)';
+  String objectRowZoomOut(String keys) {
+    return '缩小 ($keys)';
+  }
 
   @override
   String objectRowZoomPercent(int percent) {
@@ -1040,7 +1062,9 @@ class LZh extends L {
   }
 
   @override
-  String get objectRowZoomReset => '重置缩放 (Ctrl+0)';
+  String objectRowZoomReset(String keys) {
+    return '重置缩放 ($keys)';
+  }
 
   @override
   String get onboardingCloudAction => '登录';
@@ -1240,9 +1264,6 @@ class LZh extends L {
   String get settingsShortcuts => '键盘快捷键';
 
   @override
-  String get settingsShortcutsHint => 'Ctrl+/';
-
-  @override
   String get settingsReportProblem => '报告问题或提出想法';
 
   @override
@@ -1329,7 +1350,9 @@ class LZh extends L {
   String get shellAlreadyUpToDate => '已是最新。';
 
   @override
-  String get shellCloseEsc => '关闭 (Esc)';
+  String shellCloseEsc(String keys) {
+    return '关闭 ($keys)';
+  }
 
   @override
   String get shellCreateFirstPage => '新建页面';
@@ -1353,7 +1376,9 @@ class LZh extends L {
   String get shellLinksTo => '链接到';
 
   @override
-  String get shellNextMatch => '下一个匹配 (Enter)';
+  String shellNextMatch(String keys) {
+    return '下一个匹配 ($keys)';
+  }
 
   @override
   String get shellNoBacklinks => '还没有页面链接到这里。';
@@ -1374,7 +1399,9 @@ class LZh extends L {
   String get shellNothingReplaced => '没有替换任何内容。';
 
   @override
-  String get shellPreviousMatch => '上一个匹配 (Shift+Enter)';
+  String shellPreviousMatch(String keys) {
+    return '上一个匹配 ($keys)';
+  }
 
   @override
   String shellPulled(int count) {
@@ -4663,7 +4690,9 @@ class LZh extends L {
   }
 
   @override
-  String get canvasDuplicate => '复制 (Ctrl+D)';
+  String canvasDuplicate(String keys) {
+    return '复制 ($keys)';
+  }
 
   @override
   String get tableHeader => '表头';
@@ -5050,7 +5079,9 @@ class LZh extends L {
   }
 
   @override
-  String get pdfViewerKeys => 'Page Up 和 Page Down 翻页。拖动以选择，Ctrl+C 复制。';
+  String pdfViewerKeys(String keys) {
+    return 'Page Up 和 Page Down 翻页。拖动以选择，$keys 复制。';
+  }
 
   @override
   String get updateDownloadBroken => '下载未完成或已损坏，因此没有安装任何内容。请检查网络后重试。';

@@ -29,7 +29,9 @@ class LDe extends L {
   }
 
   @override
-  String get barBold => 'Fett (Strg+B)';
+  String barBold(String keys) {
+    return 'Fett ($keys)';
+  }
 
   @override
   String get barBulletList => 'Aufzählung';
@@ -86,7 +88,9 @@ class LDe extends L {
   String get barFindOnPage => 'Auf der Seite suchen';
 
   @override
-  String get barFindOnPageTip => 'Auf der Seite suchen (Strg+F)';
+  String barFindOnPageTip(String keys) {
+    return 'Auf der Seite suchen ($keys)';
+  }
 
   @override
   String get barFontSizeDefault => 'Standard';
@@ -122,7 +126,9 @@ class LDe extends L {
   String get barInlineCode => 'Code im Text';
 
   @override
-  String get barItalic => 'Kursiv (Strg+I)';
+  String barItalic(String keys) {
+    return 'Kursiv ($keys)';
+  }
 
   @override
   String get barLassoHint =>
@@ -159,7 +165,9 @@ class LDe extends L {
   String get barQuote => 'Zitat';
 
   @override
-  String get barRedo => 'Wiederholen (Strg+Y)';
+  String barRedo(String keys) {
+    return 'Wiederholen ($keys)';
+  }
 
   @override
   String barRemindersWaiting(int count) {
@@ -254,19 +262,29 @@ class LDe extends L {
   String get barToolText => 'Text (T)';
 
   @override
-  String get barUnderline => 'Unterstrichen (Strg+U)';
+  String barUnderline(String keys) {
+    return 'Unterstrichen ($keys)';
+  }
 
   @override
-  String get barUndo => 'Rückgängig (Strg+Z)';
+  String barUndo(String keys) {
+    return 'Rückgängig ($keys)';
+  }
 
   @override
-  String get canvasDeleteSelection => 'Löschen (Entf)';
+  String canvasDeleteSelection(String keys) {
+    return 'Löschen ($keys)';
+  }
 
   @override
-  String get canvasGroupSelection => 'Gruppieren (Strg+G)';
+  String canvasGroupSelection(String keys) {
+    return 'Gruppieren ($keys)';
+  }
 
   @override
-  String get canvasUngroupSelection => 'Gruppierung aufheben (Strg+Umschalt+G)';
+  String canvasUngroupSelection(String keys) {
+    return 'Gruppierung aufheben ($keys)';
+  }
 
   @override
   String get commandNotInDemo => 'Nicht in der Web-Demo';
@@ -1083,10 +1101,14 @@ class LDe extends L {
   String get objectRowZoomFit => 'Einpassen';
 
   @override
-  String get objectRowZoomIn => 'Vergrößern (Strg+=)';
+  String objectRowZoomIn(String keys) {
+    return 'Vergrößern ($keys)';
+  }
 
   @override
-  String get objectRowZoomOut => 'Verkleinern (Strg+-)';
+  String objectRowZoomOut(String keys) {
+    return 'Verkleinern ($keys)';
+  }
 
   @override
   String objectRowZoomPercent(int percent) {
@@ -1094,7 +1116,9 @@ class LDe extends L {
   }
 
   @override
-  String get objectRowZoomReset => 'Zoom zurücksetzen (Strg+0)';
+  String objectRowZoomReset(String keys) {
+    return 'Zoom zurücksetzen ($keys)';
+  }
 
   @override
   String get onboardingCloudAction => 'Anmelden';
@@ -1307,9 +1331,6 @@ class LDe extends L {
   String get settingsShortcuts => 'Tastenkürzel';
 
   @override
-  String get settingsShortcutsHint => 'Strg+/';
-
-  @override
   String get settingsReportProblem => 'Problem melden oder Idee teilen';
 
   @override
@@ -1399,7 +1420,9 @@ class LDe extends L {
   String get shellAlreadyUpToDate => 'Auf dem neuesten Stand.';
 
   @override
-  String get shellCloseEsc => 'Schließen (Esc)';
+  String shellCloseEsc(String keys) {
+    return 'Schließen ($keys)';
+  }
 
   @override
   String get shellCreateFirstPage => 'Neue Seite';
@@ -1425,7 +1448,9 @@ class LDe extends L {
   String get shellLinksTo => 'Verweist auf';
 
   @override
-  String get shellNextMatch => 'Nächster Treffer (Enter)';
+  String shellNextMatch(String keys) {
+    return 'Nächster Treffer ($keys)';
+  }
 
   @override
   String get shellNoBacklinks => 'Noch verweist keine Seite hierher.';
@@ -1447,7 +1472,9 @@ class LDe extends L {
   String get shellNothingReplaced => 'Nichts ersetzt.';
 
   @override
-  String get shellPreviousMatch => 'Vorheriger Treffer (Umschalt+Enter)';
+  String shellPreviousMatch(String keys) {
+    return 'Vorheriger Treffer ($keys)';
+  }
 
   @override
   String shellPulled(int count) {
@@ -4922,7 +4949,9 @@ class LDe extends L {
   }
 
   @override
-  String get canvasDuplicate => 'Duplizieren (Strg+D)';
+  String canvasDuplicate(String keys) {
+    return 'Duplizieren ($keys)';
+  }
 
   @override
   String get tableHeader => 'Kopfzeile';
@@ -5352,8 +5381,9 @@ class LDe extends L {
   }
 
   @override
-  String get pdfViewerKeys =>
-      'Bild auf und Bild ab blättern. Zum Auswählen ziehen, Strg+C zum Kopieren.';
+  String pdfViewerKeys(String keys) {
+    return 'Bild auf und Bild ab blättern. Zum Auswählen ziehen, $keys zum Kopieren.';
+  }
 
   @override
   String get updateDownloadBroken =>

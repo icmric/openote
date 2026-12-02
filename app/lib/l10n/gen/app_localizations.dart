@@ -137,11 +137,11 @@ abstract class L {
   /// **'{count}'**
   String barBadgeCount(int count);
 
-  /// Tooltip on the bold button. Keep the shortcut as typed.
+  /// Tooltip on the bold button. Keep the shortcut as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Bold (Ctrl+B)'**
-  String get barBold;
+  /// **'Bold ({keys})'**
+  String barBold(String keys);
 
   /// Tooltip.
   ///
@@ -251,11 +251,11 @@ abstract class L {
   /// **'Find on page'**
   String get barFindOnPage;
 
-  /// Tooltip. Keep the shortcut in brackets as typed; the two spaces separate it from the words.
+  /// Tooltip. Keep the shortcut in brackets as typed; the two spaces separate it from the words. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Find on page (Ctrl+F)'**
-  String get barFindOnPageTip;
+  /// **'Find on page ({keys})'**
+  String barFindOnPageTip(String keys);
 
   /// Menu item: go back to whatever size the page normally uses.
   ///
@@ -317,11 +317,11 @@ abstract class L {
   /// **'Inline code'**
   String get barInlineCode;
 
-  /// Tooltip. Keep the shortcut as typed.
+  /// Tooltip. Keep the shortcut as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Italic (Ctrl+I)'**
-  String get barItalic;
+  /// **'Italic ({keys})'**
+  String barItalic(String keys);
 
   /// Hint shown in the Draw row while the lasso tool is picked.
   ///
@@ -377,11 +377,11 @@ abstract class L {
   /// **'Quote'**
   String get barQuote;
 
-  /// Tooltip. Keep the shortcut in brackets as typed.
+  /// Tooltip. Keep the shortcut in brackets as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Redo (Ctrl+Y)'**
-  String get barRedo;
+  /// **'Redo ({keys})'**
+  String barRedo(String keys);
 
   /// Tooltip on the planner badge when reminders have fired and not been dealt with.
   ///
@@ -521,35 +521,35 @@ abstract class L {
   /// **'Text (T)'**
   String get barToolText;
 
-  /// Tooltip. Keep the shortcut as typed.
+  /// Tooltip. Keep the shortcut as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Underline (Ctrl+U)'**
-  String get barUnderline;
+  /// **'Underline ({keys})'**
+  String barUnderline(String keys);
 
-  /// Tooltip. Keep the shortcut in brackets as typed.
+  /// Tooltip. Keep the shortcut in brackets as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Undo (Ctrl+Z)'**
-  String get barUndo;
+  /// **'Undo ({keys})'**
+  String barUndo(String keys);
 
-  /// Tooltip on the button that appears above a selection. Keep the key name in brackets as the local keyboard spells it.
+  /// Tooltip on the button that appears above a selection. Keep the key name in brackets as the local keyboard spells it. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Delete (Del)'**
-  String get canvasDeleteSelection;
+  /// **'Delete ({keys})'**
+  String canvasDeleteSelection(String keys);
 
-  /// Tooltip on the Group button above a selection. Keep the shortcut in brackets as the local keyboard spells it.
+  /// Tooltip on the Group button above a selection. Keep the shortcut in brackets as the local keyboard spells it. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Group (Ctrl+G)'**
-  String get canvasGroupSelection;
+  /// **'Group ({keys})'**
+  String canvasGroupSelection(String keys);
 
-  /// Tooltip on the Ungroup button above a selection. Keep the shortcut in brackets as the local keyboard spells it.
+  /// Tooltip on the Ungroup button above a selection. Keep the shortcut in brackets as the local keyboard spells it. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Ungroup (Ctrl+Shift+G)'**
-  String get canvasUngroupSelection;
+  /// **'Ungroup ({keys})'**
+  String canvasUngroupSelection(String keys);
 
   /// Hover text on a toolbar or menu item the web demo cannot run. Short on purpose: the control is greyed, and the only thing it has to say is that the app can do this and this build cannot.
   ///
@@ -1757,17 +1757,17 @@ abstract class L {
   /// **'Zoom to fit'**
   String get objectRowZoomFit;
 
-  /// Tooltip. Keep the shortcut in brackets as typed.
+  /// Tooltip. Keep the shortcut in brackets as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Zoom in (Ctrl+=)'**
-  String get objectRowZoomIn;
+  /// **'Zoom in ({keys})'**
+  String objectRowZoomIn(String keys);
 
-  /// Tooltip. Keep the shortcut in brackets as typed; the two spaces before it separate it from the words.
+  /// Tooltip. Keep the shortcut in brackets as typed; the two spaces before it separate it from the words. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Zoom out (Ctrl+-)'**
-  String get objectRowZoomOut;
+  /// **'Zoom out ({keys})'**
+  String objectRowZoomOut(String keys);
 
   /// The zoom level, shown on a button between the zoom-out and zoom-in controls. Some languages put a space before the percent sign, or the sign first.
   ///
@@ -1775,11 +1775,11 @@ abstract class L {
   /// **'{percent}%'**
   String objectRowZoomPercent(int percent);
 
-  /// Tooltip on the zoom percentage, which is itself a button.
+  /// Tooltip on the zoom percentage, which is itself a button. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Reset zoom (Ctrl+0)'**
-  String get objectRowZoomReset;
+  /// **'Reset zoom ({keys})'**
+  String objectRowZoomReset(String keys);
 
   /// Button starting the Microsoft sign-in.
   ///
@@ -2159,12 +2159,6 @@ abstract class L {
   /// **'Keyboard shortcuts'**
   String get settingsShortcuts;
 
-  /// Supporting line. Keep the shortcut in brackets as typed.
-  ///
-  /// In en, this message translates to:
-  /// **'Ctrl+/'**
-  String get settingsShortcutsHint;
-
   /// Row in Settings, Help. Opens the project's issues page on GitHub in the browser.
   ///
   /// In en, this message translates to:
@@ -2321,11 +2315,11 @@ abstract class L {
   /// **'Up to date.'**
   String get shellAlreadyUpToDate;
 
-  /// Tooltip on the find bar's close button. Esc is the Escape key.
+  /// Tooltip on the find bar's close button. Esc is the Escape key. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Close (Esc)'**
-  String get shellCloseEsc;
+  /// **'Close ({keys})'**
+  String shellCloseEsc(String keys);
 
   /// Button in the empty state.
   ///
@@ -2369,11 +2363,11 @@ abstract class L {
   /// **'Links to'**
   String get shellLinksTo;
 
-  /// Tooltip. Keep the key as typed.
+  /// Tooltip. Keep the key as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Next match (Enter)'**
-  String get shellNextMatch;
+  /// **'Next match ({keys})'**
+  String shellNextMatch(String keys);
 
   /// Empty state under shellLinkedFrom.
   ///
@@ -2411,11 +2405,11 @@ abstract class L {
   /// **'Nothing replaced.'**
   String get shellNothingReplaced;
 
-  /// Tooltip. Keep the keys as typed.
+  /// Tooltip. Keep the keys as typed. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Previous match (Shift+Enter)'**
-  String get shellPreviousMatch;
+  /// **'Previous match ({keys})'**
+  String shellPreviousMatch(String keys);
 
   /// Result of a manual sync.
   ///
@@ -7625,11 +7619,11 @@ abstract class L {
   /// **'Page title: {title}'**
   String pageTitleA11y(String title);
 
-  /// Button on a selected box.
+  /// Button on a selected box. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Duplicate (Ctrl+D)'**
-  String get canvasDuplicate;
+  /// **'Duplicate ({keys})'**
+  String canvasDuplicate(String keys);
 
   /// What a new table’s top cells say until they are typed over.
   ///
@@ -8159,11 +8153,11 @@ abstract class L {
   /// **'Microsoft said: {reason}'**
   String graphMicrosoftSaid(String reason);
 
-  /// The PDF viewer’s hint at the top.
+  /// The PDF viewer’s hint at the top. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
   ///
   /// In en, this message translates to:
-  /// **'Page Up and Page Down turn pages. Drag to select, Ctrl+C to copy.'**
-  String get pdfViewerKeys;
+  /// **'Page Up and Page Down turn pages. Drag to select, {keys} to copy.'**
+  String pdfViewerKeys(String keys);
 
   /// The update’s download did not finish or did not match its checksum.
   ///

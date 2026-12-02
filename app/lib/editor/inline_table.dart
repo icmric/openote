@@ -1290,6 +1290,7 @@ class _InlineTableState extends State<InlineTable> {
           SingleActivator(LogicalKeyboardKey.enter): _CellEnter(),
           SingleActivator(LogicalKeyboardKey.enter, control: true):
               _CellBreak(),
+          SingleActivator(LogicalKeyboardKey.enter, meta: true): _CellBreak(),
           SingleActivator(LogicalKeyboardKey.escape): _CellEscape(),
           // **Ctrl+K reaches a cell too.** The shell's formatting chords stand
           // down while a cell holds the keyboard (`canFormatText`), which is

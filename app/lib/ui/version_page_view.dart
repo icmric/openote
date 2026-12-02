@@ -31,6 +31,7 @@ import '../state/app_state.dart';
 import '../sync/earlier_versions.dart';
 import '../theme/tokens.dart';
 import 'icon_tap.dart';
+import 'keyboard_map.dart' show keysIn;
 
 class VersionPageView extends StatelessWidget {
   const VersionPageView({
@@ -412,6 +413,15 @@ class _ZoomScrollState extends State<_ZoomScroll> {
               _zoomTo(_scale / _step),
           const SingleActivator(LogicalKeyboardKey.digit0, control: true):
               _fitWidth,
+          // Cmd on a Mac, as for every other Ctrl chord in the app.
+          const SingleActivator(LogicalKeyboardKey.equal, meta: true): () =>
+              _zoomTo(_scale * _step),
+          const SingleActivator(LogicalKeyboardKey.add, meta: true): () =>
+              _zoomTo(_scale * _step),
+          const SingleActivator(LogicalKeyboardKey.minus, meta: true): () =>
+              _zoomTo(_scale / _step),
+          const SingleActivator(LogicalKeyboardKey.digit0, meta: true):
+              _fitWidth,
         },
         child: Focus(
           focusNode: _focus,
@@ -485,7 +495,7 @@ class _ZoomScrollState extends State<_ZoomScroll> {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       IconTap(
                           icon: Icons.remove,
-                          label: l.objectRowZoomOut,
+                          label: l.objectRowZoomOut(keysIn(l, 'Ctrl+-')),
                           onPressed: scale <= _min + 1e-4
                               ? null
                               : () => _zoomTo(_scale / _step)),
@@ -515,7 +525,7 @@ class _ZoomScrollState extends State<_ZoomScroll> {
                       ),
                       IconTap(
                           icon: Icons.add,
-                          label: l.objectRowZoomIn,
+                          label: l.objectRowZoomIn(keysIn(l, 'Ctrl+=')),
                           onPressed: scale >= _max - 1e-4
                               ? null
                               : () => _zoomTo(_scale * _step)),

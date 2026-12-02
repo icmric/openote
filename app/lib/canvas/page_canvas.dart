@@ -30,6 +30,7 @@ import 'ink_painter.dart';
 import 'page_title_view.dart';
 import 'portal_view.dart';
 import '../ui/toast.dart';
+import '../ui/keyboard_map.dart' show keysIn;
 
 /// The page canvas (CANVAS-1 v0.3): an auto-growing page surface on a neutral
 /// backdrop. Select-mode input model (style guide §8):
@@ -1649,14 +1650,14 @@ class _PageCanvasState extends State<PageCanvas> {
     // do, so the row stays one button wide in the ordinary case.
     final actions = <(IconData, String, VoidCallback)>[
       if (app.canGroup)
-        (Icons.group_work_outlined, l.canvasGroupSelection, app.groupSelected),
+        (Icons.group_work_outlined, l.canvasGroupSelection(keysIn(l, 'Ctrl+G')), app.groupSelected),
       if (app.canUngroup)
         (
           Icons.scatter_plot_outlined,
-          l.canvasUngroupSelection,
+          l.canvasUngroupSelection(keysIn(l, 'Ctrl+Shift+G')),
           app.ungroupSelected
         ),
-      (Icons.delete_outline, l.canvasDeleteSelection, app.removeSelected),
+      (Icons.delete_outline, l.canvasDeleteSelection(keysIn(l, 'Del')), app.removeSelected),
     ];
     final w = bw * actions.length;
     final top = (at.dy - h - gap)

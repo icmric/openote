@@ -26,6 +26,7 @@ import '../ui/context_menus.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'canvas_controller.dart';
 import 'portal_view.dart';
+import '../ui/keyboard_map.dart' show keysIn;
 
 /// Selection chrome + move/resize for one block; dispatches content by type.
 /// Interaction (F-4 fix): single tap on text/code/math enters editing
@@ -650,10 +651,10 @@ class _BlockViewState extends State<BlockView> {
                     bottom: 0,
                     child: Row(children: [
                       _barButton(context, Icons.copy_all_outlined,
-                          L.of(context).canvasDuplicate,
+                          L.of(context).canvasDuplicate(keysIn(L.of(context), 'Ctrl+D')),
                           () => app.duplicateBlock(b.id), ink),
                       _barButton(context, Icons.close,
-                          L.of(context).canvasDeleteSelection,
+                          L.of(context).canvasDeleteSelection(keysIn(L.of(context), 'Del')),
                           // Chosen, it goes with whatever else is chosen, as
                           // Delete does; only hovered, it goes on its own.
                           () => selected
