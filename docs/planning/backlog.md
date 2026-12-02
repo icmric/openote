@@ -255,6 +255,24 @@ The web build broke on 27 November and nobody knew until the demo was packed on 
 only `demo.yml`, run by hand, builds it. Add `flutter build web` (or a `dart compile js` check) to
 `ci.yml`'s Linux job. Not placed.
 
+## The Openote Server and what it brought up (2 December, planning only)
+
+The server is planned for the next release. Its design, decisions and open questions are in
+[server-plan.md](server-plan.md), with the research in [server-research.md](server-research.md).
+Ideas raised while planning it that are **not** in its first version, so they are not lost:
+
+| Item | Size | Notes |
+|---|---|---|
+| **A fuller web version** | XL | Later, by the owner's choice. Must load page by page (school laptops have little memory) and keep files in the browser between visits. Plan §10 |
+| **Android on Google Play, and so Chromebooks** | L | Sooner rather than later, but not tied to the server release. Fix the known Android bugs first ([android.md](android.md)); test with Android Studio's Desktop emulator. Plan §10 |
+| **Students seeing each other's pointers** | M | Not now (cost and privacy). The live channel is built with a server-side rule so it can be switched on, say within a group. Plan §5.8 |
+| **Linked scaffolds across classes, "Compare with scaffold"** | L | After scaffolds exist. Plan §5.9 |
+| **Shortening old history (compaction) with a coarse timeline kept** | L | Must keep the writing history (§5.10). Joins the existing "Compact the change log" item above |
+| **Signed releases for the app's updater** | S | The updater checks a SHA-256 from the same release, which proves the download is whole, not who made it. Same key as the server (plan §2a) |
+| **A one-file server for Windows Server without Docker** | M | Bun or Node can build one `.exe`. Plan §3 |
+| **Server-side page reading via `onote_core` as WebAssembly** | L | Only if a web version or server-made share links need it. Plan §10 |
+| **Keeping a page's comments when their text is deleted** | S | Part of comments, noted so it is tested: a comment is never dropped. Plan §5.5a |
+
 ## A pencil beside the notebook's name (owner, 2 December, not placed)
 
 In a notebook's details in the manager, the name at the top is renamed by clicking it

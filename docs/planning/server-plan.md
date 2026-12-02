@@ -46,6 +46,25 @@ some of them change benschi11's ADR-0009 to 0011 and need a conversation with th
 | Erasure, share links | The proposals are enough for now. (§6, §7) |
 | New ideas | The teacher's cursor and caret, "bring everyone here" and "follow me" (§5.8); templates, and deleting a notebook with a 7-day bin (§5.9); logs sealed into files (§3b); the web and Chromebooks (§10). |
 
+**Fourth round, the same day:**
+
+| Question | Answer |
+|---|---|
+| Updates | One tick box at setup, **Update automatically**, ticked by default. (§2a) |
+| Language | Bar: about 250 people actively working at once, as close to real time as realistic. TypeScript vs .NET compared (§3); the owner leans TypeScript and will suggest it to benschi11, and expects to build most of it. |
+| Row reads | Fine with batches per row. Sealing to files is worth doing for storage and cost, but must be planned so nothing is ever lost mid-move. (§3b) |
+| History | Exact keystrokes not wanted. Teachers need rough timestamps and edit history to spot pasted work. Old history could be compacted. (§5.10) |
+| AI | Teachers can switch off the AI connector for their notebooks, with an honest note on its limits. (§5.10) |
+| Live channel | Pointer cost is fine. Send nothing when the pointer is still. No student-to-student for now, but built so it can be switched on later. (§5.8) |
+| Groups | Wanted: whole-class shared notebooks and teacher-made groups. (§5.7) |
+| Follow me | A 10-second countdown with "go now" and "don't follow"; keeps following until stopped; a forced mode exists but is not the default. (§5.8) |
+| Scaffolds | The word is **scaffold**. Several classes from one; fix it mid-year without the year's notes leaking in; reset a class to it. (§5.9) |
+| Starting pages | Each student's app makes its own copy. (§5.2) |
+| Privacy | No student's copy carries another student's details unless given on purpose. (§5.2a) |
+| Keeping notebooks | A student keeps their own copy when a teacher deletes a class. (§5.6) |
+| Android | Sooner rather than later, as it is also Chromebook support, but not tied to the server release. (§10) |
+| Web version | Later. (§10) |
+
 ## 2. Which is easier to set up: Cloudflare or Docker
 
 **Short answer: Cloudflare is easier for a person on their own. Docker is easier for a school IT team
@@ -120,8 +139,9 @@ So both servers update themselves by default, the same way:
    version** if not.
 4. The admin page shows what happened.
 
-**Decided (third round):** automatic updates are the default. The setup page offers **update only
-when I choose** as the one alternative, and it can be changed later on the admin page. Updates will
+**Decided (third and fourth rounds):** automatic updates are the default. The setup page has one
+tick box, **Update automatically**, ticked to start with; unticking it means updating only when the
+admin chooses. It can be changed later on the admin page. Updates will
 be rare and mostly security fixes, so they should go out quickly. Docker updates itself too, by the
 launcher below.
 
@@ -192,6 +212,37 @@ sizes that matter (20 to 30 people in a notebook at once, sometimes 50 to 80, ra
 - **The real differences are people and time.** TypeScript is quicker to write, every Cloudflare
   example and guide uses it, and far more people can contribute to it.
 
+**TypeScript or .NET in Docker (fourth round).** The owner's bar: about 250 people all actively
+working at once, as close to real time as realistic.
+
+- **250 active people is light for either.** Say each sends a change or a pointer update five times a
+  second: about 1,250 small messages a second. One Node process passes on tens of thousands a second;
+  the server does almost nothing per message (check permission, append a row, tell the others).
+- **Real time is decided by the network, not the language.** A message crosses the internet in
+  roughly 20 to 100 ms each way. The server's own part is under a millisecond in either language. No
+  one would see the difference.
+- **Where .NET is genuinely ahead:** raw throughput (it beats Node in the TechEmpower HTTP benchmarks,
+  [one summary](https://dev.to/insight105/on-web-framework-performance-a-net-10-reality-check-4ep5)),
+  and it uses every processor core in one program, where Node uses one core per process. That shows
+  with thousands of busy users on one machine, not hundreds. If a large organisation ever got there,
+  the answer in TypeScript is to run several processes, each owning some of the notebooks.
+- **Stability and reliability** come from the design (one owner per notebook, nothing lost on a crash,
+  the shared test suite), not the language. Both are mature.
+- **The deciding point is Cloudflare:** .NET does not run there at all, so it would mean two servers.
+
+**Other places a school might host it (fourth round).** None rules TypeScript out:
+
+| Where | TypeScript (Node) | .NET | Note |
+|---|---|---|---|
+| Cloudflare | Yes, native | No | The main target |
+| Docker anywhere (school server, NAS, Proxmox, Coolify, a rented server) | Yes | Yes | The second target |
+| AWS, Azure, Google Cloud | Yes: containers (ECS, App Service, Cloud Run) or plain virtual machines | Yes | Not their "serverless functions": the server holds live connections and one owner per notebook, which needs a program that keeps running. True of both languages |
+| Windows Server without Docker | Yes: Bun or Node can build **one `.exe`** ([Bun executables](https://bun.com/docs/bundler/executables)), run as a Windows service | Yes, natively, including IIS | Many schools run Windows Server, and Docker there is awkward. A one-file program is worth offering later; .NET's only real edge is IIS familiarity |
+| Vercel, Netlify | Partly | No | No long-lived connections; not suitable for either |
+
+**Recommendation stands: TypeScript.** The owner plans to suggest it to benschi11, and to do most of
+the building.
+
 The one thing Rust offered, sharing `onote_core`, is not lost: `onote_core` can be compiled to
 WebAssembly and called from TypeScript if the server ever needs to read pages.
 
@@ -218,9 +269,13 @@ The owner's father asked whether reading a long history from a Durable Object, w
 read, would burn through limits when a student joins, and suggested keeping the bulk in a file and
 only recent changes in the Durable Object.
 
-**Row reads are not the problem, if a row holds a batch.** The plan already stores each upload (a
-batch of changes) as one row, not each change. A notebook with 10 MB of history in rows of about
-64 KB is roughly 160 rows, so a student joining reads about 160 rows. The free plan allows 5 million
+**Row reads are not the problem, if a row holds a batch.** The plan stores each upload (a batch of
+changes) as one row, not each change. (Not built yet: this is the design, and it must stay that way.)
+A notebook with 10 MB of **change log** in rows of about 64 KB is roughly 160 rows, so a student
+joining reads about 160 rows. Pictures, PDFs and video are not rows at all: they are files in R2,
+fetched when a page needs them. The owner's own large notebook (163 MB: 98 MB of files, 24 MB of
+video, 39 MB of changes, 2 MB of pages) would be about 620 rows of changes, still nothing against
+the allowance. The free plan allows 5 million
 row reads a day and the paid plan 25 billion a month
 ([pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)). It would only become
 a problem with one row per change.
@@ -238,6 +293,30 @@ a problem with one row per change.
 - **Without R2** (if it needs a card, §2) the sealed parts stay in the Durable Object as larger rows,
   which still works for small setups.
 - **In Docker** the log is simply a file on disk, so none of this is needed there.
+- **Compressed.** Sealed files are compressed (the change log is text and shrinks several times),
+  which cuts storage and download. The bytes come back exactly as they went in, so this changes
+  nothing about the log.
+
+**Moving data without ever losing it (fourth round: the owner wants this planned carefully).** The
+rules, each to be proven by a test that stops the move at every step:
+
+1. **Copy first, delete last.** The Durable Object writes the sealed file to R2 under a name made from
+   its contents' hash, then reads it back and checks the hash.
+2. **One switch.** Only then, in **one database transaction**, it records "bytes A to B of this log
+   are in file F" and deletes those rows. Before the transaction a reader finds the rows; after it,
+   the index. There is no moment where the bytes are in neither.
+3. **A crash in between** leaves a spare file in R2 and the rows still in place: nothing lost. A
+   cleaning job later removes files no index points to, and only after a day, so it can never race a
+   move in progress.
+4. **A student syncing during a move** asks for "this log from byte N". The answer is built from the
+   index and the rows as they stand at that instant (a Durable Object answers one request's database
+   reads consistently), so they get either the rows or the file, never a gap. Their app does not know
+   or care which.
+5. **Never seal the newest part** (for example, the last hour or last 1 MB), so the bytes people are
+   most likely fetching right now are not the ones moving.
+
+**Shortening the history is a separate thing** (§5.10): sealing keeps every change, compaction drops
+detail. They must not be mixed up in code or in the docs.
 
 ### 3a. A thousand people at once
 
@@ -362,11 +441,36 @@ and optionally a **starting page** from the class notebook.
      by itself, with no tap. Giving it out is instant, the teacher's device does nothing more, and a
      student who joins in week five gets it too.
 
-  **Proposed: the second.** To the student it looks the same: the page is just there.
+  **Decided (fourth round): the second.** To the student it looks the same: the page is just there.
+
+  Its downsides, and the answer to each:
+
+  - **The teacher cannot see a student's copy until that student's app has opened the class.** The
+    class view shows "not opened yet". A teacher who wants to write on one student's copy in
+    advance waits for it.
+  - **Two devices of the same student could both copy it.** The copied page's ids are worked out from
+    the request and the student, so both devices make the *same* page and it merges into one, never
+    two.
+  - **The copy is written by the student's device, so history would show the student creating it.**
+    That would wreck the writing history (§5.10), making a whole worksheet look pasted in. The copy
+    is marked **from the teacher** and the history shows it that way.
+  - **A student who never opens the app never gets it.** Same as never opening OneNote; the class view
+    shows it.
 - If the teacher improves the starting page, students whose app has not copied it yet get the new
   one, and students who already have it are offered the change. (OneNote cannot do this: a change
   never reaches copies already handed out.)
 - A student can also hand in work nobody asked for, which goes to the teacher as **Other work**.
+
+### 5.2a No student sees another student's details by default (fourth round)
+
+A rule for every copy, view and message: **nothing a student receives carries another student's name
+or work**, unless the teacher put them together on purpose (a group, or the class's shared notebook,
+where seeing who did what is the point). In practice:
+
+- Starting pages, returns and feedback carry only the teacher's content.
+- The class view, hand-ins, review and writing history are for teachers only.
+- Live messages (§5.8) from students go to teachers only, until a future setting allows more.
+- Names in group or shared notebooks are visible to that group only.
 
 ### 5.3 Handing in (decided in outline, 2 December; replaces ADR-0011's mechanism)
 
@@ -455,80 +559,153 @@ that is the plain, first option. Also offered:
   does not remove what they wrote, and the screen says so (see §6).
 - **Keep a copy**, offered to each student before deletion or archiving: their class notebook and
   returned work become an ordinary notebook on their own device.
-- **Reuse:** copy the class notebook into next year's class in one step.
+- **Reuse:** see scaffolds (§5.9).
+
+**Students keep their own copy (decided, fourth round).** When a teacher deletes a class or a
+notebook, a student's app does **not** remove it. It keeps it as an ordinary notebook on that device,
+no longer synced, and says so. A student may want their year's notes for reference. What is kept:
+
+- **Their own notebook**, whole, with its history.
+- **The class notebook** (the teacher's material) as it stood, **without history**, so the teacher's
+  deleted drafts do not come along.
+- **Group and shared notebooks**: open (§11). Keeping them keeps classmates' work and names, which
+  clashes with §5.2a. Proposed: keep them with other people's names replaced by "Classmate".
+
+Two exceptions: an **erasure** (§6) still withdraws the erased person's logs from other devices, and a
+school may switch keeping off on its server, for schools whose rules require it.
 
 ### 5.7 Other ideas worth considering later
 
 - Flashcards in the class notebook that students study. Their study schedules stay on their own
   devices, as now.
-- Groups inside a class, each with its own shared notebook.
+- **Groups (wanted, fourth round).** The teacher splits a class into groups (by hand, or at random,
+  then drags people between them). Each group gets a shared notebook only its members and the
+  teachers can open, and its members see who wrote what. Because permissions are per notebook, a
+  group is a notebook, not a page; for "a page the group shares", the group's notebook can simply
+  hold one page.
 - Co-teachers, invited to a class by another teacher.
 
-### 5.8 Seeing the teacher, and following them (third round)
-
-Two of the owner's ideas, built on the same thing:
+### 5.8 Seeing the teacher, and following them (third and fourth rounds)
 
 - **The teacher's cursor and typing position**, shown to students when the teacher switches it on, as
   in Miro or Google Docs: a pointer with the teacher's name, and a coloured caret where they are
   typing.
-- **Bring everyone here.** The teacher sends their place (notebook, page, scroll position) and each
-  student's app offers **Go there**, or goes straight there if the teacher chose that.
-- **Follow me.** While on, students' apps move with the teacher from page to page; a student can stop
-  following at any time, and **Back to the teacher** brings them back.
+- **Follow me (decided, fourth round).** The teacher asks students to follow. Each student sees a
+  **10-second countdown** with **Go now** and **Don't follow**, so they can finish what they are doing.
+  When it runs out they are taken to the teacher's page. Once following, they move with the teacher
+  from page to page until they choose **Stop following** or the teacher ends it. A student who
+  stopped can rejoin with **Follow the teacher**.
+- **Bring everyone here**: a one-off version, the same countdown, no following afterwards.
+- **Make everyone follow**: the teacher can also force it, with no way out until they end it. Not the
+  default, tucked away in a menu, and its description says when it is meant for (a test, a
+  demonstration to the whole room). Nothing a student is typing is lost when moved: it is saved as it
+  is typed, as always.
 
-How it works: a **live channel per notebook**, beside the logs. Messages on it ("the teacher's
+**How it works: a live channel per notebook**, beside the logs. Messages on it ("the teacher's
 pointer is here", "the teacher is on this page") are passed on and forgotten, never stored, so they
-add nothing to the notebook or its history. The server only passes them to people who can read that
-notebook. If the teacher is on a page a student cannot see, the student is told so instead of being
-moved.
+add nothing to the notebook or its history. The server passes them only to people who can read that
+notebook; if the teacher is on a page a student cannot see, the student is told so instead of moved.
+
+**Sending little:**
+
+- A pointer that does not move sends nothing. A teacher resting the pointer on one spot for minutes
+  costs nothing during those minutes.
+- While moving, at most about ten updates a second; the students' apps glide between them, so it
+  still looks smooth.
+- A quiet "still here" every 30 seconds or so, so students' apps know the teacher has not gone.
 
 Cost on Cloudflare: messages into a Durable Object count as one request per 20, and messages out are
 free ([pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)). A teacher's
-pointer sent ten times a second for an hour is 36,000 messages, billed as 1,800 requests: fine even on
-the free plan. Students seeing **each other** is thirty times that per class, which would use up a
-free day's allowance in a couple of lessons, so leaving it out for now (as the owner suggested) is also
-right on cost. In Docker there is no per-message cost.
+pointer moving constantly for an hour is at most about 1,800 requests, well inside 100,000 a day even
+all day. In Docker there is no per-message cost.
 
-### 5.9 Templates, and deleting a notebook (third round)
+**Students seeing each other: not now (decided), but ready for later.** It would cost about thirty
+times as much per class on Cloudflare, and it sends one student's activity to other students' devices.
+So the channel is built so that **who may see whose pointer is a rule on the server** (today:
+everyone sees teachers; teachers see everyone; students see no students). Allowing students to see
+each other later, say within a group, is changing that rule and adding a setting, not rebuilding
+anything.
+
+### 5.9 Scaffolds, and deleting a notebook (third and fourth rounds)
 
 **Deleting a notebook entirely** is a first-class action for its owner: everything on the server, all
 history and files. It goes to a **bin for 7 days** and is then gone for good; an admin can empty the
-bin at once (and must, for an erasure request, §6). Devices are told to remove their copies, as a
-courtesy.
+bin at once (and must, for an erasure request, §6). Students keep their own copies (§5.6).
 
-**A template** (working name; the word list decides) is the owner's "skeleton": a saved version of a
-class that next year's class starts from. For example, "Year 9 Maths" with the teacher's notes and
-slides, and the layout and starting pages of the student notebooks.
+**A scaffold** (the owner's word, fourth round) is the lasting base of a class: the teacher's notes
+and slides, and the layout and starting pages of the student notebooks, for example "Year 9 Maths".
+What the owner wants:
 
-**What goes in.** The hard part is telling lasting material from this year's notes. Proposed:
+1. Build the scaffold once.
+2. **Make several classes from it** (three Year 9 Maths classes with different students).
+3. Use each class all year: fill things in, annotate, add notes for this year.
+4. **Fix the scaffold mid-year** when a mistake turns up (wording, a picture, a question), without that
+   fix being lost at the end of the year, and without the year's notes ending up in the scaffold.
+5. **Reset a class to its scaffold** at the end of the year, wiping the year's notes and the
+   students' work, ready for next year.
 
-- **Everything in the class notebook is in, unless marked.** A teacher marks a page or a section **This
-  year only** (temporary notes, a notice about an excursion), and it is left out.
-- **From student notebooks, only the layout:** section names and starting pages, never what students
-  wrote. The same for the shared notebook.
-- **Requests come along** with their starting pages; due dates become "week 3" style, relative to the
-  start of the class.
-- Saving shows a tree with ticks, already set by these rules, so the teacher sees and can change
-  exactly what goes in before saving.
+**The hard part is point 4**: the teacher is working in one notebook, but some changes belong to the
+scaffold and some to this year. Proposed, like a slide master in PowerPoint:
 
-**Saving and updating.** **Save as template** stores a frozen copy (the same format as a hand-in)
-on the server. Saving again later makes a new version; earlier versions are kept. A template can be
-shared with other teachers at the school, for example a whole department.
+- **Two layers.** A class shows the **scaffold** with the **year** on top. Everything the teacher
+  adds during the year (notes, ink, annotations, new pages) goes into the year layer by default.
+- **Edit scaffold**, a mode the teacher switches on deliberately. The page gets a coloured frame and a
+  banner, "Editing the scaffold. Changes reach every class made from it." Changes made in this mode go
+  into the scaffold itself, and so appear at once in every class that uses it.
+- **Reset** throws away the year layer only. The scaffold, with every fix made during the year, is
+  untouched.
+- **New class from scaffold** is a new, empty year layer on the same scaffold.
 
-**Using it:**
+How it could be built, two options to decide between:
 
-- **New class from a template** (the expected way each year): new notebooks, new code, nothing from
-  last year. The old class can then be deleted or kept.
-- **Reset a class to its template:** replaces the class's notebooks with the template, removing every
-  student's work and every "This year only" page. Safeguards, because this destroys a year of work:
-  only the class's owning teacher can do it; it lists what will be removed, with numbers of students
-  and pages; the teacher types the class's name to confirm; students are offered **Keep a copy** first
-  and given a short time to take it; and the old notebooks go to the **7-day bin**, so it can be
-  undone within a week.
+| | A. The scaffold is its own notebook, read beneath each class | B. Each class is a copy, and scaffold edits are copied across |
+|---|---|---|
+| Idea | Students read two notebooks, drawn as one: the scaffold, and the class's year notebook over it | Each class has its own copy of the scaffold; "Edit scaffold" edits the master and the app applies the same change to each class's copy |
+| Fixes reach every class | Automatically: there is one scaffold | Only if the copying never misses: one more thing that can go wrong |
+| A note written on a scaffold page | Lives in the year notebook, anchored to the scaffold page's blocks | Lives in the copy, mixed in with scaffold content |
+| Reset | Delete the year notebook | Rebuild the copy from the scaffold, dropping year content |
+| New in the app | Drawing one page from two notebooks (layers), and anchoring year notes to scaffold blocks | Tracking which content came from the scaffold, and copying changes into copies that may have moved on |
+| Risk | Year notes drifting if the scaffold block they sit on changes a lot | Copies and master quietly drifting apart |
 
-**Linked templates** (changes to the template flowing out to classes made from it): not in the first
-version. It is the "update the copies" problem again, across classes. A later, safer step is
-**Compare with template**, which shows the teacher what changed and lets them bring in chosen pages.
+**Leaning A**: one source of truth, reset is trivial, and the anchoring it needs is the same anchoring
+comments already need (§5.5a). It is a real piece of new app work and needs its own design round.
+
+**Student notebooks** follow the same idea: their layout and starting pages come from the scaffold;
+what students write is theirs and is wiped on reset (after they are offered to keep a copy, §5.6).
+
+**Reset safeguards**, because it destroys a year of work: only the class's owning teacher can do it;
+it lists what will be removed, with numbers of students and pages; the teacher types the class's name
+to confirm; students are offered **Keep a copy** first and given a short time to take it; and the old
+year layer and student notebooks go to the **7-day bin**, so it can be undone within a week.
+
+**Saving a scaffold from an existing notebook** (a teacher who has been using Openote without one):
+**Make a scaffold from this**, with a tree of ticks so they choose which pages and sections go in.
+
+### 5.10 Writing history, and AI (fourth round)
+
+**How a page was written.** With AI, a teacher may want to see whether an essay was written over two
+weeks or pasted in at once and lightly edited. The owner does not want a keystroke-by-keystroke record,
+which would be invasive. Proposed: a **writing history** on a student's page, for teachers:
+
+- A timeline: when the page was worked on, and roughly how much was added each time.
+- **Pastes marked**, with their size and time ("1,800 characters pasted, 9:14 Tuesday"), not their
+  source. The app knows when something was pasted, so it records that fact with the change.
+- Content from the teacher (starting pages, §5.2) shown as the teacher's, never as the student's.
+- **The student can see exactly what the teacher sees**, on their own pages. Fairness, and no hidden
+  surveillance.
+- The screen says plainly that this is a signal, not proof: people legitimately paste from their own
+  drafts.
+
+**This decides how far history can be shortened.** The owner would like old history compacted (few
+people ever need to undo a change from months ago). If compaction comes, it should keep a **coarse
+timeline** (per page, per hour or so: added, removed, pasted) while dropping the exact detail, so the
+writing history survives it. Compaction itself stays the separate, careful job the
+[v0.13 review](v0.13-op-log-compaction-review.md) describes.
+
+**Turning off AI access per notebook.** A teacher can switch off the AI connector (MCP) for a class's
+notebooks, so AI tools cannot read or write them through Openote. The setting says honestly what it
+does not do: it does not stop a student copying text into an AI and back, or taking screenshots. It is
+kept by the app, like the hand-in lock, so it needs the minimum app version too.
 
 ## 6. Erasure and other privacy law
 
@@ -658,11 +835,13 @@ Each step is usable on its own.
 4. **The app:** join by link, code or QR; the server as a sync transport (the `FolderBridge` pattern);
    read-only notebooks; names on who wrote what; the minimum version check.
 5. **Load test** against both builds (§3a), before classes add more on top.
-6. **Classes:** the three notebooks, To do, requests and starting pages, Hand in with the lock and
-   Take back, the class view, Review, Return; the teacher's cursor, "bring everyone here" and
-   "follow me".
-7. **Erasure, retention, a person's data copy, end of year, deleting with the 7-day bin, templates.**
-   Before any school uses it for real.
+6. **Classes:** the three notebooks, groups, To do, requests and starting pages, Hand in with the lock
+   and Take back, the class view, Review, Return; the teacher's cursor, "bring everyone here" and
+   "follow me"; writing history; switching off AI access.
+7. **Erasure, retention, a person's data copy, end of year, keeping copies on students' devices,
+   deleting with the 7-day bin.** Before any school uses it for real.
+7a. **Scaffolds** (§5.9), after their own design round: layers are the largest new piece of app work
+   in this plan, and could follow in a later release if needed.
 8. **Share links.**
 9. **The setup guides**, written and tested on a fresh account and a fresh machine by someone who has
    never done it.
@@ -691,12 +870,33 @@ Play, and Flutter's Android build is how a Flutter app reaches them
 Android build is under way ([android.md](android.md)) but not released. So the path is:
 
 1. Release the Android app on Google Play.
-2. Test it on a Chromebook: keyboard and mouse, a stylus, resizing windows.
+2. Test it as a Chromebook would run it: keyboard and mouse, a stylus, resizing windows.
 3. Schools put apps on managed Chromebooks through Google's admin console, so it must be available
    there too.
 
+**Testing without a Chromebook.** Android Studio has a **Desktop** emulator that behaves like a
+Chromebook's Android (free-form windows, resizing, drag and drop)
+([Desktop AVD](https://chromeos.dev/en/posts/desktop-avd-in-android-studio)). That covers most of it;
+a cheap second-hand Chromebook is worth having before telling schools it works.
+
+**Can people just install the APK?** Not in practice on school Chromebooks. Installing an APK directly
+now needs Linux switched on and a command-line tool (developer mode no longer allows it), and schools
+usually switch both off
+([XDA](https://www.xda-developers.com/how-sideload-apps-chromebook/),
+[Google admin help](https://support.google.com/chrome/a/answer/9962839)). On a managed Chromebook the
+route is Google Play, pushed by the school's admin. On a personal Chromebook a technical person could
+side-load it.
+
+**Not tied to the server release (decided).** The Android app has bugs the owner wants fixed first,
+and Play approval takes time. It ships when it is ready, before or after the server; the server must
+not wait for it. Android support is worth bringing forward when it can be, because it is also the
+Chromebook support.
+
 Linux apps on Chromebooks also exist, but schools usually switch them off on managed Chromebooks, so
 they are not the route.
+
+**The web version waits (decided, fourth round).** Noted for later: load page by page rather than
+the whole notebook, for school laptops with little memory.
 
 **The opening is real.** Microsoft withdrew OneNote and its other Android apps from Chromebooks in
 2021 and sent users to the web versions, which do not work offline
@@ -710,12 +910,10 @@ something schools with Chromebooks do not have.
 Answered in rounds two and three: hand-in, Australia, updates, identity, the second device,
 comments, erasure and share links. Still open:
 
-1. **TypeScript for the one server (§3)**, instead of benschi11's .NET? Needs their agreement.
-2. **Signed releases for the app's updater too (§2a)**, at the same time as the server's?
-3. **Each student's app copies the starting page by itself (§5.2)**, instead of the teacher's app
-   writing a copy into every student's notebook?
-4. **Templates (§5.9):** "everything in, unless marked This year only" as the rule? And is "template"
-   the word?
-5. **"Follow me" (§5.8):** should students be moved straight away, or always asked first?
-6. **Chromebooks (§10):** release the Android app on Google Play as part of the server release, or
-   after it?
+1. **TypeScript for the one server (§3)**: the owner is to put it to benschi11.
+2. **The signing key (§2a)**: make it now, and sign the app's own releases from the next one?
+3. **Scaffolds (§5.9)**: layers (A) or copies kept in step (B)? Needs its own design round.
+4. **Shared and group notebooks kept on a student's device after deletion (§5.6)**: with classmates'
+   names replaced by "Classmate", or not kept at all?
+5. **Writing history (§5.10)**: is "timeline plus pastes marked, visible to the student too" the right
+   amount?
