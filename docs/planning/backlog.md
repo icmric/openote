@@ -254,3 +254,12 @@ too, it works fine now though."* Search is off the site and README until then.
 The web build broke on 27 November and nobody knew until the demo was packed on 1 December, because
 only `demo.yml`, run by hand, builds it. Add `flutter build web` (or a `dart compile js` check) to
 `ci.yml`'s Linux job. Not placed.
+
+## A pencil beside the notebook's name (owner, 2 December, not placed)
+
+In a notebook's details in the manager, the name at the top is renamed by clicking it
+(`_NameHeading` in `ui/notebook_details.dart`), but nothing says so: the only hint is the text
+cursor on hover, which a touch screen never shows. Put a small pencil icon beside the name, as
+the flashcard does for editing, so it reads as editable at a glance. The pencil starts renaming
+too, with the click cursor, and goes while the name is being typed. Check the style guide for
+icon size and colour, and add the look there first if it has none for this.
