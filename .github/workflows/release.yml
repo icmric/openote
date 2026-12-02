@@ -728,13 +728,47 @@ jobs:
     # and nothing reaches the Releases tab.
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    # The signing key is a secret of this environment. Set the environment to
+    # require the owner's approval (Settings > Environments > release), so no
+    # workflow can use the key without them. packaging/signing/README.md.
+    environment: release
     permissions:
       contents: write # create the draft release + upload assets
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: packaging/signing
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+
+      # SHA256SUMS lists every download; SHA256SUMS.sig is a raw Ed25519
+      # signature over it, checked against packaging/signing/ before upload.
+      # Unsigned (with a warning) until OPENOTE_SIGNING_KEY is set, because
+      # nothing verifies it yet. Once the server's updater relies on it, an
+      # unsigned release must fail here instead.
+      - name: Sign the downloads
+        env:
+          SIGNING_KEY: ${{ secrets.OPENOTE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -- * > ../SHA256SUMS
+          mv ../SHA256SUMS SHA256SUMS
+          if [ -z "${SIGNING_KEY:-}" ]; then
+            echo "::warning::OPENOTE_SIGNING_KEY is not set, so this release is not signed."
+            exit 0
+          fi
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          openssl pkeyutl -sign -rawin -inkey "$key" -in SHA256SUMS -out SHA256SUMS.sig
+          openssl pkeyutl -verify -rawin -pubin \
+            -inkey ../packaging/signing/openote-signing.pub.pem \
+            -in SHA256SUMS -sigfile SHA256SUMS.sig
 
       - uses: softprops/action-gh-release@v2
         with:

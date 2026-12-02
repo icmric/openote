@@ -172,6 +172,12 @@ packages. Roughly 12–18 minutes end to end, most of it macOS.
 | Linux | `openote-X.Y.Z-linux-x64.tar.gz` | Extracts, runs `openote`. The fallback for distros that use neither package format. No desktop entry, so no association either. |
 | macOS | `openote-X.Y.Z-macos-universal.dmg` | Opens, drags to Applications. Universal — one file for Intel and Apple Silicon. **No notebook association yet, and v0.17 did not add one.** macOS delivers files through `application(_:open:)` rather than as an argument, and `Runner/AppDelegate.swift` does not override it — so declaring the document type in `Runner/Info.plist` would make Finder launch Openote on whatever notebook was last open, which is the bug commit `39e5d33` fixed everywhere else. `LSTypeIsPackage` on `.onotebook` would additionally hide the folder's contents in Finder, so it must not ship before the delivery half does. Both halves belong together, in the macOS packaging item. |
 
+Every release also carries `SHA256SUMS` (the hash of each download) and, once
+the signing key is set up, `SHA256SUMS.sig`, an Ed25519 signature over it. The
+draft job runs in the `release` environment, which holds the key and should
+require the owner's approval. How to check a signature, and where the keys
+live: [packaging/signing/README.md](../packaging/signing/README.md).
+
 ### ⚠️ 1a. Publishing the draft — manual
 
 The workflow creates the release as a **draft**. Nothing is public until a
