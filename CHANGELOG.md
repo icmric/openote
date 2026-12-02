@@ -4,6 +4,16 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- **AltGr works everywhere on Windows** ([#57](https://github.com/icmric/openote/issues/57)).
+  Windows reports AltGr as Ctrl+Alt, and Openote read it as Ctrl. Equations
+  typed nothing for `\ { } [ ] | ~ @` on a German keyboard, and Hungarian `#`
+  (AltGr+X) cut the equation. In text boxes, French `~ # { [`, Spanish and
+  Portuguese `@`, German `~`, Polish `ń` and Hungarian `{` were taken as
+  shortcuts: they tagged the line, made subscript or a new page, or turned on
+  bold. Each is now typed. Macs and Linux were not affected.
+
 ## [1.0.3] — 2026-12-02
 
 ### Added: flashcards, rebuilt

@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/focus_claim.dart';
+import '../editor/key_chords.dart';
 import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'answer_menu.dart';
@@ -464,7 +465,11 @@ class MathFieldState extends State<MathField> {
       return KeyEventResult.ignored;
     }
     final keys = HardwareKeyboard.instance;
-    final ctrl = keys.isControlPressed || keys.isMetaPressed;
+    // Not `isControlPressed`: AltGr on Windows arrives as Ctrl+Alt, so read
+    // that way every AltGr character (`\ { } [ ] | ~ @` on a German keyboard)
+    // was handed back to the app untyped, and Hungarian `#` (AltGr+X) cut the
+    // equation (issue #57). See key_chords.dart.
+    final ctrl = isShortcutChord(e);
     final shift = keys.isShiftPressed;
     final k = e.logicalKey;
 

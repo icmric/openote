@@ -3,7 +3,8 @@ import '../l10n/l10n.dart';
 import '../l10n/labels.dart';
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kDebugMode, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,6 +15,7 @@ import '../math/math_field.dart';
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../core/onote_ffi.dart';
+import '../editor/key_chords.dart';
 import '../state/app_state.dart';
 import '../store/workspace_fs.dart';
 import '../theme/onote_theme.dart';
@@ -439,8 +441,11 @@ class _AppShellState extends State<AppShell> {
     if (e is! KeyDownEvent) return false;
     final k = e.logicalKey;
     final editable = _editableFocused();
-    final ctrl = HardwareKeyboard.instance.isControlPressed ||
-        HardwareKeyboard.instance.isMetaPressed;
+    // Not `isControlPressed` alone: AltGr on Windows arrives as Ctrl+Alt, and
+    // read that way `@`, `~`, `#`, `{` and `\` on many keyboards were taken
+    // as Ctrl+2, Ctrl+N and the rest (issue #57). See key_chords.dart.
+    final ctrl = isShortcutChord(e);
+    final altGr = isAltGrTyping(e);
     final shift = HardwareKeyboard.instance.isShiftPressed;
 
     // Escape: close find / exit our editors / clear selection. Gated on our
@@ -571,8 +576,11 @@ class _AppShellState extends State<AppShell> {
     // the whole point of the shortcut. Alt plus a printable key produces no
     // character on any desktop we ship, so nothing is taken away from the
     // field — and `_routeOnTop` keeps it out of a dialog's own text fields.
+    // `!altGr` as well as `!ctrl`: German `~` is AltGr on the `+` key, which
+    // Windows reports as Ctrl+Alt+=. That is typing, not this chord.
     if (HardwareKeyboard.instance.isAltPressed &&
         !ctrl &&
+        !altGr &&
         _isEqualsKey(k) &&
         !_routeOnTop &&
         !_mathFieldFocused()) {
@@ -789,7 +797,10 @@ class _AppShellState extends State<AppShell> {
     // own focus node, and this handler runs BEFORE the widget tree — so
     // without the guard, Delete on a board card deleted the whole board and
     // P while choosing a card switched to the pen.
-    if (!_selectedTypeable && app.editingBlockId == null) {
+    //
+    // Not for AltGr: AltGr+E is `€` and AltGr+Q is `@`, characters, not a
+    // switch to the eraser.
+    if (!_selectedTypeable && app.editingBlockId == null && !altGr) {
       if (k == LogicalKeyboardKey.keyV) return _tool(Tool.select);
       if (k == LogicalKeyboardKey.keyT) return _tool(Tool.text);
       if (k == LogicalKeyboardKey.keyP) return _tool(Tool.pen);
@@ -1224,11 +1235,20 @@ class _AppShellState extends State<AppShell> {
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
     final ch = e.character;
     if (ch == null || ch.isEmpty) return KeyEventResult.ignored;
-    // Control characters and chords are someone else's business.
+    // Control characters and chords are someone else's business. AltGr is
+    // not a chord: it is how `@` or `\` is typed on most keyboards outside
+    // the US and UK, and it arrives as Ctrl+Alt (key_chords.dart). On a Mac
+    // the same characters come from Option alone (Option+L is `@` on a
+    // German Mac), so there Option is typing too.
     if (ch.codeUnits.every((u) => u < 0x20)) return KeyEventResult.ignored;
-    if (HardwareKeyboard.instance.isControlPressed ||
-        HardwareKeyboard.instance.isMetaPressed ||
-        HardwareKeyboard.instance.isAltPressed) {
+    final hw = HardwareKeyboard.instance;
+    final optionTyping = defaultTargetPlatform == TargetPlatform.macOS &&
+        hw.isAltPressed &&
+        !hw.isControlPressed &&
+        !hw.isMetaPressed;
+    if (!isAltGrTyping(e) &&
+        !optionTyping &&
+        (hw.isControlPressed || hw.isMetaPressed || hw.isAltPressed)) {
       return KeyEventResult.ignored;
     }
     if (app.selectedIds.length != 1 || app.editingBlockId != null) {

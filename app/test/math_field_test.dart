@@ -85,6 +85,60 @@ void main() {
         reason: 'no matrix appeared from nowhere');
   });
 
+  // ── AltGr (#57) ───────────────────────────────────────────────────────
+  //
+  // Windows reports AltGr as Left Ctrl + Right Alt, and the key as its plain
+  // self. The field read that as a Ctrl chord and typed nothing.
+  Future<void> altGr(WidgetTester tester, LogicalKeyboardKey key,
+      String character) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altRight);
+    await tester.sendKeyDownEvent(key, character: character);
+    await tester.sendKeyUpEvent(key);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('German AltGr+ß types a backslash that starts a command',
+      (tester) async {
+    await pump(tester);
+    // The ß key is VK_OEM_4, which Windows reports as bracketLeft.
+    await altGr(tester, LogicalKeyboardKey.bracketLeft, r'\');
+    await typeKeys(tester, 'alpha ');
+    expect(editor.latex, contains(r'\alpha'));
+  });
+
+  testWidgets('AltGr brackets and braces are typed', (tester) async {
+    await pump(tester);
+    await typeKeys(tester, 'a');
+    await altGr(tester, LogicalKeyboardKey.digit8, '['); // German
+    await typeKeys(tester, 'b');
+    expect(editor.latex, contains('a'));
+    expect(editor.latex, contains('b'));
+    expect(editor.latex, contains('['),
+        reason: 'the bracket AltGr+8 types on a German keyboard');
+    expect(exits, isEmpty);
+  });
+
+  testWidgets('Hungarian # (AltGr+X) does not cut the equation',
+      (tester) async {
+    await pump(tester);
+    await typeKeys(tester, 'ab');
+    await altGr(tester, LogicalKeyboardKey.keyX, '#');
+    expect(editor.latex, contains('a'), reason: 'Ctrl+X would have cut it');
+    expect(editor.latex, contains('b'));
+  });
+
+  testWidgets('a real Ctrl+Alt chord with no character is still not typed',
+      (tester) async {
+    await pump(tester);
+    await typeKeys(tester, 'ab');
+    final before = editor.latex;
+    await altGr(tester, LogicalKeyboardKey.keyQ, '');
+    expect(editor.latex, before);
+  });
+
   testWidgets('sin( goes upright with NO backslash — the ( says it all',
       (tester) async {
     await pump(tester);
