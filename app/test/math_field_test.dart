@@ -139,6 +139,103 @@ void main() {
     expect(editor.latex, before);
   });
 
+  // ── Dead keys on Windows ──────────────────────────────────────────────
+  //
+  // The sequence is the one Flutter's own Windows test shows
+  // (`DeadKeyThatDoesNotCombine`): the dead key's press carries its accent,
+  // and a following key that does not combine carries the accent AGAIN, its
+  // own character going only to text input, which the field does not read.
+  group('a dead ^ (German, French)', () {
+    late List<KeyEvent> askedAlone;
+    setUp(() {
+      askedAlone = [];
+      MathField.keyAlone = (e) {
+        askedAlone.add(e);
+        return e.logicalKey == LogicalKeyboardKey.digit2 ? '2' : null;
+      };
+    });
+    tearDown(() => MathField.keyAlone = (_) => null);
+
+    /// The German `^` key: physically where US has backquote.
+    Future<void> deadCaret(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.backslash,
+          physicalKey: PhysicalKeyboardKey.backquote, character: '^');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.backslash,
+          physicalKey: PhysicalKeyboardKey.backquote);
+      await tester.pumpAndSettle();
+    }
+
+    int carets() => '^'.allMatches(editor.latex).length;
+
+    testWidgets('then 2 is x to the 2, not x to the ^', (tester) async {
+      await pump(tester);
+      await typeKeys(tester, 'x');
+      await deadCaret(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.digit2, character: '^');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.digit2);
+      await tester.pumpAndSettle();
+      expect(carets(), 1, reason: 'the echoed ^ is not a second exponent');
+      expect(editor.latex, contains('2'), reason: 'the 2 is not lost');
+      expect(editor.latex.indexOf('2'), greaterThan(editor.latex.indexOf('^')));
+    });
+
+    testWidgets('with Shift held for the 2 (French)', (tester) async {
+      await pump(tester);
+      await typeKeys(tester, 'x');
+      await deadCaret(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.digit2, character: '^');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.digit2);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(carets(), 1);
+      expect(editor.latex, contains('2'));
+    });
+
+    testWidgets('then a space is the ^ alone', (tester) async {
+      await pump(tester);
+      await typeKeys(tester, 'x');
+      await deadCaret(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space, character: '^');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(carets(), 1);
+      expect(askedAlone, isEmpty, reason: 'a space adds nothing of its own');
+    });
+
+    testWidgets('a ^ that is not dead (US Shift+6) types as before',
+        (tester) async {
+      await pump(tester);
+      await typeKeys(tester, 'x');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.digit6, character: '^');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.digit6);
+      await typeKeys(tester, '2');
+      expect(carets(), 1);
+      expect(editor.latex, contains('2'));
+      expect(askedAlone, isEmpty);
+    });
+
+    testWidgets('on a Mac, the 2 carrying "^2" types both', (tester) async {
+      // A Mac's dead key press carries nothing; the next carries it all.
+      await pump(tester);
+      await typeKeys(tester, 'x');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.digit2,
+          character: '^2');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.digit2);
+      await tester.pumpAndSettle();
+      expect(carets(), 1);
+      expect(editor.latex.indexOf('2'), greaterThan(editor.latex.indexOf('^')));
+    });
+
+    testWidgets('^ typed twice on its own key is two', (tester) async {
+      await pump(tester);
+      await typeKeys(tester, 'x');
+      await deadCaret(tester);
+      await deadCaret(tester);
+      expect(carets(), 2, reason: 'the same key twice is not an echo');
+    });
+  });
+
   testWidgets('sin( goes upright with NO backslash — the ( says it all',
       (tester) async {
     await pump(tester);

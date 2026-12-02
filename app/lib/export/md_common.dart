@@ -32,7 +32,12 @@ String safeFilename(String s, {String fallback = 'untitled'}) {
       .trim()
       .replaceAll(_trailingDotsSpaces, '');
   if (out.isEmpty || _reservedName.hasMatch(out)) return fallback;
-  if (out.length > 120) out = out.substring(0, 120).trim();
+  if (out.length > 120) {
+    // Not through the middle of an emoji: half of one is not a character,
+    // and macOS and Linux cannot write it in a file name.
+    final u = out.codeUnitAt(119);
+    out = out.substring(0, (u & 0xFC00) == 0xD800 ? 119 : 120).trim();
+  }
   return out.isEmpty ? fallback : out;
 }
 

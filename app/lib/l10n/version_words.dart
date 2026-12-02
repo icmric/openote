@@ -14,8 +14,10 @@ String versionWhen(L l, DateTime t, {bool inSentence = false, DateTime? now}) =>
 /// `Today`, `Yesterday`, or `Mon 10 Mar`.
 String versionDay(L l, DateTime t, {bool inSentence = false, DateTime? now}) {
   final n = now ?? DateTime.now();
-  final days = DateTime(n.year, n.month, n.day)
-      .difference(DateTime(t.year, t.month, t.day))
+  // UTC dates, not local midnights: the day the clocks go forward is 23
+  // hours long, and `inDays` of 23 hours is 0, so yesterday read as Today.
+  final days = DateTime.utc(n.year, n.month, n.day)
+      .difference(DateTime.utc(t.year, t.month, t.day))
       .inDays;
   if (days == 0) return inSentence ? l.countdownToday : l.agendaToday;
   if (days == 1) return inSentence ? l.countdownYesterday : l.versionsYesterday;

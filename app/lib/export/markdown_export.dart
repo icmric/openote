@@ -217,9 +217,9 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
 /// already vetted — the display name is arbitrary text from a picker and could
 /// carry none, or one that disagrees with the bytes.
 ///
-/// [taken] holds the paths already handed out for this page, so two different
-/// videos that were both called `lecture.mp4` do not export as one file that
-/// is really the second one.
+/// [taken] holds the paths already handed out for this export, so two
+/// different videos that were both called `lecture.mp4` (or `Lecture.mp4`) do
+/// not export as one file that is really the second one.
 String _exportMediaName(String stored, String? label, Set<String> taken) {
   final ext = p.extension(stored);
   final base = safeFilename(
@@ -227,7 +227,10 @@ String _exportMediaName(String stored, String? label, Set<String> taken) {
       fallback: p.basenameWithoutExtension(stored));
   var candidate = 'assets/$base$ext';
   var n = 2;
-  while (taken.contains(candidate)) {
+  // Compared ignoring case: Windows and macOS treat `Lecture.mp4` and
+  // `lecture.mp4` as one file, so the second would overwrite the first.
+  final used = {for (final t in taken) t.toLowerCase()};
+  while (used.contains(candidate.toLowerCase())) {
     candidate = 'assets/$base ($n)$ext';
     n++;
   }
