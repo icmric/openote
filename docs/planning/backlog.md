@@ -268,7 +268,7 @@ Ideas raised while planning it that are **not** in its first version, so they ar
 | **Students seeing each other's pointers** | M | Not now (cost and privacy). The live channel is built with a server-side rule so it can be switched on, say within a group. Plan §5.8 |
 | **Linked scaffolds across classes, "Compare with scaffold"** | L | After scaffolds exist. Plan §5.9 |
 | **Shortening old history (compaction) with a coarse timeline kept** | L | Must keep the writing history (§5.10). Joins the existing "Compact the change log" item above |
-| **Signed releases for the app's updater** | S | The updater checks a SHA-256 from the same release, which proves the download is whole, not who made it. Same key as the server (plan §2a) |
+| **Signed releases for the app's updater** | S | The release workflow signs `SHA256SUMS` from 2 December (`packaging/signing/`); what is left is the updater checking it. The updater checks a SHA-256 from the same release, which proves the download is whole, not who made it. Same key as the server (plan §2a) |
 | **A one-file server for Windows Server without Docker** | M | Bun or Node can build one `.exe`. Plan §3 |
 | **Server-side page reading via `onote_core` as WebAssembly** | L | Only if a web version or server-made share links need it. Plan §10 |
 | **"Pasted from" source link when pasting from the web** | S–M | Not committed to; off by default if built; may come after the server, whose change log leaves room for a paste source. As OneNote's option; wanted by researchers to track sources. Browsers put the page's address on the clipboard (Windows `SourceURL`, Chrome/Edge and Firefox formats); check each platform. Not tied to the server. Plan §5.10 |

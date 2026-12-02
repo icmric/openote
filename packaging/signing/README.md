@@ -1,0 +1,48 @@
+# Release signing
+
+Openote's releases are signed with an Ed25519 key that only the owner holds. A program that
+installs updates by itself (the planned Openote Server, and later the app's own updater) checks the
+signature against the public keys in this folder and refuses anything that does not match, wherever
+the file came from. The trust is in the key, not in GitHub.
+
+No certificate authority is involved. That is only needed for Windows or macOS to trust a program,
+which is a separate matter.
+
+## The files here
+
+| File | What it is |
+|---|---|
+| `openote-signing.pub.pem` | The public half of the **main** key. Releases are signed with its private half. |
+| `openote-spare.pub.pem` | The public half of the **spare** key, built in from the start so that, if the main key is ever lost or leaked, an update signed with the spare can move everything to a new key. Its private half is kept offline and never used in CI. |
+
+Public keys are safe to publish. **The private keys never go in this repository.**
+
+## What a release carries
+
+The release workflow writes `SHA256SUMS` (the SHA-256 of every download, one per line, in the
+standard `sha256sum` format) and signs that one file, giving `SHA256SUMS.sig`: a raw 64-byte Ed25519
+signature over the exact bytes of `SHA256SUMS`. To check a download: verify the signature on
+`SHA256SUMS`, then check the download's hash is listed in it.
+
+By hand, with OpenSSL (it comes with Git for Windows):
+
+```
+openssl pkeyutl -verify -rawin -pubin -inkey packaging/signing/openote-signing.pub.pem -in SHA256SUMS -sigfile SHA256SUMS.sig
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+Ed25519 signatures like this are checked natively by Cloudflare Workers and Node (WebCrypto), with no
+extra library.
+
+## Where the private keys live
+
+- **Main key:** in the owner's password manager, and in GitHub as the secret
+  `OPENOTE_SIGNING_KEY` (the whole PEM text), in the `release` environment. Set that environment to
+  require the owner's approval, so a workflow cannot use the key without them.
+- **Spare key:** in the owner's password manager only.
+
+If `OPENOTE_SIGNING_KEY` is not set, the release workflow still builds and drafts the release, with a
+warning that it is unsigned.
+
+Made 2 December 2026 with OpenSSL (`genpkey -algorithm ed25519`). Background: the server plan,
+`docs/planning/server-plan.md` §2a.
