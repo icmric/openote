@@ -62,6 +62,8 @@ The defaults that differ:
 | Follow me | On | On, for presenting in meetings |
 | Writing history for the lead | On (§6.9) | Off; the page's own history is enough |
 
+Clubs, tutoring groups and the like choose whichever of the two fits; there is no third kind.
+
 None of this needs a second design. Seeing everyone's cursors and members seeing each other's work
 were already planned as switches (§6.6, §5); a business server just starts with them on. The one
 real addition is **several owners per space with a hand-over**, which the people model below builds
@@ -160,6 +162,29 @@ notebook's logs and handles its requests in order.
   process holds everything.
 
 One shared test suite runs against both builds; a release cannot ship unless both pass.
+
+**Not tied to Durable Objects.** All the logic (permissions, logs, sealing, the live channel, joining,
+requests) is written once as plain TypeScript against five small interfaces, and each host supplies
+them:
+
+| Interface | Cloudflare | Node (Docker) |
+|---|---|---|
+| Find a notebook's actor, and run its requests one at a time | A Durable Object per notebook | An object per notebook in a map, with a queue |
+| Its database | The Durable Object's SQLite | A SQLite file per notebook |
+| Files | R2 | A folder |
+| Live connections (WebSockets) | Hibernatable WebSockets, so idle notebooks cost nothing | Held by the Node process (`ws`) |
+| Timers | Durable Object alarms | `setTimeout` |
+
+On Docker the live channel is simpler than on Cloudflare: every connection to a notebook is held by
+the one process that owns it, so a pointer update goes straight from one socket to the others in
+memory, with nothing in between. With several processes, connections are routed to the process that
+owns their notebook, so that stays true.
+
+Another host is one of two things. Anything that runs a container (AWS, Azure, Google Cloud, Fly.io,
+a school's own server) runs the Docker build unchanged. A host with its own actor service is a third
+set of the same five pieces, a few hundred lines, with the shared tests saying whether it is right.
+Only a host with neither (serverless functions alone, such as AWS Lambda) would need a different
+design, and it is not worth one.
 
 **What a "class notebook" is underneath.** Teachers and students see one class notebook. On the
 server it is several notebooks (the teacher's material, one per student, shared and group pages),
@@ -617,8 +642,6 @@ per school; AGPL; the protocol specified in this repository so neither side's co
 2. The design round for scaffold layers (§6.7).
 3. The optimisation review (§3), before building.
 4. Whether R2 needs a payment method on a free Cloudflare account (§2).
-5. The business words in §1 (Team, Owner, Member, Submit for review, Template), and whether other
-   kinds of organisation (a club, a tutoring group) need a third choice or fit one of the two.
 
 Ideas deliberately left for later (a web version, students seeing each other's pointers, linked
 scaffolds, paste sources, compaction, a Windows Server build, more devices per student) are listed in
