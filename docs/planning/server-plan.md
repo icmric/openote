@@ -83,6 +83,21 @@ some of them change benschi11's ADR-0009 to 0011 and need a conversation with th
 | Deleted classes | Stay exactly as they were on students' devices, classmates' names becoming "Classmate"; removing one from a device must say it deletes nothing. (§5.6) |
 | Student ID | Admins can require an ID (with a pattern) or an email; teachers can then add students by ID. (§4) |
 
+**Sixth round, the same day:**
+
+| Question | Answer |
+|---|---|
+| Capacity | More than expected and plenty; to be verified by deploying and simulating. A school with 2,000 writing at once can use a bigger machine. (§3c) |
+| "Notebook" | Means one class notebook covering a whole class. (§3c) |
+| Load test | Varied scenarios, for example 1,000 connections across about 50 class notebooks, and a start of year. (§3c) |
+| Reconnecting | Must be quick and unnoticeable, even on slow connections. (§3d) |
+| Timers | Allowed sparingly, for syncing and critical work only. All optimisations to be reviewed before building. (§3e) |
+| Paste sources | Noted; leave room in the design; not built, not on by default, may come after the server. (§5.10) |
+| Pointer | A margin before treating a connection as dropped, so freezes and blips do not hide it. (§5.8) |
+| Student IDs | Compare against a CSV and confirm mismatches in bulk. (§4) |
+| Leaving | One action, **Remove from this device**: leaves the class and removes it locally; the server keeps everything and the teacher can add them back. (§5.6) |
+| Scaffolds | Option A, layers. (§5.9) |
+
 ## 2. Which is easier to set up: Cloudflare or Docker
 
 **Short answer: Cloudflare is easier for a person on their own. Docker is easier for a school IT team
@@ -337,10 +352,97 @@ requests a second, far beyond a class. Two design rules keep it that way:
 - **Apps connect only to notebooks they have open.** Other notebooks are checked now and then, not held
   open.
 
-**The load test (before classes are built):** a tool that acts as 800 to 1,000 students across 800
-notebooks, plus 30 classes with a shared notebook each, against both builds. Pass mark: the server's
-own delay stays under 50 ms for 99 messages in 100, on a 2-core, 4 GB Docker machine, and nothing is
-lost when the server is stopped mid-test.
+**What "a notebook" means here (sixth round).** When the owner says notebook, he means **one class
+notebook covering a whole class**. That is what teachers and students see. Underneath, to keep students
+from receiving each other's work (§5.2a), a class is several server notebooks: the teacher's material,
+one per student, shared and group pages. That is good for load: a class of 30 writing at once is spread
+over about 30 Durable Objects (or 30 SQLite files in Docker), not crammed into one.
+
+**Spreading out on Cloudflare (sixth round).**
+
+- **No extra cost.** Cloudflare bills requests, time and storage, not the number of Durable Objects,
+  and there is no limit on how many an account has
+  ([limits](https://developers.cloudflare.com/durable-objects/platform/limits/)). A thousand quiet
+  objects cost the same as none.
+- **Where they live.** A Durable Object is created near whoever first uses it and stays there. For an
+  Australian school that is normally Australia already, but the setup page should record the school's
+  region and the server should ask for that region when creating objects (Cloudflare's "location
+  hints", [data location](https://developers.cloudflare.com/durable-objects/reference/data-location/)).
+  A hint is a preference, not a guarantee, so it does not change the data-residency note in §2.
+- **Waking up.** A sleeping object takes a moment to wake on the first message after a quiet spell:
+  milliseconds, not seconds. Not noticeable.
+- **Things that span a class** (the class view's statuses for 30 students, To do) must not ask 30
+  objects every time. They live in one object per class that the student notebooks report to.
+
+**How many people in one server notebook at once (Cloudflare).** One Durable Object runs one thing at a
+time and starts slowing around 1,000 messages a second. For each person actively writing: their
+batches (about one every 3 seconds), the "there is more" notice to everyone else (at most once a
+second), and everyone's fetch. That is roughly two to three messages a second per active person, so:
+
+- **About 300 to 400 people actively writing in the same server notebook** before it slows, by this
+  estimate; far more if most are only reading.
+- **A single page that a whole lecture types into at once** is the hardest case: every change goes to
+  everyone. A few hundred is the practical edge there.
+- A 400-student lecture where each student writes in their **own** part is not that case: those are
+  400 separate server notebooks.
+- To be measured in the load test, like the Docker figure.
+
+**The load test (before classes are built), with varied scenarios (sixth round):**
+
+| Scenario | Shape |
+|---|---|
+| Start of year | Many joins and first downloads at once: 1,000 students joining across 20 to 50 classes in a few minutes |
+| A busy period | 1,000 connections across about 50 class notebooks, most writing |
+| A quiet school | 1,000 connected, few writing: checks that idle costs almost nothing |
+| One huge class | 400 in one class, all writing in their own parts, then all in one shared page |
+| Bad networks | Slow, lossy connections that drop and come back (§3d) |
+| A restart | The server stopped and restarted mid-test (and, on Cloudflare, a new version deployed, which disconnects everyone at once) |
+
+Pass mark: the server's own delay stays under 50 ms for 99 messages in 100 on a 2-core, 4 GB Docker
+machine, nothing is ever lost, and reconnecting stays unnoticeable (§3d). Measured cost per scenario on
+Cloudflare goes into §8.
+
+### 3d. Reconnecting without the student noticing (sixth round)
+
+The owner's requirement: losing and regaining the connection must be quick and invisible, even on a
+slow connection.
+
+- **Openote never waits on the server to write.** Every change goes to the device's own log first, as
+  now, so a dropped connection never stops a student typing.
+- **Resume, do not start again.** On reconnecting, the app says "I have up to here in each log" in one
+  small message and gets only what is missing. No full download, no list of every page.
+- **Reconnect fast, then back off.** Try again almost at once, then wait a little longer each time,
+  with a random spread so a whole class does not reconnect in the same instant (important after a
+  server update, which drops everyone together).
+- **Say nothing for short drops.** The app shows "not connected" only after the connection has been
+  gone for a while (say 15 seconds), and quietly catches up when it returns.
+- **Small on the wire.** Messages are compressed, files are fetched only when a page needs them, and
+  the newest changes come before old history.
+- **Testing on bad networks** is part of the load test (§3c): slow, lossy and dropping connections.
+
+### 3e. To review before building: usage, cost and storage (sixth round)
+
+The owner wants every optimisation in this plan reviewed and refined before any building, mainly for
+server use and cost, but also storage. The list to work through then, each to be confirmed or improved
+with measurements:
+
+1. **Notebooks sleeping.** No timers in a server notebook except for syncing and other critical work,
+   and then only while there is work pending (for example, a flush timer that exists only while
+   unwritten changes are waiting, so the notebook still sleeps a few seconds after the last change).
+   Owner: some timers are fine, used sparingly.
+2. **Grouping database writes** (every few seconds or 64 KB), and what the app must keep until the
+   server confirms (§8).
+3. **Changes over the live connection**, not separate requests (§3c).
+4. **Sealing old log bytes into compressed files** in R2, and the safe-move rules (§3b).
+5. **Notifications** coalesced to once a second per notebook; how far that can stretch before it feels
+   slow.
+6. **Pointer and presence messages** (§5.8): only on change, ten a second at most.
+7. **Files:** each stored once, compressed where it helps, fetched only when shown.
+8. **History size:** whether old detail can be dropped while keeping the coarse writing history
+   (§5.10).
+9. **Docker:** closing idle notebooks, memory budgets, the cap on open files, several processes for
+   very large schools.
+10. **A cost calculator in the docs**, from real measurements, so a school can estimate its bill.
 
 ### 3b. Storing logs on Cloudflare without running up row reads
 
@@ -493,6 +595,9 @@ attempts. A code is useless without approval, so it can be shared openly.
   - **Mistyped or borrowed IDs:** an ID can belong to one account only; a second account claiming it
     is stopped and the admin is told. An admin can also import the school's list of IDs and names
     (CSV), so a join with an ID that is not on the list, or whose name does not match, is flagged.
+  - **Fixing mismatches in bulk (sixth round).** Students mistype their number or name. The admin
+    sees the flagged accounts beside the closest match from the list ("7 digits, one swapped"), and can
+    **accept the suggested matches all at once**, correct one by hand, or reject.
   - **Privacy:** IDs and emails are seen by teachers and admins only, never sent to other students'
     devices, and are erased with the person (§6). Only ask for what the school actually needs.
 - **One person across the school (decided).** A device already known to the server, opening another
@@ -669,11 +774,13 @@ for reference. What is kept:
   deleted drafts do not come along.
 - **Group and shared pages**: kept, with other people's names replaced by **"Classmate"** (decided).
 
-**When a student removes a class notebook from their device**, it must be clear that this is not
-deleting: their work and the class are untouched. The owner suggested "Leave class notebook". The word
-list already has **Remove from this device** for exactly this meaning, so proposed: that label, with
-the line "Your work stays in the class. You can add it again from your classes." "Leave class" would
-then mean actually leaving the class, which is a separate, rarer action (§11).
+**When a student removes a class notebook from their device (decided, sixth round)**: one action,
+labelled **Remove from this device** (the word list's existing wording). It does two things: the
+student leaves the class, and the notebook goes from their device. It changes nothing else on the
+server: everything they wrote stays, still shown as theirs, and the teacher sees "Left the class" and
+can **add them back** in one step, with nothing lost. The confirmation says so: "You'll leave the class
+and it will be removed from this device. Your work stays with the class, and your teacher can add you
+back."
 
 Two exceptions: an **erasure** (§6) still withdraws the erased person's logs from other devices, and a
 school may switch keeping off on its server, for schools whose rules require it.
@@ -728,6 +835,11 @@ notebook; if the teacher is on a page a student cannot see, the student is told 
 
 - Still for **30 seconds**: it stays, clearly visible, but **greyed slightly** to show it is idle. It
   comes back to full colour the moment it moves.
+- **A hiccup is not a disconnection (sixth round).** A laptop freezing for a second or the Wi-Fi
+  blinking must not make the pointer vanish. A missed "still here" or two changes nothing; the server
+  waits a margin (around 30 seconds without hearing anything) before deciding the teacher has gone, and
+  a teacher who reconnects within that time simply carries on, with no "left" and "came back" in
+  between.
 - It **disappears** when the teacher stops sharing it or closes the app. A clean close sends a
   goodbye, and the server also sees the connection close at once, so it vanishes straight away. If the
   device drops off without a goodbye (lid shut, Wi-Fi lost), it vanishes once the "still here"
@@ -787,8 +899,10 @@ How it could be built, two options to decide between:
 | New in the app | Drawing one page from two notebooks (layers), and anchoring year notes to scaffold blocks | Tracking which content came from the scaffold, and copying changes into copies that may have moved on |
 | Risk | Year notes drifting if the scaffold block they sit on changes a lot | Copies and master quietly drifting apart |
 
-**Leaning A**: one source of truth, reset is trivial, and the anchoring it needs is the same anchoring
-comments already need (§5.5a). It is a real piece of new app work and needs its own design round.
+**Decided (sixth round): A.** One source of truth, so a fix can never miss a class; reset is deleting
+the year layer; and the anchoring it needs is the same anchoring comments already need (§5.5a). B looks
+simpler at first but has to keep many copies in step forever, which is where data quietly goes wrong.
+A is a real piece of new app work (one page drawn from two notebooks) and needs its own design round.
 
 **Student notebooks** follow the same idea: their layout and starting pages come from the scaffold;
 what students write is theirs and is wiped on reset (after they are offered to keep a copy, §5.6).
@@ -846,15 +960,18 @@ from another app (Word, a PDF reader) usually carries no address, and Android's 
 none. The app already uses a clipboard plugin that can read these formats; which ones each platform
 actually provides needs checking on each.
 
-That makes two features:
+That makes two possible features. **Decided (sixth round): noted, not built, and not committed to.**
+Neither is in the server release; if they come, they may come after it, and they are **off by
+default**. What the server release must do is leave room for them: a paste's record in the change log
+has an optional "source" field that can be filled later, and the writing history's design has a place
+to show it. Nothing more.
 
 1. **Add the source link when pasting from the web**, a setting, as OneNote has
    ([OneNote options](https://support.microsoft.com/en-us/office/onenote-options-advanced-928d1b3f-f580-479b-aa0b-47ac512bd827)).
    Pasting from a web page adds a small "Pasted from" link under it. Useful to everyone, not only
-   schools: the owner's PhD friend relies on it to track sources. Not tied to the server; it can ship
-   in any release. Proposed default: on.
-2. **The writing history records the source** when known ("pasted from chatgpt.com"), whether or not
-   the link was kept on the page. The student sees the same history, so nothing is hidden from them.
+   schools: the owner's PhD friend relies on it to track sources.
+2. **The writing history records the source** when known ("pasted from chatgpt.com"). The student
+   sees the same history, so nothing is hidden from them.
 
 **This decides how far history can be shortened.** The owner would like old history compacted (few
 people ever need to undo a change from months ago). If compaction comes, it should keep a **coarse
@@ -1090,7 +1207,5 @@ comments, erasure and share links. Still open:
 
 1. **TypeScript (§3)**: decided by the owner; to be put to benschi11.
 2. **The signing key (§2a)**: being made by the owner; then sign the app's own releases too.
-3. **Scaffolds (§5.9)**: layers (A) or copies kept in step (B)? Needs its own design round.
-4. **"Remove from this device" vs "Leave class" (§5.6)**: two separate actions, with those words?
-5. **Source links on pastes (§5.10)**: on by default? And should it come in an ordinary release
-   before the server?
+3. **Scaffolds (§5.9)**: layers chosen; the design round for drawing one page from two notebooks.
+4. **The optimisation review (§3e)**, before building.

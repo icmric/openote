@@ -271,7 +271,7 @@ Ideas raised while planning it that are **not** in its first version, so they ar
 | **Signed releases for the app's updater** | S | The updater checks a SHA-256 from the same release, which proves the download is whole, not who made it. Same key as the server (plan §2a) |
 | **A one-file server for Windows Server without Docker** | M | Bun or Node can build one `.exe`. Plan §3 |
 | **Server-side page reading via `onote_core` as WebAssembly** | L | Only if a web version or server-made share links need it. Plan §10 |
-| **"Pasted from" source link when pasting from the web** | S–M | As OneNote's option; wanted by researchers to track sources. Browsers put the page's address on the clipboard (Windows `SourceURL`, Chrome/Edge and Firefox formats); check each platform. Not tied to the server. Plan §5.10 |
+| **"Pasted from" source link when pasting from the web** | S–M | Not committed to; off by default if built; may come after the server, whose change log leaves room for a paste source. As OneNote's option; wanted by researchers to track sources. Browsers put the page's address on the clipboard (Windows `SourceURL`, Chrome/Edge and Firefox formats); check each platform. Not tied to the server. Plan §5.10 |
 | **Several Node processes for very large schools** | M | Only past roughly 1,500 to 2,000 students writing at once on one Docker server. The design keeps each notebook in one process so it stays possible. Plan §3c |
 | **Keeping a page's comments when their text is deleted** | S | Part of comments, noted so it is tested: a comment is never dropped. Plan §5.5a |
 
