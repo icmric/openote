@@ -492,14 +492,22 @@ void main() {
       String? character,
       bool ctrl = false,
       bool shift = false,
+      bool altGr = false,
     }) async {
-      if (ctrl) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      // AltGr as Windows reports it: Left Ctrl, then Right Alt (#57).
+      if (ctrl || altGr) {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      }
+      if (altGr) await tester.sendKeyDownEvent(LogicalKeyboardKey.altRight);
       if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       final handled =
           await tester.sendKeyDownEvent(key, character: character);
       await tester.sendKeyUpEvent(key);
       if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      if (ctrl) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      if (altGr) await tester.sendKeyUpEvent(LogicalKeyboardKey.altRight);
+      if (ctrl || altGr) {
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      }
       await tester.pumpAndSettle();
       return handled;
     }
@@ -628,6 +636,67 @@ void main() {
       await press(tester, LogicalKeyboardKey.equal,
           character: '+', ctrl: true, shift: true);
       expect(ctl.text, '^hello^ world', reason: 'Ctrl+Shift+= is superscript');
+      await flush(tester);
+    });
+
+    // ── AltGr is typing, not Ctrl (#57) ──────────────────────────────────
+    //
+    // Windows reports AltGr as Ctrl+Alt and the key as its plain self, so
+    // each of these is what a real keyboard sends. As above, a widget test
+    // cannot show the field inserting the character; what it shows is that
+    // the shell lets the key through and does nothing of its own with it.
+
+    testWidgets('AltGr characters on the digit keys are not tag chords',
+        (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final ctl = await editing(tester);
+      for (final (key, ch) in [
+        (LogicalKeyboardKey.digit2, '~'), // French
+        (LogicalKeyboardKey.digit3, '#'), // French
+        (LogicalKeyboardKey.digit2, '@'), // Spanish, Portuguese
+        (LogicalKeyboardKey.digit4, '{'), // French
+        (LogicalKeyboardKey.digit5, '['), // French
+      ]) {
+        final handled = await press(tester, key, character: ch, altGr: true);
+        expect(handled, isFalse, reason: 'AltGr "$ch" was swallowed');
+        expect(ctl.text, 'hello world',
+            reason: 'AltGr "$ch" changed the text or tagged the line');
+      }
+      await flush(tester);
+    });
+
+    testWidgets('German ~ (AltGr on +) is neither subscript nor an equation',
+        (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final ctl = await editing(tester);
+      ctl.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+      await tester.pump();
+      final blocks = app.blocks.length;
+      final handled = await press(tester, LogicalKeyboardKey.equal,
+          character: '~', altGr: true);
+      expect(handled, isFalse);
+      expect(ctl.text, 'hello world', reason: 'no ~hello~ subscript');
+      expect(app.blocks.length, blocks, reason: 'no new equation');
+      await flush(tester);
+    });
+
+    testWidgets('AltGr letters are not Ctrl+N, Ctrl+B or Ctrl+I',
+        (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final ctl = await editing(tester);
+      ctl.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+      await tester.pump();
+      final pages = app.nodes.length;
+      for (final (key, ch) in [
+        (LogicalKeyboardKey.keyN, 'ń'), // Polish
+        (LogicalKeyboardKey.keyB, '{'), // Hungarian
+        (LogicalKeyboardKey.keyI, 'Í'), // Hungarian
+      ]) {
+        final handled = await press(tester, key, character: ch, altGr: true);
+        expect(handled, isFalse, reason: 'AltGr "$ch" was swallowed');
+      }
+      expect(app.nodes.length, pages, reason: 'AltGr+N made a new page');
+      expect(ctl.text, 'hello world', reason: 'AltGr+B or I formatted');
       await flush(tester);
     });
 
