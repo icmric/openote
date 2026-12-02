@@ -44,5 +44,21 @@ extra library.
 If `OPENOTE_SIGNING_KEY` is not set, the release workflow still builds and drafts the release, with a
 warning that it is unsigned.
 
+## If a key is lost or compromised
+
+These rules matter once something ships with the public keys built in (the server's self-updater,
+the app's updater). Before that, replacing a key is just replacing the files here and the secret.
+
+- **Main key compromised:** make a new main key and a new spare. Release an update that carries the
+  two new public keys and drops the compromised one, **signed with the spare** (which every install
+  already trusts). Then put the new main key in the `release` environment. Until every install has
+  that update, the old key could still sign updates they accept, so installs must check for updates
+  regularly and drop a removed key as soon as they learn of it.
+- **Spare lost, main fine:** make a new spare and ship its public half in a normal update signed with
+  the main key.
+- **Both lost, or both compromised:** no update can be trusted automatically. Every install must be
+  updated by hand, and their admins told. Keeping the spare somewhere separate from the main key
+  (not on the same device) is what prevents this.
+
 Made 2 December 2026 with OpenSSL (`genpkey -algorithm ed25519`). Background: the server plan,
 `docs/planning/server-plan.md` §2a.
