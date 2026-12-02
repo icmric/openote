@@ -19,7 +19,9 @@ Principles:
   for changes to travel, like a shared folder. Nobody waits on the server to type, and work continues
   offline.
 - **The server passes notes along without reading them.** It stores each device's change log as
-  opaque bytes and enforces who may read and write each notebook. It never opens a page.
+  opaque bytes and enforces who may read and write each notebook. It never opens a page. This is not
+  end-to-end encryption: data is encrypted on the way (HTTPS) and at rest by the host, but whoever runs
+  the server could read it with effort, as with any shared drive. The guides say so.
 - **Permissions are enforced by the server**, by never sending data to someone who may not see it and
   refusing writes they may not make. What the app shows is convenience, not protection.
 - **Nothing is ever lost.** Content in a notebook is never silently dropped, by a conflict, a
@@ -52,6 +54,7 @@ The defaults that differ:
 
 | | School | Business |
 |---|---|---|
+| Who makes spaces | Teachers | Owners; an admin can let any member make a team |
 | Who leads a space | One teacher, who can add co-teachers | Several owners from the start, and an admin can hand a space to someone else when its owner leaves |
 | Suggested layout for a new space | Class: teacher's material, each student's own part, shared and group pages, To do | Team: shared pages everyone edits, with optional private pages per member |
 | Members see each other's work | No (§5) | Yes; a space can be made private |
@@ -76,7 +79,7 @@ Two ways, one program:
 | | Cloudflare | Docker |
 |---|---|---|
 | Best for | Someone on their own who wants it working today | An IT team that runs servers, or data that must stay on the school's own equipment |
-| Needs | A Cloudflare account (ideally one just for this) | An always-on machine with an SSD, a domain name, and ports 80/443 open or a Cloudflare Tunnel |
+| Needs | A Cloudflare account just for this, made with an organisation email address rather than a person's, so it outlives whoever set it up | An always-on machine with an SSD, a domain name, and ports 80/443 open or a Cloudflare Tunnel |
 | HTTPS | Automatic | Caddy, included in the Compose file |
 
 **Cloudflare setup, from the Openote app** (no GitHub account, no command line):
@@ -108,6 +111,9 @@ to check it worked; tested on a fresh account and a fresh machine by someone who
   allowance (to confirm). If so, small setups can keep files in the notebook's own storage instead.
 - Some school web filters block `workers.dev` addresses; the guide shows how to use the school's own
   domain.
+- **Docker backups are the school's.** Copying the data folder while the server runs can catch a
+  database mid-write, so the server writes a consistent backup itself each night (SQLite's backup
+  call) into a folder the school's backup picks up, and the Organisation area shows when it last did.
 
 ### Updates install themselves
 
@@ -126,6 +132,11 @@ Updates will be rare and mostly security fixes, so they must arrive without anyo
   in the data folder. No access to Docker itself is needed (that would be a large security risk). The
   container's base image still needs an occasional `docker compose pull`, which the Organisation area
   reminds about.
+
+**App and server versions.** Each side states the protocol version it speaks. The server names a
+minimum app version (older apps are asked to update); an app newer than its server keeps working with
+what that server offers and tells an admin the server is behind, which only happens when automatic
+updates are off.
 
 **Signing** is already in place: releases carry `SHA256SUMS` and an Ed25519 signature over it, made in
 a GitHub environment that needs the maintainer's approval. A spare key's public half is built in from
@@ -158,8 +169,9 @@ notebook's logs and handles its requests in order.
 - **Cloudflare:** each notebook is a Durable Object with its own SQLite; files in R2; the school's
   people, classes and hand-in records in separate objects.
 - **Docker:** each notebook is a task inside one Node process, with its own SQLite file; files in a
-  folder. Larger schools can run several processes, each owning some notebooks; nothing assumes one
-  process holds everything.
+  folder. The first version is one process, which the capacity estimates below put at about 1,000
+  students writing at once. Nothing assumes one process holds everything, so several processes (each
+  owning some notebooks, with a small router in front) can come later if a school needs them.
 
 One shared test suite runs against both builds; a release cannot ship unless both pass.
 
@@ -177,8 +189,8 @@ them:
 
 On Docker the live channel is simpler than on Cloudflare: every connection to a notebook is held by
 the one process that owns it, so a pointer update goes straight from one socket to the others in
-memory, with nothing in between. With several processes, connections are routed to the process that
-owns their notebook, so that stays true.
+memory, with nothing in between. If several processes come later, the router sends each connection
+to the process that owns its notebook, so that stays true.
 
 Another host is one of two things. Anything that runs a container (AWS, Azure, Google Cloud, Fly.io,
 a school's own server) runs the Docker build unchanged. A host with its own actor service is a third
@@ -235,6 +247,10 @@ Estimates from the parts, to be proven by the load tests below:
   critical work and only while work is pending, and no outgoing connection is held open.
 - **Docker** opens a notebook on first use, closes it after about 10 minutes idle, caps how many are
   open at once, and gives each a small memory budget.
+- **Storage limits per person.** An admin sets how much each person may store and the largest file
+  (defaults: 1 GB a student, 10 GB a teacher, 200 MB a file). The app says so before uploading
+  something too large, and the Organisation area shows who uses what. Without a limit, one student's
+  videos could fill a free Cloudflare account or a school's disk.
 - **Apps connect only to notebooks they have open.**
 - **Changes travel over the live connection**, not as separate web requests (on Cloudflare that is
   about one fortieth of the cost).
@@ -296,6 +312,9 @@ handling and multi-process, and a cost calculator for the docs.
   teachers can share material between their classes and with each other.
 - **Member** (student, or team member). Joins a space with its code, or is added by a lead or admin.
 
+A relief teacher is added to a class as a co-teacher and removed afterwards. There are no parent or
+outside guest accounts in the first version; share links (§8) cover read-only showing.
+
 **Run from inside Openote.** All of it is done in the app: an **Organisation** area appears in
 Settings for admins only, and a lead's controls sit in the space itself. There is no separate admin
 website to learn. That is the norm for self-hosted single products (Mattermost's System Console,
@@ -305,7 +324,11 @@ itself has only the setup page, a status page (version, health, last update) for
 
 - **Recovery** for the one case the app cannot handle, every admin's device lost: the recovery code
   from setup, entered on the server's own page, makes a new admin. Docker also has a command for it.
-- **Exporting the organisation** (people, spaces, settings) for a move between Cloudflare and Docker.
+- **Moving the organisation** between Cloudflare and Docker, or to a new address. The export holds
+  everything: people, devices' public keys, spaces, settings, every log, file and hand-in. The new
+  server imports it, and the old one is switched to **Moved**, answering every app with the new
+  address; each app moves over by itself and its devices stay signed in. The old server is kept
+  running in that state until the Organisation area shows every device has moved.
 
 **No passwords and no single sign-on.** When someone joins, their device makes a secret key; once
 approved, the device proves who it is by itself, like an app that stays signed in. Single sign-on is
@@ -323,6 +346,9 @@ left out because it needs each school to approve an app registration on their si
 Teachers can pause the code, make a new one, switch the setting, rename, remove and merge students,
 and give a student a **class nickname** (their own name stays one click away).
 
+Codes are 8 characters from letters and digits that cannot be confused (no O and 0, no I and 1),
+so they cannot be guessed within the rate limits; links and QR codes carry a longer token.
+
 **One person across the school.** A device already known to the server, opening another class's
 code, asks "Join as Sam?".
 
@@ -337,6 +363,14 @@ has a list of devices, each with its own key, log and session, revocable one at 
 a device** (a one-time code from a device already in, no new approval) and **New sign-in code** from
 the teacher if every device is lost. On shared lab devices, signing out removes that person's server
 notebooks from the device.
+
+**Notebooks on the server.** A personal notebook goes onto the server with **Share with the
+organisation**, choosing where it goes. It is uploaded as **current pages only**, like a hand-in,
+because its history holds deleted drafts that others would otherwise receive; the owner's own device
+keeps the full history locally. The same applies when a page or notebook moves from one space to
+another (a business moving work between teams): the destination gets the current pages, the source
+keeps its history, and the original goes to the source's 7-day bin. **Linking** a page into another
+team is an ordinary page link, which opens it for anyone who can already read it.
 
 ## 5. Privacy between students
 
@@ -371,6 +405,14 @@ expect. A team can be made private, which turns it back on.
 
 A teacher makes a **request**: a title, a due date, who it is for, and optionally a **starting page**.
 It appears in each student's **To do**.
+
+**Times are the organisation's.** Setup records the organisation's time zone; a due date means the
+end of that day there, and "late" compares the server's clock with it. A student in another time zone
+sees the due time converted to their own.
+
+**Notices.** The first version has no push notifications: a new request, a return or a comment shows
+in the app (a count on To do, and a notice when the app opens or reconnects). Phone and desktop
+notifications can follow once the Android app ships.
 
 **Requests reach the planner.** A request's due date shows in each student's planner beside their own
 plans, and a teacher can also set dates with no work attached (a test, an excursion). The planner is
@@ -609,7 +651,8 @@ Each step is usable on its own.
 2. **Comments** in the app (no server needed; ships with the rest).
 3. **Server core, both builds:** setup page (with School or Business), status and recovery pages,
    people and spaces with several leads, devices, codes and approval,
-   notebooks with Read, Write and Owner, logs and files with sealing, the live channel, signed
+   notebooks with Read, Write and Manage (not "Owner", which is a business word for a lead),
+   logs and files with sealing, the live channel, signed
    self-updates, and setting up a Cloudflare server from the app.
 4. **The app:** the Organisation area for admins; joining by link, code or QR; the server as a sync
    transport (the existing
@@ -647,6 +690,10 @@ per school; AGPL; the protocol specified in this repository so neither side's co
 2. The design round for scaffold layers (§6.7).
 3. The optimisation review (§3), before building.
 4. Whether R2 needs a payment method on a free Cloudflare account (§2).
+5. Proposals made in the review of 2 December, to confirm: storage limits and their defaults (§3);
+   current pages only when a notebook joins the server or moves between spaces (§4); the
+   organisation's time zone for due dates and no push notifications at first (§6.2); members making
+   teams only when an admin allows it (§1).
 
 Ideas deliberately left for later (a web version, students seeing each other's pointers, linked
 scaffolds, paste sources, compaction, a Windows Server build, more devices per student) are listed in
