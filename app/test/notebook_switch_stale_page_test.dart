@@ -187,6 +187,58 @@ void main() {
     await app.selectPage(page);
     expect(app.blocks.length, before, reason: 'nor on the old one');
   });
+
+  test('a page added while another notebook is chosen stays in its own '
+      'notebook and does not open there', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    tmp = Directory.systemTemp.createTempSync('onote_nbswitch_add_');
+    repo = await Repository.openAt(tmp);
+    final nbA = await repo.createNotebook('A');
+    final nbB = await repo.createNotebook('B');
+    final slow = _GatedEngine(MirrorEngine(repo));
+    app = AppState(repo, engine: slow)
+      ..notebookId = nbA.id
+      ..spellCheckEnabled = false;
+    app.reloadNodes();
+    final first = app.nodes.firstWhere((n) => n.kind == NodeKind.section);
+    final other = app.importNode(
+        nbA.id,
+        TreeNode(kind: NodeKind.section, title: 'Other', position: 'z0'));
+    final neighbour = app.importNode(
+        nbA.id,
+        TreeNode(
+            kind: NodeKind.page,
+            parentId: other.id,
+            title: 'Neighbour',
+            position: 'a0'));
+    app.importPage(nbA.id, neighbour.id, const <Block>[], PageProps());
+    final home = app.importNode(
+        nbA.id,
+        TreeNode(
+            kind: NodeKind.page,
+            parentId: first.id,
+            title: 'Home',
+            position: 'a1'));
+    app.importPage(nbA.id, home.id, const <Block>[], PageProps());
+    app.reloadNodes();
+    await app.selectPage(home.id);
+
+    int pagesIn(String nb) =>
+        repo.loadNodes(nb).where((n) => n.kind == NodeKind.page).length;
+    final had = pagesIn(nbA.id);
+    slow.hold(neighbour.id); // the new page reads its neighbour's shape
+    final adding = app.addPage(sectionId: other.id);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await app.selectNotebook(nbB.id);
+    slow.release(neighbour.id);
+    await adding;
+
+    expect(app.notebookId, nbB.id);
+    expect(app.nodes.any((n) => n.title == 'Neighbour'), isFalse);
+    expect(pagesIn(nbA.id), had + 1, reason: 'the new page is in the notebook it was made in');
+    expect(app.pageId, isNot(isIn(
+        repo.loadNodes(nbA.id).map((n) => n.id).toSet())));
+  });
 }
 
 /// An engine whose reads of chosen pages wait until released.
