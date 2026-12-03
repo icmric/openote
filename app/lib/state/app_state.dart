@@ -94,6 +94,7 @@ import '../sync/op_log.dart';
 import '../sync/page_snapshot.dart';
 import '../sync/pull_pipeline.dart';
 import '../sync/remote_apply.dart';
+import '../sync/undo_rebase.dart';
 import '../sync/cloud_folders.dart';
 import '../sync/mirrors.dart';
 import '../sync/sync_recorder.dart';
@@ -232,6 +233,10 @@ class ExitHold {
 class RestoreStale implements Exception {
   const RestoreStale();
 }
+
+/// The open page as JSON text: its props, and each block in order. What an
+/// undo step takes another device's change against (`undo_rebase.dart`).
+typedef _PageTexts = ({String page, List<({String id, String json})> blocks});
 
 /// What became of an Undo after a restore ([AppState.undoRestore]).
 enum UndoRestore {
@@ -5300,9 +5305,10 @@ class AppState extends ChangeNotifier
   /// reference the container knows nothing about.
   Iterable<String> _volatileMediaText(String nb) sync* {
     if (notebookId == nb) {
-      yield _snapshot();
-      yield* _undo;
-      yield* _redo;
+      yield _snapshot().encode();
+      for (final e in [..._undo, ..._redo]) {
+        yield e is PageStep ? e.encode() : e as String;
+      }
     }
     final clip = _blockClipboard;
     if (clip != null) yield clip;
@@ -5931,6 +5937,7 @@ class AppState extends ChangeNotifier
   /// parked until the gesture ends ([_releaseHeldRemote]).
   void _applyRemote(String pid, PageData data) {
     final nb = notebookId;
+    final was = _pageTexts();
     final r = reconcileBlocks(
       current: blocks,
       incoming: data.blocks,
@@ -5980,6 +5987,7 @@ class AppState extends ChangeNotifier
       keptDeletedBoxId = r.kept.first;
       markDirty();
     }
+    _rebaseSteps(was);
     contentRevision++;
     notifyListeners();
   }
@@ -6036,6 +6044,10 @@ class AppState extends ChangeNotifier
   /// dirty when the merge differs from it, so the save records that typing.
   void _releaseHeldRemote() {
     if (_parkedRemote.isEmpty) return;
+    // The page before the first copy is taken, for the undo steps. Encoded
+    // only once something is taken: this runs on every keystroke while a
+    // copy waits.
+    _PageTexts? was;
     var any = false;
     for (final id in _parkedRemote.keys.toList()) {
       final b = blockById(id);
@@ -6044,6 +6056,7 @@ class AppState extends ChangeNotifier
         continue;
       }
       if (_holdsRemote(b)) continue;
+      if (!any) was = _pageTexts();
       final p = _parkedRemote.remove(id)!;
       final theirs = p.incoming.toJson();
       final merged = (mergeJson(jsonDecode(p.base), b.toJson(), theirs) as Map)
@@ -6063,6 +6076,7 @@ class AppState extends ChangeNotifier
       any = true;
     }
     if (!any) return;
+    _rebaseSteps(was);
     contentRevision++;
     if (_dirty) {
       markDirty();
@@ -9795,8 +9809,11 @@ class AppState extends ChangeNotifier
   int _saveRevision = 0;
   Future<void>? _saveInFlight;
   bool get hasUnsavedChanges => _dirty;
-  final List<String> _undo = [];
-  final List<String> _redo = [];
+  /// Undo and redo steps: a [PageStep] for the open page, a JSON string for
+  /// a step on the tree (a node made, deleted or moved, a notebook binned, a
+  /// merge).
+  final List<Object> _undo = [];
+  final List<Object> _redo = [];
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty || autoFixRedo != null;
 
@@ -12751,8 +12768,8 @@ class AppState extends ChangeNotifier
 
   TreeNode? _byId(String id) => nodes.where((n) => n.id == id).firstOrNull;
 
-  static Map<String, dynamic>? _placesOf(String entry) {
-    if (!entry.startsWith('{"$_kPlaces"')) return null;
+  static Map<String, dynamic>? _placesOf(Object entry) {
+    if (entry is! String || !entry.startsWith('{"$_kPlaces"')) return null;
     return ((jsonDecode(entry) as Map<String, dynamic>)[_kPlaces] as Map)
         .cast<String, dynamic>();
   }
@@ -13159,19 +13176,56 @@ class AppState extends ChangeNotifier
 
   // ── Undo / redo (page-scoped snapshots) ────────────────────────────────
 
-  String _snapshot() => jsonEncode({
-        'page': pageProps.toJson(),
-        'blocks': [for (final b in blocks) b.toJson()],
-      });
+  /// The open page as an undo step. Shares the block strings of the step on
+  /// top of the stack where they have not changed.
+  PageStep _snapshot() {
+    PageStep? previous;
+    for (final e in _undo.reversed) {
+      if (e is PageStep) {
+        previous = e;
+        break;
+      }
+    }
+    return PageStep.of(
+      pageProps.toJson(),
+      [for (final b in blocks) (id: b.id, json: b.toJson())],
+      previous: previous,
+    );
+  }
 
-  void _restore(String snap) {
-    final j = jsonDecode(snap) as Map<String, dynamic>;
-    pageProps =
-        PageProps.fromJson((j['page'] as Map?)?.cast<String, dynamic>());
-    final restored = [
-      for (final b in (j['blocks'] as List))
-        Block.fromJson((b as Map).cast<String, dynamic>())
-    ];
+  /// **Every page step takes another device's change** as the editor takes
+  /// it (D6, S5, #61): undo then takes back only what the person did. See
+  /// `lib/sync/undo_rebase.dart`. [before] is the page as the editor held it
+  /// just before the change ([_pageTexts]).
+  void _rebaseSteps(_PageTexts? before) {
+    if (before == null) return;
+    final change = RemoteChange.between(
+      pageBefore: before.page,
+      before: before.blocks,
+      pageAfter: jsonEncode(pageProps.toJson()),
+      after: [for (final b in blocks) (id: b.id, json: jsonEncode(b.toJson()))],
+    );
+    if (change.isEmpty) return;
+    for (final e in [..._undo, ..._redo]) {
+      if (e is PageStep) e.rebase(change);
+    }
+  }
+
+  /// The open page as text, for [_rebaseSteps], or null when no page step is
+  /// on either stack (nothing to rebase, so nothing is encoded).
+  _PageTexts? _pageTexts() {
+    if (!_undo.any((e) => e is PageStep) && !_redo.any((e) => e is PageStep)) {
+      return null;
+    }
+    return (
+      page: jsonEncode(pageProps.toJson()),
+      blocks: [for (final b in blocks) (id: b.id, json: jsonEncode(b.toJson()))],
+    );
+  }
+
+  void _restore(PageStep step) {
+    pageProps = PageProps.fromJson(step.pageJson);
+    final restored = [for (final j in step.blockJson) Block.fromJson(j)];
     final wasEditing = editingBlockId;
     // A card being written in the box reopens with it, on the side that was
     // showing, if the undo left the card there. The owner deleted a picture
@@ -13299,8 +13353,8 @@ class AppState extends ChangeNotifier
     _redo.clear();
   }
 
-  static Map<String, dynamic>? _notebookStepOf(String entry) {
-    if (!entry.startsWith('{"$_kTrashNotebook"')) return null;
+  static Map<String, dynamic>? _notebookStepOf(Object entry) {
+    if (entry is! String || !entry.startsWith('{"$_kTrashNotebook"')) return null;
     return ((jsonDecode(entry) as Map<String, dynamic>)[_kTrashNotebook] as Map)
         .cast<String, dynamic>();
   }
@@ -13315,8 +13369,8 @@ class AppState extends ChangeNotifier
     unawaited(restoreNotebook(id));
   }
 
-  static Map<String, dynamic>? _swapOf(String entry) {
-    if (!entry.startsWith('{"$_kSwapNode"')) return null;
+  static Map<String, dynamic>? _swapOf(Object entry) {
+    if (entry is! String || !entry.startsWith('{"$_kSwapNode"')) return null;
     return ((jsonDecode(entry) as Map<String, dynamic>)[_kSwapNode] as Map)
         .cast<String, dynamic>();
   }
@@ -13387,8 +13441,8 @@ class AppState extends ChangeNotifier
     if (_undo.isNotEmpty && _mergeOf(_undo.last) != null) undo();
   }
 
-  static Map<String, dynamic>? _mergeOf(String entry) {
-    if (!entry.startsWith('{"$_kMerge"')) return null;
+  static Map<String, dynamic>? _mergeOf(Object entry) {
+    if (entry is! String || !entry.startsWith('{"$_kMerge"')) return null;
     return ((jsonDecode(entry) as Map<String, dynamic>)[_kMerge] as Map)
         .cast<String, dynamic>();
   }
@@ -13478,20 +13532,21 @@ class AppState extends ChangeNotifier
     _redo.clear();
   }
 
-  static String? _createdOf(String entry) {
-    if (!entry.startsWith('{"$_kCreatedNode"')) return null;
+  static String? _createdOf(Object entry) {
+    if (entry is! String || !entry.startsWith('{"$_kCreatedNode"')) return null;
     return (jsonDecode(entry) as Map<String, dynamic>)[_kCreatedNode] as String?;
   }
 
   /// Is [entry] a step on the tree — a node made or deleted — rather than a
   /// snapshot of one page?
-  static bool _isTreeStep(String entry) =>
-      entry.startsWith('{"$_kCreatedNode"') ||
+  static bool _isTreeStep(Object entry) =>
+      entry is String &&
+      (entry.startsWith('{"$_kCreatedNode"') ||
       entry.startsWith('{"$_kRestoreNode"') ||
       entry.startsWith('{"$_kSwapNode"') ||
       entry.startsWith('{"$_kTrashNotebook"') ||
       entry.startsWith('{"$_kMerge"') ||
-      entry.startsWith('{"$_kPlaces"');
+      entry.startsWith('{"$_kPlaces"'));
 
   /// The notebook the undo and redo stacks belong to.
   String? _undoNotebook;
@@ -13510,7 +13565,7 @@ class AppState extends ChangeNotifier
     if (notebookId != _undoNotebook) {
       // Its nodes are not this one's, but a notebook put in the bin still is
       // what it was, wherever the person is standing.
-      bool notANotebookStep(String e) =>
+      bool notANotebookStep(Object e) =>
           _notebookStepOf(e) == null && _mergeOf(e) == null;
       _undo.removeWhere(notANotebookStep);
       _redo.removeWhere(notANotebookStep);
@@ -13525,7 +13580,7 @@ class AppState extends ChangeNotifier
   /// they were around it: switching page clears them, and that must not cost
   /// the person the rest of their undo history or their redo.
   void _treeStep(Future<void> Function() step,
-      {required List<String> undo, required List<String> redo}) {
+      {required List<Object> undo, required List<Object> redo}) {
     void putBack() {
       _undo
         ..clear()
@@ -13608,7 +13663,7 @@ class AppState extends ChangeNotifier
       return;
     }
     _redo.add(_snapshot());
-    _restore(entry);
+    _restore(entry as PageStep);
   }
 
   void redo() {
@@ -13687,7 +13742,7 @@ class AppState extends ChangeNotifier
       return;
     }
     _undo.add(_snapshot());
-    _restore(entry);
+    _restore(entry as PageStep);
   }
 
   /// Take back one node's deletion — what the "Deleted section X" snackbar's
@@ -13707,9 +13762,9 @@ class AppState extends ChangeNotifier
   }
 
   /// The node a tree-step entry names, or null when it is a page snapshot.
-  static String? _nodeOf(String entry) {
-    // Cheap enough to guard the decode: every page snapshot starts `{"page":`.
-    if (!entry.startsWith('{"$_kRestoreNode"')) return null;
+  static String? _nodeOf(Object entry) {
+    // A page step is not a string at all.
+    if (entry is! String || !entry.startsWith('{"$_kRestoreNode"')) return null;
     return (jsonDecode(entry) as Map<String, dynamic>)[_kRestoreNode] as String?;
   }
 
