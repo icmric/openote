@@ -508,6 +508,39 @@ void main() {
       expect(r.events[1].summary, 'Weekly lecture (moved)');
     });
 
+    test('a cancelled occurrence is hidden, and so is the slot it replaces (#83)',
+        () {
+      final r = _parse(_cal([
+        'BEGIN:VEVENT',
+        'UID:gone@example.edu',
+        'DTSTART;TZID=Australia/Sydney:20260803T090000',
+        'SUMMARY:Weekly lecture',
+        'RRULE:FREQ=WEEKLY;COUNT=3',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'UID:gone@example.edu',
+        'RECURRENCE-ID;TZID=Australia/Sydney:20260810T090000',
+        'DTSTART;TZID=Australia/Sydney:20260810T090000',
+        'STATUS:CANCELLED',
+        'SUMMARY:Weekly lecture',
+        'END:VEVENT',
+      ]));
+      expect(r.events.map((e) => e.start).toList(), <DateTime>[
+        DateTime(2026, 8, 3, 9),
+        DateTime(2026, 8, 17, 9),
+      ]);
+    });
+
+    test('a whole event marked cancelled is not listed (#83)', () {
+      final r = _parse(_oneEvent([
+        'UID:c@example.edu',
+        'DTSTART;TZID=Australia/Sydney:20260803T090000',
+        'STATUS:cancelled',
+        'SUMMARY:Gone',
+      ]));
+      expect(r.events, isEmpty);
+    });
+
     test('a DTSTART that does not match its own BYDAY is still shown', () {
       // RFC 5545 calls this undefined. Dropping the start date would lose an
       // event the producer explicitly wrote down.
