@@ -6570,4 +6570,7 @@ class LZh extends L {
 
   @override
   String get twoVersionsLater => '稍后';
+
+  @override
+  String get keptDeletedBox => '已保留在另一台设备上删除的框';
 }

@@ -316,10 +316,16 @@ void main() {
       await pull(t);
       expect(app.blockById(alpha.id), isNotNull);
       expect(identical(field(t), f), isTrue);
+      expect(find.text('Kept a box deleted on another device'), findsOneWidget,
+          reason: 'the status bar says so (owner, 4 December)');
       await t.runAsync(() => app.flushSave());
       expect(repo.readPage(nb, page).blocks.map((b) => b.id),
           contains(alpha.id),
           reason: 'the next save puts it back');
+      app.select(beta.id);
+      await t.pump();
+      expect(find.text('Kept a box deleted on another device'), findsNothing,
+          reason: 'leaving the box ends the note');
       app.cancelPendingSave();
     });
   });

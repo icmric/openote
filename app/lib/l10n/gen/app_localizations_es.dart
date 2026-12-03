@@ -6909,4 +6909,8 @@ class LEs extends L {
 
   @override
   String get twoVersionsLater => 'Más tarde';
+
+  @override
+  String get keptDeletedBox =>
+      'Se conservó un cuadro eliminado en otro dispositivo';
 }

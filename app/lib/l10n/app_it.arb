@@ -1724,5 +1724,6 @@
   "twoVersionsDrawing": "Disegno",
   "twoVersionsBox": "Riquadro",
   "twoVersionsKeep": "Tieni",
-  "twoVersionsLater": "Più tardi"
+  "twoVersionsLater": "Più tardi",
+  "keptDeletedBox": "Un riquadro eliminato su un altro dispositivo è stato tenuto"
 }

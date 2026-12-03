@@ -1011,6 +1011,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Recycle bin** | Where deleted things wait before they are gone | bin, deleted items |
 | **Merge** | Put one or more notebooks into another, each as a group (or as loose sections); the emptied ones go to the recycle bin. Menu item: *Merge into another notebook* | combine, join |
 | **Two versions** | A box that two devices changed at the same time in ways that can’t be put together. The status bar says **Choose a version** (warning colour) and the dialog **Choose what to keep** offers **Keep both** (the default: the other version goes beside it as a second box), **This version** and **The other version**, each with a preview. Buttons: **Keep**, **Later** | conflict, conflict copy, duplicate |
+| **Kept a box deleted on another device** | Status bar note (secondary text, the housekeeping note’s look) while the person is still in a box another device deleted; the box stays and is saved back. Goes when they leave the box. Not a warning and nothing to click | conflict, restored, undeleted |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
 
 **Study and planner**

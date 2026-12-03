@@ -10456,6 +10456,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Later'**
   String get twoVersionsLater;
+
+  /// Status bar note while the person is still in a box another device deleted: the box was kept on this device and will be saved back. Goes away when they leave the box.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept a box deleted on another device'**
+  String get keptDeletedBox;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

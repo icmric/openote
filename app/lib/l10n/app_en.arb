@@ -8976,5 +8976,9 @@
   "twoVersionsLater": "Later",
   "@twoVersionsLater": {
     "description": "Button: close the dialog without choosing; the status bar link stays."
+  },
+  "keptDeletedBox": "Kept a box deleted on another device",
+  "@keptDeletedBox": {
+    "description": "Status bar note while the person is still in a box another device deleted: the box was kept on this device and will be saved back. Goes away when they leave the box."
   }
 }
