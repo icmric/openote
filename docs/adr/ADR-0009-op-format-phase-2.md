@@ -1,6 +1,6 @@
 # ADR-0009: The phase 2 op format change (D7), and how to spend it
 
-> **Status:** Proposed, 3 December 2026. Waiting on the owner's four answers in §8. Nothing here is
+> **Status:** Proposed, 3 December 2026. §3 decided by the owner (Option B, 3 Dec); waiting on §8 questions 2 to 4. Nothing here is
 > built. This is step S8 of the [sync core rework](../planning/sync-core-rework.md); S9 builds it.
 > **Related:** [ADR-0006](ADR-0006-sync-transport-and-text-model.md) (the op log) ·
 > [sync-core-rework.md](../planning/sync-core-rework.md) D7, D8, §6 ·
@@ -187,7 +187,7 @@ The owner agreed per-stroke fields wait for this change. The blob layout is what
 
 ## 8. Questions for the owner
 
-1. **Approach.** B: no format change; the device whose edit was hidden writes the merge (both texts
+1. **Approach.** *Answered 3 Dec: B.* B: no format change; the device whose edit was hidden writes the merge (both texts
    kept where they clash), readable by 1.0.x. Or A: a new envelope that makes old devices read-only
    until all are updated. *Recommended: B.*
 2. **Purge against a late edit.** The late edit goes to the recycle bin, marked (nothing lost), or the
