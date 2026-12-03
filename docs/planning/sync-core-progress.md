@@ -251,6 +251,87 @@ Other streams: do not change these while this branch is open. Listed before any 
   checked the old wait. It now checks the outcome: neither side is lost. The harness pull uses
   `PageWriteThrough`, and 1,000 seeds and the 500 cold-start runs pass.
 
+### Conflict copies are merged, not ignored (owner, 3 December)
+
+Owner's answer to question 3: merge a cloud client's conflict copy (`X (1).oplog`) rather than
+ignore it, in the pull and at open. Where two versions really cannot be put together, the person
+chooses what to keep. Gaps stay in the debug log only (question 2).
+
+**Design, written before the code:**
+
+- **The history is every op in every `*.oplog` file in `ops/`, by identity, not by file.** That is
+  what the replay at open has always done (`readAll` reads every file), so existing notebooks open
+  as before. The pull now does the same. A file named for a device and a copy are read alike, from
+  each file's own checked resume hint (`syncSeenAt:<nb>:<file name>`, the key 1.0.x already kept per
+  file, plus `syncSeenAtOp:`), and every op this state has not applied yet is folded. S3's refusal
+  of a duplicate seq and its stray filter are replaced by this rule.
+- **An op's identity is `(lamport, device, seq)` plus its content.** Two copies of one op are one op,
+  applied once. Two different ops under one `(device, seq)` (two installs writing as one device,
+  the case that makes a cloud client keep a copy) are both history. The total order (`Op.compare`)
+  gains a last tie-break on a fingerprint of the op's line, used only when the stamp is equal, so
+  every device orders them the same in any arrival order. For every op with distinct stamps,
+  nothing changes. The materialiser's "already applied" test becomes exact (per device, per seq:
+  the Lamport and fingerprint applied), replacing S1's `seq <= through`. That test is also what
+  lets a copy fill a hole a 1.0.x log left, after the seq watermark has passed it.
+- **Recovery:** an op that exists only in a copy is folded like any other, and moves the seq
+  watermark of the device it names. A copy that repeats its log adds nothing and rewrites no page.
+- **This device's id in a copy:** an op under this device's id that this device never wrote, with
+  a seq above the last one it committed, means another writer used the id. The recorder forks to a
+  new id (as S3's compare-and-append does) before its next append could reuse the seq.
+- **When the person chooses:** two versions of one `(device, seq)` that touch the same box. For
+  each such box, the page's history is replayed once per version, as if only that version existed.
+  If those replays give different boxes, nothing can merge them automatically: the box is listed
+  for the person. The status bar offers *Choose a version*, and a dialog shows the current box
+  beside each other version, with *Keep both* (the other version is added beside it as a second
+  box) as the default, so nothing is lost by pressing the primary button. A choice is recorded as an
+  ordinary `block.set` from this device, later than both versions, so every replay of every version
+  ends at the same box and the box is no longer listed on any device. 1.0.x devices read the
+  choice as a normal edit. A box that is later edited without choosing (a patch) stays listed,
+  because the patch lands on two different boxes.
+- **Limits, stated now:** the choice covers boxes. Two versions of a page's props or of a node
+  (title, place) follow the total order and are not listed. They are small and the earlier one is
+  still in the history.
+- **As built.** `Op.fingerprint` (the line's hash, from the line when read and from `encode()`
+  when made here) and the tie-break in `Op.compare`. `Materializer`: the exact applied record
+  (`hasApplied`, two flat lists per device, a side map for second versions) replaces `_through`,
+  `divergent` lists `(device, seq)` with two ops applied, and a redelivered op now returns before
+  anything else. `LogDirOpSource`: every file from its checked hint; above a device's watermark
+  every op is handed back (the replay at open may have applied it, the container has not); under
+  it only an op never applied; the watermark and the gap report come from every op read.
+  `SyncRecorder`: hints per file, `commitPulled` (replaces `markForeignSeen`: watermarks and every
+  file's mark, after the write), the fork on an op under its own id that it never wrote, and at
+  open the pages a copy changed past its mark under a watermark (`_addLateInCopies`, in the replay's
+  isolate, nothing read when there are no copies). `lib/sync/version_choices.dart`:
+  `findBoxVersions`, `besideCopy`; `keepVersion`/`keepBoth` on the recorder. `AppState`:
+  `versionChoices`, refreshed after an open and after each pull, and `keepVersions`, which records
+  and then pulls (so an unsaved edit of the open page is recorded first). UI: the status bar's
+  *Choose a version* and `ui/two_versions_dialog.dart`; strings in all seven languages; the style
+  guide (word list, §7a.3) and the design board ("Two versions of a box") updated.
+- **Changed from S3:** a conflict copy is no longer only reported, and a seq written twice is no
+  longer refused: both are history now, as the owner asked. The S3 tests for them were changed to
+  the new rule, with the reason in each.
+- **Tests.** `conflict_copies_test.dart` (13): recovery, a hole filled under the watermark, a copy
+  repeating its log folds nothing, a copy read again after a reopen adds nothing, a copy's late op
+  marks its page behind at open, an op under this device's id forks it, every arrival order of two
+  ops under one stamp gives one page, listing (and not listing) boxes, keeping one version settles
+  it on another device too, keeping both. Each fails with its fix taken out (seven mutations; the
+  whole file fails 7 of 13 on the S1 "applied" rule). `two_versions_test.dart` (3): the list, keep
+  both and keep the other in the notebook, and the dialog. The harness gained a fifth device
+  written by two installs (its log and a conflict copy hold the same op, a different op under one
+  stamp, or one under another Lamport, delivered at each device's own pace) and stale copies of
+  every device's log: 500 runs of 80 steps converge and lose nothing. With the copies ignored 485
+  fail, with S1's applied rule 488, without the tie-break 364, and with applied ops handed back
+  under the watermark 174.
+- **Cost** (150k ops from three devices, median of 9): decode unchanged (1,054 against 1,066 ms,
+  noise), sort 22 to 40 ms, replay 92 to 89 ms. About 2% on an open, inside the 5% bar. No copies:
+  nothing extra is read at open or in a pull.
+- **Known limits.** (1) Boxes only (above). (2) A device's log replaced by a different one under
+  the same id: its old ops stay in this device's replay, and a device that opens later never sees
+  them. That was so before; both versions are now listed where they touch a box this device still
+  holds. (3) A copy of a drawing kept in a blob goes beside it at the same place (its strokes are
+  not decoded to move them). (4) The fingerprint is the Dart VM's string hash: every Openote build
+  runs on the VM, and two ops with one stamp and one hash are treated as one.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
@@ -263,8 +344,10 @@ Other streams: do not change these while this branch is open. Listed before any 
 - S3: two writers under one device id are caught by compare-and-append on the local log file. A
   server would have to refuse an append whose first seq is not its last seq + 1, and the client then
   forks, the same as `OpLogTakenOver` now.
-- S3: the open-time replay still reads stray `X (1).oplog` files. A server never has them, so the
-  replay on a server-synced device could differ from a folder-synced one holding a stray.
+- Conflict copies (3 Dec): every file is history now, in the pull as at open, so a folder-synced
+  device and a server-synced one agree once the server holds every op. A server must keep two
+  different ops under one `(device, seq)` as two records (identity is the stamp and the op's
+  content, `Op.fingerprint`), and refuse neither, or the person loses the choice.
 
 ## Owner questions
 
@@ -272,13 +355,8 @@ Other streams: do not change these while this branch is open. Listed before any 
    few real notebooks (not the live ones, and not inside Drive) into one folder, then run
    `ONOTE_REPLAY_LOGS=<that folder> flutter test test/replay_pin_test.dart` from `app/` on the
    v1.0.4 code (to write the pin), and again on `sync-core` (to compare). The logs are only read.
-2. **Holes in existing logs** (S3). Every 1.0.x log skips seqs. The pull now reports them and reads
-   past them rather than waiting for them, because in a file they can never arrive. Nothing changes
-   for you. The question is only whether you want a visible note about them, or none (now: debug log
-   only).
-3. **Conflict copies at open** (S3). A cloud client's `X (1).oplog` is no longer read by the pull,
-   but the replay when a notebook opens still reads it, so existing notebooks replay exactly as
-   before. Should the replay drop such copies too? It would change what some notebooks show if a copy
-   holds ops the real log lacks.
+2. ~~Holes in existing logs.~~ Answered 3 Dec: debug log only.
+3. ~~Conflict copies at open.~~ Answered 3 Dec: merge them, in the pull and at open, and let the
+   person choose where they can't be put together. Done; see "Conflict copies are merged".
 
 ## Skipped

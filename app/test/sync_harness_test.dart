@@ -40,4 +40,13 @@ void main() {
       expect(SyncRecorder.debugMerges - mergesBefore, greaterThan(100));
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('500 runs with conflict copies: a fifth device written by two installs '
+      'and stale copies of every log, received in every order', () async {
+    final failures = await runSeeds(one != null ? seeds : seeds.take(500),
+        coldStarts: true, steps: 80, copies: true);
+    expect(failures, isEmpty,
+        reason: '${failures.length} seeds broke an '
+            'invariant:\n${failures.take(10).join('\n')}');
+  }, timeout: const Timeout(Duration(minutes: 4)));
 }

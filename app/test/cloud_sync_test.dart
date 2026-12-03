@@ -1238,7 +1238,7 @@ void _convergesWhateverOrderLogsArriveIn(bool Function() haveSqlite) {
       final ref = repo.notebooks.firstWhere((n) => n.id == nb.id);
       seedInterleaved(ref.file, section.id, ids);
       // The batch as the fold sees it, captured before the pull consumes it.
-      // Reading it does not consume it: only `markForeignSeen` moves the
+      // Reading it does not consume it: only `commitPulled` moves the
       // watermark, and only the pull calls that.
       final r = await app.warmRecorder(nb.id);
       final pending = await r!.pendingForeignOps(repo.getSetting);

@@ -1705,5 +1705,18 @@
   "backupNone": "Auf diesem Gerät gibt es noch keine Sicherungen.",
   "backupRestoreTitle": "„{name}“ wiederherstellen",
   "backupRestoreNote": "Es kommt als neues Notizbuch zurück. Sonst ändert sich nichts.",
-  "oneNoteSignInNote": "Schul- und Arbeitskonten brauchen meist zuerst die Freigabe ihrer IT."
+  "oneNoteSignInNote": "Schul- und Arbeitskonten brauchen meist zuerst die Freigabe ihrer IT.",
+  "twoVersionsStatus": "Version wählen",
+  "twoVersionsTitle": "Wählen, was bleibt",
+  "twoVersionsBody": "Zwei Geräte haben diese Felder gleichzeitig geändert, und die Änderungen lassen sich nicht zusammenführen. Wähle für jedes, was bleibt.",
+  "twoVersionsOnPage": "Auf „{page}“",
+  "twoVersionsKeepBoth": "Beide behalten",
+  "twoVersionsKeepBothLine": "Die andere Version kommt als zweites Feld daneben.",
+  "twoVersionsCurrent": "Diese Version",
+  "twoVersionsOther": "Die andere Version",
+  "twoVersionsRemoved": "In dieser Version gelöscht.",
+  "twoVersionsDrawing": "Zeichnung",
+  "twoVersionsBox": "Feld",
+  "twoVersionsKeep": "Behalten",
+  "twoVersionsLater": "Später"
 }

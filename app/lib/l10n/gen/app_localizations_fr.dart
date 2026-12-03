@@ -6874,4 +6874,47 @@ class LFr extends L {
   @override
   String get oneNoteSignInNote =>
       'Les comptes scolaires et professionnels doivent généralement d’abord être autorisés par leur service informatique.';
+
+  @override
+  String get twoVersionsStatus => 'Choisir une version';
+
+  @override
+  String get twoVersionsTitle => 'Choisissez ce qu’il faut garder';
+
+  @override
+  String get twoVersionsBody =>
+      'Deux appareils ont modifié ces blocs en même temps, et les modifications ne peuvent pas être réunies. Choisissez ce qu’il faut garder pour chacun.';
+
+  @override
+  String twoVersionsOnPage(String page) {
+    return 'Sur « $page »';
+  }
+
+  @override
+  String get twoVersionsKeepBoth => 'Garder les deux';
+
+  @override
+  String get twoVersionsKeepBothLine =>
+      'L’autre version est ajoutée à côté, comme un second bloc.';
+
+  @override
+  String get twoVersionsCurrent => 'Cette version';
+
+  @override
+  String get twoVersionsOther => 'L’autre version';
+
+  @override
+  String get twoVersionsRemoved => 'Supprimé dans cette version.';
+
+  @override
+  String get twoVersionsDrawing => 'Dessin';
+
+  @override
+  String get twoVersionsBox => 'Bloc';
+
+  @override
+  String get twoVersionsKeep => 'Garder';
+
+  @override
+  String get twoVersionsLater => 'Plus tard';
 }

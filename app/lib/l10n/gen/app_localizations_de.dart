@@ -6869,4 +6869,47 @@ class LDe extends L {
   @override
   String get oneNoteSignInNote =>
       'Schul- und Arbeitskonten brauchen meist zuerst die Freigabe ihrer IT.';
+
+  @override
+  String get twoVersionsStatus => 'Version wählen';
+
+  @override
+  String get twoVersionsTitle => 'Wählen, was bleibt';
+
+  @override
+  String get twoVersionsBody =>
+      'Zwei Geräte haben diese Felder gleichzeitig geändert, und die Änderungen lassen sich nicht zusammenführen. Wähle für jedes, was bleibt.';
+
+  @override
+  String twoVersionsOnPage(String page) {
+    return 'Auf „$page“';
+  }
+
+  @override
+  String get twoVersionsKeepBoth => 'Beide behalten';
+
+  @override
+  String get twoVersionsKeepBothLine =>
+      'Die andere Version kommt als zweites Feld daneben.';
+
+  @override
+  String get twoVersionsCurrent => 'Diese Version';
+
+  @override
+  String get twoVersionsOther => 'Die andere Version';
+
+  @override
+  String get twoVersionsRemoved => 'In dieser Version gelöscht.';
+
+  @override
+  String get twoVersionsDrawing => 'Zeichnung';
+
+  @override
+  String get twoVersionsBox => 'Feld';
+
+  @override
+  String get twoVersionsKeep => 'Behalten';
+
+  @override
+  String get twoVersionsLater => 'Später';
 }

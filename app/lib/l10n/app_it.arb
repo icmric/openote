@@ -1705,5 +1705,18 @@
   "backupNone": "Ancora nessun backup su questo dispositivo.",
   "backupRestoreTitle": "Ripristina «{name}»",
   "backupRestoreNote": "Torna come un nuovo blocco appunti. Nient’altro cambia.",
-  "oneNoteSignInNote": "Gli account di scuola e lavoro di solito richiedono prima l’autorizzazione del loro reparto IT."
+  "oneNoteSignInNote": "Gli account di scuola e lavoro di solito richiedono prima l’autorizzazione del loro reparto IT.",
+  "twoVersionsStatus": "Scegli una versione",
+  "twoVersionsTitle": "Scegli cosa tenere",
+  "twoVersionsBody": "Due dispositivi hanno modificato questi riquadri nello stesso momento e le modifiche non si possono unire. Scegli cosa tenere per ciascuno.",
+  "twoVersionsOnPage": "In «{page}»",
+  "twoVersionsKeepBoth": "Tieni entrambe",
+  "twoVersionsKeepBothLine": "L’altra versione viene aggiunta accanto, come secondo riquadro.",
+  "twoVersionsCurrent": "Questa versione",
+  "twoVersionsOther": "L’altra versione",
+  "twoVersionsRemoved": "Eliminato in questa versione.",
+  "twoVersionsDrawing": "Disegno",
+  "twoVersionsBox": "Riquadro",
+  "twoVersionsKeep": "Tieni",
+  "twoVersionsLater": "Più tardi"
 }

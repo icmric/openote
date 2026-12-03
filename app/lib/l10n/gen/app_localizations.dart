@@ -10342,6 +10342,84 @@ abstract class L {
   /// In en, this message translates to:
   /// **'School and work accounts usually need their IT team to allow Openote first.'**
   String get oneNoteSignInNote;
+
+  /// Status bar link, in the warning colour, shown when two devices changed the same box at the same time and the person has to choose what to keep. Opens the dialog below.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a version'**
+  String get twoVersionsStatus;
+
+  /// Title of the dialog that lists boxes two devices changed at the same time.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to keep'**
+  String get twoVersionsTitle;
+
+  /// The dialog's one sentence of explanation. Plain words: no "log", "copy" or "conflict".
+  ///
+  /// In en, this message translates to:
+  /// **'Two devices changed these boxes at the same time, and the changes can’t be put together. Choose what to keep in each.'**
+  String get twoVersionsBody;
+
+  /// Heading over one box in the dialog: the page it is on. {page} is the page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'On “{page}”'**
+  String twoVersionsOnPage(String page);
+
+  /// Choice (the default): keep the box as it is and add the other version beside it.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both'**
+  String get twoVersionsKeepBoth;
+
+  /// Line under "Keep both" saying what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'The other version is added beside this one as a second box.'**
+  String get twoVersionsKeepBothLine;
+
+  /// Choice: keep the box as the page shows it now. The line under it previews the box.
+  ///
+  /// In en, this message translates to:
+  /// **'This version'**
+  String get twoVersionsCurrent;
+
+  /// Choice: keep the other device's version of the box instead. The line under it previews that version.
+  ///
+  /// In en, this message translates to:
+  /// **'The other version'**
+  String get twoVersionsOther;
+
+  /// Preview line for a version in which the box was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted in this version.'**
+  String get twoVersionsRemoved;
+
+  /// Preview line for a box of drawing, which has no words to show.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing'**
+  String get twoVersionsDrawing;
+
+  /// Preview line for a box with nothing else to show.
+  ///
+  /// In en, this message translates to:
+  /// **'Box'**
+  String get twoVersionsBox;
+
+  /// Primary button: keep what was chosen for each box.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get twoVersionsKeep;
+
+  /// Button: close the dialog without choosing; the status bar link stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get twoVersionsLater;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

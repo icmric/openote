@@ -1,6 +1,7 @@
 // The transport rules of sync-core-rework.md D4 (S3): seq is the contract,
-// gaps are reported, conflict copies are not devices, resume offsets are
-// checked, duplicates are refused, and the own log is compare-and-append.
+// gaps are reported, resume offsets are checked, and the own log is
+// compare-and-append. Conflict copies and second versions of a seq are
+// merged (owner, 3 December): see also conflict_copies_test.dart.
 import 'dart:io';
 import 'dart:math';
 
@@ -115,15 +116,17 @@ void main() {
   });
 
   group('LogDirOpSource', () {
-    test('a conflict copy X (1).oplog is reported, not read as a device', () async {
+    test('a conflict copy X (1).oplog is merged, and named', () async {
       final s = store();
       s.append('other', [textOp('other', 1, 'pg', 'one')]);
       File(p.join(s.opsDir.path, 'other (1).oplog')).writeAsStringSync(
           '${textOp('other', 1, 'pg', 'one').encode()}\n'
           '${textOp('other', 2, 'pg', 'copy only').encode()}\n');
       final batch = await LogDirOpSource(s, self: 'me').opsAfter({});
-      expect(batch.ops.map((o) => o.seq), [1]);
+      expect(batch.ops.map((o) => o.seq), [1, 2],
+          reason: 'seq 1 twice is one op; seq 2 exists only in the copy');
       expect(batch.strays, ['other (1)']);
+      expect(batch.through['other'], 2);
     });
 
     test('the recorder does not re-apply a conflict copy on every pull',
@@ -137,7 +140,7 @@ void main() {
       final first = await rec.pendingForeignOps((k) => settings[k]);
       expect(first, hasLength(1));
       rec.applyForeign(first);
-      rec.markForeignSeen('other', 1, (k, v) => settings[k] = v);
+      rec.commitPulled((k, v) => settings[k] = v);
       expect(await rec.pendingForeignOps((k) => settings[k]), isEmpty,
           reason: 'before S3 the copy was read under its file name, whose '
               'watermark never moved, so it came back on every pull');
@@ -155,7 +158,7 @@ void main() {
       ]);
       final first = await rec.pendingForeignOps((k) => settings[k]);
       rec.applyForeign(first);
-      rec.markForeignSeen('other', 2, (k, v) => settings[k] = v);
+      rec.commitPulled((k, v) => settings[k] = v);
       // A different log of the same device id, longer than the old one: the
       // saved offset now lands inside one of its lines.
       s.logFor('other').writeAsStringSync([
@@ -167,11 +170,15 @@ void main() {
       s.logFor('other').writeAsStringSync('\n', mode: FileMode.append);
       final again = await rec.pendingForeignOps((k) => settings[k]);
       expect(rec.lastBatch!.forks, ['other']);
-      expect(again.map((o) => o.seq), [3, 4, 5],
-          reason: 'read from the start, so seq 3 is not lost mid-line');
+      // Read from the start, so seq 3 is not lost mid-line. Its 1 and 2 are
+      // different ops from the 1 and 2 already folded: both are history.
+      expect(again.map((o) => o.seq), [1, 2, 3, 4, 5]);
+      rec.applyForeign(again);
+      expect(rec.state.divergent, {('other', 1), ('other', 2)});
     });
 
-    test('a seq written twice with different content is refused', () async {
+    test('a seq written twice with different content is folded and reported',
+        () async {
       final s = store();
       s.append('other', [
         textOp('other', 1, 'pg', 'one'),
@@ -180,8 +187,8 @@ void main() {
       ]);
       final batch = await LogDirOpSource(s, self: 'me').opsAfter({});
       expect(batch.duplicates.single.seq, 2);
-      expect(batch.ops, isEmpty,
-          reason: 'never ordered arbitrarily: nothing from it is folded');
+      expect(batch.ops.map((o) => o.seq), [1, 2, 2],
+          reason: 'both versions are history, in the total order');
     });
 
     test('a hole in a log is reported and read past', () async {

@@ -21,6 +21,8 @@
 /// list.
 library;
 
+import 'dart:math' as math;
+
 import '../model/models.dart' show Block, PageProps, nodeKindFromWire;
 import 'op.dart';
 
@@ -99,19 +101,45 @@ class MatPage {
 /// holds. See [Materializer.attachHistory].
 typedef KeyHistory = Iterable<Op> Function(String key);
 
-/// Where an op sits in the total order: `(lamport, device, seq)`, the same
-/// three fields [Op.compare] reads, without holding on to the op's payload.
-typedef OpStamp = ({int lamport, String device, int seq});
+/// Where an op sits in the total order: `(lamport, device, seq)` and the
+/// fingerprint, the fields [Op.compare] reads, without holding on to the op's
+/// payload.
+typedef OpStamp = ({int lamport, String device, int seq, int fp});
 
-OpStamp stampOf(Op op) => (lamport: op.lamport, device: op.device, seq: op.seq);
+OpStamp stampOf(Op op) => (
+      lamport: op.lamport,
+      device: op.device,
+      seq: op.seq,
+      fp: op.fingerprint
+    );
 
 int compareStamps(OpStamp a, OpStamp b) {
   final l = a.lamport.compareTo(b.lamport);
   if (l != 0) return l;
   final d = a.device.compareTo(b.device);
   if (d != 0) return d;
-  return a.seq.compareTo(b.seq);
+  final s = a.seq.compareTo(b.seq);
+  if (s != 0) return s;
+  return a.fp.compareTo(b.fp);
 }
+
+/// **Which ops a state has applied, exactly** (conflict copies, 3 December).
+///
+/// S1 read "at or under the highest seq applied" as applied, which holds while
+/// a device's ops are one per seq and arrive without holes. A conflict copy
+/// breaks both: it can hold a second, different op under a seq already
+/// applied (two installs writing as one device), or the op a 1.0.x log left
+/// a hole for. So per device, per seq: the Lamport and fingerprint applied,
+/// in two flat lists (a few bytes per op), and the rare second version of a
+/// seq beside them.
+class _Applied {
+  final List<int> lamport = []; // Lamport + 1 at index seq; 0 = none.
+  final List<int> fp = [];
+}
+
+/// A seq this far past the last one stored goes into the side map instead
+/// of growing the lists: a damaged line must not allocate a gigabyte.
+const int _appliedStretch = 1 << 16;
 
 /// The keys [op] touches, in the routing of sync-core-rework.md D2. Empty for
 /// an op with nothing to apply (a malformed payload, a blob, an unknown kind,
@@ -239,14 +267,52 @@ class Materializer {
   static String _keyString(int kind, String id) =>
       kind == _meta ? 'meta' : '${_prefix[kind]}$id';
 
-  /// Per device: the highest seq applied. A device's ops are applied in seq
-  /// order (its own as written, others' as contiguous runs, a replay in total
-  /// order, where one writer's Lamports rise with its seqs), so this says
-  /// which of the log's ops this state has seen: the slow path rebuilds from
-  /// those and no others.
-  final Map<String, int> _through = {};
+  /// Per device, the ops applied ([_Applied]): the slow path rebuilds from
+  /// those and no others, and an op already among them is not applied again.
+  final Map<String, _Applied> _applied = {};
 
-  /// Whether the op being applied is at or under its device's [_through].
+  /// Ops under a `(device, seq)` that already had a different op, and ops
+  /// too far past the lists: `device:seq` → (Lamport, fingerprint).
+  final Map<String, List<(int, int)>> _appliedExtra = {};
+
+  /// `(device, seq)` with more than one different op applied: two installs
+  /// wrote as one device. Where those touch one box, the person chooses
+  /// (`SyncRecorder.versionChoices`).
+  final Set<(String, int)> divergent = {};
+
+  /// Whether this exact op ([Op.compare] equal) has been applied.
+  bool hasApplied(Op op) {
+    final a = _applied[op.device];
+    if (a != null && op.seq >= 0 && op.seq < a.lamport.length) {
+      final l = a.lamport[op.seq];
+      if (l == op.lamport + 1 && a.fp[op.seq] == op.fingerprint) return true;
+      if (l == 0) return false;
+    }
+    final extra = _appliedExtra['${op.device}:${op.seq}'];
+    return extra != null && extra.contains((op.lamport, op.fingerprint));
+  }
+
+  void _markApplied(Op op) {
+    final a = _applied.putIfAbsent(op.device, _Applied.new);
+    final q = op.seq;
+    if (q >= 0 && q < a.lamport.length + _appliedStretch) {
+      if (q >= a.lamport.length) {
+        // Doubling, not one slot at a time: a replay adds every seq in turn.
+        final grow = math.max(q + 1 - a.lamport.length, a.lamport.length + 64);
+        a.lamport.addAll(List.filled(grow, 0));
+        a.fp.addAll(List.filled(grow, 0));
+      }
+      if (a.lamport[q] == 0) {
+        a.lamport[q] = op.lamport + 1;
+        a.fp[q] = op.fingerprint;
+        return;
+      }
+      divergent.add((op.device, q));
+    }
+    (_appliedExtra['${op.device}:$q'] ??= []).add((op.lamport, op.fingerprint));
+  }
+
+  /// Whether the op being applied had been applied before.
   bool _redelivered = false;
 
   /// Self-contained mode: every op applied, the history of last resort.
@@ -299,14 +365,14 @@ class Materializer {
   }
 
   void apply(Op op) {
+    // Already applied, by the same record the slow path uses: the pull can
+    // hand back ops the replay at open has already folded, and a conflict
+    // copy repeats its log. Such an op is not applied again and must not send
+    // its keys to the log (see [_place]).
+    _redelivered = hasApplied(op);
+    if (_redelivered) return;
     _own?.add(op);
-    final through = _through[op.device];
-    // Already applied, by the same reading of [_through] the slow path uses:
-    // the pull hands back ops above the container's watermark, which the
-    // replay at open has already folded. Such an op must not send its keys to
-    // the log (see [_place]).
-    _redelivered = through != null && op.seq <= through;
-    if (through == null || op.seq > through) _through[op.device] = op.seq;
+    _markApplied(op);
 
     // **THE ENVELOPE GATE.** `Op.decode` has always read `v` and `enc` into
     // [Op.version] and [Op.encryption], and nothing ever compared either of
@@ -430,8 +496,6 @@ class Materializer {
     }
     if (since != null && compareStamps(stamp, since) == 0) return;
     if (Op.compare(op, last) == 0) return;
-    // An op this state applied before its tail began: nothing to redo.
-    if (_redelivered) return;
     // Older than anything a tail holds: the slow path.
     final key = _keyString(kind, id);
     _stale[key] = [op];
@@ -480,7 +544,7 @@ class Materializer {
     final ops = <Op>[];
     for (final o in [...parked, ...all]) {
       if (!keysOf(o).contains(key)) continue;
-      if (o.seq > (_through[o.device] ?? 0)) continue;
+      if (!hasApplied(o)) continue;
       if (!seen.add(stampOf(o))) continue;
       ops.add(o);
     }

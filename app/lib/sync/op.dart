@@ -232,7 +232,8 @@ class Op {
     this.version = opWriteVersion,
     this.encryption = 'none',
     this.rawTag,
-  });
+    int? fingerprint,
+  }) : _fingerprint = fingerprint;
 
   /// Envelope format version this record was written with.
   final int version;
@@ -274,6 +275,20 @@ class Op {
   /// preserves it exactly.
   final String? rawTag;
 
+  /// **What tells two different ops under one stamp apart.** The hash of the
+  /// op's log line: taken from the line itself when the op was read, from
+  /// [encode] (the line it is appended as) when it was made here. Two copies
+  /// of one op (a cloud client's conflict copy repeats its log) have the same
+  /// line and so the same fingerprint, and are one op. Two installs writing
+  /// as one device give different ops the same `(lamport, device, seq)`; the
+  /// fingerprint is the last tie-break of [compare], so every device orders
+  /// them alike in any arrival order (sync-core-progress.md, conflict copies).
+  ///
+  /// `String.hashCode` of the Dart VM: computed natively, the same on every
+  /// device and every run (it is not seeded).
+  int get fingerprint => _fingerprint ??= encode().hashCode;
+  int? _fingerprint;
+
   /// **Can this build read this op at all?** Its envelope is one this build
   /// applies ([opFormatVersion]) and its payload is not encrypted. An op that
   /// fails this must not be applied, or even looked inside: its payload may
@@ -291,12 +306,19 @@ class Op {
   /// with the same Lamport value must still order identically on every device,
   /// or replicas diverge — which is the one bug this whole design exists to
   /// prevent, and the one that would be hardest to notice.
+  ///
+  /// Last, the [fingerprint], reached only by two ops with the same stamp:
+  /// one op twice (0, it is one op) or two installs that wrote as one device.
+  /// For every pair of distinct stamps the order is what it always was.
   static int compare(Op a, Op b) {
     final l = a.lamport.compareTo(b.lamport);
     if (l != 0) return l;
     final d = a.device.compareTo(b.device);
     if (d != 0) return d;
-    return a.seq.compareTo(b.seq);
+    final s = a.seq.compareTo(b.seq);
+    if (s != 0) return s;
+    if (identical(a, b)) return 0;
+    return a.fingerprint.compareTo(b.fingerprint);
   }
 
   Map<String, dynamic> toJson() => {
@@ -342,6 +364,11 @@ class Op {
         kind: kind,
         data: j['d'],
         rawTag: kind == OpKind.unknown ? tag : null,
+        // The line as a line splitter gives it, whichever reader read it.
+        fingerprint: (line.endsWith('\r')
+                ? line.substring(0, line.length - 1)
+                : line)
+            .hashCode,
       );
     } catch (_) {
       return null;
