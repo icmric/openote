@@ -8,10 +8,15 @@
 // duplicated notebook at worst. A page also loads with `pageId` set and
 // `blocks` empty, so a stray `markDirty` then would have written an empty page.
 
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' show Offset;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/canvas/media_drop.dart';
+import 'package:openote/core/engine.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -113,4 +118,100 @@ void main() {
     expect(repo.loadNodes(b).any((n) => n.id == page), isFalse);
     app.notebookId = null;
   });
+
+  test('a page read late does not replace the page chosen after it', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    tmp = Directory.systemTemp.createTempSync('onote_nbswitch_race_');
+    repo = await Repository.openAt(tmp);
+    final nb = await repo.createNotebook('A');
+    final slow = _GatedEngine(MirrorEngine(repo));
+    app = AppState(repo, engine: slow)
+      ..notebookId = nb.id
+      ..spellCheckEnabled = false;
+    app.reloadNodes();
+    final section = app.nodes.firstWhere((n) => n.kind == NodeKind.section);
+    String add(String title, String text, String pos) {
+      final n = app.importNode(
+          nb.id,
+          TreeNode(
+              kind: NodeKind.page,
+              parentId: section.id,
+              title: title,
+              position: pos));
+      app.importPage(
+          nb.id,
+          n.id,
+          [Block(type: BlockType.text, x: 0, y: 0, content: {'text': text})],
+          PageProps());
+      return n.id;
+    }
+
+    final one = add('One', 'ONE', 'a0');
+    final two = add('Two', 'TWO', 'b0');
+    app.reloadNodes();
+
+    slow.hold(one);
+    final first = app.selectPage(one);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await app.selectPage(two); // chosen after, arrives first
+    slow.release(one);
+    await first;
+
+    expect(app.pageId, two);
+    expect(app.blocks.map((b) => b.content['text']), ['TWO'],
+        reason: 'the late read of page one was written onto page two');
+  });
+
+  test('files read for a drop are not placed on the page opened meanwhile (#109)',
+      () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final (a, _, page) = await twoNotebooks();
+    final file = File('${tmp.path}/note.txt')..writeAsStringSync('hello');
+    final other = app.importNode(
+        a,
+        TreeNode(
+            kind: NodeKind.page,
+            parentId: app.nodes.firstWhere((n) => n.kind == NodeKind.section).id,
+            title: 'Other',
+            position: 'z0'));
+    app.reloadNodes();
+    final gate = Completer<Uint8List>();
+    final before = app.blocks.length;
+    final dropping = dropFilesOntoCanvas(app, [file.path], Offset.zero,
+        readFile: (_) => gate.future);
+    await app.selectPage(other.id); // the person moves on during the read
+    gate.complete(Uint8List.fromList([104, 105]));
+    expect(await dropping, 0);
+    expect(app.pageId, other.id);
+    expect(app.blocks, isEmpty, reason: 'nothing landed on the new page');
+    await app.selectPage(page);
+    expect(app.blocks.length, before, reason: 'nor on the old one');
+  });
+}
+
+/// An engine whose reads of chosen pages wait until released.
+class _GatedEngine implements DocumentEngine {
+  _GatedEngine(this.inner);
+  final DocumentEngine inner;
+  final _gates = <String, Completer<void>>{};
+  void hold(String page) => _gates[page] = Completer<void>();
+  void release(String page) => _gates[page]?.complete();
+
+  @override
+  String get label => inner.label;
+  @override
+  String? get lastSavedHash => inner.lastSavedHash;
+  @override
+  Future<PageData> loadPage(String notebookId, String pageId) async {
+    final g = _gates[pageId];
+    if (g != null) await g.future;
+    return inner.loadPage(notebookId, pageId);
+  }
+
+  @override
+  Future<void> savePage(String notebookId, String pageId, List<Block> blocks,
+          PageProps props) =>
+      inner.savePage(notebookId, pageId, blocks, props);
+  @override
+  void pageRewritten(String pageId) => inner.pageRewritten(pageId);
 }
