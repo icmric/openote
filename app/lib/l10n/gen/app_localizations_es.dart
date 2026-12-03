@@ -5371,6 +5371,10 @@ class LEs extends L {
       'La descarga no terminó o está dañada, así que no se instaló nada. Revisa tu conexión y vuelve a intentarlo.';
 
   @override
+  String get updateNotVerified =>
+      'No se pudo confirmar que esta actualización proviene de Openote, así que no se instaló nada. Revisa tu conexión y vuelve a intentarlo, o descárgala por tu cuenta.';
+
+  @override
   String get updateInstallerFailed => 'No se pudo iniciar el instalador.';
 
   @override

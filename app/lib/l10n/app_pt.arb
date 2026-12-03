@@ -1344,6 +1344,7 @@
   "graphMicrosoftSaid": "A Microsoft disse: {reason}",
   "pdfViewerKeys": "Page Up e Page Down passam as páginas. Arraste para selecionar, {keys} para copiar.",
   "updateDownloadBroken": "O download não terminou ou está danificado, então nada foi instalado. Verifique sua internet e tente de novo.",
+  "updateNotVerified": "Não foi possível confirmar que esta atualização vem do Openote, então nada foi instalado. Verifique sua internet e tente de novo, ou baixe manualmente.",
   "updateInstallerFailed": "Não foi possível iniciar o instalador.",
   "updateReadMore": "Leia mais na página de download.",
   "updateShowMore": "Mostrar mais",

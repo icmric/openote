@@ -7093,6 +7093,10 @@
   "@updateDownloadBroken": {
     "description": "The update’s download did not finish or did not match its checksum."
   },
+  "updateNotVerified": "Couldn’t confirm this update comes from Openote, so nothing was installed. Check your internet and try again, or download it yourself.",
+  "@updateNotVerified": {
+    "description": "The update was not installed because its signature from Openote could not be confirmed (missing, wrong, or the check could not be fetched)."
+  },
   "updateInstallerFailed": "Couldn’t start the installer.",
   "@updateInstallerFailed": {
     "description": "The update’s installer would not start. The reason is under Details (advanced)."

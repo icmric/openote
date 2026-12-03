@@ -52,6 +52,12 @@ dependencies:
   # tree transitively; promoted because this app now imports it directly.
   # BSD-3-Clause (Dart team); audited per LICENSING.md.
   crypto: ^3.0.0
+  # Ed25519 verification of release signatures (#89): the updater refuses an
+  # installer unless SHA256SUMS is signed by a key in packaging/signing/.
+  # Pure Dart with no dependencies of its own (about 5k lines, against 23k for
+  # `cryptography`, which we would use for one function). MIT; audited per
+  # LICENSING.md.
+  pinenacl: ^0.6.0
 
   # PDF export (pure Dart)
   pdf: ^3.10.0

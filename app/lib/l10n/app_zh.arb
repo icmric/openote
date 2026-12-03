@@ -1344,6 +1344,7 @@
   "graphMicrosoftSaid": "Microsoft 回复：{reason}",
   "pdfViewerKeys": "Page Up 和 Page Down 翻页。拖动以选择，{keys} 复制。",
   "updateDownloadBroken": "下载未完成或已损坏，因此没有安装任何内容。请检查网络后重试。",
+  "updateNotVerified": "无法确认此更新来自 Openote，因此没有安装任何内容。请检查网络后重试，或自行下载。",
   "updateInstallerFailed": "无法启动安装程序。",
   "updateReadMore": "在下载页面阅读更多内容。",
   "updateShowMore": "显示更多",

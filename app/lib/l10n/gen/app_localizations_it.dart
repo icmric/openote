@@ -5384,6 +5384,10 @@ class LIt extends L {
       'Il download non è terminato o è danneggiato, quindi non è stato installato nulla. Controlla la connessione e riprova.';
 
   @override
+  String get updateNotVerified =>
+      'Non è stato possibile confermare che questo aggiornamento provenga da Openote, quindi non è stato installato nulla. Controlla la connessione e riprova, oppure scaricalo tu.';
+
+  @override
   String get updateInstallerFailed =>
       'Impossibile avviare il programma di installazione.';
 
