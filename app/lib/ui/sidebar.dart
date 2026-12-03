@@ -76,8 +76,14 @@ List<Widget> _pageEntriesFor(AppState app, TreeNode section) {
       }
       final hasKids = j > i + 1;
       final collapsed = app.collapsedPages.contains(p.id);
+      // Keyed by id, as sections, groups and notebooks are: a rename in
+      // progress belongs to the page, not to the row position (#84).
       out.add(_PageTile(
-          app: app, page: p, hasChildren: hasKids, collapsed: collapsed));
+          key: ValueKey('page-${p.id}'),
+          app: app,
+          page: p,
+          hasChildren: hasKids,
+          collapsed: collapsed));
       if (hasKids) {
         out.add(_Reveal(
           key: ValueKey('fold-${p.id}'),
@@ -2519,6 +2525,7 @@ enum _DropZone { none, before, into, after }
 
 class _PageTile extends StatefulWidget {
   const _PageTile({
+    super.key,
     required this.app,
     required this.page,
     this.hasChildren = false,
@@ -2536,9 +2543,14 @@ class _PageTile extends StatefulWidget {
 class _PageTileState extends State<_PageTile> {
   bool _renaming = false;
 
+  /// The page the field was opened for. The title typed belongs to it whatever
+  /// this row shows by the time Enter is pressed (#84).
+  String? _renamingId;
+
   /// Turn this row into a field. The menu's Rename and the double-click are
   /// the same gesture as far as the row is concerned.
   void _startRename() {
+    _renamingId = page.id;
     if (mounted) setState(() => _renaming = true);
   }
   final _taps = _DoubleTapGate();
@@ -2673,7 +2685,7 @@ class _PageTileState extends State<_PageTile> {
             ? null
             : () {
                 if (_taps.tap()) {
-                  setState(() => _renaming = true);
+                  _startRename();
                   return;
                 }
                 // The click is what aims the keyboard at this row; an InkWell
@@ -2723,7 +2735,7 @@ class _PageTileState extends State<_PageTile> {
                         initial: page.title,
                         style: labelStyle,
                         onSubmit: (v) {
-                          app.renameNode(page.id, v);
+                          app.renameNode(_renamingId ?? page.id, v);
                           if (mounted) setState(() => _renaming = false);
                         },
                         onCancel: () {

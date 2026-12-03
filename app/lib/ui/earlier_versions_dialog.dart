@@ -178,15 +178,28 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
     final v = _top.view;
     final steps = v?.perItem[item];
     if (v == null || steps == null || _busy) return;
-    final before = v.nowCut;
-    if (before == null) return;
+    if (v.nowCut == null) return;
     setState(() => _busy = true);
-    final after = await app.applyRestore(steps);
+    final done = await _apply(steps, v);
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (after != null) _top.restored[item] = (before: before, after: after);
+      if (done != null) _top.restored[item] = done;
     });
+  }
+
+  /// Apply [steps], planned against [v]. If the history has moved on since
+  /// [v] was read (a card synced, a line typed), nothing is written: the
+  /// comparison is read again and shown, and the person decides on that.
+  /// Returns where the restore sat in the history, for Undo.
+  Future<({VersionCut before, VersionCut after})?> _apply(
+      List<RestoreStep> steps, VersionView v) async {
+    try {
+      return await app.applyRestore(steps, plannedAt: v.nowCut);
+    } on RestoreStale {
+      if (mounted) await _compareTop();
+      return null;
+    }
   }
 
   Future<void> _undoItem(String item) async {
@@ -212,13 +225,13 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
     final l = L.of(context);
     final when = _when(l, p.endMs, inSentence: true);
     if (v.kind != NodeKind.page && !await _confirm(v, when)) return;
-    final before = v.nowCut;
-    if (before == null) return;
+    if (v.nowCut == null) return;
     setState(() => _busy = true);
-    final after = await app.applyRestore(v.all);
+    final done = await _apply(v.all, v);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (after == null) return;
+    if (done == null) return;
+    final (:before, :after) = done;
     final id = _top.id;
     final title = _top.title;
     final messenger = widget.messenger;

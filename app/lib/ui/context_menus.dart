@@ -273,6 +273,7 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
     Offset globalPos) async {
   if (!app.selectedIds.contains(b.id)) app.select(b.id);
   final l = L.of(context);
+  final key = app.openKey;
   final action = await showMenu<String>(
     context: context,
     position: RelativeRect.fromLTRB(
@@ -356,6 +357,15 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
           shortcut: l.menuDeleteKey),
     ],
   );
+  // **The block as it is now, by id.** The menu was open as long as the person
+  // looked at it, and a pull in that time replaces every block on the page
+  // with new objects: an edit to the one held here would land on something no
+  // longer on the page and be lost without a word.
+  Block? live() => app.stillOpen(key) ? app.blockById(b.id) : null;
+  if (action == null) return;
+  final now = live();
+  if (now == null) return;
+  b = now;
   switch (action) {
     case 'lock':
       app.pushUndo();
@@ -383,7 +393,10 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
             initial: b.content['bg'] as String?,
             kind: ColourFor.background,
             title: l.menuBackgroundColour);
-        if (hex != null) {
+        // The picker is another wait: look the block up again.
+        final fresh = live();
+        if (hex != null && fresh != null) {
+          b = fresh;
           app.pushUndo();
           if (hex == kColourNone) {
             b.content.remove('bg');
