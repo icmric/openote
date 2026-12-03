@@ -127,7 +127,7 @@ void main() {
     expect(fresh.pages['pg']!.blocks['x']!['content'], {'text': 'local, later'});
     expect(digestDiff(stateDigest(rec.state), stateDigest(fresh)), isEmpty,
         reason: 'a long-running device must hold what a fresh join holds');
-  }, skip: 'S1: the materialiser replays each key in total order (D2)');
+  });
 
   test('C: a save racing the end of a pull loses neither side\'s work',
       () async {
