@@ -1705,5 +1705,18 @@
   "backupNone": "Todavía no hay copias de seguridad en este dispositivo.",
   "backupRestoreTitle": "Restaurar «{name}»",
   "backupRestoreNote": "Vuelve como un bloc de notas nuevo. Nada más cambia.",
-  "oneNoteSignInNote": "Las cuentas de centros educativos y del trabajo suelen necesitar antes el permiso de su equipo de informática."
+  "oneNoteSignInNote": "Las cuentas de centros educativos y del trabajo suelen necesitar antes el permiso de su equipo de informática.",
+  "twoVersionsStatus": "Elegir una versión",
+  "twoVersionsTitle": "Elige qué conservar",
+  "twoVersionsBody": "Dos dispositivos cambiaron estos cuadros a la vez y los cambios no se pueden combinar. Elige qué conservar en cada uno.",
+  "twoVersionsOnPage": "En «{page}»",
+  "twoVersionsKeepBoth": "Conservar ambas",
+  "twoVersionsKeepBothLine": "La otra versión se añade al lado como un segundo cuadro.",
+  "twoVersionsCurrent": "Esta versión",
+  "twoVersionsOther": "La otra versión",
+  "twoVersionsRemoved": "Eliminado en esta versión.",
+  "twoVersionsDrawing": "Dibujo",
+  "twoVersionsBox": "Cuadro",
+  "twoVersionsKeep": "Conservar",
+  "twoVersionsLater": "Más tarde"
 }

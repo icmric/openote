@@ -15,6 +15,7 @@ library;
 
 import 'dart:async';
 
+import 'materializer.dart' show OpStamp, stampOf;
 import 'op.dart';
 import 'op_log.dart';
 
@@ -35,8 +36,9 @@ class OpGap {
 }
 
 /// One `(device, seq)` written twice with different content: two writers
-/// under one id (a restored or cloned install). Refused, never ordered
-/// arbitrarily; the device's run stops before it.
+/// under one id (a restored or cloned install). Both are history and both are
+/// folded, in the total order ([Op.compare] tells them apart by fingerprint);
+/// where they touch one box the person chooses.
 class OpDuplicate {
   const OpDuplicate(this.device, this.seq);
   final String device;
@@ -56,6 +58,7 @@ class OpBatch {
     this.duplicates = const [],
     this.strays = const [],
     this.forks = const [],
+    this.selfSeq = 0,
   });
 
   /// Every device's run, in total order ([Op.compare]). The caller applies
@@ -70,12 +73,18 @@ class OpBatch {
   final List<OpDuplicate> duplicates;
 
   /// Files in `ops/` that are not `<device id>.oplog` (a cloud client's
-  /// conflict copy, `X (1).oplog`). Reported, not read.
+  /// conflict copy, `X (1).oplog`). Read like the rest, and named here for
+  /// the details.
   final List<String> strays;
 
   /// Devices whose resume hint no longer matched their log (it was replaced
   /// by a different, longer one): read again from the start.
   final List<String> forks;
+
+  /// The highest seq of an op under the reading device's own id, found in
+  /// another file and not applied by it, or 0. Anything but 0 means another
+  /// install writes as that device.
+  final int selfSeq;
 
   bool get isEmpty => ops.isEmpty;
 
@@ -130,28 +139,43 @@ abstract interface class OpSource {
 typedef ResumeHint = ({int offset, int seq, int lamport});
 
 /// [OpSource] over a notebook's `ops/` folder: folder sync and git sync.
+///
+/// **Every op in every `*.oplog` file is history** (owner, 3 December): a
+/// device's own log and a cloud client's conflict copy of it (`X (1).oplog`)
+/// alike, which is what the replay at open has always read. A copy that
+/// repeats its log adds nothing, because an op is identified by its stamp and
+/// fingerprint, not by the file it sits in ([applied]); an op found only in a
+/// copy is recovered; and two different ops under one `(device, seq)` are
+/// both folded, in the total order, and reported.
 class LogDirOpSource implements OpSource {
   LogDirOpSource(this.store,
       {required this.self,
       Map<String, ResumeHint> hints = const {},
+      bool Function(Op op)? applied,
       Stream<void>? wake})
       : _hints = {...hints},
+        _applied = applied ?? ((_) => false),
         _wake = wake ?? const Stream<void>.empty();
 
   final OpLogStore store;
 
-  /// This device's id: its own log is not read.
+  /// This device's id: its own log is not read (its ops are applied as they
+  /// are written). Its id in another file is read: see [OpBatch.selfSeq].
   final String self;
 
+  /// Per file name (without `.oplog`): where its last read ended.
   final Map<String, ResumeHint> _hints;
+
+  /// Whether the state the batch is for has applied an op already.
+  final bool Function(Op op) _applied;
   final Stream<void> _wake;
 
   @override
   Stream<void> get wake => _wake;
 
-  /// Where each device's read can resume next time, after the last op this
-  /// batch handed back from it. Persist it only beside the watermark, once
-  /// that batch is in the container.
+  /// Where each file's read can resume next time, after the last op this
+  /// batch read from it. Persist it only beside the watermark, once that
+  /// batch is in the container.
   Map<String, ResumeHint> get hints => Map.unmodifiable(_next);
   final Map<String, ResumeHint> _next = {};
 
@@ -159,85 +183,88 @@ class LogDirOpSource implements OpSource {
   Future<OpBatch> opsAfter(Map<String, int> seen) async {
     final (:devices, :strays) = store.logNames();
     final out = <Op>[];
-    final through = <String, int>{};
-    final gaps = <OpGap>[];
-    final duplicates = <OpDuplicate>[];
+    final taken = <OpStamp>{};
+    // Every op read, applied or not: the watermark covers an op the replay at
+    // open folded (it reaches the container through the pages that open
+    // found behind), so it is not reported as a hole next time.
+    final read = <Op>[];
     final forks = <String>[];
     _next.clear();
-    for (final dev in devices) {
-      if (dev == self) continue;
-      final have = seen[dev] ?? 0;
-      var hint = _hints[dev];
+    for (final name in [...devices, ...strays]) {
+      if (name == self) continue;
+      var hint = _hints[name];
       // A hint is trusted only if the op ending at its offset is still the
-      // one it names, and only if it does not run ahead of the watermark (it
-      // is written beside it, so it never should).
+      // one it names, and, for a device's own log, only if it does not run
+      // ahead of the watermark (it is written beside it, so it never should).
       if (hint != null) {
-        final at = store.opEndingAt(dev, hint.offset);
-        if (hint.seq > have ||
-            at == null ||
-            at.seq != hint.seq ||
-            at.lamport != hint.lamport) {
-          if (at == null || at.seq != hint.seq || at.lamport != hint.lamport) {
-            forks.add(dev);
-          }
+        final at = store.opEndingAt(name, hint.offset);
+        final same =
+            at != null && at.seq == hint.seq && at.lamport == hint.lamport;
+        if (!same) forks.add(name);
+        if (!same || (devices.contains(name) && hint.seq > (seen[name] ?? 0))) {
           hint = null;
         }
       }
       final r =
-          await store.readDeviceFrom(dev, hint?.offset ?? 0, withEnds: true);
-      // Each seq this read holds, by its first line. Usually the file is in
-      // seq order; sorting by seq rather than trusting it is what lets a hole
-      // filled later (a relay, a repaired line) be read when it arrives.
-      final bySeq = <int, int>{};
-      var refused = false;
-      for (var i = 0; i < r.ops.length; i++) {
-        final op = r.ops[i];
-        // Not this log's writer: a log names one device, and only its ops
-        // are read from it.
-        if (op.device != dev || op.seq <= have) continue;
-        final first = bySeq[op.seq];
-        if (first == null) {
-          bySeq[op.seq] = i;
-        } else if (r.ops[first].encode() != op.encode()) {
-          duplicates.add(OpDuplicate(dev, op.seq));
-          refused = true;
-          break;
-        }
+          await store.readDeviceFrom(name, hint?.offset ?? 0, withEnds: true);
+      read.addAll(r.ops);
+      for (final op in r.ops) {
+        // Above its device's watermark an op is handed back even if the
+        // replay at open applied it (the container has not had it; the
+        // materialiser applies it once). Under the watermark only an op
+        // never applied is: a copy repeating its log is not new.
+        final above = op.device != self && op.seq > (seen[op.device] ?? 0);
+        if ((!above && _applied(op)) || !taken.add(stampOf(op))) continue;
+        out.add(op);
       }
-      if (refused) {
-        // Nothing from this device is folded until it is sorted out.
-        if (hint != null) _next[dev] = hint;
-        continue;
-      }
-      // A log file is append-only with one writer and travels whole, so a
-      // line is never inserted before lines already there: a hole with later
-      // lines after it is permanent from the moment it is seen (a garbled
-      // line, or a seq a 1.0.x build numbered and never wrote). It is
-      // reported, and the run goes on past it rather than holding back every
-      // later op of that device for ever.
-      final run = contiguousRun(
-          dev, {for (final e in bySeq.entries) e.key: r.ops[e.value]}, have,
-          holesArePermanent: true);
-      gaps.addAll(run.gaps);
-      out.addAll(run.ops);
-      final taken = {for (final o in run.ops) bySeq[o.seq]!};
-      if (run.through != null) through[dev] = run.through!;
-      // Resume after the longest prefix of the file whose ops of this device
-      // are all folded, so an op left behind a hole is read again next time.
-      int? prefix;
-      for (var i = 0; i < r.ops.length; i++) {
-        final op = r.ops[i];
-        if (op.device == dev && op.seq > have && !taken.contains(i)) break;
-        prefix = i;
-      }
-      if (prefix != null) {
-        final op = r.ops[prefix];
-        _next[dev] = (offset: r.ends[prefix], seq: op.seq, lamport: op.lamport);
+      if (r.ops.isNotEmpty) {
+        final last = r.ops.last;
+        _next[name] = (offset: r.ends.last, seq: last.seq, lamport: last.lamport);
       } else if (hint != null) {
-        _next[dev] = hint;
+        _next[name] = hint;
       }
     }
     out.sort(Op.compare);
+
+    // Per device: the run above its watermark, for the watermark and the gap
+    // report. A file is append-only with one writer and travels whole, so a
+    // hole with later lines after it is permanent from the moment it is seen
+    // (a garbled line, or a seq a 1.0.x build numbered and never wrote): it
+    // is reported and the run goes on. An op under the watermark that was
+    // not applied (a copy filling a hole, a second version) is folded too; it
+    // does not move the watermark.
+    final byDevice = <String, Map<int, Op>>{};
+    final duplicates = <OpDuplicate>[];
+    var selfSeq = 0;
+    for (final op in out) {
+      if (op.device == self && op.seq > selfSeq) selfSeq = op.seq;
+    }
+    for (final op in read) {
+      if (op.device == self) continue;
+      final m = byDevice.putIfAbsent(op.device, () => {});
+      final had = m[op.seq];
+      if (had != null &&
+          had.fingerprint != op.fingerprint &&
+          !duplicates.any((x) => x.device == op.device && x.seq == op.seq)) {
+        duplicates.add(OpDuplicate(op.device, op.seq));
+      }
+      m[op.seq] = had ?? op;
+    }
+    final through = <String, int>{};
+    final gaps = <OpGap>[];
+    for (final e in byDevice.entries) {
+      final have = seen[e.key] ?? 0;
+      final run = contiguousRun(
+          e.key,
+          {
+            for (final o in e.value.entries)
+              if (o.key > have) o.key: o.value
+          },
+          have,
+          holesArePermanent: true);
+      gaps.addAll(run.gaps);
+      if (run.through != null) through[e.key] = run.through!;
+    }
     return OpBatch(
       ops: out,
       through: through,
@@ -245,6 +272,7 @@ class LogDirOpSource implements OpSource {
       duplicates: duplicates,
       strays: strays,
       forks: forks,
+      selfSeq: selfSeq,
     );
   }
 }

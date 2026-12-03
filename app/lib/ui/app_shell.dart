@@ -43,6 +43,8 @@ import 'notebook_manager.dart';
 import 'sync_dot.dart';
 import '../theme/tokens.dart';
 import 'toast.dart';
+import 'click_cursor.dart';
+import 'two_versions_dialog.dart';
 
 /// Layout per style guide §5.4: navigator | (toolbar / canvas-as-hero / status).
 ///
@@ -2324,6 +2326,28 @@ class _StatusBar extends StatelessWidget {
           // notebook — until then there is nothing to say, and a permanent
           // "1 device" chip would be noise.
           if (app.notebookId != null) _SyncChip(app: app),
+          // Two devices left a box with two versions that cannot be put
+          // together (conflict copies, 3 December): the person chooses. The
+          // save chip's shape, in the warning colour, until nothing is left.
+          if (app.versionChoices.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            Semantics(
+              button: true,
+              child: ClickCursor(
+                child: GestureDetector(
+                  onTap: () => showTwoVersionsDialog(context, app),
+                  child: Row(children: [
+                    Icon(Icons.call_split,
+                        size: OnoteIcon.sm, color: context.surfaces.warning),
+                    const SizedBox(width: 5),
+                    Text(L.of(context).twoVersionsStatus,
+                        style: TextStyle(
+                            fontSize: 11, color: context.surfaces.warning)),
+                  ]),
+                ),
+              ),
+            ),
+          ],
           // Background housekeeping, when there is any. Nothing to click and
           // nothing to decide — it says what is happening and goes away.
           // "Without requiring direct input" is not the same as "in secret":

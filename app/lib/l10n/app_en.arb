@@ -8895,5 +8895,62 @@
   "oneNoteSignInNote": "School and work accounts usually need their IT team to allow Openote first.",
   "@oneNoteSignInNote": {
     "description": "Small print on the Microsoft sign-in import route: a school or work account usually cannot be used."
+  },
+  "twoVersionsStatus": "Choose a version",
+  "@twoVersionsStatus": {
+    "description": "Status bar link, in the warning colour, shown when two devices changed the same box at the same time and the person has to choose what to keep. Opens the dialog below."
+  },
+  "twoVersionsTitle": "Choose what to keep",
+  "@twoVersionsTitle": {
+    "description": "Title of the dialog that lists boxes two devices changed at the same time."
+  },
+  "twoVersionsBody": "Two devices changed these boxes at the same time, and the changes can’t be put together. Choose what to keep in each.",
+  "@twoVersionsBody": {
+    "description": "The dialog's one sentence of explanation. Plain words: no \"log\", \"copy\" or \"conflict\"."
+  },
+  "twoVersionsOnPage": "On “{page}”",
+  "@twoVersionsOnPage": {
+    "description": "Heading over one box in the dialog: the page it is on. {page} is the page's title.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "twoVersionsKeepBoth": "Keep both",
+  "@twoVersionsKeepBoth": {
+    "description": "Choice (the default): keep the box as it is and add the other version beside it."
+  },
+  "twoVersionsKeepBothLine": "The other version is added beside this one as a second box.",
+  "@twoVersionsKeepBothLine": {
+    "description": "Line under \"Keep both\" saying what it does."
+  },
+  "twoVersionsCurrent": "This version",
+  "@twoVersionsCurrent": {
+    "description": "Choice: keep the box as the page shows it now. The line under it previews the box."
+  },
+  "twoVersionsOther": "The other version",
+  "@twoVersionsOther": {
+    "description": "Choice: keep the other device's version of the box instead. The line under it previews that version."
+  },
+  "twoVersionsRemoved": "Deleted in this version.",
+  "@twoVersionsRemoved": {
+    "description": "Preview line for a version in which the box was deleted."
+  },
+  "twoVersionsDrawing": "Drawing",
+  "@twoVersionsDrawing": {
+    "description": "Preview line for a box of drawing, which has no words to show."
+  },
+  "twoVersionsBox": "Box",
+  "@twoVersionsBox": {
+    "description": "Preview line for a box with nothing else to show."
+  },
+  "twoVersionsKeep": "Keep",
+  "@twoVersionsKeep": {
+    "description": "Primary button: keep what was chosen for each box."
+  },
+  "twoVersionsLater": "Later",
+  "@twoVersionsLater": {
+    "description": "Button: close the dialog without choosing; the status bar link stays."
   }
 }

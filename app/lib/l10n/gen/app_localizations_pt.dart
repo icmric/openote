@@ -6841,4 +6841,47 @@ class LPt extends L {
   @override
   String get oneNoteSignInNote =>
       'As contas escolares e de trabalho costumam precisar primeiro da autorização da sua equipa de informática.';
+
+  @override
+  String get twoVersionsStatus => 'Escolher uma versão';
+
+  @override
+  String get twoVersionsTitle => 'Escolha o que manter';
+
+  @override
+  String get twoVersionsBody =>
+      'Dois dispositivos alteraram estas caixas ao mesmo tempo e as alterações não podem ser juntas. Escolha o que manter em cada uma.';
+
+  @override
+  String twoVersionsOnPage(String page) {
+    return 'Em “$page”';
+  }
+
+  @override
+  String get twoVersionsKeepBoth => 'Manter ambas';
+
+  @override
+  String get twoVersionsKeepBothLine =>
+      'A outra versão é adicionada ao lado, como uma segunda caixa.';
+
+  @override
+  String get twoVersionsCurrent => 'Esta versão';
+
+  @override
+  String get twoVersionsOther => 'A outra versão';
+
+  @override
+  String get twoVersionsRemoved => 'Eliminado nesta versão.';
+
+  @override
+  String get twoVersionsDrawing => 'Desenho';
+
+  @override
+  String get twoVersionsBox => 'Caixa';
+
+  @override
+  String get twoVersionsKeep => 'Manter';
+
+  @override
+  String get twoVersionsLater => 'Mais tarde';
 }

@@ -1705,5 +1705,18 @@
   "backupNone": "Aucune sauvegarde sur cet appareil pour l’instant.",
   "backupRestoreTitle": "Restaurer « {name} »",
   "backupRestoreNote": "Il revient comme un nouveau bloc-notes. Rien d’autre ne change.",
-  "oneNoteSignInNote": "Les comptes scolaires et professionnels doivent généralement d’abord être autorisés par leur service informatique."
+  "oneNoteSignInNote": "Les comptes scolaires et professionnels doivent généralement d’abord être autorisés par leur service informatique.",
+  "twoVersionsStatus": "Choisir une version",
+  "twoVersionsTitle": "Choisissez ce qu’il faut garder",
+  "twoVersionsBody": "Deux appareils ont modifié ces blocs en même temps, et les modifications ne peuvent pas être réunies. Choisissez ce qu’il faut garder pour chacun.",
+  "twoVersionsOnPage": "Sur « {page} »",
+  "twoVersionsKeepBoth": "Garder les deux",
+  "twoVersionsKeepBothLine": "L’autre version est ajoutée à côté, comme un second bloc.",
+  "twoVersionsCurrent": "Cette version",
+  "twoVersionsOther": "L’autre version",
+  "twoVersionsRemoved": "Supprimé dans cette version.",
+  "twoVersionsDrawing": "Dessin",
+  "twoVersionsBox": "Bloc",
+  "twoVersionsKeep": "Garder",
+  "twoVersionsLater": "Plus tard"
 }

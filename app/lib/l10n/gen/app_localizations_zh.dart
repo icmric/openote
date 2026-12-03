@@ -6510,4 +6510,45 @@ class LZh extends L {
 
   @override
   String get oneNoteSignInNote => '学校和工作账户通常需要其 IT 部门先允许 Openote。';
+
+  @override
+  String get twoVersionsStatus => '选择版本';
+
+  @override
+  String get twoVersionsTitle => '选择要保留的内容';
+
+  @override
+  String get twoVersionsBody => '两台设备同时更改了这些框，这些更改无法合并。请为每个框选择要保留的内容。';
+
+  @override
+  String twoVersionsOnPage(String page) {
+    return '在“$page”中';
+  }
+
+  @override
+  String get twoVersionsKeepBoth => '两者都保留';
+
+  @override
+  String get twoVersionsKeepBothLine => '另一个版本会作为第二个框添加在旁边。';
+
+  @override
+  String get twoVersionsCurrent => '此版本';
+
+  @override
+  String get twoVersionsOther => '另一个版本';
+
+  @override
+  String get twoVersionsRemoved => '此版本中已删除。';
+
+  @override
+  String get twoVersionsDrawing => '绘图';
+
+  @override
+  String get twoVersionsBox => '框';
+
+  @override
+  String get twoVersionsKeep => '保留';
+
+  @override
+  String get twoVersionsLater => '稍后';
 }

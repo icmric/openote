@@ -309,12 +309,7 @@ class SimDevice {
         base = _containerSnapshot(pid);
       },
     ).slice(toWrite);
-    final highest = <String, int>{};
-    for (final op in pending) {
-      if (op.seq > (highest[op.device] ?? 0)) highest[op.device] = op.seq;
-    }
-    highest.forEach(
-        (dev, seq) => rec.markForeignSeen(dev, seq, (k, v) => settings[k] = v));
+    rec.commitPulled((k, v) => settings[k] = v);
     return pending.length;
   }
 }
@@ -371,6 +366,89 @@ class SimRun {
   late final SimNet net;
   late final List<String> pages;
 
+  // ── Conflict copies (owner, 3 December) ──────────────────────────────
+  //
+  // A device "ghost" that no simulated device runs: two installs wrote as it,
+  // so its log and a cloud client's copy of it share some ops, hold different
+  // ops under one stamp for others, and the same seq under another Lamport
+  // for the rest. Each device receives the two files at its own pace, so
+  // every arrival order is met. And stale copies of the real devices' logs
+  // (a prefix, as a cloud client leaves when it keeps the older side).
+  final List<String> _ghostLog = [], _ghostCopy = [];
+  final Map<(String, String), int> _ghostDone = {};
+  final Map<String, List<String>> _stale = {};
+  final Set<(String, String)> _staleDone = {};
+
+  void ghostWrite(Random rng) {
+    final pid = pages[rng.nextInt(pages.length)];
+    final have = devices.first.container[pid]?.keys.toList() ?? const [];
+    final bid = have.isNotEmpty && rng.nextBool()
+        ? have[rng.nextInt(have.length)]
+        : 'ghost-b${rng.nextInt(3)}';
+    final seq = _ghostLog.length + 1;
+    final lc = max(1, devices.first.store.highestLamport() + rng.nextInt(5) - 3);
+    String line(String text, int l) => Op(
+            device: 'ghost',
+            seq: seq,
+            lamport: l,
+            timestamp: 1,
+            kind: OpKind.blockSet,
+            data: {
+              'pageId': pid,
+              'block': Block(
+                      id: bid,
+                      type: BlockType.text,
+                      x: 0,
+                      y: 0,
+                      content: {'text': text})
+                  .toJson()
+            }).encode();
+    _ghostLog.add(line('ghost $seq', lc));
+    switch (rng.nextInt(3)) {
+      case 0:
+        _ghostCopy.add(_ghostLog.last);
+      case 1:
+        _ghostCopy.add(line('ghost $seq, the other install', lc));
+      default:
+        _ghostCopy.add(line('ghost $seq, later', lc + 1));
+    }
+  }
+
+  void staleCopy(Random rng) {
+    final src = devices[rng.nextInt(devices.length)];
+    final lines = net._lines(src);
+    _stale['${src.name} (${_stale.length + 1})'] =
+        lines.sublist(0, rng.nextInt(lines.length + 1));
+  }
+
+  /// Deliver some of the ghost's files and the stale copies to [d] (all of
+  /// them when [rng] is null).
+  void deliverCopies(SimDevice d, Random? rng) {
+    for (final (file, lines) in [('ghost', _ghostLog), ('ghost (1)', _ghostCopy)]) {
+      if (rng != null && rng.nextBool()) continue;
+      final done = _ghostDone[(file, d.name)] ?? 0;
+      if (done >= lines.length) continue;
+      final end =
+          rng == null ? lines.length : min(lines.length, done + 1 + rng.nextInt(3));
+      final f = d.store.logFor(file)..parent.createSync(recursive: true);
+      f.writeAsStringSync('${lines.sublist(done, end).join('\n')}\n',
+          mode: FileMode.append, flush: true);
+      _ghostDone[(file, d.name)] = end;
+    }
+    for (final e in _stale.entries) {
+      if (rng != null && rng.nextBool()) continue;
+      if (!_staleDone.add((e.key, d.name))) continue;
+      d.store.logFor(e.key)
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(e.value.map((l) => '$l\n').join(), flush: true);
+    }
+  }
+
+  bool get _copiesDelivered => devices.every((d) =>
+      (_ghostDone[('ghost', d.name)] ?? 0) == _ghostLog.length &&
+      (_ghostDone[('ghost (1)', d.name)] ?? 0) == _ghostCopy.length &&
+      _stale.keys.every((k) => _staleDone.contains((k, d.name))));
+
   Future<void> setUp() async {
     root = Directory.systemTemp.createTempSync('onote_sim_');
     devices = [
@@ -407,12 +485,18 @@ class SimRun {
           net.deliver(s, d);
         }
       }
+      for (final d in devices) {
+        deliverCopies(d, null);
+      }
       var moved = 0;
       for (final d in devices) {
         d.save();
         moved += await d.pull();
       }
-      if (moved == 0 && net.allDelivered && devices.every((d) => !d.dirty)) {
+      if (moved == 0 &&
+          net.allDelivered &&
+          _copiesDelivered &&
+          devices.every((d) => !d.dirty)) {
         return;
       }
     }
@@ -424,10 +508,23 @@ class SimRun {
   /// [coldStarts] makes restarts as common as deliveries, which is how a
   /// device comes to replay another's change to a block before its editor
   /// has received it: the three-way merge's case.
-  Future<void> drive({bool restarts = true, bool coldStarts = false}) async {
+  Future<void> drive(
+      {bool restarts = true, bool coldStarts = false, bool copies = false}) async {
     final rng = Random(seed);
     for (var i = 0; i < steps; i++) {
       final d = devices[rng.nextInt(devices.length)];
+      if (copies && rng.nextInt(100) < 25) {
+        switch (rng.nextInt(4)) {
+          case 0:
+          case 1:
+            ghostWrite(rng);
+          case 2:
+            staleCopy(rng);
+          default:
+            deliverCopies(d, rng);
+        }
+        continue;
+      }
       final roll = rng.nextInt(100);
       if (d.openPage == null || roll < 8) {
         d.openPageAction(pages[rng.nextInt(pages.length)]);
@@ -479,7 +576,14 @@ class SimRun {
                 Block.fromJson(jsonDecode(jsonEncode(b)) as Map<String, dynamic>)
             ],
             PageProps.fromJson(d.containerProps[pid]));
-        if (canonicalJson(have) != canonicalJson(ref.pageMirror(pid))) {
+        // The replay's props through the same defaults the container's
+        // went through: a page only another device's ops ever touched (the
+        // ghost's) has no props op, and its container copy has the defaults.
+        final want = ref.pageMirror(pid);
+        want['page'] = PageProps.fromJson(
+                (want['page'] as Map?)?.cast<String, dynamic>())
+            .toJson();
+        if (canonicalJson(have) != canonicalJson(want)) {
           violations.add('${d.name}: container page $pid differs from the '
               'sorted replay');
         }
@@ -495,13 +599,15 @@ Future<List<String>> runSeeds(Iterable<int> seeds,
     {int devices = 3,
     int steps = 40,
     bool restarts = true,
-    bool coldStarts = false}) async {
+    bool coldStarts = false,
+    bool copies = false}) async {
   final failures = <String>[];
   for (final seed in seeds) {
     final run = SimRun(seed, deviceCount: devices, steps: steps);
     try {
       await run.setUp();
-      await run.drive(restarts: restarts, coldStarts: coldStarts);
+      await run.drive(
+          restarts: restarts, coldStarts: coldStarts, copies: copies);
     } catch (e, st) {
       run.violations.add('threw $e\n$st');
     } finally {

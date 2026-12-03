@@ -6789,4 +6789,47 @@ class LEn extends L {
   @override
   String get oneNoteSignInNote =>
       'School and work accounts usually need their IT team to allow Openote first.';
+
+  @override
+  String get twoVersionsStatus => 'Choose a version';
+
+  @override
+  String get twoVersionsTitle => 'Choose what to keep';
+
+  @override
+  String get twoVersionsBody =>
+      'Two devices changed these boxes at the same time, and the changes can’t be put together. Choose what to keep in each.';
+
+  @override
+  String twoVersionsOnPage(String page) {
+    return 'On “$page”';
+  }
+
+  @override
+  String get twoVersionsKeepBoth => 'Keep both';
+
+  @override
+  String get twoVersionsKeepBothLine =>
+      'The other version is added beside this one as a second box.';
+
+  @override
+  String get twoVersionsCurrent => 'This version';
+
+  @override
+  String get twoVersionsOther => 'The other version';
+
+  @override
+  String get twoVersionsRemoved => 'Deleted in this version.';
+
+  @override
+  String get twoVersionsDrawing => 'Drawing';
+
+  @override
+  String get twoVersionsBox => 'Box';
+
+  @override
+  String get twoVersionsKeep => 'Keep';
+
+  @override
+  String get twoVersionsLater => 'Later';
 }

@@ -13,6 +13,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import '../core/off_thread.dart';
 import '../store/fs.dart';
 import 'dart:math' as math;
@@ -29,6 +30,7 @@ import 'op.dart';
 import 'op_log.dart';
 import 'op_source.dart';
 import 'page_snapshot.dart';
+import 'version_choices.dart';
 
 /// The result of [SyncRecorder.proveBlobs] — the invariant every later step of
 /// the v0.17 storage plan is gated on, stated as a value rather than a boolean
@@ -224,7 +226,9 @@ class SyncRecorder {
     final state = Materializer(keepOps: false)
       ..applyAll(all)
       ..dropTails();
-    final behind = _behindPages(all, _watermarks(store, notebookId, readSetting));
+    final seen = _watermarks(store, notebookId, readSetting);
+    final behind = _behindPages(all, seen);
+    _addLateInCopies(behind, store, seen, _copyMarks(store, notebookId, readSetting));
     final recorder = SyncRecorder._(
       notebookId: notebookId,
       store: store,
@@ -281,7 +285,10 @@ class SyncRecorder {
     // data (maps, sets, lists of ops), which is what makes the O(1) handoff
     // possible.
     final (state, seqByDevice, lamport, behind) = await _replayInIsolate(
-        notebookPath, logDir, _watermarks(store, notebookId, readSetting));
+        notebookPath,
+        logDir,
+        _watermarks(store, notebookId, readSetting),
+        _copyMarks(store, notebookId, readSetting));
 
     final device = DeviceIdentity.resolve(
       store: store,
@@ -337,6 +344,42 @@ class SyncRecorder {
     return out;
   }
 
+  /// Each conflict copy's resume mark ([foreignOffsetKey] under the copy's
+  /// file name), read before the replay. Empty when there are no copies.
+  static Map<String, int> _copyMarks(OpLogStore store, String notebookId,
+          Object? Function(String key) readSetting) =>
+      {
+        for (final c in store.logNames().strays)
+          c: (readSetting(foreignOffsetKey(notebookId, c)) as num?)?.toInt() ?? 0
+      };
+
+  /// Pages a conflict copy changed after its resume mark with an op under
+  /// its device's watermark (a hole it fills, or a second version): the seq
+  /// watermark cannot say those are not in the container, the copy's mark
+  /// can. An op the device's own log also holds is not new.
+  static void _addLateInCopies(Map<String, Set<String>> behind,
+      OpLogStore store, Map<String, int> seen, Map<String, int> copyMarks) {
+    final late = <Op>[];
+    copyMarks.forEach((copy, mark) {
+      for (final op in store.readDeviceFromSync(copy, mark)) {
+        if (op.seq <= (seen[op.device] ?? 0)) late.add(op);
+      }
+    });
+    if (late.isEmpty) return;
+    final inOwnLog = <OpStamp>{
+      for (final dev in {for (final o in late) o.device})
+        for (final o in store.readDevice(dev)) stampOf(o)
+    };
+    for (final op in late) {
+      if (inOwnLog.contains(stampOf(op))) continue;
+      for (final k in keysOf(op)) {
+        if (k.startsWith('page:')) {
+          (behind[op.device] ??= <String>{}).add(k.substring(5));
+        }
+      }
+    }
+  }
+
   void _noteBehindAtOpen(Map<String, Set<String>> byDevice) {
     for (final e in byDevice.entries) {
       if (e.key != device.id) containerBehind.addAll(e.value);
@@ -357,8 +400,8 @@ class SyncRecorder {
   /// `Timer`, which is unsendable. The failure is a runtime throw on spawn,
   /// found by test, not by the compiler.
   static Future<(Materializer, Map<String, int>, int, Map<String, Set<String>>)>
-      _replayInIsolate(
-          String notebookPath, String? logDir, Map<String, int> seen) {
+      _replayInIsolate(String notebookPath, String? logDir,
+          Map<String, int> seen, Map<String, int> copyMarks) {
     return offThread(() {
       final store = OpLogStore.forNotebook(notebookPath, logDir: logDir);
       final all = store.readAll();
@@ -370,13 +413,15 @@ class SyncRecorder {
       }
       // Tails dropped HERE, before the hand-off: a self-contained replay keeps
       // every op per key, which must not be what crosses back.
+      final behind = _behindPages(all, seen);
+      _addLateInCopies(behind, store, seen, copyMarks);
       return (
         Materializer(keepOps: false)
           ..applyAll(all)
           ..dropTails(),
         seqs,
         lamport,
-        _behindPages(all, seen),
+        behind,
       );
     });
   }
@@ -927,51 +972,131 @@ class SyncRecorder {
   Future<List<Op>> pendingForeignOps(
       Object? Function(String key) readSetting) async {
     // One listing — on a cloud-folder notebook it is real I/O.
-    final (:devices, strays: _) = store.logNames();
+    final (:devices, :strays) = store.logNames();
     final seen = <String, int>{};
     final hints = <String, ResumeHint>{};
-    for (final dev in devices) {
-      if (dev == device.id) continue;
+    for (final name in [...devices, ...strays]) {
+      if (name == device.id) continue;
+      final isDevice = devices.contains(name);
       final have =
-          (readSetting(foreignSeqKey(notebookId, dev)) as num?)?.toInt() ?? 0;
-      seen[dev] = have;
+          (readSetting(foreignSeqKey(notebookId, name)) as num?)?.toInt() ?? 0;
+      if (isDevice) seen[name] = have;
       // **From where we left off, not from the beginning.** Reading every
       // log whole on every pull measured 1,977 ms on a real notebook, on the
       // UI thread, even when nothing had changed. The offset is only a hint
       // now: [LogDirOpSource] checks the op ending at it before trusting it.
+      // A conflict copy has one too, under its file name (the key 1.0.x
+      // kept for it when it read the copy as a device).
       final at =
-          (readSetting(foreignOffsetKey(notebookId, dev)) as num?)?.toInt();
+          (readSetting(foreignOffsetKey(notebookId, name)) as num?)?.toInt();
       if (at == null || at <= 0) continue;
-      final named = _parseHintOp(readSetting(foreignHintKey(notebookId, dev)));
+      final named =
+          _parseHintOp(readSetting(foreignHintKey(notebookId, name)));
       if (named != null) {
-        hints[dev] = (offset: at, seq: named.seq, lamport: named.lamport);
+        hints[name] = (offset: at, seq: named.seq, lamport: named.lamport);
       } else {
         // An offset written before the op was kept beside it: take the op
-        // there as the one it names, if it is one this device has folded.
-        final op = store.opEndingAt(dev, at);
-        if (op != null && op.device == dev && op.seq <= have) {
-          hints[dev] = (offset: at, seq: op.seq, lamport: op.lamport);
+        // there as the one it names, if it is one this device has applied.
+        final op = store.opEndingAt(name, at);
+        if (op != null && state.hasApplied(op)) {
+          hints[name] = (offset: at, seq: op.seq, lamport: op.lamport);
         }
       }
     }
     // Built locally and swapped in at the end: a second caller could land
     // inside the paced read, and a half-filled hint map would hand
-    // [markForeignSeen] an offset past ops the container never received.
-    final source = LogDirOpSource(store, self: device.id, hints: hints);
+    // [commitPulled] an offset past ops the container never received.
+    final source = LogDirOpSource(store,
+        self: device.id, hints: hints, applied: state.hasApplied);
     final batch = await source.opsAfter(seen);
     lastBatch = batch;
     if (batch.hasProblems) {
       debugPrint('[openote/sync] $notebookId: '
           '${[...batch.gaps, ...batch.duplicates].join('; ')}'
-          '${batch.strays.isEmpty ? '' : ' strays: ${batch.strays.join(', ')}'}'
+          '${batch.strays.isEmpty ? '' : ' copies: ${batch.strays.join(', ')}'}'
           '${batch.forks.isEmpty ? '' : ' replaced logs: ${batch.forks.join(', ')}'}');
+    }
+    // An op under this device's id that it never wrote (every op it wrote is
+    // applied, so only another writer's is left in the batch): another
+    // install writes as this device, and their seqs collide. Fork before the
+    // next append (as [_checkOwnLog] does).
+    if (batch.selfSeq > 0 && !takenOver) {
+      debugPrint('[openote/sync] $notebookId: a copy holds seq '
+          '${batch.selfSeq} under this device\'s id; forking');
+      takenOver = true;
+      onTakenOver?.call();
     }
     _resumeAt
       ..clear()
       ..addAll(source.hints);
+    _pulledThrough
+      ..clear()
+      ..addAll(batch.through);
     // THE WHOLE BATCH, IN ONE SORT ([LogDirOpSource] sorts it), BEFORE
     // ANYTHING IS APPLIED: a partially ordered fold is a divergence.
     return batch.ops;
+  }
+
+  /// Per device, the seq watermark the last [pendingForeignOps] reached.
+  final Map<String, int> _pulledThrough = {};
+
+  /// The last [pendingForeignOps]'s batch is in the container: move every
+  /// device's seq watermark and every file's resume mark to where it read.
+  void commitPulled(void Function(String key, Object? value) writeSetting) {
+    _pulledThrough.forEach((dev, seq) {
+      if (dev != device.id) {
+        writeSetting(foreignSeqKey(notebookId, dev), seq);
+      }
+    });
+    _resumeAt.forEach((name, at) {
+      writeSetting(foreignOffsetKey(notebookId, name), at.offset);
+      writeSetting(foreignHintKey(notebookId, name), '${at.seq}:${at.lamport}');
+    });
+  }
+
+  // ── Two versions of a box (conflict copies) ──────────────────────────
+
+  /// Boxes with two versions that could not be put together, for the person
+  /// to choose between ([findBoxVersions]). The log is read off the UI
+  /// thread, and only when two versions of one op were folded at all.
+  Future<List<BoxVersions>> versionChoices() async {
+    if (state.divergent.isEmpty) return const [];
+    final dirPath = store.dir.path;
+    final all = await offThread(() => OpLogStore(Directory(dirPath)).readAll());
+    return findBoxVersions(state, all);
+  }
+
+  /// Keep [box] (one of [c]'s versions; null removes the box): recorded as
+  /// a whole `block.set` (or a removal) later than every version, so each
+  /// replay ends at it. The page is then behind until the pull writes it.
+  void keepVersion(BoxVersions c, Map<String, dynamic>? box) {
+    _commit([
+      box == null
+          ? _op(OpKind.blockRemove, {'pageId': c.pageId, 'blockId': c.blockId})
+          : _op(OpKind.blockSet, {
+              'pageId': c.pageId,
+              'block': {...box, 'id': c.blockId}
+            }),
+    ]);
+    containerBehind.add(c.pageId);
+  }
+
+  /// Keep the current box and put every other version beside it as a box of
+  /// its own. Nothing is lost whichever version was right.
+  void keepBoth(BoxVersions c) {
+    final present = [
+      if (c.current != null) c.current!,
+      for (final o in c.others)
+        if (o != null) o
+    ];
+    if (present.isEmpty) return keepVersion(c, null);
+    _commit([
+      _op(OpKind.blockSet,
+          {'pageId': c.pageId, 'block': {...present.first, 'id': c.blockId}}),
+      for (final o in present.skip(1))
+        _op(OpKind.blockSet, {'pageId': c.pageId, 'block': besideCopy(o)}),
+    ]);
+    containerBehind.add(c.pageId);
   }
 
   /// What the last [pendingForeignOps] found besides ops: gaps, duplicates,
@@ -1101,28 +1226,10 @@ class SyncRecorder {
           if (n.deletedAt != null) (n.id, n.deletedAt!)
       ];
 
-  /// Record that [device]'s ops up to [seq] are folded in.
+  /// Where [pendingForeignOps] stopped reading each file, this call.
   ///
-  /// The caller advances the watermark only after writing the materialised
-  /// pages into the container ([wroteThrough]).
-  void markForeignSeen(String dev, int seq,
-      void Function(String key, Object? value) writeSetting) {
-    writeSetting(foreignSeqKey(notebookId, dev), seq);
-    // Persist where the read got to, so the next pull resumes instead of
-    // re-parsing megabytes. Written only alongside the seq watermark — the two
-    // must advance together, or a crash between them could leave an offset
-    // past ops the container never received.
-    final at = _resumeAt[dev];
-    if (at != null) {
-      writeSetting(foreignOffsetKey(notebookId, dev), at.offset);
-      writeSetting(foreignHintKey(notebookId, dev), '${at.seq}:${at.lamport}');
-    }
-  }
-
-  /// Where [pendingForeignOps] stopped reading each foreign log, this call.
-  ///
-  /// Not persisted here: only [markForeignSeen] writes it, and only for a
-  /// device whose ops actually reached the container.
+  /// Not persisted here: only [commitPulled] writes it, once the batch has
+  /// reached the container.
   final Map<String, ResumeHint> _resumeAt = {};
 
   /// The byte offset watermark, beside [foreignSeqKey].

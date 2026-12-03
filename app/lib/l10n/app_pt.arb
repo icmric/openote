@@ -1705,5 +1705,18 @@
   "backupNone": "Ainda não há cópias de segurança neste dispositivo.",
   "backupRestoreTitle": "Restaurar «{name}»",
   "backupRestoreNote": "Volta como um novo bloco de anotações. Nada mais muda.",
-  "oneNoteSignInNote": "As contas escolares e de trabalho costumam precisar primeiro da autorização da sua equipa de informática."
+  "oneNoteSignInNote": "As contas escolares e de trabalho costumam precisar primeiro da autorização da sua equipa de informática.",
+  "twoVersionsStatus": "Escolher uma versão",
+  "twoVersionsTitle": "Escolha o que manter",
+  "twoVersionsBody": "Dois dispositivos alteraram estas caixas ao mesmo tempo e as alterações não podem ser juntas. Escolha o que manter em cada uma.",
+  "twoVersionsOnPage": "Em “{page}”",
+  "twoVersionsKeepBoth": "Manter ambas",
+  "twoVersionsKeepBothLine": "A outra versão é adicionada ao lado, como uma segunda caixa.",
+  "twoVersionsCurrent": "Esta versão",
+  "twoVersionsOther": "A outra versão",
+  "twoVersionsRemoved": "Eliminado nesta versão.",
+  "twoVersionsDrawing": "Desenho",
+  "twoVersionsBox": "Caixa",
+  "twoVersionsKeep": "Manter",
+  "twoVersionsLater": "Mais tarde"
 }

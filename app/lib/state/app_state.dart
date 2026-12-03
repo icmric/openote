@@ -96,6 +96,7 @@ import '../sync/pull_pipeline.dart';
 import '../sync/cloud_folders.dart';
 import '../sync/mirrors.dart';
 import '../sync/sync_recorder.dart';
+import '../sync/version_choices.dart';
 
 enum Tool { select, text, pen, highlighter, eraser, lasso }
 
@@ -1946,6 +1947,7 @@ class AppState extends ChangeNotifier
       );
       _recorders[nb] = r;
       r.onTakenOver = () => _ownLogTakenOver(nb, r);
+      _noteVersionChoices(nb, r);
       _backfillTree(nb, r);
       // Copy the container's blobs into `blobs/` — for a shared notebook that
       // is the whole point, and it is a no-op for a local-only one. In the
@@ -1999,6 +2001,74 @@ class AppState extends ChangeNotifier
       rememberSeq: (s) => _rememberSeq(nb, s),
     );
     if (identical(_recorders[nb], r)) _recorders.remove(nb);
+  }
+
+  // ── Two versions of a box (conflict copies, owner 3 December) ─────────
+
+  final Map<String, List<BoxVersions>> _versionChoices = {};
+
+  /// Boxes of the open notebook that two devices changed at the same time
+  /// under one device's name, with versions that cannot be put together
+  /// (`SyncRecorder.versionChoices`). The status bar offers the choice while
+  /// this is not empty.
+  List<BoxVersions> get versionChoices =>
+      _versionChoices[notebookId] ?? const [];
+
+  Future<void>? _versionLookup;
+
+  /// The last look for boxes with two versions, for a test to wait on.
+  @visibleForTesting
+  Future<void> get debugVersionLookup => _versionLookup ?? Future.value();
+
+  /// For the screenshots: a list as if two installs had written it.
+  @visibleForTesting
+  void debugSetVersionChoices(String nb, List<BoxVersions> found) {
+    _versionChoices[nb] = found;
+    notifyListeners();
+  }
+
+  /// Look again for boxes with two versions, after an open or a pull. Free
+  /// when no two versions of one op were ever folded.
+  void _noteVersionChoices(String nb, SyncRecorder r) {
+    if (r.state.divergent.isEmpty && !_versionChoices.containsKey(nb)) return;
+    _versionLookup = r.versionChoices().then((found) {
+      if (_disposed || !identical(_recorders[nb], r)) return;
+      if (found.isEmpty) {
+        if (_versionChoices.remove(nb) == null) return;
+      } else {
+        _versionChoices[nb] = found;
+      }
+      notifyListeners();
+    }, onError: (Object e) {
+      // stays-english: a note for the log, not a message
+      debugPrint('[openote/sync] could not list versions in $nb: $e');
+    });
+  }
+
+  /// Keep what the person chose for each box: [keep] maps a box to the
+  /// version to keep (null removes the box), and a box in [both] keeps its
+  /// current version with the others beside it. Recorded as ordinary edits,
+  /// then written into the notebook by a pull, which records any unsaved
+  /// edit of the open page first.
+  Future<void> keepVersions(String nb,
+      {Map<BoxVersions, Map<String, dynamic>?> keep = const {},
+      Set<BoxVersions> both = const {}}) async {
+    final r = _recorderFor(nb);
+    if (r == null) return;
+    try {
+      for (final c in both) {
+        r.keepBoth(c);
+      }
+      for (final e in keep.entries) {
+        r.keepVersion(e.key, e.value);
+      }
+    } catch (e) {
+      // stays-english: a note for the log and Details, not a message
+      _noteLogProblem('keeping a version in $nb', e);
+      return;
+    }
+    await syncPull(nb);
+    _noteVersionChoices(nb, r);
   }
 
   /// The record of the seq this device last wrote to [nb].
@@ -2074,6 +2144,7 @@ class AppState extends ChangeNotifier
         winner = r;
         _recorders[nb] = r;
         r.onTakenOver = () => _ownLogTakenOver(nb, r);
+        _noteVersionChoices(nb, r);
         r.seedTitle(ref.title);
         _backfillTree(nb, r);
         _startBlobBackfill(nb, r);
@@ -3294,19 +3365,16 @@ class AppState extends ChangeNotifier
           'how six section groups per notebook became pages');
     }
 
-    // Watermark per device, only after the writes landed — a crash mid-pull
-    // must re-apply rather than skip.
-    final highest = <String, int>{};
-    for (final op in pending) {
-      if (op.seq > (highest[op.device] ?? 0)) highest[op.device] = op.seq;
-    }
-    highest
-        .forEach((dev, seq) => r.markForeignSeen(dev, seq, _repo.setSetting));
+    // Watermark per device and resume mark per file (a conflict copy's too),
+    // only after the writes landed: a crash mid-pull must re-apply rather
+    // than skip.
+    r.commitPulled(_repo.setSetting);
 
     // Re-read the tree. The open page was handed over in its own turn of the
     // page phase, with the user's edits recorded first (finding C): reloading
     // it here, after the writes, replaced whatever was typed meanwhile.
     reloadNodes();
+    _noteVersionChoices(nb, r);
     lastSyncPull = pending.length;
     _invalidateSyncStatus();
     notifyListeners();

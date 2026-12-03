@@ -1705,5 +1705,18 @@
   "backupNone": "此设备上还没有备份。",
   "backupRestoreTitle": "恢复“{name}”",
   "backupRestoreNote": "它会作为新笔记本恢复，其他内容不变。",
-  "oneNoteSignInNote": "学校和工作账户通常需要其 IT 部门先允许 Openote。"
+  "oneNoteSignInNote": "学校和工作账户通常需要其 IT 部门先允许 Openote。",
+  "twoVersionsStatus": "选择版本",
+  "twoVersionsTitle": "选择要保留的内容",
+  "twoVersionsBody": "两台设备同时更改了这些框，这些更改无法合并。请为每个框选择要保留的内容。",
+  "twoVersionsOnPage": "在“{page}”中",
+  "twoVersionsKeepBoth": "两者都保留",
+  "twoVersionsKeepBothLine": "另一个版本会作为第二个框添加在旁边。",
+  "twoVersionsCurrent": "此版本",
+  "twoVersionsOther": "另一个版本",
+  "twoVersionsRemoved": "此版本中已删除。",
+  "twoVersionsDrawing": "绘图",
+  "twoVersionsBox": "框",
+  "twoVersionsKeep": "保留",
+  "twoVersionsLater": "稍后"
 }

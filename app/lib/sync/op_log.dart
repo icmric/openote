@@ -717,6 +717,27 @@ class OpLogStore {
     return ops;
   }
 
+  /// [readDevice] from byte [from], in one synchronous read: for the small
+  /// unread tail of a conflict copy at open, inside the replay's isolate.
+  List<Op> readDeviceFromSync(String device, int from) {
+    final f = logFor(device);
+    if (!f.existsSync()) return const [];
+    final raf = f.openSync();
+    try {
+      final len = raf.lengthSync();
+      if (from >= len) return const [];
+      raf.setPositionSync(from < 0 ? 0 : from);
+      final text = utf8.decode(raf.readSync(len - (from < 0 ? 0 : from)),
+          allowMalformed: true);
+      return [
+        for (final line in const LineSplitter().convert(text))
+          if (Op.decode(line) case final op?) op
+      ];
+    } finally {
+      raf.closeSync();
+    }
+  }
+
   /// [readDevice] from a byte offset, for a caller that has already seen the
   /// prefix.
   ///

@@ -36,6 +36,8 @@ import 'package:openote/core/secret_store.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
 import 'package:openote/ui/onenote_cloud_dialog.dart';
 import 'package:openote/ui/merge_dialog.dart';
+import 'package:openote/ui/two_versions_dialog.dart';
+import 'package:openote/sync/version_choices.dart';
 import 'package:openote/core/onote_text.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
@@ -947,6 +949,26 @@ void main() {
             details: 'details'))),
     'lock': (t, app, c) async =>
         unawaited(askNewPasscode(c, 'Week 3')),
+    // Two versions of a box (conflict copies, 3 December): the status bar's
+    // link under it, Keep both chosen.
+    'two-versions': (t, app, c) async {
+      Map<String, dynamic> box(String text) => {
+            'id': 'v',
+            'type': 'text',
+            'x': 0,
+            'y': 0,
+            'content': {'text': text}
+          };
+      app.debugSetVersionChoices(app.notebookId!, [
+        BoxVersions(
+            pageId: app.pageId!,
+            blockId: 'v',
+            current: box('Momentum is mass times velocity, p = mv.'),
+            others: [box('Momentum is mass times velocity. Conserved in a closed system.')]),
+      ]);
+      await t.pumpAndSettle();
+      unawaited(showTwoVersionsDialog(c, app));
+    },
     // Merging notebooks: opened from the open notebook, a second ticked,
     // into a new notebook with its name typed.
     'merge': (t, app, c) async {

@@ -6845,4 +6845,47 @@ class LEs extends L {
   @override
   String get oneNoteSignInNote =>
       'Las cuentas de centros educativos y del trabajo suelen necesitar antes el permiso de su equipo de informática.';
+
+  @override
+  String get twoVersionsStatus => 'Elegir una versión';
+
+  @override
+  String get twoVersionsTitle => 'Elige qué conservar';
+
+  @override
+  String get twoVersionsBody =>
+      'Dos dispositivos cambiaron estos cuadros a la vez y los cambios no se pueden combinar. Elige qué conservar en cada uno.';
+
+  @override
+  String twoVersionsOnPage(String page) {
+    return 'En «$page»';
+  }
+
+  @override
+  String get twoVersionsKeepBoth => 'Conservar ambas';
+
+  @override
+  String get twoVersionsKeepBothLine =>
+      'La otra versión se añade al lado como un segundo cuadro.';
+
+  @override
+  String get twoVersionsCurrent => 'Esta versión';
+
+  @override
+  String get twoVersionsOther => 'La otra versión';
+
+  @override
+  String get twoVersionsRemoved => 'Eliminado en esta versión.';
+
+  @override
+  String get twoVersionsDrawing => 'Dibujo';
+
+  @override
+  String get twoVersionsBox => 'Cuadro';
+
+  @override
+  String get twoVersionsKeep => 'Conservar';
+
+  @override
+  String get twoVersionsLater => 'Más tarde';
 }

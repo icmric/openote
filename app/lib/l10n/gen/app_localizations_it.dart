@@ -6859,4 +6859,47 @@ class LIt extends L {
   @override
   String get oneNoteSignInNote =>
       'Gli account di scuola e lavoro di solito richiedono prima l’autorizzazione del loro reparto IT.';
+
+  @override
+  String get twoVersionsStatus => 'Scegli una versione';
+
+  @override
+  String get twoVersionsTitle => 'Scegli cosa tenere';
+
+  @override
+  String get twoVersionsBody =>
+      'Due dispositivi hanno modificato questi riquadri nello stesso momento e le modifiche non si possono unire. Scegli cosa tenere per ciascuno.';
+
+  @override
+  String twoVersionsOnPage(String page) {
+    return 'In «$page»';
+  }
+
+  @override
+  String get twoVersionsKeepBoth => 'Tieni entrambe';
+
+  @override
+  String get twoVersionsKeepBothLine =>
+      'L’altra versione viene aggiunta accanto, come secondo riquadro.';
+
+  @override
+  String get twoVersionsCurrent => 'Questa versione';
+
+  @override
+  String get twoVersionsOther => 'L’altra versione';
+
+  @override
+  String get twoVersionsRemoved => 'Eliminato in questa versione.';
+
+  @override
+  String get twoVersionsDrawing => 'Disegno';
+
+  @override
+  String get twoVersionsBox => 'Riquadro';
+
+  @override
+  String get twoVersionsKeep => 'Tieni';
+
+  @override
+  String get twoVersionsLater => 'Più tardi';
 }
