@@ -13242,10 +13242,7 @@ class AppState extends ChangeNotifier
   /// the person the rest of their undo history or their redo.
   void _treeStep(Future<void> Function() step,
       {required List<String> undo, required List<String> redo}) {
-    final nb = notebookId;
     void putBack() {
-      // Another notebook's stacks are not these ones to put back.
-      if (notebookId != nb) return;
       _undo
         ..clear()
         ..addAll(undo);
