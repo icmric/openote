@@ -91,6 +91,7 @@ import '../sync/folder_watch.dart';
 import '../sync/saf_folder.dart';
 import '../sync/op.dart';
 import '../sync/op_log.dart';
+import '../sync/page_snapshot.dart';
 import '../sync/cloud_folders.dart';
 import '../sync/mirrors.dart';
 import '../sync/sync_recorder.dart';
@@ -2849,7 +2850,10 @@ class AppState extends ChangeNotifier
         // so the ~1 s a first read of a 64.6 MB log costs is spent in ~8 ms
         // slices the window can paint and type between instead of one block.
         final pending = await r.pendingForeignOps(_repo.getSetting);
-        if (pending.isEmpty) continue;
+        // Pages can be behind with nothing new to read: the replay at open
+        // folded ops the container never received (a pull that failed, or
+        // one cut short by the app closing).
+        if (pending.isEmpty && r.containerBehind.isEmpty) continue;
         total += await _syncPullLocked(nb, r, pending);
         // A pull is the moment the folder gains files. Said unconditionally
         // rather than only for `blob.put` ops: the bytes are not carried BY
@@ -3045,6 +3049,11 @@ class AppState extends ChangeNotifier
     // have a `nodes` row by the time the page phase runs", filled by the node
     // phase and consulted by the page phase.
     final rooted = <String>{};
+    // Every page whose container copy is behind the log, not only those this
+    // batch touched: the replay at open may have folded ops for pages the
+    // container never received, and a save that merged with another device's
+    // work leaves its page behind until now.
+    final toWrite = {...changed.pages, ...r.containerBehind};
     var orphanNodes = 0;
     var orphanPages = 0;
     var unknownKinds = 0;
@@ -3145,7 +3154,7 @@ class AppState extends ChangeNotifier
           });
         });
       }
-      await _inChunks(changed.pages.toList(), _pullPageChunk, (slice) {
+      await _inChunks(toWrite.toList(), _pullPageChunk, (slice) {
         _repo.runInTransaction(nb, () {
           for (final pageId in slice) {
             // **NO NODE ROW, NO MIRROR ROW.** `changed.pages` is every page an
@@ -3173,6 +3182,9 @@ class AppState extends ChangeNotifier
             // container actually holds.
             if (!rooted.contains(pageId) && !_repo.hasNode(nb, pageId)) {
               orphanPages++;
+              // Not behind any more either: there is no copy to bring up to
+              // date. An op that names it again puts it back.
+              r.wroteThrough([pageId]);
               continue;
             }
             final mirror = r.materialisedPage(pageId);
@@ -3185,6 +3197,8 @@ class AppState extends ChangeNotifier
             _repo.writePage(nb, pageId, blocks, props);
           }
         });
+        // After the slice's transaction committed: these copies are current.
+        r.wroteThrough(slice);
       });
       if (changed.treeChanged) {
         // Deletions LAST, and this is the half that has to stay after the
@@ -3247,11 +3261,10 @@ class AppState extends ChangeNotifier
     // copy's editor, and the next save wrote it there. Checked again after the
     // await, because the user can switch page or notebook while it loads.
     final openPage = pageId;
-    if (notebookId == nb && openPage != null && changed.pages.contains(openPage)) {
+    if (notebookId == nb && openPage != null && toWrite.contains(openPage)) {
       final data = await engine.loadPage(nb, openPage);
       if (notebookId == nb && pageId == openPage) {
-        blocks = data.blocks;
-        pageProps = data.props;
+        _receivePage(openPage, data);
         docRevision++;
       }
     }
@@ -4186,15 +4199,13 @@ class AppState extends ChangeNotifier
           pages: 0, tables: 0, refused: 0, deferred: true);
     }
     await flushSave();
-    // **Catch up with the other devices FIRST, or this work is undone.** A
-    // pull rebuilds each changed page from the op log, and the log still holds
-    // the pre-conversion `block.set` ops; recording ours is refused while
-    // `foreignPending` is true, so converting now would be silently reverted
-    // by the very next pull. This is not hypothetical — it is exactly what
-    // happened to the ink conversion, and cost forty-five seconds of work.
+    // **Catch up with the other devices FIRST.** A conversion reads each
+    // page's container copy; a page whose copy is behind the log
+    // ([SyncRecorder.containerBehind]) is converted after the pull has
+    // written it, so the conversion works on everything the page holds.
     await syncPull(nb);
     final rec = await warmRecorder(nb);
-    if (rec != null && rec.foreignPending) {
+    if (rec != null && rec.containerBehind.isNotEmpty) {
       return const TableConversionResult(
           pages: 0, tables: 0, refused: 0, deferred: true);
     }
@@ -4217,7 +4228,7 @@ class AppState extends ChangeNotifier
             (_dirty ||
                 _pulling ||
                 notebookId != nb ||
-                (rec?.foreignPending ?? false))) {
+                (rec?.containerBehind.contains(candidates[i]) ?? false))) {
           aborted = true;
           break;
         }
@@ -4414,7 +4425,7 @@ class AppState extends ChangeNotifier
     // rebuilds each page from the log, which still holds the old versions.
     await syncPull(nb);
     final rec = await warmRecorder(nb);
-    if (rec != null && rec.foreignPending) {
+    if (rec != null && rec.containerBehind.isNotEmpty) {
       return const CardUpgradeResult(
           pages: 0, cards: 0, refused: 0, deferred: true);
     }
@@ -4436,7 +4447,7 @@ class AppState extends ChangeNotifier
             (_dirty ||
                 _pulling ||
                 notebookId != nb ||
-                (rec?.foreignPending ?? false))) {
+                (rec?.containerBehind.contains(candidates[i]) ?? false))) {
           aborted = true;
           break;
         }
@@ -4560,16 +4571,19 @@ class AppState extends ChangeNotifier
     // (`materialisedPage`), and the log still holds the pre-conversion giant
     // inline-ink `block.set` ops. Converting writes the small reference form
     // into the container and records a new, later `block.set` so the two
-    // agree — EXCEPT that `SyncRecorder.page` refuses to record anything while
-    // `foreignPending` is true (the guard that stops a restart deleting the
-    // other device's work). So on a syncing notebook the conversion silently
-    // recorded nothing, and the very next pull materialised all 113 pages back
-    // to their inline form from the log. Forty-five seconds, perfectly undone.
+    // agree — EXCEPT that the recorder used to refuse to record anything while
+    // another device's ops were waiting to be folded in (the old guard that
+    // stopped a restart deleting the other device's work). So on a syncing
+    // notebook the conversion silently recorded nothing, and the very next
+    // pull materialised all 113 pages back to their inline form from the log.
+    // Forty-five seconds, perfectly undone.
     //
-    // Folding first clears the flag, so the conversion is recorded and sticks.
+    // Recording is no longer refused ([SyncRecorder.recordEdit] records only
+    // what the conversion changed). Folding first still matters: it brings
+    // every page's container copy up to date before it is converted.
     await syncPull(nb);
     final rec = await warmRecorder(nb);
-    if (rec != null && rec.foreignPending) {
+    if (rec != null && rec.containerBehind.isNotEmpty) {
       // Still behind — another device's ops arrived during the fold. Refusing
       // is right: converting now would be thrown away again, and doing 45
       // seconds of work that silently reverts is the bug being fixed.
@@ -4624,7 +4638,7 @@ class AppState extends ChangeNotifier
             (_dirty ||
                 _pulling ||
                 notebookId != nb ||
-                (rec?.foreignPending ?? false))) {
+                (rec?.containerBehind.contains(candidates[i]) ?? false))) {
           // The user did something — typed, pulled, switched notebooks. An
           // unattended run yields to all of it immediately: each converted
           // page is already durable (container write + recorded op), and the
@@ -4651,8 +4665,11 @@ class AppState extends ChangeNotifier
           }
           _repo.writePage(nb, pageId, out, data.props);
           // The log has to learn the new shape too, or a rebuild would still
-          // produce the old giant blocks and the two would disagree.
-          _recorderFor(nb)?.page(pageId, out, data.props);
+          // produce the old giant blocks and the two would disagree. The
+          // before is the stored copy this conversion read (D1).
+          _recorderFor(nb)?.recordEdit(
+              before: PageSnapshot.of(pageId, data.stored, data.props),
+              after: PageSnapshot.of(pageId, out, data.props));
           freed += before - _repo.pageJsonBytes(nb, pageId);
           converted++;
         } catch (e) {
@@ -4697,8 +4714,7 @@ class AppState extends ChangeNotifier
       // Skipping is safe either way: the next `flushSave` converts whatever
       // it is handed through `persistAll`.
       final data = await engine.loadPage(nb, pageId!);
-      blocks = data.blocks;
-      pageProps = data.props;
+      _receivePage(pageId!, data);
       docRevision++;
     }
     _invalidateSyncStatus();
@@ -4843,8 +4859,7 @@ class AppState extends ChangeNotifier
     final pid = pageId;
     if (nb == notebookId && pid != null) {
       final data = await engine.loadPage(nb, pid);
-      blocks = data.blocks;
-      pageProps = data.props;
+      _receivePage(pid, data);
       docRevision++;
     }
     notifyListeners();
@@ -5109,12 +5124,10 @@ class AppState extends ChangeNotifier
   ///  * unsaved edits, where a block naming a video is in memory only;
   ///  * a sync in flight or an import owning the log, either of which is
   ///    actively rewriting the pages being scanned;
-  ///  * another device's operations still to fold in. This is the guard that
-  ///    matters most. `SyncRecorder.page` records nothing while
-  ///    `foreignPending` is true, so in that state the notebook's own recent
-  ///    edits are missing from the log — and a video whose only reference is
-  ///    an unfolded op is a video the scan would call unused. Folding first is
-  ///    the same fix the ink conversion needed for the same reason.
+  ///  * another device's operations not yet written into the container
+  ///    ([SyncRecorder.containerBehind]). This is the guard that matters
+  ///    most: a video whose only reference is an op the container has not
+  ///    been given is a video the scan would call unused.
   Future<VideoSweep> findUnusedVideos(String nb) async {
     final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
     if (ref == null) return const VideoSweep();
@@ -5122,7 +5135,7 @@ class AppState extends ChangeNotifier
       return VideoSweep(refusal: strings.storageStillSaving);
     }
     final rec = await warmRecorder(nb);
-    if (rec != null && rec.foreignPending) {
+    if (rec != null && rec.containerBehind.isNotEmpty) {
       return VideoSweep(refusal: strings.storageChangesArriving);
     }
     // The ten notable deletions are a garbage-collection root (source 3 in
@@ -5307,8 +5320,15 @@ class AppState extends ChangeNotifier
   void _writePage(String nb, String pageId, List<Block> blocks, PageProps p) {
     final stored = InkStorage.persistAll(
         blocks, (bytes) => importBlob(nb, bytes, inkMimeType));
+    final rec = _recorderFor(nb);
+    // The container copy this write replaces is the "before": the change
+    // recorded is what this write did to it, never what the container lacks
+    // that the replay holds (D1).
+    final before = rec == null ? null : _storedSnapshot(nb, pageId);
     _repo.writePage(nb, pageId, stored, p);
-    _recorderFor(nb)?.page(pageId, stored, p);
+    if (rec != null && before != null) {
+      rec.recordEdit(before: before, after: PageSnapshot.of(pageId, stored, p));
+    }
   }
 
   /// Store a blob during import (images pulled out of a `.one` file).
@@ -5688,6 +5708,27 @@ class AppState extends ChangeNotifier
   @override
   List<Block> blocks = [];
   PageProps pageProps = PageProps();
+
+  /// **The open page as the editor last received it** (sync-core-rework.md
+  /// D1, D3): what it loaded, or what its last recorded save wrote. A save
+  /// records the difference between this and [blocks], so only what the user
+  /// changed reaches the log, whatever other devices have done to the page
+  /// meanwhile. Null with no page open.
+  @visibleForTesting
+  PageSnapshot? editorBase;
+
+  /// The container's copy of a page, in the stored shape, as a snapshot.
+  PageSnapshot _storedSnapshot(String nb, String pid) {
+    final d = _repo.readPageStored(nb, pid);
+    return PageSnapshot.of(pid, d.blocks, d.props);
+  }
+
+  /// Hand the editor a page read from the container, with its [editorBase].
+  void _receivePage(String pid, PageData data) {
+    blocks = data.blocks;
+    pageProps = data.props;
+    editorBase = PageSnapshot.of(pid, data.stored, data.props);
+  }
 
   /// The block with this id on the open page, or null.
   ///
@@ -10812,6 +10853,7 @@ class AppState extends ChangeNotifier
     if (id == null) {
       blocks = [];
       pageProps = PageProps();
+      editorBase = null;
     } else {
       // A Drive-folder notebook not yet read in all the way has only an old page
       // to show: wait, with the page area saying so, rather than open it, repair
@@ -10830,8 +10872,7 @@ class AppState extends ChangeNotifier
         if (pageId != id || notebookId != nbNow) return;
       }
       final data = await engine.loadPage(notebookId!, id);
-      blocks = data.blocks;
-      pageProps = data.props;
+      _receivePage(id, data);
       _repairImportedFieldCodes();
       // A table on the page you just opened becomes a table in the paragraph
       // it belongs to, here and now. See [convertOpenPageTables]: it is free
@@ -14497,6 +14538,10 @@ class AppState extends ChangeNotifier
     // a throwing save (disk full, DB locked) left the page marked clean and the
     // status bar claiming "Saved" while the change was never persisted.
     final id = pageId!, nb = notebookId!;
+    // What the editor received, captured before anything awaits: a page load
+    // or a pull landing meanwhile replaces [editorBase], and this save's
+    // edits were made against the copy that was there when it began.
+    final base = editorBase;
     // Read-only: the container is a cache of the log, and writing this page
     // into it while the log holds ops we cannot read would make the cache
     // disagree with the only authority there is. `_dirty` stays true so the
@@ -14537,6 +14582,12 @@ class AppState extends ChangeNotifier
         for (final b in snapshot['blocks'] as List)
           Block.fromJson(b as Map<String, dynamic>)
       ];
+      // A page the editor was handed without [_receivePage] (a test, a path
+      // that sets [blocks] itself) has no base: the container copy this save
+      // replaces is the nearest thing to what it was shown.
+      final before = (base != null && base.pageId == id)
+          ? base
+          : _storedSnapshot(nb, id);
       // The engine owns persistence: version snapshot (throttled, SYNC-8) + the
       // mirror write, plus content-hash change-detection on the Rust engine (a
       // save whose hash is unchanged is skipped). See RustEngine/MirrorEngine.
@@ -14572,12 +14623,19 @@ class AppState extends ChangeNotifier
       // NOT report "changes kept in memory" (they are not in memory, they are
       // saved) and must not leave the page dirty for a retry that would rewrite
       // a container that is already correct.
+      final after = PageSnapshot.of(id, toSave, props);
       try {
-        rec?.page(id, toSave, props);
+        // **What the user did, not what the replay lacks** (D1): the diff is
+        // between what the editor received and what it saves now.
+        rec?.recordEdit(before: before, after: after);
         // The recording landed, so whatever stopped the last one has cleared.
         // Without this the message is sticky: a cloud client holding the file
         // for one second would keep saying "not recorded" all session.
         if (rec != null) _logError = null;
+        // The next save diffs from here. Only after the recording landed: a
+        // failed one leaves the base where it was, so the next save records
+        // this edit too instead of losing it from the log.
+        if (identical(editorBase, base) && pageId == id) editorBase = after;
       } catch (e) {
         // stays-english: a note for the log and Details, not a message
         _noteLogProblem('recording the save of $id failed', e);

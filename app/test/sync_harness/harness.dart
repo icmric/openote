@@ -33,6 +33,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/sync/materializer.dart';
 import 'package:openote/sync/op.dart';
 import 'package:openote/sync/op_log.dart';
+import 'package:openote/sync/page_snapshot.dart';
 import 'package:openote/sync/sync_recorder.dart';
 
 import 'digest.dart';
@@ -64,6 +65,9 @@ class SimDevice {
   List<Block> editor = [];
   bool dirty = false;
 
+  /// `AppState.editorBase`: the open page as the editor received it.
+  PageSnapshot? base;
+
   /// What the user did since the last save, by block id.
   final Set<String> touched = {};
   final Set<String> removedByUser = {};
@@ -92,6 +96,9 @@ class SimDevice {
     if (openPage != null) _openPage(openPage!);
   }
 
+  PageSnapshot _containerSnapshot(String pageId) => PageSnapshot.ofJson(
+      pageId, container[pageId] ?? const {}, containerProps[pageId]);
+
   List<Block> _load(String pageId) {
     final page = container[pageId] ?? const {};
     final ids = page.keys.toList()..sort();
@@ -104,6 +111,7 @@ class SimDevice {
   void _openPage(String pageId) {
     openPage = pageId;
     editor = _load(pageId);
+    base = _containerSnapshot(pageId);
     touched.clear();
     removedByUser.clear();
     // Opening a page marks it dirty in the app (the title-band repair), which
@@ -159,7 +167,7 @@ class SimDevice {
   static String _word(Random rng) =>
       String.fromCharCodes([for (var i = 0; i < 1 + rng.nextInt(4); i++) 97 + rng.nextInt(26)]);
 
-  // ── The pipeline (today's, as AppState runs it) ─────────────────────
+  // ── The pipeline, as AppState runs it ───────────────────────────────
 
   /// `AppState._flushSaveOnce`: the container first, then the recorder.
   void save() {
@@ -175,26 +183,49 @@ class SimDevice {
     final props = PageProps.fromJson(containerProps[pageId]);
     containerProps[pageId] = jsonDecode(canonicalJson(props.toJson())) as Map<String, dynamic>;
     final seqBefore = rec.lastWritten.seq;
-    rec.page(pageId, blocks, props);
+    final before = base?.pageId == pageId ? base! : PageSnapshot.empty(pageId);
+    // What the replay held for the blocks the user touched, before this save:
+    // where another device changed one too, the log gets the merge.
+    final theirs = {
+      for (final id in {...touched, ...removedByUser})
+        id: rec.state.pages[pageId]?.blocks[id] == null
+            ? null
+            : canonicalJson(rec.state.pages[pageId]!.blocks[id])
+    };
+    final after = PageSnapshot.of(pageId, blocks, props);
+    rec.recordEdit(before: before, after: after);
+    base = after;
     dirty = false;
-    _checkSave(pageId, seqBefore);
+    _checkSave(pageId, seqBefore, before, theirs);
     touched.clear();
     removedByUser.clear();
   }
 
-  void _checkSave(String pageId, int seqBefore) {
+  void _checkSave(String pageId, int seqBefore, PageSnapshot before,
+      Map<String, String?> theirs) {
     final state = rec.state.pages[pageId];
+    bool changedElsewhere(String id) =>
+        theirs[id] != null &&
+        before.blocks[id] != null &&
+        theirs[id] != before.blocks[id];
     // No lost acknowledged edit: what the container now holds for each block
-    // the user changed is what the log says.
+    // the user changed is what the log says, merged with the other device's
+    // change where there was one.
     for (final id in touched) {
       final b = container[pageId]![id];
       if (b == null) continue;
-      if (canonicalJson(state?.blocks[id]) != canonicalJson(b)) {
+      final want = changedElsewhere(id)
+          ? canonicalJson(mergeJson(jsonDecode(before.blocks[id]!), b,
+              jsonDecode(theirs[id]!)))
+          : canonicalJson(b);
+      if (canonicalJson(state?.blocks[id]) != want) {
         violations.add('$name: lost edit to block $id on $pageId '
             '(saved to the container, not recorded in the log)');
       }
     }
     for (final id in removedByUser) {
+      // A removal of a block someone else has changed since keeps their work.
+      if (changedElsewhere(id)) continue;
       if (state?.blocks.containsKey(id) ?? false) {
         violations.add('$name: lost removal of block $id on $pageId');
       }
@@ -231,10 +262,11 @@ class SimDevice {
   /// `AppState.syncPull` / `_syncPullLocked`.
   Future<int> pull() async {
     final pending = await rec.pendingForeignOps((k) => settings[k]);
-    if (pending.isEmpty) return 0;
+    if (pending.isEmpty && rec.containerBehind.isEmpty) return 0;
     save(); // the pull flushes first
     final changed = rec.applyForeign(pending);
-    for (final pid in changed.pages) {
+    final toWrite = {...changed.pages, ...rec.containerBehind};
+    for (final pid in toWrite) {
       final mirror = rec.materialisedPage(pid);
       container[pid] = {
         for (final b in (mirror['blocks'] as List))
@@ -244,6 +276,7 @@ class SimDevice {
       containerProps[pid] =
           jsonDecode(canonicalJson(mirror['page'])) as Map<String, dynamic>;
     }
+    rec.wroteThrough(toWrite);
     final highest = <String, int>{};
     for (final op in pending) {
       if (op.seq > (highest[op.device] ?? 0)) highest[op.device] = op.seq;
@@ -251,8 +284,9 @@ class SimDevice {
     highest.forEach(
         (dev, seq) => rec.markForeignSeen(dev, seq, (k, v) => settings[k] = v));
     final open = openPage;
-    if (open != null && changed.pages.contains(open)) {
+    if (open != null && toWrite.contains(open)) {
       editor = _load(open);
+      base = _containerSnapshot(open);
     }
     return pending.length;
   }
@@ -359,7 +393,11 @@ class SimRun {
   }
 
   /// The random interleaving.
-  Future<void> drive({bool restarts = true}) async {
+  ///
+  /// [coldStarts] makes restarts as common as deliveries, which is how a
+  /// device comes to replay another's change to a block before its editor
+  /// has received it: the three-way merge's case.
+  Future<void> drive({bool restarts = true, bool coldStarts = false}) async {
     final rng = Random(seed);
     for (var i = 0; i < steps; i++) {
       final d = devices[rng.nextInt(devices.length)];
@@ -376,10 +414,17 @@ class SimRun {
         d.save();
       } else if (roll < 80) {
         await d.pull();
-      } else if (roll < 95) {
+      } else if (roll < (coldStarts ? 88 : 95)) {
         final src = devices[rng.nextInt(devices.length)];
         net.deliver(src, d, max: 1 + rng.nextInt(3));
       } else if (restarts) {
+        // A device that starts with other devices' lines already in its
+        // folder replays them before its editor has received them.
+        if (coldStarts) {
+          for (final src in devices) {
+            net.deliver(src, d);
+          }
+        }
         d.restart();
       }
     }
@@ -420,13 +465,16 @@ class SimRun {
 
 /// Run [seeds] and return the reports of the runs that broke an invariant.
 Future<List<String>> runSeeds(Iterable<int> seeds,
-    {int devices = 3, int steps = 40, bool restarts = true}) async {
+    {int devices = 3,
+    int steps = 40,
+    bool restarts = true,
+    bool coldStarts = false}) async {
   final failures = <String>[];
   for (final seed in seeds) {
     final run = SimRun(seed, deviceCount: devices, steps: steps);
     try {
       await run.setUp();
-      await run.drive(restarts: restarts);
+      await run.drive(restarts: restarts, coldStarts: coldStarts);
     } catch (e, st) {
       run.violations.add('threw $e\n$st');
     } finally {

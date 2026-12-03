@@ -3793,6 +3793,7 @@ class Repository {
     return PageData(
       InkStorage.workingAll(data.blocks, (h) => getBlob(notebookId, h)),
       data.props,
+      stored: data.blocks,
     );
   }
 

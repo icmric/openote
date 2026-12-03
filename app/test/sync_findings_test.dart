@@ -99,7 +99,7 @@ void main() {
         reason: 'the edit must be in the log, or every other device loses it '
             'and so does this one at its next rebuild');
     expect(app.blocks.map((b) => b.id).toSet(), {'mine', 'theirs'});
-  }, skip: 'S2: the save is recorded against what the editor had (D1)');
+  });
 
   test('B (#69): a foreign op that sorts before a local one does not win '
       'because it arrived later', () {
@@ -198,7 +198,7 @@ void main() {
     await app.syncPull(nb);
     expect(replayed(store, page).keys.toSet(), {'mine', 'theirs'});
     expect(idsInContainer(nb, page), ['mine', 'theirs']);
-  }, skip: 'S2: a block never in the editor cannot be recorded as removed (D1)');
+  });
 
   test('F (#61): undo after a pull leaves the other device\'s blocks alone',
       () async {
