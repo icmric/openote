@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../core/escape_html.dart';
 import '../markdown/md_cards.dart';
 import '../math/substitute.dart';
 import '../model/models.dart';
@@ -227,9 +228,5 @@ String _num(double v) {
   return r == r.roundToDouble() ? r.toInt().toString() : r.toString();
 }
 
-String _xml(String s) => s
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+String _xml(String s) => escapeHtml(s);
 

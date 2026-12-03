@@ -19,8 +19,6 @@
 /// Pure functions over lines; no widgets, so each is testable on its own.
 library;
 
-import 'dart:convert' show HtmlEscape, HtmlEscapeMode;
-
 import 'md_syntax.dart' show mdBulletRe, mdDividerRe, mdNumberedRe, mdQuoteRe;
 
 /// An opening fence line, read.
@@ -148,8 +146,3 @@ bool startsNewBlock(String line) =>
     mdBulletRe.hasMatch(line) ||
     mdNumberedRe.hasMatch(line) ||
     openFence(line) != null;
-
-const HtmlEscape _escape = HtmlEscape(HtmlEscapeMode.attribute);
-
-/// The one HTML escape: `& < > " '`, safe in text and in an attribute.
-String escapeHtml(String s) => _escape.convert(s);
