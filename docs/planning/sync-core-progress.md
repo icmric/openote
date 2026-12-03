@@ -460,10 +460,11 @@ getter/setter beside a new `contentRevision`). New code in `lib/sync/remote_appl
 2. ~~Holes in existing logs.~~ Answered 3 Dec: debug log only.
 3. ~~Conflict copies at open.~~ Answered 3 Dec: merge them, in the pull and at open, and let the
    person choose where they can't be put together. Done; see "Conflict copies are merged".
-4. **S4: a box another device removed while you were typing in it** is kept and saved back (the
-   plan's "keep it"). The plan also says "flag a conflict"; that needs a notice with new strings in
-   seven languages, so it is not in S4. Recommended: a one-line status-bar notice, like "Choose a
-   version". Say if you want it.
+4. ~~A notice for a box deleted elsewhere while being typed in.~~ Answered 4 Dec: yes, a short
+   notice. Built: the status bar says *Kept a box deleted on another device* (seven languages,
+   `keptDeletedBox`) while the person is still in that box; leaving it ends the note. Test: the
+   removal test in `live_remote_apply_test.dart` (fails with the line taken out). Style guide word
+   list updated; it uses the housekeeping note's existing look, so the design board is unchanged.
 5. **S4: two devices typing in the same box at once** (see the S4 log). Phase 2 (D7.2) is where
    this is fixed; nothing in S4 depends on it.
 

@@ -5913,7 +5913,13 @@ class AppState extends ChangeNotifier
     pageProps = data.props;
     editorBase = PageSnapshot.of(pid, data.stored, data.props);
     _parkedRemote.clear();
+    keptDeletedBoxId = null;
   }
+
+  /// **A box another device deleted while it was being typed in here**, kept
+  /// (owner, 4 December: say so). The status bar says it while the person is
+  /// still in that box; leaving the box ends it.
+  String? keptDeletedBoxId;
 
   /// **Another device's copy of the open page, taken in place**
   /// (sync-core-rework.md D5). What the pull does instead of [_receivePage] and
@@ -5971,6 +5977,7 @@ class AppState extends ChangeNotifier
       debugPrint('[openote/sync] kept ${r.kept.length} box(es) removed on '
           'another device while being edited here; the next save puts them '
           'back');
+      keptDeletedBoxId = r.kept.first;
       markDirty();
     }
     contentRevision++;
@@ -14475,6 +14482,9 @@ class AppState extends ChangeNotifier
     }
     // Editing moved on: a block another device changed meanwhile takes it now.
     _releaseHeldRemote();
+    if (keptDeletedBoxId != null && editingBlockId != keptDeletedBoxId) {
+      keptDeletedBoxId = null;
+    }
     notifyListeners();
   }
 
