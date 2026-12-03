@@ -5615,6 +5615,19 @@ class AppState extends ChangeNotifier
   @override
   String? pageId;
 
+  /// **Which page is open, as a value to carry across an `await`.**
+  ///
+  /// Anything that reads, picks or copies something slowly and then writes it
+  /// into "the open page" took the page it started on for granted. Capture
+  /// this before the first await and ask [stillOpen] before writing: the same
+  /// notebook and the same page, by exact id.
+  ({String? notebook, String? page}) get openKey =>
+      (notebook: notebookId, page: pageId);
+
+  /// Whether the page [key] named is still the open one.
+  bool stillOpen(({String? notebook, String? page}) key) =>
+      key.page != null && key == openKey;
+
   /// The notebook [pageId] was opened in, set by [selectPage]. A save of the
   /// open page is only ever written there: `notebookId` can change under a
   /// page that has not been replaced yet. Null where something set [pageId]
@@ -10966,9 +10979,13 @@ class AppState extends ChangeNotifier
         } finally {
           pageLoading = false;
         }
-        if (pageId != id || notebookId != nbNow) return;
+        if (!stillOpen((notebook: nbNow, page: id))) return;
       }
+      final loading = (notebook: notebookId, page: id);
       final data = await engine.loadPage(notebookId!, id);
+      // Another page (or notebook) was chosen while this one was read: its
+      // blocks are not for the page that is open now.
+      if (!stillOpen(loading)) return;
       _receivePage(id, data);
       _repairImportedFieldCodes();
       // A table on the page you just opened becomes a table in the paragraph
