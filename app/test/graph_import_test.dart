@@ -905,6 +905,24 @@ void main() {
       expect(sink.purged, hasLength(1));
     });
 
+    test('resuming into an existing notebook never purges its sections (#58)',
+        () async {
+      // On a resume `sink.nodes()` is the WHOLE tree, not a starter section:
+      // every section the earlier run wrote is in it.
+      final sink = RecordingSink()
+        ..seeded = [
+          TreeNode(kind: NodeKind.section, title: 'Week 1', position: 'a'),
+          TreeNode(kind: NodeKind.section, title: 'Week 2', position: 'b'),
+        ];
+      await importNotebookFromGraph(
+        client: twoSections(),
+        notebookId: 'nb1',
+        sink: sink,
+        purgeStarter: false,
+      );
+      expect(sink.purged, isEmpty);
+    });
+
     test('an import that brought nothing leaves the starter section alone',
         () async {
       // Otherwise a failed import produces a notebook with nothing in it at

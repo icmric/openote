@@ -5504,6 +5504,9 @@ class AppState extends ChangeNotifier
           shouldCancel: shouldCancel,
           skipPageIds: u.donePageIds.toSet(),
           seedLinks: u.linkMap,
+          // The notebook is the student's already; its sections are not a
+          // starter to clear away (#58).
+          purgeStarter: false,
         );
       } finally {
         client.close();
