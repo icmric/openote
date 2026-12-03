@@ -12,6 +12,7 @@
 library;
 
 import '../markdown/md_cards.dart';
+import '../markdown/md_lex.dart' show mapOutsideCode;
 import '../model/inline_atom.dart';
 
 // Characters illegal in Windows/macOS/Linux filenames, plus control chars.
@@ -62,7 +63,12 @@ final _highColourWrap = RegExp(
 ///    highlight is not, which is the most of it that survives;
 ///  * `[[Title|id]]` wiki-links → `[Title](onote://page/id)`; `[[Title]]` →
 ///    `[Title]` (Data Model Spec §5.2 strict-Markdown mapping).
-String markdownInline(String text) {
+///
+/// Fenced code and `code spans` are left exactly as written: a code sample that holds `[[x]]`
+/// or `{{#ff0000 y}}` is not markup.
+String markdownInline(String text) => mapOutsideCode(text, _markdownInline);
+
+String _markdownInline(String text) {
   // Until nothing changes, not once: a colour can hold a colour —
   // recolouring part of a coloured phrase writes `{{#a big {{#b word}}}}` —
   // and one lazy pass takes the outer pair as far as the FIRST `}}`, leaving

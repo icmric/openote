@@ -352,5 +352,16 @@ void main() {
       expect(rows, hasLength(1));
       expect(rows.single, contains('<br>'));
     });
+
+    test('text that looks like HTML is escaped, since #html:true is on (#82)', () {
+      final b = tagged('Why <b>x</b> & y?\n  a < b > c & d',
+          [NoteTag(kind: TagKind.question, line: 0)]);
+      final tsv = cardsToAnkiTsv(cards(b));
+      final row = tsv.split('\n').firstWhere((l) => l.startsWith('Why'));
+      final f = row.split('\t');
+      expect(f[0], 'Why &lt;b&gt;x&lt;/b&gt; &amp; y?');
+      expect(f[1], 'a &lt; b &gt; c &amp; d');
+      expect(tsv, contains('#html:true'));
+    });
   });
 }

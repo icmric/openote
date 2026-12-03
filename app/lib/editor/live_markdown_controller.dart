@@ -719,6 +719,16 @@ class LiveMarkdownController extends TextEditingController {
       ea--;
       eb--;
     }
+    // **A deletion that lines up with whole objects is not an edit inside
+    // one.** Every reference begins with `!`, so removing one that has a `!`
+    // right after it (or right before it) reads, from both ends, as eating the
+    // reference's tail and leaving its head: the common prefix runs one
+    // character into the object. Widening that "edit" to the whole object then
+    // ate the neighbouring `!` as well (#91). If some deletion of exactly the
+    // length that went, starting a little earlier, turns the old text into the
+    // new one and cuts no object, that is what happened.
+    final gone = a.length - b.length;
+    if (gone > 0 && _removesWholeObjects(a, b, p, gone, objs)) return next;
     for (final o in objs) {
       if (!(p > o.start && p < o.end) && !(ea > o.start && ea < o.end)) {
         continue;
@@ -759,6 +769,23 @@ class LiveMarkdownController extends TextEditingController {
       );
     }
     return next;
+  }
+
+  /// True when [b] is [a] with [gone] characters removed from some start
+  /// `s <= p` (every `s` the common prefix allows, looking back at most
+  /// [gone] places and a bounded few more) and neither end of that removal
+  /// falls inside one of [objs].
+  static bool _removesWholeObjects(String a, String b, int p, int gone,
+      List<({int start, int end})> objs) {
+    final lowest = (p - gone - 8) < 0 ? 0 : p - gone - 8;
+    for (var s = p; s >= lowest; s--) {
+      if (a.substring(s + gone) != b.substring(s)) continue;
+      final e = s + gone;
+      final cuts = objs.any((o) =>
+          (s > o.start && s < o.end) || (e > o.start && e < o.end));
+      if (!cuts) return true;
+    }
+    return false;
   }
 
   /// Step a caret that has landed *between* the characters of an invisible
