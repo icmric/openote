@@ -291,8 +291,12 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
 - **Limits, stated now:** the choice covers boxes. Two versions of a page's props or of a node
   (title, place) follow the total order and are not listed. They are small and the earlier one is
   still in the history.
-- **As built.** `Op.fingerprint` (the line's hash, from the line when read and from `encode()`
-  when made here) and the tie-break in `Op.compare`. `Materializer`: the exact applied record
+- **As built.** `Op.line` (the line as read, a trailing `\r` dropped, or `encode()` when made
+  here); `Op.compare` ties on it (same line, one op), then on `Op.digest`, the SHA-256 of the
+  line's UTF-8 bytes compared as unsigned bytes (pinned in `op_order_pin_test.dart`, 3 Dec, so a
+  TypeScript server orders alike). `Op.fingerprint` is `line.hashCode`, for sets only: it never
+  orders and is never stored. The materializer's tail start is the op itself, ordered by
+  `Op.compare`. `Materializer`: the exact applied record
   (`hasApplied`, two flat lists per device, a side map for second versions) replaces `_through`,
   `divergent` lists `(device, seq)` with two ops applied, and a redelivered op now returns before
   anything else. `LogDirOpSource`: every file from its checked hint; above a device's watermark
@@ -329,8 +333,9 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
   the same id: its old ops stay in this device's replay, and a device that opens later never sees
   them. That was so before; both versions are now listed where they touch a box this device still
   holds. (3) A copy of a drawing kept in a blob goes beside it at the same place (its strokes are
-  not decoded to move them). (4) The fingerprint is the Dart VM's string hash: every Openote build
-  runs on the VM, and two ops with one stamp and one hash are treated as one.
+  not decoded to move them). (4) Each read op keeps its line (about 7% more memory on a 150,000-op
+  replay; same time). Two ops with one stamp and one in-process string hash count as one in the
+  applied record, as before.
 
 ### S4: other devices' changes land in place in the editor (D5), fixes I; #66
 
@@ -434,7 +439,8 @@ getter/setter beside a new `contentRevision`). New code in `lib/sync/remote_appl
 - Conflict copies (3 Dec): every file is history now, in the pull as at open, so a folder-synced
   device and a server-synced one agree once the server holds every op. A server must keep two
   different ops under one `(device, seq)` as two records (identity is the stamp and the op's
-  content, `Op.fingerprint`), and refuse neither, or the person loses the choice.
+  content, the line), and refuse neither, or the person loses the choice. It orders two such ops by
+  the SHA-256 of their lines, byte by byte (`Op.compare`), and must keep each line byte for byte.
 - S4: taking another device's change in place is safe only because the pull records the editor's
   unsaved edits first, in the same turn (`PageWriteThrough`). A server transport must deliver into
   the open page through that same pipeline, never by writing the container and reloading.

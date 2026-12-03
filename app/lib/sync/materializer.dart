@@ -101,9 +101,9 @@ class MatPage {
 /// holds. See [Materializer.attachHistory].
 typedef KeyHistory = Iterable<Op> Function(String key);
 
-/// Where an op sits in the total order: `(lamport, device, seq)` and the
-/// fingerprint, the fields [Op.compare] reads, without holding on to the op's
-/// payload.
+/// Which op this is: `(lamport, device, seq)` and [Op.fingerprint], for sets
+/// of ops seen. Equality only: the fingerprint is this process's, and the
+/// order is [Op.compare]'s.
 typedef OpStamp = ({int lamport, String device, int seq, int fp});
 
 OpStamp stampOf(Op op) => (
@@ -113,15 +113,6 @@ OpStamp stampOf(Op op) => (
       fp: op.fingerprint
     );
 
-int compareStamps(OpStamp a, OpStamp b) {
-  final l = a.lamport.compareTo(b.lamport);
-  if (l != 0) return l;
-  final d = a.device.compareTo(b.device);
-  if (d != 0) return d;
-  final s = a.seq.compareTo(b.seq);
-  if (s != 0) return s;
-  return a.fp.compareTo(b.fp);
-}
 
 /// **Which ops a state has applied, exactly** (conflict copies, 3 December).
 ///
@@ -174,12 +165,12 @@ List<String> keysOf(Op op) {
 }
 
 /// One key's recent history: its state before [ops] ([checkpoint], taken
-/// after the op stamped [since], or from nothing when that is null) and [ops]
+/// after the op [since], or from nothing when that is null) and [ops]
 /// themselves, sorted.
 class _Tail {
   _Tail(this.checkpoint, this.since);
   Object? checkpoint;
-  OpStamp? since;
+  Op? since;
   final List<Op> ops = [];
 
   /// Encoded size of each op in [ops], for the byte cap.
@@ -463,7 +454,7 @@ class Materializer {
         // A capped tail starts at the key's first op after open, with a
         // checkpoint of the state that op is applied to.
         tail = _tails[kind][id] =
-            _Tail(_capture(kind, id), last == null ? null : stampOf(last));
+            _Tail(_capture(kind, id), last);
       }
       _applyTo(kind, op);
       lasts[id] = op;
@@ -475,10 +466,9 @@ class Materializer {
     }
     // Out of order. Rewind to the checkpoint and replay with the op in its
     // place, when the tail reaches back far enough.
-    final stamp = stampOf(op);
     final tail = _tails[kind][id];
     final since = tail?.since;
-    if (tail != null && (since == null || compareStamps(stamp, since) > 0)) {
+    if (tail != null && (since == null || Op.compare(op, since) > 0)) {
       var i = tail.ops.length;
       while (i > 0 && Op.compare(tail.ops[i - 1], op) > 0) {
         i--;
@@ -494,7 +484,7 @@ class Materializer {
       _trim(kind, id, tail);
       return;
     }
-    if (since != null && compareStamps(stamp, since) == 0) return;
+    if (since != null && Op.compare(op, since) == 0) return;
     if (Op.compare(op, last) == 0) return;
     // Older than anything a tail holds: the slow path.
     final key = _keyString(kind, id);
@@ -528,7 +518,7 @@ class Materializer {
       _applyTo(kind, o);
     }
     tail.checkpoint = _capture(kind, id);
-    tail.since = stampOf(tail.ops[fold - 1]);
+    tail.since = tail.ops[fold - 1];
     tail.dropFirst(fold);
     _restore(kind, id, current);
   }
