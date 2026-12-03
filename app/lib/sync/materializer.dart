@@ -101,16 +101,17 @@ class MatPage {
 /// holds. See [Materializer.attachHistory].
 typedef KeyHistory = Iterable<Op> Function(String key);
 
-/// Which op this is: `(lamport, device, seq)` and [Op.fingerprint], for sets
-/// of ops seen. Equality only: the fingerprint is this process's, and the
-/// order is [Op.compare]'s.
-typedef OpStamp = ({int lamport, String device, int seq, int fp});
+/// Which op this is: `(lamport, device, seq)` and its [Op.line], for sets of
+/// ops seen. Equality compares the lines themselves, so two different ops
+/// under one stamp are never taken for one, whatever their hashes; the order
+/// is [Op.compare]'s.
+typedef OpStamp = ({int lamport, String device, int seq, String line});
 
 OpStamp stampOf(Op op) => (
       lamport: op.lamport,
       device: op.device,
       seq: op.seq,
-      fp: op.fingerprint
+      line: op.line
     );
 
 

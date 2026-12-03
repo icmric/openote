@@ -244,7 +244,7 @@ class LogDirOpSource implements OpSource {
       final m = byDevice.putIfAbsent(op.device, () => {});
       final had = m[op.seq];
       if (had != null &&
-          had.fingerprint != op.fingerprint &&
+          had.line != op.line &&
           !duplicates.any((x) => x.device == op.device && x.seq == op.seq)) {
         duplicates.add(OpDuplicate(op.device, op.seq));
       }
