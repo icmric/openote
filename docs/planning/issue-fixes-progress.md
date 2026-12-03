@@ -210,3 +210,39 @@ Branch `claude/project-thread-t77uk8` (the plan's `fix/batch3-stale-state`), off
 
 - A restore that finds the history moved on now shows the comparison again without a message (no new string, to keep to the word list). Do you want a line saying the page changed since?
 - Not done: the OneNote import (`importFromOneNoteCloud`) still runs with the `GraphAuth` the dialog owns after the dialog closes; `cancelSignIn` on dispose does not touch it once the browser step is over, which is the intent, but it was not exercised by a test.
+
+---
+
+# Batch 6: UI-thread work (workstream F, branch `fix/batch6-ui-thread`)
+
+## app_state.dart functions this branch changes
+
+None. Everything is in `math/`, `editor/`, `store/repository.dart` and `sync/folder_bridge.dart`.
+
+## Done
+
+| Issue | Root cause as found | Fix | Test |
+|---|---|---|---|
+| #75 `nCr`/`nPr` loop to `r` | `_choose` and `_permute` counted to the typed `r`, so `nPr(1e12, 1e11)` ran 10^11 steps on the UI isolate | both stop at the first infinity (a double overflows within a few hundred factors); `nCr` walks the shorter side for a whole `n` (a fractional `n` has no such symmetry and keeps its walk); NaN is refused up front. The sweep's "closed form" was not needed: stopping at overflow bounds the loop at about a thousand steps | `math_ui_thread_test.dart` "a huge r returns at once" (hung with the fix reverted) |
+| #97 exponent projection exponential in depth | a script asked for its exponent's text in up to five places, and each ask walked the whole exponent | `rowToLinear` keeps the first answer per row until the outermost call returns (an identity memo), rather than threading the string through five call sites. Same output | `math_ui_thread_test.dart` "a 12-deep tower ..." counts nodes visited: 27,962,026 before, under 144 after |
+| `Repository.sameBytes` on the UI isolate | read and hashed both whole containers synchronously, in four move and copy paths | `sameBytes` is async and hashes in `offThread`; the four callers await it | `sqlite_out_of_cloud_test.dart` "A LENGTH CHECK IS NOT A COPY CHECK" also asserts it ran off `main` (new `debugSameBytesIsolate`; did not compile before) |
+| folder bridge pushes on the UI isolate | `push` read the whole log and every missing picture synchronously and hashed each; `_fetch` hashed each download | log read with `readAsBytes`; picture read and hash in one `offThread` call (`_readIfNamed`); `_fetch` hashes in `offThread` | existing `folder_bridge` tests pass. No new test: the isolate hop has no visible effect to assert on |
+| #109 hanging-indent pass quadratic | per list item: `firstPass.any` over every line, a `_slice` that walked the whole block, and `_applyHangs` scanning every gutter key per span | one `_SpanIndex` (leaves with offsets) binary-searched by `_slice`; `_anyIn` on the sorted line starts; `_SortedKeys.within` in `_applyHangs`. Output unchanged | `hanging_indent_cost_test.dart`: steps for 400 items over 100 items under 7x (was 15x), counted not timed; `hanging_indent_test.dart` unchanged and passing |
+| #109 PDF thumbnails at full scale | `Image.memory` with no `cacheHeight` on a 2x page | `pdfThumbnailImage(bytes, dpr)` with `cacheHeight: 160 * dpr` | `pdf_thumbnail_decode_test.dart` (three densities; fails without `cacheHeight`) |
+
+## Not done
+
+- The indent pass is still a full pass per keystroke for a block that wraps; it is now linear in the block, not memoised across keystrokes. A cache keyed on text and width would remove the rest but needs the span tree to be stable, which it is not (atoms rebuild on offset change).
+- `folder_publish.dart:193,219` (one-off) and the export/PDF building hitches are not touched: the sweep marks them one-off or a separate investigation. `SyncRecorder.verifyPage` replays per call; not on a per-keystroke path that I found (its callers are the sync pull and the page-open check).
+
+## Server concerns
+
+- None new. A server transport should hash and read blobs off the UI isolate the same way `_readIfNamed` does.
+
+## Owner questions
+
+- None.
+
+## Test notes (batch 6)
+
+- Flutter 3.44.8 (the CI version) is required: the newer stable cannot compile the pinned `pdfrx_engine`.

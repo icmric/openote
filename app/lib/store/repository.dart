@@ -1215,10 +1215,25 @@ class Repository {
   /// largest blob (a video), paid once per move, and it buys the one guarantee
   /// that matters: nothing is deleted on the strength of a number a broken copy
   /// also produces.
+  ///
+  /// **Off the UI isolate.** Both files are a whole notebook container, often
+  /// tens of megabytes; reading and hashing them on the frame froze the app
+  /// during every move and copy (cluster 7 of the issue sweep). A file that
+  /// cannot be read is not the same: that throws, as before.
   @visibleForTesting
-  static bool sameBytes(String a, String b) =>
-      sha256Hex(File(a).readAsBytesSync()) ==
-      sha256Hex(File(b).readAsBytesSync());
+  static Future<bool> sameBytes(String a, String b) async {
+    final done = await offThread(() => (
+          same: sha256Hex(File(a).readAsBytesSync()) ==
+              sha256Hex(File(b).readAsBytesSync()),
+          where: offThreadName,
+        ));
+    debugSameBytesIsolate = done.where;
+    return done.same;
+  }
+
+  /// Where the last [sameBytes] ran, for a test: `main` would mean the frame.
+  @visibleForTesting
+  static String? debugSameBytesIsolate;
 
   /// Copy [from] to [to], and prove every file arrived byte for byte before
   /// the caller deletes anything.
@@ -1240,7 +1255,7 @@ class Repository {
         } else if (entity is File) {
           Directory(p.dirname(target)).createSync(recursive: true);
           await entity.copy(target);
-          if (!sameBytes(entity.path, target)) {
+          if (!await sameBytes(entity.path, target)) {
             throw StateError(
                 '$rel did not copy completely — nothing has been deleted');
           }
@@ -1323,7 +1338,7 @@ class Repository {
     await src.copy(dest);
     // By hash, not by length. See [sameBytes] — and this is the copy that
     // matters most, because what follows it deletes the only other copy.
-    if (!sameBytes(src.path, dest)) {
+    if (!await sameBytes(src.path, dest)) {
       try {
         File(dest).deleteSync();
       } catch (_) {/* best effort; the original is untouched either way */}
@@ -2762,7 +2777,7 @@ class Repository {
       // By hash, not by length: a copy torn in the middle by a crash or a cloud
       // client has exactly the right length and passes a length check, and this
       // is the copy that decides whether the original may be deleted.
-      if (!sameBytes(oldFile, dest)) {
+      if (!await sameBytes(oldFile, dest)) {
         throw StateError('the copy of the notes file did not complete');
       }
 
@@ -2917,7 +2932,7 @@ class Repository {
       if (!folded) throw StateError(_walNotFolded);
 
       await file.copy(dest);
-      if (!sameBytes(oldFile, dest)) {
+      if (!await sameBytes(oldFile, dest)) {
         throw StateError('the copy of the notes file did not complete');
       }
       final fresh =

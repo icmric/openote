@@ -430,10 +430,25 @@ class _PdfThumbnailState extends State<_PdfThumbnail> {
                       size: 32, color: context.surfaces.textDisabled),
                 ),
               )
-            : Image.memory(snap.data!,
-                height: 160,
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                gaplessPlayback: true),
+            : pdfThumbnailImage(
+                snap.data!, MediaQuery.devicePixelRatioOf(context)),
       );
 }
+
+/// The thumbnail's height on screen.
+const double kPdfThumbnailHeight = 160;
+
+/// A rendered PDF page as a card thumbnail.
+///
+/// The page arrives at [kPdfPageScale] (2x) and a slide can be several
+/// thousand pixels tall; without [Image.cacheHeight] the whole bitmap is
+/// decoded and held for a 160-pixel strip, once per card on screen. The decode
+/// is capped at the size it is drawn, at this screen's pixel density.
+@visibleForTesting
+Widget pdfThumbnailImage(Uint8List bytes, double devicePixelRatio) =>
+    Image.memory(bytes,
+        height: kPdfThumbnailHeight,
+        cacheHeight: (kPdfThumbnailHeight * devicePixelRatio).round(),
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        gaplessPlayback: true);
