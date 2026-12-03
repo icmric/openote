@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../markdown/md_lex.dart' show splitFences;
 
 /// Wraps the current selection with a matching pair when a wrapping character
 /// is typed over a non-empty selection — VS Code style. `foo` + `(` → `(foo)`
@@ -111,9 +112,8 @@ class WrapSelectionFormatter extends TextInputFormatter {
     // Already inside a fence (odd number of fence lines above)? Then this line
     // is a CLOSING fence and must not spawn another.
     final before = oldValue.text.substring(0, lineStart);
-    final fencesAbove =
-        '\n$before'.split('\n').where((l) => l.trimLeft().startsWith('```')).length;
-    if (fencesAbove.isOdd) return null;
+    final above = before.isEmpty ? const <String>[] : before.split('\n');
+    if (splitFences(above).any((s) => s.fenced && !s.closed)) return null;
 
     final indent = RegExp(r'^\s*').firstMatch(line)!.group(0)!;
     final insert = '\n$indent```';
