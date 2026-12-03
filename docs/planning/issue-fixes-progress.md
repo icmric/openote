@@ -342,3 +342,13 @@ Not sync. Commit `8cb6bc7` (already in v1.0.4): the bulk save of a page that is 
 **Tests** (`app_update_test.dart`, group "release signature (#89)"): refuses bad signature, edited sums, other key, wrong length, installer not listed, missing or unreachable sums; accepts a real OpenSSL signature; built-in keys equal the PEM files. With verification stubbed to always true, 4 of these fail; restored, all pass.
 
 **Owner questions / concerns.** A validly signed older release would pass the signature check; the version comparison against GitHub's "latest" is the only downgrade guard (a server transport should sign a version and a time). Key rotation is documented in the signing README but the app has no code to swap keys yet: a rotation today means a normal release signed by the spare that carries new built-in keys.
+
+# #109 `.one` import dedupe (not changed: no sample files to measure with)
+
+**Question (owner, 3 Dec).** Does the conversion ever produce accidental duplicate boxes? If never, add position to the dedupe key; if it does, leave it.
+
+**Finding.** The repository has no `.one` files (no fixtures, no samples), and the real reference notebook is only on the owner's device, so the conversion could not be measured here. What the code itself records points the other way: the dedupe at `onenote.rs` (`seen_content`) exists because "reaching a paragraph through two container paths can yield two CompactIDs that don't canonicalise to the same id", and the live-container filter notes "five duplicated bullet boxes on the Euler page". Those are accidental duplicates at the same position, which a position key would let through again.
+
+**Decision.** No behaviour change. The dedupe still only compares boxes of 20 or more non-space characters, so short repeated labels already survive.
+
+**To finish it.** Run the converter on copies of the reference notebook with the dedupe's drop count logged, per page, with the drop's position and its twin's. If every drop is a same-position twin from the double path, the current rule is right. If some drops are at different positions, key on position. Needs the owner's device (copies only).
