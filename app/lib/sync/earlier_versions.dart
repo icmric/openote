@@ -293,6 +293,19 @@ Future<VersionView> compareVersion({
 
 List<Op> _readOps(String logDir) => OpLogStore(Directory(logDir)).readAll();
 
+/// The newest moment in the history the container has folded ([through], as
+/// for [compareVersion]), or null with none. What `VersionView.nowCut` says
+/// when a view is made, asked for again at the moment of a restore.
+Future<VersionCut?> historyTip(String logDir,
+        {Map<String, int> through = const {}}) =>
+    offThread(() {
+      final ops = [
+        for (final op in _readOps(logDir))
+          if (op.seq <= (through[op.device] ?? op.seq)) op
+      ];
+      return ops.isEmpty ? null : VersionCut.of(ops.last);
+    });
+
 VersionList _list(String logDir, String targetId, int gapMs) {
   final ops = _readOps(logDir);
   if (!ops.every((op) => op.envelopeReadable)) {

@@ -231,6 +231,20 @@ class PlannerState extends ChangeNotifier {
   bool _refreshing = false;
   bool get isRefreshingCalendar => _refreshing;
 
+  /// Which subscription is current: bumped by [subscribeCalendar] and
+  /// [unsubscribeCalendar] only (not by a refresh, unlike [_calendarRevision]).
+  /// A fetch that finds it changed belongs to a feed the person has since
+  /// replaced or removed, and must not write anything back (#87).
+  int _subscriptionEpoch = 0;
+
+  /// The fetch loop running now, so a second ask joins it rather than being
+  /// dropped, and a subscription made meanwhile gets its own fetch after it.
+  Future<void>? _refreshRun;
+
+  /// How a feed's text is fetched. A field so a test can hold a fetch open.
+  @visibleForTesting
+  Future<String> Function(String url) calendarFetcher = fetchCalendar;
+
   /// Restore persisted state. Called once, from `AppState.init`.
   void load() {
     reminders.load();
@@ -269,6 +283,7 @@ class PlannerState extends ChangeNotifier {
     if (trimmed.isEmpty) return;
     _calendar = CalendarSubscription(url: trimmed);
     _calendarBody = '';
+    _subscriptionEpoch++;
     _calendarRevision++;
     _icsCache = null;
     _persistCalendar();
@@ -281,6 +296,7 @@ class PlannerState extends ChangeNotifier {
     if (_calendar == null) return;
     _calendar = null;
     _calendarBody = '';
+    _subscriptionEpoch++;
     _calendarRevision++;
     _icsCache = null;
     _calendarWarnings = const [];
@@ -295,13 +311,34 @@ class PlannerState extends ChangeNotifier {
   /// error is recorded beside it, and the UI can say "showing Tuesday's copy".
   /// A student on a train whose planner emptied itself would reasonably
   /// conclude the feature had lost their timetable.
-  Future<void> refreshCalendar() async {
+  Future<void> refreshCalendar() {
+    // One loop at a time. A second ask while one runs joins it: the loop reads
+    // the current subscription each round, so a feed subscribed during a fetch
+    // is fetched next, and the caller's future completes when it has been.
+    return _refreshRun ??= _refreshLoop().whenComplete(() => _refreshRun = null);
+  }
+
+  Future<void> _refreshLoop() async {
+    var epoch = -1;
+    // Round again only when the feed changed under a fetch.
+    while (_calendar != null && epoch != _subscriptionEpoch) {
+      epoch = _subscriptionEpoch;
+      await _refreshOnce(epoch);
+    }
+  }
+
+  Future<void> _refreshOnce(int epoch) async {
     final sub = _calendar;
-    if (sub == null || _refreshing) return;
+    if (sub == null) return;
     _refreshing = true;
     notifyListeners();
+    var current = true;
     try {
-      final body = await fetchCalendar(sub.url);
+      final body = await calendarFetcher(sub.url);
+      if (epoch != _subscriptionEpoch) {
+        current = false;
+        return;
+      }
       if (body.length > plannerCalendarCacheMax) {
         throw const CalendarFetchException(CalendarProblem.tooBig,
             sizeMb: plannerCalendarCacheMax ~/ (1024 * 1024));
@@ -319,15 +356,23 @@ class PlannerState extends ChangeNotifier {
       );
       _write('plannerCalendarBody', body);
     } catch (e) {
-      _calendar = sub.copyWith(lastError: _readableError(e));
+      if (epoch != _subscriptionEpoch) {
+        current = false;
+      } else {
+        _calendar = sub.copyWith(lastError: _readableError(e));
+      }
     } finally {
       _refreshing = false;
-      _persistCalendar();
-      // A new or refreshed timetable moves the next event alert, so the timer
-      // has to be re-armed. Without this, subscribing to a calendar armed
-      // nothing until the *next* unrelated change — so the first day's alerts
-      // simply did not happen.
-      _arm(DateTime.now());
+      // A stale result writes nothing: the feed it was for is gone, and
+      // persisting here would put it back.
+      if (current) {
+        _persistCalendar();
+        // A new or refreshed timetable moves the next event alert, so the timer
+        // has to be re-armed. Without this, subscribing to a calendar armed
+        // nothing until the *next* unrelated change — so the first day's alerts
+        // simply did not happen.
+        _arm(DateTime.now());
+      }
       notifyListeners();
     }
   }

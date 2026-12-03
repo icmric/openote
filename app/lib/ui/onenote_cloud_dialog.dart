@@ -89,6 +89,10 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
 
   @override
   void dispose() {
+    // A sign-in still waiting for the browser stops listening when the dialog
+    // goes (it held its port open for up to five minutes). One already past
+    // the browser (an import started from here) is not touched.
+    _auth.cancelSignIn();
     _mergeName.dispose();
     super.dispose();
   }
@@ -116,6 +120,8 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     });
     try {
       await _auth.signIn();
+      // Cancel is always enabled, so the dialog may be gone by now (#108).
+      if (!mounted) return;
       await _load();
     } on GraphAuthException catch (e) {
       _fail(e.message, e.details);
@@ -124,6 +130,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
 
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() {
       _busy = true;
       _error = null;

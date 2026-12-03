@@ -213,6 +213,12 @@ enum OpenNotebookOutcome {
 /// it and contains no path, no exception and no jargon; [details] is the path
 /// and the raw error, which the UI puts behind an Advanced fold. A stack trace
 /// on screen is the failure mode this type exists to prevent.
+/// A restore was planned against a history that has since moved on
+/// ([AppState.applyRestore] wrote nothing).
+class RestoreStale implements Exception {
+  const RestoreStale();
+}
+
 /// What became of an Undo after a restore ([AppState.undoRestore]).
 enum UndoRestore {
   done,
@@ -4889,11 +4895,14 @@ class AppState extends ChangeNotifier
     _histories.remove(nb);
 
     reloadNodes();
+    final key = openKey;
     final pid = pageId;
     if (nb == notebookId && pid != null) {
       final data = await engine.loadPage(nb, pid);
-      _receivePage(pid, data);
-      docRevision++;
+      if (stillOpen(key)) {
+        _receivePage(pid, data);
+        docRevision++;
+      }
     }
     notifyListeners();
     return out;
@@ -5614,6 +5623,25 @@ class AppState extends ChangeNotifier
 
   @override
   String? pageId;
+
+  /// **Which page is open, as a value to carry across an `await`.**
+  ///
+  /// Anything that reads, picks or copies something slowly and then writes it
+  /// into "the open page" took the page it started on for granted. Capture
+  /// this before the first await and ask [stillOpen] before writing: the same
+  /// notebook and the same page, by exact id.
+  ({String? notebook, String? page}) get openKey =>
+      (notebook: notebookId, page: pageId);
+
+  /// Whether the page [key] named is still the open one.
+  bool stillOpen(({String? notebook, String? page}) key) =>
+      key.page != null && key == openKey;
+
+  /// The notebook [pageId] was opened in, set by [selectPage]. A save of the
+  /// open page is only ever written there: `notebookId` can change under a
+  /// page that has not been replaced yet. Null where something set [pageId]
+  /// itself (a test), which keeps the old behaviour.
+  String? _openPageNotebookId;
   final Set<String> collapsedGroups = {};
 
   // Navigator (§7b, two-column): the focused section fills the pages pane.
@@ -9926,8 +9954,20 @@ class AppState extends ChangeNotifier
     await selectPage(_pageToOpenIn(notebookId!));
   }
 
-  Future<void> selectNotebook(String id) async {
+  /// **Leaving the open page, before anything about the notebook changes.**
+  ///
+  /// The empty box the person was in is dropped and the page saved while
+  /// `notebookId` still names the notebook the page belongs to. Done after
+  /// `notebookId` changed (as `selectPage` does it), the drop marked the old
+  /// page dirty and the save wrote `(new notebook, old page id)`.
+  Future<void> _leaveOpenPage() async {
+    _dropEmptyBoxBeingEdited();
+    _rememberView();
     await flushSave();
+  }
+
+  Future<void> selectNotebook(String id) async {
+    await _leaveOpenPage();
     // The one being left is drawn from its own file now; read it afresh.
     forgetTrees();
     notebookId = id;
@@ -10424,7 +10464,7 @@ class AppState extends ChangeNotifier
   /// always somewhere to be). Returns false if it couldn't (only notebook).
   Future<bool> deleteNotebook(String id) async {
     if (_repo.notebooks.length <= 1) return false;
-    await flushSave();
+    await _leaveOpenPage();
     // **Away from it first, then into the bin.** The other way round left a
     // moment, while the bin was being written, in which the open notebook was
     // one no longer listed: any frame drawn then (the Study and Planner
@@ -10921,6 +10961,7 @@ class AppState extends ChangeNotifier
       _visitUnlocks.clear();
     }
     pageId = id;
+    _openPageNotebookId = id == null ? null : notebookId;
     select(null);
     _keepTreeStepsOnly();
     renderSizes.clear();
@@ -10947,9 +10988,13 @@ class AppState extends ChangeNotifier
         } finally {
           pageLoading = false;
         }
-        if (pageId != id || notebookId != nbNow) return;
+        if (!stillOpen((notebook: nbNow, page: id))) return;
       }
+      final loading = (notebook: notebookId, page: id);
       final data = await engine.loadPage(notebookId!, id);
+      // Another page (or notebook) was chosen while this one was read: its
+      // blocks are not for the page that is open now.
+      if (!stillOpen(loading)) return;
       _receivePage(id, data);
       _repairImportedFieldCodes();
       // A table on the page you just opened becomes a table in the paragraph
@@ -11065,6 +11110,9 @@ class AppState extends ChangeNotifier
     const chunk = 12;
 
     for (var start = 0; start < pages.length; start += chunk) {
+      // Another notebook is open: `readPage` below reads the open one, so
+      // going on would heal this notebook's pages with the other's.
+      if (notebookId != nb) break;
       final end = (start + chunk).clamp(0, pages.length);
       importBatch(nb, () {
         for (var i = start; i < end; i++) {
@@ -11296,12 +11344,7 @@ class AppState extends ChangeNotifier
       containerPages: pages,
       // What the container has folded, not a replay to now: otherwise any
       // other device's op not written through yet makes the check refuse.
-      through: {
-        for (final dev in store.deviceIds())
-          if (_repo.getSetting(SyncRecorder.foreignSeqKey(nb, dev))
-              case final num seen)
-            dev: seen.toInt(),
-      },
+      through: _foldedThrough(nb, store),
     );
   }
 
@@ -11322,16 +11365,33 @@ class AppState extends ChangeNotifier
   }
 
   /// **Carry out a restore** planned by [earlierVersion]: all of it, or one
-  /// row or box. Returns where it ended in the history, for [undoRestore],
-  /// or null when nothing could be written (a read-only notebook).
+  /// row or box. Returns the moment just before it and where it ended in the
+  /// history, for [undoRestore], or null when nothing could be written (a
+  /// read-only notebook).
+  ///
+  /// **[plannedAt] is the `nowCut` of the view the steps came from.** A restore
+  /// writes whole pages, so steps made against an older "now" would write over
+  /// whatever arrived since (a card synced while the window was open). When the
+  /// history has moved on, nothing is written and [RestoreStale] is thrown: the
+  /// caller shows the person the comparison again. `before` is read here, after
+  /// the pending edit is flushed, never taken from the view: undoing back to
+  /// the view's moment would take everything since with it.
   ///
   /// No undo step is pushed: the notice's Undo restores the same things to
   /// how they were just before ([undoRestore]), which works across pages
   /// where the page-scoped undo stack can't.
-  Future<VersionCut?> applyRestore(List<RestoreStep> steps) async {
+  Future<({VersionCut before, VersionCut after})?> applyRestore(
+      List<RestoreStep> steps,
+      {VersionCut? plannedAt}) async {
     final nb = notebookId;
     if (nb == null || notebookIsReadOnly(nb) || steps.isEmpty) return null;
     await flushSave();
+    final store = _bareLog(nb);
+    final tip = store == null
+        ? null
+        : await historyTip(store.dir.path, through: _foldedThrough(nb, store));
+    if (tip == null) return null;
+    if (plannedAt != null && tip != plannedAt) throw const RestoreStale();
     // Box edits on one page are gathered, so the page is written once.
     // As stored, because a box in the history is a box as stored.
     final edited = <String, (List<Block>, PageProps)>{};
@@ -11394,8 +11454,19 @@ class AppState extends ChangeNotifier
     }
     notifyListeners();
     final w = _recorderFor(nb)?.lastWritten;
-    return w == null ? null : VersionCut(w.lamport, w.device, w.seq);
+    return w == null
+        ? null
+        : (before: tip, after: VersionCut(w.lamport, w.device, w.seq));
   }
+
+  /// Per other device, the seq the container has folded to (see
+  /// [earlierVersion]).
+  Map<String, int> _foldedThrough(String nb, OpLogStore store) => {
+        for (final dev in store.deviceIds())
+          if (_repo.getSetting(SyncRecorder.foreignSeqKey(nb, dev))
+              case final num seen)
+            dev: seen.toInt(),
+      };
 
   /// **Undo a restore**: put back what [applyRestore] changed, as it was at
   /// [before] (the moment before it). [after] is where the restore ended, and
@@ -11417,9 +11488,13 @@ class AppState extends ChangeNotifier
     if (view == null || !view.rebuilt) return UndoRestore.failed;
     final steps = item == null ? view.all : view.perItem[item];
     if (steps == null || steps.isEmpty) return UndoRestore.failed;
-    return await applyRestore(steps) == null
-        ? UndoRestore.failed
-        : UndoRestore.done;
+    try {
+      return await applyRestore(steps, plannedAt: view.nowCut) == null
+          ? UndoRestore.failed
+          : UndoRestore.done;
+    } on RestoreStale {
+      return UndoRestore.changedSince;
+    }
   }
 
   /// **Restore as a copy**: [targetId] as it was in [view], beside the
@@ -11955,8 +12030,11 @@ class AppState extends ChangeNotifier
   /// loads any other page's and nothing has to be marked dirty.
   Future<void> _inheritShape(String sectionId, TreeNode? filedAfter,
       String newPageId) async {
+    // The notebook the page was made in, read before the wait: another may be
+    // open by the time the neighbour's shape has been read.
+    final nb = notebookId!;
     final shape = await _shapeToInherit(sectionId, filedAfter);
-    if (shape != null) importPage(notebookId!, newPageId, const <Block>[], shape);
+    if (shape != null) importPage(nb, newPageId, const <Block>[], shape);
   }
 
   Future<void> addPage(
@@ -12002,7 +12080,10 @@ class AppState extends ChangeNotifier
     // notebook you are writing an essay in should not drop back to open
     // canvas every time you start the next page, and a section you set to
     // grid paper should stay grid paper.
+    final madeIn = notebookId;
     await _inheritShape(sectionId, current, n.id);
+    // A notebook switched to meanwhile is not the one this page is in.
+    if (notebookId != madeIn) return;
     reloadNodes();
     await selectPage(n.id);
     if (pageProps.isPaged) {
@@ -12050,7 +12131,10 @@ class AppState extends ChangeNotifier
       _putNode(notebookId!, p);
     }
     // From the page it is filed under, for the same reason as [addPage].
+    final madeIn = notebookId;
     await _inheritShape(sectionId, current, n.id);
+    // A notebook switched to meanwhile is not the one this page is in.
+    if (notebookId != madeIn) return;
     reloadNodes();
     await selectPage(n.id);
     if (pageProps.isPaged) {
@@ -13158,7 +13242,7 @@ class AppState extends ChangeNotifier
   /// the person the rest of their undo history or their redo.
   void _treeStep(Future<void> Function() step,
       {required List<String> undo, required List<String> redo}) {
-    unawaited(step().then((_) {
+    void putBack() {
       _undo
         ..clear()
         ..addAll(undo);
@@ -13166,6 +13250,13 @@ class AppState extends ChangeNotifier
         ..clear()
         ..addAll(redo);
       notifyListeners();
+    }
+
+    unawaited(step().then((_) => putBack(), onError: (Object e, StackTrace st) {
+      // A step that failed must not leave the person without their undo
+      // history; the failure is still reported.
+      putBack();
+      Zone.current.handleUncaughtError(e, st);
     }));
   }
 
@@ -14617,6 +14708,7 @@ class AppState extends ChangeNotifier
       do {
         await _flushSaveOnce();
       } while (_dirty &&
+          !_saveHeldBack &&
           _pageSaveError == null &&
           pageId != null &&
           notebookId != null &&
@@ -14627,9 +14719,20 @@ class AppState extends ChangeNotifier
     }
   }
 
+  /// A save that must wait: the page is still arriving (`blocks` is `[]` under
+  /// a `pageId` already set, and saving would write an empty page over the real
+  /// one), or the open page belongs to a notebook other than [notebookId] and
+  /// must never be written into it. The page stays dirty in memory.
+  bool get _saveHeldBack =>
+      pageLoading ||
+      (_openPageNotebookId != null && _openPageNotebookId != notebookId);
+
   Future<void> _flushSaveOnce() async {
     _saveDebounce?.cancel();
     if (!_dirty || pageId == null || notebookId == null) return;
+    // A page still on its way in is `blocks == []` under a `pageId` already
+    // set: saving now would write an empty page over the real one.
+    if (_saveHeldBack) return;
     // **No waiting for a pull** (sync-core-rework.md D3). What a save records
     // depends only on what the editor was given ([editorBase]), and the pull
     // records the open page's edits itself before it rewrites that page.
