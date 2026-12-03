@@ -106,6 +106,21 @@ class _Reader {
   bool get done => _i >= d.length;
   int get offset => _i;
 
+  /// Bytes not yet read.
+  int get remaining => d.length - _i;
+
+  /// A count the blob declares, for something that takes at least [each]
+  /// bytes per item. It cannot be larger than the bytes left could hold, so
+  /// it is never trusted as an allocation size before that is checked
+  /// (cluster 3: a few bytes must not be able to ask for gigabytes).
+  int count(int each) {
+    final n = uvar();
+    if (n < 0 || n > remaining ~/ each) {
+      throw const FormatException('ink: declares more than it holds');
+    }
+    return n;
+  }
+
   int u8() {
     if (_i >= d.length) throw const FormatException('ink: truncated');
     return d[_i++];
@@ -461,10 +476,12 @@ abstract final class InkCodec {
     final anyTime = flags & 2 != 0;
     final anyTilt = flags & 4 != 0;
     final scale = r.uvar();
-    final count = r.uvar();
+    // A stroke takes at least four bytes in the table below.
+    final count = r.count(4);
     r..svar()..svar()..svar()..svar(); // bounds — see decodeHeader
 
-    final brushCount = r.uvar();
+    // A brush takes at least four: tool, colour kind, size, opacity.
+    final brushCount = r.count(4);
     final tools = <String>[];
     final colors = <String>[];
     final sizes = <double>[];
@@ -481,7 +498,7 @@ abstract final class InkCodec {
             .toUpperCase()
             .replaceFirst('#', '#'));
       } else if (kind == 2) {
-        final n = r.uvar();
+        final n = r.count(1);
         final raw = Uint8List(n);
         for (var k = 0; k < n; k++) {
           raw[k] = r.u8();
@@ -504,6 +521,23 @@ abstract final class InkCodec {
       brushOf[i] = r.uvar();
       starts[i] = baseTime + r.uvar();
       lengths[i] = r.uvar();
+    }
+    // Every point costs at least a byte in each of x and y, so the lengths
+    // together cannot exceed what is left. Checked before any column is made.
+    var points = 0;
+    for (final n in lengths) {
+      if (n < 0 || n > r.remaining) {
+        throw const FormatException('ink: a stroke longer than the blob');
+      }
+      points += n;
+    }
+    if (points > r.remaining ~/ 2) {
+      throw const FormatException('ink: more points than the blob holds');
+    }
+    for (final b in brushOf) {
+      if (b < 0 || b >= brushCount) {
+        throw const FormatException('ink: a stroke names a missing brush');
+      }
     }
 
     List<List<double>> readColumn(double unit, double origin, double mul) {
