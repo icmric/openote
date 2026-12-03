@@ -43,7 +43,8 @@ const _notebookId = 'nb-sim';
 
 /// One simulated device.
 class SimDevice {
-  SimDevice(this.name, this.root, this.violations);
+  SimDevice(this.name, this.root, this.violations, [Map<String, Set<String>>? typed])
+      : typed = typed ?? {};
 
   /// Also the device id.
   final String name;
@@ -74,6 +75,12 @@ class SimDevice {
   final Set<String> removedByUser = {};
 
   int _counter = 0;
+
+  /// Token mode (S9): every word typed is a token of its own, typed only
+  /// between tokens and never rubbed out, so the end can check that nothing
+  /// anyone typed is lost. Each token typed, by the box it went into.
+  bool tokens = false;
+  final Map<String, Set<String>> typed;
 
   void open() {
     settings['deviceId'] = name;
@@ -134,7 +141,7 @@ class SimDevice {
         type: BlockType.text,
         x: 0,
         y: rng.nextInt(40) * 20.0,
-        content: {'text': _word(rng)}));
+        content: {'text': tokens ? _token(id) : _word(rng)}));
     touched.add(id);
     removedByUser.remove(id);
     dirty = true;
@@ -145,7 +152,16 @@ class SimDevice {
     final b = editor[rng.nextInt(editor.length)];
     final text = (b.content['text'] as String?) ?? '';
     final String next;
-    if (text.isNotEmpty && rng.nextInt(3) == 0) {
+    if (tokens) {
+      // Only between tokens: at the start or after the space ending one.
+      final gaps = [
+        0,
+        for (var i = 0; i < text.length; i++)
+          if (text[i] == ' ') i + 1
+      ];
+      final at = gaps[rng.nextInt(gaps.length)];
+      next = text.substring(0, at) + _token(b.id) + text.substring(at);
+    } else if (text.isNotEmpty && rng.nextInt(3) == 0) {
       final at = rng.nextInt(text.length);
       next = text.substring(0, at) + text.substring(at + 1);
     } else {
@@ -163,6 +179,12 @@ class SimDevice {
     touched.remove(b.id);
     removedByUser.add(b.id);
     dirty = true;
+  }
+
+  String _token(String box) {
+    final t = '[$name.${_counter++}]';
+    (typed[box] ??= {}).add(t);
+    return '$t ';
   }
 
   static String _word(Random rng) =>
@@ -196,6 +218,9 @@ class SimDevice {
   void _record(String pageId, List<Block> blocks, PageProps props) {
     final seqBefore = rec.lastWritten.seq;
     final before = base?.pageId == pageId ? base! : PageSnapshot.empty(pageId);
+    // A save first puts back my edits the replay hides (S9), then merges
+    // against that.
+    rec.repairHiddenOn(pageId);
     // What the replay held for the blocks the user touched, before this save:
     // where another device changed one too, the log gets the merge.
     final theirs = {
@@ -247,7 +272,9 @@ class SimDevice {
     }
     // No phantom write: every op this save produced is for a block the user
     // touched.
-    final written = store.readDevice(name).where((o) => o.seq > seqBefore);
+    // Repairs (S9) are written for boxes the user did not touch, on purpose.
+    final written = store.readDevice(name).where(
+        (o) => o.seq > seqBefore && !rec.debugRepairSeqs.contains(o.seq));
     for (final op in written) {
       final Object? bid;
       if (op.kind == OpKind.blockSet) {
@@ -281,6 +308,9 @@ class SimDevice {
     final pending = await rec.pendingForeignOps((k) => settings[k]);
     if (pending.isEmpty && rec.containerBehind.isEmpty) return 0;
     final changed = rec.applyForeign(pending);
+    // The author's repair (S9), as `_syncPullLocked` runs it: before any
+    // page is written.
+    await rec.repairHidden();
     final toWrite = {...changed.pages, ...rec.containerBehind};
     PageWriteThrough(
       recorder: rec,
@@ -355,7 +385,13 @@ class SimNet {
 
 /// One seeded run.
 class SimRun {
-  SimRun(this.seed, {this.deviceCount = 3, this.pageCount = 3, this.steps = 40});
+  SimRun(this.seed,
+      {this.deviceCount = 3,
+      this.pageCount = 3,
+      this.steps = 40,
+      this.tokens = false});
+  final bool tokens;
+  final Map<String, Set<String>> typed = {};
   final int seed;
   final int deviceCount;
   final int pageCount;
@@ -454,7 +490,8 @@ class SimRun {
     devices = [
       for (var i = 0; i < deviceCount; i++)
         SimDevice('dev${String.fromCharCode(97 + i)}',
-            Directory(p.join(root.path, 'd$i'))..createSync(), violations)
+            Directory(p.join(root.path, 'd$i'))..createSync(), violations, typed)
+          ..tokens = tokens
     ];
     for (final d in devices) {
       d.open();
@@ -533,7 +570,7 @@ class SimRun {
       } else if (roll < 50) {
         d.addBlock(rng);
       } else if (roll < 56) {
-        d.removeBlock(rng);
+        if (!tokens) d.removeBlock(rng);
       } else if (roll < 68) {
         d.save();
       } else if (roll < 80) {
@@ -554,6 +591,28 @@ class SimRun {
     }
     await quiesce();
     checkConvergence();
+    if (tokens) checkNothingLost();
+  }
+
+  /// Token mode: every token anyone typed is in its box in the sorted
+  /// replay. Two people typing in one box before either saw the other lost
+  /// one person's words before S9.
+  void checkNothingLost() {
+    final ref = replaySorted(devices.first.store.readAll());
+    final text = <String, String>{
+      for (final page in ref.pages.values)
+        for (final b in page.blocks.values)
+          b['id'] as String: ((b['content'] as Map?)?['text'] as String?) ?? ''
+    };
+    final copies = text.values.join();
+    typed.forEach((box, words) {
+      for (final w in words) {
+        // A copy put beside the box holds it too.
+        if (!(text[box] ?? '').contains(w) && !copies.contains(w)) {
+          violations.add('$w typed into $box is lost');
+        }
+      }
+    });
   }
 
   /// Every device's state, and every container page, equals a fresh sorted
@@ -600,10 +659,12 @@ Future<List<String>> runSeeds(Iterable<int> seeds,
     int steps = 40,
     bool restarts = true,
     bool coldStarts = false,
-    bool copies = false}) async {
+    bool copies = false,
+    bool tokens = false}) async {
   final failures = <String>[];
   for (final seed in seeds) {
-    final run = SimRun(seed, deviceCount: devices, steps: steps);
+    final run =
+        SimRun(seed, deviceCount: devices, steps: steps, tokens: tokens);
     try {
       await run.setUp();
       await run.drive(

@@ -236,13 +236,21 @@ abstract final class InkCodec {
   /// It also keeps the deltas small in absolute terms, which matters: the real
   /// notebook contains an imported block whose page coordinates reach
   /// x = 1,312,485.
+  ///
+  /// [version] 2 (ADR-0009 §6) adds each stroke's [Stroke.fields] as tagged
+  /// fields after the columns. It is written only where the caller passes 2
+  /// (every device in the notebook reads it, `FormatGate`) and some stroke
+  /// has a field; otherwise the bytes are version 1, exactly as before, so a
+  /// drawing's name does not change for nothing.
   static Uint8List encode(
     List<Stroke> strokes, {
     required double originX,
     required double originY,
     int scale = kInkScale,
     bool deflate = true,
+    int version = 1,
   }) {
+    final v2 = version >= 2 && strokes.any((s) => s.fields.isNotEmpty);
     final w = _Writer();
 
     // Brushes are deduplicated: a page of handwriting is usually one pen, and
@@ -302,7 +310,7 @@ abstract final class InkCodec {
       ..u8(_magic1)
       ..u8(_magic2)
       ..u8(_magic3)
-      ..u8(1) // version
+      ..u8(v2 ? 2 : 1) // version
       ..u8(0); // method, patched below if deflated
 
     final body = _Writer()
@@ -409,6 +417,19 @@ abstract final class InkCodec {
       }
     }
 
+    if (v2) {
+      for (final s in strokes) {
+        final tags = _tagsOf(s.fields);
+        body.uvar(tags.length);
+        for (final (tag, bytes) in tags) {
+          body
+            ..uvar(tag)
+            ..uvar(bytes.length)
+            ..bytes(bytes);
+        }
+      }
+    }
+
     final payload = body.take();
     final out = w.take();
     if (deflate && payload.length > _deflateAbove) {
@@ -439,12 +460,82 @@ abstract final class InkCodec {
     );
   }
 
+  // ── Per-stroke tagged fields (version 2) ────────────────────────────────
+  //
+  // Each is (tag, length, bytes). A reader keeps a tag it does not know, as
+  // `#<tag>` with its bytes in base64, and writes it back unchanged.
+  //   1  the device that drew it (UTF-8)          [Stroke.kStrokeBy]
+  //   2  when it was added, epoch ms (uvar)        [Stroke.kStrokeAt]
+  //   0  any other field, as a UTF-8 JSON object (fields from JSON that have
+  //      no tag of their own, so nothing is dropped on the way into a blob)
+  static const int _tagOther = 0, _tagBy = 1, _tagAt = 2;
+
+  static List<(int, List<int>)> _tagsOf(Map<String, Object?> fields) {
+    final out = <(int, List<int>)>[];
+    final other = <String, Object?>{};
+    final by = fields[Stroke.kStrokeBy], at = fields[Stroke.kStrokeAt];
+    for (final e in fields.entries) {
+      if (e.key == Stroke.kStrokeBy && by is String) continue;
+      if (e.key == Stroke.kStrokeAt && at is int && at >= 0) continue;
+      final tag = e.key.startsWith('#') ? int.tryParse(e.key.substring(1)) : null;
+      final raw = e.value;
+      if (tag != null && tag > _tagAt && raw is String) {
+        try {
+          out.add((tag, base64.decode(raw)));
+          continue;
+        } on FormatException {
+          // Not ours to read: kept below as an ordinary field.
+        }
+      }
+      other[e.key] = e.value;
+    }
+    if (by is String) out.add((_tagBy, utf8.encode(by)));
+    if (at is int && at >= 0) {
+      out.add((_tagAt, (_Writer()..uvar(at)).take()));
+    }
+    if (other.isNotEmpty) {
+      final keys = other.keys.toList()..sort();
+      out.add((_tagOther, utf8.encode(jsonEncode({for (final k in keys) k: other[k]}))));
+    }
+    out.sort((a, b) => a.$1.compareTo(b.$1));
+    return out;
+  }
+
+  static Map<String, Object?> _fieldsOf(_Reader r) {
+    final n = r.count(2);
+    final out = <String, Object?>{};
+    for (var i = 0; i < n; i++) {
+      final tag = r.uvar();
+      final len = r.count(1);
+      final raw = Uint8List(len);
+      for (var k = 0; k < len; k++) {
+        raw[k] = r.u8();
+      }
+      switch (tag) {
+        case _tagBy:
+          out[Stroke.kStrokeBy] = utf8.decode(raw, allowMalformed: true);
+        case _tagAt:
+          out[Stroke.kStrokeAt] = _Reader(raw).uvar();
+        case _tagOther:
+          final j = jsonDecode(utf8.decode(raw, allowMalformed: true));
+          if (j is Map) {
+            for (final e in j.entries) {
+              if (e.key is String) out[e.key as String] = e.value;
+            }
+          }
+        default:
+          out['#$tag'] = base64.encode(raw);
+      }
+    }
+    return out;
+  }
+
   static (Uint8List, int) _payloadOf(Uint8List bytes) {
     if (!looksLikeInk(bytes)) {
       throw const FormatException('ink: not an OIS1 blob');
     }
     final version = bytes[4];
-    if (version != 1) {
+    if (version != 1 && version != 2) {
       throw FormatException('ink: version $version is newer than this build');
     }
     final method = bytes[5];
@@ -475,7 +566,7 @@ abstract final class InkCodec {
     double scaleY = 1,
     String idPrefix = 'ink',
   }) {
-    final (payload, _) = _payloadOf(bytes);
+    final (payload, version) = _payloadOf(bytes);
     final r = _Reader(payload);
     final flags = r.u8();
     final anyPressure = flags & 1 != 0;
@@ -616,9 +707,15 @@ abstract final class InkCodec {
       }
     }
 
+    final fields = [
+      for (var i = 0; i < count; i++)
+        version >= 2 ? _fieldsOf(r) : const <String, Object?>{}
+    ];
+
     return [
       for (var i = 0; i < count; i++)
         Stroke(
+          fields: fields[i],
           id: '$idPrefix:$i',
           tool: tools[brushOf[i]],
           colorHex: colors[brushOf[i]],

@@ -442,11 +442,152 @@ Object? _canonical(Object? v) {
 // RESULT is recorded, as an ordinary op, so these need not be deterministic
 // across devices; they only need to keep both sides' work.
 
-/// **Merge two edits of one string.** Each side is reduced to its one splice
-/// against [base] ([spliceBetween]). Splices that do not touch are both
-/// applied. Splices that overlap keep both: the region as [theirs] has it,
-/// then as [mine] has it ("local after remote"), unless they agree.
+/// **Merge two edits of one string.** Each side's changes against [base] are
+/// found word by word, so several edits on one side (a word added at the
+/// start and another at the end) stay several. Changes that do not touch are
+/// all applied. Where the two sides changed the same stretch, that stretch is
+/// merged character by character ([_mergeOneSplice]): both kept where they
+/// overlap, the stretch as [theirs] has it, then as [mine] has it ("local
+/// after remote"), unless they agree. Nothing either side typed is dropped.
 String mergeText(String base, String mine, String theirs) {
+  if (mine == base || mine == theirs) return theirs;
+  if (theirs == base) return mine;
+  final b = _words(base), m = _words(mine), t = _words(theirs);
+  final hm = _wordHunks(b, m), ht = _wordHunks(b, t);
+  if (hm == null || ht == null) return _mergeOneSplice(base, mine, theirs);
+  // Every hunk from both sides, by where it starts in base; an insertion
+  // before a change that starts at the same word.
+  final all = [
+    for (final h in hm) (h, true),
+    for (final h in ht) (h, false),
+  ]..sort((x, y) {
+      final c = x.$1.start.compareTo(y.$1.start);
+      if (c != 0) return c;
+      return (x.$1.end - x.$1.start).compareTo(y.$1.end - y.$1.start);
+    });
+  bool touches(int lo, int hi, _Hunk h) {
+    if (h.start < hi && lo < h.end) return true; // shared words
+    final insert = h.start == h.end, point = lo == hi;
+    if (insert && point) return h.start == lo; // two insertions at one point
+    if (insert) return lo < h.start && h.start < hi; // inside the other
+    if (point) return h.start < lo && lo < h.end;
+    return false;
+  }
+
+  final out = StringBuffer();
+  var at = 0; // next base word not yet written
+  var i = 0;
+  while (i < all.length) {
+    var lo = all[i].$1.start, hi = all[i].$1.end;
+    final group = [all[i]];
+    var j = i + 1;
+    while (j < all.length && touches(lo, hi, all[j].$1)) {
+      group.add(all[j]);
+      if (all[j].$1.end > hi) hi = all[j].$1.end;
+      j++;
+    }
+    out.writeAll(b.sublist(at, lo));
+    String side(bool mineSide) {
+      final w = StringBuffer();
+      var k = lo;
+      for (final (h, isMine) in group) {
+        if (isMine != mineSide) continue;
+        w.writeAll(b.sublist(k, h.start));
+        w.writeAll(h.words);
+        k = h.end;
+      }
+      w.writeAll(b.sublist(k, hi));
+      return w.toString();
+    }
+
+    final hasMine = group.any((g) => g.$2), hasTheirs = group.any((g) => !g.$2);
+    if (hasMine && hasTheirs) {
+      out.write(_mergeOneSplice(b.sublist(lo, hi).join(), side(true), side(false)));
+    } else {
+      out.write(side(hasMine));
+    }
+    at = hi;
+    i = j;
+  }
+  out.writeAll(b.sublist(at));
+  return out.toString();
+}
+
+/// Runs of white space and runs of anything else.
+List<String> _words(String s) =>
+    [for (final m in _wordRun.allMatches(s)) m.group(0)!];
+final RegExp _wordRun = RegExp(r'\s+|\S+');
+
+/// One change to a list of words: base words `[start, end)` became [words].
+class _Hunk {
+  _Hunk(this.start, this.end, this.words);
+  final int start, end;
+  final List<String> words;
+}
+
+/// What turns [base] into [other], as the fewest separate changes (longest
+/// common subsequence of words). Null when the texts are too long to compare
+/// this way; the caller falls back to one splice.
+List<_Hunk>? _wordHunks(List<String> base, List<String> other) {
+  var pre = 0;
+  while (pre < base.length && pre < other.length && base[pre] == other[pre]) {
+    pre++;
+  }
+  var suf = 0;
+  while (suf < base.length - pre &&
+      suf < other.length - pre &&
+      base[base.length - 1 - suf] == other[other.length - 1 - suf]) {
+    suf++;
+  }
+  final n = base.length - pre - suf, k = other.length - pre - suf;
+  if (n == 0 && k == 0) return const [];
+  if (n == 0 || k == 0) {
+    return [_Hunk(pre, pre + n, other.sublist(pre, pre + k))];
+  }
+  if (n * k > 1 << 20) return null;
+  // lcs[i][j]: the common subsequence of base[pre+i..] and other[pre+j..].
+  final w = k + 1;
+  final lcs = List<int>.filled((n + 1) * w, 0);
+  for (var i = n - 1; i >= 0; i--) {
+    for (var j = k - 1; j >= 0; j--) {
+      lcs[i * w + j] = base[pre + i] == other[pre + j]
+          ? lcs[(i + 1) * w + j + 1] + 1
+          : (lcs[(i + 1) * w + j] >= lcs[i * w + j + 1]
+              ? lcs[(i + 1) * w + j]
+              : lcs[i * w + j + 1]);
+    }
+  }
+  final out = <_Hunk>[];
+  var i = 0, j = 0;
+  int? hs, hj;
+  void close() {
+    if (hs == null) return;
+    out.add(_Hunk(pre + hs!, pre + i, other.sublist(pre + hj!, pre + j)));
+    hs = null;
+    hj = null;
+  }
+
+  while (i < n || j < k) {
+    if (i < n && j < k && base[pre + i] == other[pre + j]) {
+      close();
+      i++;
+      j++;
+    } else {
+      hs ??= i;
+      hj ??= j;
+      if (j < k && (i == n || lcs[i * w + j + 1] >= lcs[(i + 1) * w + j])) {
+        j++;
+      } else {
+        i++;
+      }
+    }
+  }
+  close();
+  return out;
+}
+
+/// [mergeText] for one stretch: each side reduced to its one splice.
+String _mergeOneSplice(String base, String mine, String theirs) {
   if (mine == base || mine == theirs) return theirs;
   if (theirs == base) return mine;
   final m = spliceBetween(base, mine)!;
@@ -491,8 +632,14 @@ const Object _absent = Object();
 /// merged by stroke id if both are ink stroke lists, and otherwise takes mine
 /// (the user's own most recent intent). Returns a fresh value; the inputs are
 /// not modified.
-Object? mergeJson(Object? base, Object? mine, Object? theirs) {
-  final r = _merge(base, mine, theirs);
+///
+/// With [onClash], a field both changed that cannot be put together (not
+/// maps, not text, not strokes) keeps **theirs** instead, and [onClash] is
+/// told its path (`content.src`, say): the author's repair (ADR-0009 §3)
+/// puts mine beside the box as a copy rather than undo the other person's.
+Object? mergeJson(Object? base, Object? mine, Object? theirs,
+    {void Function(String path)? onClash}) {
+  final r = _merge(base, mine, theirs, onClash, '');
   return identical(r, _absent) ? null : r;
 }
 
@@ -502,7 +649,8 @@ bool _same(Object? a, Object? b) {
   return canonicalJson(a) == canonicalJson(b);
 }
 
-Object? _merge(Object? base, Object? mine, Object? theirs) {
+Object? _merge(Object? base, Object? mine, Object? theirs,
+    void Function(String path)? onClash, String path) {
   if (_same(mine, base) || _same(mine, theirs)) return theirs;
   if (_same(theirs, base)) return mine;
   if (mine is Map && theirs is Map) {
@@ -513,6 +661,8 @@ Object? _merge(Object? base, Object? mine, Object? theirs) {
         b.containsKey(k) ? b[k] : _absent,
         mine.containsKey(k) ? mine[k] : _absent,
         theirs.containsKey(k) ? theirs[k] : _absent,
+        onClash,
+        path.isEmpty ? '$k' : '$path.$k',
       );
       if (!identical(v, _absent)) out[k as String] = v;
     }
@@ -522,14 +672,16 @@ Object? _merge(Object? base, Object? mine, Object? theirs) {
     // A content hash (a picture's `blob`, a drawing's `base`) is a name, not
     // text: spliced together it names nothing, and the picture goes blank.
     // Mine wins, as for any other value; theirs is still in the history.
-    if (_isHashRef(mine) || _isHashRef(theirs)) return mine;
-    return mergeText(base, mine, theirs);
-  }
-  if (mine is List && theirs is List && base is List) {
+    if (!_isHashRef(mine) && !_isHashRef(theirs)) {
+      return mergeText(base, mine, theirs);
+    }
+  } else if (mine is List && theirs is List && base is List) {
     final strokes = _mergeStrokes(base, mine, theirs);
     if (strokes != null) return strokes;
   }
-  return mine;
+  if (onClash == null) return mine;
+  onClash(path);
+  return theirs;
 }
 
 final RegExp _hashRef = RegExp(r'^(sha256:)?[0-9a-fA-F]{64}$');

@@ -1,0 +1,39 @@
+{
+  "about": "Layout 2 with a tag this build does not know: kept as #9 in base64, and written back unchanged.",
+  "origin": [
+    0,
+    0
+  ],
+  "bytes": "T0lTMQIAARABAMACgALgAwEAASJEZoAB/4DQlf+8MQEAAAMAgAGAAcACQGCAAjI0AgEFZGV2LWEJAior",
+  "strokes": [
+    {
+      "by": "dev-a",
+      "#9": "Kis=",
+      "brush": {
+        "tool": "pen",
+        "color": "#224466",
+        "size": 2.0,
+        "opacity": 1.0
+      },
+      "x": [
+        0.0,
+        4.0,
+        8.0
+      ],
+      "y": [
+        10.0,
+        12.0,
+        15.0
+      ],
+      "p": [
+        0.5019607843137255,
+        0.6,
+        0.7019607843137254
+      ],
+      "tx": [],
+      "ty": [],
+      "t": [],
+      "strokeStart": 1700000000000
+    }
+  ]
+}
