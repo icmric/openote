@@ -1724,5 +1724,6 @@
   "twoVersionsDrawing": "Dessin",
   "twoVersionsBox": "Bloc",
   "twoVersionsKeep": "Garder",
-  "twoVersionsLater": "Plus tard"
+  "twoVersionsLater": "Plus tard",
+  "keptDeletedBox": "Un bloc supprimé sur un autre appareil a été gardé"
 }

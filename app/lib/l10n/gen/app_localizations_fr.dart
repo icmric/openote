@@ -6938,4 +6938,8 @@ class LFr extends L {
 
   @override
   String get twoVersionsLater => 'Plus tard';
+
+  @override
+  String get keptDeletedBox =>
+      'Un bloc supprimé sur un autre appareil a été gardé';
 }

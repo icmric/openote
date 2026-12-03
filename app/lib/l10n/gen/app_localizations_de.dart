@@ -6933,4 +6933,8 @@ class LDe extends L {
 
   @override
   String get twoVersionsLater => 'Später';
+
+  @override
+  String get keptDeletedBox =>
+      'Ein auf einem anderen Gerät gelöschtes Feld wurde behalten';
 }

@@ -6853,4 +6853,7 @@ class LEn extends L {
 
   @override
   String get twoVersionsLater => 'Later';
+
+  @override
+  String get keptDeletedBox => 'Kept a box deleted on another device';
 }

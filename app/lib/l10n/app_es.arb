@@ -1724,5 +1724,6 @@
   "twoVersionsDrawing": "Dibujo",
   "twoVersionsBox": "Cuadro",
   "twoVersionsKeep": "Conservar",
-  "twoVersionsLater": "Más tarde"
+  "twoVersionsLater": "Más tarde",
+  "keptDeletedBox": "Se conservó un cuadro eliminado en otro dispositivo"
 }
