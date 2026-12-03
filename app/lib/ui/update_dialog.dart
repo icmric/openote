@@ -191,7 +191,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   bool get _canAutoUpdate =>
       Platform.isWindows &&
       info.windowsSetupUrl != null &&
-      info.windowsSetupSha256Url != null;
+      info.windowsSetupName != null &&
+      info.sumsUrl != null &&
+      info.sumsSigUrl != null;
 
   /// **Where the button goes when Openote cannot install it itself.**
   ///
@@ -211,9 +213,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
     });
     // Save EVERYTHING first — the app is about to be replaced under us.
     await widget.app.flushSave();
-    // The expected digest first: with none to check against, the installer is
-    // not run at all.
-    final expected = await fetchSha256(info.windowsSetupSha256Url!);
+    // The expected digest first, from a signed SHA256SUMS: with none, or with
+    // a signature that does not check out, the installer is not run at all.
+    final expected = await fetchVerifiedInstallerSha256(info);
     // A directory made for this download and nobody else's, with a name that
     // cannot be guessed, so nothing can be waiting at the path.
     Directory? dir;
@@ -242,7 +244,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       setState(() {
         _busy = false;
         _progress = null;
-        _error = L.of(context).updateDownloadBroken;
+        _error = expected == null
+            ? L.of(context).updateNotVerified
+            : L.of(context).updateDownloadBroken;
       });
       return;
     }
