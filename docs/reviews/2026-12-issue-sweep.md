@@ -134,7 +134,9 @@ Gate (S, first), purge recheck (S), sidebar key (S), planner (S), `mounted` and 
 guard (S), `openKey` helper and call sites (M), notebook-switch ordering and `pageLoading` guard (M, most
 tests), block menu by id (S, low).
 
-## Editor: what a pull does to the open page, and undo {#editor}
+## Editor
+
+What a pull does to the open page, and undo.
 
 ### What happens today
 
@@ -530,7 +532,7 @@ Order: #75 and #97 (S each) first; `sameBytes` and bridge hashing to `offThread`
 
 Order: #88 and the helper first, then #104, then #71's size check.
 
-## Transports {#transports}
+## Transports
 
 The part of the sync review marked "not covered": `git_sync`, `github_api`, `folder_publish`,
 `folder_bridge`, `saf_folder`, `cloud_folders`, `notebook_scan`, `mirrors`, `backups`,
