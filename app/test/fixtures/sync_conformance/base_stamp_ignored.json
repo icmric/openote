@@ -1,0 +1,37 @@
+{
+  "about": "Ops carrying the base stamp b: the replay ignores it (the same ops without b give the same state).",
+  "ops": [
+    "{\"v\":1,\"dev\":\"a\",\"seq\":1,\"lc\":1,\"ts\":1700000000001,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"one\"}},\"b\":null}}",
+    "{\"v\":2,\"dev\":\"a\",\"seq\":2,\"lc\":2,\"ts\":1700000000002,\"enc\":\"none\",\"op\":\"block.patch\",\"d\":{\"pageId\":\"p\",\"blockId\":\"x\",\"k\":\"text\",\"base\":\"7692c3ad3540bb80\",\"at\":3,\"del\":0,\"ins\":\" two\",\"b\":[1,\"a\",1]}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":1,\"lc\":3,\"ts\":1700000000003,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"ONE\"}},\"b\":[1,\"a\",1]}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":2,\"lc\":4,\"ts\":1700000000004,\"enc\":\"none\",\"op\":\"block.remove\",\"d\":{\"pageId\":\"p\",\"blockId\":\"gone\",\"b\":null}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":3,\"lc\":5,\"ts\":1700000000005,\"enc\":\"none\",\"op\":\"ink.strokes\",\"d\":{\"pageId\":\"p\",\"blockId\":\"x\",\"del\":[],\"put\":[],\"b\":[3,\"b\",1]}}"
+  ],
+  "expect": {
+    "pages": {
+      "p": {
+        "schema": "onote-page/1",
+        "pageId": "p",
+        "page": {},
+        "blocks": [
+          {
+            "id": "x",
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "ONE",
+              "strokes": []
+            }
+          }
+        ]
+      }
+    },
+    "nodes": {},
+    "blobs": [],
+    "meta": {},
+    "skipped": 0,
+    "unsupported": 0
+  }
+}

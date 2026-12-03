@@ -233,3 +233,18 @@ the same folder, so a web viewer can check itself.
   that truly needs every device to agree on new rules.
 - If B turns out not to be enough in practice (clashes too frequent, repairs racing on a crowded page),
   Option A is still available later, behind the gate, with this ADR's corpus as its starting point.
+
+## 11. As built (S9, 3 December)
+
+Option B as decided, with three details settled while building it (the progress file has the rest):
+
+- **The base of a repair comes from the box's own history, through `b`**, not from the sorted log. An
+  op from the other branch can sort before mine without my device having seen it, so "the log up to a
+  stamp" is not what either side had. `box_history.dart` follows each op's `b` to the op it was made
+  on; mine is my op applied to that, the base is the op both branches grew from.
+- **`retired` is a map, `{id: that device's last seq}`**, not a list: a device retired by mistake that
+  then writes again counts again, since it may be an old build.
+- **The ink layout keeps the `OIS1` magic and says 2 in its version byte.** 1.0.x already refuses any
+  version but 1. Layout 2 is written only behind the gate and only when some stroke has a field, so a
+  drawing's bytes (and its name) do not change for nothing. Tags: 1 the device that drew it, 2 when
+  it was added, 0 any other field as JSON; anything else is kept as it came.

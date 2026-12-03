@@ -532,7 +532,9 @@ class Stroke {
     List<double>? ty,
     List<int>? t,
     int? strokeStart,
+    Map<String, Object?>? fields,
   })  : id = id ?? newId(),
+        fields = fields ?? const {},
         x = x ?? [],
         y = y ?? [],
         p = p ?? [],
@@ -571,7 +573,21 @@ class Stroke {
   /// again. Importers pass 0 for "no time known".
   final int strokeStart;
 
+  /// **Per-stroke fields beyond the drawing** (ADR-0009 §6): [kStrokeBy], the
+  /// device that drew it, and [kStrokeAt], when it was added. Anything else a
+  /// newer build wrote is kept as it came and written back, in JSON and in
+  /// the blob (`OIS` version 2), so a later field needs no format change.
+  /// Empty for nearly every stroke today.
+  final Map<String, Object?> fields;
+
+  static const String kStrokeBy = 'by';
+  static const String kStrokeAt = 'at';
+  static const Set<String> _known = {
+    'id', 'brush', 'x', 'y', 'p', 'tx', 'ty', 't', 'strokeStart'
+  };
+
   Map<String, dynamic> toJson() => {
+        ...fields,
         'id': id,
         'brush': {'tool': tool, 'color': colorHex, 'size': size, 'opacity': opacity},
         'x': x, 'y': y, 'p': p, 'tx': tx, 'ty': ty,
@@ -581,6 +597,10 @@ class Stroke {
   factory Stroke.fromJson(Map<String, dynamic> j) {
     final b = (j['brush'] as Map).cast<String, dynamic>();
     return Stroke(
+      fields: {
+        for (final e in j.entries)
+          if (!_known.contains(e.key)) e.key: e.value
+      },
       id: j['id'] as String,
       tool: b['tool'] as String? ?? 'pen',
       colorHex: b['color'] as String? ?? '#211F1B',

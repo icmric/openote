@@ -50,6 +50,7 @@ import '../store/notebook_writer.dart' show sha256Hex;
 import '../store/history_store.dart';
 import '../sync/default_backup_switch.dart';
 import '../sync/device_label.dart';
+import '../sync/format_gate.dart';
 import '../store/media_gc.dart';
 import '../store/media_store.dart';
 import '../ink/ink_codec.dart';
@@ -3269,6 +3270,13 @@ class AppState extends ChangeNotifier
     // and every older build ends with it in the bin.
     final repaired = _repairAfterPurge(nb, r, pending);
 
+    // **This device's edits another device's op hid** (S9, ADR-0009 §3): two
+    // people in one box before either saw the other. The author merges its
+    // edit back in with ordinary ops, before any page is written, so the
+    // open page never shows its own text vanish. The pages it writes to are
+    // behind, so the page phase writes the merged result.
+    await r.repairHidden();
+
     // **Settle the bytes before the pages that reference them.**
     //
     // A blob op carries only hash/mime/size; the bytes travel as a
@@ -4947,7 +4955,8 @@ class AppState extends ChangeNotifier
           final before = _repo.pageJsonBytes(nb, pageId);
           final data = _repo.readPage(nb, pageId);
           final out = InkStorage.persistAll(
-              data.blocks, (bytes) => importBlob(nb, bytes, inkMimeType));
+              data.blocks, (bytes) => importBlob(nb, bytes, inkMimeType),
+              inkVersion: _inkWriteVersion(nb));
           if (identical(out, data.blocks)) {
             // Nothing to convert on a page the prefilter matched. That is not
             // an error, but it IS the silent outcome the user saw — the run
@@ -5619,7 +5628,8 @@ class AppState extends ChangeNotifier
   /// whole drawing, and written like that every one of them opens all of it.
   void _writePage(String nb, String pageId, List<Block> blocks, PageProps p) {
     final stored = InkStorage.persistAll(
-        blocks, (bytes) => importBlob(nb, bytes, inkMimeType));
+        blocks, (bytes) => importBlob(nb, bytes, inkMimeType),
+        inkVersion: _inkWriteVersion(nb));
     final rec = _recorderFor(nb);
     // The container copy this write replaces is the "before": the change
     // recorded is what this write did to it, never what the container lacks
@@ -6039,12 +6049,18 @@ class AppState extends ChangeNotifier
   @visibleForTesting
   PageSnapshot? editorBase;
 
+  /// The ink blob layout notebook [nb] may write: version 2 (per-stroke
+  /// fields) only once every device that writes to it reads it, else 1.
+  /// Without a log there is no other device, but nothing to gain either.
+  int _inkWriteVersion(String nb) => _recorderFor(nb)?.inkWriteVersion ?? 1;
+
   /// The open page as a save writes it: ink persisted to its blob, and a
   /// detached copy, so the engine and the recorder see the same revision even
   /// if the user edits mutable blocks while the engine's future is pending.
   ({List<Block> blocks, PageProps props}) _storedForm(String nb, String id) {
     final persisted = InkStorage.persistAll(
-        blocks, (bytes) => importBlob(nb, bytes, inkMimeType));
+        blocks, (bytes) => importBlob(nb, bytes, inkMimeType),
+        inkVersion: _inkWriteVersion(nb));
     final snapshot = jsonDecode(pageMirrorJson(id, persisted, pageProps))
         as Map<String, dynamic>;
     return (
@@ -11706,6 +11722,9 @@ class AppState extends ChangeNotifier
       // and doing it on the save path means a student never meets a question
       // about it at first run.
       DeviceLabels.ensureNamed(store, localDeviceId(), words: strings);
+      // And which formats this build reads, so the notebook knows when every
+      // device can read a newer one (ADR-0009 §5).
+      FormatGate.announce(store, localDeviceId());
     } catch (e) {
       // **Start over rather than limp.** Both tables are derived, so the
       // repair for "we do not know how far we got" is to forget the offsets
