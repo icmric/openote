@@ -5614,6 +5614,12 @@ class AppState extends ChangeNotifier
 
   @override
   String? pageId;
+
+  /// The notebook [pageId] was opened in, set by [selectPage]. A save of the
+  /// open page is only ever written there: `notebookId` can change under a
+  /// page that has not been replaced yet. Null where something set [pageId]
+  /// itself (a test), which keeps the old behaviour.
+  String? _openPageNotebookId;
   final Set<String> collapsedGroups = {};
 
   // Navigator (§7b, two-column): the focused section fills the pages pane.
@@ -9926,8 +9932,20 @@ class AppState extends ChangeNotifier
     await selectPage(_pageToOpenIn(notebookId!));
   }
 
-  Future<void> selectNotebook(String id) async {
+  /// **Leaving the open page, before anything about the notebook changes.**
+  ///
+  /// The empty box the person was in is dropped and the page saved while
+  /// `notebookId` still names the notebook the page belongs to. Done after
+  /// `notebookId` changed (as `selectPage` does it), the drop marked the old
+  /// page dirty and the save wrote `(new notebook, old page id)`.
+  Future<void> _leaveOpenPage() async {
+    _dropEmptyBoxBeingEdited();
+    _rememberView();
     await flushSave();
+  }
+
+  Future<void> selectNotebook(String id) async {
+    await _leaveOpenPage();
     // The one being left is drawn from its own file now; read it afresh.
     forgetTrees();
     notebookId = id;
@@ -10424,7 +10442,7 @@ class AppState extends ChangeNotifier
   /// always somewhere to be). Returns false if it couldn't (only notebook).
   Future<bool> deleteNotebook(String id) async {
     if (_repo.notebooks.length <= 1) return false;
-    await flushSave();
+    await _leaveOpenPage();
     // **Away from it first, then into the bin.** The other way round left a
     // moment, while the bin was being written, in which the open notebook was
     // one no longer listed: any frame drawn then (the Study and Planner
@@ -10921,6 +10939,7 @@ class AppState extends ChangeNotifier
       _visitUnlocks.clear();
     }
     pageId = id;
+    _openPageNotebookId = id == null ? null : notebookId;
     select(null);
     _keepTreeStepsOnly();
     renderSizes.clear();
@@ -14617,6 +14636,7 @@ class AppState extends ChangeNotifier
       do {
         await _flushSaveOnce();
       } while (_dirty &&
+          !_saveHeldBack &&
           _pageSaveError == null &&
           pageId != null &&
           notebookId != null &&
@@ -14627,9 +14647,20 @@ class AppState extends ChangeNotifier
     }
   }
 
+  /// A save that must wait: the page is still arriving (`blocks` is `[]` under
+  /// a `pageId` already set, and saving would write an empty page over the real
+  /// one), or the open page belongs to a notebook other than [notebookId] and
+  /// must never be written into it. The page stays dirty in memory.
+  bool get _saveHeldBack =>
+      pageLoading ||
+      (_openPageNotebookId != null && _openPageNotebookId != notebookId);
+
   Future<void> _flushSaveOnce() async {
     _saveDebounce?.cancel();
     if (!_dirty || pageId == null || notebookId == null) return;
+    // A page still on its way in is `blocks == []` under a `pageId` already
+    // set: saving now would write an empty page over the real one.
+    if (_saveHeldBack) return;
     // **No waiting for a pull** (sync-core-rework.md D3). What a save records
     // depends only on what the editor was given ([editorBase]), and the pull
     // records the open page's edits itself before it rewrites that page.
