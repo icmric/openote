@@ -190,7 +190,6 @@ class SyncRecorder {
       debugPrint('[openote/sync] device id forked to ${device.id} — another '
           'installation had written to the previous id\'s log');
     }
-    store.announceDevice(device.id);
 
     // ONE pass over the logs. readAll + highestLamport + lastSeq each re-read
     // every file, which tripled open time — and open time scales with log
@@ -274,7 +273,6 @@ class SyncRecorder {
       debugPrint('[openote/sync] device id forked to ${device.id} — another '
           'installation had written to the previous id\'s log');
     }
-    store.announceDevice(device.id);
 
     return SyncRecorder._(
       notebookId: notebookId,

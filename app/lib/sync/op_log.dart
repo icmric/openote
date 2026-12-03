@@ -43,6 +43,11 @@ import '../l10n/l10n.dart' show L;
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'op.dart';
 
+/// A device id as it may appear in a file name (`ops/<id>.oplog`,
+/// `devices/<id>.json`). Ids are made by `newId()`; anything else in those
+/// folders is not a device.
+final RegExp deviceIdPattern = RegExp(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$');
+
 /// A bare blob hash: 64 lowercase hex characters. The one pattern for it.
 final RegExp blobHashPattern = RegExp(r'^[0-9a-f]{64}$');
 
@@ -429,17 +434,60 @@ class OpLogStore {
     tmp.renameSync(manifestFile.path);
   }
 
-  /// Record that [device] has written to this notebook.
-  void announceDevice(String device, {String? label}) {
-    final m = readManifest();
-    final devices = (m['devices'] as Map?)?.cast<String, dynamic>() ?? {};
-    if (devices.containsKey(device)) return;
-    devices[device] = {
-      'firstSeen': DateTime.now().millisecondsSinceEpoch,
-      if (label != null) 'label': label,
-    };
-    m['devices'] = devices;
-    _writeManifest(m);
+  /// `devices/`: one small file per device, written only by that device.
+  ///
+  /// **Why not the manifest.** Devices used to announce themselves (and their
+  /// name) by adding an entry to `manifest.json`'s `devices` map: a
+  /// read-modify-write of one shared file. Two devices doing it at once in a
+  /// git notebook gave a merge conflict in `manifest.json`, and git sync then
+  /// failed on every cycle for good (reproduced; transport review P1-C). One
+  /// file per device has one writer, like the logs, so there is nothing to
+  /// merge. The manifest's `devices` map is still READ, because 1.0.x builds
+  /// write it, but nothing here writes it any more. Which devices exist is
+  /// answered by [deviceIds] (the logs), not by any announcement.
+  Directory get devicesDir => Directory(p.join(dir.path, 'devices'));
+
+  /// [device]'s own file in [devicesDir], or null for an id that is not a
+  /// device id (it is joined into a path).
+  File? deviceFileFor(String device) => deviceIdPattern.hasMatch(device)
+      ? File(p.join(devicesDir.path, '$device.json'))
+      : null;
+
+  /// Every device file: id → its contents. A file that cannot be read or
+  /// parsed is left out; it is a display name, never worth failing over.
+  Map<String, Map<String, dynamic>> readDeviceFiles() {
+    final out = <String, Map<String, dynamic>>{};
+    if (!devicesDir.existsSync()) return out;
+    try {
+      for (final e in devicesDir.listSync()) {
+        if (e is! File) continue;
+        final name = p.basename(e.path);
+        if (!name.endsWith('.json')) continue;
+        final id = name.substring(0, name.length - '.json'.length);
+        if (!deviceIdPattern.hasMatch(id)) continue;
+        try {
+          final j = jsonDecode(e.readAsStringSync());
+          if (j is Map<String, dynamic>) out[id] = j;
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  /// Write [device]'s own file (atomic). False when it could not be written.
+  bool writeDeviceFile(String device, Map<String, dynamic> m) {
+    final f = deviceFileFor(device);
+    if (f == null) return false;
+    try {
+      devicesDir.createSync(recursive: true);
+      final tmp = File('${f.path}.tmp');
+      tmp.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(m),
+          flush: true);
+      tmp.renameSync(f.path);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Device ids that have a log in this notebook.

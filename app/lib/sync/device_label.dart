@@ -3,17 +3,21 @@
 /// **The one genuinely new thing Step 8a needs.** Attribution derived from the
 /// log is free — the ops already carry `dev` — but a device id is a uuid, and
 /// *"last changed by 019fdff4-8c31-7a2e-…"* is worse than saying nothing. The
-/// machinery was half-built: `OpLogStore.announceDevice` takes an optional
-/// `label` and writes it into `manifest.json`'s `devices` map, whose own
-/// comment says the map exists *"for showing the user which devices touched a
-/// notebook"* — and both call sites pass no label, so the map has entries and
-/// no names.
+/// machinery was half-built: devices were announced in `manifest.json`'s
+/// `devices` map with no name.
 ///
 /// This is the missing half: read the names, set this computer's, and default
 /// it without asking a question at first run.
 ///
-/// **The label is shared.** In a folder-shared notebook `manifest.json` is a
-/// synced file, so everyone in the notebook sees this string. That is why the
+/// **Where it lives.** Each device's name is in its own file,
+/// `devices/<id>.json`, written only by that device (see
+/// [OpLogStore.devicesDir] for why not the shared manifest: two devices
+/// naming themselves at once wedged git sync for good). Names that 1.0.x
+/// builds wrote into `manifest.json`'s `devices` map are still read, and a
+/// device's own file wins over them.
+///
+/// **The label is shared.** In a folder-shared notebook the file is synced,
+/// so everyone in the notebook sees this string. That is why the
 /// default is a plain description of the machine and deliberately **not** the
 /// Windows hostname — `DESKTOP-4G7H2K` is jargon by any reasonable reading of
 /// the bar, and it is not the sort of thing anyone chose to publish.
@@ -33,12 +37,23 @@ abstract final class DeviceLabels {
   /// device with no name is absent rather than mapped to null, so a caller can
   /// say *another device* in the reader's language rather than guess a name.
   static Map<String, String> read(OpLogStore store) {
-    final devices = (store.readManifest()['devices'] as Map?) ?? const {};
     final out = <String, String>{};
-    devices.forEach((k, v) {
+    // 1.0.x builds named devices in the manifest; read those first…
+    final legacy = (store.readManifest()['devices'] as Map?) ?? const {};
+    legacy.forEach((k, v) {
       if (k is! String || v is! Map) return;
       final label = v['label'];
       if (label is String && label.trim().isNotEmpty) out[k] = label.trim();
+    });
+    // …and let each device's own file say what it is called now, including
+    // that it has no name any more.
+    store.readDeviceFiles().forEach((id, m) {
+      final label = m['label'];
+      if (label is String && label.trim().isNotEmpty) {
+        out[id] = label.trim();
+      } else {
+        out.remove(id);
+      }
     });
     return out;
   }
@@ -53,11 +68,11 @@ abstract final class DeviceLabels {
   /// worth reporting to the caller rather than pretending, but it is never
   /// worth failing a save over: the notebook is unaffected either way.
   static bool set(OpLogStore store, String device, String label) {
-    final m = store.readManifest();
-    if (m.isEmpty) return false;
-    final devices = (m['devices'] as Map?)?.cast<String, dynamic>() ?? {};
-    final entry = (devices[device] as Map?)?.cast<String, dynamic>() ??
-        <String, dynamic>{'firstSeen': DateTime.now().millisecondsSinceEpoch};
+    // Not a notebook folder (no manifest): nothing to name a device in.
+    if (store.readManifest().isEmpty) return false;
+    final entry = <String, dynamic>{
+      ...?store.readDeviceFiles()[device],
+    };
     final trimmed = label.trim();
     if (trimmed.isEmpty) {
       entry.remove('label');
@@ -67,9 +82,7 @@ abstract final class DeviceLabels {
       entry['label'] =
           trimmed.length > 60 ? trimmed.substring(0, 60).trimRight() : trimmed;
     }
-    devices[device] = entry;
-    m['devices'] = devices;
-    return _write(store, m);
+    return store.writeDeviceFile(device, entry);
   }
 
   /// Name this computer if it has no name yet, so attribution reads sensibly
@@ -97,8 +110,4 @@ abstract final class DeviceLabels {
     if (Platform.isIOS) return l.deviceApple;
     return l.deviceOther;
   }
-
-  /// Through the store's one manifest writer (atomic: temp, then rename).
-  static bool _write(OpLogStore store, Map<String, dynamic> m) =>
-      store.writeManifest(m);
 }
