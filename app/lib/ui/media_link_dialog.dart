@@ -14,6 +14,7 @@ import '../core/platform_open.dart';
 import '../editor/video_block_view.dart' show formatBytes;
 import '../theme/tokens.dart';
 import '../l10n/l10n.dart';
+import 'onote_dialog.dart';
 
 /// What the media dialog came back with: a link to embed, or "let me pick a
 /// file instead".
@@ -213,4 +214,30 @@ class MediaCopyDialog extends StatelessWidget {
               onPressed: onCancel, child: Text(L.of(context).commonCancel)),
         ],
       );
+}
+
+/// Closing the window while a video is being copied in: keep copying (false),
+/// or stop, drop the part copied and close (true). Dismissing it keeps copying.
+Future<bool> askStopCopyingToClose(BuildContext context) async {
+  // Nowhere to ask: closing must never be impossible, so it goes ahead (the
+  // copy removes its half-written file when it stops).
+  if (!context.mounted) return true;
+  final l = L.of(context);
+  final stop = await showOnoteDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l.mediaCopyLeaveTitle),
+      content: Text(l.mediaCopyLeaveBody),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l.mediaCopyStopClose)),
+        FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l.mediaCopyKeep)),
+      ],
+    ),
+  );
+  return stop ?? false;
 }

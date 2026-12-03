@@ -307,3 +307,9 @@ Eric's answer: he does not know typical blob sizes and wants the cap generous.
 - Zip entries: new `zipEntryBytes` inflates an entry with its own declared size as the ceiling (an entry that declares ten bytes and holds megabytes is refused). Used by `readXlsxRows` and the three reads in `importOpenoteCopy`. Together with `zipClaimsFit` (declared size believable) this closes the zip side. No magic number: the ceiling is what the entry says it holds.
 - Tests: `limited_inflate_test.dart` (the ink case fails with the ceiling raised), `zip_claims_test.dart` entry tests. The `board_and_xlsx_test.dart` fixture declared character counts as byte sizes; it now uses `ArchiveFile.bytes`.
 - Server concern still open: a server must also cap blob size on upload; this is the client-side half.
+
+## Batch 3 follow-up (owner answers, 3 Dec)
+
+- **Restore when the history moved on:** the Earlier versions window now says "This changed since you opened it. The comparison is up to date now." (`versionsChangedSinceOpen`, all seven languages) and shows the new comparison. Test: `restore_changed_since_open_test.dart` (fails without the toast).
+- **Closing while a video copies in:** `AppState.holdExit(ExitHold)`; `requestExit` asks first ("Still copying a video": Keep copying, the default, or Stop and close). Stop cancels the copy, waits for `MediaStore.add` to delete its `.part` file, then closes; the progress window closes too. A copy that fails or is cancelled already removed its partial file (`local_video_test.dart` "a cancelled copy leaves nothing behind"). The copy runs inside a modal progress window with its own Cancel, so leaving the page is already blocked; closing the window was the one way out. Tests: `exit_never_traps_test.dart` (three, new API), `copy_leave_prompt_test.dart`.
+- The earlier "media copied but page changed" case now only arises from remote changes, which the `stillOpen` check already says out loud.
