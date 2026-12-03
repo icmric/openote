@@ -6573,4 +6573,9 @@ class LZh extends L {
 
   @override
   String get keptDeletedBox => '已保留在另一台设备上删除的框';
+
+  @override
+  String navBinItemKept(String kind) {
+    return '$kind · 已保留，因为删除后又有改动';
+  }
 }

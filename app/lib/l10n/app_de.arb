@@ -1725,5 +1725,6 @@
   "twoVersionsBox": "Feld",
   "twoVersionsKeep": "Behalten",
   "twoVersionsLater": "Später",
-  "keptDeletedBox": "Ein auf einem anderen Gerät gelöschtes Feld wurde behalten"
+  "keptDeletedBox": "Ein auf einem anderen Gerät gelöschtes Feld wurde behalten",
+  "navBinItemKept": "{kind} · behalten, weil es nach dem Löschen geändert wurde"
 }
