@@ -9,6 +9,7 @@ Uint8List inflateLimited(List<int> data, int maxBytes, {bool raw = false}) {
       ? Inflate(data).getBytes()
       : const ZLibDecoder().decodeBytes(data);
   if (out.length > maxBytes) {
+    // stays-english: a technical line, caught and never shown
     throw const FormatException('inflated data is larger than allowed');
   }
   return Uint8List.fromList(out);

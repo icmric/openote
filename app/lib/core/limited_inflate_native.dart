@@ -21,6 +21,7 @@ class _Capped extends ByteConversionSinkBase {
   @override
   void add(List<int> chunk) {
     if (out.length + chunk.length > max) {
+      // stays-english: a technical line, caught and never shown
       throw const FormatException('inflated data is larger than allowed');
     }
     out.add(chunk);
