@@ -16,6 +16,7 @@ import '../editor/inline_math_editor.dart';
 import '../math/math_view.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'md_lex.dart';
 import 'md_syntax.dart';
 import 'md_table.dart';
 import '../ui/toast.dart';
@@ -281,10 +282,7 @@ class _MarkdownViewState extends State<MarkdownView> {
         off = end + 1;
       }
     }
-    var inFence = false;
-    final fenceBuf = <String>[];
-
-    void flushFence() {
+    void flushFence(List<String> fenceBuf) {
       if (fenceBuf.isEmpty) return;
       children.add(Container(
         width: double.infinity,
@@ -297,20 +295,17 @@ class _MarkdownViewState extends State<MarkdownView> {
         child: Text(fenceBuf.join('\n'),
             style: baseStyle.copyWith(fontFamily: 'JetBrains Mono', fontFamilyFallback: onoteFontFallback, fontSize: 13)),
       ));
-      fenceBuf.clear();
     }
 
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
-      if (line.trimLeft().startsWith('```')) {
-        if (inFence) {
-          flushFence();
-        }
-        inFence = !inFence;
-        continue;
-      }
-      if (inFence) {
-        fenceBuf.add(line);
+      // One lexer decides what is code (`~~~` too; a shorter fence line inside
+      // a longer fence is code; an unclosed fence runs to the end).
+      final fence = openFence(line);
+      if (fence != null) {
+        final e = fenceEnd(lines, i, fence);
+        flushFence(lines.sublist(i + 1, e.closed ? e.end - 1 : e.end));
+        i = e.end - 1;
         continue;
       }
       // GFM pipe table. Checked before the per-line path because a table is a
@@ -332,8 +327,6 @@ class _MarkdownViewState extends State<MarkdownView> {
       }
       children.add(_withTagGutter(i, rendered));
     }
-    if (inFence) flushFence();
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

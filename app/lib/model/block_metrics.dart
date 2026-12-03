@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../markdown/md_lex.dart' show splitFences;
 import 'inline_atom.dart';
 import 'models.dart';
 
@@ -44,7 +45,6 @@ const List<double> _kHeadingSizes = [22.0, 18.5, 16.0];
 const double _kHeadingPad = 8;
 
 final RegExp _heading = RegExp(r'^\s{0,3}(#{1,3})\s');
-final RegExp _fence = RegExp(r'^\s{0,3}(`{3,}|~{3,})');
 
 /// The estimated drawn height of [b], ignoring any stored `h`.
 double estimateBlockHeight(Block b) => switch (b.type) {
@@ -134,14 +134,25 @@ double _textHeight(Block b) {
   }
 
   var h = 0.0;
-  var inFence = false;
-  for (final line in text.split('\n')) {
-    if (_fence.hasMatch(line)) {
-      inFence = !inFence;
+  final allLines = text.split('\n');
+  final spans = splitFences(allLines);
+  final fenceLine = List<bool>.filled(allLines.length, false);
+  final inFence = List<bool>.filled(allLines.length, false);
+  for (final s in spans) {
+    if (!s.fenced) continue;
+    for (var i = s.start; i < s.end; i++) {
+      inFence[i] = true;
+    }
+    fenceLine[s.start] = true;
+    if (s.closed) fenceLine[s.end - 1] = true;
+  }
+  for (var n = 0; n < allLines.length; n++) {
+    final line = allLines[n];
+    if (fenceLine[n]) {
       h += 8; // the fence itself draws as the code panel's padding
       continue;
     }
-    if (inFence) {
+    if (inFence[n]) {
       h += wraps(line, _kCodeCharW) * _kCellLine;
       continue;
     }
