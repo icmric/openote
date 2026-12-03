@@ -874,6 +874,11 @@ void _buildOccurrences(
         'against the same event on a later refresh.');
   }
 
+  // A cancelled occurrence, or a whole cancelled event, is not on the agenda
+  // (#83). This is checked after the overrides were collected, so a cancelled
+  // override still hides the series' slot it replaces.
+  if (raw.props['STATUS']?.value.trim().toUpperCase() == 'CANCELLED') return;
+
   String textProp(String name) {
     final line = raw.props[name];
     return line == null ? '' : _unescapeText(line.value);
