@@ -541,6 +541,50 @@ void main() {
       expect(r.events, isEmpty);
     });
 
+    test('a weekly rule keeps its time when its week starts in the DST gap (#103)',
+        () {
+      // Needs a local zone with daylight saving; run with TZ set to one (the
+      // owner's machines are). Finds the zone's spring-forward day in 2026.
+      DateTime? gapDay;
+      var gapHour = 0;
+      for (var d = DateTime(2026, 1, 2); d.year == 2026; d = DateTime(d.year, d.month, d.day + 1)) {
+        final before = DateTime(d.year, d.month, d.day - 1, 12);
+        if (DateTime(d.year, d.month, d.day, 12).timeZoneOffset >
+            before.timeZoneOffset) {
+          for (var h = 0; h < 24; h++) {
+            if (DateTime(d.year, d.month, d.day, h, 30).hour != h) {
+              gapDay = d;
+              gapHour = h;
+              break;
+            }
+          }
+          break;
+        }
+      }
+      if (gapDay == null) return markTestSkipped('no daylight saving here');
+      // WKST is the weekday of the gap day, so each week starts on it, and
+      // DTSTART is the day after, so the week start is the gap day itself.
+      const days = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+      String two(int n) => n.toString().padLeft(2, '0');
+      final start = DateTime(gapDay.year, gapDay.month, gapDay.day + 1);
+      final stamp = '${start.year}${two(start.month)}${two(start.day)}'
+          'T${two(gapHour)}3000';
+      final r = parseIcs(
+        _oneEvent([
+          'UID:dst@example.edu',
+          'DTSTART:$stamp',
+          'RRULE:FREQ=WEEKLY;WKST=${days[gapDay.weekday - 1]};COUNT=4',
+          'SUMMARY:Lecture',
+        ]),
+        windowStart: DateTime(gapDay.year, gapDay.month, gapDay.day - 7),
+        windowEnd: DateTime(gapDay.year, gapDay.month, gapDay.day + 40),
+      );
+      expect(r.events, hasLength(4));
+      for (final e in r.events) {
+        expect([e.start.hour, e.start.minute], [gapHour, 30]);
+      }
+    });
+
     test('a DTSTART that does not match its own BYDAY is still shown', () {
       // RFC 5545 calls this undefined. Dropping the start date would lose an
       // event the producer explicitly wrote down.
