@@ -9310,7 +9310,12 @@ class AppState extends ChangeNotifier
   /// two windows onto one equation is a thing people do want. A substitute
   /// block follows the exact same rule — it is the graph's sibling for one
   /// point rather than a curve.
-  void _relinkGraphs(Map<String, String> oldToNew) {
+  void _relinkGraphs(Map<String, String> oldToNew) =>
+      relinkGraphsIn(blocks, oldToNew);
+
+  /// [_relinkGraphs] over any list of blocks: a page copy relinks the copy's
+  /// own blocks before they are written.
+  static void relinkGraphsIn(List<Block> blocks, Map<String, String> oldToNew) {
     if (oldToNew.isEmpty) return;
     final live = {for (final b in blocks) b.id};
     final pasted = oldToNew.values.toSet();
@@ -11979,10 +11984,15 @@ class AppState extends ChangeNotifier
     // reused them would answer for the original — two pages laying claim to
     // one review schedule. Blob references are copied AS THEY ARE: the bytes
     // are content-addressed, so a picture is shared rather than stored twice.
+    final oldToNew = <String, String>{};
     final copied = [
       for (final b in data.blocks)
-        Block.fromJson({...b.toJson(), 'id': newId()})
+        Block.fromJson({...b.toJson(), 'id': oldToNew[b.id] = newId()})
     ];
+    // A graph or substitute block names the equation it was made from by id.
+    // Without this the copy's graph followed the ORIGINAL page's equation:
+    // edit the numbers on the copy and its graph did not move.
+    relinkGraphsIn(copied, oldToNew);
     importPage(nb, copy.id, copied, data.props);
 
     _copyOwnProtection(pageId, copy.id);
@@ -13781,19 +13791,21 @@ class AppState extends ChangeNotifier
     final src = blocks.where((b) => b.id == id).firstOrNull;
     if (src == null) return;
     pushUndo();
-    final fresh = Block(
-      id: newId(),
-      type: src.type,
-      x: src.x + 24,
-      y: src.y + 24,
-      w: src.w,
-      h: src.h,
-      placement: src.placement,
+    // Through the format, the way paste does. Naming the fields here dropped
+    // every one the list forgot: `rawType` and `unknownFields` (a newer
+    // build's block came back as `unknown`), `rotation`, `z`, `access` and
+    // `frameId`.
+    final fresh = Block.fromJson({
+      ...jsonDecode(jsonEncode(src.toJson())) as Map<String, dynamic>,
+      'id': newId(),
+      'createdAt': nowMs(),
       // No `groupId`, and deliberately: the copy is a new thing, not another
       // member of what it was copied from. Joining the original's group would
       // make the next drag of that group carry the duplicate off with it.
-      content: jsonDecode(jsonEncode(src.content)) as Map<String, dynamic>,
-    );
+      'groupId': null,
+      'x': src.x + 24,
+      'y': src.y + 24,
+    });
     if (fresh.type == BlockType.ink) {
       for (final sj in (fresh.content['strokes'] as List)) {
         (sj as Map)['id'] = newId();
