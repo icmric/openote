@@ -1006,6 +1006,7 @@ class Repository {
   }
 
   static const _walNotFolded =
+      // stays-english: a log detail for a failed move, not shown as a message
       'the notebook file could not be brought up to date (another connection '
       'is reading it) — nothing was moved or deleted';
 

@@ -220,6 +220,7 @@ Future<void> _writeCopy(String sourceDir, String holder, String dest,
       await File(containerPath).copy(raw);
     } else if (!snapshot(raw)) {
       throw const FileSystemException(
+          // stays-english: a log detail, the caller shows its own message
           'The notebook file could not be snapshotted for the backup');
     }
     await _gzipChecked(File(raw), File('$raw.gz'));
