@@ -65,11 +65,49 @@ Other streams: do not change these while this branch is open. Listed before any 
   Compatibility note: a 1.0.x device reads names only from the manifest, so it shows a newer device
   as unnamed ("another device"). Cosmetic, and no data is involved.
 
+### S0: the harness and the replay pin
+
+- **Harness** (`app/test/sync_harness/harness.dart`, run by `sync_harness_test.dart`): N devices,
+  each a real `SyncRecorder` on its own temp folder with a container stand-in (page mirrors) and an
+  editor stand-in (open page, blocks, dirty flag, what the user touched). A fake network appends
+  each device's log lines into the others' folders, in order per device, interleaved across
+  devices. The seeded driver types, adds and removes blocks, opens pages (which marks dirty, as the
+  app's title-band repair does), saves, pulls, delivers and restarts cold. Checked at each save: no
+  lost acknowledged edit (what the container got is what the log says) and no phantom write (every
+  op is for a block the user touched). Checked at quiescence: every device's state and every
+  container page equal a fresh sorted replay. The device's save and pull are today's pipeline
+  copied from `AppState`; S2 and S3 replace them with the shared code in `lib/sync/`.
+  **Measured on today's code: 456 of 1,000 seeds break an invariant** (lost edits from the
+  `foreignPending` guard, phantom removals on cold start and after pulls, divergence from #69).
+  1,000 seeds take about 19 s. Skipped until S2.
+- **Findings** (`sync_findings_test.dart`): A (#62), B (#69), C, E (#60), F (#61) each fail on
+  today's code; checked by running them unskipped. A: container and log lose the edit. B: the
+  page differs from a sorted replay. C: the user's edit typed during the pull is lost (the pull's
+  `blocks = data.blocks`). E: the save writes `block.remove` for the other device's block. F: undo
+  after a pull removes the other device's block. Skips name S1, S2, S3, S2 and S5.
+  `AppState.debugPullIsWriting` (a `@visibleForTesting` getter) lets C land the save inside the
+  pull's write window without a sleep.
+- **Replay pin** (`replay_pin_test.dart`): `ONOTE_REPLAY_LOGS=<folder of copies>` replays every
+  `.onotebook` under it and writes or compares sha256 digests per page and node (default golden
+  file beside the folder, outside the repo). Tried on 40 harness-made notebooks here; the owner's
+  copies are still needed (owner question 1).
+- **Conformance corpus (D8, and the committed half of the pin)**: `test/fixtures/sync_conformance/`,
+  six cases (tree and blocks, text patches, ink strokes, delete/restore/purge with a late upsert,
+  unknown kinds and unsupported envelopes, a seeded mix of 160 ops from three devices). Expected
+  states were written by today's replay, so they pin today's meaning of every op kind.
+  `sync_conformance_test.dart` runs them; new cases only with `ONOTE_WRITE_CONFORMANCE=1`, which
+  never rewrites an existing file.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
   per-device metadata record); they are not ops.
 
 ## Owner questions
+
+1. **The replay pin on your notebooks** (plan §6 question 5). Copy the `.onotebook` folders of a
+   few real notebooks (not the live ones, and not inside Drive) into one folder, then run
+   `ONOTE_REPLAY_LOGS=<that folder> flutter test test/replay_pin_test.dart` from `app/` on the
+   v1.0.4 code (to write the pin), and again on `sync-core` (to compare). The logs are only read.
 
 ## Skipped

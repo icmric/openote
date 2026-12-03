@@ -2977,6 +2977,12 @@ class AppState extends ChangeNotifier
   /// `shutdown`'s flush still lands.
   Completer<void>? _applyingPull;
 
+  /// Whether a pull is writing pages into the container right now. Lets a
+  /// test land a save exactly inside that window (review finding C) instead
+  /// of guessing it with a sleep.
+  @visibleForTesting
+  bool get debugPullIsWriting => _applyingPull != null;
+
   Future<int> _syncPullLocked(
       String nb, SyncRecorder r, List<Op> pending) async {
     // Flush first: a local edit still sitting in the debounce would otherwise
