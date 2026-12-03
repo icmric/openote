@@ -197,8 +197,39 @@ abstract interface class OpSource {
   `folder_bridge.dart`, `git_sync.dart`). The server is a third implementation later. Writing our
   own ops stays local-log-first for every transport: the op is durable on this device before it is
   sent, which is also the shape the server plan needs.
-- The [transport review](../reviews/2026-12-issue-sweep.md#transports) lists what else in those files
-  assumes files and offsets.
+- **The fuller shape**, from the [transport review](../reviews/2026-12-issue-sweep.md#transports), which
+  also lists every caller to move. One interface is read and written by git, folder and server:
+
+  ```dart
+  abstract class OpTransport {
+    Future<List<DeviceHead>> heads();            // (device, lastSeq, lastLamport); replaces deviceIds()
+    Stream<Batch> opsAfter(String device, int seq, {int? through}); // contiguous, or a Gap event
+    Future<AppendAck> append(List<Op> ops, {required int expectAfterSeq}); // own log; compare-and-append
+    Future<bool> hasBlob(String id);
+    Future<Uint8List?> getBlob(String id);       // on demand; null = not there yet
+    Future<void> putBlob(String id, Uint8List bytes);
+    Stream<void> changed();                      // replaces the folder watcher and git timer
+  }
+  ```
+
+  `OpSource` above is its read half. `through` lets earlier versions compare against what the container
+  has folded, instead of refusing whenever foreign ops are pending (transport review P2).
+- **Rules the transport review adds, all in S3:**
+  - **Watermarks are keyed by `op.device`, never by file name.** Today they are read by file name and
+    written by device (`app_state.dart:3228`), so a conflict copy `X (1).oplog` is re-applied on every
+    pull. Only `^<id>\.oplog$` is a device log; any other `*.oplog` is reported, not read.
+  - **A duplicate `(device, seq)` with different content is refused and reported**, never ordered
+    arbitrarily.
+  - **Compare-and-append on the own log**, with an OS lock for the recorder's lifetime. Two processes on one
+    workspace, or a restored install, otherwise reuse seqs and every other device skips the second writer's
+    ops silently. A mismatch forks the device id through the existing `DeviceIdentity` path.
+  - **Seq is allocated at append time** (or rolled back when an append fails or is refused), so the own log
+    has no gaps and a contiguous-ack contract can work.
+  - **A resume offset is verified** against the seq and Lamport of the last op consumed before it is
+    trusted; on mismatch, read from the start and report a fork.
+  - **Git: devices are not announced by editing the shared manifest.** Two devices announcing at once
+    produce a merge conflict that stops git sync for good (reproduced). Announce through one file per
+    device, or not at all (`deviceIds()` is the registry). This one is small and can ship before S3.
 
 ### D5. Remote changes are applied in place in the editor
 
@@ -222,7 +253,24 @@ Per block:
 - an ink stroke in progress, a table cell or equation being edited, or a drag: defer that block's
   update until the gesture ends, then rebase.
 
-The [editor review](../reviews/2026-12-issue-sweep.md#editor) has the widget map this builds on.
+The [editor review](../reviews/2026-12-issue-sweep.md#editor) has the widget map and the per-widget
+table this builds on. What it adds to the design:
+
+- `applyForeign` returns, per page, the block ids upserted and removed, whether props changed, and each
+  touched block's value before the batch (the rebase base).
+- Widgets on this path are keyed by block id only. Today every block is keyed `id#docRevision`
+  (`canvas/page_canvas.dart:1992`), so any bump rebuilds them all and the caret jumps to the end.
+- `docRevision` keeps its meaning for page switch, notebook switch and rebuild. A new `contentRevision` is
+  bumped by `applyRemote`, and study, planner, writing review and the caches that listen to `docRevision`
+  today (listed in the editor review) move to it.
+- The text session gets `applyRemote(change)` that rebases through `LiveMarkdownController.set value`, never
+  `set text`, which resets selection and composing. Equations and code cells gain `didUpdateWidget`. Inline
+  tables extend the existing `_external()` path, which already never overwrites a focused cell.
+- Deferred changes apply on explicit events (composition end, pointer up, focus loss, drag end), never on a
+  timer: the owner prefers explicit to inferred.
+- An ink change must bump `updatedAt`, because the decoded-stroke cache is keyed by it.
+- Selection ids are pruned when a remote op removes a block; graph followers run after a remote equation
+  change.
 
 ### D6. Undo works on my changes, not on page snapshots
 
@@ -234,9 +282,15 @@ does not fix #61; the undo entry has to change.
 
 **Change:** an undo entry is the set of blocks one user action changed, each with its value before and
 after. Undo restores `before` only for blocks whose current value is still that entry's `after`;
-a block someone else has changed since is left alone (and the undo is reported as partial if any were
-skipped). Redo is the mirror. On an in-place apply, entries need no rewriting, because the "is it still
-my after" test is made at undo time.
+a block someone else has changed since is three-way merged (text through the same splice rebase as D5),
+or left alone and reported if it cannot be merged. A block added remotely is left; a block removed
+remotely stays removed. Redo is the mirror.
+
+The editor review found the cheapest way to get "my after" without storing it for every block: entries
+carry the remote-apply serial at push time, and the first time a remote apply touches a block, every live
+entry records that block's value just before the remote change. Today's entries are JSON strings
+(`app_state.dart:9368`, `pushUndo` `:12722`); a small class avoids re-decoding them on each remote touch.
+Tree steps share the same lists and are not affected.
 
 ### D7. One format change, later, spent once (phase 2)
 
@@ -352,9 +406,27 @@ in under a minute in CI, and the replay pin has a digest file from the owner's c
 - `_syncPullLocked` becomes receive, then per page record-then-write-then-apply, then watermarks.
 - Remove the byte offset from the contract (it stays as the folder source's private hint, still
   persisted beside the seq so resuming stays fast).
-- **Done when:** C passes, a harness run with random gaps never advances past one, and the existing
-  sync tests (`cloud_sync_test`, `git_sync_test`, `sync_shadow_test`, `sync_blobs_test` and the rest)
-  pass unchanged.
+- The D4 rules: device-keyed watermarks, strict log names, duplicate `(device, seq)` refused,
+  compare-and-append with a lock, seq allocated at append, verified resume offsets.
+- Earlier versions compare against what the container has folded (`through:`), not a replay to now.
+- New tests: two recorders appending to one log (the second forks, nothing is skipped); a conflict copy
+  `X (1).oplog` in `ops/` (reported, not re-applied each pull); a longer replaced log (resume detects it);
+  an append that throws leaves no seq gap.
+- **Done when:** C passes, a harness run with random gaps never advances past one, the new tests pass, and
+  the existing sync tests (`cloud_sync_test`, `git_sync_test`, `sync_shadow_test`, `sync_blobs_test` and the
+  rest) pass unchanged.
+
+### Before S1: small sync fixes that need no redesign (S each)
+
+These are safe on today's design and close real holes now. They can ship on the release branch while the
+rework is in progress, and S0's harness should keep them covered:
+
+- The pull reloads the open page only when `notebookId == nb` (#109; `app_state.dart:3237`).
+- Git devices stop announcing through the shared manifest (transport review P1-C), with a two-device
+  announce test in `git_sync_test.dart`.
+- `validBlobHash` at the `OpLogStore` choke point (#78, #109): a foreign `blob.put` with a traversal hash
+  can make every probe read an arbitrary local file today.
+- The #71 size check, so a truncated blob in a shared folder is re-sent.
 
 ### S4. In-place apply in the editor (D5) (L). Fixes I; helps H, #66.
 
@@ -404,6 +476,9 @@ Each has a recommendation; none blocks S0 to S3.
    notebook's manifest has announced it can read it, so nobody is put read-only by surprise.
 5. **The replay pin on your notebooks.** It needs copies of your real logs. Run once before S1; the
    command is in the test file's header.
+6. **A failed save, then a page switch (#66).** Recommended: refuse the switch while the page is unsaved
+   and the save failed (the status bar already says why), as `shutdown` already does. The alternative is
+   to park the unsaved page and write it first. Refusal is the stricter "never lose content".
 
 ## 7. Not covered by this plan
 

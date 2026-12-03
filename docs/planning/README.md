@@ -19,6 +19,8 @@ starting the work.
 |---|---|
 | [v0.19 — everything in one box](v0.19-everything-in-one-box.md) | One general inline-atom pipeline for every block type. Three things already inline through one mechanism, which is the existence proof |
 | [v0.21 — outdo OneNote at maths](v0.21-outdo-onenote-maths.md) | Aligned derivations, units, chemistry, equation numbering, spoken maths, ranked |
+| [Sync core rework](sync-core-rework.md) | Make sync safe for several live editors before the server: record what the user did, an order-independent replay, one transport interface, in-place apply. Has a brief for a cloud session |
+| [Issue fixes](issue-fixes-plan.md) | noxy229's 52 reports outside the sync core, in eight batches by root cause. Evidence in [the sweep](../reviews/2026-12-issue-sweep.md) |
 | [v0.12 — making sync feel live](v0.12-sync-latency.md) | Where the latency goes, and what would make a two-device edit feel immediate |
 | [v0.13 — op-log compaction](v0.13-op-log-compaction-review.md) | **Rejected as designed.** The disk cost is real; this fix was not safe. Do not implement without answering every objection in it |
 
