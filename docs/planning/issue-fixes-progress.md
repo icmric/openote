@@ -40,3 +40,30 @@ findUnusedVideos, _writePage, importPage, _restore). Everything else lives in ot
 ## Owner questions
 
 - #102: when a line has both question and definition tags, the plan recommends question wins; implemented that way unless told otherwise.
+
+---
+
+# Batch 2: security (workstream C, branch `fix/batch2-security`)
+
+**app_state.dart functions changed: none.** Every fix is in its own file (`git_sync.dart`, `app_update.dart`, `ink_codec.dart`, `folder_bridge.dart`, `xlsx_import.dart`, `export_request.dart` `importOpenoteCopy`, new `export/zip_claims.dart`, Rust `onenote.rs`, `onepkg.rs`). No overlap with workstream A.
+
+| Issue | Root cause as found | Fix | Test |
+|---|---|---|---|
+| #63 token sent to any host | the credential helper answered every `get`, for the clone and every later command | helper and its reset are scoped to `credential.https://github.com.helper`; `GitSync.clone` passes the token only for an `https://github.com/` URL; clone URL goes after `--` | `github_publish_test.dart` three #63 tests (`credential fill` for other hosts returns no password; fails with the helper unscoped) |
+| #90 stalled download hangs, hostile version string | `HttpClient()` with no timeout, bare `await for`; the tag became a file name and a dialog line unchecked | tag must match `[0-9A-Za-z.+-]{1,64}` or there is no offer; connect timeout 10 s, per-chunk and reply timeout 30 s on the release check, checksum fetch and download; a stalled download deletes its partial file | `app_update_test.dart` "a hostile release (#90)" (both fail with the fix reverted) |
+| #99 declared table columns, id array loops | column count padded every row to a `u32`; the four id-array loops (`0x09`, `0x0B`, in `read_propset` and `read_nested_propset`) iterated a declared `u32` count | `padded_cols` clamps to 256 (`MAX_TABLE_COLS`); one `take_ids` helper replaces the four loops, reads only the ids present, moves the cursor by the declared count with saturating add | `onenote.rs` tests `a_huge_declared_id_count_is_not_a_loop_bound` (fails: times out with the old loop), `take_ids_...`, `a_declared_table_width_is_clamped` |
+| #81 `.onepkg` folder extent | extent capped at one section (256 MiB), but a folder holds several sections | `folder_extent(files, budget)`: capped by the remaining total budget | `onepkg.rs` `a_folder_may_hold_several_sections` |
+| Ink codec sizes (cluster 3) | stroke, brush, colour-name and point counts came from the blob and went straight to `List.filled` and `Uint8List` | `_Reader.count(each)` refuses a count larger than the bytes left could hold; point totals and brush indexes checked before any column is made | `ink_codec_hostile_test.dart` (3 of 5 fail before the fix with a `RangeError` or an attempted allocation; the other two were already refused by truncation) |
+| Zip imports (cluster 3) | an entry's declared size is the sender's claim and is what inflating allocates | new `zipClaimsFit` (declared size can't exceed 1032 times the entry's own bytes, plus absolute caps for xlsx) before any entry is read, for `.xlsx` and `importOpenoteCopy` | `zip_claims_test.dart` (the xlsx case fails with the check removed) |
+| `folder_bridge` sibling | `p.join(logDir, 'ops', e.name)` with the cloud's name | a name that is not its own basename is skipped | `folder_bridge_names_test.dart` (fails with the guard removed) |
+
+## Skipped
+- #89 (updater signature): owner decision on the Ed25519 dependency.
+- The `importOpenoteCopy` refusal path has no test of its own; it uses the same `zipClaimsFit` as the xlsx path, which does.
+
+## Server concerns
+- Ink blobs and zips both inflate with `archive`'s decoder, which has no output limit. The ratio check bounds a zip entry by 1032 times its own bytes, but an ink blob (deflate payload, method 1) is inflated whole: a hostile 1 MB blob can still expand to about 1 GB before the new count checks run. A server must cap blob size on upload, and the client should cap `rest.length` for ink once a maximum blob size is decided (owner).
+- Git token scoping only covers the git transport. A server transport must send its credential only to its own origin in the same way.
+
+## Owner questions
+- Is there a maximum blob size we can state? It would let `InkCodec` refuse oversize deflate payloads outright.
