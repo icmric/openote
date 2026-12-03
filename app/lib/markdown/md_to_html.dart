@@ -7,11 +7,9 @@
 /// paragraph, which pastes as the same words.
 library;
 
-String _esc(String s) => s
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+import '../core/escape_html.dart';
+import 'md_lex.dart';
+import 'md_table.dart';
 
 /// Convert [markdown]. [imageSrc] maps a picture's path in the Markdown to the
 /// `src` to emit (a data URI, normally); returning null drops the picture.
@@ -24,10 +22,10 @@ String markdownToHtml(String markdown, {String? Function(String path)? imageSrc}
     // Code spans first, so their contents are not read as emphasis.
     final spans = <String>[];
     var t = s.replaceAllMapped(RegExp(r'`([^`]+)`'), (m) {
-      spans.add('<code>${_esc(m[1]!)}</code>');
+      spans.add('<code>${escapeHtml(m[1]!)}</code>');
       return '\u0000${spans.length - 1}\u0000';
     });
-    t = _esc(t);
+    t = escapeHtml(t);
     t = t.replaceAllMapped(RegExp(r'!\[([^\]]*)\]\(([^)\s]+)[^)]*\)'), (m) {
       final src = imageSrc?.call(m[2]!.replaceAll('&amp;', '&'));
       return src == null ? '' : '<img src="$src" alt="${m[1]}">';
@@ -48,29 +46,18 @@ String markdownToHtml(String markdown, {String? Function(String path)? imageSrc}
         RegExp('\u0000(\\d+)\u0000'), (m) => spans[int.parse(m[1]!)]);
   }
 
-  bool isRow(String l) => l.trimLeft().startsWith('|');
-  List<String> cells(String l) {
-    var t = l.trim();
-    if (t.startsWith('|')) t = t.substring(1);
-    if (t.endsWith('|')) t = t.substring(0, t.length - 1);
-    return t.split('|').map((c) => c.trim()).toList();
-  }
-
   while (i < lines.length) {
     final line = lines[i];
     if (line.trim().isEmpty) {
       i++;
       continue;
     }
-    final fence = RegExp(r'^```(\w*)').firstMatch(line);
+    final fence = openFence(line);
     if (fence != null) {
-      final buf = <String>[];
-      i++;
-      while (i < lines.length && !lines[i].startsWith('```')) {
-        buf.add(lines[i++]);
-      }
-      i++;
-      out.write('<pre><code>${_esc(buf.join('\n'))}</code></pre>');
+      final e = fenceEnd(lines, i, fence);
+      final body = lines.sublist(i + 1, e.closed ? e.end - 1 : e.end);
+      i = e.end;
+      out.write('<pre><code>${escapeHtml(body.join('\n'))}</code></pre>');
       continue;
     }
     if (line.trim() == r'$$') {
@@ -80,7 +67,7 @@ String markdownToHtml(String markdown, {String? Function(String path)? imageSrc}
         buf.add(lines[i++]);
       }
       i++;
-      out.write('<p>${_esc(buf.join('\n'))}</p>');
+      out.write('<p>${escapeHtml(buf.join('\n'))}</p>');
       continue;
     }
     final h = RegExp(r'^(#{1,6})\s+(.*)$').firstMatch(line);
@@ -95,19 +82,17 @@ String markdownToHtml(String markdown, {String? Function(String path)? imageSrc}
       i++;
       continue;
     }
-    if (isRow(line) &&
-        i + 1 < lines.length &&
-        RegExp(r'^\s*\|?[\s:|-]+\|[\s:|-]*$').hasMatch(lines[i + 1])) {
-      final head = cells(line);
-      i += 2;
+    final table = parsePipeTable(lines, i);
+    if (table != null) {
+      i += table.consumed;
       out.write('<table border="1" cellspacing="0" cellpadding="4"><tr>');
-      for (final c in head) {
+      for (final c in table.table.header) {
         out.write('<th>${inline(c)}</th>');
       }
       out.write('</tr>');
-      while (i < lines.length && isRow(lines[i])) {
+      for (final r in table.table.rows) {
         out.write('<tr>');
-        for (final c in cells(lines[i++])) {
+        for (final c in r) {
           out.write('<td>${inline(c)}</td>');
         }
         out.write('</tr>');
@@ -140,9 +125,8 @@ String markdownToHtml(String markdown, {String? Function(String path)? imageSrc}
     i++;
     while (i < lines.length &&
         lines[i].trim().isNotEmpty &&
-        !lines[i].startsWith('```') &&
-        !RegExp(r'^(#{1,6}\s|>|\s*([-*+]|\d+[.)])\s)').hasMatch(lines[i]) &&
-        !isRow(lines[i])) {
+        !startsNewBlock(lines[i]) &&
+        !lines[i].trimLeft().startsWith('|')) {
       buf.add(lines[i++]);
     }
     out.write('<p>${buf.map(inline).join('<br>')}</p>');

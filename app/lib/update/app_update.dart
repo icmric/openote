@@ -19,6 +19,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart' show sha256;
 
+import '../markdown/md_lex.dart';
 import '../markdown/md_syntax.dart';
 
 /// The running app's version. pubspec.yaml is the source of truth;
@@ -200,7 +201,7 @@ bool _acceptsContinuation(String line) {
   final l = line.trimLeft();
   // A fence marker, in particular the CLOSING one: appending the next
   // paragraph to it would put that paragraph inside the code block.
-  if (l.startsWith('```')) return false;
+  if (openFence(line) != null) return false;
   return !(_reAnyHeading.hasMatch(l) ||
       mdDividerRe.hasMatch(line) ||
       _reTableRow.hasMatch(line) ||
@@ -219,15 +220,11 @@ bool _acceptsContinuation(String line) {
 /// the dialog show what GitHub shows.
 List<String> _reflow(List<String> lines) {
   final out = <String>[];
-  var inFence = false;
-  for (final line in lines) {
-    if (line.trimLeft().startsWith('```')) {
-      inFence = !inFence;
-      out.add(line);
-      continue;
-    }
-    // Inside a fence every line break is content.
-    if (inFence || line.trim().isEmpty) {
+  final inFence = fencedLines(lines);
+  for (var n = 0; n < lines.length; n++) {
+    final line = lines[n];
+    // Inside a fence, fence lines included, every line break is content.
+    if (inFence[n] || line.trim().isEmpty) {
       out.add(line);
       continue;
     }

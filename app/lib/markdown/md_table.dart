@@ -8,6 +8,8 @@
 /// building a widget.
 library;
 
+import 'md_lex.dart' show startsNewBlock;
+
 enum MdAlign { left, center, right }
 
 class MdTable {
@@ -91,27 +93,46 @@ MdTableMatch? parsePipeTable(List<String> lines, int start) {
   final spec = splitRow(lines[start + 1]);
   if (header.isEmpty) return null;
 
-  final align = [
-    for (var i = 0; i < header.length; i++)
-      i < spec.length ? _alignOf(spec[i]) : MdAlign.left
-  ];
-
   final rows = <List<String>>[];
   var i = start + 2;
   for (; i < lines.length; i++) {
     final line = lines[i];
-    if (line.trim().isEmpty || !_hasPipe(line)) break;
-    final cells = splitRow(line);
-    // Ragged rows are normal in hand-written Markdown; pad or trim to the
-    // header width rather than rejecting the table, which is what a reader
-    // expects and what our own exporter already does on the way out.
-    while (cells.length < header.length) {
-      cells.add('');
-    }
-    rows.add(cells.length > header.length
-        ? cells.sublist(0, header.length)
-        : cells);
+    // A table ends where another block starts (a heading, a quote, a rule, a
+    // list item, a fence) as well as at a blank line or a line with no pipe.
+    // Otherwise `## Notes | misc` right under a table became one of its rows
+    // (#92).
+    if (line.trim().isEmpty || !_hasPipe(line) || startsNewBlock(line)) break;
+    rows.add(splitRow(line));
   }
+
+  // Ragged rows are normal in hand-written Markdown. A short row is padded to
+  // the header. A long one is trimmed only when the extra cells are empty;
+  // when they hold writing the table grows a column for them rather than
+  // drop the text, because nothing the writer typed is thrown away on
+  // import (#92).
+  var width = header.length;
+  for (final r in rows) {
+    var w = r.length;
+    while (w > width && r[w - 1].isEmpty) {
+      w--;
+    }
+    if (w > width) width = w;
+  }
+  while (header.length < width) {
+    header.add('');
+  }
+  for (final r in rows) {
+    while (r.length > width) {
+      r.removeLast();
+    }
+    while (r.length < width) {
+      r.add('');
+    }
+  }
+  final align = [
+    for (var c = 0; c < width; c++)
+      c < spec.length && c < header.length ? _alignOf(spec[c]) : MdAlign.left
+  ];
 
   return (
     table: MdTable(header: header, rows: rows, align: align),

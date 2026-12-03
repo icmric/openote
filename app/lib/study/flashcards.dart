@@ -24,6 +24,7 @@
 /// separate authoring surface away from the notes.
 library;
 
+import '../core/escape_html.dart';
 import '../model/card_upgrade.dart' show cardIdOf;
 import '../model/inline_atom.dart';
 import '../model/models.dart';
@@ -452,7 +453,9 @@ int previewDelayMs(CardState s, Grade g, int now) =>
 /// Escaping: Anki's TSV import splits on tabs and treats newlines as record
 /// separators unless the field is quoted, so both are neutralised.
 String cardsToAnkiTsv(List<Flashcard> cards) {
-  String field(String s) => s
+  // `#html:true` is on, so the card's own `<`, `>` and `&` are escaped first;
+  // the `<br>` for a newline is the only markup that leaves unescaped (#82).
+  String field(String s) => escapeHtml(s, quotes: false)
       .replaceAll('\t', '    ')
       .replaceAll('\r\n', '<br>')
       .replaceAll('\n', '<br>');

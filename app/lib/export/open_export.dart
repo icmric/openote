@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../core/escape_html.dart';
 import '../markdown/md_cards.dart';
 import '../math/substitute.dart';
 import '../model/models.dart';
@@ -130,11 +131,10 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
           'x': x, 'y': y, 'width': w, 'height': h,
         });
       case BlockType.code:
-        final lang = b.content['language'] as String? ?? '';
         nodes.add({
           'id': b.id,
           'type': 'text',
-          'text': '```$lang\n${b.content['source'] ?? ''}\n```',
+          'text': codeToMarkdown(b.content),
           'x': x, 'y': y, 'width': w, 'height': h,
         });
       case BlockType.table:
@@ -226,9 +226,5 @@ String _num(double v) {
   return r == r.roundToDouble() ? r.toInt().toString() : r.toString();
 }
 
-String _xml(String s) => s
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+String _xml(String s) => escapeHtml(s);
 
