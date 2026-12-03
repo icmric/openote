@@ -85,3 +85,20 @@ Branch `fix/batch4-roundtrips`, off `v1.0.4` with batch 1 merged. Evidence: [iss
 ## Owner questions
 
 - None new.
+
+
+---
+
+# Batch 3: stale state across awaits (workstream H)
+
+Branch `claude/project-thread-t77uk8` (the plan's `fix/batch3-stale-state`), off `v1.0.4` with batches 1, 4 and the sync rework merged. Evidence: [issue sweep](../reviews/2026-12-issue-sweep.md), cluster 4. Workstream A already did the `_syncPullLocked` tail and the pull loading another notebook's page (#109); not redone.
+
+## app_state.dart functions this branch changes
+
+`selectNotebook`, `deleteNotebook` (flush and drop-empty before `notebookId` changes), `selectPage` (records which notebook the open page belongs to), `_flushSaveOnce` (refuses while a page loads or when the open page is another notebook's), `updateBlock` (looks the block up by id), plus a new `stillOpen` helper. Possibly `repairWholeNotebook`, `_inheritShape`, `_treeStep` (sweep "lower" items, decided per item below). Nothing else.
+
+## Done
+
+| Issue | Root cause as found | Fix | Test |
+|---|---|---|---|
+| #87 calendar refresh resurrects a removed subscription, a new URL is never fetched | as the sweep said, but `_calendarRevision` cannot be the guard: a successful refresh bumps it too (it is a cache key). A separate `_subscriptionEpoch` is bumped only by subscribe and unsubscribe. Refresh is one loop: a second ask joins it, a result from an older epoch is dropped (no write, no persist), and the loop runs again for the new feed | `refreshCalendar` / `_refreshLoop` / `_refreshOnce`; `calendarFetcher` test seam | `planner_state_test.dart` "a refresh that outlives its subscription (#87)" two tests (both fail before) |
