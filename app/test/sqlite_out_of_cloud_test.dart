@@ -132,7 +132,7 @@ void main() {
     expect(_sqliteUnder(ws2), isNotEmpty);
   });
 
-  test('A LENGTH CHECK IS NOT A COPY CHECK', () {
+  test('A LENGTH CHECK IS NOT A COPY CHECK', () async {
     // The check `moveNotebookTo` used to do — `lengthSync() != lengthSync()` —
     // and the check it does now, on the one input that separates them: two
     // files of exactly the same length holding different bytes. That is what a
@@ -154,9 +154,13 @@ void main() {
     expect(a.lengthSync(), b.lengthSync(),
         reason: 'the old check saw two identical numbers here');
     // MUTATION: make `Repository.sameBytes` compare lengths and this fails.
-    expect(Repository.sameBytes(a.path, b.path), isFalse);
+    expect(await Repository.sameBytes(a.path, b.path), isFalse);
     // NEGATIVE CONTROL: an intact copy must still pass, or every move breaks.
-    expect(Repository.sameBytes(a.path, same.path), isTrue);
+    expect(await Repository.sameBytes(a.path, same.path), isTrue);
+    // And it ran off the UI isolate (cluster 7): a move's whole-file hashing
+    // must not freeze the frame.
+    expect(Repository.debugSameBytesIsolate, isNotNull);
+    expect(Repository.debugSameBytesIsolate, isNot('main'));
   });
 
   test('THE REGISTRY POINTS AT THE COPY BEFORE THE ORIGINAL GOES', () async {

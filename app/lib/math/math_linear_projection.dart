@@ -13,7 +13,16 @@
 /// REJECTS, so the answer readout simply does not appear — it never guesses.
 library;
 
+import 'dart:collection' show HashMap;
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'math_tree.dart';
+
+/// How many nodes the last projection walked. A test reads it to prove the
+/// walk is linear in the depth of the tree, which a timing cannot.
+@visibleForTesting
+int linearProjectionNodeVisits = 0;
 
 /// A token no expression grammar accepts, emitted for the unevaluable.
 const String _veto = '§'; // silcrow: no grammar accepts it
@@ -22,6 +31,24 @@ const String _veto = '§'; // silcrow: no grammar accepts it
 /// evaluator then reports not-ok and the caller shows nothing, which is the
 /// point.
 String rowToLinear(MRow r) {
+  // **Each row is projected once per call** (#97). A script asks for its
+  // exponent's text in several places (is it `°`? is it `-1`? the power
+  // itself, then again on the ordinary path), and each ask walked the whole
+  // exponent, which asks the same of the exponents inside it: two to five
+  // times per level, so a tower of exponents cost 3^depth. The first answer
+  // for a row is kept until the outermost call returns.
+  final outermost = _memo == null;
+  final memo = _memo ??= HashMap<MRow, String>.identity();
+  try {
+    return memo[r] ??= _rowToLinear(r);
+  } finally {
+    if (outermost) _memo = null;
+  }
+}
+
+HashMap<MRow, String>? _memo;
+
+String _rowToLinear(MRow r) {
   // One piece per child, so a script can reach BACK for the base it really
   // has. Reading each node in isolation is what made `(2+3)^2` come out as
   // `(2+3())^(2)` and `16^2` (pasted, where LaTeX puts only the `6` under the
@@ -181,7 +208,12 @@ const Map<String, String> _functionNames = {
   r'\ln': 'ln', r'\log': 'log',
 };
 
-String _nodeToLinear(MNode n) => switch (n) {
+String _nodeToLinear(MNode n) {
+  linearProjectionNodeVisits++;
+  return _nodeToLinearOf(n);
+}
+
+String _nodeToLinearOf(MNode n) => switch (n) {
       MSym() => _symToLinear(n),
       // An answer is a number like any other: `2+3=5` then `+1=` works out
       // the 5 as readily as if it had been typed.

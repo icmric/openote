@@ -1241,6 +1241,12 @@ class LiveMarkdownController extends TextEditingController {
   /// the trailing padding that keeps those gutters off the line above.
   static const double _kHangEpsilon = 0.5;
 
+  /// Steps the hanging-indent pass has taken (spans visited, keys probed). A
+  /// test compares a short list with one four times as long, which is how a
+  /// pass that rescans everything per item is told from one that does not.
+  @visibleForTesting
+  static int debugHangSteps = 0;
+
   TextSpan _hangWrappedListLines(TextSpan root, String full, TextStyle base) {
     final width = layoutWidth;
     if (width == null || width <= 0) return root;
@@ -1266,13 +1272,16 @@ class LiveMarkdownController extends TextEditingController {
     // common block has no wrapped list line, and this is the only measurement
     // it pays for.
     final plain = _dimensioned(root, base);
-    final firstPass = _visualLineStarts(root, plain, width).toSet();
+    final firstPass = _visualLineStarts(root, plain, width);
 
     final gutters = <int, double>{};
     final pads = <int, double>{};
+    // [firstPass] is in order, so "does a line start inside this item" is two
+    // binary searches rather than a scan of every line per item.
+    final index = _SpanIndex.of(root);
     for (final b in bodies) {
-      if (!firstPass.any((s) => s > b.from && s <= b.to)) continue;
-      _planItem(root, full, b, width, base, gutters, pads);
+      if (!_anyIn(firstPass, b.from, b.to)) continue;
+      _planItem(index, full, b, width, base, gutters, pads);
     }
     if (gutters.isEmpty) return root;
 
@@ -1296,7 +1305,7 @@ class LiveMarkdownController extends TextEditingController {
 
   /// Work out one list item's gutters and padding, or leave [gutters] and
   /// [pads] untouched if it cannot hang cleanly.
-  void _planItem(TextSpan root, String full, _ListBody b, double width,
+  void _planItem(_SpanIndex root, String full, _ListBody b, double width,
       TextStyle base, Map<int, double> gutters, Map<int, double> pads) {
     final avail = width - b.hang;
     final part = _slice(root, b.from, b.to, base);
@@ -1391,6 +1400,9 @@ class LiveMarkdownController extends TextEditingController {
     final dims = <PlaceholderDimensions>[];
     final fs = base.fontSize ?? 14;
     var off = 0;
+    // Every offset that gets a gutter or padding, in order, so each span finds
+    // its own by binary search instead of scanning them all.
+    final keys = _SortedKeys([...gutters.keys, ...pads.keys]);
 
     InlineSpan walk(InlineSpan span) {
       if (span is _SourceSpan) {
@@ -1407,12 +1419,9 @@ class LiveMarkdownController extends TextEditingController {
       final start = off;
       off += t.length;
       final hits = <int>{
-        for (final g in gutters.keys)
-          if (g >= start && g < start + t.length) g,
-        for (final p in pads.keys)
-          if (p >= start && p < start + t.length) p,
-      }.toList()
-        ..sort();
+        ...keys.within(start, start + t.length),
+      }.toList();
+      debugHangSteps += 1 + hits.length;
       if (hits.isEmpty) {
         return TextSpan(
             text: t, style: span.style, children: kids?.map(walk).toList());
@@ -1460,38 +1469,48 @@ class LiveMarkdownController extends TextEditingController {
   /// this controller emits already carries a complete style — nothing relies on
   /// inheriting from a parent span.
   ({TextSpan tree, List<PlaceholderDimensions> dims}) _slice(
-      TextSpan root, int from, int to, TextStyle base) {
+      _SpanIndex index, int from, int to, TextStyle base) {
     final dims = <PlaceholderDimensions>[];
     final out = <InlineSpan>[];
     final fs = base.fontSize ?? 14;
-    var off = 0;
-
-    void walk(InlineSpan span) {
+    // Start at the first leaf that reaches [from] (binary search) and stop at
+    // the first that starts at or after [to]: an item costs its own spans, not
+    // the whole block's.
+    for (var k = index.firstReaching(from); k < index.leaves.length; k++) {
+      final leaf = index.leaves[k];
+      if (leaf.at >= to) break;
+      debugHangSteps++;
+      final span = leaf.span;
       if (span is _SourceSpan) {
-        final at = off;
-        off += span.source.length;
-        if (at >= from && at < to) {
+        if (leaf.at >= from) {
           out.add(span);
           dims.add(_dimOf(span, fs));
         }
-        return;
-      }
-      if (span is! TextSpan) return;
-      final t = span.text;
-      if (t != null) {
-        final at = off;
-        off += t.length;
-        final a = math.max(at, from), b = math.min(at + t.length, to);
+      } else if (span is TextSpan) {
+        final t = span.text!;
+        final a = math.max(leaf.at, from), b = math.min(leaf.at + t.length, to);
         if (b > a) {
-          out.add(
-              TextSpan(text: t.substring(a - at, b - at), style: span.style));
+          out.add(TextSpan(
+              text: t.substring(a - leaf.at, b - leaf.at), style: span.style));
         }
       }
-      span.children?.forEach(walk);
     }
-
-    walk(root);
     return (tree: TextSpan(style: base, children: out), dims: dims);
+  }
+
+  /// True when some entry of [sorted] is in (from, to].
+  static bool _anyIn(List<int> sorted, int from, int to) {
+    var lo = 0, hi = sorted.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (sorted[mid] > from) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    debugHangSteps++;
+    return lo < sorted.length && sorted[lo] <= to;
   }
 
   /// Which source offset starts each visual line, at [width].
@@ -2699,4 +2718,72 @@ String encodeLinkTarget(String url) => url
     selection:
         TextSelection.collapsed(offset: site.start + site.label.length),
   );
+}
+
+
+/// The leaves of a span tree with the source offset each starts at, in order.
+/// Built once per pass; [_slice] binary-searches it for each list item.
+class _SpanIndex {
+  _SpanIndex._(this.leaves);
+
+  final List<({int at, int length, InlineSpan span})> leaves;
+
+  static _SpanIndex of(TextSpan root) {
+    final out = <({int at, int length, InlineSpan span})>[];
+    var off = 0;
+    void walk(InlineSpan span) {
+      if (span is _SourceSpan) {
+        out.add((at: off, length: span.source.length, span: span));
+        off += span.source.length;
+        return;
+      }
+      if (span is! TextSpan) return;
+      final t = span.text;
+      if (t != null) {
+        out.add((at: off, length: t.length, span: span));
+        off += t.length;
+      }
+      span.children?.forEach(walk);
+    }
+
+    walk(root);
+    return _SpanIndex._(out);
+  }
+
+  /// The first leaf whose end is after [from].
+  int firstReaching(int from) {
+    var lo = 0, hi = leaves.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (leaves[mid].at + leaves[mid].length > from) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    return lo;
+  }
+}
+
+/// Source offsets, sorted, with a range query.
+class _SortedKeys {
+  _SortedKeys(Iterable<int> keys) : _keys = (keys.toSet().toList()..sort());
+
+  final List<int> _keys;
+
+  /// Offsets in [from, to), in order.
+  Iterable<int> within(int from, int to) sync* {
+    var lo = 0, hi = _keys.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (_keys[mid] >= from) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    for (var k = lo; k < _keys.length && _keys[k] < to; k++) {
+      yield _keys[k];
+    }
+  }
 }
