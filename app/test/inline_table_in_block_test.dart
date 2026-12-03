@@ -798,6 +798,39 @@ void main() {
     app.cancelPendingSave();
   });
 
+  testWidgets('deleting the table\'s reference and pressing Ctrl+Z brings the '
+      'table back with its cells (#64)', (t) async {
+    // The edit dropped the payload into the morgue BEFORE the undo snapshot was
+    // taken, so the snapshot held a reference and no table, and undo restored
+    // "![2x2 table]" with nothing behind it.
+    app.editingBlockId = block.id;
+    await pump(t);
+    final field = t.widget<TextField>(find.byType(TextField).first);
+    final text = field.controller!.text;
+    final at = text.indexOf('![');
+    expect(at, greaterThanOrEqualTo(0), reason: 'the reference is in the field');
+    final end = text.indexOf(')', at) + 1;
+    final next = text.substring(0, at) + text.substring(end);
+    // The paragraph's own text, not the table drawn in the middle of it.
+    await t.tapAt(t.getTopLeft(find.byType(TextField).first) +
+        const Offset(4, 4));
+    await t.pumpAndSettle();
+    t.testTextInput.updateEditingValue(TextEditingValue(
+        text: next, selection: TextSelection.collapsed(offset: at)));
+    await t.pumpAndSettle();
+    expect(app.blocks.single.content['text'], next);
+    expect(tablesIn(app.blocks.single.content), isEmpty,
+        reason: 'deleting the reference drops the payload');
+
+    app.undo();
+    await t.pumpAndSettle();
+    expect(tablesIn(app.blocks.single.content).single.cells, [
+      ['Element', 'Symbol'],
+      ['Sodium', 'Na'],
+    ]);
+    app.cancelPendingSave();
+  });
+
   test('a COPIED table pastes with its cells, not as an empty box', () {
     // Cutting leaves a payload behind for the paste to find. Copying does
     // not — the original stays exactly where it was, so nothing was ever

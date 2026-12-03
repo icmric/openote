@@ -256,7 +256,11 @@ void main() {
         if (before[e.key] != e.value) e.key
     };
     final own = 'ops/${app.localDeviceId()}.oplog';
-    expect(changed.map((c) => c.replaceAll('\\', '/')).toSet(),
+    // This phone's own name file (`devices/<id>.json`, one writer) may go
+    // too; it is the third and last kind of file a push writes.
+    final ownName = 'devices/${app.localDeviceId()}.json';
+    expect(
+        changed.map((c) => c.replaceAll('\\', '/')).toSet().difference({ownName}),
         {own, 'blobs/${hash.replaceFirst('sha256:', '')}.blob'},
         reason: 'only this phone\'s log and the new picture are new in the folder; '
             'nothing else was touched');

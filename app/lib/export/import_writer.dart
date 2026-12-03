@@ -49,6 +49,7 @@ import '../model/models.dart';
 import '../store/database.dart';
 import '../store/notebook_writer.dart';
 import '../sync/op_log.dart';
+import '../sync/page_snapshot.dart';
 import '../sync/sync_recorder.dart';
 import 'import_sink.dart';
 import 'onenote_import.dart';
@@ -454,7 +455,15 @@ class IsolateImportSink implements ImportSink {
     // copy too.
     final toWrite = InkStorage.persistAll(blocks, (bytes) => blob(bytes, inkMimeType));
     writer.writePage(pageId, toWrite, props);
-    recorder?.page(pageId, toWrite, props);
+    // The before is the replay's own copy, which is right only here: the
+    // import is this brand-new notebook's one writer, so its replay and its
+    // container hold the same thing (sync-core-rework.md D1).
+    final rec = recorder;
+    if (rec != null) {
+      rec.recordEdit(
+          before: rec.stateSnapshot(pageId),
+          after: PageSnapshot.of(pageId, toWrite, props));
+    }
   }
 
   @override

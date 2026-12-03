@@ -120,6 +120,7 @@ class LiveMarkdownEngine extends OnoteTextEditor {
     required ValueChanged<String> onChanged,
     String? text,
     bool part = false,
+    VoidCallback? beforeChange,
     InlineAtomHost Function(
             {required void Function(bool holding) onKeyboard,
             required void Function(String id) onExit})?
@@ -145,7 +146,10 @@ class LiveMarkdownEngine extends OnoteTextEditor {
       onChanged: (text) {
         // Never for a part: the block's objects belong to the block's own
         // text, which this is not (see [OnoteTextEditor.openSession]).
-        if (!part) reconcileBlockAtoms(app, block.id, text);
+        if (!part) {
+          beforeChange?.call();
+          reconcileBlockAtoms(app, block.id, text);
+        }
         onChanged(text);
       },
     );

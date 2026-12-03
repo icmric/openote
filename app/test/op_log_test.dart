@@ -376,7 +376,7 @@ void main() {
       // sends the caller to the container fallback.
       final s = store();
       final bytes = Uint8List.fromList(List.generate(256, (i) => i % 256));
-      const h = 'deadbeef';
+      final h = 'de' * 32; // a real-shaped hash: anything else is no blob at all
       s.writeBlob(h, bytes);
       expect(s.readBlob(h), bytes, reason: 'a healthy blob still reads');
 
@@ -384,7 +384,7 @@ void main() {
       // OneDrive holding the file. Elsewhere they are advisory and the
       // unreadable state cannot be constructed this way.
       if (!Platform.isWindows) return;
-      final raf = s.blobFile(h).openSync(mode: FileMode.append);
+      final raf = s.blobFile(h)!.openSync(mode: FileMode.append);
       raf.lockSync();
       try {
         // MUTATION: remove readBlob's try/catch and this THROWS instead.

@@ -718,7 +718,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
         help: L.of(context).planDueDate);
     if (d == null) return;
     app.setTagDue(chosen.blockId, chosen.tag.line, chosen.tag.kind, d,
-        pageId: chosen.pageId);
+        pageId: chosen.pageId, kindKey: chosen.tag.kindKey);
   }
 
   Future<void> _addReminder(DateTime now) async {

@@ -369,3 +369,126 @@ Object? _canonical(Object? v) {
   if (v is List) return [for (final e in v) _canonical(e)];
   return v;
 }
+
+// ── Three-way merge (sync-core-rework.md D1) ─────────────────────────────
+//
+// Used when a block (or a page's props) changed on this device AND on another
+// one since the editor received it: base is what the editor received, mine is
+// what the user made of it, theirs is what the replay holds now. Only the
+// RESULT is recorded, as an ordinary op, so these need not be deterministic
+// across devices; they only need to keep both sides' work.
+
+/// **Merge two edits of one string.** Each side is reduced to its one splice
+/// against [base] ([spliceBetween]). Splices that do not touch are both
+/// applied. Splices that overlap keep both: the region as [theirs] has it,
+/// then as [mine] has it ("local after remote"), unless they agree.
+String mergeText(String base, String mine, String theirs) {
+  if (mine == base || mine == theirs) return theirs;
+  if (theirs == base) return mine;
+  final m = spliceBetween(base, mine)!;
+  final t = spliceBetween(base, theirs)!;
+  final mEnd = m.at + m.del, tEnd = t.at + t.del;
+  // Apart: both apply, each to its own stretch of base.
+  // Two insertions at one point are not apart: they go through the overlap
+  // rule below, so the order of the two is stated rather than accidental.
+  final samePoint = m.del == 0 && t.del == 0 && m.at == t.at;
+  if (mEnd <= t.at && !samePoint) {
+    return base.substring(0, m.at) +
+        m.ins +
+        base.substring(mEnd, t.at) +
+        t.ins +
+        base.substring(tEnd);
+  }
+  if (tEnd <= m.at && !samePoint) {
+    return base.substring(0, t.at) +
+        t.ins +
+        base.substring(tEnd, m.at) +
+        m.ins +
+        base.substring(mEnd);
+  }
+  // Overlapping (or inserting at the same point): both sides share base's
+  // text before `lo` and after `hi`, so their middles can sit side by side.
+  final lo = m.at < t.at ? m.at : t.at;
+  final hi = mEnd > tEnd ? mEnd : tEnd;
+  final tail = base.length - hi;
+  final theirsMid = theirs.substring(lo, theirs.length - tail);
+  final mineMid = mine.substring(lo, mine.length - tail);
+  return base.substring(0, lo) +
+      (theirsMid == mineMid ? theirsMid : theirsMid + mineMid) +
+      base.substring(hi);
+}
+
+/// Absent, as distinct from a key holding null.
+const Object _absent = Object();
+
+/// **Field-level three-way merge of JSON values.** A field only I changed
+/// takes mine; a field only they changed keeps theirs; a field both changed
+/// is merged again if both are maps, merged as text if both are strings,
+/// merged by stroke id if both are ink stroke lists, and otherwise takes mine
+/// (the user's own most recent intent). Returns a fresh value; the inputs are
+/// not modified.
+Object? mergeJson(Object? base, Object? mine, Object? theirs) {
+  final r = _merge(base, mine, theirs);
+  return identical(r, _absent) ? null : r;
+}
+
+bool _same(Object? a, Object? b) {
+  if (identical(a, b)) return true;
+  if (identical(a, _absent) || identical(b, _absent)) return false;
+  return canonicalJson(a) == canonicalJson(b);
+}
+
+Object? _merge(Object? base, Object? mine, Object? theirs) {
+  if (_same(mine, base) || _same(mine, theirs)) return theirs;
+  if (_same(theirs, base)) return mine;
+  if (mine is Map && theirs is Map) {
+    final b = base is Map ? base : const {};
+    final out = <String, dynamic>{};
+    for (final k in {...theirs.keys, ...mine.keys}) {
+      final v = _merge(
+        b.containsKey(k) ? b[k] : _absent,
+        mine.containsKey(k) ? mine[k] : _absent,
+        theirs.containsKey(k) ? theirs[k] : _absent,
+      );
+      if (!identical(v, _absent)) out[k as String] = v;
+    }
+    return out;
+  }
+  if (mine is String && theirs is String && base is String) {
+    return mergeText(base, mine, theirs);
+  }
+  if (mine is List && theirs is List && base is List) {
+    final strokes = _mergeStrokes(base, mine, theirs);
+    if (strokes != null) return strokes;
+  }
+  return mine;
+}
+
+/// Lists whose every item is a map with a string `id` (ink strokes): my
+/// removals and my new or changed items are applied to theirs. Null when the
+/// lists are not of that shape.
+List<Object?>? _mergeStrokes(List base, List mine, List theirs) {
+  String? idOf(Object? s) => s is Map ? s['id'] as String? : null;
+  if (![base, mine, theirs].every((l) => l.every((s) => idOf(s) != null))) {
+    return null;
+  }
+  final baseById = {for (final s in base) idOf(s)!: s};
+  final mineIds = {for (final s in mine) idOf(s)!};
+  final out = [
+    for (final s in theirs)
+      if (!(baseById.containsKey(idOf(s)) && !mineIds.contains(idOf(s)))) s
+  ];
+  for (var i = 0; i < mine.length; i++) {
+    final s = mine[i];
+    final id = idOf(s)!;
+    final was = baseById[id];
+    if (was != null && _same(was, s)) continue; // untouched by me
+    final at = out.indexWhere((o) => idOf(o) == id);
+    if (at >= 0) {
+      out[at] = s;
+    } else {
+      out.insert(i < out.length ? i : out.length, s);
+    }
+  }
+  return out;
+}

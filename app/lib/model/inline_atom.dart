@@ -26,7 +26,26 @@ import '../markdown/md_syntax.dart' show atomIdPattern;
 /// and `fromJson`, the op log's `block.set`, `read_page`, `append_blocks` and
 /// the open-folder export with no new schema anywhere.
 class InlineAtom {
-  const InlineAtom({required this.id, required this.type, required this.content});
+  const InlineAtom({
+    required this.id,
+    required this.type,
+    required this.content,
+    this.extra = const {},
+  });
+
+  /// Keys of the stored atom this version does not read, written back as they
+  /// were: an atom edited here must not lose what a newer build put beside its
+  /// `content`.
+  final Map<String, dynamic> extra;
+
+  /// The same atom with a new [content] (and, for a copy, a new [id]); the
+  /// type and everything unread come along.
+  InlineAtom copyWith({String? id, Map<String, dynamic>? content}) =>
+      InlineAtom(
+          id: id ?? this.id,
+          type: type,
+          content: content ?? this.content,
+          extra: extra);
 
   final String id;
 
@@ -47,7 +66,9 @@ class InlineAtom {
   String reference(String alt) => '![$alt]($scheme$id)';
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'type': type, 'content': content};
+      {...extra, 'id': id, 'type': type, 'content': content};
+
+  static const _ownKeys = {'id', 'type', 'content'};
 
   static InlineAtom? fromJson(Object? j) {
     if (j is! Map) return null;
@@ -59,6 +80,11 @@ class InlineAtom {
       id: id,
       type: type,
       content: c is Map ? Map<String, dynamic>.from(c) : <String, dynamic>{},
+      extra: {
+        for (final e in j.entries)
+          if (e.key is String && !_ownKeys.contains(e.key))
+            e.key as String: e.value,
+      },
     );
   }
 

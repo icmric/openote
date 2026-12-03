@@ -19,7 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _known = <String, int>{
   'blob_proof_test.dart': 1,
   'blob_read_through_test.dart': 1,
-  'cloud_sync_test.dart': 4,
+  'cloud_sync_test.dart': 3,
   'folder_join_test.dart': 5,
   'folder_publish_test.dart': 3,
   'folder_watch_test.dart': 1,

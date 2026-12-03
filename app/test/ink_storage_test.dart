@@ -300,9 +300,9 @@ void main() {
       // real, SYNCING notebook. A pull rebuilds each changed page from the op
       // log, and the log still holds the pre-conversion giant inline-ink ops —
       // so unless the conversion also RECORDS the new shape, the next pull
-      // materialises every page straight back. And `SyncRecorder.page` refuses
-      // to record while `foreignPending` is true, which on a syncing notebook
-      // it usually is.
+      // materialises every page straight back. And the recorder used to refuse
+      // to record while another device's ops were waiting, which on a syncing
+      // notebook they usually are.
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       writeLegacyPage(pageId, handwriting(count: 30));
 
@@ -337,11 +337,9 @@ void main() {
             })
       ]);
 
-      // RAISE THE FLAG the way the running app does: the watcher fires a pull,
-      // which asks pendingForeignOps, which sets foreignPending — and from
-      // that moment SyncRecorder.page records nothing at all.
-      expect(await r!.pendingForeignOps(repo.getSetting), isNotEmpty);
-      expect(r.foreignPending, isTrue,
+      // Another device's op is outstanding, the state a syncing notebook is
+      // usually in. (The recorder used to refuse to record anything then.)
+      expect(await r!.pendingForeignOps(repo.getSetting), isNotEmpty,
           reason: 'this is the state a syncing notebook is usually in');
 
       final result = await app.convertInkToBinary(app.notebookId!);

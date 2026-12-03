@@ -84,7 +84,7 @@ void main() {
       final hash = app.importBlob(nb, bytes, 'image/png');
       await app.settleBackgroundWork();
 
-      final f = logOf(repo, nb).blobFile(hash);
+      final f = logOf(repo, nb).blobFile(hash)!;
       expect(f.existsSync(), isTrue,
           reason: 'the bytes must be in `blobs/`, not only in the container');
       expect(f.readAsBytesSync(), bytes);
@@ -116,7 +116,7 @@ void main() {
       await app2.settleBackgroundWork();
 
       for (var i = 0; i < hashes.length; i++) {
-        expect(store.blobFile(hashes[i]).readAsBytesSync(), picture(i),
+        expect(store.blobFile(hashes[i])!.readAsBytesSync(), picture(i),
             reason: 'the backfill must copy the real bytes, not merely make a '
                 'file of the right name');
       }
@@ -143,7 +143,7 @@ void main() {
       // rather than by asking the recorder what it believes.
       final store = logOf(repo, nb);
       for (final h in hashes) {
-        final f = store.blobFile(h);
+        final f = store.blobFile(h)!;
         expect(f.existsSync(), isTrue);
         expect(sha256Hex(f.readAsBytesSync()), h);
       }
@@ -173,7 +173,7 @@ void main() {
       repo.putContainerBlobForTest(nb, good, 'image/png');
       await app.settleBackgroundWork();
 
-      final f = logOf(repo, nb).blobFile(hash);
+      final f = logOf(repo, nb).blobFile(hash)!;
       final wrong = Uint8List.fromList([for (final b in good) b ^ 0xff]);
       expect(wrong.length, good.length, reason: 'same length on purpose');
       f.writeAsBytesSync(wrong, flush: true);
@@ -218,7 +218,7 @@ void main() {
       repo.putContainerBlobForTest(nb, good, 'image/png');
       await app.settleBackgroundWork();
 
-      final f = logOf(repo, nb).blobFile(hash);
+      final f = logOf(repo, nb).blobFile(hash)!;
       expect(f.existsSync(), isTrue);
       f.deleteSync();
 
@@ -255,7 +255,7 @@ void main() {
       final bytes = picture(9, size: 256);
       final hash = sha256Hex(bytes);
       r.blob(hash, 'image/png', bytes.length, bytes);
-      final f = logOf(repo, nb).blobFile(hash);
+      final f = logOf(repo, nb).blobFile(hash)!;
       expect(f.existsSync(), isTrue);
       f.writeAsBytesSync(Uint8List(bytes.length), flush: true);
 
@@ -282,7 +282,7 @@ void main() {
       final bytes = picture(13, size: 192);
       final hash = sha256Hex(bytes);
       r.blob(hash, 'application/pdf', bytes.length, bytes);
-      final f = logOf(repo, nb).blobFile(hash);
+      final f = logOf(repo, nb).blobFile(hash)!;
       expect(f.existsSync(), isTrue, reason: 'precondition');
       // Exactly what Drive did: renamed, plus a duplicate.
       f.renameSync('${f.path}.pdf');
@@ -333,7 +333,7 @@ void main() {
       await app.settleBackgroundWork();
       // A notebook from before the tidy existed has never had its full look.
       repo.setSetting('blobCopiesTidied', <String>[]);
-      final f = logOf(repo, nb).blobFile(hash);
+      final f = logOf(repo, nb).blobFile(hash)!;
       final copy = File('${f.path} (3).pdf')..writeAsBytesSync(bytes);
       // A file that only LOOKS like a copy: the right name, other bytes.
       final impostor = File('${f.path} (4).pdf')
@@ -374,9 +374,9 @@ void main() {
       r.blob(hash, 'image/png', bytes.length, bytes);
 
       final store = logOf(repo, nb);
-      expect(store.blobFileCanonical(hash).existsSync(), isTrue,
+      expect(store.blobFileCanonical(hash)!.existsSync(), isTrue,
           reason: 'new blobs are written as <hash>.blob');
-      expect(store.blobFileLegacy(hash).existsSync(), isFalse);
+      expect(store.blobFileLegacy(hash)!.existsSync(), isFalse);
       expect(store.hasBlob(hash), isTrue);
       expect(store.blobHashes(), contains(hash),
           reason: 'the suffix is stripped back off to name the hash');
@@ -399,8 +399,8 @@ void main() {
 
       final store = logOf(repo, nb);
       // Put it back under the old spelling, as an existing notebook has it.
-      store.blobFileCanonical(hash).renameSync(store.blobFileLegacy(hash).path);
-      expect(store.blobFileCanonical(hash).existsSync(), isFalse);
+      store.blobFileCanonical(hash)!.renameSync(store.blobFileLegacy(hash)!.path);
+      expect(store.blobFileCanonical(hash)!.existsSync(), isFalse);
 
       expect(store.hasBlob(hash), isTrue, reason: 'still found');
       expect(store.readBlob(hash), bytes);
@@ -408,10 +408,10 @@ void main() {
       final proof = await app.proveBlobBytes(nb);
       expect(proof.ok, isTrue);
       expect(proof.repaired, isEmpty, reason: 'nothing was wrong with it');
-      expect(store.blobFileLegacy(hash).existsSync(), isTrue,
+      expect(store.blobFileLegacy(hash)!.existsSync(), isTrue,
           reason: 'and it was NOT rewritten under the new name — that is a '
               're-upload of the whole notebook for no benefit');
-      expect(store.blobFileCanonical(hash).existsSync(), isFalse);
+      expect(store.blobFileCanonical(hash)!.existsSync(), isFalse);
     });
 
     test('a stray copy is kept when the real file cannot be verified',
@@ -428,7 +428,7 @@ void main() {
       r.blob(hash, 'application/pdf', bytes.length, bytes);
 
       final store = logOf(repo, nb);
-      final copy = File('${store.blobFileLegacy(hash).path}.pdf');
+      final copy = File('${store.blobFileLegacy(hash)!.path}.pdf');
       copy.writeAsBytesSync(picture(99, size: 96), flush: true);
       expect(store.tidyRenamedCopies([hash]), 0,
           reason: 'the copy holds different bytes, so it is not a copy of '
@@ -452,7 +452,7 @@ void main() {
       final bytes = picture(17, size: 128);
       final hash = sha256Hex(bytes);
       r.blob(hash, 'image/png', bytes.length, bytes);
-      final f = logOf(repo, nb).blobFile(hash);
+      final f = logOf(repo, nb).blobFile(hash)!;
       f.deleteSync();
       File('${f.path}.pdf').writeAsBytesSync(Uint8List(bytes.length));
 
@@ -473,7 +473,7 @@ void main() {
       final bytes = picture(19, size: 160);
       final hash = sha256Hex(bytes);
       r.blob(hash, 'image/png', bytes.length, bytes);
-      final f = logOf(repo, nb).blobFile(hash);
+      final f = logOf(repo, nb).blobFile(hash)!;
       // Present, but its bytes are a lie; the good copy is the renamed one.
       File('${f.path}.png').writeAsBytesSync(bytes, flush: true);
       f.writeAsBytesSync(Uint8List(bytes.length), flush: true);
@@ -493,7 +493,7 @@ void main() {
       final bytes = picture(11, size: 128);
       final hash = sha256Hex(bytes);
       r.blob(hash, 'image/png', bytes.length, bytes);
-      logOf(repo, nb).blobFile(hash).deleteSync();
+      logOf(repo, nb).blobFile(hash)!.deleteSync();
 
       final proof = await app.proveBlobBytes(nb);
       expect(proof.missing, {hash});
@@ -520,7 +520,7 @@ void main() {
       final bytes = picture(23, size: 96);
       final hash = sha256Hex(bytes);
       r.blob(hash, 'image/png', bytes.length, bytes);
-      final f = logOf(repo, nb).blobFile(hash);
+      final f = logOf(repo, nb).blobFile(hash)!;
       f.deleteSync();
 
       await app.proveBlobsPatiently(nb);
@@ -548,7 +548,7 @@ void main() {
       final bytes = picture(29, size: 96);
       final hash = sha256Hex(bytes);
       r.blob(hash, 'image/png', bytes.length, bytes);
-      logOf(repo, nb).blobFile(hash).deleteSync();
+      logOf(repo, nb).blobFile(hash)!.deleteSync();
 
       await app.proveBlobsPatiently(nb);
       expect(app.saveError, isNull, reason: 'quiet while it tries again');
@@ -568,7 +568,7 @@ void main() {
       final bytes = picture(5, size: 64);
       final hash = sha256Hex(bytes);
       r.blob(hash, 'image/png', bytes.length, bytes);
-      logOf(repo, nb).blobFile(hash).deleteSync();
+      logOf(repo, nb).blobFile(hash)!.deleteSync();
       await app.proveBlobBytes(nb);
 
       final problem = app.saveError;
@@ -779,7 +779,7 @@ void main() {
 
       // A directory where the file belongs: `existsSync()` on a File is false
       // for a directory, so this is the "absent" answer, never "matched".
-      store.blobFile(hash).deleteSync();
+      store.blobFile(hash)!.deleteSync();
       Directory(p.join(store.blobsDir.path, hash)).createSync();
       expect(store.blobBytesMatch(hash), isFalse,
           reason: '"I could not check" must never read as "it matched"');
@@ -810,7 +810,7 @@ void main() {
       // Wrong bytes under the right name: the proof MUST reach for the
       // container to repair. (Absent would be `missing`, which never reads.)
       final store = logOf(repo, nb);
-      store.blobFile(hash).writeAsBytesSync(picture(8), flush: true);
+      store.blobFile(hash)!.writeAsBytesSync(picture(8), flush: true);
 
       // A fresh session starts the chain. Its backfill half copies nothing —
       // the file exists — so the container is not touched until the proof.

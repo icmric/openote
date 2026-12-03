@@ -19,6 +19,7 @@ import 'package:openote/store/repository.dart';
 import 'package:openote/sync/materializer.dart';
 import 'package:openote/sync/op.dart';
 import 'package:openote/sync/op_log.dart';
+import 'package:openote/sync/page_snapshot.dart';
 
 import 'support/sqlite.dart';
 
@@ -570,9 +571,10 @@ void main() {
           repo.readPage(nb.id, pageId).blocks.map((b) => b.id), ['mine-1'],
           reason: 'the container has not been given their block');
 
-      // Asking arms the guard — and every fold path asks first.
+      // The page is known to be behind from the moment the recorder opens:
+      // their op is above the watermark this device's container reached.
+      expect(recorder.containerBehind, contains(pageId));
       expect(await recorder.pendingForeignOps(repo.getSetting), hasLength(1));
-      expect(recorder.foreignPending, isTrue);
 
       // ── The keystroke. The page is saved as the CONTAINER knows it.
       second.blocks = [
@@ -604,10 +606,10 @@ void main() {
       final rebuilt = Materializer()..applyAll(store.readAll());
       expect(rebuilt.pages[pageId]!.blocks.keys, contains('theirs-1'));
 
-      // ── After the fold, saving records normally again.
+      // ── After the fold, saving records as always.
       final pulled = await second.syncPull(nb.id);
       expect(pulled, 1);
-      expect(recorder.foreignPending, isFalse);
+      expect(recorder.containerBehind, isNot(contains(pageId)));
       expect(repo.readPage(nb.id, pageId).blocks.map((b) => b.id),
           containsAll(<String>['mine-1', 'theirs-1']),
           reason: 'the fold puts their block in the container');
@@ -626,21 +628,20 @@ void main() {
       final after = Materializer()..applyAll(store.readAll());
       expect(after.pages[pageId]!.blocks.keys,
           containsAll(<String>['mine-1', 'theirs-1', 'mine-2']),
-          reason: 'recording resumes once the container has caught up');
+          reason: 'the edit after the fold is recorded with everything kept');
     });
 
-    // THE GUARD MUST BE UP *DURING* THE PARSE, NOT ONLY AFTER IT.
+    // A SAVE INSIDE THE PULL'S PACED PARSE.
     //
-    // The test above proves a save is refused once `pendingForeignOps` has
-    // ANSWERED. But the parse is paced now (`OpLogStore.readDeviceFrom`
-    // yields every half megabyte), so on a big log the answer is ~1 s away —
-    // and the save debounce is 700 ms, armed the moment a page is opened
-    // (the title-band repair marks it dirty). A guard raised only at the end
-    // leaves that whole window open, and a save landing inside it is the
-    // exact reproduced disaster the previous test describes: a diff against
-    // replayed state that already holds the other device's blocks, emitting
-    // `block.remove` at top Lamport on every replica.
-    test('the guard is up before the parse finishes, not only after', () async {
+    // The parse is paced (`OpLogStore.readDeviceFrom` yields every half
+    // megabyte), so on a big log it spans about a second, and the save
+    // debounce (700 ms, armed the moment a page is opened by the title-band
+    // repair) fires inside it. The old guard had to be raised before the first
+    // await to stop that save diffing against a replay that already held the
+    // other device's blocks. `recordEdit` needs no guard: it records what the
+    // user changed against what the editor was given, so where the parse is
+    // does not matter.
+    test('a save during the parse records only the user\'s change', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final (repo, tmp) = await freshRepo('onote_sync_midparse_');
       addTearDown(() {
@@ -693,27 +694,23 @@ void main() {
 
       // Start the parse and do NOT await it — this is the paced window.
       final parsing = recorder!.pendingForeignOps(repo.getSetting);
-      // MUTATION: move the pre-scan arming out of `pendingForeignOps` (back
-      // to end-of-parse only) and this expectation fails — and with it the
-      // block below records a destructive diff.
-      expect(recorder.foreignPending, isTrue,
-          reason: 'the cheap bytes-on-disk pre-scan must raise the guard '
-              'before the first await, because the 700 ms save debounce '
-              'fires inside the ~1 s paced parse');
 
-      // The mid-parse save: the page as the CONTAINER knows it, without
-      // their block. `page()` must refuse to diff it.
-      recorder.page(
-          pageId,
-          [
-            Block(
-                id: 'mine-1',
-                type: BlockType.text,
-                x: 0,
-                y: 0,
-                content: {'text': 'mine, edited mid-parse'})
-          ],
-          PageProps());
+      // The mid-parse save: the editor was given the page as the CONTAINER
+      // knows it, without their block, and the user edited their own.
+      final shown = repo.readPageStored(nb.id, pageId);
+      recorder.recordEdit(
+          before: PageSnapshot.of(pageId, shown.blocks, shown.props),
+          after: PageSnapshot.of(
+              pageId,
+              [
+                Block(
+                    id: 'mine-1',
+                    type: BlockType.text,
+                    x: 0,
+                    y: 0,
+                    content: {'text': 'mine, edited mid-parse'})
+              ],
+              shown.props));
 
       await parsing;
 
@@ -727,12 +724,17 @@ void main() {
               (o.map['block'] as Map?)?['id'] == 'theirs-1'),
           isEmpty,
           reason: 'nor rewrite it with stale content');
+      expect(
+          ours.where((o) =>
+              (o.kind == OpKind.blockPatch || o.kind == OpKind.blockSet) &&
+              (o.map['blockId'] ?? (o.map['block'] as Map?)?['id']) ==
+                  'mine-1'),
+          isNotEmpty,
+          reason: 'and the edit itself is recorded, not deferred (#62)');
     });
 
-    // Negative control for the pre-scan: a foreign log that is FULLY FOLDED
-    // (offset at end of file) must not arm, or every save landing during any
-    // pull's check — and the watcher fires one on every folder event — would
-    // lose its recording to a phantom window.
+    // With every foreign op folded, no page is behind, and a save during a
+    // pull's check records as always.
     test('no unread foreign bytes leaves saves recording during the check',
         () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -774,23 +776,23 @@ void main() {
       final recorder = await app.warmRecorder(nb.id);
       expect(recorder, isNotNull);
       final parsing = recorder!.pendingForeignOps(repo.getSetting);
-      // MUTATION: arm the guard unconditionally in the pre-scan and this
-      // fails — the phantom window would cost a save its recording on every
-      // watcher-fired pull of every shared notebook.
-      expect(recorder.foreignPending, isFalse,
-          reason: 'no foreign log has unread bytes, so nothing may be armed');
-      recorder.page(
-          pageId,
-          [
-            ...repo.readPage(nb.id, pageId).blocks,
-            Block(
-                id: 'solo-1',
-                type: BlockType.text,
-                x: 0,
-                y: 0,
-                content: {'text': 'recorded'})
-          ],
-          PageProps());
+      expect(recorder.containerBehind, isEmpty,
+          reason: 'everything another device wrote is in the container');
+      final shown = repo.readPageStored(nb.id, pageId);
+      recorder.recordEdit(
+          before: PageSnapshot.of(pageId, shown.blocks, shown.props),
+          after: PageSnapshot.of(
+              pageId,
+              [
+                ...shown.blocks,
+                Block(
+                    id: 'solo-1',
+                    type: BlockType.text,
+                    x: 0,
+                    y: 0,
+                    content: {'text': 'recorded'})
+              ],
+              shown.props));
       await parsing;
 
       final ours = store.readDevice(app.localDeviceId());

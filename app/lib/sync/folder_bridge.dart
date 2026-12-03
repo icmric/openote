@@ -18,10 +18,11 @@
 /// thing here that writes to the chosen folder. Its rules are the sync design's
 /// own, held tightly:
 ///
-///  * It writes exactly two kinds of file: this device's own log
-///    (`ops/<this device>.oplog`, replaced whole, and only when it has grown)
-///    and pictures that are not in the folder yet (`blobs/<hash>.blob`, which
-///    are named by their contents and so never change).
+///  * It writes exactly three kinds of file: this device's own log
+///    (`ops/<this device>.oplog`, replaced whole, and only when it has grown),
+///    this device's own name file (`devices/<this device>.json`), and pictures
+///    that are not in the folder yet (`blobs/<hash>.blob`, which are named by
+///    their contents and so never change; one of the wrong size is sent again).
 ///  * It **never** replaces or removes a file that is not this device's own log,
 ///    never touches `manifest.json` or another device's log, and never deletes
 ///    anything anywhere.
@@ -30,6 +31,7 @@
 ///    (a restored backup, a copied install), and the folder's copy is the truth.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
@@ -87,7 +89,7 @@ class FolderBridge {
 
   OpLogStore get store => OpLogStore(logDir);
 
-  Map<String, String>? _blobIndex;
+  Map<String, SafEntry>? _blobIndex;
   String? _blobsDoc;
 
   // ── Pulling the logs ─────────────────────────────────────────────────────
@@ -132,6 +134,24 @@ class FolderBridge {
       }
     }
 
+    // Each device's name file (`devices/<id>.json`, one writer each): small,
+    // and only when it changed. This device's own is never brought down
+    // while the notebook is open, for the same reason as its log.
+    final devices = root.where((e) => _isDir(e, 'devices')).firstOrNull;
+    if (devices != null) {
+      for (final e in await folder.list(doc: devices.id)) {
+        if (e.dir || !e.name.endsWith('.json')) continue;
+        final device = e.name.substring(0, e.name.length - '.json'.length);
+        if (!deviceIdPattern.hasMatch(device)) continue;
+        if (device == ownDevice && !includeOwn) continue;
+        final local = File(p.join(logDir.path, 'devices', e.name));
+        if (local.existsSync() && e.size >= 0 && local.lengthSync() == e.size) {
+          continue;
+        }
+        _replace(local, await folder.read(e.id));
+      }
+    }
+
     final blobs = root.where((e) => _isDir(e, 'blobs')).firstOrNull;
     _blobsDoc = blobs?.id;
     if (blobs != null) {
@@ -144,19 +164,25 @@ class FolderBridge {
 
   /// One listing of `blobs/`, keyed by hash. Names the cloud client has changed
   /// (`<hash>.pdf`, `<hash> (1).blob`) still begin with the hash, so they are
-  /// found; the bytes are checked against the hash either way.
-  Future<Map<String, String>> _indexBlobs(String blobsDoc) async {
-    final out = <String, String>{};
+  /// found; the bytes are checked against the hash either way. The file under
+  /// the canonical name `<hash>.blob` is preferred when there are several,
+  /// because it is the one [push] writes and so the one it can repair.
+  Future<Map<String, SafEntry>> _indexBlobs(String blobsDoc) async {
+    final out = <String, SafEntry>{};
     for (final e in await folder.list(doc: blobsDoc)) {
       if (e.dir || e.name.length < 64) continue;
       final head = e.name.substring(0, 64);
       if (!_hex64.hasMatch(head)) continue;
-      out.putIfAbsent(head, () => e.id);
+      if (e.name == '$head${OpLogStore.blobSuffix}') {
+        out[head] = e;
+      } else {
+        out.putIfAbsent(head, () => e);
+      }
     }
     return out;
   }
 
-  static final RegExp _hex64 = RegExp(r'^[0-9a-f]{64}$');
+  static final RegExp _hex64 = blobHashPattern;
 
   /// Write [bytes] to [target] without ever leaving half a file there.
   void _replace(File target, Uint8List bytes) {
@@ -173,6 +199,9 @@ class FolderBridge {
   int _sentLogLength = -1;
 
   bool _pushing = false;
+
+  /// This device's name file as it was last sent (or found already there).
+  String? _sentDeviceFile;
 
   /// Send what this device has written. Safe to call as often as you like: it
   /// does nothing when nothing has changed, and a call while another is running
@@ -211,6 +240,31 @@ class FolderBridge {
         }
       }
 
+      // This device's name file, when it differs from the folder's copy.
+      final mine = store.deviceFileFor(own);
+      if (mine != null && mine.existsSync()) {
+        final text = mine.readAsStringSync();
+        if (text != _sentDeviceFile) {
+          final docId =
+              root.where((e) => _isDir(e, 'devices')).firstOrNull?.id;
+          final there = docId == null
+              ? null
+              : (await folder.list(doc: docId))
+                  .where((e) => !e.dir && e.name == '$own.json')
+                  .firstOrNull;
+          final same = there != null &&
+              utf8.decode(await folder.read(there.id), allowMalformed: true) ==
+                  text;
+          if (!same) {
+            await folder.write(
+                parent: docId ?? await folder.makeDir(name: 'devices'),
+                name: '$own.json',
+                bytes: Uint8List.fromList(utf8.encode(text)));
+          }
+          _sentDeviceFile = text;
+        }
+      }
+
       // Pictures the folder does not have yet.
       final blobsDir = Directory(p.join(logDir.path, 'blobs'));
       if (blobsDir.existsSync()) {
@@ -227,13 +281,29 @@ class FolderBridge {
           _blobsDoc = blobsDoc;
           _blobIndex = there;
           for (final e in local.entries) {
-            if (there.containsKey(e.key)) continue; // never replace a picture
+            // **A picture already there is never replaced, unless it is the
+            // wrong size** (#71). A copy cut short (an interrupted write, a
+            // provider that wrote in place) used to count as "there" for
+            // ever: every reader rejected its bytes and asked again every
+            // 30 s, and nothing ever sent it again. A size that is unknown
+            // (-1) is not evidence of anything, so it still counts as there.
+            final known = there[e.key];
+            if (known != null &&
+                (known.size < 0 || known.size == e.value.lengthSync())) {
+              continue;
+            }
             final bytes = e.value.readAsBytesSync();
             // Only bytes that are what their name says leave this phone.
             if (sha256Hex(bytes) != e.key) continue;
-            final id = await folder.write(
-                parent: blobsDoc, name: '${e.key}.blob', bytes: bytes);
-            there[e.key] = id;
+            final name = '${e.key}${OpLogStore.blobSuffix}';
+            final id =
+                await folder.write(parent: blobsDoc, name: name, bytes: bytes);
+            there[e.key] = SafEntry(
+                id: id,
+                name: name,
+                dir: false,
+                size: bytes.length,
+                modified: 0);
             report.blobs++;
           }
         }
@@ -300,7 +370,7 @@ class FolderBridge {
       if (doc == null) return false;
       index = _blobIndex = await _indexBlobs(doc);
     }
-    final doc = index[hash];
+    final doc = index[hash]?.id;
     if (doc == null) return false; // not in the folder (yet)
     final bytes = await folder.read(doc);
     // **Only bytes that are what their name says are kept.** A half download or
