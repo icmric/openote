@@ -1,6 +1,6 @@
 # ADR-0009: The phase 2 op format change (D7), and how to spend it
 
-> **Status:** Proposed, 3 December 2026. §3 decided by the owner (Option B, 3 Dec); §4 decided (recycle bin, 3 Dec); §5 decided (every device must read it, 3 Dec); waiting on §8 question 4. Nothing here is
+> **Status:** Accepted by the owner, 3 December 2026 (all four answers in §8, as recommended). Nothing here is
 > built. This is step S8 of the [sync core rework](../planning/sync-core-rework.md); S9 builds it.
 > **Related:** [ADR-0006](ADR-0006-sync-transport-and-text-model.md) (the op log) ·
 > [sync-core-rework.md](../planning/sync-core-rework.md) D7, D8, §6 ·
