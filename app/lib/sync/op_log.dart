@@ -511,6 +511,108 @@ class OpLogStore {
     ]..sort();
   }
 
+  /// The device logs in `ops/`, and every other `*.oplog` (sync-core-rework.md
+  /// D4). Only `<device id>.oplog` with a strict id is a device's log; a cloud
+  /// client's conflict copy (`X (1).oplog`) is a stray: reported, not read as
+  /// a device, because its ops claim to be X's and would be folded again on
+  /// every pull.
+  ({List<String> devices, List<String> strays}) logNames() {
+    if (!opsDir.existsSync()) return (devices: const [], strays: const []);
+    debugDirectoryListings++;
+    final devices = <String>[], strays = <String>[];
+    for (final f in opsDir.listSync()) {
+      if (f is! File || !f.path.endsWith('.oplog')) continue;
+      final name = p.basenameWithoutExtension(f.path);
+      (deviceIdPattern.hasMatch(name) ? devices : strays).add(name);
+    }
+    devices.sort();
+    strays.sort();
+    return (devices: devices, strays: strays);
+  }
+
+  /// The op on the line that ends exactly at byte [end] of [device]'s log, or
+  /// null: no such line (the offset is not the end of a line), or it does not
+  /// parse. How a resume offset is checked before it is trusted.
+  Op? opEndingAt(String device, int end) {
+    final f = logFor(device);
+    RandomAccessFile? raf;
+    try {
+      if (end <= 0 || !f.existsSync()) return null;
+      raf = f.openSync();
+      if (end > raf.lengthSync()) return null;
+      raf.setPositionSync(end - 1);
+      if (raf.readSync(1).firstOrNull != 0x0A) return null;
+      // Back to the newline before it, a growing window at a time: one op can
+      // be megabytes (an ink block).
+      var window = 4096;
+      while (true) {
+        final from = end - 1 - window < 0 ? 0 : end - 1 - window;
+        raf.setPositionSync(from);
+        final bytes = raf.readSync(end - 1 - from);
+        var nl = -1;
+        for (var i = bytes.length - 1; i >= 0; i--) {
+          if (bytes[i] == 0x0A) {
+            nl = i;
+            break;
+          }
+        }
+        if (nl >= 0 || from == 0) {
+          final line = utf8.decode(Uint8List.sublistView(bytes, nl + 1),
+              allowMalformed: true);
+          return Op.decode(line);
+        }
+        window *= 4;
+      }
+    } catch (_) {
+      return null;
+    } finally {
+      try {
+        raf?.closeSync();
+      } catch (_) {}
+    }
+  }
+
+  /// The last complete op in [device]'s log, or null when there is none. A
+  /// torn last line (an append cut short) is passed over, as every reader does.
+  Op? lastOp(String device) {
+    final f = logFor(device);
+    RandomAccessFile? raf;
+    try {
+      if (!f.existsSync()) return null;
+      raf = f.openSync();
+      var end = raf.lengthSync();
+      // Walk back over lines that do not parse, to the last op.
+      while (end > 0) {
+        var window = 4096;
+        var nl = -1;
+        while (true) {
+          final from = end - window < 0 ? 0 : end - window;
+          raf.setPositionSync(from);
+          final bytes = raf.readSync(end - from);
+          for (var i = bytes.length - 1; i >= 0; i--) {
+            if (bytes[i] == 0x0A) {
+              nl = from + i;
+              break;
+            }
+          }
+          if (nl >= 0 || from == 0) break;
+          window *= 4;
+        }
+        if (nl < 0) return null;
+        final op = opEndingAt(device, nl + 1);
+        if (op != null) return op;
+        end = nl;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      try {
+        raf?.closeSync();
+      } catch (_) {}
+    }
+  }
+
   /// When [device] last wrote, from the op itself — or null when that cannot be
   /// read.
   ///
@@ -655,19 +757,24 @@ class OpLogStore {
   /// still sorts the whole batch before applying any of it** — pacing changes
   /// only when the work happens, never which ops are in the answer or what
   /// order they end up in. See `SyncRecorder.pendingForeignOps`.
-  Future<({List<Op> ops, int next})> readDeviceFrom(
-      String device, int from) async {
+  ///
+  /// With [withEnds], `ends[i]` is the byte offset just after the line of
+  /// `ops[i]`: where a read could resume having consumed it.
+  Future<({List<Op> ops, int next, List<int> ends})> readDeviceFrom(
+      String device, int from,
+      {bool withEnds = false}) async {
     final f = logFor(device);
-    if (!f.existsSync()) return (ops: const <Op>[], next: 0);
+    if (!f.existsSync()) return (ops: const <Op>[], next: 0, ends: const <int>[]);
     final len = f.lengthSync();
     // A file that SHRANK is not the file we had an offset into — a fresh
     // clone, a restore, a compaction. Start over rather than read from a
     // meaningless position.
     final start = (from > 0 && from <= len) ? from : 0;
     // The overwhelmingly common pull: nothing new. No read, no yield, no cost.
-    if (start >= len) return (ops: const <Op>[], next: len);
+    if (start >= len) return (ops: const <Op>[], next: len, ends: const <int>[]);
 
     final ops = <Op>[];
+    final ends = <int>[];
     // Where the last COMPLETE line ended. Stays at [start] until one is found,
     // which reproduces the old "no complete line in this window yet" answer.
     var next = start;
@@ -701,11 +808,28 @@ class OpLogStore {
           carry.add(Uint8List.sublistView(chunk, 0, lastNl + 1));
           final complete = carry.takeBytes();
           carry.add(Uint8List.sublistView(chunk, lastNl + 1));
+          final base = next;
           next += complete.length;
-          final text = utf8.decode(complete, allowMalformed: true);
-          for (final line in const LineSplitter().convert(text)) {
-            final op = Op.decode(line);
-            if (op != null) ops.add(op);
+          if (withEnds) {
+            // Line by line in bytes, so each op's end offset is exact.
+            var s = 0;
+            for (var i = 0; i < complete.length; i++) {
+              if (complete[i] != 0x0A) continue;
+              final op = Op.decode(utf8.decode(
+                  Uint8List.sublistView(complete, s, i),
+                  allowMalformed: true));
+              if (op != null) {
+                ops.add(op);
+                ends.add(base + i + 1);
+              }
+              s = i + 1;
+            }
+          } else {
+            final text = utf8.decode(complete, allowMalformed: true);
+            for (final line in const LineSplitter().convert(text)) {
+              final op = Op.decode(line);
+              if (op != null) ops.add(op);
+            }
           }
         } else {
           carry.add(chunk);
@@ -724,7 +848,7 @@ class OpLogStore {
     } finally {
       raf.closeSync();
     }
-    return (ops: ops, next: next);
+    return (ops: ops, next: next, ends: ends);
   }
 
   /// Bytes decoded per turn of the event loop by [readDeviceFrom].

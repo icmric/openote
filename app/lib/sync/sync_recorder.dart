@@ -27,6 +27,7 @@ import 'device_identity.dart';
 import 'materializer.dart';
 import 'op.dart';
 import 'op_log.dart';
+import 'op_source.dart';
 import 'page_snapshot.dart';
 
 /// The result of [SyncRecorder.proveBlobs] — the invariant every later step of
@@ -93,6 +94,21 @@ class BlobProof {
       'stray copies removed $tidied';
 }
 
+/// This device's own log ends somewhere this recorder did not leave it:
+/// another writer is using the same device id. The caller forks the id
+/// ([DeviceIdentity.forkNow]) and opens a new recorder; nothing was appended.
+class OpLogTakenOver implements Exception {
+  OpLogTakenOver(this.device, this.expected, this.found);
+  final String device;
+  final int expected;
+  final int? found;
+
+  @override
+  // stays-english: a note for the log and Details, not a message
+  String toString() => 'another writer is using device id $device '
+      '(expected the log to end at seq $expected, found ${found ?? '?'})';
+}
+
 class SyncRecorder {
   SyncRecorder._({
     required this.notebookId,
@@ -104,7 +120,8 @@ class SyncRecorder {
     required this.onSeq,
     required this.materialiseBlobs,
   })  : _lamport = lamport,
-        _seq = seq;
+        _seq = seq,
+        _committedSeq = seq;
 
   final String notebookId;
   final OpLogStore store;
@@ -413,25 +430,101 @@ class SyncRecorder {
 
   /// Append [ops], apply them to the in-memory state, and remember the seq we
   /// reached so the fork check can spot another writer next time.
-  void _commit(List<Op> ops) {
-    if (ops.isEmpty) return;
+  void _commit(List<Op> built) {
+    if (built.isEmpty) return;
+    // **Seq is allocated here, at append** (transport review P2). [_op] numbers
+    // every op it builds, including candidates that are only measured and
+    // thrown away (`_diffText` builds a patch and a whole-block op to compare
+    // their sizes), so the batch is renumbered from the last seq actually
+    // written, and any way out below that does not append gives the numbers
+    // back. A log with no holes is what lets a reader treat a hole as a lost
+    // write.
+    final firstSeq = _committedSeq + 1;
+    final ops = [
+      for (var i = 0; i < built.length; i++)
+        Op(
+          device: built[i].device,
+          seq: firstSeq + i,
+          lamport: built[i].lamport,
+          timestamp: built[i].timestamp,
+          kind: built[i].kind,
+          data: built[i].data,
+          version: built[i].version,
+          encryption: built[i].encryption,
+          rawTag: built[i].rawTag,
+        )
+    ];
+    _seq = firstSeq - 1 + ops.length;
     // Silent here on purpose, and only here: the message is already on screen
     // via `AppState.saveError`, and this is the backstop under the gates in
     // `AppState` rather than the thing the user is told by. Same pattern as
     // `Repository._saveWorkspace`'s `registryReadOnly` return.
-    if (logIsAhead) return;
-    // **Remembered BEFORE the append, not after.** `_op` has already advanced
-    // `_seq` past every op in this batch, so this reserves the range rather
-    // than reporting it. The ordering is the whole fix: a crash between the two
-    // lines leaves the record ahead of the log, which reads as "nothing
-    // unexpected" on the next open. The other order left the log ahead of the
-    // record, which reads as a second writer and forked the device id.
-    onSeq(_seq);
-    store.append(device.id, ops);
+    if (logIsAhead) {
+      _seq = firstSeq - 1;
+      return;
+    }
+    try {
+      _checkOwnLog(firstSeq - 1);
+      // **Remembered BEFORE the append, not after.** This reserves the range
+      // rather than reporting it: a crash between the two lines leaves the
+      // record ahead of the log, which reads as "nothing unexpected" on the
+      // next open. The other order left the log ahead of the record, which
+      // reads as a second writer and forked the device id.
+      onSeq(_seq);
+      debugBeforeAppend?.call();
+      store.append(device.id, ops);
+      _committedSeq = _seq;
+      _ownLogLength = store.logFor(device.id).lengthSync();
+    } catch (_) {
+      _seq = firstSeq - 1;
+      // Whatever an append that threw left behind is checked by the next one.
+      _ownLogLength = null;
+      rethrow;
+    }
     for (final op in ops) {
       state.apply(op);
     }
     _written += ops.length;
+  }
+
+  /// The seq of the last op this device actually wrote.
+  int _committedSeq;
+
+  /// The own log's length after this recorder's last append; null until the
+  /// first append, or after one that failed.
+  int? _ownLogLength;
+
+  /// Set once another writer has been found in this device's log: nothing
+  /// more is appended under this id.
+  bool takenOver = false;
+
+  /// Called once, when [takenOver] is first set: the owner forks the id and
+  /// drops this recorder, so the next write opens one under the new id.
+  void Function()? onTakenOver;
+
+  /// Lets a test make the next append throw.
+  @visibleForTesting
+  void Function()? debugBeforeAppend;
+
+  /// **Compare-and-append** (sync-core-rework.md D4): the own log must end
+  /// where this recorder left it, at seq [expectLast]. One writer per log is
+  /// the whole correctness argument of the format; a restored or cloned
+  /// install, or a second Openote on one workspace, would otherwise append
+  /// seqs another writer already used, and every other device would skip the
+  /// second writer's ops for ever. Cheap in the normal case: the length is
+  /// compared, and the last op is read only when it moved under us.
+  void _checkOwnLog(int expectLast) {
+    if (takenOver) throw OpLogTakenOver(device.id, expectLast, null);
+    final f = store.logFor(device.id);
+    final len = f.existsSync() ? f.lengthSync() : 0;
+    if (_ownLogLength != null && len == _ownLogLength) return;
+    final onDisk = store.lastOp(device.id)?.seq ?? 0;
+    if (onDisk != expectLast) {
+      takenOver = true;
+      onTakenOver?.call();
+      throw OpLogTakenOver(device.id, expectLast, onDisk);
+    }
+    _ownLogLength = len;
   }
 
   // ── Recording ────────────────────────────────────────────────────────
@@ -833,49 +926,70 @@ class SyncRecorder {
   /// work happens, not what the answer is.
   Future<List<Op>> pendingForeignOps(
       Object? Function(String key) readSetting) async {
-    // One listing for both passes below — `deviceIds` lists the directory,
-    // which on a cloud-folder notebook is real I/O.
-    final devices = [
-      for (final d in store.deviceIds())
-        if (d != device.id) d
-    ];
-    final out = <Op>[];
-    // Built locally and swapped in at the end. The parse yields now, so a
-    // second caller could land inside this loop; a half-filled `_resumeAt`
-    // would hand [markForeignSeen] an offset past ops the container never
-    // received, which is data loss that no later pull would ever repair.
-    final resumeAt = <String, int>{};
+    // One listing — on a cloud-folder notebook it is real I/O.
+    final (:devices, strays: _) = store.logNames();
+    final seen = <String, int>{};
+    final hints = <String, ResumeHint>{};
     for (final dev in devices) {
-      final seen =
+      if (dev == device.id) continue;
+      final have =
           (readSetting(foreignSeqKey(notebookId, dev)) as num?)?.toInt() ?? 0;
-      // **From where we left off, not from the beginning.** This used to run
-      // `readDevice`, which slurps and JSON-parses the whole file so the loop
-      // below can throw away everything at or under the watermark. Measured on
-      // a real notebook that is 1,977 ms per call, on the UI thread, on EVERY
-      // pull — including the overwhelmingly common one where nothing changed.
-      //
-      // The offset is safe because a device's log is append-only with one
-      // writer, so its prefix can never change. The seq test stays as the
-      // authority: an offset that is stale, missing or invalidated by a
-      // shrunken file simply means more re-reading, never a wrong answer.
-      final from =
-          (readSetting(foreignOffsetKey(notebookId, dev)) as num?)?.toInt() ?? 0;
-      final r = await store.readDeviceFrom(dev, from);
-      resumeAt[dev] = r.next;
-      for (final op in r.ops) {
-        if (op.seq > seen) out.add(op);
+      seen[dev] = have;
+      // **From where we left off, not from the beginning.** Reading every
+      // log whole on every pull measured 1,977 ms on a real notebook, on the
+      // UI thread, even when nothing had changed. The offset is only a hint
+      // now: [LogDirOpSource] checks the op ending at it before trusting it.
+      final at =
+          (readSetting(foreignOffsetKey(notebookId, dev)) as num?)?.toInt();
+      if (at == null || at <= 0) continue;
+      final named = _parseHintOp(readSetting(foreignHintKey(notebookId, dev)));
+      if (named != null) {
+        hints[dev] = (offset: at, seq: named.seq, lamport: named.lamport);
+      } else {
+        // An offset written before the op was kept beside it: take the op
+        // there as the one it names, if it is one this device has folded.
+        final op = store.opEndingAt(dev, at);
+        if (op != null && op.device == dev && op.seq <= have) {
+          hints[dev] = (offset: at, seq: op.seq, lamport: op.lamport);
+        }
       }
     }
-    // THE WHOLE BATCH, IN ONE SORT, BEFORE ANYTHING IS APPLIED. Measured at
-    // 24 ms for 138,657 ops — 2% of the parse it follows — so there is nothing
-    // to gain by chunking it and everything to lose: a partially ordered fold
-    // is exactly the divergence this guards against.
-    out.sort(Op.compare);
+    // Built locally and swapped in at the end: a second caller could land
+    // inside the paced read, and a half-filled hint map would hand
+    // [markForeignSeen] an offset past ops the container never received.
+    final source = LogDirOpSource(store, self: device.id, hints: hints);
+    final batch = await source.opsAfter(seen);
+    lastBatch = batch;
+    if (batch.hasProblems) {
+      debugPrint('[openote/sync] $notebookId: '
+          '${[...batch.gaps, ...batch.duplicates].join('; ')}'
+          '${batch.strays.isEmpty ? '' : ' strays: ${batch.strays.join(', ')}'}'
+          '${batch.forks.isEmpty ? '' : ' replaced logs: ${batch.forks.join(', ')}'}');
+    }
     _resumeAt
       ..clear()
-      ..addAll(resumeAt);
-    return out;
+      ..addAll(source.hints);
+    // THE WHOLE BATCH, IN ONE SORT ([LogDirOpSource] sorts it), BEFORE
+    // ANYTHING IS APPLIED: a partially ordered fold is a divergence.
+    return batch.ops;
   }
+
+  /// What the last [pendingForeignOps] found besides ops: gaps, duplicates,
+  /// stray log copies and replaced logs, for the sync status.
+  OpBatch? lastBatch;
+
+  static ({int seq, int lamport})? _parseHintOp(Object? v) {
+    if (v is! String) return null;
+    final parts = v.split(':');
+    if (parts.length != 2) return null;
+    final seq = int.tryParse(parts[0]), lamport = int.tryParse(parts[1]);
+    return seq == null || lamport == null ? null : (seq: seq, lamport: lamport);
+  }
+
+  /// The seq and Lamport of the op ending at [foreignOffsetKey]'s offset,
+  /// as `seq:lamport`, so the offset can be checked before it is trusted.
+  static String foreignHintKey(String notebookId, String device) =>
+      'syncSeenAtOp:$notebookId:$device';
 
   /// **Pages whose container copy is older than [state]**: other devices'
   /// ops for them are folded into the replay and not yet written into the
@@ -1000,7 +1114,8 @@ class SyncRecorder {
     // past ops the container never received.
     final at = _resumeAt[dev];
     if (at != null) {
-      writeSetting(foreignOffsetKey(notebookId, dev), at);
+      writeSetting(foreignOffsetKey(notebookId, dev), at.offset);
+      writeSetting(foreignHintKey(notebookId, dev), '${at.seq}:${at.lamport}');
     }
   }
 
@@ -1008,7 +1123,7 @@ class SyncRecorder {
   ///
   /// Not persisted here: only [markForeignSeen] writes it, and only for a
   /// device whose ops actually reached the container.
-  final Map<String, int> _resumeAt = {};
+  final Map<String, ResumeHint> _resumeAt = {};
 
   /// The byte offset watermark, beside [foreignSeqKey].
   static String foreignOffsetKey(String notebookId, String device) =>

@@ -408,6 +408,42 @@ void main() {
       expect(texts(), {'b1': 'new words'});
     });
 
+    // Transport review P2: another device's op that is in the log but not yet
+    // written into the container used to make every comparison refuse, which
+    // with a live collaborator is almost always. The check is now against what
+    // the container has folded (sync-core S3, `through:`).
+    test('works while another device\'s newest edit is not folded in yet',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await boot();
+      addTearDown(shutdown);
+      await save([_text('b1', 'one')]);
+      final then = mark();
+      await save([_text('b1', 'ONE')]);
+      final store = OpLogStore.forNotebook(file);
+      store.append('other', [
+        Op(
+            device: 'other',
+            seq: 1,
+            lamport: 1,
+            timestamp: 1,
+            kind: OpKind.blockSet,
+            data: {'pageId': page, 'block': _text('t1', 'folded').toJson()}),
+      ]);
+      await app.syncPull(nb);
+      store.append('other', [
+        Op(
+            device: 'other',
+            seq: 2,
+            lamport: 9999,
+            timestamp: 2,
+            kind: OpKind.blockSet,
+            data: {'pageId': page, 'block': _text('t2', 'not yet').toJson()}),
+      ]);
+      final view = (await app.earlierVersion(page, then))!;
+      expect(view.rebuilt, isTrue);
+    });
+
     test('refuses when the history does not reproduce the notebook', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await boot();

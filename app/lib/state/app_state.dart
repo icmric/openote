@@ -92,6 +92,7 @@ import '../sync/saf_folder.dart';
 import '../sync/op.dart';
 import '../sync/op_log.dart';
 import '../sync/page_snapshot.dart';
+import '../sync/pull_pipeline.dart';
 import '../sync/cloud_folders.dart';
 import '../sync/mirrors.dart';
 import '../sync/sync_recorder.dart';
@@ -1874,8 +1875,7 @@ class AppState extends ChangeNotifier
   /// open of every imported notebook.
   void rememberImportedSeq(String nb, int seq) {
     if (seq <= 0) return;
-    _seqStoreFor(nb).write(seq);
-    _repo.setSetting(DeviceIdentity.seqKey(nb), seq);
+    _rememberSeq(nb, seq);
   }
 
   /// Where [nb]'s last-written seq is remembered durably.
@@ -1938,6 +1938,7 @@ class AppState extends ChangeNotifier
         materialiseBlobs: true,
       );
       _recorders[nb] = r;
+      r.onTakenOver = () => _ownLogTakenOver(nb, r);
       _backfillTree(nb, r);
       // Copy the container's blobs into `blobs/` — for a shared notebook that
       // is the whole point, and it is a no-op for a local-only one. In the
@@ -1978,6 +1979,27 @@ class AppState extends ChangeNotifier
   /// Safe to call from a synchronous mutation path: `_recorderFor` already
   /// carries a "nothing that runs during a build may call it" invariant, so
   /// this notification can never land mid-frame.
+  /// Another writer was found in this device's log for [nb]
+  /// (`SyncRecorder.onTakenOver`): fork the device id and drop the recorder,
+  /// so the next write replays the log and writes under the new id. The write
+  /// that found it was refused; the save path records it again next time,
+  /// because its base did not move.
+  void _ownLogTakenOver(String nb, SyncRecorder r) {
+    debugPrint('[openote/sync] another writer is using this device\'s id in '
+        '$nb; continuing under a new one');
+    DeviceIdentity.forkNow(
+      writeSetting: _repo.setSetting,
+      rememberSeq: (s) => _rememberSeq(nb, s),
+    );
+    if (identical(_recorders[nb], r)) _recorders.remove(nb);
+  }
+
+  /// The record of the seq this device last wrote to [nb].
+  void _rememberSeq(String nb, int seq) {
+    _seqStoreFor(nb).write(seq);
+    _repo.setSetting(DeviceIdentity.seqKey(nb), seq);
+  }
+
   void _noteLogProblem(String where, Object e) {
     debugPrint('[openote/sync] $where: $e');
     _logError = SaveProblem.of(SaveProblemKind.notRecorded,
@@ -2044,6 +2066,7 @@ class AppState extends ChangeNotifier
       } else {
         winner = r;
         _recorders[nb] = r;
+        r.onTakenOver = () => _ownLogTakenOver(nb, r);
         r.seedTitle(ref.title);
         _backfillTree(nb, r);
         _startBlobBackfill(nb, r);
@@ -3154,52 +3177,71 @@ class AppState extends ChangeNotifier
           });
         });
       }
-      await _inChunks(toWrite.toList(), _pullPageChunk, (slice) {
-        _repo.runInTransaction(nb, () {
-          for (final pageId in slice) {
-            // **NO NODE ROW, NO MIRROR ROW.** `changed.pages` is every page an
-            // op touched, which includes one CREATED AND DELETED inside this
-            // same fold — and the phase above writes only live nodes, so that
-            // page has no row and never will. `page_mirror.page_id` is a
-            // foreign key onto `nodes(id)`, so the insert fails 787 and takes
-            // the whole slice — every other page in it — down with it, then
-            // wedges the device for good as described above. Observed on a
-            // batch of upsert(page), blockSet, delete(page).
-            //
-            // Skipped rather than fixed by writing the deleted node too. The
-            // end state is identical — the very next phase deletes it, and
-            // `page_mirror` goes with it by cascade — but writing it would put
-            // a node the log says is GONE into the tree, and the phases now
-            // yield the event loop between slices, so that is a window the
-            // user can see and anything failing after it makes the
-            // resurrection permanent. Delete-LOSES is exactly what
-            // `materialisedDeletedIds` exists to prevent, and a fix must not
-            // reintroduce it to dodge a constraint. A page that is NOT deleted
-            // is unaffected: its node is live, so it is in [rooted].
-            //
-            // Same shape and the same answer as `blob_refs` one level down in
-            // `NotebookWriter.writePage`, which likewise records only what the
-            // container actually holds.
-            if (!rooted.contains(pageId) && !_repo.hasNode(nb, pageId)) {
-              orphanPages++;
-              // Not behind any more either: there is no copy to bring up to
-              // date. An op that names it again puts it back.
-              r.wroteThrough([pageId]);
-              continue;
-            }
-            final mirror = r.materialisedPage(pageId);
-            final blocks = [
-              for (final b in (mirror['blocks'] as List? ?? const []))
-                Block.fromJson((b as Map).cast<String, dynamic>())
-            ];
-            final props = PageProps.fromJson(
-                (mirror['page'] as Map?)?.cast<String, dynamic>());
-            _repo.writePage(nb, pageId, blocks, props);
+      // One page at a time, record-then-write-then-receive in one turn
+      // (`lib/sync/pull_pipeline.dart`), so a save cannot land between them.
+      final through = PageWriteThrough(
+        recorder: r,
+        openPage: () => notebookId == nb ? pageId : null,
+        recordOpenEdits: () => _recordOpenPageNow(nb, r),
+        write: (pageId) {
+          // **NO NODE ROW, NO MIRROR ROW.** `changed.pages` is every page an
+          // op touched, which includes one CREATED AND DELETED inside this
+          // same fold — and the phase above writes only live nodes, so that
+          // page has no row and never will. `page_mirror.page_id` is a
+          // foreign key onto `nodes(id)`, so the insert fails 787 and takes
+          // the whole slice — every other page in it — down with it, then
+          // wedges the device for good as described above. Observed on a
+          // batch of upsert(page), blockSet, delete(page).
+          //
+          // Skipped rather than fixed by writing the deleted node too. The
+          // end state is identical — the very next phase deletes it, and
+          // `page_mirror` goes with it by cascade — but writing it would put
+          // a node the log says is GONE into the tree, and the phases now
+          // yield the event loop between slices, so that is a window the
+          // user can see and anything failing after it makes the
+          // resurrection permanent. Delete-LOSES is exactly what
+          // `materialisedDeletedIds` exists to prevent, and a fix must not
+          // reintroduce it to dodge a constraint. A page that is NOT deleted
+          // is unaffected: its node is live, so it is in [rooted].
+          //
+          // Same shape and the same answer as `blob_refs` one level down in
+          // `NotebookWriter.writePage`, which likewise records only what the
+          // container actually holds.
+          if (!rooted.contains(pageId) && !_repo.hasNode(nb, pageId)) {
+            return false;
           }
-        });
-        // After the slice's transaction committed: these copies are current.
-        r.wroteThrough(slice);
+          final mirror = r.materialisedPage(pageId);
+          final blocks = [
+            for (final b in (mirror['blocks'] as List? ?? const []))
+              Block.fromJson((b as Map).cast<String, dynamic>())
+          ];
+          final props = PageProps.fromJson(
+              (mirror['page'] as Map?)?.cast<String, dynamic>());
+          _repo.writePage(nb, pageId, blocks, props);
+          engine.pageRewritten(pageId);
+          return true;
+        },
+        receiveOpen: (pageId) {
+          _receivePage(pageId, _repo.readPage(nb, pageId));
+          docRevision++;
+          notifyListeners();
+        },
+      );
+      await _inChunks(toWrite.toList(), _pullPageChunk, (slice) {
+        _repo.runInTransaction(nb, () => through.slice(slice));
       });
+      // **Pages a save left behind while the pull ran.** Saves no longer wait
+      // for the pull, so one can write its copy of a page the pull has already
+      // written, without the other device's blocks; the recorder then marks
+      // the page behind. Written again before the watermark moves: behind is
+      // worked out from the watermark at the next open, so after a restart
+      // nothing would remember it.
+      for (var pass = 0; pass < 3 && r.containerBehind.isNotEmpty; pass++) {
+        await _inChunks(r.containerBehind.toList(), _pullPageChunk, (slice) {
+          _repo.runInTransaction(nb, () => through.slice(slice));
+        });
+      }
+      orphanPages = through.orphans;
       if (changed.treeChanged) {
         // Deletions LAST, and this is the half that has to stay after the
         // pages: a node the log says is gone must leave the container, or a
@@ -3254,20 +3296,10 @@ class AppState extends ChangeNotifier
     highest
         .forEach((dev, seq) => r.markForeignSeen(dev, seq, _repo.setSetting));
 
-    // Re-read whatever the user is looking at.
+    // Re-read the tree. The open page was handed over in its own turn of the
+    // page phase, with the user's edits recorded first (finding C): reloading
+    // it here, after the writes, replaced whatever was typed meanwhile.
     reloadNodes();
-    // **Only this notebook's page** (#109). A duplicated notebook keeps its
-    // page ids, so a pull of one copy used to load its page into the other
-    // copy's editor, and the next save wrote it there. Checked again after the
-    // await, because the user can switch page or notebook while it loads.
-    final openPage = pageId;
-    if (notebookId == nb && openPage != null && toWrite.contains(openPage)) {
-      final data = await engine.loadPage(nb, openPage);
-      if (notebookId == nb && pageId == openPage) {
-        _receivePage(openPage, data);
-        docRevision++;
-      }
-    }
     lastSyncPull = pending.length;
     _invalidateSyncStatus();
     notifyListeners();
@@ -5716,6 +5748,48 @@ class AppState extends ChangeNotifier
   /// meanwhile. Null with no page open.
   @visibleForTesting
   PageSnapshot? editorBase;
+
+  /// The open page as a save writes it: ink persisted to its blob, and a
+  /// detached copy, so the engine and the recorder see the same revision even
+  /// if the user edits mutable blocks while the engine's future is pending.
+  ({List<Block> blocks, PageProps props}) _storedForm(String nb, String id) {
+    final persisted = InkStorage.persistAll(
+        blocks, (bytes) => importBlob(nb, bytes, inkMimeType));
+    final snapshot = jsonDecode(pageMirrorJson(id, persisted, pageProps))
+        as Map<String, dynamic>;
+    return (
+      blocks: [
+        for (final b in snapshot['blocks'] as List)
+          Block.fromJson(b as Map<String, dynamic>)
+      ],
+      props: PageProps.fromJson(snapshot['page'] as Map<String, dynamic>),
+    );
+  }
+
+  /// The pull's step 1 for the open page: record the editor's unsaved edits
+  /// now, synchronously, against what it was given. True when there was
+  /// nothing to record or it was recorded; false leaves the page to the save.
+  bool _recordOpenPageNow(String nb, SyncRecorder r) {
+    final id = pageId;
+    if (!_dirty || id == null || notebookIsReadOnly(nb)) return true;
+    try {
+      final revision = _saveRevision;
+      final stored = _storedForm(nb, id);
+      final base = editorBase;
+      r.recordEdit(
+          before: (base != null && base.pageId == id)
+              ? base
+              : _storedSnapshot(nb, id),
+          after: PageSnapshot.of(id, stored.blocks, stored.props));
+      // The page is written from the replay next, which now holds the edit.
+      _dirty = _saveRevision != revision;
+      return true;
+    } catch (e) {
+      // stays-english: a note for the log and Details, not a message
+      _noteLogProblem('recording the open page before a pull failed', e);
+      return false;
+    }
+  }
 
   /// The container's copy of a page, in the stored shape, as a snapshot.
   PageSnapshot _storedSnapshot(String nb, String pid) {
@@ -11216,6 +11290,14 @@ class AppState extends ChangeNotifier
       existing: _repo.nodeIdsIn(nb),
       inBin: {for (final d in _repo.loadDeletedNodes(nb)) d.id},
       containerPages: pages,
+      // What the container has folded, not a replay to now: otherwise any
+      // other device's op not written through yet makes the check refuse.
+      through: {
+        for (final dev in store.deviceIds())
+          if (_repo.getSetting(SyncRecorder.foreignSeqKey(nb, dev))
+              case final num seen)
+            dev: seen.toInt(),
+      },
     );
   }
 
@@ -14530,10 +14612,9 @@ class AppState extends ChangeNotifier
   Future<void> _flushSaveOnce() async {
     _saveDebounce?.cancel();
     if (!_dirty || pageId == null || notebookId == null) return;
-    // Wait out a pull that is mid-write rather than racing it. See
-    // [_applyingPull]; the wait is bounded by the pull, which yields.
-    await _applyingPull?.future;
-    if (!_dirty || pageId == null || notebookId == null) return;
+    // **No waiting for a pull** (sync-core-rework.md D3). What a save records
+    // depends only on what the editor was given ([editorBase]), and the pull
+    // records the open page's edits itself before it rewrites that page.
     // Keep `_dirty` TRUE until the write actually lands: clearing it first meant
     // a throwing save (disk full, DB locked) left the page marked clean and the
     // status bar claiming "Saved" while the change was never persisted.
@@ -14571,17 +14652,7 @@ class AppState extends ChangeNotifier
       // the log holding refs it cannot resolve. That is invisible locally and
       // total on another device.
       final revision = _saveRevision;
-      final persisted = InkStorage.persistAll(
-          blocks, (bytes) => importBlob(nb, bytes, inkMimeType));
-      // The engine and recorder must see the same revision even if the user
-      // edits mutable blocks while the engine's future is pending.
-      final snapshot = jsonDecode(pageMirrorJson(id, persisted, pageProps))
-          as Map<String, dynamic>;
-      final props = PageProps.fromJson(snapshot['page'] as Map<String, dynamic>);
-      final toSave = [
-        for (final b in snapshot['blocks'] as List)
-          Block.fromJson(b as Map<String, dynamic>)
-      ];
+      final (blocks: toSave, :props) = _storedForm(nb, id);
       // A page the editor was handed without [_receivePage] (a test, a path
       // that sets [blocks] itself) has no base: the container copy this save
       // replaces is the nearest thing to what it was shown.

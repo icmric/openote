@@ -18,6 +18,7 @@ import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/cloud_folders.dart';
 import 'package:openote/sync/folder_watch.dart';
+import 'package:openote/sync/materializer.dart';
 import 'package:openote/sync/op.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/sync_recorder.dart';
@@ -570,13 +571,15 @@ void _pullStaysInteractive(bool Function() haveSqlite) {
       expect(repo.readPage(nb.id, 'rp0').blocks, hasLength(4));
     }, timeout: const Timeout(Duration(minutes: 3)));
 
-    test('A SAVE MADE DURING A FOLD WAITS FOR IT', () async {
+    test('A SAVE MADE DURING A FOLD LOSES NEITHER SIDE', () async {
       if (!haveSqlite()) return markTestSkipped('sqlite unavailable');
-      // Pacing hands the event loop back mid-fold, which is a window that did
-      // not exist when the apply was one block: a save landing in it writes
-      // this device's copy of a page the fold has ALREADY rewritten, and the
-      // watermark then moves past the ops that would have fixed it — so that
-      // page stays wrong until something rebuilds the container.
+      // Pacing hands the event loop back mid-fold. A save landing there used
+      // to write this device's copy of a page the fold had ALREADY rewritten,
+      // and the watermark then moved past the ops that would have fixed it, so
+      // the save had to wait for the fold. From sync-core S3 it does not wait
+      // (sync-core-rework.md D3): what it records depends only on what the
+      // editor was given, and a page it leaves behind the log is written again
+      // before the watermark moves. What must hold is the outcome.
       final nb = await repo.createNotebook('Interleave');
       final app = AppState(repo)..notebookId = nb.id;
       app.reloadNodes();
@@ -601,15 +604,19 @@ void _pullStaysInteractive(bool Function() haveSqlite) {
       ];
       app.markDirty();
       final save = app.flushSave();
-      // Many fold yields later, the save must still not have run: a save is
-      // milliseconds of work and would otherwise have finished long ago.
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-      expect(app.hasUnsavedChanges, isTrue,
-          reason: 'the save has to wait for the fold, not race it');
-
       await pull;
       await save;
-      expect(app.hasUnsavedChanges, isFalse, reason: 'and then it happens');
+      await app.flushSave();
+      expect(app.hasUnsavedChanges, isFalse);
+
+      final ids = repo.readPage(nb.id, 'q3').blocks.map((b) => b.id).toSet();
+      expect(ids, contains('mine'), reason: 'the user\'s block is kept');
+      expect(ids, containsAll(['b3-0', 'b3-1', 'b3-2', 'b3-3']),
+          reason: 'and so are the other device\'s, in the container');
+      final log = Materializer()
+        ..applyAll(OpLogStore.forNotebook(ref.file).readAll());
+      expect(log.pages['q3']!.blocks.keys.toSet(), ids,
+          reason: 'the container and the log agree');
     }, timeout: const Timeout(Duration(minutes: 3)));
   });
 }

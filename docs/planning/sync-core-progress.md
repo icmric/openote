@@ -188,10 +188,83 @@ Other streams: do not change these while this branch is open. Listed before any 
   (an edit a 1.0.x build saved without recording) is not backfilled, because which side is newer
   cannot be told; it is recorded when the block is next edited.
 
+### S3: the pull pipeline (D3) and the transport rules (D4), fixes C (#62 in the pull)
+
+- **Root cause as found:** the pull wrote every changed page into the container, then reloaded the
+  open page from the container in a separate tail. A save that landed between the two either waited
+  on `_applyingPull` (finding C: the editor's edit was overwritten by the reload when the wait ended)
+  or was recorded against a page the pull had already moved on. Separately, the read side trusted
+  byte offsets and file names: a cloud client's conflict copy `X (1).oplog` was read as a device whose
+  watermark never moved, so its ops came back on every pull; a log replaced by a different, longer one
+  was read from the middle of a line; two writers under one id interleaved seqs; and seqs that the
+  `_diffText` measurement ops consumed left holes in every 1.0.x log.
+- **D3, `lib/sync/pull_pipeline.dart`:** `PageWriteThrough.slice` does, per page and in one turn of
+  the event loop: record the editor's unsaved edits if it is the open page (`recordEdit` against
+  `editorBase`, so they are in the log and merged before the page is rewritten), write the replay's
+  copy into the container, mark it written through, and hand the editor the new copy. The chunking
+  between pages stays. After the changed pages, up to three passes over `containerBehind` (a page
+  recorded during the pull whose merge made it behind again) before the watermarks move. The tail
+  reload is gone, and saves no longer wait for the pull. `DocumentEngine.pageRewritten` tells the
+  Rust engine a page's bytes changed under it. The harness drives the same class.
+- **D4, `lib/sync/op_source.dart`:** `OpSource.opsAfter(seen)` is the read half of a transport:
+  `(device, seq)` is the contract, each device's run is contiguous from `seen + 1`, and a missing seq
+  ends the run and is reported (`contiguousRun`). `LogDirOpSource` reads `ops/` for folder and git
+  sync. Only `<strict device id>.oplog` is a device (`OpLogStore.logNames`). Anything else is a
+  stray, reported and not read. A log's lines are taken only if their `device` is the file's. A seq
+  written twice with different content is refused, and nothing from that device is folded. The resume
+  offset is a private hint stored with the op it ends at (`syncSeenAtOp:` beside `syncSeenAt:`) and
+  checked with `opEndingAt` before use. A mismatch is reported as a fork and the log is read from the
+  start, with the seq watermark deciding what is new. A legacy offset with no op key is checked the
+  same way. Problems go to the debug log and `SyncRecorder.lastBatch`.
+- **Own log:** seqs are now allocated at append. `_commit` renumbers the batch from the last
+  committed seq, so a discarded measurement op or a failed append leaves no hole. Before appending, it
+  checks that the log still ends where this recorder left it (length, then the last op's seq). If
+  another writer appended under the same id (a restored or cloned install), the recorder stops with
+  `OpLogTakenOver`, the app forks a new device id (`DeviceIdentity.forkNow`) and reopens. Nothing is
+  written into the other writer's log.
+- **Earlier versions:** `compareVersion(through:)` checks against what the container has folded
+  (the watermarks), not a replay to now. Otherwise any other device's op that is not written through
+  yet made every comparison refuse.
+- **Deviations from the plan, and why:**
+  1. *Holes in a log file are reported and read past, not waited on.* A log file is append-only with
+     one writer and travels whole, so a missing seq with later lines after it can never arrive. And
+     every 1.0.x log has such holes (the measurement ops, the `logIsAhead` early return), as do
+     existing fixtures. Waiting would stop sync for ever on every existing notebook. The waiting
+     contract is in `contiguousRun(holesArePermanent: false)`, tested over 1,000 random-gap seeds,
+     for a relay transport where a late op can still come.
+  2. *The single-writer lock is compare-and-append only, with no lock held for the life of the
+     session.* `SingleInstance` already locks the workspace on this device. An OS lock on a file in a
+     synced folder does not reach the other device, and on Windows it blocks the sync client from
+     uploading the log. Compare-and-append catches the case the lock was for (two installs under one
+     id) at the first append after the other writer's, and forks before anything interleaves.
+  3. *The open-time replay still reads every `*.oplog` (`deviceIds()`), strays included,* so the
+     replay pin and existing notebooks replay to the same state. Only the pull uses the strict names.
+     Whether the replay should drop strays too is an owner question.
+- **Tests:** finding C unskipped and passes (it fails on the S2 code). `op_source_test.dart` (11):
+  gaps stop a waiting run and never advance the watermark past a missing seq (1,000 seeds); holes in
+  a file are reported and read past; a conflict copy is reported and not re-applied on every pull (it
+  was before); a replaced, longer log is noticed and read from the start; a duplicate seq is refused;
+  an append that throws and measured patches leave no seq gap; two recorders on one log, where the
+  second forks and a third device reads both with nothing skipped. `earlier_versions_test`: works
+  while another device's newest op is not folded yet (fails without `through:`). Each was checked
+  failing with its fix taken out. `cloud_sync_test`'s "a save made during a fold waits for it"
+  checked the old wait. It now checks the outcome: neither side is lost. The harness pull uses
+  `PageWriteThrough`, and 1,000 seeds and the 500 cold-start runs pass.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
   per-device metadata record); they are not ops.
+- S3: a server implements `OpSource.opsAfter(seen)` by `(device, seq)` and must hold back an op
+  until every earlier seq of that device is there (`contiguousRun(holesArePermanent: false)`), since
+  for a relay a hole can still fill. The byte-offset resume hints are private to `LogDirOpSource`.
+- S3: 1.0.x logs contain permanent seq holes. A server importing an existing notebook's logs must
+  accept them as holes (or renumber on import) rather than wait for the missing seqs.
+- S3: two writers under one device id are caught by compare-and-append on the local log file. A
+  server would have to refuse an append whose first seq is not its last seq + 1, and the client then
+  forks, the same as `OpLogTakenOver` now.
+- S3: the open-time replay still reads stray `X (1).oplog` files. A server never has them, so the
+  replay on a server-synced device could differ from a folder-synced one holding a stray.
 
 ## Owner questions
 
@@ -199,5 +272,13 @@ Other streams: do not change these while this branch is open. Listed before any 
    few real notebooks (not the live ones, and not inside Drive) into one folder, then run
    `ONOTE_REPLAY_LOGS=<that folder> flutter test test/replay_pin_test.dart` from `app/` on the
    v1.0.4 code (to write the pin), and again on `sync-core` (to compare). The logs are only read.
+2. **Holes in existing logs** (S3). Every 1.0.x log skips seqs. The pull now reports them and reads
+   past them rather than waiting for them, because in a file they can never arrive. Nothing changes
+   for you. The question is only whether you want a visible note about them, or none (now: debug log
+   only).
+3. **Conflict copies at open** (S3). A cloud client's `X (1).oplog` is no longer read by the pull,
+   but the replay when a notebook opens still reads it, so existing notebooks replay exactly as
+   before. Should the replay drop such copies too? It would change what some notebooks show if a copy
+   holds ops the real log lacks.
 
 ## Skipped

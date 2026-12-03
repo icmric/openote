@@ -173,7 +173,7 @@ void main() {
     expect(replayed(store, page).keys.toSet(), {'mine', 'theirs'});
     expect(replayed(store, page)['mine']!['content'], {'text': 'second'});
     expect(idsInContainer(nb, page), ['mine', 'theirs']);
-  }, skip: 'S3: one pipeline records the edit, then writes, then applies (D3)');
+  });
 
   test('E (#60): the first save after a start does not remove blocks another '
       'device wrote', () async {
