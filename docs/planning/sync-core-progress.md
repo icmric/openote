@@ -470,14 +470,15 @@ typedef. New code in `lib/sync/undo_rebase.dart`. Nothing on S6's or S7's paths.
   theirs stays; a deeper step; a redo step; a change held during a resize then taken. All seven fail
   on the old code, and the last fails with the `_releaseHeldRemote` call taken out.
   `undo_rebase_test.dart`: the rules one by one. Finding F un-skipped and made stricter.
-- **Found on the way (not changed, for a later step):** deleting a box that another device wrote
-  with fewer fields than `Block.toJson` writes (finding F's op is such a minimal block; an older
-  build that lacks a newer field would be another) is not recorded. `recordEdit` keeps a removal
-  only when the replay's copy equals the editor base canonically, and the base is the container's
-  fuller form, so the two never match. The box goes from this container but stays in the log, so it
-  comes back on the other devices and at the next rebuild here. Safe direction (nothing is lost),
-  but wrong. Checked with a scratch test: editor and container lose it, the replay keeps it. A fix
-  would compare in one form (decode both through `Block.fromJson`).
+- **Found on the way, then fixed (coordinator asked, 3 Dec):** deleting a box that another device
+  wrote with fewer fields than `Block.toJson` writes (an older build, a hand-made op) was not
+  recorded. `recordEdit` keeps a removal only when the replay's copy equals the editor base, and the
+  base is the stored form (every field, defaults such as a fresh `createdAt` filled in), so the
+  plain text compare never matched. The box went from this container and came back on every other
+  device. Fix (`SyncRecorder._sameBlock`, only `recordEdit`'s removal loop): each field the other
+  device wrote is compared as `Block` reads it; a field it did not write cannot have been changed
+  by it. A copy changed over there since is still kept. Test: `delete_short_form_block_test.dart`
+  (the delete fails on the old code; the "changed since" case passes on both).
 
 ### S8: the phase 2 format ADR (accepted by the owner, 3 December)
 
