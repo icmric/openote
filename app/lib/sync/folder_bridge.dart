@@ -18,10 +18,11 @@
 /// thing here that writes to the chosen folder. Its rules are the sync design's
 /// own, held tightly:
 ///
-///  * It writes exactly two kinds of file: this device's own log
-///    (`ops/<this device>.oplog`, replaced whole, and only when it has grown)
-///    and pictures that are not in the folder yet (`blobs/<hash>.blob`, which
-///    are named by their contents and so never change).
+///  * It writes exactly three kinds of file: this device's own log
+///    (`ops/<this device>.oplog`, replaced whole, and only when it has grown),
+///    this device's own name file (`devices/<this device>.json`), and pictures
+///    that are not in the folder yet (`blobs/<hash>.blob`, which are named by
+///    their contents and so never change; one of the wrong size is sent again).
 ///  * It **never** replaces or removes a file that is not this device's own log,
 ///    never touches `manifest.json` or another device's log, and never deletes
 ///    anything anywhere.
@@ -30,6 +31,7 @@
 ///    (a restored backup, a copied install), and the folder's copy is the truth.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
@@ -130,6 +132,24 @@ class FolderBridge {
       }
     }
 
+    // Each device's name file (`devices/<id>.json`, one writer each): small,
+    // and only when it changed. This device's own is never brought down
+    // while the notebook is open, for the same reason as its log.
+    final devices = root.where((e) => _isDir(e, 'devices')).firstOrNull;
+    if (devices != null) {
+      for (final e in await folder.list(doc: devices.id)) {
+        if (e.dir || !e.name.endsWith('.json')) continue;
+        final device = e.name.substring(0, e.name.length - '.json'.length);
+        if (!deviceIdPattern.hasMatch(device)) continue;
+        if (device == ownDevice && !includeOwn) continue;
+        final local = File(p.join(logDir.path, 'devices', e.name));
+        if (local.existsSync() && e.size >= 0 && local.lengthSync() == e.size) {
+          continue;
+        }
+        _replace(local, await folder.read(e.id));
+      }
+    }
+
     final blobs = root.where((e) => _isDir(e, 'blobs')).firstOrNull;
     _blobsDoc = blobs?.id;
     if (blobs != null) {
@@ -178,6 +198,9 @@ class FolderBridge {
 
   bool _pushing = false;
 
+  /// This device's name file as it was last sent (or found already there).
+  String? _sentDeviceFile;
+
   /// Send what this device has written. Safe to call as often as you like: it
   /// does nothing when nothing has changed, and a call while another is running
   /// returns at once. Throws on a failure the caller should show; whatever did
@@ -212,6 +235,31 @@ class FolderBridge {
           await folder.write(parent: ops.id, name: '$own.oplog', bytes: bytes);
           _sentLogLength = bytes.length;
           report.logSent = true;
+        }
+      }
+
+      // This device's name file, when it differs from the folder's copy.
+      final mine = store.deviceFileFor(own);
+      if (mine != null && mine.existsSync()) {
+        final text = mine.readAsStringSync();
+        if (text != _sentDeviceFile) {
+          final docId =
+              root.where((e) => _isDir(e, 'devices')).firstOrNull?.id;
+          final there = docId == null
+              ? null
+              : (await folder.list(doc: docId))
+                  .where((e) => !e.dir && e.name == '$own.json')
+                  .firstOrNull;
+          final same = there != null &&
+              utf8.decode(await folder.read(there.id), allowMalformed: true) ==
+                  text;
+          if (!same) {
+            await folder.write(
+                parent: docId ?? await folder.makeDir(name: 'devices'),
+                name: '$own.json',
+                bytes: Uint8List.fromList(utf8.encode(text)));
+          }
+          _sentDeviceFile = text;
         }
       }
 
