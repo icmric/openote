@@ -30,24 +30,13 @@ import '../model/card_upgrade.dart';
 import '../model/inline_atom.dart';
 import '../model/models.dart';
 import 'md_cards.dart';
+import 'md_lex.dart';
 import 'md_table.dart';
 
 /// Default box widths for blocks made from Markdown — the Markdown folder
 /// importer's text width, so an API-written page looks like an imported one.
 const double kMarkdownTextWidth = 640;
 const double kMarkdownCodeWidth = 640;
-
-final RegExp _fenceOpen = RegExp(r'^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)');
-
-bool _closes(String line, String fence) {
-  final t = line.trim();
-  if (t.isEmpty || t[0] != fence[0]) return false;
-  var n = 0;
-  while (n < t.length && t[n] == fence[0]) {
-    n++;
-  }
-  return n >= fence.length && t.substring(n).trim().isEmpty;
-}
 
 /// Turn every GFM pipe table in [text] into an inline table atom.
 ///
@@ -63,18 +52,14 @@ bool _closes(String line, String fence) {
   final lines = text.split('\n');
   final out = <String>[];
   final atoms = <InlineAtom>[];
-  String? fence;
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
+    // Pipes in a code sample are code.
+    final fence = openFence(line);
     if (fence != null) {
-      out.add(line);
-      if (_closes(line, fence)) fence = null;
-      continue;
-    }
-    final open = _fenceOpen.firstMatch(line);
-    if (open != null) {
-      fence = open.group(1);
-      out.add(line);
+      final e = fenceEnd(lines, i, fence);
+      out.addAll(lines.sublist(i, e.end));
+      i = e.end - 1;
       continue;
     }
     final m = parsePipeTable(lines, i);
@@ -110,49 +95,51 @@ List<Block> markdownToBlocks(
   double textWidth = kMarkdownTextWidth,
   double codeWidth = kMarkdownCodeWidth,
 }) {
-  final lines = markdown.replaceAll('\r\n', '\n').split('\n');
+  // Cards are read over the WHOLE document, before anything is cut at a
+  // fence: a card whose answer holds code is one card, not three pieces
+  // (#93). Each card leaves a one-line reference behind and its atom is
+  // carried by whichever text block the reference lands in.
+  final cards = atomizeDetailsCards(markdown.replaceAll('\r\n', '\n'),
+      madeIn: madeIn);
+  final cardAtoms = {for (final a in cards.atoms) a.id: a};
+  final lines = cards.text.split('\n');
   final blocks = <Block>[];
-  final prose = <String>[];
 
-  void flushProse() {
+  void flushProse(List<String> prose) {
     // Blank lines at the edges of a run are the gaps between blocks, which
     // the layout already provides.
-    while (prose.isNotEmpty && prose.first.trim().isEmpty) {
-      prose.removeAt(0);
+    var a = 0, z = prose.length;
+    while (a < z && prose[a].trim().isEmpty) {
+      a++;
     }
-    while (prose.isNotEmpty && prose.last.trim().isEmpty) {
-      prose.removeLast();
+    while (z > a && prose[z - 1].trim().isEmpty) {
+      z--;
     }
-    if (prose.isEmpty) return;
-    // Cards first (a `<details>` written by the exporter), then tables.
-    final cards = atomizeDetailsCards(prose.join('\n'), madeIn: madeIn);
-    final r = atomizePipeTables(cards.text, madeIn: madeIn);
+    if (a == z) return;
+    final text = prose.sublist(a, z).join('\n');
+    final r = atomizePipeTables(text, madeIn: madeIn);
     final content = <String, dynamic>{'text': r.text, 'autoWidth': false};
-    for (final a in [...cards.atoms, ...r.atoms]) {
-      InlineAtom.putIn(content, a);
+    for (final ref in InlineAtom.referencesIn(r.text)) {
+      final card = cardAtoms[ref.id];
+      if (card != null) InlineAtom.putIn(content, card);
+    }
+    for (final t in r.atoms) {
+      InlineAtom.putIn(content, t);
     }
     final block = Block(
         type: BlockType.text, x: 0, y: 0, w: textWidth, content: content);
     // A card written the old way (`?[front](back)`) is converted as it comes
     // in, so the old form is never stored by a new build.
     blocks.add(upgradeLegacyCards(block, madeIn: madeIn)?.block ?? block);
-    prose.clear();
   }
 
-  for (var i = 0; i < lines.length; i++) {
-    final open = _fenceOpen.firstMatch(lines[i]);
-    if (open == null) {
-      prose.add(lines[i]);
+  for (final span in splitFences(lines)) {
+    if (!span.fenced) {
+      flushProse(lines.sublist(span.start, span.end));
       continue;
     }
-    flushProse();
-    final fence = open.group(1)!;
-    final info = open.group(2) ?? '';
-    final body = <String>[];
     // An unclosed fence runs to the end of the document (CommonMark).
-    for (i++; i < lines.length && !_closes(lines[i], fence); i++) {
-      body.add(lines[i]);
-    }
+    final body = [for (final i in span.bodyLines()) lines[i]];
     blocks.add(Block(
       type: BlockType.code,
       x: 0,
@@ -160,10 +147,9 @@ List<Block> markdownToBlocks(
       w: codeWidth,
       content: {
         'source': body.join('\n'),
-        'language': languageFor(info).id,
+        'language': languageFor(span.fence!.info.split(RegExp(r'\s')).first).id,
       },
     ));
   }
-  flushProse();
   return blocks;
 }
