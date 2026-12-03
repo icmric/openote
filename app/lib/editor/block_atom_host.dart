@@ -286,7 +286,7 @@ class _InlineCardWriterState extends State<InlineCardWriter> {
           });
     }
     InlineAtom.putIn(
-        b.content, InlineAtom(id: was.id, type: was.type, content: next));
+        b.content, was.copyWith(content: next));
     b.updatedAt = nowMs();
     app.markDirty();
   }

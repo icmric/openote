@@ -107,7 +107,7 @@ class InlineAtomHost {
         if (was == null) return;
         final next = Map<String, dynamic>.of(c);
         InlineAtom.putIn(
-            next, InlineAtom(id: nid, type: was.type, content: content));
+            next, was.copyWith(content: content));
         write(id, next, pushUndo: pushUndo);
       },
       add: add == null
