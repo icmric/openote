@@ -171,10 +171,15 @@ abstract final class InkStorage {
   /// which is slower and never wrong. See [kInkFromKey]. The reference only
   /// goes back to a block that still holds every stroke it names: one stroke
   /// left of three after an erase is untouched, and is not those three.
+  ///
+  /// [inkVersion] is the blob layout the notebook may write
+  /// (`FormatGate.inkWriteVersion`); 1, the layout every build reads, unless
+  /// the caller knows better.
   static Map<String, dynamic> toPersisted(
     Map<String, dynamic> content,
     String Function(Uint8List bytes) putBlob, {
     int? rev,
+    int inkVersion = 1,
   }) {
     if (isRefForm(content)) {
       // **Already a reference — but drop the working strokes on the way out.**
@@ -209,10 +214,11 @@ abstract final class InkStorage {
       // is a fresh `ink` reference. The old `add`/`gone` go with it because
       // [toWorking] has already applied both, so the live strokes are what
       // those described.
-      return _encoded(content, putBlob, over: content[kInkKey]);
+      return _encoded(content, putBlob,
+          over: content[kInkKey], inkVersion: inkVersion);
     }
     if (content[kStrokesKey] is! List) return content;
-    return _encoded(content, putBlob);
+    return _encoded(content, putBlob, inkVersion: inkVersion);
   }
 
   /// Encode `content[kStrokesKey]` into a blob and return the reference form.
@@ -227,6 +233,7 @@ abstract final class InkStorage {
     Map<String, dynamic> content,
     String Function(Uint8List bytes) putBlob, {
     Object? over,
+    int inkVersion = 1,
   }) {
     // Keep what is already on disk and write nothing new. For a block that
     // arrived as a reference that is the reference itself; for one that
@@ -279,7 +286,8 @@ abstract final class InkStorage {
     if (!ox.isFinite) ox = 0;
     if (!oy.isFinite) oy = 0;
 
-    final hash = putBlob(InkCodec.encode(strokes, originX: ox, originY: oy));
+    final hash = putBlob(InkCodec.encode(strokes,
+        originX: ox, originY: oy, version: inkVersion));
     return Map<String, dynamic>.of(content)
       ..remove(kStrokesKey)
       ..remove(kInkFromKey)
@@ -614,7 +622,8 @@ abstract final class InkStorage {
   /// disk is one block per group and one block per source of loose strokes,
   /// not one per stroke.
   static List<Block> persistAll(
-      List<Block> blocks, String Function(Uint8List) putBlob) {
+      List<Block> blocks, String Function(Uint8List) putBlob,
+      {int inkVersion = 1}) {
     final gathered = _gatherLoose(blocks);
     var touched = !identical(gathered, blocks);
     final out = <Block>[];
@@ -623,7 +632,8 @@ abstract final class InkStorage {
         out.add(b);
         continue;
       }
-      final next = toPersisted(b.content, putBlob, rev: b.updatedAt);
+      final next = toPersisted(b.content, putBlob,
+          rev: b.updatedAt, inkVersion: inkVersion);
       if (next == b.content) {
         out.add(b);
         continue;

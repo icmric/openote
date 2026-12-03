@@ -95,12 +95,128 @@ class MatPage {
   final Map<String, Map<String, dynamic>> blocks = {};
   Map<String, dynamic> props = {};
 
+  /// Per box: the last op each device made on it, and under [_won] the last
+  /// op that changed it (a patch whose base did not match changes nothing).
+  /// What the author's repair reads (ADR-0009 §3, S9). Not part of the page:
+  /// not in the mirror, not in any digest.
+  final Map<String, Map<String, BlockMark>> marks = {};
+
+  /// Per box, per device: that device's last edit, which the replay no
+  /// longer shows, and the op that hid it (null: the edit was refused, a
+  /// patch an earlier op had already changed the text under). Set when an
+  /// op that had not seen the edit (its `b` is older) changes the box after
+  /// it; cleared by that device's next change to the box (its repair).
+  final Map<String, Map<String, ({BlockMark mine, BlockMark? by})>> hidden =
+      {};
+
+  static const String _won = '';
+
+  /// Note [m] on box [id]. Each inner map is replaced, never changed in
+  /// place, so a checkpoint's shallow copy stays what it was.
+  void mark(String id, BlockMark m, {required bool changed}) {
+    final was = marks[id];
+    final hid = {...?hidden[id]};
+    if (changed) {
+      hid.remove(m.device);
+      // An op from before `b` (every 1.0.x op) saw everything before it.
+      if (was != null && m.hasBase) {
+        final b = m.base;
+        for (final e in was.entries) {
+          if (e.key == _won || e.key == m.device) continue;
+          final other = e.value;
+          // A removal that a later edit undid is not work to put back.
+          if (other.kind == OpKind.blockRemove) continue;
+          if (compareStamps(other.stamp, m.stamp) >= 0) continue;
+          if (b == null || compareStamps(b, other.stamp) < 0) {
+            hid[e.key] = (mine: other, by: m);
+          }
+        }
+      }
+    } else if (m.kind != OpKind.blockRemove) {
+      hid[m.device] = (mine: m, by: null);
+    }
+    marks[id] = {
+      ...?was,
+      m.device: m,
+      if (changed) _won: m,
+    };
+    if (hid.isEmpty) {
+      hidden.remove(id);
+    } else {
+      hidden[id] = hid;
+    }
+  }
+
+  /// The last op that changed box [id], or null.
+  BlockMark? winner(String id) => marks[id]?[_won];
+
   /// A copy for a key's checkpoint. Shallow on purpose: apply never mutates a
   /// block map or the props map in place, it replaces them, so the copy shares
   /// the values safely.
   MatPage copy() => MatPage()
     ..blocks.addAll(blocks)
-    ..props = props;
+    ..props = props
+    ..marks.addAll(marks)
+    ..hidden.addAll(hidden);
+}
+
+/// One op on a box, as the author's repair needs it: its stamp, its kind, and
+/// the base it says it was made on (`b`, ADR-0009 §3). [hasBase] is false for
+/// an op written before `b` existed (every 1.0.x op), which means "saw
+/// everything before it".
+class BlockMark {
+  BlockMark(this.lamport, this.device, this.seq, this.kind, this.base,
+      this.hasBase);
+
+  factory BlockMark.of(Op op) {
+    final d = op.map;
+    final has = d.containsKey('b');
+    return BlockMark(op.lamport, op.device, op.seq, op.kind,
+        has ? baseStampOf(d['b']) : null, has);
+  }
+
+  final int lamport;
+  final String device;
+  final int seq;
+  final OpKind kind;
+  final (int, String, int)? base;
+  final bool hasBase;
+
+  (int, String, int) get stamp => (lamport, device, seq);
+}
+
+/// The page and box an op on one box acts on, or null for any other op.
+({String pageId, String blockId})? boxOf(Op op) {
+  final d = op.map;
+  final pid = d['pageId'];
+  if (pid is! String) return null;
+  final Object? bid = switch (op.kind) {
+    OpKind.blockSet => d['block'] is Map ? (d['block'] as Map)['id'] : null,
+    OpKind.blockPatch ||
+    OpKind.inkStrokes ||
+    OpKind.blockRemove =>
+      d['blockId'],
+    _ => null,
+  };
+  return bid is String ? (pageId: pid, blockId: bid) : null;
+}
+
+/// `b` as written: `[lamport, device, seq]`, or null for a box that had no
+/// op yet.
+(int, String, int)? baseStampOf(Object? b) {
+  if (b is! List || b.length != 3) return null;
+  final l = b[0], d = b[1], q = b[2];
+  if (l is! num || d is! String || q is! num) return null;
+  return (l.toInt(), d, q.toInt());
+}
+
+/// Total order of two stamps, as [Op.compare] orders ops with distinct ones.
+int compareStamps((int, String, int) a, (int, String, int) b) {
+  final l = a.$1.compareTo(b.$1);
+  if (l != 0) return l;
+  final d = a.$2.compareTo(b.$2);
+  if (d != 0) return d;
+  return a.$3.compareTo(b.$3);
 }
 
 /// Every op a key has ever had, from the log, for the slow path: a key is
@@ -620,8 +736,33 @@ class Materializer {
     }
   }
 
-  /// [op]'s effect on the key of [kind], and nothing else.
+  /// [op]'s effect on the key of [kind], and nothing else; for an op on a
+  /// box, also which op each device last made on it and which op last
+  /// changed it ([MatPage.marks], for the author's repair, ADR-0009 §3).
   void _applyTo(int kind, Op op) {
+    final k = op.kind;
+    if (kind != _page ||
+        !(k == OpKind.blockSet ||
+            k == OpKind.blockPatch ||
+            k == OpKind.inkStrokes ||
+            k == OpKind.blockRemove)) {
+      _applyOp(kind, op);
+      return;
+    }
+    final target = boxOf(op);
+    final pid = target?.pageId, bid = target?.blockId;
+    final was = pid == null || bid == null ? null : pages[pid]?.blocks[bid];
+    final had = pid != null && bid != null && (pages[pid]?.blocks.containsKey(bid) ?? false);
+    _applyOp(kind, op);
+    if (pid == null || bid == null) return;
+    final page = pages[pid];
+    if (page == null) return;
+    final now = page.blocks[bid];
+    final changed = k == OpKind.blockRemove ? had : !identical(was, now);
+    page.mark(bid, BlockMark.of(op), changed: changed);
+  }
+
+  void _applyOp(int kind, Op op) {
     final d = op.map;
     switch (op.kind) {
       case OpKind.nodeUpsert:

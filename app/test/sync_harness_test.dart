@@ -41,6 +41,20 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
 
+  test('two people typing in one box before either saw the other: 1,000 '
+      'seeds, and every word typed is on the page at the end (S9)', () async {
+    final repairsBefore = SyncRecorder.debugRepairs;
+    final failures = await runSeeds(seeds,
+        devices: 2, coldStarts: true, steps: 60, tokens: true);
+    expect(failures, isEmpty,
+        reason: '${failures.length} of ${seeds.length} seeds broke an '
+            'invariant:\n${failures.take(10).join('\n')}');
+    // The case happened, or the check above says nothing.
+    if (one == null) {
+      expect(SyncRecorder.debugRepairs - repairsBefore, greaterThan(100));
+    }
+  }, timeout: const Timeout(Duration(minutes: 4)));
+
   test('500 runs with conflict copies: a fifth device written by two installs '
       'and stale copies of every log, received in every order', () async {
     final failures = await runSeeds(one != null ? seeds : seeds.take(500),

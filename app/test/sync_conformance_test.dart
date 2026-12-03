@@ -53,8 +53,8 @@ class _B {
   final List<Op> ops = [];
   final Map<String, int> _seq = {};
   void add(String dev, int lc, OpKind kind, Object? d,
-      {int v = 1, String enc = 'none', String? raw}) {
-    final s = (_seq[dev] ?? 0) + 1;
+      {int v = 1, String enc = 'none', String? raw, int? seq}) {
+    final s = seq ?? (_seq[dev] ?? 0) + 1;
     _seq[dev] = s;
     ops.add(Op(
         device: dev,
@@ -224,6 +224,101 @@ final Map<String, (String, List<Op> Function())> _builders = {
       return b.ops;
     }
   ),
+  // ── S9 (ADR-0009 §9): the writer's repair, with ordinary ops ──────────
+  'base_stamp_ignored': (
+    'Ops carrying the base stamp b: the replay ignores it (the same ops without b give the same state).',
+    () {
+      final b = _B();
+      b.add('a', 1, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'one'), 'b': null});
+      b.add('a', 2, OpKind.blockPatch, {...b.patch('p', 'x', 'one', 3, 0, ' two'), 'b': [1, 'a', 1]}, v: 2);
+      b.add('b', 3, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'ONE'), 'b': [1, 'a', 1]});
+      b.add('b', 4, OpKind.blockRemove, {'pageId': 'p', 'blockId': 'gone', 'b': null});
+      b.add('a', 5, OpKind.inkStrokes, {'pageId': 'p', 'blockId': 'x', 'del': [], 'put': [], 'b': [3, 'b', 1]});
+      return b.ops;
+    }
+  ),
+  'repair_text': (
+    'Two devices type in one box before either saw the other; the hidden side writes the merged text, its b naming the op that hid it.',
+    () {
+      final b = _B();
+      b.add('a', 1, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'hello world'), 'b': null});
+      b.add('a', 2, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'hello world!'), 'b': [1, 'a', 1]});
+      b.add('b', 2, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'Oh, hello world'), 'b': [1, 'a', 1]});
+      // a's edit sorts first and is hidden; a, its author, repairs it.
+      b.add('a', 3, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'Oh, hello world!'), 'b': [2, 'b', 1]});
+      return b.ops;
+    }
+  ),
+  'repair_beside': (
+    'A field both changed that cannot be merged: theirs keeps the box, the author adds its version beside it as a copy.',
+    () {
+      final b = _B();
+      Map<String, dynamic> box(String id, int level, {num x = 0}) =>
+          {..._B.text(id, 'heading', y: 0), 'x': x, 'content': {'text': 'heading', 'level': level}};
+      b.add('a', 1, OpKind.blockSet, {'pageId': 'p', 'block': box('x', 1), 'b': null});
+      b.add('a', 2, OpKind.blockSet, {'pageId': 'p', 'block': box('x', 2), 'b': [1, 'a', 1]});
+      b.add('b', 2, OpKind.blockSet, {'pageId': 'p', 'block': box('x', 3), 'b': [1, 'a', 1]});
+      b.add('a', 3, OpKind.blockSet, {'pageId': 'p', 'block': box('x-copy', 2, x: 24), 'b': null});
+      return b.ops;
+    }
+  ),
+  'repair_removed': (
+    'A box removed on one device while the other typed in it: the author puts it back with its edit.',
+    () {
+      final b = _B();
+      b.add('a', 1, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'keep me'), 'b': null});
+      b.add('a', 2, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'keep me, edited'), 'b': [1, 'a', 1]});
+      b.add('b', 2, OpKind.blockRemove, {'pageId': 'p', 'blockId': 'x', 'b': [1, 'a', 1]});
+      b.add('a', 3, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'keep me, edited'), 'b': [2, 'b', 1]});
+      return b.ops;
+    }
+  ),
+  'late_edit_after_purge': (
+    'A purge that had not seen an edit; the editing device puts the page back into the recycle bin, marked.',
+    () {
+      final b = _B();
+      b.add('a', 1, OpKind.nodeUpsert, _B.node('s', 'section', null, title: 'S'));
+      b.add('a', 2, OpKind.nodeUpsert, _B.node('p', 'page', 's', title: 'P'));
+      b.add('a', 3, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'before'), 'b': null});
+      b.add('b', 4, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('y', 'late work', y: 40), 'b': null});
+      b.add('a', 4, OpKind.nodeDelete, {'id': 's', 'deletedAt': 5});
+      b.add('a', 5, OpKind.nodePurge, {'id': 'p', 'seen': {'a': 4, 'b': 0}});
+      b.add('a', 5, OpKind.nodePurge, {'id': 's', 'seen': {'a': 4, 'b': 0}});
+      // b had not been seen: it records its work again, under the nodes the
+      // log lost, and deletes the top, so it is in the bin everywhere.
+      b.add('b', 6, OpKind.nodeUpsert, {..._B.node('s', 'section', null, title: 'S'), 'afterPurge': true});
+      b.add('b', 6, OpKind.nodeUpsert, {..._B.node('p', 'page', 's', title: 'P'), 'afterPurge': true});
+      b.add('b', 6, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'before'), 'b': null});
+      b.add('b', 6, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('y', 'late work', y: 40), 'b': null});
+      b.add('b', 7, OpKind.nodeDelete, {'id': 's', 'deletedAt': 8});
+      return b.ops;
+    }
+  ),
+  'same_stamp_order': (
+    'Two different ops under one stamp (two installs as one device): both are history, ordered by the SHA-256 of their lines.',
+    () {
+      final b = _B();
+      b.add('a', 1, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'first install')}, seq: 1);
+      b.add('a', 1, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'second install')}, seq: 1);
+      b.add('a', 2, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('y', 'y one', y: 40)}, seq: 2);
+      b.add('a', 2, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('y', 'y two', y: 40)}, seq: 2);
+      return b.ops;
+    }
+  ),
+  'holes_and_copies': (
+    'A log with permanent seq holes (1.0.x wrote them), and a conflict copy repeating some of it: the same op twice is one op.',
+    () {
+      final b = _B();
+      b.add('a', 1, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'one')}, seq: 1);
+      b.add('a', 4, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'four')}, seq: 4);
+      b.add('a', 9, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('y', 'nine', y: 40)}, seq: 9);
+      // The copy: the same lines again.
+      b.add('a', 1, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'one')}, seq: 1);
+      b.add('a', 4, OpKind.blockSet, {'pageId': 'p', 'block': _B.text('x', 'four')}, seq: 4);
+      b.add('b', 5, OpKind.blockPatch, b.patch('p', 'x', 'four', 4, 0, '!'), v: 2);
+      return b.ops;
+    }
+  ),
   'random_mixed': (
     'A seeded mix of every kind from three devices, with concurrent Lamports.',
     () {
@@ -299,6 +394,29 @@ void main() {
     final names = {for (final f in files) p.basenameWithoutExtension(f.path)};
     expect(names, containsAll(_builders.keys),
         reason: 'run with ONOTE_WRITE_CONFORMANCE=1 to write a new case');
+  });
+
+  test('the base stamp changes nothing in a replay: what a 1.0.x device '
+      'shows is what a new one shows', () {
+    final f = File(p.join(_dir, 'base_stamp_ignored.json'));
+    final c = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    final ops = caseOps(c);
+    final without = [
+      for (final o in ops)
+        Op(
+            device: o.device,
+            seq: o.seq,
+            lamport: o.lamport,
+            timestamp: o.timestamp,
+            kind: o.kind,
+            data: {...o.map}..remove('b'),
+            version: o.version)
+    ];
+    expect(ops.where((o) => o.map.containsKey('b')), isNotEmpty);
+    expect(
+        canonicalJson(conformanceState(
+            Materializer()..applyAll(without..sort(Op.compare)))),
+        canonicalJson(c['expect']));
   });
 
   for (final f in files) {

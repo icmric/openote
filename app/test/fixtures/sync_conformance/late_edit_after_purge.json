@@ -1,0 +1,78 @@
+{
+  "about": "A purge that had not seen an edit; the editing device puts the page back into the recycle bin, marked.",
+  "ops": [
+    "{\"v\":1,\"dev\":\"a\",\"seq\":1,\"lc\":1,\"ts\":1700000000001,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"s\",\"kind\":\"section\",\"parentId\":null,\"title\":\"S\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":2,\"lc\":2,\"ts\":1700000000002,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"p\",\"kind\":\"page\",\"parentId\":\"s\",\"title\":\"P\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":3,\"lc\":3,\"ts\":1700000000003,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"before\"}},\"b\":null}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":1,\"lc\":4,\"ts\":1700000000004,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"y\",\"type\":\"text\",\"x\":0,\"y\":40,\"w\":320,\"content\":{\"text\":\"late work\"}},\"b\":null}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":4,\"lc\":4,\"ts\":1700000000004,\"enc\":\"none\",\"op\":\"node.delete\",\"d\":{\"id\":\"s\",\"deletedAt\":5}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":5,\"lc\":5,\"ts\":1700000000005,\"enc\":\"none\",\"op\":\"node.purge\",\"d\":{\"id\":\"p\",\"seen\":{\"a\":4,\"b\":0}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":6,\"lc\":5,\"ts\":1700000000005,\"enc\":\"none\",\"op\":\"node.purge\",\"d\":{\"id\":\"s\",\"seen\":{\"a\":4,\"b\":0}}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":2,\"lc\":6,\"ts\":1700000000006,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"s\",\"kind\":\"section\",\"parentId\":null,\"title\":\"S\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1,\"afterPurge\":true}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":3,\"lc\":6,\"ts\":1700000000006,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"p\",\"kind\":\"page\",\"parentId\":\"s\",\"title\":\"P\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1,\"afterPurge\":true}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":4,\"lc\":6,\"ts\":1700000000006,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"before\"}},\"b\":null}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":5,\"lc\":6,\"ts\":1700000000006,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"y\",\"type\":\"text\",\"x\":0,\"y\":40,\"w\":320,\"content\":{\"text\":\"late work\"}},\"b\":null}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":6,\"lc\":7,\"ts\":1700000000007,\"enc\":\"none\",\"op\":\"node.delete\",\"d\":{\"id\":\"s\",\"deletedAt\":8}}"
+  ],
+  "expect": {
+    "pages": {
+      "p": {
+        "schema": "onote-page/1",
+        "pageId": "p",
+        "page": {},
+        "blocks": [
+          {
+            "id": "x",
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "before"
+            }
+          },
+          {
+            "id": "y",
+            "type": "text",
+            "x": 0,
+            "y": 40,
+            "w": 320,
+            "content": {
+              "text": "late work"
+            }
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "p": {
+        "id": "p",
+        "kind": "page",
+        "parentId": "s",
+        "title": "P",
+        "position": "a0",
+        "color": null,
+        "level": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "deletedAt": null
+      },
+      "s": {
+        "id": "s",
+        "kind": "section",
+        "parentId": null,
+        "title": "S",
+        "position": "a0",
+        "color": null,
+        "level": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "deletedAt": 8
+      }
+    },
+    "blobs": [],
+    "meta": {},
+    "skipped": 0,
+    "unsupported": 0
+  }
+}

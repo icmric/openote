@@ -598,6 +598,73 @@ same way).
   purge stands; a purge stands where the other device changed nothing; a purge waits for the open
   page. All eight fail on the code before S6.
 
+### S9: phase 2 per ADR-0009 (writer repairs, no format bump)
+
+Functions this step changes in `app_state.dart` (listed before any edit; the undo thread's open
+work is `recordEdit`'s removal loop in `sync_recorder.dart`, none of these): `_syncPullLocked` (one
+call, the author's repair after the fold). Elsewhere: `Materializer._applyTo` and `MatPage` (who
+last touched and changed each box), `SyncRecorder._commit` (the base stamp `b`),
+`_applyForeignOps` (the page as it was before the fold), new `SyncRecorder.repairHidden`,
+`mergeJson` (an optional clash callback), device files (`reads`, `retired`), the ink codec (`OIS2`).
+Added while building it: `_catchUpHistory` (announces `reads` beside the device name), `_writePage`,
+`_storedForm` and the ink conversion's `persistAll` call (pass the ink layout the gate allows),
+`SyncRecorder.recordEdit` (one call at the top, see below), `mergeText` (several edits per side).
+
+- **Base stamp.** Every op on a box (`block.set`, `block.patch`, `ink.strokes`, `block.remove`) gets
+  `"b": [lamport, device, seq]` in `_commit`: the last op that changed that box here, or `null` for a
+  box with no op yet. 1.0.x ignores it (corpus case `base_stamp_ignored`, and a test that the same
+  ops without `b` replay to the same state).
+- **Noticing.** `MatPage.marks` keeps, per box, each device's last op and the last op that changed
+  it; `MatPage.hidden` keeps, per device, an edit the replay no longer shows and the op that hid it.
+  An op hides device D's last edit when it changes the box, sorts after it and its `b` is older
+  (it had not seen it); a patch the replay refused is hidden too. D's own next change clears it.
+  A later op from the hiding device that names the hiding op as its base does not clear it: that
+  device still had not seen D's edit (found by the harness; checking only the final winner missed it).
+  An op without `b` (1.0.x) never counts as hiding anything: today's behaviour. Not in any digest.
+- **Repair** (`SyncRecorder.repairHidden`, called in `_syncPullLocked` after the fold and before any
+  page is written; and `repairHiddenOn(page)` at the top of `recordEdit`, because a cold start
+  replays other devices' ops at open with no pull, and a save merged against a hidden box read my
+  own words as removed by the other person). Mine, theirs and base come from the box's own history
+  through `b` (`box_history.dart`): mine is my op applied to the box it was made on, base is the op
+  both branches grew from. The sorted log is not used: an op from the other branch can sort before
+  mine without this device having seen it (found by the harness: a base taken as "the log up to a
+  stamp" deleted my words). Text merges three ways; a field both changed that cannot be merged keeps
+  theirs and mine goes beside it (`besideCopy`); a box they removed is put back with my edit; a box I
+  removed that they edited stays theirs; ink merges stroke by stroke (S7's `mergeInk`), or mine goes
+  beside when a version cannot be opened. Each repair is one ordinary `block.set` whose `b` names
+  the op it was made on, so it settles: the other device sees it as having seen theirs.
+- **Text merge, word by word.** `mergeText` reduced each side to one splice, so two edits on one
+  side (a word at the start and one at the end) became one big change and the overlap rule doubled
+  the text between them. Now each side's changes are found word by word (longest common
+  subsequence, after trimming the shared start and end; one splice above about a million cells),
+  changes that do not touch all apply, and only a stretch both changed falls back to the old
+  character rule (both kept, theirs first). This is used by every merge, not only repairs.
+- **Gate** (`format_gate.dart`). Each device writes `"reads": {"op": 2, "ink": 2}` into its own
+  device file (beside its name, at the history catch-up); no record means `op 2, ink 1`. The
+  notebook writes ink layout 2 only when every device with a log says it reads it, checked once
+  and again after each pull. `retire` exists without UI: **deviation**, `retired` is a map
+  `{id: its last seq then}` rather than ADR-0009's list, so a device retired by mistake that writes
+  again counts again (fail safe: it could be an old build).
+- **Ink layout 2.** `Stroke.fields` keeps per-stroke fields (`by`, the device that drew it; `at`, when
+  it was added) and any key it does not know, in JSON and in the blob. In the blob they follow the
+  columns as (tag, length, bytes) per stroke; an unknown tag is kept as `#<tag>` and written back
+  byte for byte. **Deviation:** the magic stays `OIS1` and the version byte says 2 (1.0.x already
+  refuses any other version byte, which is what the gate is for). Layout 2 is written only when the
+  gate allows it AND a stroke has a field; otherwise the bytes are exactly layout 1, so no drawing
+  changes its name for nothing. Nothing sets `by` or `at` yet: who drew what is later UI work.
+- **Corpus.** New cases `base_stamp_ignored`, `repair_text`, `repair_beside`, `repair_removed`,
+  `late_edit_after_purge`, `same_stamp_order`, `holes_and_copies`; and `test/fixtures/ink_layout/`
+  (layout 1, layout 2 with fields, layout 2 with a tag no build knows) for a web viewer.
+- **Tests.** `repair_hidden_test.dart` (11; six fail with the repair taken out), harness token mode
+  (two devices typing only between words, never rubbing out: 1,000 seeds, every word typed is on the
+  page at the end, over a hundred repairs; with the repair taken out 292 of the 1,000 seeds lose words),
+  `same_box_two_devices_test.dart` (two real `AppState`s typing in one box: both edits on both
+  screens; fails without the repair), `format_gate_test.dart` (5), `ink_fields_test.dart` (8).
+- **Choices made without asking (overnight):** the box someone removed while I typed comes back
+  without a visible mark (S4's status-bar note already covers the case where it is on screen); a
+  clash copy sits 24 px down and right like *Keep both*; geometry clashes (both moved a box) keep
+  theirs with no copy, since a copy of the same words in another place helps nobody.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
