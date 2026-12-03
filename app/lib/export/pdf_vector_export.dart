@@ -32,6 +32,7 @@ import 'package:flutter/material.dart' show Colors, SizedBox, TextStyle;
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../markdown/md_lex.dart' show fenceEnd, openFence;
 import '../model/block_metrics.dart' show kTextBlockFontPx;
 import '../canvas/ink_painter.dart' show colorFromHex;
 import '../editor/code_highlight.dart' show highlightCode;
@@ -867,7 +868,9 @@ List<pw.Widget>? _flowParts(AppState app, Block b,
     Map<String, Uint8List> maths,
     {double? maxPicturePt}) {
   final text = b.content['text'] as String? ?? '';
-  if (!text.contains('![') && !text.contains('```')) return null;
+  if (!text.contains('![') && !text.contains('```') && !text.contains('~~~')) {
+    return null;
+  }
   final flowing = maxPicturePt != null;
   final lines = text.split('\n');
   final children = <pw.Widget>[];
@@ -883,32 +886,25 @@ List<pw.Widget>? _flowParts(AppState app, Block b,
 
   // A fenced block of code inside the prose is drawn as the code box it is on
   // the screen, not as its backticks and lines.
-  var inFence = false;
-  var fenceLang = '';
-  final fence = <String>[];
-  void flushFence() {
-    final src = fence.join('\n');
-    if (src.trim().isNotEmpty) children.add(_codeBox(src, fenceLang));
-    fence.clear();
-    inFence = false;
+  void flushFence(List<String> body, String lang) {
+    final src = body.join('\n');
+    if (src.trim().isNotEmpty) children.add(_codeBox(src, lang));
   }
 
   // The tables this block carries, in the order their references appear.
   final atoms = InlineAtom.allIn(b.content);
 
-  for (final line in lines) {
-    if (inFence) {
-      if (line.trimLeft().startsWith('```')) {
-        flushFence();
-      } else {
-        fence.add(line);
-      }
-      continue;
-    }
-    if (line.trimLeft().startsWith('```')) {
+  for (var li = 0; li < lines.length; li++) {
+    final line = lines[li];
+    // Fences are the shared lexer's (`~~~` too, and a longer fence is not
+    // closed by a shorter line inside it); an unclosed one runs to the end.
+    final open = openFence(line);
+    if (open != null) {
       flushRun();
-      inFence = true;
-      fenceLang = line.trimLeft().substring(3).trim();
+      final e = fenceEnd(lines, li, open);
+      flushFence(lines.sublist(li + 1, e.closed ? e.end - 1 : e.end),
+          open.info.split(RegExp(r'\s')).first);
+      li = e.end - 1;
       continue;
     }
     // **A table in the flow, printed where it sits.** Without this branch the
@@ -997,7 +993,6 @@ List<pw.Widget>? _flowParts(AppState app, Block b,
     }
     run.add(line);
   }
-  if (inFence) flushFence();
   flushRun();
   if (children.isEmpty) return null;
   return children;

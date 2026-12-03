@@ -160,6 +160,23 @@ void main() {
       expectLossless(b, r);
     });
 
+    test('a shorter fence line inside a longer fence stays code (#100)', () {
+      const t = '````md\n```\n?[inside](code)\n```\n````\n?[after](two)';
+      final b = text(t);
+      final r = up(b)!;
+      expect(r.converted, 1, reason: 'only the line after the fence');
+      final lines = (r.block.content['text'] as String).split('\n');
+      expect(lines.sublist(0, 5), t.split('\n').sublist(0, 5));
+      expect(findLegacyCards(t).skipped.single.$2, LegacyCardSkip.inFence);
+    });
+
+    test('a tilde fence is closed by tildes, not by backticks (#100)', () {
+      const t = '~~~\n```\n?[inside](code)\n~~~\n?[after](two)';
+      final found = findLegacyCards(t);
+      expect(found.cards.map((c) => c.front), ['after']);
+      expect(found.skipped.single.$2, LegacyCardSkip.inFence);
+    });
+
     test('an unclosed fence protects everything after it', () {
       const t = '?[above](one)\n```\n?[below](two)';
       final r = up(text(t))!;

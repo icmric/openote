@@ -45,6 +45,7 @@ import 'package:flutter/foundation.dart';
 import '../core/platform_open.dart';
 import 'package:flutter/widgets.dart' show Locale;
 
+import '../core/escape_html.dart';
 import '../l10n/l10n.dart';
 import 'graph_problem.dart';
 import '../core/secret_store.dart';
@@ -469,8 +470,5 @@ class GraphAuth {
       '<h1 style="font-size:1.4rem">${_escape(heading)}</h1>'
       '<p style="white-space:pre-wrap">${_escape(body)}</p></body></html>';
 
-  static String _escape(String s) => s
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;');
+  static String _escape(String s) => escapeHtml(s, quotes: false);
 }

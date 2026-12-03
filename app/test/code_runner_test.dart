@@ -88,6 +88,23 @@ void main() {
               'are they called"');
     });
 
+    test('a header shaped like t2 never shadows the real t2 (#96)', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final tables = <CodeTable>[
+        (name: 'T2', cells: [['T2', 'x'], ['one', '1']]),
+        (name: 'other', cells: [['other', 'y'], ['two', '2']]),
+      ];
+      final second = await sql('SELECT y FROM t2', tables: tables);
+      expect(second.kind, 'table', reason: second.text);
+      expect(second.cells![1], ['2'], reason: 't2 is the SECOND table');
+      final first = await sql('SELECT x FROM t1', tables: tables);
+      expect(first.cells![1], ['1']);
+      final wrong = await sql('SELECT * FROM nope', tables: tables);
+      expect(wrong.text, contains('other (t2)'));
+      expect(wrong.text, isNot(contains('T2 (t1)')),
+          reason: 'the list of names must not offer a name that points elsewhere');
+    });
+
     test('the row cap cuts visibly', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final r = await sql('''

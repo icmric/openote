@@ -112,6 +112,8 @@ class FolderBridge {
     if (ops != null) {
       for (final e in await folder.list(doc: ops.id)) {
         if (e.dir || !e.name.endsWith('.oplog')) continue;
+        // The name is the cloud's word, not ours: a path is not a log.
+        if (p.basename(e.name) != e.name) continue;
         // This device's own log is left alone once the notebook is open, because
         // a recorder is writing to it; it is only brought back when the notebook
         // is first opened here ([includeOwn]), where the length rule below keeps

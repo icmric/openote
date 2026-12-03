@@ -17,6 +17,8 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:xml/xml.dart';
 
+import 'zip_claims.dart';
+
 /// The first worksheet's rows, or null when [bytes] is not a readable xlsx.
 /// Sparse cells land at their true column; callers pad/cap via the same
 /// helper the CSV path uses.
@@ -24,6 +26,10 @@ List<List<String>>? readXlsxRows(Uint8List bytes) {
   final Archive zip;
   try {
     zip = ZipDecoder().decodeBytes(bytes);
+    // A worksheet of a few hundred megabytes is not a student's spreadsheet.
+    if (!zipClaimsFit(zip, maxEntry: 256 << 20, maxTotal: 512 << 20)) {
+      return null;
+    }
   } catch (_) {
     return null; // not a zip → not an xlsx
   }

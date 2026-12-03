@@ -109,11 +109,21 @@ const _delims = {
 };
 
 MathParseResult parseLatex(String source) {
+  // This file promises that anything it cannot read comes back as
+  // `unsupported` and opens in the LaTeX view with the source intact. A
+  // throw anywhere in the parse (a half-typed equation reaching a spot no
+  // one thought of) keeps that promise too (#77).
   final p = _Parser(_dropDanglingSpace(_strip(source)));
-  final row = p.parseRow(depth: 0);
-  if (p.unknown != null) return MathParseResult.unsupported(p.unknown);
-  if (!p.atEnd) return MathParseResult.unsupported(p.rest);
-  return MathParseResult.ok(row);
+  try {
+    final row = p.parseRow(depth: 0);
+    if (p.unknown != null) return MathParseResult.unsupported(p.unknown);
+    if (!p.atEnd) return MathParseResult.unsupported(p.rest);
+    return MathParseResult.ok(row);
+  } on RangeError {
+    return MathParseResult.unsupported(p.rest);
+  } on StateError {
+    return MathParseResult.unsupported(p.rest);
+  }
 }
 
 /// A space at the end of an equation is written `\ `, and storing the
@@ -175,7 +185,7 @@ class _Parser {
   String? unknown;
 
   bool get atEnd => i >= s.length;
-  String get rest => s.substring(i, (i + 12).clamp(0, s.length));
+  String get rest => s.substring(i.clamp(0, s.length), (i + 12).clamp(0, s.length));
 
   void _fail(String what) => unknown ??= what;
 
@@ -229,7 +239,9 @@ class _Parser {
   }
 
   String _peekCmd() {
-    if (s[i] != r'\') return '';
+    // Past the end there is no command (#77): callers peek after reading
+    // `\left(` or `\begin{x}` with nothing following.
+    if (i >= s.length || s[i] != r'\') return '';
     if (i + 1 < s.length && s[i + 1] == r'\') return r'\\';
     var j = i + 1;
     while (j < s.length && _isAlpha(s.codeUnitAt(j))) {
@@ -343,6 +355,7 @@ class _Parser {
         _fail('unclosed {');
       }
       row.addAll(inner.drain());
+      _groupRow = row;
       _groupFrom = startedAt;
       _groupEnd = row.length;
       return;
@@ -601,6 +614,11 @@ class _Parser {
   /// Where the most recent `{…}` group landed in the row it joined, so a
   /// script that follows can take the whole of it as its base. Only trusted
   /// while the group is still the LAST thing in that row.
+  ///
+  /// The marker is scoped to the row it was made in (#76): a group in one
+  /// fraction slot or matrix cell must not make a script in the next one
+  /// swallow what happens to sit at the same offsets.
+  MRow? _groupRow;
   int _groupFrom = -1;
   int _groupEnd = -1;
 
@@ -626,7 +644,8 @@ class _Parser {
       // the digit before it split the number in half — `30.00°` came back as
       // `30.0` followed by `0°`, which no longer reads as a number, so the
       // figures the student chose were lost on the next keystroke.
-      if (_groupEnd == row.length &&
+      if (identical(_groupRow, row) &&
+          _groupEnd == row.length &&
           _groupFrom >= 0 &&
           _groupFrom <= row.length) {
         while (row.length > _groupFrom) {

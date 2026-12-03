@@ -3528,6 +3528,31 @@ impl Line {
     }
 }
 
+/// The ids an array property (0x09 or 0x0B) names, taken from the object's
+/// id stream, which has `max` entries and is read through `cursor`.
+///
+/// `count` comes straight from the file, so it can be four billion. It is
+/// never a loop bound: at most the ids the stream still holds are read, and
+/// the cursor moves on by `count` all the same, which is what keeps every
+/// property after this one reading its own ids (#99).
+fn take_ids(read: impl Fn(usize) -> u32, cursor: &mut usize, max: usize, count: usize) -> Vec<u32> {
+    let present = max.saturating_sub(*cursor).min(count);
+    let v = (0..present).map(|k| read(*cursor + k)).collect();
+    *cursor = cursor.saturating_add(count);
+    v
+}
+
+/// The most columns a declared table width may pad every row to. OneNote
+/// itself stops at 64; the number is read from the file, and a hostile one
+/// would otherwise ask for billions of strings per row (#99).
+const MAX_TABLE_COLS: usize = 256;
+
+/// The width every row is padded to: the widest real row, and the declared
+/// width up to [MAX_TABLE_COLS].
+fn padded_cols(widest_row: usize, declared: usize) -> usize {
+    widest_row.max(declared.min(MAX_TABLE_COLS))
+}
+
 /// Reduce a table object to a rectangular grid of per-cell Markdown.
 ///
 /// The shape is uniform: table → rows → cells, each level listing its children
@@ -3612,7 +3637,7 @@ fn parse_table(
         return TableGrid::default();
     }
     // Rectangularise: widest actual row, but never narrower than declared.
-    let cols = grid.iter().map(|r| r.len()).max().unwrap_or(0).max(declared_cols);
+    let cols = padded_cols(grid.iter().map(|r| r.len()).max().unwrap_or(0), declared_cols);
     for row in &mut grid {
         while row.len() < cols {
             row.push(String::new());
@@ -4527,14 +4552,7 @@ fn read_propset(r: &Reader, start: usize, len: usize) -> PropSet {
             }
             0x09 => {
                 let count = r.u32(data_o) as usize;
-                let mut v = Vec::new();
-                for _ in 0..count {
-                    if oid_cursor < max_oids {
-                        v.push(read_oid(oid_cursor));
-                    }
-                    oid_cursor += 1;
-                }
-                PVal::Oids(v)
+                PVal::Oids(take_ids(read_oid, &mut oid_cursor, max_oids, count))
             }
             0x0A => {
                 let v = if osid_cursor < max_osids { read_osid(osid_cursor) } else { 0 };
@@ -4543,14 +4561,7 @@ fn read_propset(r: &Reader, start: usize, len: usize) -> PropSet {
             }
             0x0B => {
                 let count = r.u32(data_o) as usize;
-                let mut v = Vec::new();
-                for _ in 0..count {
-                    if osid_cursor < max_osids {
-                        v.push(read_osid(osid_cursor));
-                    }
-                    osid_cursor += 1;
-                }
-                PVal::Osids(v)
+                PVal::Osids(take_ids(read_osid, &mut osid_cursor, max_osids, count))
             }
             // Decoded in place, sharing the id cursors, because a nested set's
             // ObjectIDs come from THIS object's stream: reading them anywhere
@@ -5027,14 +5038,7 @@ fn read_nested_propset(
             }
             0x09 => {
                 let n = r.u32(data_o) as usize;
-                let mut v = Vec::new();
-                for _ in 0..n {
-                    if *oid_cursor < max_oids {
-                        v.push(r.u32(oid_stream + *oid_cursor * 4));
-                    }
-                    *oid_cursor += 1;
-                }
-                PVal::Oids(v)
+                PVal::Oids(take_ids(|k| r.u32(oid_stream + k * 4), oid_cursor, max_oids, n))
             }
             0x0A => {
                 let v = if *osid_cursor < max_osids {
@@ -5047,14 +5051,7 @@ fn read_nested_propset(
             }
             0x0B => {
                 let n = r.u32(data_o) as usize;
-                let mut v = Vec::new();
-                for _ in 0..n {
-                    if *osid_cursor < max_osids {
-                        v.push(r.u32(osid_stream + *osid_cursor * 4));
-                    }
-                    *osid_cursor += 1;
-                }
-                PVal::Osids(v)
+                PVal::Osids(take_ids(|k| r.u32(osid_stream + k * 4), osid_cursor, max_osids, n))
             }
             0x10 => PVal::Array(read_prop_array(
                 r, data_o, end, oid_stream, max_oids, oid_cursor, osid_stream,
@@ -6041,6 +6038,50 @@ mod tests {
             b.extend_from_slice(data);
         }
         b
+    }
+
+    /// A declared id count of four billion must not become four billion loop
+    /// turns, and the ids after it must still be read from their own place (#99).
+    #[test]
+    fn a_huge_declared_id_count_is_not_a_loop_bound() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let blob = propset_blob(
+                &[0x11, 0x22],
+                &[
+                    (0x1C20, 0x09, 0xFFFF_FFFFu32.to_le_bytes().to_vec()),
+                    (0x1C21, 0x08, Vec::new()),
+                ],
+            );
+            let r = Reader { d: &blob };
+            let set = read_propset(&r, 0, blob.len());
+            let _ = tx.send(set.props.len());
+        });
+        let n = rx
+            .recv_timeout(std::time::Duration::from_secs(3))
+            .expect("the id loop must stop at the ids that exist");
+        assert_eq!(n, 2);
+    }
+
+    #[test]
+    fn take_ids_reads_what_exists_and_skips_the_rest() {
+        let ids = [7u32, 8, 9];
+        let mut cur = 1;
+        let v = take_ids(|k| ids[k], &mut cur, 3, usize::MAX / 2);
+        assert_eq!(v, vec![8, 9]);
+        assert_eq!(cur, 1 + usize::MAX / 2);
+        let mut cur = usize::MAX - 1;
+        assert!(take_ids(|k| ids[k], &mut cur, 3, usize::MAX).is_empty());
+        assert_eq!(cur, usize::MAX); // saturates, never wraps
+    }
+
+    #[test]
+    fn a_declared_table_width_is_clamped() {
+        assert_eq!(padded_cols(3, 0), 3);
+        assert_eq!(padded_cols(3, 5), 5);
+        assert_eq!(padded_cols(3, u32::MAX as usize), MAX_TABLE_COLS);
+        // A real row wider than the cap is kept whole.
+        assert_eq!(padded_cols(300, u32::MAX as usize), 300);
     }
 
     /// A tagged paragraph, reduced to the shape that broke it.
