@@ -4401,6 +4401,10 @@ class LEn extends L {
       'Couldn’t undo. Nothing was changed. Restore it from Earlier versions instead.';
 
   @override
+  String get versionsChangedSinceOpen =>
+      'This changed since you opened it. The comparison is up to date now.';
+
+  @override
   String get backupOnThisDevice => 'On this device';
 
   @override
@@ -5875,6 +5879,19 @@ class LEn extends L {
 
   @override
   String get mediaCopying => 'Copying into the notebook';
+
+  @override
+  String get mediaCopyStopClose => 'Stop and close';
+
+  @override
+  String get mediaCopyKeep => 'Keep copying';
+
+  @override
+  String get mediaCopyLeaveBody =>
+      'Closing now stops the copy and removes the part that was copied.';
+
+  @override
+  String get mediaCopyLeaveTitle => 'Still copying a video';
 
   @override
   String mediaCopyProgress(int percent, String size) {

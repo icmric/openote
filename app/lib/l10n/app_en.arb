@@ -5908,6 +5908,10 @@
   "@versionsUndoFailed": {
     "description": "When Undo after a restore couldn't be worked out."
   },
+  "versionsChangedSinceOpen": "This changed since you opened it. The comparison is up to date now.",
+  "@versionsChangedSinceOpen": {
+    "description": "Shown when a restore finds the page has changed since the Earlier versions window was opened; the comparison is read again."
+  },
   "backupOnThisDevice": "On this device",
   "@backupOnThisDevice": {
     "description": "Name of the backup every notebook gets on this device without being set up."
@@ -7847,6 +7851,22 @@
   "mediaCopying": "Copying into the notebook",
   "@mediaCopying": {
     "description": "The window for adding a video or web link."
+  },
+  "mediaCopyStopClose": "Stop and close",
+  "@mediaCopyStopClose": {
+    "description": "Button: stop the copy, remove the part copied, and close."
+  },
+  "mediaCopyKeep": "Keep copying",
+  "@mediaCopyKeep": {
+    "description": "Button: carry on copying and keep the window open."
+  },
+  "mediaCopyLeaveBody": "Closing now stops the copy and removes the part that was copied.",
+  "@mediaCopyLeaveBody": {
+    "description": "Says what closing now does to the copy in progress."
+  },
+  "mediaCopyLeaveTitle": "Still copying a video",
+  "@mediaCopyLeaveTitle": {
+    "description": "Title of the question shown when the window is closed while a video is being copied into the notebook."
   },
   "mediaCopyProgress": "{percent}% of {size}",
   "@mediaCopyProgress": {

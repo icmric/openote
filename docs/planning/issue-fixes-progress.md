@@ -322,3 +322,11 @@ Not sync. Commit `8cb6bc7` (already in v1.0.4): the bulk save of a page that is 
 - **Chosen: A.** It fixes every consumer at once (editor, exports, search), needs no new text, and never touches the stored copy until the page is next edited, so the earlier version in the page history is the undo. B adds UI for a case the user cannot see or act on.
 - **Rule:** an ink block is dropped only when it is identical to an earlier ink block on the same page in every field except its id and its timestamps, strokes' ids included in the "not compared" set. Anything that differs in a coordinate, a pressure, a time, a colour or a size is a distinct stroke and stays. Only whole blocks go, never a stroke out of a group.
 - **Guard against recurrence:** `ink_duplicates_test.dart` saves a closed page through the bulk path ten times and requires the stroke count to stay fixed, for loose strokes, groups and a mixed page. New code lives in `lib/ink/ink_repair.dart`.
+
+---
+
+## Batch 3 follow-up (owner answers, 3 Dec)
+
+- **Restore when the history moved on:** the Earlier versions window now says "This changed since you opened it. The comparison is up to date now." (`versionsChangedSinceOpen`, all seven languages) and shows the new comparison. Test: `restore_changed_since_open_test.dart` (fails without the toast).
+- **Closing while a video copies in:** `AppState.holdExit(ExitHold)`; `requestExit` asks first ("Still copying a video": Keep copying, the default, or Stop and close). Stop cancels the copy, waits for `MediaStore.add` to delete its `.part` file, then closes; the progress window closes too. A copy that fails or is cancelled already removed its partial file (`local_video_test.dart` "a cancelled copy leaves nothing behind"). The copy runs inside a modal progress window with its own Cancel, so leaving the page is already blocked; closing the window was the one way out. Tests: `exit_never_traps_test.dart` (three, new API), `copy_leave_prompt_test.dart`.
+- The earlier "media copied but page changed" case now only arises from remote changes, which the `stillOpen` check already says out loud.
