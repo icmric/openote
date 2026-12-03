@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../markdown/md_lex.dart' show fencedLines;
 import 'inline_atom.dart';
 import 'models.dart';
 
@@ -79,13 +80,11 @@ enum LegacyCardSkip {
   final skipped = <(int, LegacyCardSkip)>[];
   if (!text.contains('?[')) return (cards: cards, skipped: skipped);
   final lines = text.split('\n');
-  var fence = false;
+  // Which lines are code is the lexer's call, not a toggle on every fence-ish
+  // line: a ``` inside a longer fence used to flip it, and a card-shaped line
+  // in code was then rewritten and saved (#100).
+  final inCode = fencedLines(lines);
   for (var i = 0; i < lines.length; i++) {
-    final t = lines[i].trimLeft();
-    if (t.startsWith('```') || t.startsWith('~~~')) {
-      fence = !fence;
-      continue;
-    }
     final m = _legacyCard.firstMatch(lines[i]);
     if (m == null) continue;
     final front = m.group(1) ?? '';
@@ -93,7 +92,7 @@ enum LegacyCardSkip {
     // Half a card was never a card: the old reader skipped it, and so does
     // this. It is left exactly as it is.
     if (front.trim().isEmpty || back.trim().isEmpty) continue;
-    if (fence) {
+    if (inCode[i]) {
       skipped.add((i, LegacyCardSkip.inFence));
       continue;
     }
