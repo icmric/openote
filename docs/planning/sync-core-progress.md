@@ -332,7 +332,7 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
   not decoded to move them). (4) The fingerprint is the Dart VM's string hash: every Openote build
   runs on the VM, and two ops with one stamp and one hash are treated as one.
 
-### S8: the phase 2 format ADR (drafted 3 December, waiting on the owner)
+### S8: the phase 2 format ADR (accepted by the owner, 3 December)
 
 - [ADR-0009](../adr/ADR-0009-op-format-phase-2.md), docs only, branch `sync-s8-adr`. Finding that
   shaped it: every 1.0.x build ignores unknown keys in `d` (checked at the `v1.0.0` tag), and S2 and
@@ -375,7 +375,7 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
 3. ~~Conflict copies at open.~~ Answered 3 Dec: merge them, in the pull and at open, and let the
    person choose where they can't be put together. Done; see "Conflict copies are merged".
 
-4. **ADR-0009's four questions** (§8): approach (writer repairs, recommended), purge against a late
+4. ~~ADR-0009's four questions~~ Answered 3 Dec, all as recommended (§8): approach (writer repairs, recommended), purge against a late
    edit (recycle bin, recommended; S6 waits on it), the gate for formats 1.0.x cannot read, and `OIS2`.
 
 ## Skipped

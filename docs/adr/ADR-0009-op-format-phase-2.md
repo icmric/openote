@@ -195,7 +195,7 @@ The owner agreed per-stroke fields wait for this change. The blob layout is what
 3. *Answered 3 Dec: yes.* **The gate for formats old devices cannot read** (new ink layout, encryption later): only once every
    device that has written to the notebook says it can read it, with a way to retire a lost device.
    *Recommended: yes.*
-4. **Per-stroke ink fields:** an extensible `OIS2` with drawn-at time and device first. *Recommended:
+4. *Answered 3 Dec: yes.* **Per-stroke ink fields:** an extensible `OIS2` with drawn-at time and device first. *Recommended:
    yes, behind the gate.*
 
 Not questions (stated so they can be objected to): the fingerprint fix in §7, batch-level encryption
