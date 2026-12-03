@@ -332,6 +332,93 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
   not decoded to move them). (4) The fingerprint is the Dart VM's string hash: every Openote build
   runs on the VM, and two ops with one stamp and one hash are treated as one.
 
+### S4: other devices' changes land in place in the editor (D5), fixes I; #66
+
+Branch `sync-s4` off v1.0.4 (after S0 to S3 and the conflict copies). Functions this step changes
+in `app_state.dart`: the pull's `receiveOpen` callback in `_syncPullLocked`, `_receivePage`'s
+callers on the pull path only, `selectPage` and `_leaveOpenPage` (#66), `setDragging`, `select`,
+`_onEditorChanged`, the save's base move in `_flushSaveOnce`, and `docRevision` (becomes a
+getter/setter beside a new `contentRevision`). New code in `lib/sync/remote_apply.dart`.
+
+**Design, written before the code:**
+
+- **Cause of I as found:** the pull hands the open page to the editor with `_receivePage` and
+  `docRevision++`. Every block widget is keyed `id#docRevision`, so every one is rebuilt: the text
+  session is disposed, the caret jumps to the end, IME composition is lost, and widgets with their
+  own state (equation, code cell, a focused table cell) are reseeded.
+- **What S3 already gives us:** the pull records the editor's unsaved edits *before* it rewrites
+  the page, in the same turn. So the copy the editor is handed already holds the user's edits,
+  merged with the other device's. Taking it into a block loses nothing, as long as the widget keeps
+  no state outside the `Block`. That narrows the work to: do not rebuild, keep the caret, and hold
+  back blocks whose widget does keep state outside the block.
+- **`AppState.applyRemote(pageId, PageData)`** replaces `_receivePage` + `docRevision++` on the pull
+  path. `docRevision` is not bumped, so block widgets keep their elements. Blocks are updated **in
+  place** (`Block.takeFrom`): the text session, its closures and `activeEditor` hold the `Block`
+  object, so replacing the instance would leave them writing into a dead one. A block whose
+  `type` (final) changed is replaced, with a `docRevision` bump (rare, and then a rebuild is right).
+  New blocks are inserted, removed ones dropped, and the list takes the incoming order.
+- **The open text box:** `OnoteEditSession.takeRemoteText(text)` sets the controller's *value*
+  (never `text`, which resets the selection), with selection mapped through the one splice between
+  the old and new text (`mapThroughSplice`, in `op.dart` beside `spliceBetween`, so the rune
+  snapping is shared): before the splice stays, after it shifts, inside it goes to the end of the
+  inserted text. Text inserted exactly at the caret goes after it (the caret stays put). It returns false when it cannot be done now (a
+  word is being composed, or something inside the box has the keyboard: inline maths, a table cell,
+  a card side). Engines that do not implement it return false.
+- **Held blocks (deferred):** the block being edited when the session cannot take it now, or when
+  its editor is not the text session (equation, code cell); the blocks being dragged; the block
+  being resized. For each, the editor keeps its copy, `editorBase` gets the editor's own copy for
+  that block (exactly what the pull just recorded, so the next save records only newer typing), and
+  the incoming copy is parked. Released on explicit events only (owner: explicit, not inferred):
+  the editor's controller changing (composition end, focus moving), `select` (editing ends), drag
+  end, resize end. Release does `mergeJson(parkedBase, current, incoming)` into the block and moves
+  the base entry to the incoming copy. A save that moves `editorBase` drops the parked copies: the
+  recorder has then merged them into the log and marked the page behind, so the next pull brings
+  them back in through the normal path.
+- **Removed remotely while being edited:** kept in the editor, left out of `editorBase`, page marked
+  dirty, so the next save re-adds it as a `block.set`. (The plan's "flag a conflict" needs a notice
+  with new strings; not in this step, see Owner questions.)
+- **Ink:** the stroke cache is keyed by `updatedAt`, and another device's ink op need not change it
+  here. Bumping `updatedAt` locally would be recorded as an edit (a phantom write), so instead
+  `remoteRevisionOf(blockId)` is added to the canvas cache's key.
+- **`contentRevision`**: bumped by `applyRemote` and by every `docRevision` bump. The caches that
+  listened to `docRevision` (study deck, planner agenda, tags, outline, links, writing review) move
+  to it, so they still see a remote change that no longer bumps `docRevision`.
+- **Selection:** ids of removed blocks are pruned from the selection.
+- **Graph followers are not re-run** on a remote equation change: the other device ran them and
+  recorded their result, so the graph blocks arrive with the same pull. Re-running them here could
+  only record a duplicate.
+- **#66 (owner's recommended option, plan §6 q6):** leaving a page or notebook is refused while the
+  page is unsaved and its save failed; the status bar already says why. `selectPage` and
+  `selectNotebook` (through `_leaveOpenPage`) check the outcome of `flushSave` instead of ignoring it.
+
+- **As built.** `lib/sync/remote_apply.dart` (`reconcileBlocks`: in place, added, removed, held,
+  kept); `Block.takeFrom`; `PageSnapshot.withBlocks`; `mapThroughSplice` in `op.dart`;
+  `OnoteEditSession.canTakeRemote`/`takeRemoteText` (the live markdown session implements them; any
+  other engine holds). `AppState`: `_applyRemote` (the pull's `receiveOpen`), `_holdsRemote`,
+  `_parkedRemote`, `_releaseHeldRemote` (from `_onEditorChanged` after the frame, `select`,
+  `setDragging(false)`, `setResizing(null)`), `contentRevision`, `remoteRevisionOf`, #66 in
+  `_savedForLeaving`. `BlockView` reports resizes. Widgets that seeded a controller once and relied
+  on the rebuild to reseed now follow the block when nobody is typing in them: `CodeCell`
+  (`didUpdateWidget`), the substitute block's fields, and a slide's page in `ImageBlockView`.
+  Equations need nothing: their editor exists only while editing, which holds the block.
+- **Tests.** `live_remote_apply_test.dart` (desktop override, the real shell): a change to another
+  box keeps the field, selection and focus; a change to the box being typed in keeps the typing
+  and the caret after it; an IME composition is not disturbed and the change lands when it
+  commits, with only the person's characters recorded; a box removed over there while being typed
+  in is kept and saved back; #66. All five fail on the old code (field rebuilt, composition
+  overwritten, box dropped, page left). `live_two_devices_test.dart`: two real `AppState`s on one
+  shared folder, each typing into its box through the `Block` object it holds (as the editing
+  session does), adding boxes, pulling and saving, a tick every 100 ms, three seeds: nothing typed
+  is lost, both editors and both containers end the same. On the old code every seed loses most of
+  the typing (the pull replaced the block objects). `remote_apply_test.dart`: the caret mapping
+  (emoji included), `reconcileBlocks`, and a drag that holds the block (fails with the drag hold
+  taken out).
+- **Not changed by S4, and found on the way:** two devices editing the *same* box before either
+  has seen the other still go through the replay's rules: a `block.set` ordered later replaces the
+  box, and a patch made against a text the other device has already changed is refused. The
+  editor shows whatever the replay holds, caret kept. That is D7.2 (phase 2), not the editor; the
+  tests use patches made on the text each device had seen, which is what a real device records.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
@@ -348,6 +435,12 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
   device and a server-synced one agree once the server holds every op. A server must keep two
   different ops under one `(device, seq)` as two records (identity is the stamp and the op's
   content, `Op.fingerprint`), and refuse neither, or the person loses the choice.
+- S4: taking another device's change in place is safe only because the pull records the editor's
+  unsaved edits first, in the same turn (`PageWriteThrough`). A server transport must deliver into
+  the open page through that same pipeline, never by writing the container and reloading.
+- S4: changes are held while a gesture keeps state outside the block (composition, drag, resize,
+  an equation or code cell being edited). At a 2-second cadence a long hold just means that box
+  catches up when the gesture ends; nothing queues per op, only the latest copy is parked.
 
 ## Owner questions
 
@@ -358,5 +451,12 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
 2. ~~Holes in existing logs.~~ Answered 3 Dec: debug log only.
 3. ~~Conflict copies at open.~~ Answered 3 Dec: merge them, in the pull and at open, and let the
    person choose where they can't be put together. Done; see "Conflict copies are merged".
+4. **S4: a box another device removed while you were typing in it** is kept and saved back (the
+   plan's "keep it"). The plan also says "flag a conflict"; that needs a notice with new strings in
+   seven languages, so it is not in S4. Recommended: a one-line status-bar notice, like "Choose a
+   version". Say if you want it.
+5. **S4: two devices typing in the same box at once** (see the S4 log). Phase 2 (D7.2) is where
+   this is fixed; nothing in S4 depends on it.
+
 
 ## Skipped

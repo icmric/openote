@@ -175,7 +175,14 @@ class _SubstituteBlockViewState extends State<SubstituteBlockView> {
     _variables = names;
     final values = _values;
     for (final name in names) {
-      _slots.putIfAbsent(name, () => _Slot(values[name] ?? ''));
+      final stored = values[name] ?? '';
+      final slot = _slots.putIfAbsent(name, () => _Slot(stored));
+      // Another device's value arrives in the block in place, without
+      // rebuilding this view (sync-core-rework.md D5): a field nobody is
+      // typing in shows it. One being typed in keeps the typing.
+      if (!slot.focus.hasFocus && slot.controller.text != stored) {
+        slot.controller.text = stored;
+      }
     }
     // A name the equation no longer mentions keeps its stored value (see the
     // library comment) but loses its field, which is what has to go away.
