@@ -71,6 +71,9 @@ class _ImageBlockViewState extends State<ImageBlockView> {
   MemoryImage? _provider;
   String? _hash;
 
+  /// The slide's page when it was last loaded.
+  Object? _page;
+
   /// True while an on-demand PDF page render is in flight — the placeholder
   /// then says "rendering" rather than "missing", which are different facts.
   bool _rendering = false;
@@ -103,7 +106,10 @@ class _ImageBlockViewState extends State<ImageBlockView> {
   void didUpdateWidget(covariant ImageBlockView old) {
     super.didUpdateWidget(old);
     final key = widget.block.content['pdf'] ?? widget.block.content['blob'];
-    if (key != _hash) {
+    // The page too: another device can turn a slide to another page of the
+    // same PDF, and that change arrives in this block in place
+    // (sync-core-rework.md D5) rather than by rebuilding the view.
+    if (key != _hash || widget.block.content['page'] != _page) {
       _load();
       return;
     }
@@ -118,6 +124,7 @@ class _ImageBlockViewState extends State<ImageBlockView> {
     // A slide is a REFERENCE — `{pdf: sha256:…, page: i}` — rendered on
     // demand (storage wave 1c). The PDF is stored once; the pixels exist
     // only while something is looking at them.
+    _page = widget.block.content['page'];
     final pdf = widget.block.content['pdf'] as String?;
     if (pdf != null) {
       _hash = pdf;

@@ -93,6 +93,7 @@ import '../sync/op.dart';
 import '../sync/op_log.dart';
 import '../sync/page_snapshot.dart';
 import '../sync/pull_pipeline.dart';
+import '../sync/remote_apply.dart';
 import '../sync/cloud_folders.dart';
 import '../sync/mirrors.dart';
 import '../sync/sync_recorder.dart';
@@ -3311,11 +3312,8 @@ class AppState extends ChangeNotifier
           engine.pageRewritten(pageId);
           return true;
         },
-        receiveOpen: (pageId) {
-          _receivePage(pageId, _repo.readPage(nb, pageId));
-          docRevision++;
-          notifyListeners();
-        },
+        // In place, not `docRevision++`: the person may be typing (D5).
+        receiveOpen: (pageId) => _applyRemote(pageId, _repo.readPage(nb, pageId)),
       );
       await _inChunks(toWrite.toList(), _pullPageChunk, (slice) {
         _repo.runInTransaction(nb, () => through.slice(slice));
@@ -5914,6 +5912,156 @@ class AppState extends ChangeNotifier
     blocks = data.blocks;
     pageProps = data.props;
     editorBase = PageSnapshot.of(pid, data.stored, data.props);
+    _parkedRemote.clear();
+  }
+
+  /// **Another device's copy of the open page, taken in place**
+  /// (sync-core-rework.md D5). What the pull does instead of [_receivePage] and
+  /// `docRevision++`, which rebuilt every block and lost the caret.
+  ///
+  /// The pull recorded this editor's unsaved edits first, so [data] already
+  /// holds them: taking it loses nothing, except where a widget keeps state
+  /// outside its block. Those blocks are held ([_holdsRemote]) and their copy
+  /// parked until the gesture ends ([_releaseHeldRemote]).
+  void _applyRemote(String pid, PageData data) {
+    final nb = notebookId;
+    final r = reconcileBlocks(
+      current: blocks,
+      incoming: data.blocks,
+      held: _holdsRemote,
+      // Being edited here: kept, and re-added by the next save, rather than
+      // taken from under the person typing in it.
+      keepWhenRemoved: (b) => b.id == editingBlockId,
+      taken: _showTaken,
+    );
+    blocks = r.blocks;
+    pageProps = data.props;
+    var base = PageSnapshot.of(pid, data.stored, data.props);
+    final entries = <String, String?>{for (final id in r.kept) id: null};
+    if (r.parked.isNotEmpty && nb != null) {
+      // The base of a held block is the editor's own copy: exactly what the
+      // pull just recorded, so the next save records only newer typing.
+      final stored = _storedForm(nb, pid).blocks;
+      final storedIncoming = {for (final b in data.stored) b.id: b};
+      for (final e in r.parked.entries) {
+        final mine = stored.firstWhere((b) => b.id == e.key);
+        final theirs = storedIncoming[e.key]!;
+        entries[e.key] = canonicalJson(mine.toJson());
+        _parkedRemote[e.key] = (
+          base: canonicalJson(blockById(e.key)!.toJson()),
+          incoming: e.value,
+          incomingStored: canonicalJson(theirs.toJson()),
+        );
+      }
+    }
+    if (entries.isNotEmpty) base = base.withBlocks(entries);
+    editorBase = base;
+    for (final id in r.changed) {
+      _remoteRevisions[id] = remoteRevisionOf(id) + 1;
+    }
+    if (r.removed.isNotEmpty) {
+      selectedIds.removeAll(r.removed);
+      if (r.removed.contains(selectedBlockId)) {
+        selectedBlockId = selectedIds.firstOrNull;
+      }
+      if (r.removed.contains(lastEditedBlockId)) lastEditedBlockId = null;
+    }
+    if (r.kept.isNotEmpty) {
+      // stays-english: a note for the log, not a message
+      debugPrint('[openote/sync] kept ${r.kept.length} box(es) removed on '
+          'another device while being edited here; the next save puts them '
+          'back');
+      markDirty();
+    }
+    contentRevision++;
+    notifyListeners();
+  }
+
+  /// The open text box shows a block just taken in place, caret kept.
+  void _showTaken(Block b) {
+    final ed = activeEditor;
+    final session = activeSession;
+    if (ed == null || session == null || _activeWrite != null) return;
+    if (!identical(ed.block, b) && ed.block.id != b.id) return;
+    final text = b.content[ed.contentKey];
+    if (text is String) session.takeRemoteText(text);
+  }
+
+  /// Another device's copies of blocks held back while a gesture holds them:
+  /// the editor's copy when it was held (the merge base), the incoming copy,
+  /// and that copy in the stored shape (the editor base once it is taken).
+  final Map<String, ({String base, Block incoming, String incomingStored})>
+      _parkedRemote = {};
+
+  /// The block whose resize handle is being dragged, if any.
+  String? resizingBlockId;
+  void setResizing(String? id) {
+    if (resizingBlockId == id) return;
+    resizingBlockId = id;
+    if (id == null) _releaseHeldRemote();
+  }
+
+  /// **Whether [b] keeps state outside the block just now**, so another
+  /// device's copy must wait (D5): it is being dragged or resized, or edited
+  /// by anything but a text box that can take the change in place (an IME
+  /// composition, a table cell or inline maths inside it, an equation, a
+  /// code cell, a card side).
+  bool _holdsRemote(Block b) {
+    if (draggingBlock && selectedIds.contains(b.id)) return true;
+    if (resizingBlockId == b.id) return true;
+    if (editingBlockId != b.id) return false;
+    final ed = activeEditor, session = activeSession;
+    final inPlace = ed != null &&
+        session != null &&
+        _activeWrite == null &&
+        ed.block.id == b.id &&
+        session.canTakeRemote;
+    return !inPlace;
+  }
+
+  /// **Take the parked copies whose gesture has ended.** Called on explicit
+  /// events only (the editor's text or caret changing, which is how a
+  /// composition ends; selection; drag end; resize end), never on a timer.
+  ///
+  /// Each is merged (base: the editor's copy when it was held; mine: the
+  /// editor's copy now; theirs: the incoming one), so typing done meanwhile is
+  /// kept. The editor base then moves to the incoming copy, and the page is
+  /// dirty when the merge differs from it, so the save records that typing.
+  void _releaseHeldRemote() {
+    if (_parkedRemote.isEmpty) return;
+    var any = false;
+    for (final id in _parkedRemote.keys.toList()) {
+      final b = blockById(id);
+      if (b == null) {
+        _parkedRemote.remove(id);
+        continue;
+      }
+      if (_holdsRemote(b)) continue;
+      final p = _parkedRemote.remove(id)!;
+      final theirs = p.incoming.toJson();
+      final merged = (mergeJson(jsonDecode(p.base), b.toJson(), theirs) as Map)
+          .cast<String, dynamic>();
+      final next = Block.fromJson(merged);
+      if (b.takeFrom(next)) {
+        _showTaken(b);
+      } else {
+        blocks = [for (final o in blocks) o.id == id ? next : o];
+      }
+      final base = editorBase;
+      if (base != null) {
+        editorBase = base.withBlocks({id: p.incomingStored});
+      }
+      _remoteRevisions[id] = remoteRevisionOf(id) + 1;
+      if (canonicalJson(merged) != canonicalJson(theirs)) _dirty = true;
+      any = true;
+    }
+    if (!any) return;
+    contentRevision++;
+    if (_dirty) {
+      markDirty();
+    } else {
+      notifyListeners();
+    }
   }
 
   /// The block with this id on the open page, or null.
@@ -6078,9 +6226,32 @@ class AppState extends ChangeNotifier
   bool Function(double dx, double dy, {required bool fine})? navigateNudge;
 
   /// Bumped when block content changes from OUTSIDE its own editor widgets
-  /// (undo/redo, page load) so views rebuild from model state.
+  /// (undo/redo, page load) so views rebuild from model state. Every block
+  /// widget is keyed by it, so a bump rebuilds them all: another device's
+  /// change does NOT bump it (see [contentRevision] and [_applyRemote]).
   @override
-  int docRevision = 0;
+  int get docRevision => _docRevision;
+  set docRevision(int v) {
+    _docRevision = v;
+    contentRevision++;
+  }
+
+  int _docRevision = 0;
+
+  /// **Bumped whenever the open page's content may have changed from outside
+  /// its editors**: every [docRevision] bump, and another device's change
+  /// taken in place (sync-core-rework.md D5), which leaves [docRevision]
+  /// alone so nobody's caret is lost. Caches of what the page holds key on
+  /// this, not on [docRevision].
+  @override
+  int contentRevision = 0;
+
+  /// How many times another device's change has been taken into each block
+  /// in place. Part of the canvas's decoded-stroke key: the other device's
+  /// ink op need not move `updatedAt` here, and moving it locally would be
+  /// recorded as an edit nobody made.
+  int remoteRevisionOf(String blockId) => _remoteRevisions[blockId] ?? 0;
+  final Map<String, int> _remoteRevisions = {};
 
   /// Measured render sizes of auto-height blocks (runtime only; used for
   /// culling, marquee hit-testing, and content bounds).
@@ -6403,7 +6574,7 @@ class AppState extends ChangeNotifier
     // the node revision. Without it, a page unlocked mid-session would keep
     // its tags hidden until some unrelated edit happened to bump the key.
     final key =
-        '$notebookId#$docRevision#$nodesRevision#$pageId#$_gateRevision';
+        '$notebookId#$contentRevision#$nodesRevision#$pageId#$_gateRevision';
     final cached = _allTagsCache;
     if (cached != null && cached.key == key) return cached.tags;
     final tagged = _repo.pageIdsWithTags(notebookId!).toSet();
@@ -7304,6 +7475,7 @@ class AppState extends ChangeNotifier
     // did when every sample was written straight into the blocks.
     if (!v && _commitDrag()) markDirty();
     draggingBlock = v;
+    if (!v) _releaseHeldRemote();
     notifyListeners();
   }
 
@@ -7465,6 +7637,15 @@ class AppState extends ChangeNotifier
   /// the shell per keystroke would be far more expensive than the one-line
   /// scan that decides whether it is needed.
   void _onEditorChanged() {
+    // A composition ending, or the keyboard leaving a cell inside the box,
+    // shows here first. After the frame: this runs inside the controller's
+    // own notification, before the field has handed the text to the block.
+    if (_parkedRemote.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) _releaseHeldRemote();
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
     final now = marksAtCaret();
     final was = _lastMarks;
     if (was != null && was.length == now.length && was.containsAll(now)) return;
@@ -10040,14 +10221,30 @@ class AppState extends ChangeNotifier
   /// `notebookId` still names the notebook the page belongs to. Done after
   /// `notebookId` changed (as `selectPage` does it), the drop marked the old
   /// page dirty and the save wrote `(new notebook, old page id)`.
-  Future<void> _leaveOpenPage() async {
+  /// Save the open page on the way out. False when it could not be saved:
+  /// the caller then stays where it is (#66).
+  Future<bool> _leaveOpenPage() async {
     _dropEmptyBoxBeingEdited();
     _rememberView();
+    return _savedForLeaving();
+  }
+
+  /// **#66: a page whose save failed is not left behind.** Leaving replaces
+  /// [blocks], and the unsaved page with them; the next successful save (of
+  /// the new page) then cleared the error and said "Saved". So leaving is
+  /// refused while the page is unsaved and its save failed, as exit is; the
+  /// status bar already says why, and the next attempt saves again first.
+  Future<bool> _savedForLeaving() async {
     await flushSave();
+    if (_dirty && _pageSaveError != null) {
+      notifyListeners();
+      return false;
+    }
+    return true;
   }
 
   Future<void> selectNotebook(String id) async {
-    await _leaveOpenPage();
+    if (!await _leaveOpenPage()) return;
     // The one being left is drawn from its own file now; read it afresh.
     forgetTrees();
     notebookId = id;
@@ -11033,7 +11230,7 @@ class AppState extends ChangeNotifier
     // Only when actually leaving: reselecting the same page keeps what is there.
     if (id != pageId) _dropEmptyBoxBeingEdited();
     _rememberView(); // keep your place when flicking between pages (§7a.5)
-    await flushSave();
+    if (!await _savedForLeaving() && id != pageId) return;
     // A window onto a locked page asks again on every visit (bug 33), and so
     // does a page whose passcode is set to "Every time it is opened".
     if (id != pageId) {
@@ -12693,7 +12890,7 @@ class AppState extends ChangeNotifier
   })? _tocCache;
 
   List<({String blockId, int level, String text})> pageOutline() {
-    final key = '$pageId#$docRevision';
+    final key = '$pageId#$contentRevision';
     final cached = _tocCache;
     if (cached != null && cached.key == key) return cached.items;
     final items = <({String blockId, int level, String text})>[];
@@ -12725,7 +12922,7 @@ class AppState extends ChangeNotifier
   static final _outgoingLinkRe = RegExp(r'\[\[([^\]|]+)(?:\|([^\]]+))?\]\]');
 
   void _ensureLinks() {
-    final key = '$pageId#$docRevision#$nodesRevision#${_dirty ? 1 : 0}';
+    final key = '$pageId#$contentRevision#$nodesRevision#${_dirty ? 1 : 0}';
     if (_linkCache?.key == key) return;
     final back = pageId == null
         ? <TreeNode>[]
@@ -14276,6 +14473,8 @@ class AppState extends ChangeNotifier
       // the one call every route into a block goes through.
       if (edit) lastEditedBlockId = id;
     }
+    // Editing moved on: a block another device changed meanwhile takes it now.
+    _releaseHeldRemote();
     notifyListeners();
   }
 
@@ -14907,7 +15106,13 @@ class AppState extends ChangeNotifier
         // The next save diffs from here. Only after the recording landed: a
         // failed one leaves the base where it was, so the next save records
         // this edit too instead of losing it from the log.
-        if (identical(editorBase, base) && pageId == id) editorBase = after;
+        if (identical(editorBase, base) && pageId == id) {
+          editorBase = after;
+          // A held block's parked copy was diffed against the old base. The
+          // recording just merged it into the log and marked the page behind,
+          // so the next pull brings it again, against this base.
+          _parkedRemote.clear();
+        }
       } catch (e) {
         // stays-english: a note for the log and Details, not a message
         _noteLogProblem('recording the save of $id failed', e);

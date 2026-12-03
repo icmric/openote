@@ -164,7 +164,7 @@ class WritingReview extends ChangeNotifier {
       : _check = check ?? WritingChecker.check {
     // Where things stand now, so only a CHANGE from here is a new page.
     _seenPage = app.pageId;
-    _seenRevision = app.docRevision;
+    _seenRevision = app.contentRevision;
     _seenSignature = _signature();
     app.addListener(_onApp);
     // Made when the status bar first needs it, which is after the page is
@@ -257,11 +257,11 @@ class WritingReview extends ChangeNotifier {
     if (_disposed) return;
     final sig = _signature();
     if (app.pageId != _seenPage ||
-        app.docRevision != _seenRevision ||
+        app.contentRevision != _seenRevision ||
         sig != _seenSignature) {
       final newPage = app.pageId != _seenPage;
       _seenPage = app.pageId;
-      _seenRevision = app.docRevision;
+      _seenRevision = app.contentRevision;
       if (sig != _seenSignature) _cache.clear();
       _seenSignature = sig;
       if (newPage) {

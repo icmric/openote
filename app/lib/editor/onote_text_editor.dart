@@ -135,6 +135,18 @@ abstract class OnoteEditSession {
   /// (undo, a checkbox toggle, a collaborative edit).
   set text(String value);
 
+  /// Whether another device's version of this box can be shown now, in
+  /// place, without disturbing the person typing (sync-core-rework.md D5).
+  /// False while a word is being composed or something inside the box has
+  /// the keyboard; the app then keeps the change until that ends. An engine
+  /// that cannot keep the caret across a change says false.
+  bool get canTakeRemote => false;
+
+  /// Show [value], another device's version of the box (with the person's own
+  /// typing already in it), keeping the caret and selection where they were
+  /// relative to the text around them. Only when [canTakeRemote].
+  void takeRemoteText(String value) {}
+
   /// The Flutter controller backing this session, when the engine is built on
   /// one. The command bar drives bold/italic/link insertion through it.
   ///

@@ -19,6 +19,7 @@ import '../spell/autocorrect_table.dart';
 import '../spell/spell_checker.dart';
 import '../spell/writing_review.dart' show ReviewCategory;
 import '../spell/writing_checker.dart';
+import '../sync/op.dart' show mapThroughSplice, spliceBetween;
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../math/equation_editor.dart';
@@ -1699,6 +1700,31 @@ class _LiveMarkdownSession extends OnoteEditSession {
   @override
   set text(String value) {
     if (controller.text != value) controller.text = value;
+  }
+
+  @override
+  bool get canTakeRemote {
+    if (_disposed || inlineChildFocused) return false;
+    final composing = controller.value.composing;
+    return !(composing.isValid && !composing.isCollapsed);
+  }
+
+  /// Through `value`, never `text`: `text` resets the selection and the
+  /// composing range, which is the caret jump this exists to avoid.
+  @override
+  void takeRemoteText(String value) {
+    final was = controller.value;
+    final splice = spliceBetween(was.text, value);
+    if (splice == null) return;
+    int at(int o) => o < 0 ? o : mapThroughSplice(splice, o);
+    final sel = was.selection;
+    controller.value = TextEditingValue(
+      text: value,
+      selection: sel.isValid
+          ? sel.copyWith(
+              baseOffset: at(sel.baseOffset), extentOffset: at(sel.extentOffset))
+          : sel,
+    );
   }
 
   /// Reach the live [EditableTextState] that owns our focus node.
