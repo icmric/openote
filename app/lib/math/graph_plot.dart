@@ -494,12 +494,12 @@ GraphSource _solvedForLeft(String left, String right) {
   final b = l(0);
   final a = l(1) - b;
   final scale = a.abs() + b.abs() + 1;
-  if (a == 0 ||
-      !a.isFinite ||
-      !b.isFinite ||
-      (l(2) - (2 * a + b)).abs() > 1e-9 * scale ||
-      (l(-1) - (b - a)).abs() > 1e-9 * scale) {
-    return cannot;
+  if (a == 0 || !a.isFinite || !b.isFinite) return cannot;
+  // Two more samples that are not whole numbers (#109). A left that equals a
+  // line at 0, 1, 2 and -1 and nowhere between (a polynomial with those
+  // roots, a sine of a multiple of pi) was taken for the line and drawn.
+  for (final t in const [2.0, -1.0, 0.37, -1.61, 3.5]) {
+    if ((l(t) - (t * a + b)).abs() > 1e-9 * scale) return cannot;
   }
   final r = rhs.at!;
   return GraphSource.curve(

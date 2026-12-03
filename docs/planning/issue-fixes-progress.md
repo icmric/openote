@@ -218,6 +218,11 @@ Branch `claude/project-thread-t77uk8` (the plan's `fix/batch3-stale-state`), off
 ## app_state.dart functions this branch changes
 
 None. Everything is in `math/`, `editor/`, `store/repository.dart` and `sync/folder_bridge.dart`.
+# Batch 8: the rest (workstream G, `fix/batch8-misc`)
+
+## app_state.dart functions this branch changes
+
+None. Every fix is in `canvas/`, `onenote/`, `planner/`, `math/` and `ui/phone_shell.dart`.
 
 ## Done
 
@@ -246,3 +251,24 @@ None. Everything is in `math/`, `editor/`, `store/repository.dart` and `sync/fol
 ## Test notes (batch 6)
 
 - Flutter 3.44.8 (the CI version) is required: the newer stable cannot compile the pinned `pdfrx_engine`.
+| #73 eraser RangeError | as the sweep said: the area eraser cut `x`, `y` and `t` with a bare `sublist`, and `t` (or `p`, `tx`, `ty`) can be empty or short | one `strokeRun` in `canvas/ink_ops.dart`; every channel goes through `_cut`, which drops a channel that does not cover the run rather than guessing | `ink_stroke_run_test.dart` (fails with a bare `sublist`: RangeError). I tested the helper rather than the widget so it needs no database |
+| #79 failed image shifts later ones | `attachImageBytes` compacted the list with `removeWhere`; the importer keys `onote-img://N` by position | the `removeWhere` is gone (the importer already skips an image with no bytes). `attachFileBytes` is left as it is: files are not referenced by index, so compacting them is harmless | `graph_pages_test.dart` "a picture that failed leaves the others at their own index (#79)". The old test pinned the compaction and is replaced |
+| #83 cancelled events shown | no `STATUS` handling | `_buildOccurrences` returns for `STATUS:CANCELLED` (case-insensitive). Overrides are collected earlier, so a cancelled override still hides the series' slot it replaces. Hidden, not struck through (the sweep's recommendation) | `ics_test.dart` two #83 tests |
+| #103 weekly rule shifts at DST | as the sweep said: the week start carried DTSTART's clock time through date arithmetic, so a week start in the spring-forward gap became 03:30 for every occurrence | the week is anchored on a date (midnight) and each occurrence takes DTSTART's time once (`_atTimeOf`) | `ics_test.dart` "keeps its time when its week starts in the DST gap (#103)". It finds the local zone's gap itself, so it needs a zone with daylight saving and skips in UTC. It fails on the old code under `TZ=Australia/Sydney` and `TZ=America/New_York`. `_wallClockEnd` was looked at: its day arithmetic only moves an end into a gap that really exists, so it is left alone |
+| #85 recycle bin off-screen on phone | `_footButton` anchored the panel to the whole drawer's box, and the panel opens above its anchor | `_footButton` is a `Builder` and hands its own context to the callback | `phone_layout_test.dart` "the recycle bin opens on the screen, above its button (#85)" (top was -163 before). Not a visual change, so no new string or style |
+| #109 graph treats a non-linear left as linear | **the sweep's example is wrong.** `floor(y)=x` was already refused, because `_solvedForLeft` accepts one single-letter name only and `floor` adds letters. The real hole is the same: the check sampled 0, 1, 2 and -1, so a left equal to a line at those four points only (`y+y*(y-1)*(y-2)*(y+1)`, `y+sin(180y)`) was drawn as a line | three more samples, not whole numbers (0.37, -1.61, 3.5) | `graph_plot_test.dart` "a left that only looks linear at whole numbers is refused (#109)" (fails before). `floor`/`round` stay in it as pins |
+| #74 second finger draws | as the sweep said: the drawing finger never entered `_touches`, so the second finger saw no touches and drew too | `_inkPointer` records which pointer owns the stroke. A second touch cancels the stroke, moves the first finger into `_touches` at its last position and starts the pinch; move and up from any other pointer are ignored. Cleared on up, cancel and when the tool is not an ink tool | `second_finger_pinch_test.dart` (desktop override; the zoom test fails before, the two controls pass both ways) |
+
+## Skipped
+
+- **#109 `.one` repeated boxes**: owner decision, as briefed.
+- **#109 PDF thumbnails at full scale**: it is in batch 6 (workstream F), not here.
+- The other #109 items listed in the sweep's standalone row (backups, `.part` folder, WAL move) were done in batch 1.
+
+## Server concerns
+
+- None found. #74 is about local input only. #79 and #83 are import paths. A server that serves calendar feeds should apply the same `STATUS:CANCELLED` rule, or one device will show an event another hides.
+
+## Owner questions
+
+- #83: cancelled events are hidden. If you would rather see them struck through, that is UI work and a new string in seven languages.

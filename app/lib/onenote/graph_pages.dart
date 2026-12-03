@@ -1032,10 +1032,10 @@ void attachImageBytes(
     if (refs[i].width != null) maps[i]['w'] = refs[i].width;
     if (refs[i].height != null) maps[i]['h'] = refs[i].height;
   }
-  // An image whose bytes never arrived leaves a map with no `bytes`, which the
-  // existing translation already skips — so a failed picture costs the picture
-  // and nothing else on the page.
-  maps.removeWhere((m) => m['bytes'] == null);
+  // An image whose bytes never arrived keeps its slot, with no `bytes`: the
+  // translation skips it, and the pictures after it stay at the index their
+  // `onote-img://N` reference names (#79). Dropping the map shifted every
+  // later picture into the wrong reference.
 }
 
 /// Wrap converted pages into the section shape the importer takes.
