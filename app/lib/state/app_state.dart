@@ -3234,11 +3234,18 @@ class AppState extends ChangeNotifier
 
     // Re-read whatever the user is looking at.
     reloadNodes();
-    if (pageId != null && changed.pages.contains(pageId)) {
-      final data = await engine.loadPage(nb, pageId!);
-      blocks = data.blocks;
-      pageProps = data.props;
-      docRevision++;
+    // **Only this notebook's page** (#109). A duplicated notebook keeps its
+    // page ids, so a pull of one copy used to load its page into the other
+    // copy's editor, and the next save wrote it there. Checked again after the
+    // await, because the user can switch page or notebook while it loads.
+    final openPage = pageId;
+    if (notebookId == nb && openPage != null && changed.pages.contains(openPage)) {
+      final data = await engine.loadPage(nb, openPage);
+      if (notebookId == nb && pageId == openPage) {
+        blocks = data.blocks;
+        pageProps = data.props;
+        docRevision++;
+      }
     }
     lastSyncPull = pending.length;
     _invalidateSyncStatus();
