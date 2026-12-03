@@ -6809,6 +6809,12 @@ abstract class L {
   /// **'Couldn’t undo. Nothing was changed. Restore it from Earlier versions instead.'**
   String get versionsUndoFailed;
 
+  /// Shown when a restore finds the page has changed since the Earlier versions window was opened; the comparison is read again.
+  ///
+  /// In en, this message translates to:
+  /// **'This changed since you opened it. The comparison is up to date now.'**
+  String get versionsChangedSinceOpen;
+
   /// Name of the backup every notebook gets on this device without being set up.
   ///
   /// In en, this message translates to:
@@ -8165,6 +8171,12 @@ abstract class L {
   /// **'The download didn’t finish or was damaged, so nothing was installed. Check your internet and try again.'**
   String get updateDownloadBroken;
 
+  /// The update was not installed because its signature from Openote could not be confirmed (missing, wrong, or the check could not be fetched).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t confirm this update comes from Openote, so nothing was installed. Check your internet and try again, or download it yourself.'**
+  String get updateNotVerified;
+
   /// The update’s installer would not start. The reason is under Details (advanced).
   ///
   /// In en, this message translates to:
@@ -9172,6 +9184,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Copying into the notebook'**
   String get mediaCopying;
+
+  /// Button: stop the copy, remove the part copied, and close.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and close'**
+  String get mediaCopyStopClose;
+
+  /// Button: carry on copying and keep the window open.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep copying'**
+  String get mediaCopyKeep;
+
+  /// Says what closing now does to the copy in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing now stops the copy and removes the part that was copied.'**
+  String get mediaCopyLeaveBody;
+
+  /// Title of the question shown when the window is closed while a video is being copied into the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Still copying a video'**
+  String get mediaCopyLeaveTitle;
 
   /// The window for adding a video or web link.
   ///

@@ -4437,6 +4437,10 @@ class LIt extends L {
       'Impossibile annullare. Non è stato modificato nulla. Ripristinalo invece da Versioni precedenti.';
 
   @override
+  String get versionsChangedSinceOpen =>
+      'È cambiato da quando l’hai aperto. Il confronto ora è aggiornato.';
+
+  @override
   String get backupOnThisDevice => 'Su questo dispositivo';
 
   @override
@@ -5380,6 +5384,10 @@ class LIt extends L {
       'Il download non è terminato o è danneggiato, quindi non è stato installato nulla. Controlla la connessione e riprova.';
 
   @override
+  String get updateNotVerified =>
+      'Non è stato possibile confermare che questo aggiornamento provenga da Openote, quindi non è stato installato nulla. Controlla la connessione e riprova, oppure scaricalo tu.';
+
+  @override
   String get updateInstallerFailed =>
       'Impossibile avviare il programma di installazione.';
 
@@ -5938,6 +5946,19 @@ class LIt extends L {
 
   @override
   String get mediaCopying => 'Copia nel quaderno';
+
+  @override
+  String get mediaCopyStopClose => 'Interrompi e chiudi';
+
+  @override
+  String get mediaCopyKeep => 'Continua a copiare';
+
+  @override
+  String get mediaCopyLeaveBody =>
+      'Se chiudi ora, la copia si interrompe e la parte copiata viene rimossa.';
+
+  @override
+  String get mediaCopyLeaveTitle => 'Un video è ancora in copia';
 
   @override
   String mediaCopyProgress(int percent, String size) {

@@ -4430,6 +4430,10 @@ class LEs extends L {
       'No se pudo deshacer. No se cambió nada. Restáuralo desde Versiones anteriores.';
 
   @override
+  String get versionsChangedSinceOpen =>
+      'Esto cambió desde que lo abriste. La comparación ya está actualizada.';
+
+  @override
   String get backupOnThisDevice => 'En este dispositivo';
 
   @override
@@ -5367,6 +5371,10 @@ class LEs extends L {
       'La descarga no terminó o está dañada, así que no se instaló nada. Revisa tu conexión y vuelve a intentarlo.';
 
   @override
+  String get updateNotVerified =>
+      'No se pudo confirmar que esta actualización proviene de Openote, así que no se instaló nada. Revisa tu conexión y vuelve a intentarlo, o descárgala por tu cuenta.';
+
+  @override
   String get updateInstallerFailed => 'No se pudo iniciar el instalador.';
 
   @override
@@ -5924,6 +5932,19 @@ class LEs extends L {
 
   @override
   String get mediaCopying => 'Copiando en el cuaderno';
+
+  @override
+  String get mediaCopyStopClose => 'Detener y cerrar';
+
+  @override
+  String get mediaCopyKeep => 'Seguir copiando';
+
+  @override
+  String get mediaCopyLeaveBody =>
+      'Si cierras ahora, se detiene la copia y se elimina la parte copiada.';
+
+  @override
+  String get mediaCopyLeaveTitle => 'Aún se está copiando un vídeo';
 
   @override
   String mediaCopyProgress(int percent, String size) {

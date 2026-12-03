@@ -667,6 +667,17 @@ Future<void> copyVideoIntoNotebook(BuildContext context, AppState app, Offset at
   final progress = ValueNotifier<double>(0);
   var cancelled = false;
   var dialogOpen = true;
+  // Closing the window while this runs asks first; stopping waits for the
+  // copy to remove its half-written file.
+  final finished = Completer<void>();
+  final hold = ExitHold(
+    ask: () => askStopCopyingToClose(context),
+    stop: () async {
+      cancelled = true;
+      await finished.future;
+    },
+  );
+  app.holdExit(hold);
   unawaited(showOnoteDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -719,7 +730,12 @@ Future<void> copyVideoIntoNotebook(BuildContext context, AppState app, Offset at
     app.select(b.id);
   } on MediaCopyCancelled {
     // Nothing to report: the user asked for this, and MediaStore already
-    // removed the partial file.
+    // removed the partial file. (Closing the window stops it too, and that
+    // leaves the progress window up.)
+    if (dialogOpen && context.mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+      dialogOpen = false;
+    }
   } catch (e) {
     if (dialogOpen && context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
@@ -728,6 +744,8 @@ Future<void> copyVideoIntoNotebook(BuildContext context, AppState app, Offset at
       showProblemToast(context, L.of(context).insertVideoFailed, details: e);
     }
   } finally {
+    app.holdExit(null, release: hold);
+    finished.complete();
     progress.dispose();
   }
 }

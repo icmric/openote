@@ -214,6 +214,18 @@ enum OpenNotebookOutcome {
 /// it and contains no path, no exception and no jargon; [details] is the path
 /// and the raw error, which the UI puts behind an Advanced fold. A stack trace
 /// on screen is the failure mode this type exists to prevent.
+/// Work in progress that closing the window would cut short, such as a long
+/// copy of a video into the notebook ([AppState.holdExit]).
+class ExitHold {
+  const ExitHold({required this.ask, required this.stop});
+
+  /// Asks the person; true means stop it and close.
+  final Future<bool> Function() ask;
+
+  /// Stops the work and returns once it has cleaned up after itself.
+  final Future<void> Function() stop;
+}
+
 /// A restore was planned against a history that has since moved on
 /// ([AppState.applyRestore] wrote nothing).
 class RestoreStale implements Exception {
@@ -14950,6 +14962,18 @@ class AppState extends ChangeNotifier
   /// When a close was last refused for a failed save, for [requestExit].
   DateTime? _exitRefusedAt;
 
+  ExitHold? _exitHold;
+
+  /// Register (or, with null, clear) work that closing the window would cut
+  /// short. See [ExitHold]. Clearing only takes effect for the hold that is
+  /// current, so a late clear cannot remove a newer one.
+  void holdExit(ExitHold? hold, {ExitHold? release}) {
+    if (hold == null && release != null && !identical(_exitHold, release)) {
+      return;
+    }
+    _exitHold = hold;
+  }
+
   /// The clock [requestExit] uses; a test sets it.
   @visibleForTesting
   DateTime Function() clockForTest = DateTime.now;
@@ -14968,6 +14992,14 @@ class AppState extends ChangeNotifier
   /// from long ago is not consent to leave now). If the disk comes back in
   /// between, the retry simply saves and leaves, and nothing is lost.
   Future<bool> requestExit() async {
+    // **A copy that closing would cut short is asked about first.** The person
+    // may keep copying (the window stays open) or stop it and leave; the copy
+    // removes its half-written file when it stops.
+    final hold = _exitHold;
+    if (hold != null) {
+      if (!await hold.ask()) return false;
+      await hold.stop();
+    }
     try {
       await shutdown();
       _exitRefusedAt = null;
