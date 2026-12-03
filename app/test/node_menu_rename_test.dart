@@ -185,4 +185,51 @@ void main() {
     expect(app.nodes.any((n) => n.title == 'Term 2'), isFalse,
         reason: 'and not the old one as well');
   });
+
+  testWidgets(
+      'a row keeps its rename when another page appears above it (#84)',
+      (t) async {
+    // The page rows had no key, so a rename in progress belonged to a row
+    // position. A page arriving above (a pull, a new page) moved the field to
+    // another page and the typed title renamed that one.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    sizeWindow(t);
+    final section = app.nodes.firstWhere((n) => n.kind == NodeKind.section);
+    app.importNode(
+        app.notebookId!,
+        TreeNode(
+            kind: NodeKind.page,
+            parentId: section.id,
+            title: 'Zebra',
+            position: 'b5'));
+    app.reloadNodes();
+    await t.pumpWidget(host(app));
+    await t.pumpAndSettle();
+    await openMenuOn(t, 'Zebra');
+    await t.tap(find.text('Rename'));
+    await t.pumpAndSettle();
+
+    app.importNode(
+        app.notebookId!,
+        TreeNode(
+            kind: NodeKind.page,
+            parentId: section.id,
+            title: 'Aardvark',
+            position: 'a0'));
+    app.reloadNodes();
+    // ignore: invalid_use_of_protected_member
+    app.notifyListeners();
+    await t.pumpAndSettle();
+
+    await t.enterText(fieldWith('Zebra'), 'Zebra 2');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    app.cancelPendingSave();
+
+    String titleOf(String old) =>
+        app.nodes.where((n) => n.title == old).isEmpty ? '' : old;
+    expect(titleOf('Zebra 2'), 'Zebra 2', reason: 'Zebra is the one renamed');
+    expect(titleOf('Aardvark'), 'Aardvark');
+    expect(titleOf('Chapter 3'), 'Chapter 3');
+  });
 }
