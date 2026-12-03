@@ -6000,15 +6000,20 @@ class AppState extends ChangeNotifier
     if (writingInCard) return;
     final idx = line ?? _caretLine(b);
     pushUndo();
-    final tags = [...NoteTag.listFrom(b.content)];
-    final at = tags.indexWhere((t) => t.line == idx && t.kind == kind);
-    if (at >= 0) {
-      tags.removeAt(at);
-    } else {
-      tags.add(NoteTag(
-          kind: kind, line: idx, checked: kind == TagKind.todo ? false : null));
+    // Only the first match goes: tags this version cannot read stay as stored.
+    var removed = false;
+    final had = NoteTag.updateWhere(b.content, (t) {
+      if (removed) return false;
+      return removed = t.line == idx && t.kind == kind && t.rawKind == null;
+    }, (_) => null);
+    if (!had) {
+      NoteTag.append(
+          b.content,
+          NoteTag(
+              kind: kind,
+              line: idx,
+              checked: kind == TagKind.todo ? false : null));
     }
-    NoteTag.writeInto(b.content, tags);
     updateBlock(b);
     // **No `docRevision++`.** Every block widget is keyed by it, so bumping it
     // threw the text box away and built a new one — with a fresh controller,
@@ -6025,14 +6030,8 @@ class AppState extends ChangeNotifier
     final b = blocks.where((x) => x.id == blockId).firstOrNull;
     if (b == null) return;
     pushUndo();
-    final tags = [
-      for (final t in NoteTag.listFrom(b.content))
-        if (t.line == line && t.kind == TagKind.todo)
-          t.copyWith(checked: checked)
-        else
-          t
-    ];
-    NoteTag.writeInto(b.content, tags);
+    NoteTag.updateWhere(b.content, (t) => t.line == line && t.kind == TagKind.todo,
+        (t) => t.copyWith(checked: checked));
     updateBlock(b);
     docRevision++;
     notifyListeners();
@@ -6052,26 +6051,24 @@ class AppState extends ChangeNotifier
   /// caller says *what* changes and this says *where*. Returns whether anything
   /// did.
   bool _updateTag(String pageId_, String blockId, int line, TagKind kind,
-      NoteTag Function(NoteTag) change) {
+      NoteTag Function(NoteTag) change,
+      {Object? kindKey}) {
     final nb = notebookId;
     if (nb == null) return false;
 
-    List<NoteTag>? apply(Block b) {
-      final tags = NoteTag.listFrom(b.content);
-      if (!tags.any((t) => t.line == line && t.kind == kind)) return null;
-      return [
-        for (final t in tags)
-          if (t.line == line && t.kind == kind) change(t) else t
-      ];
-    }
+    // [kindKey] tells two unrecognised kinds on one line apart, which [kind]
+    // (both `custom`) cannot. Without it the first match is the only one.
+    bool test(NoteTag t) =>
+        t.line == line &&
+        t.kind == kind &&
+        (kindKey == null || t.kindKey == kindKey);
 
     if (pageId_ == pageId) {
       final b = blocks.where((x) => x.id == blockId).firstOrNull;
       if (b == null) return false;
-      final next = apply(b);
-      if (next == null) return false;
+      if (!NoteTag.listFrom(b.content).any(test)) return false;
       pushUndo();
-      NoteTag.writeInto(b.content, next);
+      NoteTag.updateWhere(b.content, test, change);
       updateBlock(b);
       docRevision++;
       notifyListeners();
@@ -6085,9 +6082,7 @@ class AppState extends ChangeNotifier
     final data = readPage(pageId_);
     final b = data.blocks.where((x) => x.id == blockId).firstOrNull;
     if (b == null) return false;
-    final next = apply(b);
-    if (next == null) return false;
-    NoteTag.writeInto(b.content, next);
+    if (!NoteTag.updateWhere(b.content, test, change)) return false;
     importBatch(nb, () => importPage(nb, pageId_, data.blocks, data.props));
     docRevision++;
     notifyListeners();
@@ -6097,9 +6092,10 @@ class AppState extends ChangeNotifier
   /// Give a tag a due day, or (with null) take it away (v0.5 stage 2).
   @override
   bool setTagDue(String blockId, int line, TagKind kind, DateTime? day,
-          {String? pageId}) =>
+          {String? pageId, Object? kindKey}) =>
       _updateTag(pageId ?? this.pageId ?? '', blockId, line, kind,
-          (t) => t.withDue(day));
+          (t) => t.withDue(day),
+          kindKey: kindKey);
 
   /// Tick a to-do off, wherever in the notebook it lives.
   bool setTagCheckedOn(
