@@ -543,6 +543,16 @@ No `app_state.dart` function is changed by this step. Files: new `lib/sync/ink_m
   other's strokes on one page, converging with nothing lost or brought back. `record_edit_test`:
   two hashes are not spliced.
 
+### S6: delete, restore and purge reach other devices (G, #67)
+
+Functions this step changes in `app_state.dart` (listed before any edit; the S5 thread confirmed
+none are its own): `_syncPullLocked` (a repair step after the fold, the tree phase, and restores
+and purges before the deletion phase), `restoreDeleted`, `purgeDeleted`, and a new
+`deletedAfterPurgeElsewhere` beside `deletedNodes`. Elsewhere: `Repository.restoreNode` and
+`purgeNode` (return what they changed), new `Repository` helpers for the pull, `SyncRecorder`
+(`nodePurged` with `seen`, the purge repair), `MatNode` (`afterPurge`), the recycle bin row in
+`sidebar.dart`.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
