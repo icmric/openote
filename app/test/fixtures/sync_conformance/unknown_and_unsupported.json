@@ -1,0 +1,46 @@
+{
+  "about": "An unknown kind is skipped; a newer envelope or an encrypted payload is unsupported.",
+  "ops": [
+    "{\"v\":1,\"dev\":\"a\",\"seq\":1,\"lc\":1,\"ts\":1700000000001,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"x\"}}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":2,\"lc\":2,\"ts\":1700000000002,\"enc\":\"none\",\"op\":\"table.cell\",\"d\":{\"anything\":true}}",
+    "{\"v\":3,\"dev\":\"b\",\"seq\":1,\"lc\":3,\"ts\":1700000000003,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"v3\"}}}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":2,\"lc\":4,\"ts\":1700000000004,\"enc\":\"aes-gcm\",\"op\":\"block.set\",\"d\":\"ciphertext\"}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":3,\"lc\":5,\"ts\":1700000000005,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"z\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"z\"}}}}"
+  ],
+  "expect": {
+    "pages": {
+      "p": {
+        "schema": "onote-page/1",
+        "pageId": "p",
+        "page": {},
+        "blocks": [
+          {
+            "id": "x",
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "x"
+            }
+          },
+          {
+            "id": "z",
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "z"
+            }
+          }
+        ]
+      }
+    },
+    "nodes": {},
+    "blobs": [],
+    "meta": {},
+    "skipped": 3,
+    "unsupported": 2
+  }
+}
