@@ -34,6 +34,11 @@ abstract interface class DocumentEngine {
 
   Future<void> savePage(
       String notebookId, String pageId, List<Block> blocks, PageProps props);
+
+  /// The container's copy of [pageId] was rewritten by something other than
+  /// [savePage] (a pull writing another device's work through): forget
+  /// anything remembered about it, so the next save is not skipped.
+  void pageRewritten(String pageId);
 }
 
 /// Build the canonical page-mirror JSON (identical shape to
@@ -69,6 +74,9 @@ class MirrorEngine implements DocumentEngine {
     // write is part of the point: it was a full page INSERT on the hot path.
     repo.writePage(notebookId, pageId, blocks, props);
   }
+
+  @override
+  void pageRewritten(String pageId) {}
 }
 
 /// The Rust-backed engine. Active whenever [OnoteCore] loaded; every persistence
@@ -118,4 +126,7 @@ class RustEngine implements DocumentEngine {
     _hashes[pageId] = hash;
     _lastSavedHash = hash;
   }
+
+  @override
+  void pageRewritten(String pageId) => _hashes.remove(pageId);
 }

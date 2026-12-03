@@ -286,9 +286,10 @@ Future<VersionView> compareVersion({
   required Set<String> existing,
   required Set<String> inBin,
   required Map<String, String> containerPages,
+  Map<String, int> through = const {},
 }) =>
     offThread(() => _compare(
-        logDir, targetId, cut, existing, inBin, containerPages));
+        logDir, targetId, cut, existing, inBin, containerPages, through));
 
 List<Op> _readOps(String logDir) => OpLogStore(Directory(logDir)).readAll();
 
@@ -506,9 +507,18 @@ class _Ctx {
   }
 }
 
+/// [through]: per other device, the seq the container has folded to (its
+/// watermark). Ops above it are left out of "now", so the comparison is with
+/// what the notebook holds, not with a replay that has other devices' newest
+/// work the container has not been given yet (transport review P2). A device
+/// not named counts as folded in full, as before.
 VersionView _compare(String logDir, String targetId, VersionCut cut,
-    Set<String> existing, Set<String> inBin, Map<String, String> container) {
-  final ops = _readOps(logDir);
+    Set<String> existing, Set<String> inBin, Map<String, String> container,
+    [Map<String, int> through = const {}]) {
+  final ops = [
+    for (final op in _readOps(logDir))
+      if (op.seq <= (through[op.device] ?? op.seq)) op
+  ];
   final now = Materializer()..applyAll(ops);
   final then = _stateAt(ops, cut);
   final scope = scopeOf(ops, targetId);

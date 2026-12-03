@@ -34,6 +34,7 @@ import 'package:openote/sync/materializer.dart';
 import 'package:openote/sync/op.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/page_snapshot.dart';
+import 'package:openote/sync/pull_pipeline.dart';
 import 'package:openote/sync/sync_recorder.dart';
 
 import 'digest.dart';
@@ -173,15 +174,26 @@ class SimDevice {
   void save() {
     final pageId = openPage;
     if (!dirty || pageId == null) return;
-    final blocks = [
-      for (final b in editor)
-        Block.fromJson(jsonDecode(canonicalJson(b.toJson())) as Map<String, dynamic>)
-    ];
+    final (blocks, props) = _editorPage(pageId);
     container[pageId] = {
       for (final b in blocks) b.id: jsonDecode(canonicalJson(b.toJson())) as Map<String, dynamic>
     };
-    final props = PageProps.fromJson(containerProps[pageId]);
     containerProps[pageId] = jsonDecode(canonicalJson(props.toJson())) as Map<String, dynamic>;
+    _record(pageId, blocks, props);
+  }
+
+  (List<Block>, PageProps) _editorPage(String pageId) => (
+        [
+          for (final b in editor)
+            Block.fromJson(
+                jsonDecode(canonicalJson(b.toJson())) as Map<String, dynamic>)
+        ],
+        PageProps.fromJson(containerProps[pageId]),
+      );
+
+  /// `SyncRecorder.recordEdit` as the save and the pull's step 1 call it,
+  /// with the invariants checked.
+  void _record(String pageId, List<Block> blocks, PageProps props) {
     final seqBefore = rec.lastWritten.seq;
     final before = base?.pageId == pageId ? base! : PageSnapshot.empty(pageId);
     // What the replay held for the blocks the user touched, before this save:
@@ -196,13 +208,16 @@ class SimDevice {
     rec.recordEdit(before: before, after: after);
     base = after;
     dirty = false;
-    _checkSave(pageId, seqBefore, before, theirs);
+    _checkSave(pageId, seqBefore, before, theirs, {
+      for (final b in blocks)
+        b.id: jsonDecode(canonicalJson(b.toJson())) as Map<String, dynamic>
+    });
     touched.clear();
     removedByUser.clear();
   }
 
   void _checkSave(String pageId, int seqBefore, PageSnapshot before,
-      Map<String, String?> theirs) {
+      Map<String, String?> theirs, Map<String, Map<String, dynamic>> saved) {
     final state = rec.state.pages[pageId];
     bool changedElsewhere(String id) =>
         theirs[id] != null &&
@@ -212,7 +227,7 @@ class SimDevice {
     // the user changed is what the log says, merged with the other device's
     // change where there was one.
     for (final id in touched) {
-      final b = container[pageId]![id];
+      final b = saved[id];
       if (b == null) continue;
       final want = changedElsewhere(id)
           ? canonicalJson(mergeJson(jsonDecode(before.blocks[id]!), b,
@@ -259,35 +274,47 @@ class SimDevice {
     }
   }
 
-  /// `AppState.syncPull` / `_syncPullLocked`.
+  /// `AppState.syncPull` / `_syncPullLocked`, through the shared per-page
+  /// step (`PageWriteThrough`): the open page's unsaved edits are recorded
+  /// in the same turn as the page is rewritten, not saved first.
   Future<int> pull() async {
     final pending = await rec.pendingForeignOps((k) => settings[k]);
     if (pending.isEmpty && rec.containerBehind.isEmpty) return 0;
-    save(); // the pull flushes first
     final changed = rec.applyForeign(pending);
     final toWrite = {...changed.pages, ...rec.containerBehind};
-    for (final pid in toWrite) {
-      final mirror = rec.materialisedPage(pid);
-      container[pid] = {
-        for (final b in (mirror['blocks'] as List))
-          (b as Map)['id'] as String:
-              jsonDecode(canonicalJson(b)) as Map<String, dynamic>
-      };
-      containerProps[pid] =
-          jsonDecode(canonicalJson(mirror['page'])) as Map<String, dynamic>;
-    }
-    rec.wroteThrough(toWrite);
+    PageWriteThrough(
+      recorder: rec,
+      openPage: () => openPage,
+      recordOpenEdits: () {
+        final pageId = openPage!;
+        if (dirty) {
+          final (blocks, props) = _editorPage(pageId);
+          _record(pageId, blocks, props);
+        }
+        return true;
+      },
+      write: (pid) {
+        final mirror = rec.materialisedPage(pid);
+        container[pid] = {
+          for (final b in (mirror['blocks'] as List))
+            (b as Map)['id'] as String:
+                jsonDecode(canonicalJson(b)) as Map<String, dynamic>
+        };
+        containerProps[pid] =
+            jsonDecode(canonicalJson(mirror['page'])) as Map<String, dynamic>;
+        return true;
+      },
+      receiveOpen: (pid) {
+        editor = _load(pid);
+        base = _containerSnapshot(pid);
+      },
+    ).slice(toWrite);
     final highest = <String, int>{};
     for (final op in pending) {
       if (op.seq > (highest[op.device] ?? 0)) highest[op.device] = op.seq;
     }
     highest.forEach(
         (dev, seq) => rec.markForeignSeen(dev, seq, (k, v) => settings[k] = v));
-    final open = openPage;
-    if (open != null && toWrite.contains(open)) {
-      editor = _load(open);
-      base = _containerSnapshot(open);
-    }
     return pending.length;
   }
 }
