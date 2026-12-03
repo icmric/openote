@@ -334,6 +334,7 @@ void main() {
     await tester.tap(find.textContaining('Sign in to Microsoft'));
     await tester.pump();
     for (var i = 0; i < 100 && !reachedExchange; i++) {
+      // sleep-ok: the step of a polling loop
       await tester.runAsync(() => Future<void>.delayed(
           const Duration(milliseconds: 20)));
     }
@@ -345,6 +346,7 @@ void main() {
 
     gate.complete();
     await tester.runAsync(
+        // sleep-ok: gives a late finish time to misbehave; it can only pass wrongly
         () => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pump();
     expect(tester.takeException(), isNull);

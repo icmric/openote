@@ -152,6 +152,7 @@ void main() {
 
     slow.hold(one);
     final first = app.selectPage(one);
+    // sleep-ok: lets the held read start before the next step
     await Future<void>.delayed(const Duration(milliseconds: 20));
     await app.selectPage(two); // chosen after, arrives first
     slow.release(one);
@@ -228,6 +229,7 @@ void main() {
     final had = pagesIn(nbA.id);
     slow.hold(neighbour.id); // the new page reads its neighbour's shape
     final adding = app.addPage(sectionId: other.id);
+    // sleep-ok: lets the held read start before the next step
     await Future<void>.delayed(const Duration(milliseconds: 20));
     await app.selectNotebook(nbB.id);
     slow.release(neighbour.id);
