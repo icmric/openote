@@ -29,6 +29,7 @@ import '../core/open_target.dart'
 import '../l10n/l10n.dart';
 import '../store/fs.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
+import 'op_log.dart' show blobHashPattern;
 import 'saf_folder.dart';
 
 /// Something to say to the person in words, rather than a stack: the folder they
@@ -77,7 +78,7 @@ String safeFolderName(String title) {
   return s;
 }
 
-final RegExp _hex64 = RegExp(r'^[0-9a-f]{64}$');
+final RegExp _hex64 = blobHashPattern;
 
 /// Make (or find, if an earlier try made it) the notebook's folder inside
 /// [picked] and fill in whatever it does not have yet: the manifest, every log in
@@ -140,7 +141,8 @@ Future<PublishedFolder> publishNotebookToFolder(
 Future<String?> _manifestId(FolderApi folder, String dirId) async {
   try {
     final kids = await folder.list(doc: dirId);
-    final mf = kids.where((e) => !e.dir && e.name == 'manifest.json').firstOrNull;
+    final mf =
+        kids.where((e) => !e.dir && e.name == 'manifest.json').firstOrNull;
     if (mf == null) return null;
     final j = jsonDecode(utf8.decode(await folder.read(mf.id)));
     final id = j is Map ? j['notebookId'] : null;
@@ -169,8 +171,8 @@ Future<void> _fill(
     await f.write(
         parent: rootId,
         name: 'manifest.json',
-        bytes: Uint8List.fromList(utf8.encode(
-            const JsonEncoder.withIndent('  ').convert(manifest))));
+        bytes: Uint8List.fromList(
+            utf8.encode(const JsonEncoder.withIndent('  ').convert(manifest))));
   }
 
   // Every log there is, each only if the folder does not have it.
@@ -207,15 +209,23 @@ Future<void> _fill(
     if (local.isNotEmpty) {
       final blobsId =
           dirId('blobs') ?? await f.makeDir(parent: rootId, name: 'blobs');
-      final have = <String>{
-        for (final e in await f.list(doc: blobsId))
-          if (!e.dir && e.name.length >= 64) e.name.substring(0, 64)
-      };
+      // Every size the folder holds per hash. A copy of the wrong size is a
+      // write an earlier try did not finish (#71): it is sent again rather
+      // than counted as there. An unknown size (-1) counts as there.
+      final have = <String, Set<int>>{};
+      for (final e in await f.list(doc: blobsId)) {
+        if (e.dir || e.name.length < 64) continue;
+        (have[e.name.substring(0, 64)] ??= <int>{}).add(e.size);
+      }
       var done = 0;
       for (final file in local) {
         done++;
         final hash = p.basenameWithoutExtension(file.path);
-        if (have.contains(hash)) continue;
+        final sizes = have[hash];
+        if (sizes != null &&
+            (sizes.any((s) => s < 0) || sizes.contains(file.lengthSync()))) {
+          continue;
+        }
         final bytes = file.readAsBytesSync();
         if (sha256Hex(bytes) != hash) continue;
         onStage?.call(l.driveSendingPicture(done, local.length));

@@ -43,6 +43,24 @@ import '../l10n/l10n.dart' show L;
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'op.dart';
 
+/// A bare blob hash: 64 lowercase hex characters. The one pattern for it.
+final RegExp blobHashPattern = RegExp(r'^[0-9a-f]{64}$');
+
+/// **The bare hash a blob reference names, or null when it names none.**
+///
+/// Strips a leading `sha256:`, lowercases, and requires exactly 64 hex
+/// characters. Anything else (`sha256:../../x`, an absolute path, an empty
+/// string) is not a blob, and every function in [OpLogStore] that touches a
+/// blob file treats it as "no such blob". That is the choke point for #78:
+/// blob references come from other devices' ops and from page content, and
+/// one unchecked join read any file on the machine and could carry it out in
+/// an export.
+String? validBlobHash(String ref) {
+  final bare =
+      (ref.startsWith('sha256:') ? ref.substring(7) : ref).toLowerCase();
+  return blobHashPattern.hasMatch(bare) ? bare : null;
+}
+
 class OpLogStore {
   OpLogStore(this.dir);
 
@@ -91,11 +109,18 @@ class OpLogStore {
   /// REFERENCES are untouched (`sha256:<hash>`, as the op log has always said).
   static const String blobSuffix = '.blob';
 
-  String _bareName(String hash) => hash.replaceFirst('sha256:', '');
-
-  /// Where a blob is written today.
-  File blobFileCanonical(String hash) =>
-      File(p.join(blobsDir.path, '${_bareName(hash)}$blobSuffix'));
+  /// Where a blob is written today, or null when [hash] is not a blob hash.
+  ///
+  /// **Null is "no such blob", and every blob function here goes through it.**
+  /// A hash arrives from other devices' ops and from page content, so it is an
+  /// untrusted string; joined into a path unchecked, `sha256:../../x` read any
+  /// file on the machine (#78). See [validBlobHash].
+  File? blobFileCanonical(String hash) {
+    final bare = validBlobHash(hash);
+    return bare == null
+        ? null
+        : File(p.join(blobsDir.path, '$bare$blobSuffix'));
+  }
 
   /// Where blobs were written before the suffix, and still are read from.
   ///
@@ -104,21 +129,26 @@ class OpLogStore {
   /// and a bare file that Drive has not touched is not a problem. Only the
   /// files Drive actually breaks get the new name, as a side effect of the
   /// repair that was already running for them.
-  File blobFileLegacy(String hash) =>
-      File(p.join(blobsDir.path, _bareName(hash)));
+  File? blobFileLegacy(String hash) {
+    final bare = validBlobHash(hash);
+    return bare == null ? null : File(p.join(blobsDir.path, bare));
+  }
 
   /// The file holding [hash], whichever spelling it is under; the canonical
-  /// path when there is none yet, which is where a write would put it.
-  File blobFile(String hash) {
+  /// path when there is none yet, which is where a write would put it. Null
+  /// when [hash] is not a blob hash.
+  File? blobFile(String hash) {
     final canonical = blobFileCanonical(hash);
+    if (canonical == null) return null;
     if (canonical.existsSync()) return canonical;
-    final legacy = blobFileLegacy(hash);
+    final legacy = blobFileLegacy(hash)!;
     if (legacy.existsSync()) return legacy;
     return canonical;
   }
 
   bool hasBlob(String hash) =>
-      blobFileCanonical(hash).existsSync() || blobFileLegacy(hash).existsSync();
+      (blobFileCanonical(hash)?.existsSync() ?? false) ||
+      (blobFileLegacy(hash)?.existsSync() ?? false);
 
   /// Bytes of [hash]'s file, or null when there is no file **or it cannot be
   /// read right now** — a cloud client holding a lock, a dehydrated
@@ -132,6 +162,7 @@ class OpLogStore {
   /// the container fallback exactly as a not-yet-synced file does.
   Uint8List? readBlob(String hash) {
     final f = blobFile(hash);
+    if (f == null) return null;
     try {
       return f.existsSync() ? f.readAsBytesSync() : null;
     } catch (_) {
@@ -154,11 +185,12 @@ class OpLogStore {
   /// `hasBlob` says yes, `missingBlobs()` says the notebook is complete, and
   /// the picture is broken for ever. See [SyncRecorder.proveBlobs].
   void writeBlob(String hash, Uint8List bytes) {
-    if (hasBlob(hash)) return;
-    blobsDir.createSync(recursive: true);
     // Canonical, explicitly: `blobFile` would answer with the legacy name if
-    // one happened to exist, and a new blob is never written under it.
+    // one happened to exist, and a new blob is never written under it. A name
+    // that is not a blob hash is never written at all.
     final target = blobFileCanonical(hash);
+    if (target == null || hasBlob(hash)) return;
+    blobsDir.createSync(recursive: true);
     final tmp = File('${target.path}.tmp');
     tmp.writeAsBytesSync(bytes, flush: true);
     tmp.renameSync(target.path);
@@ -218,7 +250,7 @@ class OpLogStore {
     return out;
   }
 
-  static final RegExp _hex64 = RegExp(r'^[0-9a-f]{64}$');
+  static final RegExp _hex64 = blobHashPattern;
 
   /// Whether [hash]'s file exists **and its bytes really are [hash]**.
   ///
@@ -230,9 +262,9 @@ class OpLogStore {
   /// on the strength of this answer, so a false "yes" here is data loss later.
   bool blobBytesMatch(String hash) {
     final f = blobFile(hash);
-    if (!f.existsSync()) return false;
+    if (f == null || !f.existsSync()) return false;
     try {
-      return sha256Hex(f.readAsBytesSync()) == hash.replaceFirst('sha256:', '');
+      return sha256Hex(f.readAsBytesSync()) == validBlobHash(hash);
     } catch (_) {
       // Unreadable — a permission error, a file the cloud client has locked.
       // "I could not check" must never read as "it matched".
@@ -262,7 +294,7 @@ class OpLogStore {
     // when EITHER exists, so leaving one behind would make the repair a no-op
     // and the wrong bytes permanent.
     for (final f in [blobFileCanonical(hash), blobFileLegacy(hash)]) {
-      if (f.existsSync()) f.deleteSync();
+      if (f != null && f.existsSync()) f.deleteSync();
     }
   }
 
@@ -291,7 +323,10 @@ class OpLogStore {
   /// redundant copies of blobs."* Bounded by the verification above, and by
   /// only ever touching names that are a hash plus something.
   int tidyRenamedCopies(Iterable<String> hashes) {
-    final wanted = {for (final h in hashes) _bareName(h)};
+    final wanted = {
+      for (final h in hashes)
+        if (validBlobHash(h) case final bare?) bare
+    };
     if (wanted.isEmpty) return 0;
     final copies = renamedBlobCopies();
     var removed = 0;
@@ -322,8 +357,9 @@ class OpLogStore {
       if (f is! File) continue;
       final name = p.basename(f.path);
       if (name.endsWith('.tmp')) continue;
-      final bare =
-          name.endsWith(blobSuffix) ? name.substring(0, name.length - blobSuffix.length) : name;
+      final bare = name.endsWith(blobSuffix)
+          ? name.substring(0, name.length - blobSuffix.length)
+          : name;
       if (_hex64.hasMatch(bare)) out.add(bare);
     }
     return out;

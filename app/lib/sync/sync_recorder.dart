@@ -607,7 +607,7 @@ class SyncRecorder {
       final slice =
           present.sublist(i, math.min(i + _proveBatch, present.length));
       final actual =
-          await _hashFiles([for (final h in slice) store.blobFile(h).path]);
+          await _hashFiles([for (final h in slice) store.blobFile(h)?.path ?? '']);
       for (var j = 0; j < slice.length; j++) {
         final hash = slice[j];
         checked++;
