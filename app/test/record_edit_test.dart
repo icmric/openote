@@ -66,6 +66,21 @@ void main() {
           {'a': 2, 'b': 3});
     });
 
+    test('two pictures\' hashes are not spliced together as text', () {
+      final a = 'sha256:${'a' * 64}', b = 'b' * 64, c = 'c' * 64;
+      expect(
+          mergeJson({
+            'content': {'blob': a}
+          }, {
+            'content': {'blob': b}
+          }, {
+            'content': {'blob': c}
+          }),
+          {
+            'content': {'blob': b}
+          });
+    });
+
     test('a field removed on one side stays removed', () {
       expect(mergeJson({'a': 1, 'b': 1}, {'a': 1}, {'a': 1, 'b': 1, 'c': 4}),
           {'a': 1, 'c': 4});

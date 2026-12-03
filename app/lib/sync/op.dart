@@ -519,6 +519,10 @@ Object? _merge(Object? base, Object? mine, Object? theirs) {
     return out;
   }
   if (mine is String && theirs is String && base is String) {
+    // A content hash (a picture's `blob`, a drawing's `base`) is a name, not
+    // text: spliced together it names nothing, and the picture goes blank.
+    // Mine wins, as for any other value; theirs is still in the history.
+    if (_isHashRef(mine) || _isHashRef(theirs)) return mine;
     return mergeText(base, mine, theirs);
   }
   if (mine is List && theirs is List && base is List) {
@@ -527,6 +531,9 @@ Object? _merge(Object? base, Object? mine, Object? theirs) {
   }
   return mine;
 }
+
+final RegExp _hashRef = RegExp(r'^(sha256:)?[0-9a-fA-F]{64}$');
+bool _isHashRef(String s) => _hashRef.hasMatch(s);
 
 /// Lists whose every item is a map with a string `id` (ink strokes): my
 /// removals and my new or changed items are applied to theirs. Null when the

@@ -25,6 +25,8 @@ import '../ink/ink_codec.dart';
 import '../l10n/l10n.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'device_identity.dart';
+import 'ink_merge.dart';
+import '../core/ids.dart';
 import 'materializer.dart';
 import 'op.dart';
 import 'op_log.dart';
@@ -1333,8 +1335,15 @@ class SyncRecorder {
       // Decoded afresh: the op and the replayed state must not share a map
       // with anything the caller still holds.
       if (base != null && theirs != null && theirs != base) {
-        final merged = mergeJson(
-            jsonDecode(base), jsonDecode(mine), jsonDecode(theirs));
+        final b = jsonDecode(base) as Map<String, dynamic>;
+        final m = jsonDecode(mine) as Map<String, dynamic>;
+        final t = jsonDecode(theirs) as Map<String, dynamic>;
+        if (m['type'] == 'ink' &&
+            (inkInBlob(b) || inkInBlob(m) || inkInBlob(t))) {
+          ops.addAll(_mergeInkOps(pageId, b, m, t, theirs));
+          continue;
+        }
+        final merged = mergeJson(b, m, t);
         debugMerges++;
         if (canonicalJson(merged) == theirs) continue;
         ops.add(_op(OpKind.blockSet, {
@@ -1385,6 +1394,43 @@ class SyncRecorder {
       containerBehind.add(pageId);
     }
   }
+
+  /// **A drawing changed here and on another device** (S7): the strokes are
+  /// merged one by one into a new blob ([mergeInk]) and recorded as a
+  /// `block.set`. When a version cannot be opened (its blob has not arrived),
+  /// nothing is guessed: my drawing is kept as a second box in the same place,
+  /// over theirs, so neither is lost.
+  List<Op> _mergeInkOps(String pageId, Map<String, dynamic> base,
+      Map<String, dynamic> mine, Map<String, dynamic> theirs, String theirsJson) {
+    debugMerges++;
+    final merged = mergeInk(base, mine, theirs,
+        read: store.readBlob,
+        write: (bytes) {
+          final hash = sha256Hex(bytes);
+          blob(hash, inkMimeType, bytes.length, bytes);
+          return hash;
+        });
+    if (merged == null) {
+      debugInkKeptBeside++;
+      final copy = Map<String, dynamic>.of(mine)
+        ..['id'] = newId()
+        ..remove('groupId');
+      return [
+        _op(OpKind.blockSet, {'pageId': pageId, 'block': copy})
+      ];
+    }
+    final json = canonicalJson(merged);
+    if (json == theirsJson) return const [];
+    return [
+      _op(OpKind.blockSet,
+          {'pageId': pageId, 'block': jsonDecode(json) as Map<String, dynamic>})
+    ];
+  }
+
+  /// How many drawings [recordEdit] kept as a second box because a version
+  /// could not be opened. For tests.
+  @visibleForTesting
+  static int debugInkKeptBeside = 0;
 
   /// Whether [state]'s copy of the page is exactly [snap].
   bool _sameAsState(PageSnapshot snap) {
