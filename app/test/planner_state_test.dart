@@ -15,6 +15,7 @@
 //   4. the agenda not noticing a change, which is invisible in a unit test of
 //      any single core and immediately obvious to a user.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -483,6 +484,49 @@ void main() {
       expect(app.planner.calendar?.lastError, isNotNull);
       expect(app.planner.agenda(now: today).length, 1,
           reason: 'a student on a train must not lose their timetable');
+    });
+
+    // #87: a fetch that finished after the person had moved on wrote its feed
+    // back, so a removed subscription came back and a new one never loaded.
+    group('a refresh that outlives its subscription (#87)', () {
+      const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n'
+          'UID:e1\r\nSUMMARY:Tutorial\r\nDTSTART:20260807T140000\r\n'
+          'END:VEVENT\r\nEND:VCALENDAR\r\n';
+
+      test('removing the feed while it loads leaves it removed', () async {
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final (repo, tmp, app, _) = await fixture('onote_plan_87a_');
+        addTearDown(() => cleanup(repo, tmp));
+        final gate = Completer<String>();
+        app.planner.calendarFetcher = (_) => gate.future;
+        final sub = app.planner.subscribeCalendar('https://a.example/t.ics');
+        await Future<void>.delayed(Duration.zero);
+        app.planner.unsubscribeCalendar();
+        gate.complete(ics);
+        await sub;
+        expect(app.planner.calendar, isNull);
+        expect(app.planner.agenda(now: DateTime(2026, 8, 5)), isEmpty);
+      });
+
+      test('a new feed chosen while one loads is fetched too', () async {
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final (repo, tmp, app, _) = await fixture('onote_plan_87b_');
+        addTearDown(() => cleanup(repo, tmp));
+        final first = Completer<String>();
+        final asked = <String>[];
+        app.planner.calendarFetcher = (url) {
+          asked.add(url);
+          return url.contains('old') ? first.future : Future.value(ics);
+        };
+        final one = app.planner.subscribeCalendar('https://old.example/t.ics');
+        await Future<void>.delayed(Duration.zero);
+        final two = app.planner.subscribeCalendar('https://new.example/t.ics');
+        first.complete('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n');
+        await Future.wait([one, two]);
+        expect(asked, ['https://old.example/t.ics', 'https://new.example/t.ics']);
+        expect(app.planner.calendar?.url, 'https://new.example/t.ics');
+        expect(app.planner.agenda(now: DateTime(2026, 8, 5)).length, 1);
+      });
     });
   });
 }

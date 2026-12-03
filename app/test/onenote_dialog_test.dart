@@ -3,6 +3,7 @@
 // The owner's requirement, which is what most of these pin: "i know many users
 // wouldnt be comfortable with signing into their microsoft account either to
 // transfer it, so i want to make it clear there is another option."
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -294,5 +295,60 @@ void main() {
             .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
             .map((b) => b.value),
         everyElement(isFalse));
+  });
+
+  testWidgets('a sign-in that finishes after Cancel does nothing to the closed '
+      'dialog (#108)', (tester) async {
+    // `_signIn` awaited the browser sign-in and then ran `_load`, which starts
+    // with `setState`. Cancel is always enabled, so the dialog could be gone
+    // by then and the call landed on a disposed State.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    // The test binding answers every HttpClient with a 400; this one wants the
+    // real loopback listener.
+    HttpOverrides.global = null;
+    final gate = Completer<void>();
+    var reachedExchange = false;
+    GraphAuth.debugOpenBrowser = (url) async {
+      final redirect = Uri.parse(Uri.parse(url).queryParameters['redirect_uri']!);
+      final state = Uri.parse(url).queryParameters['state']!;
+      unawaited(() async {
+        final c = HttpClient();
+        final req = await c.getUrl(redirect
+            .replace(queryParameters: {'code': 'THE-CODE', 'state': state}));
+        final res = await req.close();
+        await res.drain<void>();
+        c.close(force: true);
+      }());
+      return true;
+    };
+    GraphAuth.debugTokenEndpoint = (body) async {
+      reachedExchange = true;
+      await gate.future;
+      return (200, {'access_token': 'AT', 'expires_in': 3600});
+    };
+    GraphClient.debugFetch = (url) async =>
+        (200, '{"value":[{"id":"nb1","displayName":"Physics"}]}',
+            <String, String>{});
+
+    await open(tester);
+    await tester.tap(find.textContaining('Sign in to Microsoft'));
+    await tester.pump();
+    for (var i = 0; i < 100 && !reachedExchange; i++) {
+      // sleep-ok: the step of a polling loop
+      await tester.runAsync(() => Future<void>.delayed(
+          const Duration(milliseconds: 20)));
+    }
+    expect(reachedExchange, isTrue, reason: 'precondition: sign-in is mid-way');
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel'), findsNothing, reason: 'the dialog is closed');
+
+    gate.complete();
+    await tester.runAsync(
+        // sleep-ok: gives a late finish time to misbehave; it can only pass wrongly
+        () => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 }

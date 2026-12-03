@@ -301,6 +301,13 @@ Future<bool> runLinkFlow(
     pages: pages,
   );
   if (choice == null) return false;
+  // **The dialog took as long as the person took.** The editor may have gone
+  // (another page opened) or its text moved (a pull, a paste), and the site was
+  // worked out before any of that. Write only where the same words are still
+  // under the same offsets (#107).
+  if (!context.mounted || linkSiteAt(ctl.text, ctl.selection) != site) {
+    return false;
+  }
 
   final edit = choice.remove
       ? removeLink(ctl.text, site)
