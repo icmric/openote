@@ -43,6 +43,8 @@ library;
 
 import 'package:xml/xml.dart';
 
+import '../core/escape_html.dart';
+
 /// Every `<math>` element in [htmlSource], replaced by inline `$…$` LaTeX.
 ///
 /// Done as a source-level substitution BEFORE the HTML is parsed, for the
@@ -55,11 +57,7 @@ String inlineMathIntoHtml(String htmlSource) {
     if (latex.trim().isEmpty) return '';
     // `$` is not special to HTML, but `<`, `>` and `&` are, and LaTeX uses all
     // three. Escaping here means the parser hands the text back unchanged.
-    final escaped = '\$$latex\$'
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;');
-    return escaped;
+    return escapeHtml('\$$latex\$', quotes: false);
   });
 }
 
