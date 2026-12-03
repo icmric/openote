@@ -491,6 +491,58 @@ typedef. New code in `lib/sync/undo_rebase.dart`. Nothing on S6's or S7's paths.
   not reproducible in TypeScript. ADR §7 proposes sha256 of the line, before conflict-copy merging
   ships in a release.
 
+### The same-stamp fingerprint (ADR-0009 §7, 3 December)
+
+- Found: the order of two different ops under one stamp was already the SHA-256 of their lines
+  (`Op.digest`, commit c826998, pinned in `op_order_pin_test.dart`). What still used
+  `String.hashCode` was the in-process test "are these the same op". Sets of ops (`stampOf`, used by
+  the pull, the slow path and the late-copy scan) now hold and compare the line itself, so no hash
+  decides it. `op_source`'s duplicate check compares lines too.
+- Kept on `line.hashCode`: the materialiser's applied record (two ints per op). SHA-256 of every
+  line measured 530 ms per 150,000 ops against about 900 ms for a whole open, far over the 5% bar,
+  and the record only compares ops already under one `(device, seq, lamport)`. It is never written
+  anywhere, so no release depends on it. The ADR text is updated.
+- Test: `op_order_pin_test.dart` "two ops under one stamp are two entries in a set of stamps".
+
+### S7: ink on two devices (J; #65 and #72 were done in batches 1 and 4)
+
+No `app_state.dart` function is changed by this step. Files: new `lib/sync/ink_merge.dart`,
+`SyncRecorder.recordEdit` (its merge branch), `mergeJson` in `op.dart`.
+
+- **Root cause as found:** a drawing in the log is a reference to a blob (`content.ink.base`), not
+  strokes, so `_diffInk` never applies to it and the S2 three-way merge saw two different
+  references. `mergeJson` then merged the two hashes **as text**: the result named a blob that does
+  not exist, and the drawing went blank on every device (the strokes stayed in the history). Found
+  by the new AppState test; it fails on the old code with the page showing no strokes at all.
+- **Fix:** `mergeInk` opens base, mine and theirs and merges stroke by stroke into a new blob,
+  recorded as a `blob.put` and a `block.set`. Strokes are matched by their bytes in the blob format,
+  not by id, because a decoded stroke's id is derived from the blob it came out of. Mine minus base
+  is what I drew, base minus mine what I rubbed out, both applied to theirs with duplicates counted.
+  Everything else in the block merges field by field; a loose block is fitted to its strokes.
+  **Fail safe:** if a version cannot be opened (its blob has not arrived, the bytes do not match
+  the name, an overlay this build does not merge), nothing is guessed: mine is recorded as a second
+  box at the same place, over theirs (`debugInkKeptBeside`).
+- **Also:** `mergeJson` no longer splices two content hashes as text anywhere (a picture's `blob`
+  replaced on both devices); mine wins, theirs stays in the history.
+- **Where this applies, and where it does not:** it is the S2 merge, so it covers a save or pull
+  that meets another device's change the editor had not received (a restart with their lines in
+  the log, an edit landing while a pull writes). Two devices changing **the same drawing** before
+  either has seen the other (both saved, then both pulled) still resolve by the total order: the
+  later reference wins and the other change is hidden. Same as text in one box: that is D7 / S9
+  (ADR-0009 option B, the hidden device writes the merge), and `mergeInk` is the merge it will call.
+  New strokes do not meet this: each device's new strokes go into a block named after its own first
+  stroke (`InkStorage._gatherLoose`), so two people drawing on one page never write the same block.
+- **Not done, and why:** the plan said two-device ink goes into the harness. The harness's devices
+  have no blob store and no `InkStorage`, so instead the two-device test drives two real `AppState`s
+  on one shared folder.
+- **Tests.** `ink_merge_test.dart` (7): strokes drawn on both sides kept, a stroke rubbed out over
+  there stays out, duplicates counted, the loose block refitted, an unarrived blob and bytes that do
+  not match kept beside, an inline side read. Six fail with the ink branch taken out.
+  `ink_two_devices_test.dart`: the restart case through the real `AppState` (fails on the old code:
+  the page shows nothing), and three seeds of two devices taking turns drawing and rubbing out each
+  other's strokes on one page, converging with nothing lost or brought back. `record_edit_test`:
+  two hashes are not spliced.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a

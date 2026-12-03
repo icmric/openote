@@ -41,9 +41,9 @@ new format is written, compatibility with 1.0.x devices, and the conformance cor
 - **Phase 1 already merges at the writer.** S2's `recordEdit` three-way merges a box changed on both
   sides and records the merged result as an ordinary `block.set`. The conflict-copy work records "Keep
   both" as ordinary ops too. Both are readable by every 1.0.x build, because only the result travels.
-- **The op fingerprint is the Dart VM's `String.hashCode`** (`Op.fingerprint`, used as the last
-  tie-break in `Op.compare` since the conflict-copy merge). The Dart language does not promise that
-  value stays the same across SDK versions, and a TypeScript server cannot compute it. See §7.
+- **The op fingerprint was the Dart VM's `String.hashCode`** where two ops under one stamp were told
+  apart. The Dart language does not promise that value stays the same across SDK versions, and a
+  TypeScript server cannot compute it. The order already used SHA-256; see §7 for what changed.
 - **Ink in the container is the `OIS1` binary blob** (`ink/ink_codec.dart`), a fixed layout. `Stroke`
   drops unknown keys, so no per-stroke field can be added without a new blob layout, and blobs travel
   to 1.0.x devices, which cannot read a new one.
@@ -170,15 +170,15 @@ The owner agreed per-stroke fields wait for this change. The blob layout is what
   payload. 1.0.x already treats any `enc` other than `none` as unreadable and goes read-only, which is
   the correct, safe answer, so no envelope bump is needed for it. It goes through the §5 gate like any
   format. Key management is its own design (server plan §3).
-- **The fingerprint must become a specified hash.** `Op.fingerprint` is `String.hashCode`, which Dart
-  does not promise is stable across SDK versions, and which TypeScript cannot reproduce. It only orders
-  two different ops under one stamp (two installs as one device), but if two builds disagree, devices
-  diverge for ever on exactly those pages. Proposed: the first 16 hex characters of sha256 of the line
-  in UTF-8 (the same as `textFingerprint`), with the line as the reader got it (a trailing `\r` cut).
-  This is not a format change and needs no gate: it changes only the order of ops that share a stamp,
-  which 1.0.x orders arbitrarily anyway. **It should land before the conflict-copy merge ships in a
-  release**, so no released build depends on the old order. The replay pin will show whether any real
-  notebook is affected (none is expected).
+- **The fingerprint must become a specified hash.** *Done, 3 Dec.* The order of two different ops
+  under one stamp (two installs as one device) was already the SHA-256 of the line, compared byte by
+  byte (`Op.digest`, pinned in `op_order_pin_test.dart`), since the conflict-copy merge. What was left
+  on `String.hashCode` was the in-process test of "are these two the same op". Sets of ops now
+  compare the lines themselves (`stampOf`), so a hash never decides it. The materialiser's applied
+  record (two ints per op) keeps `line.hashCode` as its key: SHA-256 of every line costs about 530 ms
+  on a 150,000-op open, against about 900 ms for the whole open, and that record only compares ops
+  already under one `(device, seq, lamport)`. It is never written anywhere, so no released build can
+  depend on it. This is not a format change and needs no gate.
 - **No author or session id per op.** On a server every device belongs to one person, so the device id
   already says who. Per-person undo (D6) works per device. Paste source (server plan §6.9), if built,
   is an optional data field, which needs no change either.
