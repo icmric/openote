@@ -432,6 +432,9 @@ void main() {
       await app.flushSave();
       expect(countRows('block_authors'), 1);
 
+      // Binned first: "Delete permanently" is only for what is in the bin, and
+      // `purgeDeleted` now refuses anything else (#105).
+      await app.deleteNode(page);
       app.purgeDeleted(page);
       // MUTATION: drop `REFERENCES nodes(id) ON DELETE CASCADE` from
       // `block_authors` in `database.dart` and this is 1 — the exact orphan

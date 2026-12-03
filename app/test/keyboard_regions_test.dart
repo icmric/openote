@@ -4,8 +4,10 @@
 // Flutter focus from source has been wrong here before (phase 2's note: a
 // HardwareKeyboard handler's `true` does not stop the framework's own
 // Shortcuts), so the claims are made by pressing the keys.
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -238,6 +240,66 @@ void main() {
           reason: 'F6 must not pull focus out from under a dialog');
       expect(find.text('Keyboard shortcuts'), findsOneWidget);
     });
+  });
+
+  group('shortcuts stand down behind a dialog (#105 #106 #107)', () {
+    // Desktop chords: widget tests default to Android here. The override has
+    // to be put back inside the test body, before the framework's own check.
+    Future<void> onWindows(Future<void> Function() body) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        await body();
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
+
+    testWidgets('Delete, Ctrl+PageDown, Ctrl+N, Ctrl+Z and tool letters change nothing',
+        (tester) => onWindows(() async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await pumpShell(tester);
+      // A block selected on the page, as when its menu is open.
+      app.select(a.id);
+      await tester.pump();
+
+      final ctx = tester.element(find.byType(AppShell));
+      unawaited(showDialog<void>(
+          context: ctx,
+          builder: (_) => const AlertDialog(content: Text('Sure?'))));
+      await tester.pumpAndSettle();
+      expect(find.text('Sure?'), findsOneWidget);
+
+      final page = app.pageId;
+      final pages = app.nodes.length;
+      final blocks = app.blocks.length;
+      final tool = app.tool;
+
+      await key(tester, LogicalKeyboardKey.delete);
+      await key(tester, LogicalKeyboardKey.pageDown, ctrl: true);
+      await key(tester, LogicalKeyboardKey.keyN, ctrl: true);
+      await key(tester, LogicalKeyboardKey.keyZ, ctrl: true);
+      await key(tester, LogicalKeyboardKey.keyV, ctrl: true);
+      await key(tester, LogicalKeyboardKey.keyP);
+      await key(tester, LogicalKeyboardKey.keyE);
+
+      expect(app.blocks.length, blocks, reason: 'Delete must not reach the page');
+      expect(app.pageId, page, reason: 'Ctrl+PageDown must not switch page');
+      expect(app.nodes.length, pages, reason: 'Ctrl+N must not add a page');
+      expect(app.tool, tool, reason: 'a tool letter must not change the tool');
+      expect(find.text('Sure?'), findsOneWidget);
+      Navigator.of(ctx, rootNavigator: true).pop();
+      await tester.pumpAndSettle();
+    }));
+
+    testWidgets('and the same keys still work with nothing on top',
+        (tester) => onWindows(() async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await pumpShell(tester);
+      app.select(null);
+      await tester.pump();
+      await key(tester, LogicalKeyboardKey.keyP);
+      expect(app.tool, Tool.pen, reason: 'the gate is not a blanket off');
+    }));
   });
 
   group('an editor being typed in is never shadowed', () {

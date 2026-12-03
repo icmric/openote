@@ -7,6 +7,7 @@
 // have been invisible to a person reading the exported page AND to anything
 // calling the API, with nothing on either side to say a block went missing.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -121,5 +122,50 @@ void main() {
     expect(md, contains('Graph of'));
     expect(md, contains('Evaluate'));
     expect(md, contains('9'), reason: '3² = 9');
+  });
+
+  group('a picture written into a paragraph (#80)', () {
+    // 1x1 PNG header is enough for the sniff.
+    final png = Uint8List.fromList(
+        [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+
+    test('leaves as an assets/ file, not a notebook-private sha256 link', () {
+      if (!haveSqlite) return;
+      final hash =
+          repo.putBlob(app.notebookId!, png, 'image/png').replaceFirst('sha256:', '');
+      final assets = <String, String>{};
+      final md = pageMarkdownOf(
+          app,
+          'P',
+          [
+            Block(type: BlockType.text, x: 0, y: 0, content: {
+              'text': 'before ![fig](sha256:$hash) after'
+            })
+          ],
+          assetsOut: assets);
+      expect(md, isNot(contains('sha256:')));
+      expect(md, contains('![fig](assets/$hash.png)'));
+      expect(assets, {hash: 'assets/$hash.png'},
+          reason: 'so the exporter writes the file the link names');
+    });
+
+    test('a card side is exported the same way', () {
+      if (!haveSqlite) return;
+      final hash =
+          repo.putBlob(app.notebookId!, png, 'image/png').replaceFirst('sha256:', '');
+      final assets = <String, String>{};
+      final md = pageMarkdownOf(
+          app,
+          'P',
+          [
+            Block(type: BlockType.flashcard, x: 0, y: 0, content: {
+              'front': 'Q ![a](sha256:$hash)',
+              'back': 'A'
+            })
+          ],
+          assetsOut: assets);
+      expect(md, isNot(contains('sha256:')));
+      expect(assets.keys, [hash]);
+    });
   });
 }

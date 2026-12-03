@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/model/tags.dart';
 import 'package:openote/state/app_state.dart';
+import 'package:openote/state/page_protection.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/study/flashcards.dart';
 import 'package:openote/study/study_stats.dart';
@@ -75,6 +76,41 @@ void main() {
     final s = app.study.cardState(card.id);
     expect(s.dueAt - nowMs(), lessThan(3600000));
   });
+
+  for (final how in ['locked', 'in the recycle bin']) {
+    test('grading a card does not erase the history of a page that is $how (#68)',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final (repo, tmp, app) = await fixture('onote_study_prune_', 3);
+      addTearDown(() => cleanup(repo, tmp));
+
+      String pageId(String title) =>
+          app.nodes.firstWhere((n) => n.title == title).id;
+      final cardOn1 =
+          app.study.deck().firstWhere((c) => c.pageId == pageId('Page 1'));
+      final cardOn2 =
+          app.study.deck().firstWhere((c) => c.pageId == pageId('Page 2'));
+      app.study.gradeCard(cardOn1.id, Grade.good);
+      expect(app.study.cardState(cardOn1.id).dueAt, greaterThan(0),
+          reason: 'precondition: Page 1 has a review history');
+
+      if (how == 'locked') {
+        app.protectNode(pageId('Page 1'), '1234', UnlockPolicy.always);
+        expect(app.isLocked(pageId('Page 1')), isTrue, reason: 'precondition');
+      } else {
+        await app.deleteNode(pageId('Page 1'));
+      }
+      expect(app.study.deck().any((c) => c.id == cardOn1.id), isFalse,
+          reason: 'precondition: its card is not in the deck any more');
+
+      // Grading on ANOTHER page runs the prune.
+      app.study.gradeCard(cardOn2.id, Grade.good);
+
+      expect(app.study.cardState(cardOn1.id).dueAt, greaterThan(0),
+          reason: 'its review history must survive');
+      app.cancelPendingSave();
+    });
+  }
 
   test('practice ignores the schedule and does not overwrite it', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

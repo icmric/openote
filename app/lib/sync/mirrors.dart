@@ -145,7 +145,8 @@ bool isUntouchedOldDefault(MirrorTarget m, Object? json) {
 /// [containerPath] is the `.onote` beside (or, once a device joins a shared
 /// folder, far from) the log directory. A backup copies it in; a mirror does
 /// not. [snapshot] is how to obtain a *consistent* copy of it (SQLite's own
-/// `VACUUM INTO`); a plain file copy is the fallback.
+/// `VACUUM INTO`). If it is given and fails, the backup fails: a plain file
+/// copy is only for a caller that supplies no snapshot at all.
 Future<String?> mirrorNotebook(String sourceDir, MirrorTarget target,
     {String? containerPath,
     bool Function(String destPath)? snapshot,

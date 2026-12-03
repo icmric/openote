@@ -75,7 +75,7 @@ abstract interface class PlannerDocument {
   /// tasks from the whole notebook, so "the open page" is the wrong default for
   /// every row except the ones you happen to be looking at.
   bool setTagDue(String blockId, int line, TagKind kind, DateTime? day,
-      {String? pageId});
+      {String? pageId, Object? kindKey});
 
   /// The reader's language, for the words a row carries when the note has
   /// none of its own (an untitled section, an empty line).

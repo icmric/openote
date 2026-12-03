@@ -51,12 +51,18 @@ abstract class OnoteTextEditor {
   /// machinery key on. [partObjects] gives a part objects of its OWN (a card's
   /// code blocks, kept in the card): told the session's keyboard hand-over,
   /// it returns the host they are drawn and saved through.
+  ///
+  /// **[beforeChange]** runs before an edit touches anything, so the host can
+  /// take its undo snapshot while the block still holds the objects the edit
+  /// is about to drop: deleting a table's reference prunes its payload, and a
+  /// snapshot taken after that could not bring the table back (#64).
   OnoteEditSession openSession({
     required Block block,
     required AppState app,
     required ValueChanged<String> onChanged,
     String? text,
     bool part = false,
+    VoidCallback? beforeChange,
     InlineAtomHost Function(
             {required void Function(bool holding) onKeyboard,
             required void Function(String id) onExit})?

@@ -81,6 +81,60 @@ void main() {
   Block text(String t, {double y = 100}) =>
       Block(type: BlockType.text, x: 60, y: y, w: 400, content: {'text': t});
 
+  testWidgets('a copied page\'s graph follows the copied equation',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final eq = Block(
+        type: BlockType.math, x: 60, y: 100, content: {'latex': 'y=2x'});
+    final graph = Block(
+        type: BlockType.graph, x: 60, y: 300, content: {'from': eq.id});
+    final src = page('Maths', [eq, graph]);
+    await app.selectPage(src.id);
+
+    final copyId = (await app.duplicatePage(src.id))!;
+    final copy = app.readPage(copyId).blocks;
+    final copiedEq = copy.firstWhere((b) => b.type == BlockType.math);
+    final copiedGraph = copy.firstWhere((b) => b.type == BlockType.graph);
+    expect(copiedGraph.content['from'], copiedEq.id,
+        reason: 'the copy\'s graph reads the copy\'s equation, not the '
+            'original\'s');
+    expect(copiedEq.id, isNot(eq.id));
+    app.cancelPendingSave();
+  });
+
+  testWidgets('duplicating a block keeps everything it carries', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    // A block a NEWER build wrote: a type this one has no name for, with an
+    // envelope field of its own, rotated, raised and framed.
+    final future = Block.fromJson({
+      'id': 'f1',
+      'type': 'hologram',
+      'x': 10.0,
+      'y': 20.0,
+      'w': 100.0,
+      'rotation': 0.5,
+      'z': 4,
+      'frameId': 'frame1',
+      'content': {'k': 1},
+      'shiny': true,
+    });
+    final src = page('P', [future]);
+    await app.selectPage(src.id);
+
+    app.duplicateBlock('f1');
+
+    final copy = app.blocks.firstWhere((b) => b.id != 'f1');
+    final j = copy.toJson();
+    expect(j['type'], 'hologram', reason: 'written back as it was found');
+    expect(j['shiny'], true);
+    expect(copy.rotation, 0.5);
+    expect(copy.z, greaterThanOrEqualTo(4), reason: 'raised to the front, never reset');
+    expect(copy.frameId, 'frame1');
+    expect(copy.groupId, isNull);
+    expect(copy.content['k'], 1);
+    app.cancelPendingSave();
+  });
+
   testWidgets('the copy is a copy: same content, new ids, filed beneath',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

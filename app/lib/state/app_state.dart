@@ -510,8 +510,9 @@ class AppState extends ChangeNotifier
       : _repo.pageIdsWithCards(notebookId!).toSet();
 
   @override
-  Set<String> allBlockIds() =>
-      notebookId == null ? const {} : _repo.allBlockIds(notebookId!);
+  Set<String> allBlockIds({Set<String>? onPages}) => notebookId == null
+      ? const {}
+      : _repo.allBlockIds(notebookId!, onPages: onPages);
 
   /// Pages in this notebook whose *content* matches [query] (TEXT-7).
   /// The navigator searches titles itself; this is the other half.
@@ -5571,6 +5572,9 @@ class AppState extends ChangeNotifier
           shouldCancel: shouldCancel,
           skipPageIds: u.donePageIds.toSet(),
           seedLinks: u.linkMap,
+          // The notebook is the student's already; its sections are not a
+          // starter to clear away (#58).
+          purgeStarter: false,
         );
       } finally {
         client.close();
@@ -6126,15 +6130,20 @@ class AppState extends ChangeNotifier
     if (writingInCard) return;
     final idx = line ?? _caretLine(b);
     pushUndo();
-    final tags = [...NoteTag.listFrom(b.content)];
-    final at = tags.indexWhere((t) => t.line == idx && t.kind == kind);
-    if (at >= 0) {
-      tags.removeAt(at);
-    } else {
-      tags.add(NoteTag(
-          kind: kind, line: idx, checked: kind == TagKind.todo ? false : null));
+    // Only the first match goes: tags this version cannot read stay as stored.
+    var removed = false;
+    final had = NoteTag.updateWhere(b.content, (t) {
+      if (removed) return false;
+      return removed = t.line == idx && t.kind == kind && t.rawKind == null;
+    }, (_) => null);
+    if (!had) {
+      NoteTag.append(
+          b.content,
+          NoteTag(
+              kind: kind,
+              line: idx,
+              checked: kind == TagKind.todo ? false : null));
     }
-    NoteTag.writeInto(b.content, tags);
     updateBlock(b);
     // **No `docRevision++`.** Every block widget is keyed by it, so bumping it
     // threw the text box away and built a new one — with a fresh controller,
@@ -6151,14 +6160,8 @@ class AppState extends ChangeNotifier
     final b = blocks.where((x) => x.id == blockId).firstOrNull;
     if (b == null) return;
     pushUndo();
-    final tags = [
-      for (final t in NoteTag.listFrom(b.content))
-        if (t.line == line && t.kind == TagKind.todo)
-          t.copyWith(checked: checked)
-        else
-          t
-    ];
-    NoteTag.writeInto(b.content, tags);
+    NoteTag.updateWhere(b.content, (t) => t.line == line && t.kind == TagKind.todo,
+        (t) => t.copyWith(checked: checked));
     updateBlock(b);
     docRevision++;
     notifyListeners();
@@ -6178,26 +6181,24 @@ class AppState extends ChangeNotifier
   /// caller says *what* changes and this says *where*. Returns whether anything
   /// did.
   bool _updateTag(String pageId_, String blockId, int line, TagKind kind,
-      NoteTag Function(NoteTag) change) {
+      NoteTag Function(NoteTag) change,
+      {Object? kindKey}) {
     final nb = notebookId;
     if (nb == null) return false;
 
-    List<NoteTag>? apply(Block b) {
-      final tags = NoteTag.listFrom(b.content);
-      if (!tags.any((t) => t.line == line && t.kind == kind)) return null;
-      return [
-        for (final t in tags)
-          if (t.line == line && t.kind == kind) change(t) else t
-      ];
-    }
+    // [kindKey] tells two unrecognised kinds on one line apart, which [kind]
+    // (both `custom`) cannot. Without it the first match is the only one.
+    bool test(NoteTag t) =>
+        t.line == line &&
+        t.kind == kind &&
+        (kindKey == null || t.kindKey == kindKey);
 
     if (pageId_ == pageId) {
       final b = blocks.where((x) => x.id == blockId).firstOrNull;
       if (b == null) return false;
-      final next = apply(b);
-      if (next == null) return false;
+      if (!NoteTag.listFrom(b.content).any(test)) return false;
       pushUndo();
-      NoteTag.writeInto(b.content, next);
+      NoteTag.updateWhere(b.content, test, change);
       updateBlock(b);
       docRevision++;
       notifyListeners();
@@ -6211,9 +6212,7 @@ class AppState extends ChangeNotifier
     final data = readPage(pageId_);
     final b = data.blocks.where((x) => x.id == blockId).firstOrNull;
     if (b == null) return false;
-    final next = apply(b);
-    if (next == null) return false;
-    NoteTag.writeInto(b.content, next);
+    if (!NoteTag.updateWhere(b.content, test, change)) return false;
     importBatch(nb, () => importPage(nb, pageId_, data.blocks, data.props));
     docRevision++;
     notifyListeners();
@@ -6223,9 +6222,10 @@ class AppState extends ChangeNotifier
   /// Give a tag a due day, or (with null) take it away (v0.5 stage 2).
   @override
   bool setTagDue(String blockId, int line, TagKind kind, DateTime? day,
-          {String? pageId}) =>
+          {String? pageId, Object? kindKey}) =>
       _updateTag(pageId ?? this.pageId ?? '', blockId, line, kind,
-          (t) => t.withDue(day));
+          (t) => t.withDue(day),
+          kindKey: kindKey);
 
   /// Tick a to-do off, wherever in the notebook it lives.
   bool setTagCheckedOn(
@@ -9160,8 +9160,7 @@ class AppState extends ChangeNotifier
         var text = b.content['text'] as String? ?? '';
         for (final a in InlineAtom.allIn(b.content).values) {
           final fresh = newId();
-          atoms[fresh] = InlineAtom(id: fresh, type: a.type, content: a.content)
-              .toJson();
+          atoms[fresh] = a.copyWith(id: fresh).toJson();
           text = text.replaceAll(
               '${InlineAtom.scheme}${a.id}', '${InlineAtom.scheme}$fresh');
         }
@@ -9440,7 +9439,12 @@ class AppState extends ChangeNotifier
   /// two windows onto one equation is a thing people do want. A substitute
   /// block follows the exact same rule — it is the graph's sibling for one
   /// point rather than a curve.
-  void _relinkGraphs(Map<String, String> oldToNew) {
+  void _relinkGraphs(Map<String, String> oldToNew) =>
+      relinkGraphsIn(blocks, oldToNew);
+
+  /// [_relinkGraphs] over any list of blocks: a page copy relinks the copy's
+  /// own blocks before they are written.
+  static void relinkGraphsIn(List<Block> blocks, Map<String, String> oldToNew) {
     if (oldToNew.isEmpty) return;
     final live = {for (final b in blocks) b.id};
     final pasted = oldToNew.values.toSet();
@@ -12117,10 +12121,15 @@ class AppState extends ChangeNotifier
     // reused them would answer for the original — two pages laying claim to
     // one review schedule. Blob references are copied AS THEY ARE: the bytes
     // are content-addressed, so a picture is shared rather than stored twice.
+    final oldToNew = <String, String>{};
     final copied = [
       for (final b in data.blocks)
-        Block.fromJson({...b.toJson(), 'id': newId()})
+        Block.fromJson({...b.toJson(), 'id': oldToNew[b.id] = newId()})
     ];
+    // A graph or substitute block names the equation it was made from by id.
+    // Without this the copy's graph followed the ORIGINAL page's equation:
+    // edit the numbers on the copy and its graph did not move.
+    relinkGraphsIn(copied, oldToNew);
     importPage(nb, copy.id, copied, data.props);
 
     _copyOwnProtection(pageId, copy.id);
@@ -12492,6 +12501,13 @@ class AppState extends ChangeNotifier
 
   void purgeDeleted(String id) {
     if (notebookIsReadOnly(notebookId!)) return;
+    // **Still in the bin?** "Delete permanently" asks first, and the answer
+    // can arrive after the item was restored (Ctrl+Z behind the dialog,
+    // another device, a sync). `purgeNode` ends in an unconditional DELETE,
+    // so without this a restored page was destroyed (#105). The check lives
+    // here and not in `NotebookWriter.purgeNode`, because the importer purges
+    // live, seeded nodes through that.
+    if (!_repo.loadDeletedNodes(notebookId!).any((d) => d.id == id)) return;
     _repo.purgeNode(notebookId!, id);
     _recorderFor(notebookId!)?.nodePurged(id);
     _binItems = null;
@@ -13912,19 +13928,21 @@ class AppState extends ChangeNotifier
     final src = blocks.where((b) => b.id == id).firstOrNull;
     if (src == null) return;
     pushUndo();
-    final fresh = Block(
-      id: newId(),
-      type: src.type,
-      x: src.x + 24,
-      y: src.y + 24,
-      w: src.w,
-      h: src.h,
-      placement: src.placement,
+    // Through the format, the way paste does. Naming the fields here dropped
+    // every one the list forgot: `rawType` and `unknownFields` (a newer
+    // build's block came back as `unknown`), `rotation`, `z`, `access` and
+    // `frameId`.
+    final fresh = Block.fromJson({
+      ...jsonDecode(jsonEncode(src.toJson())) as Map<String, dynamic>,
+      'id': newId(),
+      'createdAt': nowMs(),
       // No `groupId`, and deliberately: the copy is a new thing, not another
       // member of what it was copied from. Joining the original's group would
       // make the next drag of that group carry the duplicate off with it.
-      content: jsonDecode(jsonEncode(src.content)) as Map<String, dynamic>,
-    );
+      'groupId': null,
+      'x': src.x + 24,
+      'y': src.y + 24,
+    });
     if (fresh.type == BlockType.ink) {
       for (final sj in (fresh.content['strokes'] as List)) {
         (sj as Map)['id'] = newId();

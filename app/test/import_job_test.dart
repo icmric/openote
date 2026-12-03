@@ -26,6 +26,8 @@ import 'package:openote/export/import_job.dart';
 import 'package:openote/export/import_status.dart';
 import 'package:openote/export/import_sink.dart';
 import 'package:openote/export/onenote_import.dart';
+import 'package:openote/onenote/graph_auth.dart';
+import 'package:openote/onenote/graph_problem.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -330,6 +332,25 @@ void main() {
       expect(job.isFinished, isTrue,
           reason: 'the job never reached a terminal state within 60s');
     }
+
+    test('a failed resume never deletes the notebook it resumes into (#59)',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final (repo, _, app, nb) = await fixture('onote_resume_auth_');
+      // A second notebook, so "refuses to delete the last one" cannot be what
+      // saves the first.
+      await app.importCreateNotebook('Other');
+
+      final job = ImportJob.startFromCloud(app, 'Resumed', (sink, p, c) async {
+        throw GraphAuthException(GraphProblem.signedOut);
+      }, graphNotebookId: 'g1', intoNotebook: nb);
+      expect(job, isNotNull);
+      await settle(job!);
+
+      expect(job.state, ImportJobState.failed);
+      expect(repo.notebooks.map((n) => n.id), contains(nb),
+          reason: 'the notebook was the student\'s before this run began');
+    });
 
     test('an import lands, and the card can say what arrived', () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
