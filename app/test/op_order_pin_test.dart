@@ -88,4 +88,16 @@ void main() {
     expect(Op.compare(made, Op.decode(_line('left'))!), 0);
     expect(Op.compare(made, Op.decode(_line('right'))!), greaterThan(0));
   });
+
+  // ADR-0009 §7: nothing that decides which ops are one op rests on the Dart
+  // VM's string hash. Sets of ops compare the lines themselves.
+  test('two ops under one stamp are two entries in a set of stamps', () {
+    final a = Op.decode(_line('left'))!;
+    final b = Op.decode(_line('right'))!;
+    final again = Op.decode('${_line('left')}\r')!;
+    final seen = <OpStamp>{stampOf(a)};
+    expect(seen.add(stampOf(b)), isTrue);
+    expect(seen.add(stampOf(again)), isFalse);
+    expect(stampOf(a).line, a.line);
+  });
 }

@@ -300,10 +300,18 @@ class Op {
   String get line => _line ??= encode();
   String? _line;
 
-  /// **This process's key for [line]**, for telling two ops under one stamp
-  /// apart in sets and indexes. Equality only: it is never written anywhere
-  /// and never orders anything, since `String.hashCode` is not specified and
-  /// may change between Dart versions. Ordering uses [digest].
+  /// **This process's key for [line]**, for the materialiser's record of
+  /// which ops it has applied (two ints per op). Equality only: it is never
+  /// written anywhere and never orders anything, since `String.hashCode` is
+  /// not specified and may change between Dart versions. Ordering uses
+  /// [digest], and sets of ops compare the lines themselves (`stampOf`).
+  ///
+  /// Not the SHA-256 [digest]: hashing every line is about 530 ms on a
+  /// 150,000-op open (measured 3 Dec, against about 900 ms for the whole
+  /// open), and the record only ever compares two ops already under one
+  /// `(device, seq, lamport)`. Two such ops that differ and still share this
+  /// value would be taken for one on this device; that needs two installs
+  /// writing one seq at one Lamport and a 1-in-a-billion hash match.
   int get fingerprint => line.hashCode;
 
   /// **SHA-256 of [line]'s UTF-8 bytes**: the last tie-break of [compare],
@@ -511,6 +519,10 @@ Object? _merge(Object? base, Object? mine, Object? theirs) {
     return out;
   }
   if (mine is String && theirs is String && base is String) {
+    // A content hash (a picture's `blob`, a drawing's `base`) is a name, not
+    // text: spliced together it names nothing, and the picture goes blank.
+    // Mine wins, as for any other value; theirs is still in the history.
+    if (_isHashRef(mine) || _isHashRef(theirs)) return mine;
     return mergeText(base, mine, theirs);
   }
   if (mine is List && theirs is List && base is List) {
@@ -519,6 +531,9 @@ Object? _merge(Object? base, Object? mine, Object? theirs) {
   }
   return mine;
 }
+
+final RegExp _hashRef = RegExp(r'^(sha256:)?[0-9a-fA-F]{64}$');
+bool _isHashRef(String s) => _hashRef.hasMatch(s);
 
 /// Lists whose every item is a map with a string `id` (ink strokes): my
 /// removals and my new or changed items are applied to theirs. Null when the
