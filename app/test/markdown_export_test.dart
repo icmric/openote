@@ -71,6 +71,18 @@ void main() {
       expect(md, contains('~~~\n[[c]]\n~~~'));
       expect(md, contains('\n[d]'));
     });
+
+    test('a [[link]] inside a code span is code too, and a colour round one still goes', () {
+      if (!haveSqlite) return;
+      final md = pageMarkdownOf(app, 'T', [
+        Block(type: BlockType.text, x: 0, y: 0, w: 300, h: 200, content: {
+          'text': 'Type `[[a|b]]` or `{{#ff0000 x}}`, {{#00ff00 use `y` here}}'
+        }),
+      ]);
+      expect(md, contains('`[[a|b]]`'));
+      expect(md, contains('`{{#ff0000 x}}`'));
+      expect(md, contains(', use `y` here'));
+    });
   });
 
   group('a graph block', () {

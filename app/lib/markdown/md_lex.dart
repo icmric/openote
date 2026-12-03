@@ -163,3 +163,22 @@ String mapOutsideFences(String text, String Function(String prose) rewrite) {
           : rewrite(lines.sublist(s.start, s.end).join('\n'))
   ].join('\n');
 }
+
+final RegExp _codeSpan = RegExp(r'(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)');
+
+/// Like [mapOutsideFences], and inline code spans (`` `x` ``) come through
+/// untouched as well. Each span is held aside as a placeholder while
+/// [rewrite] runs, so markup that wraps a span (a colour round `code`) still
+/// matches as one piece.
+String mapOutsideCode(String text, String Function(String prose) rewrite) =>
+    mapOutsideFences(text, (prose) {
+      if (!prose.contains('`')) return rewrite(prose);
+      final held = <String>[];
+      final masked = prose.replaceAllMapped(_codeSpan, (m) {
+        held.add(m.group(0)!);
+        return '\u0000${held.length - 1}\u0000';
+      });
+      if (held.isEmpty) return rewrite(prose);
+      return rewrite(masked).replaceAllMapped(
+          RegExp('\u0000(\\d+)\u0000'), (m) => held[int.parse(m[1]!)]);
+    });
