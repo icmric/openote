@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../l10n/l10n.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// Syncing a notebook through a git remote.
 ///
@@ -163,18 +164,35 @@ class GitSync {
   /// The environment those arguments need, for the same test.
   Map<String, String> get debugEnv => _env;
 
+  /// The only place the token is ever offered. Everything else git talks to
+  /// (a remote someone typed into "join", a submodule, a redirect) gets no
+  /// credential at all (#63).
+  static const _tokenHost = 'https://github.com';
+
   List<String> get _authArgs => token == null || token!.isEmpty
       ? const []
       : [
-          '-c', 'credential.helper=',
+          // Both the reset and the helper are scoped to github.com, so git
+          // asks nobody for a password on any other host.
+          '-c', 'credential.$_tokenHost.helper=',
           // `x-access-token` as the username is GitHub's convention for
           // token-as-password; any non-empty username works, but this one is
           // what shows up in their own docs and tooling.
           '-c',
-          'credential.helper=!f() { test "\$1" = get && '
+          'credential.$_tokenHost.helper=!f() { test "\$1" = get && '
               'echo username=x-access-token && '
               'echo password=\$$_tokenVar; }; f',
         ];
+
+  /// Whether [url] is one the token may be sent to.
+  static bool tokenAppliesTo(String url) =>
+      url.startsWith('$_tokenHost/');
+
+  /// The arguments of a clone. `--` ends the options, so a URL that begins
+  /// with `-` is a repository name, never an option such as `--upload-pack`.
+  @visibleForTesting
+  static List<String> debugCloneArgs(String url, String intoDir) =>
+      ['clone', '--', url, intoDir];
 
   static String? _gitPath;
   static bool _looked = false;
@@ -449,10 +467,11 @@ media/
     // A GitSync over the target, purely to borrow the credential-helper
     // arguments and environment. Static because there is no working tree to
     // run in yet — the clone is what creates one.
-    final auth = GitSync(intoDir, token: token, sshKey: sshKey);
+    final auth = GitSync(intoDir,
+        token: tokenAppliesTo(url) ? token : null, sshKey: sshKey);
     try {
       final r = await Process.run(
-              git, [...auth._authArgs, ...auth._sshArgs, 'clone', url, intoDir],
+              git, [...auth._authArgs, ...auth._sshArgs, ...debugCloneArgs(url, intoDir)],
               environment: auth._env)
           .timeout(const Duration(minutes: 10));
       return GitResult(r.exitCode, '${r.stdout}'.trim(), '${r.stderr}'.trim());

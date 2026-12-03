@@ -38,6 +38,7 @@ import 'markdown_export.dart';
 import 'md_common.dart';
 import 'pdf_export.dart' show captureOpenPage, pictureSheet;
 import 'pdf_vector_export.dart';
+import 'zip_claims.dart';
 
 /// What is exported, from the node it starts at.
 enum ExportScope {
@@ -759,6 +760,9 @@ Future<CopyArrival> importOpenoteCopy(AppState app, String path) async {
   final Map<String, dynamic> copy;
   try {
     archive = ZipDecoder().decodeBytes(await File(path).readAsBytes());
+    if (!zipClaimsFit(archive)) {
+      return const CopyArrival(refusal: CopyRefusal.unreadable);
+    }
     final json = archive.findFile('copy.json')?.readBytes();
     if (json == null) return const CopyArrival(refusal: CopyRefusal.unreadable);
     copy = (jsonDecode(utf8.decode(json)) as Map).cast<String, dynamic>();

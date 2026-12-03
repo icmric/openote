@@ -41,6 +41,38 @@ findUnusedVideos, _writePage, importPage, _restore). Everything else lives in ot
 
 - #102: when a line has both question and definition tags, the plan recommends question wins; implemented that way unless told otherwise.
 
+---
+
+# Batch 2: security (workstream C, branch `fix/batch2-security`)
+
+**app_state.dart functions changed: none.** Every fix is in its own file (`git_sync.dart`, `app_update.dart`, `ink_codec.dart`, `folder_bridge.dart`, `xlsx_import.dart`, `export_request.dart` `importOpenoteCopy`, new `export/zip_claims.dart`, Rust `onenote.rs`, `onepkg.rs`). No overlap with workstream A.
+
+| Issue | Root cause as found | Fix | Test |
+|---|---|---|---|
+| #63 token sent to any host | the credential helper answered every `get`, for the clone and every later command | helper and its reset are scoped to `credential.https://github.com.helper`; `GitSync.clone` passes the token only for an `https://github.com/` URL; clone URL goes after `--` | `github_publish_test.dart` three #63 tests (`credential fill` for other hosts returns no password; fails with the helper unscoped) |
+| #90 stalled download hangs, hostile version string | `HttpClient()` with no timeout, bare `await for`; the tag became a file name and a dialog line unchecked | tag must match `[0-9A-Za-z.+-]{1,64}` or there is no offer; connect timeout 10 s, per-chunk and reply timeout 30 s on the release check, checksum fetch and download; a stalled download deletes its partial file | `app_update_test.dart` "a hostile release (#90)" (both fail with the fix reverted) |
+| #99 declared table columns, id array loops | column count padded every row to a `u32`; the four id-array loops (`0x09`, `0x0B`, in `read_propset` and `read_nested_propset`) iterated a declared `u32` count | `padded_cols` clamps to 256 (`MAX_TABLE_COLS`); one `take_ids` helper replaces the four loops, reads only the ids present, moves the cursor by the declared count with saturating add | `onenote.rs` tests `a_huge_declared_id_count_is_not_a_loop_bound` (fails: times out with the old loop), `take_ids_...`, `a_declared_table_width_is_clamped` |
+| #81 `.onepkg` folder extent | extent capped at one section (256 MiB), but a folder holds several sections | `folder_extent(files, budget)`: capped by the remaining total budget | `onepkg.rs` `a_folder_may_hold_several_sections` |
+| Ink codec sizes (cluster 3) | stroke, brush, colour-name and point counts came from the blob and went straight to `List.filled` and `Uint8List` | `_Reader.count(each)` refuses a count larger than the bytes left could hold; point totals and brush indexes checked before any column is made | `ink_codec_hostile_test.dart` (3 of 5 fail before the fix with a `RangeError` or an attempted allocation; the other two were already refused by truncation) |
+| Zip imports (cluster 3) | an entry's declared size is the sender's claim and is what inflating allocates | new `zipClaimsFit` (declared size can't exceed 1032 times the entry's own bytes, plus absolute caps for xlsx) before any entry is read, for `.xlsx` and `importOpenoteCopy` | `zip_claims_test.dart` (the xlsx case fails with the check removed) |
+| `folder_bridge` sibling | `p.join(logDir, 'ops', e.name)` with the cloud's name | a name that is not its own basename is skipped | `folder_bridge_names_test.dart` (fails with the guard removed) |
+
+## Skipped
+- #89 (updater signature): owner decision on the Ed25519 dependency.
+- The `importOpenoteCopy` refusal path has no test of its own; it uses the same `zipClaimsFit` as the xlsx path, which does.
+
+## Server concerns
+- Ink blobs and zips both inflate with `archive`'s decoder, which has no output limit. The ratio check bounds a zip entry by 1032 times its own bytes, but an ink blob (deflate payload, method 1) is inflated whole: a hostile 1 MB blob can still expand to about 1 GB before the new count checks run. A server must cap blob size on upload, and the client should cap `rest.length` for ink once a maximum blob size is decided (owner).
+- Git token scoping only covers the git transport. A server transport must send its credential only to its own origin in the same way.
+
+## Owner questions
+- Is there a maximum blob size we can state? It would let `InkCodec` refuse oversize deflate payloads outright.
+
+## Test notes (batch 2)
+- `capabilities_test` ("a desktop build can do everything") fails on a clean v1.0.4 in the cloud container too: the native onote_core library is not built there. Not a regression of this batch.
+
+---
+
 
 ---
 
@@ -89,6 +121,58 @@ Branch `fix/batch4-roundtrips`, off `v1.0.4` with batch 1 merged. Evidence: [iss
 
 ---
 
+# Batch 5: one Markdown block lexer (workstream E)
+
+Branch `fix/batch5-markdown`, off `v1.0.4` with batches 1 and 4 merged. Evidence: [issue sweep](../reviews/2026-12-issue-sweep.md), cluster 6.
+
+## app_state.dart functions this branch changes
+
+None. Every change is in `lib/markdown/`, `lib/math/`, `lib/code/`, `lib/study/`, `lib/editor/`, `lib/export/`, `lib/model/`, `lib/update/`, `lib/onenote/` and one new `lib/core/escape_html.dart`.
+
+## The design
+
+The cause was not eleven bugs but one missing thing: every reader of Markdown carried its own idea of where code starts and ends and what ends a table. The sweep's table of nine fence readers is replaced by one file, `lib/markdown/md_lex.dart`, promoted from `md_blocks.dart` and made CommonMark-correct: `openFence`, `closesFence`, `fenceEnd`, `splitFences`, `fencedLines`, `startsNewBlock`, `mapOutsideFences`, `mapOutsideCode`. A backtick fence's info string cannot hold a backtick (that line is inline code), a closer is the same character at least as long with nothing after it, and an unclosed fence runs to the end. One `escapeHtml` in `lib/core/escape_html.dart` replaces five hand-written copies.
+
+Readers moved onto it: `md_blocks` (import, `atomizePipeTables`), `md_cards` (`atomizeDetailsCards`), `md_table` (table end), `md_render`, `md_to_html` (fences, tables, paragraph end), `card_upgrade` (`findLegacyCards`), `block_metrics`, `pdf_vector_export` (`_flowParts`, which also now sees `~~~`), `wrap_selection` (Enter-on-fence parity), `app_update` (`_reflow`, `_acceptsContinuation`). Writers: `markdown_export` and `open_export` now call `codeToMarkdown`. `markdownInline` leaves fenced code and inline code spans alone.
+
+## Done
+
+| Issue | Root cause as found | Fix | Test |
+|---|---|---|---|
+| #77 maths parser throws on a half-typed equation | `_peekCmd` read `s[i]` with no end check; any `\left(`, `\begin{x}` or `^` followed by a lone `\` reached it | `_peekCmd` returns '' at the end; `parseLatex` also turns a `RangeError`/`StateError` into "unsupported" (the file's own promise). `rest` clamps `i` | `math_parse_robust_test.dart`, every prefix of seven equations (fails before) |
+| #76 group marker leaks between rows | `_groupFrom`/`_groupEnd` were parser-wide, so a `{…}` in a fraction numerator made the denominator's `2^3` take `a+2` as its base | the marker also records its row, and is only trusted for that row | same file, the new `\frac{{123}}{a+2^3}` trigger and a matrix-cell variant (fail before) |
+| #96 table alias `T2` collides with positional `t2` | aliases were not checked against `t1…tn` | `_aliasOf` returns no alias for a name shaped `t<digits>` (SQL, the name list in the error, and the JS path, which also de-duplicates repeated names) | `code_runner_test.dart` "a header shaped like t2 never shadows the real t2 (#96)" (fails before). The JS half cannot run here (no QuickJS under the test VM), so the JS path is reviewed, not run |
+| #82 Anki export writes fields unescaped under `#html:true` | `field()` only replaced tabs and newlines | `&`, `<`, `>` escaped first (`escapeHtml(quotes: false)`, so apostrophes stay readable) | `study_test.dart` #82 (fails before) |
+| #95 clipboard HTML splits cells on `\|` | `md_to_html` had its own row splitter | `markdownToHtml` takes tables from `parsePipeTable`, the one table parser | `md_to_html_test.dart` (fails before) |
+| #94 escaped closing tag not reversible | `</details>` was written as `&lt;/details>` and read back, so a literal `&lt;/details>` came back as `</details>` | writing adds one `amp;` to any `&…lt;/summary\|details>` already in the text; reading takes one off. A card exported before this reads exactly as it did (zero `amp;` means the tag) | `card_markdown_test.dart` (fails before), plus an old-export test |
+| #93 card with a fenced answer cut in three | `markdownToBlocks` split at fences before cards were read | cards are read over the whole document first (each leaves a one-line reference), then the text is split at fences; each card's atom goes to the text block holding its reference. `parseDetailsCard` stays not fence-aware on purpose: the writer escapes both closing tags everywhere, so the real `</details>` line is the only one | `card_markdown_test.dart` two #93 tests (one fails before) |
+| #92 heading after a table becomes a row; extra cells cut | `parsePipeTable` stopped only at a blank or pipeless line, and trimmed long rows | stops at `startsNewBlock` (heading, quote, rule, list item, fence). **A decision changed:** the old test pinned "trims overlong rows to the header width". A long row whose extra cell holds writing now widens the table (header padded with empty cells) because CLAUDE.md says nothing typed is lost on import; trailing empty extras are still trimmed. The test is rewritten to say so | `md_table_test.dart` (fails before) |
+| #100 silent write into code | `findLegacyCards` toggled "in code" on every line starting with a fence-ish prefix, so a ``` inside a longer fence flipped it and a card-shaped line in code was rewritten and saved | uses `fencedLines` | `card_upgrade_test.dart` two #100 tests (fail before) |
+| #91 `_guardObjects` eats a `!` | every reference starts with `!`, so removing one beside a `!` made the common prefix run into the object and the "whole object" widening took the neighbour | a deletion that is exactly whole objects (some start up to the length back) is returned unchanged | `live_markdown_guard_test.dart` (four fail before) |
+| fence readers disagree (the table) | see above | one lexer; the corpus `md_fence_lex_test.dart` runs 14 fence shapes through the lexer, import, card reader, legacy cards and clipboard HTML, and has separate checks for Enter-on-fence, release notes and the height estimate | the corpus (11 tests fail with the old `md_to_html`, `block_metrics`, `app_update` and `wrap_selection` put back; the other readers' old code cannot be compiled against it) |
+| `markdownInline` rewrites inside code (carried from batch 4) | applied to the whole text | `mapOutsideCode` | `markdown_export_test.dart` three tests (fail before) |
+| two code writers duplicated `codeToMarkdown` | hand-written three-backtick fences in `markdown_export` and `open_export` | both call `codeToMarkdown`, so code holding a fence gets a longer one | `markdown_export_test.dart` |
+| four copies of HTML escaping | `md_to_html`, `open_export._xml`, `graph_auth._escape`, `mathml_latex`, none in the Anki export | `core/escape_html.dart` | existing tests, unchanged |
+
+## Not done, and why
+
+- **Inline grammar copies.** `md_to_html.inline` and `md_common.plainLine` (`md_common.dart:157-172`) still have their own emphasis regexes beside `md_syntax.dart`. Folding them into the one grammar changes what the clipboard HTML and the planner summaries produce for odd inputs, and wants its own golden corpus first. Not started.
+- **Maths delimiters.** `md_syntax`, `md_render` (single-line `$$`) and `md_to_html` (multi-line) still disagree. The exporters write the multi-line form, which the renderer may not draw. Needs a decision on which one is the grammar.
+- **`plainTextOf` (word counts)** still strips `#` and bullets inside fenced code. Cosmetic; changing it moves every page's word count.
+- **`expandAtoms`** still expands an atom reference typed inside a fence. Atoms are never inserted there by the app.
+- **Rust.** The spell checker still feeds harper its own Markdown parse (`rust/onote_text/src/lib.rs:260`): a known divergence, nothing to unify.
+- **Closer indentation** is now CommonMark's (up to three spaces). `md_blocks` used to accept any indent on a closer, so a fence closed by a line indented four or more spaces is now read as unclosed and runs to the end. I did not find that in any export Openote writes.
+
+## Server concerns
+
+- None found in this batch. The lexer is pure and has no I/O. One point for a server transport that renders or searches Markdown: it should use the same fence rules (CommonMark, as in `md_lex.dart`), or a card with code in its answer will be cut differently on the server than on a device.
+
+## Owner questions
+
+- #92: a table row with writing past the header's width now adds a column instead of dropping the text. If you would rather keep the GFM rule (ignore the excess), say so and it is a two-line change.
+
+---
+
 # Batch 3: stale state across awaits (workstream H)
 
 Branch `claude/project-thread-t77uk8` (the plan's `fix/batch3-stale-state`), off `v1.0.4` with batches 1, 4 and the sync rework merged. Evidence: [issue sweep](../reviews/2026-12-issue-sweep.md), cluster 4. Workstream A already did the `_syncPullLocked` tail and the pull loading another notebook's page (#109); not redone.
@@ -111,3 +195,18 @@ Branch `claude/project-thread-t77uk8` (the plan's `fix/batch3-stale-state`), off
 | Block menu holds a `Block` across a pull | `showBlockMenu` mutated the object it was opened on; a pull replaces every block with new objects | after the menu (and again after the colour picker) the block is looked up by id on the open page; gone means nothing is done. `updateBlock` itself is unchanged: its 20 callers mutate and call in one synchronous step | `block_menu_stale_block_test.dart` (the first fails before) |
 | #109 "Restore all" overwrites cards synced meanwhile | the plan (`steps`) was made against the view's "now" and written as whole pages later; the undo baseline was the view's `nowCut`, so Undo would also have taken back everything that arrived in between | `applyRestore(steps, plannedAt:)` reads the real history tip after the flush, throws `RestoreStale` (nothing written) if it is not the tip the plan was made against, and returns `(before, after)`; the dialog re-reads the comparison and shows it again when stale, and undoes to the real `before`. `undoRestore` maps stale to "changed since" | `earlier_versions_test.dart` "a restore planned before something arrived ..." (new API, so it cannot run against the old code) |
 | Lower siblings: `_inheritShape`, `repairWholeNotebook`, `rebuildContainerFromLog` tail, `_treeStep` | `addPage`/`addSubpage` wrote the new page's shape and then opened it in whichever notebook was open after the await (confirmed: an FK error from `page_mirror`); `repairWholeNotebook` read pages through the *open* notebook for every chunk (`readPage` uses `notebookId`), so a switch mid-repair healed one notebook with the other's pages; the rebuild's tail reloaded the open page from before its await; `_treeStep` restored its stacks into whatever notebook was open and, if the step threw, never restored them | `_inheritShape` uses the notebook captured before the wait and `addPage`/`addSubpage` stop if the notebook changed; `repairWholeNotebook` stops when `notebookId != nb`; the rebuild tail uses `stillOpen`; `_treeStep` restores only into the same notebook, and also on error (then reports it) | `notebook_switch_stale_page_test.dart` "a page added while another notebook is chosen ..." (fails before). **No test** for `repairWholeNotebook` (needs the native core, absent here) or `_treeStep`'s error path (no step that can be made to throw from outside); each is a one-line guard |
+
+## Skipped
+
+- Nothing from batch 3. The `_syncPullLocked` tail and the pull loading another notebook's page were workstream A's (done there).
+
+## Server concerns
+
+- **Remote changes while a dialog or picker is open.** Every fix here assumes the page can change under an await, which a server delivering changes every two seconds makes the normal case. The `openKey` / `stillOpen` pair is the one way to say "still the page I started on"; a pull that applies in place (D4) keeps the same page id, so these checks do not reject a paste or drop just because a remote edit arrived. Anything that holds a `Block` object across an await (the block menu now looks it up by id) will be holding a stale one after an in-place apply; the many callers that mutate and call `updateBlock` in one synchronous step are safe, but a future one that awaits between must look the block up again.
+- **Restore against a moving history.** `applyRestore(plannedAt:)` refuses when the folded history tip moved. Under a live server the tip moves every few seconds, so "Restore all" on a busy shared notebook will often be told to look again. The comparison already re-reads; if that proves annoying, the restore should be planned and applied in one step inside a lock rather than the check loosened.
+- **`copyVideoIntoNotebook`** leaves the copied file in the notebook's media folder when the page changed before the copy finished. A reclaim sweep for unreferenced media does not exist; with a server the file would also have to be uploaded for nothing.
+
+## Owner questions
+
+- A restore that finds the history moved on now shows the comparison again without a message (no new string, to keep to the word list). Do you want a line saying the page changed since?
+- Not done: the OneNote import (`importFromOneNoteCloud`) still runs with the `GraphAuth` the dialog owns after the dialog closes; `cancelSignIn` on dispose does not touch it once the browser step is over, which is the intent, but it was not exercised by a test.

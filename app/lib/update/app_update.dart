@@ -19,6 +19,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart' show sha256;
 
+import '../markdown/md_lex.dart';
 import '../markdown/md_syntax.dart';
 
 /// The running app's version. pubspec.yaml is the source of truth;
@@ -74,6 +75,14 @@ int compareVersions(String a, String b) {
   return 0;
 }
 
+final _reVersion = RegExp(r'^[0-9A-Za-z.+-]{1,64}$');
+
+/// How long a connection, a reply or a silence between chunks may take
+/// before the update gives up. A download that stalls must end, because the
+/// dialog cannot be closed while it runs (#90).
+const kUpdateConnectTimeout = Duration(seconds: 10);
+const kUpdateStallTimeout = Duration(seconds: 30);
+
 /// Pure half of the check, so tests can feed it release JSON directly.
 /// Returns null when there is nothing newer to offer.
 UpdateInfo? parseLatestRelease(
@@ -81,7 +90,11 @@ UpdateInfo? parseLatestRelease(
   if (json['draft'] == true || json['prerelease'] == true) return null;
   final tag = '${json['tag_name'] ?? ''}';
   final version = tag.startsWith('v') ? tag.substring(1) : tag;
-  if (version.isEmpty || compareVersions(version, current) <= 0) return null;
+  // The version becomes part of a file name in the temp folder and a line in
+  // the dialog, and it comes from a release anyone with write access can name
+  // (#90 sibling). Anything but a plain version is no offer at all.
+  if (!_reVersion.hasMatch(version)) return null;
+  if (compareVersions(version, current) <= 0) return null;
 
   String? setup, setupSum;
   final assets = json['assets'];
@@ -113,9 +126,10 @@ Future<UpdateInfo?> fetchLatestUpdate({String current = kAppVersion}) async {
       final req = await client.getUrl(Uri.parse(_kLatestReleaseApi));
       req.headers.set(HttpHeaders.userAgentHeader, 'openote/$current');
       req.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
-      final res = await req.close();
+      final res = await req.close().timeout(kUpdateStallTimeout);
       if (res.statusCode != 200) return null;
-      final json = jsonDecode(await utf8.decodeStream(res));
+      final json = jsonDecode(
+          await utf8.decodeStream(res.timeout(kUpdateStallTimeout)));
       if (json is! Map<String, dynamic>) return null;
       return parseLatestRelease(current: current, json: json);
     } finally {
@@ -187,7 +201,7 @@ bool _acceptsContinuation(String line) {
   final l = line.trimLeft();
   // A fence marker, in particular the CLOSING one: appending the next
   // paragraph to it would put that paragraph inside the code block.
-  if (l.startsWith('```')) return false;
+  if (openFence(line) != null) return false;
   return !(_reAnyHeading.hasMatch(l) ||
       mdDividerRe.hasMatch(line) ||
       _reTableRow.hasMatch(line) ||
@@ -206,15 +220,11 @@ bool _acceptsContinuation(String line) {
 /// the dialog show what GitHub shows.
 List<String> _reflow(List<String> lines) {
   final out = <String>[];
-  var inFence = false;
-  for (final line in lines) {
-    if (line.trimLeft().startsWith('```')) {
-      inFence = !inFence;
-      out.add(line);
-      continue;
-    }
-    // Inside a fence every line break is content.
-    if (inFence || line.trim().isEmpty) {
+  final inFence = fencedLines(lines);
+  for (var n = 0; n < lines.length; n++) {
+    final line = lines[n];
+    // Inside a fence, fence lines included, every line break is content.
+    if (inFence[n] || line.trim().isEmpty) {
       out.add(line);
       continue;
     }
@@ -265,27 +275,34 @@ String tidyReleaseNotes(String raw,
 /// Stream a release asset to [toPath]. GitHub asset URLs redirect to a
 /// CDN; HttpClient follows redirects on GET by itself. Null on failure.
 Future<File?> downloadUpdate(String url, String toPath,
-    {void Function(int received, int total)? onProgress}) async {
+    {void Function(int received, int total)? onProgress,
+    Duration stall = kUpdateStallTimeout}) async {
   try {
-    final client = HttpClient();
+    final client = HttpClient()..connectionTimeout = kUpdateConnectTimeout;
     try {
       final req = await client.getUrl(Uri.parse(url));
       req.headers.set(HttpHeaders.userAgentHeader, 'openote/$kAppVersion');
-      final res = await req.close();
+      final res = await req.close().timeout(stall);
       if (res.statusCode != 200) return null;
       final total = res.contentLength;
       final file = File(toPath);
       final sink = file.openWrite();
       var received = 0;
       try {
-        await for (final chunk in res) {
+        await for (final chunk in res.timeout(stall)) {
           sink.add(chunk);
           received += chunk.length;
           onProgress?.call(received, total);
         }
-      } finally {
-        await sink.close();
+      } catch (_) {
+        // A stall or a dropped connection: no half file is left behind.
+        try {
+          await sink.close();
+          file.deleteSync();
+        } catch (_) {}
+        return null;
       }
+      await sink.close();
       // A truncated download must not be handed to the OS as an installer.
       if (total > 0 && received != total) {
         try {
@@ -317,9 +334,10 @@ Future<String?> fetchSha256(String url) async {
     try {
       final req = await client.getUrl(Uri.parse(url));
       req.headers.set(HttpHeaders.userAgentHeader, 'openote/$kAppVersion');
-      final res = await req.close();
+      final res = await req.close().timeout(kUpdateStallTimeout);
       if (res.statusCode != 200) return null;
-      final body = await utf8.decodeStream(res.take(4096));
+      final body = await utf8
+          .decodeStream(res.take(4096).timeout(kUpdateStallTimeout));
       return parseSha256File(body);
     } finally {
       client.close();
