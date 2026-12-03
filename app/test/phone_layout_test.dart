@@ -119,6 +119,24 @@ void main() {
     app.cancelPendingSave();
   });
 
+  testWidgets('the recycle bin opens on the screen, above its button (#85)',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t, const Size(390, 844));
+    await t.tap(find.byIcon(Icons.menu));
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.delete_outline));
+    await t.pumpAndSettle();
+    final panel = find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_RecycleBinPanel');
+    expect(panel, findsOneWidget);
+    final rect = t.getRect(panel);
+    expect(rect.top, greaterThanOrEqualTo(0),
+        reason: 'anchored to the whole drawer it opened above the screen');
+    expect(rect.bottom, lessThanOrEqualTo(844));
+    app.cancelPendingSave();
+  });
+
   testWidgets('the drawer marks a section with the desktop ring, not a plain circle',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

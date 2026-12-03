@@ -329,13 +329,16 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                           icon: Icons.history,
                           label: l.navRecent,
                           on: _home,
-                          onTap: () => setState(() => _home = !_home))),
+                          onTap: (_) => setState(() => _home = !_home))),
                   Expanded(
                       child: _footButton(
                           icon: Icons.delete_outline,
                           label: l.navRecycleBin,
-                          onTap: () {
-                            final rb = context.findRenderObject() as RenderBox;
+                          // The button's own box, not the whole drawer's (#85):
+                          // the panel opens above its anchor, and above the
+                          // drawer's top is off the screen.
+                          onTap: (own) {
+                            final rb = own.findRenderObject() as RenderBox;
                             showRecycleBin(context, app,
                                 anchor: rb.localToGlobal(Offset.zero) & rb.size);
                           })),
@@ -359,15 +362,17 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
       {Key? key,
       required IconData icon,
       required String label,
-      required VoidCallback onTap,
+      required void Function(BuildContext own) onTap,
       bool on = false}) {
     final s = context.surfaces;
     final c = on ? Theme.of(context).colorScheme.primary : s.textSecondary;
-    return InkWell(
-      mouseCursor: WidgetStateMouseCursor.clickable,
+    // A Builder so the callback gets the button's own context (#85).
+    return Builder(
       key: key,
+      builder: (own) => InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
       borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
+      onTap: () => onTap(own),
       child: SizedBox(
         height: 46,
         child: Row(children: [
@@ -381,7 +386,7 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                   style: TextStyle(fontSize: 13, color: c))),
         ]),
       ),
-    );
+    ));
   }
 
   // ── Search or jump to ──────────────────────────────────────────────────

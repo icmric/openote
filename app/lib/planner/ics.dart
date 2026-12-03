@@ -803,6 +803,16 @@ DateTime _addDays(DateTime d, int days) => d.isUtc
     ? DateTime.utc(d.year, d.month, d.day + days, d.hour, d.minute, d.second)
     : DateTime(d.year, d.month, d.day + days, d.hour, d.minute, d.second);
 
+/// [day]'s date at the time of day of [time] (midnight when null), on the
+/// value's own clock. Only the date of [day] is read, so a [day] a DST gap had
+/// already nudged an hour still gives the right date.
+DateTime _atTimeOf(DateTime day, DateTime? time) {
+  final h = time?.hour ?? 0, m = time?.minute ?? 0, sec = time?.second ?? 0;
+  return day.isUtc
+      ? DateTime.utc(day.year, day.month, day.day, h, m, sec)
+      : DateTime(day.year, day.month, day.day, h, m, sec);
+}
+
 int _offsetFromWeekStart(int weekday, int wkst) => (weekday - wkst + 7) % 7;
 
 /// The end of an occurrence that starts at [start] and lasts [span].
@@ -873,6 +883,11 @@ void _buildOccurrences(
     warn.add('A VEVENT has no UID; it is still shown, but it cannot be matched '
         'against the same event on a later refresh.');
   }
+
+  // A cancelled occurrence, or a whole cancelled event, is not on the agenda
+  // (#83). This is checked after the overrides were collected, so a cancelled
+  // override still hides the series' slot it replaces.
+  if (raw.props['STATUS']?.value.trim().toUpperCase() == 'CANCELLED') return;
 
   String textProp(String name) {
     final line = raw.props[name];
@@ -1059,8 +1074,14 @@ List<DateTime> _expandWeekly({
       .toList()
     ..sort();
 
-  final weekStart =
-      _addDays(dtstart, -_offsetFromWeekStart(dtstart.weekday, rule.wkst));
+  // The week is anchored on a DATE (midnight), never on DTSTART's clock time,
+  // and each occurrence takes the time of day from DTSTART once (#103). With
+  // the time carried through the date arithmetic, a week start that fell in
+  // the spring-forward gap (02:30 does not exist) normalised to 03:30, and
+  // every occurrence after it inherited the 03:30.
+  final weekStart = _atTimeOf(
+      _addDays(dtstart, -_offsetFromWeekStart(dtstart.weekday, rule.wkst)),
+      null);
 
   // UNTIL is inclusive. A date-only UNTIL covers the whole of that day, so the
   // bound is the day's end — treating it as midnight drops the last lecture.
@@ -1165,7 +1186,7 @@ List<DateTime> _expandWeekly({
     }
     final weekBase = _addDays(weekStart, 7 * interval * k);
     for (final off in offsets) {
-      consider(_addDays(weekBase, off));
+      consider(_atTimeOf(_addDays(weekBase, off), dtstart));
       if (stop) break;
     }
     k++;

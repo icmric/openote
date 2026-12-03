@@ -36,6 +36,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../core/off_thread.dart';
 import '../store/fs.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'op_log.dart';
@@ -190,6 +191,18 @@ class FolderBridge {
     atomicWriteBytesSync(target.path, bytes, createParent: true);
   }
 
+  /// The file's bytes when their SHA-256 is [hash], else null (also null for a
+  /// file that cannot be read). Both the read and the hash run off this isolate.
+  static Future<Uint8List?> _readIfNamed(String path, String hash) =>
+      offThread(() {
+        try {
+          final bytes = File(path).readAsBytesSync();
+          return sha256Hex(bytes) == hash ? bytes : null;
+        } catch (_) {
+          return null;
+        }
+      });
+
   // ── Pushing this device's own changes ────────────────────────────────────
 
   /// The length of our log the last time it went up, so an unchanged log is not
@@ -231,7 +244,8 @@ class FolderBridge {
                 'the copy of this device log in the folder is longer than '
                 'the one here; not replacing it');
           }
-          final bytes = log.readAsBytesSync();
+          // Read off the UI isolate: a long-lived log is megabytes.
+          final bytes = await log.readAsBytes();
           await folder.write(parent: ops.id, name: '$own.oplog', bytes: bytes);
           _sentLogLength = bytes.length;
           report.logSent = true;
@@ -290,9 +304,10 @@ class FolderBridge {
                 (known.size < 0 || known.size == e.value.lengthSync())) {
               continue;
             }
-            final bytes = e.value.readAsBytesSync();
+            // Read and hashed off the UI isolate (a picture can be a video).
             // Only bytes that are what their name says leave this phone.
-            if (sha256Hex(bytes) != e.key) continue;
+            final bytes = await _readIfNamed(e.value.path, e.key);
+            if (bytes == null) continue;
             final name = '${e.key}${OpLogStore.blobSuffix}';
             final id =
                 await folder.write(parent: blobsDoc, name: name, bytes: bytes);
@@ -373,7 +388,7 @@ class FolderBridge {
     final bytes = await folder.read(doc);
     // **Only bytes that are what their name says are kept.** A half download or
     // a changed file is thrown away, and the picture stays a placeholder.
-    if (sha256Hex(bytes) != hash) {
+    if (await offThread(() => sha256Hex(bytes)) != hash) {
       throw StateError('picture $hash did not match its name');
     }
     store.writeBlob(hash, bytes);

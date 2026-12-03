@@ -1477,8 +1477,12 @@ class _AppShellState extends State<AppShell> {
     final at = pointer ??
         app.canvas.screenToPage(Offset(
             app.canvas.viewport.width / 2, app.canvas.viewport.height / 2));
-    await app.settleBlockClipboard();
+    // The theme before any await (it needs a live context), and the page the
+    // paste is for: either may be gone by the time the clipboard answers.
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final key = app.openKey;
+    await app.settleBlockClipboard();
+    if (!mounted || !app.stillOpen(key)) return;
     // Images and files keep first claim — a screenshot just taken must beat
     // a block copied minutes ago (the comment at the Ctrl+V key handler).
     // But when the system offers ONLY plain text, that text can be the OLDER
@@ -1487,13 +1491,15 @@ class _AppShellState extends State<AppShell> {
     // the block just cut. So look before pasting, and let the newer
     // clipboard win.
     final probe = await probeClipboard();
+    if (!mounted || !app.stillOpen(key)) return;
     if (probe.kind == PasteResult.text &&
         await app.blockClipboardIsNewer(probe.plainText)) {
+      if (!mounted || !app.stillOpen(key)) return;
       app.pasteBlocks(at: pointer);
       return;
     }
     final result = await pasteOntoCanvas(app, at, dark: dark);
-    if (result == PasteResult.nothing && app.canPasteBlocks) {
+    if (result == PasteResult.nothing && mounted && app.canPasteBlocks) {
       app.pasteBlocks(at: pointer);
     }
   }

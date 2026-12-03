@@ -375,6 +375,21 @@ void main() {
       }
     });
 
+    test('a left that only looks linear at whole numbers is refused (#109)', () {
+      // These equal y (or a line) at 0, 1, 2 and -1, the only places the
+      // check looked, so each was taken for a line and drawn as one.
+      for (final src in [
+        'floor(y)=x',
+        'round(y)=x',
+        'y+y*(y-1)*(y-2)*(y+1)=x',
+        'y+sin(180y)=x',
+      ]) {
+        final s = graphSourceFromLinear(src);
+        expect(s.isOk, isFalse, reason: src);
+        expect(s.error, MathProblem.startWithY.code(), reason: src);
+      }
+    });
+
     test('a comparison is not an equation, and is no longer drawn', () {
       for (final src in ['y<=3x', 'y!=3', 'y>x']) {
         expect(graphSourceFromLinear(src).isOk, isFalse, reason: src);
