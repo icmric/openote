@@ -5090,6 +5090,10 @@ class LZh extends L {
   String get updateDownloadBroken => '下载未完成或已损坏，因此没有安装任何内容。请检查网络后重试。';
 
   @override
+  String get updateNotVerified =>
+      '无法确认此更新来自 Openote，因此没有安装任何内容。请检查网络后重试，或自行下载。';
+
+  @override
   String get updateInstallerFailed => '无法启动安装程序。';
 
   @override

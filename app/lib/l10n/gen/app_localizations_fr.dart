@@ -5389,6 +5389,10 @@ class LFr extends L {
       'Le téléchargement n’a pas abouti ou est endommagé : rien n’a donc été installé. Vérifiez votre connexion et réessayez.';
 
   @override
+  String get updateNotVerified =>
+      'Impossible de confirmer que cette mise à jour provient d’Openote : rien n’a donc été installé. Vérifiez votre connexion et réessayez, ou téléchargez-la vous-même.';
+
+  @override
   String get updateInstallerFailed =>
       'Impossible de lancer le programme d’installation.';
 

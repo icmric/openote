@@ -8171,6 +8171,12 @@ abstract class L {
   /// **'The download didn’t finish or was damaged, so nothing was installed. Check your internet and try again.'**
   String get updateDownloadBroken;
 
+  /// The update was not installed because its signature from Openote could not be confirmed (missing, wrong, or the check could not be fetched).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t confirm this update comes from Openote, so nothing was installed. Check your internet and try again, or download it yourself.'**
+  String get updateNotVerified;
+
   /// The update’s installer would not start. The reason is under Details (advanced).
   ///
   /// In en, this message translates to:

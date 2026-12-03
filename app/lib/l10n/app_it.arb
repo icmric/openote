@@ -1344,6 +1344,7 @@
   "graphMicrosoftSaid": "Microsoft ha risposto: {reason}",
   "pdfViewerKeys": "Pag su e Pag giù sfogliano le pagine. Trascina per selezionare, {keys} per copiare.",
   "updateDownloadBroken": "Il download non è terminato o è danneggiato, quindi non è stato installato nulla. Controlla la connessione e riprova.",
+  "updateNotVerified": "Non è stato possibile confermare che questo aggiornamento provenga da Openote, quindi non è stato installato nulla. Controlla la connessione e riprova, oppure scaricalo tu.",
   "updateInstallerFailed": "Impossibile avviare il programma di installazione.",
   "updateReadMore": "Leggi di più nella pagina di download.",
   "updateShowMore": "Mostra di più",
