@@ -16,11 +16,13 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' show sha256;
 
 import '../markdown/md_lex.dart';
 import '../markdown/md_syntax.dart';
+import 'release_signature.dart';
 
 /// The running app's version. pubspec.yaml is the source of truth;
 /// app_update_test.dart fails the build the moment the two drift.
@@ -35,7 +37,9 @@ class UpdateInfo {
     required this.pageUrl,
     this.notes,
     this.windowsSetupUrl,
-    this.windowsSetupSha256Url,
+    this.windowsSetupName,
+    this.sumsUrl,
+    this.sumsSigUrl,
   });
 
   final String version;
@@ -47,10 +51,15 @@ class UpdateInfo {
   /// The `-setup.exe` asset, when the release has one.
   final String? windowsSetupUrl;
 
-  /// A small text asset beside the installer holding its SHA-256, published by
-  /// the release workflow. Without one Openote does not run the installer
-  /// itself, because there would be nothing to check the download against.
-  final String? windowsSetupSha256Url;
+  /// The installer's file name, which is how it is listed in `SHA256SUMS`.
+  final String? windowsSetupName;
+
+  /// `SHA256SUMS` and its signature `SHA256SUMS.sig`, published by the release
+  /// workflow (#89). Without both Openote does not run the installer itself:
+  /// a hash from the same place as the file proves nothing, so the hash must
+  /// come from a file signed with the owner's key.
+  final String? sumsUrl;
+  final String? sumsSigUrl;
 }
 
 /// Numeric dotted-version compare. Tolerates a leading `v`, a `+build`
@@ -96,14 +105,17 @@ UpdateInfo? parseLatestRelease(
   if (!_reVersion.hasMatch(version)) return null;
   if (compareVersions(version, current) <= 0) return null;
 
-  String? setup, setupSum;
+  String? setup, setupName, sums, sumsSig;
   final assets = json['assets'];
   if (assets is List) {
     for (final a in assets.whereType<Map>()) {
       if ('${a['name']}'.endsWith('-setup.exe')) {
         setup = a['browser_download_url'] as String?;
-      } else if ('${a['name']}'.endsWith('-setup.exe.sha256')) {
-        setupSum = a['browser_download_url'] as String?;
+        setupName = '${a['name']}';
+      } else if ('${a['name']}' == 'SHA256SUMS') {
+        sums = a['browser_download_url'] as String?;
+      } else if ('${a['name']}' == 'SHA256SUMS.sig') {
+        sumsSig = a['browser_download_url'] as String?;
       }
     }
   }
@@ -111,7 +123,9 @@ UpdateInfo? parseLatestRelease(
     version: version,
     notes: json['body'] as String?,
     windowsSetupUrl: setup,
-    windowsSetupSha256Url: setupSum,
+    windowsSetupName: setupName,
+    sumsUrl: sums,
+    sumsSigUrl: sumsSig,
     pageUrl: json['html_url'] as String? ??
         'https://github.com/icmric/openote/releases',
   );
@@ -319,32 +333,44 @@ Future<File?> downloadUpdate(String url, String toPath,
   }
 }
 
-/// The SHA-256 in a checksum file: `<64 hex>  <name>` as `sha256sum` writes
-/// it, or the bare digest. Null when the text holds no digest.
-String? parseSha256File(String text) {
-  final m = RegExp(r'\b([0-9a-fA-F]{64})\b').firstMatch(text);
-  return m?.group(1)!.toLowerCase();
-}
-
-/// Fetch a small checksum file. Null on any failure.
-Future<String?> fetchSha256(String url) async {
+/// Fetch a small file into memory, at most [maxBytes]. Null on any failure,
+/// including a file over the cap.
+Future<Uint8List?> fetchSmallFile(String url, {int maxBytes = 65536}) async {
   try {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 10);
+    final client = HttpClient()..connectionTimeout = kUpdateConnectTimeout;
     try {
       final req = await client.getUrl(Uri.parse(url));
       req.headers.set(HttpHeaders.userAgentHeader, 'openote/$kAppVersion');
       final res = await req.close().timeout(kUpdateStallTimeout);
       if (res.statusCode != 200) return null;
-      final body = await utf8
-          .decodeStream(res.take(4096).timeout(kUpdateStallTimeout));
-      return parseSha256File(body);
+      final out = BytesBuilder(copy: false);
+      await for (final chunk in res.timeout(kUpdateStallTimeout)) {
+        out.add(chunk);
+        if (out.length > maxBytes) return null;
+      }
+      return out.takeBytes();
     } finally {
       client.close();
     }
   } catch (_) {
     return null;
   }
+}
+
+/// The SHA-256 the installer of [info] must have, read from a `SHA256SUMS`
+/// whose signature checks out against the keys in `packaging/signing/` (#89).
+/// Null when the release has no signed sums, the signature is wrong, or the
+/// installer is not listed: the caller must not run the installer.
+Future<String?> fetchVerifiedInstallerSha256(UpdateInfo info,
+    {Future<Uint8List?> Function(String url) fetch = fetchSmallFile,
+    List<Uint8List>? keys}) async {
+  final name = info.windowsSetupName;
+  final sumsUrl = info.sumsUrl, sigUrl = info.sumsSigUrl;
+  if (name == null || sumsUrl == null || sigUrl == null) return null;
+  final sums = await fetch(sumsUrl);
+  final sig = await fetch(sigUrl);
+  if (sums == null || sig == null) return null;
+  return verifiedInstallerDigest(sums, sig, name, keys: keys);
 }
 
 /// Does [file] hash to [expectedHex]? Reads in chunks, so an installer's

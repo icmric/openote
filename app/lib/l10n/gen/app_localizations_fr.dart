@@ -4443,6 +4443,10 @@ class LFr extends L {
       'Impossible d’annuler. Rien n’a été modifié. Restaurez-le plutôt depuis Versions précédentes.';
 
   @override
+  String get versionsChangedSinceOpen =>
+      'Cela a changé depuis l’ouverture. La comparaison est à jour.';
+
+  @override
   String get backupOnThisDevice => 'Sur cet appareil';
 
   @override
@@ -5385,6 +5389,10 @@ class LFr extends L {
       'Le téléchargement n’a pas abouti ou est endommagé : rien n’a donc été installé. Vérifiez votre connexion et réessayez.';
 
   @override
+  String get updateNotVerified =>
+      'Impossible de confirmer que cette mise à jour provient d’Openote : rien n’a donc été installé. Vérifiez votre connexion et réessayez, ou téléchargez-la vous-même.';
+
+  @override
   String get updateInstallerFailed =>
       'Impossible de lancer le programme d’installation.';
 
@@ -5949,6 +5957,19 @@ class LFr extends L {
 
   @override
   String get mediaCopying => 'Copie dans le carnet';
+
+  @override
+  String get mediaCopyStopClose => 'Arrêter et fermer';
+
+  @override
+  String get mediaCopyKeep => 'Continuer la copie';
+
+  @override
+  String get mediaCopyLeaveBody =>
+      'Si vous fermez maintenant, la copie s’arrête et la partie copiée est supprimée.';
+
+  @override
+  String get mediaCopyLeaveTitle => 'Une vidéo est encore en cours de copie';
 
   @override
   String mediaCopyProgress(int percent, String size) {

@@ -2,12 +2,16 @@
 // parsing (the network wrapper is a thin shell around these), and the
 // drift guard — kAppVersion IS pubspec's version, enforced here rather
 // than remembered.
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/update/app_update.dart';
+import 'package:openote/update/release_signature.dart';
+import 'package:pinenacl/ed25519.dart' show SigningKey;
 
 void main() {
   group('compareVersions', () {
@@ -142,7 +146,31 @@ void main() {
   });
 
   group('checksum of the installer', () {
-    test('the checksum asset beside the installer is found', () {
+    test('the signed sums beside the installer are found', () {
+      final u = parseLatestRelease(current: '1.0.0', json: {
+        'tag_name': 'v1.0.1',
+        'assets': [
+          {
+            'name': 'openote-1.0.1-windows-x64-setup.exe',
+            'browser_download_url': 'https://example.com/a-setup.exe'
+          },
+          {
+            'name': 'SHA256SUMS',
+            'browser_download_url': 'https://example.com/SHA256SUMS'
+          },
+          {
+            'name': 'SHA256SUMS.sig',
+            'browser_download_url': 'https://example.com/SHA256SUMS.sig'
+          },
+        ],
+      })!;
+      expect(u.windowsSetupUrl, 'https://example.com/a-setup.exe');
+      expect(u.windowsSetupName, 'openote-1.0.1-windows-x64-setup.exe');
+      expect(u.sumsUrl, 'https://example.com/SHA256SUMS');
+      expect(u.sumsSigUrl, 'https://example.com/SHA256SUMS.sig');
+    });
+
+    test('the old per-installer checksum is no longer a way to verify', () {
       final u = parseLatestRelease(current: '1.0.0', json: {
         'tag_name': 'v1.0.1',
         'assets': [
@@ -156,8 +184,8 @@ void main() {
           },
         ],
       })!;
-      expect(u.windowsSetupUrl, 'https://example.com/a-setup.exe');
-      expect(u.windowsSetupSha256Url, 'https://example.com/a-setup.exe.sha256');
+      expect(u.sumsUrl, isNull);
+      expect(u.sumsSigUrl, isNull);
     });
 
     test('the checksum file is never mistaken for the installer', () {
@@ -173,14 +201,6 @@ void main() {
       expect(u.windowsSetupUrl, isNull);
     });
 
-    test('sha256sum output and a bare digest both parse', () {
-      const d =
-          'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-      expect(parseSha256File('$d  openote-setup.exe\n'), d);
-      expect(parseSha256File(d.toUpperCase()), d);
-      expect(parseSha256File('not a digest'), isNull);
-    });
-
     test('a file matches only its own digest', () async {
       final dir = Directory.systemTemp.createTempSync('onote_sum_');
       addTearDown(() => dir.deleteSync(recursive: true));
@@ -191,6 +211,127 @@ void main() {
       expect(await fileMatchesSha256(f, '0' * 64), isFalse,
           reason: 'a different file must not pass');
       expect(await fileMatchesSha256(File('${dir.path}/missing'), good), isFalse);
+    });
+  });
+
+  group('release signature (#89)', () {
+    // A throwaway keypair: the real private key is never in the repo.
+    final signer = SigningKey.generate();
+    final keys = [Uint8List.fromList(signer.verifyKey)];
+    const name = 'openote-1.0.4-windows-x64-setup.exe';
+    final digest = sha256.convert([1, 2, 3]).toString();
+    final sums = Uint8List.fromList(utf8.encode(
+        '${'a' * 64}  openote-1.0.4.zip\n$digest  $name\n'));
+    Uint8List sign(Uint8List m) =>
+        Uint8List.fromList(signer.sign(m).signature);
+    final info = UpdateInfo(
+      version: '1.0.4',
+      pageUrl: 'https://example.com',
+      windowsSetupUrl: 'https://example.com/$name',
+      windowsSetupName: name,
+      sumsUrl: 'https://example.com/SHA256SUMS',
+      sumsSigUrl: 'https://example.com/SHA256SUMS.sig',
+    );
+
+    Future<String?> run(
+            {Uint8List? sumsBytes, Uint8List? sig, UpdateInfo? i}) =>
+        fetchVerifiedInstallerSha256(i ?? info,
+            keys: keys,
+            fetch: (url) async =>
+                url.endsWith('.sig') ? (sig ?? sign(sums)) : (sumsBytes ?? sums));
+
+    test('a signed file that lists the installer gives its digest', () async {
+      expect(await run(), digest);
+    });
+
+    test('a bad signature is refused', () async {
+      final bad = sign(sums)..[0] ^= 1;
+      expect(await run(sig: bad), isNull);
+    });
+
+    test('sums edited after signing are refused', () async {
+      final edited = Uint8List.fromList(
+          utf8.encode(utf8.decode(sums).replaceFirst(digest, 'b' * 64)));
+      expect(await run(sumsBytes: edited, sig: sign(sums)), isNull);
+    });
+
+    test('a signature from another key is refused', () async {
+      final other = SigningKey.generate();
+      final sig = Uint8List.fromList(other.sign(sums).signature);
+      expect(await run(sig: sig), isNull);
+    });
+
+    test('a wrong-length signature is refused, not thrown', () async {
+      expect(await run(sig: Uint8List(10)), isNull);
+      expect(await run(sig: Uint8List(0)), isNull);
+    });
+
+    test('a validly signed file that does not list the installer is refused',
+        () async {
+      final other = UpdateInfo(
+          version: '1.0.4',
+          pageUrl: 'x',
+          windowsSetupName: 'something-else-setup.exe',
+          sumsUrl: info.sumsUrl,
+          sumsSigUrl: info.sumsSigUrl);
+      expect(await run(i: other), isNull);
+    });
+
+    test('a release without signed sums, or an unreachable one, is refused',
+        () async {
+      final unsigned = UpdateInfo(
+          version: '1.0.4',
+          pageUrl: 'x',
+          windowsSetupName: name,
+          sumsUrl: info.sumsUrl);
+      expect(await run(i: unsigned), isNull);
+      expect(
+          await fetchVerifiedInstallerSha256(info,
+              keys: keys, fetch: (_) async => null),
+          isNull);
+    });
+
+    test('a signature made by the release workflow (OpenSSL) verifies', () {
+      // `openssl pkeyutl -sign -rawin` over these exact bytes, with a
+      // throwaway key: proves pinenacl accepts what CI produces.
+      Uint8List hex(String h) => Uint8List.fromList([
+            for (var i = 0; i < h.length; i += 2)
+              int.parse(h.substring(i, i + 2), radix: 16)
+          ]);
+      final sums = Uint8List.fromList(utf8.encode(
+          'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+          '  openote-9.9.9-windows-x64-setup.exe\n'));
+      final key = [
+        hex('57a3392c143ae7f4052924bff0b4f823804af7490e36fa81c1090bb8e2257eb1')
+      ];
+      final sig = hex(
+          '6b8faca8cda58d311937875f8e451734ba0c5051292eaa7329108d2e59aada26'
+          'd842c836c813e6fb7b0b7b40748166431b2b2862af07f1bc7ad64657773b7503');
+      expect(verifyReleaseSignature(sums, sig, keys: key), isTrue);
+      expect(verifyReleaseSignature(sums, sig), isFalse,
+          reason: 'not signed by the real keys');
+      final tampered = Uint8List.fromList(sums)..[0] ^= 1;
+      expect(verifyReleaseSignature(tampered, sig, keys: key), isFalse);
+    });
+
+    test('the keys built in are the ones in packaging/signing', () {
+      String raw(String file) {
+        final pem = File('../packaging/signing/$file').readAsStringSync();
+        final b64 = pem.split('\n').firstWhere(
+            (l) => l.isNotEmpty && !l.startsWith('-----'));
+        return base64
+            .decode(b64)
+            .sublist(12)
+            .map((b) => b.toRadixString(16).padLeft(2, '0'))
+            .join();
+      }
+
+      String hex(Uint8List k) =>
+          k.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+      expect([for (final k in kReleaseSigningKeys) hex(k)], [
+        raw('openote-signing.pub.pem'),
+        raw('openote-spare.pub.pem'),
+      ]);
     });
   });
 }
