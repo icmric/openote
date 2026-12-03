@@ -4428,6 +4428,10 @@ class LPt extends L {
       'Não foi possível desfazer. Nada foi alterado. Restaure pelo Versões anteriores.';
 
   @override
+  String get versionsChangedSinceOpen =>
+      'Isto mudou desde que você abriu. A comparação agora está atualizada.';
+
+  @override
   String get backupOnThisDevice => 'Neste dispositivo';
 
   @override
@@ -5920,6 +5924,19 @@ class LPt extends L {
 
   @override
   String get mediaCopying => 'Copiando para o caderno';
+
+  @override
+  String get mediaCopyStopClose => 'Parar e fechar';
+
+  @override
+  String get mediaCopyKeep => 'Continuar copiando';
+
+  @override
+  String get mediaCopyLeaveBody =>
+      'Se você fechar agora, a cópia é interrompida e a parte copiada é removida.';
+
+  @override
+  String get mediaCopyLeaveTitle => 'Um vídeo ainda está sendo copiado';
 
   @override
   String mediaCopyProgress(int percent, String size) {

@@ -4219,6 +4219,9 @@ class LZh extends L {
   String get versionsUndoFailed => '无法撤销。没有更改任何内容。请改从“早期版本”恢复。';
 
   @override
+  String get versionsChangedSinceOpen => '自你打开后，这里已有更改。对比已更新。';
+
+  @override
   String get backupOnThisDevice => '在这台设备上';
 
   @override
@@ -5625,6 +5628,18 @@ class LZh extends L {
 
   @override
   String get mediaCopying => '正在复制到笔记本';
+
+  @override
+  String get mediaCopyStopClose => '停止并关闭';
+
+  @override
+  String get mediaCopyKeep => '继续复制';
+
+  @override
+  String get mediaCopyLeaveBody => '现在关闭会停止复制，并删除已复制的部分。';
+
+  @override
+  String get mediaCopyLeaveTitle => '仍在复制视频';
 
   @override
   String mediaCopyProgress(int percent, String size) {

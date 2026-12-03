@@ -94,6 +94,41 @@ void main() {
     expect(await app.requestExit().timeout(const Duration(seconds: 5)), isTrue);
   });
 
+  group('a copy still running (a video going into the notebook)', () {
+    test('closing asks first, and keeping the copy keeps the window', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await boot();
+      var stopped = false;
+      app.holdExit(ExitHold(ask: () async => false, stop: () async => stopped = true));
+      expect(await app.requestExit(), isFalse);
+      expect(stopped, isFalse, reason: 'the copy carries on');
+    });
+
+    test('stopping it lets the window close, after the copy has cleaned up',
+        () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await boot();
+      final order = <String>[];
+      app.holdExit(ExitHold(
+          ask: () async => true,
+          stop: () async {
+            await Future<void>.delayed(Duration.zero);
+            order.add('stopped');
+          }));
+      expect(await app.requestExit(), isTrue);
+      expect(order, ['stopped']);
+    });
+
+    test('a copy that finished no longer asks', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await boot();
+      final hold = ExitHold(ask: () async => false, stop: () async {});
+      app.holdExit(hold);
+      app.holdExit(null, release: hold);
+      expect(await app.requestExit(), isTrue);
+    });
+  });
+
   group('a save that really fails', () {
     late DateTime clock;
     Future<void> failing() async {

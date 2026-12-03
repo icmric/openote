@@ -4445,6 +4445,10 @@ class LDe extends L {
       'Rückgängig ging nicht. Nichts wurde geändert. Stelle es stattdessen über Frühere Versionen wieder her.';
 
   @override
+  String get versionsChangedSinceOpen =>
+      'Das hat sich geändert, seit du es geöffnet hast. Der Vergleich ist jetzt aktuell.';
+
+  @override
   String get backupOnThisDevice => 'Auf diesem Gerät';
 
   @override
@@ -5949,6 +5953,19 @@ class LDe extends L {
 
   @override
   String get mediaCopying => 'Wird ins Notizbuch kopiert';
+
+  @override
+  String get mediaCopyStopClose => 'Abbrechen und schließen';
+
+  @override
+  String get mediaCopyKeep => 'Weiter kopieren';
+
+  @override
+  String get mediaCopyLeaveBody =>
+      'Wenn du jetzt schließt, wird das Kopieren abgebrochen und der kopierte Teil entfernt.';
+
+  @override
+  String get mediaCopyLeaveTitle => 'Es wird noch ein Video kopiert';
 
   @override
   String mediaCopyProgress(int percent, String size) {

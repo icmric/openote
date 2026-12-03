@@ -197,7 +197,10 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
     try {
       return await app.applyRestore(steps, plannedAt: v.nowCut);
     } on RestoreStale {
-      if (mounted) await _compareTop();
+      if (!mounted) return null;
+      widget.messenger.showToast(
+          SnackBar(content: Text(L.of(context).versionsChangedSinceOpen)));
+      await _compareTop();
       return null;
     }
   }
