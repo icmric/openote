@@ -2,9 +2,15 @@
 // See test/sync_harness/harness.dart for the devices, the network and the
 // invariants. Every failure prints its seed; rerun one with
 //   ONOTE_SIM_SEED=<seed> flutter test test/sync_harness_test.dart
+//
+// Before the rework, 456 of 1,000 seeds broke an invariant: lost edits and
+// phantom removals from the save, and divergence from the replay. S1 fixed the
+// divergence and S2 the lost and phantom writes.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/sync/sync_recorder.dart';
 
 import 'sync_harness/harness.dart';
 
@@ -18,9 +24,20 @@ void main() {
     expect(failures, isEmpty,
         reason: '${failures.length} of ${seeds.length} seeds broke an '
             'invariant:\n${failures.take(10).join('\n')}');
-  },
-      timeout: const Timeout(Duration(minutes: 3)),
-      // Before the rework: 456 of 1,000 seeds broke an invariant (lost edits
-      // and phantom removals from the save, divergence from the replay).
-      skip: 'S2: lost and phantom writes (D1); S1: convergence (D2)');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('500 longer runs with frequent cold starts, which reach the three-way '
+      'merge', () async {
+    final mergesBefore = SyncRecorder.debugMerges;
+    final failures = await runSeeds(one != null ? seeds : seeds.take(500),
+        coldStarts: true, steps: 120);
+    expect(failures, isEmpty,
+        reason: '${failures.length} seeds broke an '
+            'invariant:\n${failures.take(10).join('\n')}');
+    // Both devices changed one block: without this the invariants above say
+    // nothing about the merge.
+    if (one == null) {
+      expect(SyncRecorder.debugMerges - mergesBefore, greaterThan(100));
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }

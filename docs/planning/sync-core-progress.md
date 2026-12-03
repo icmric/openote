@@ -131,6 +131,63 @@ Other streams: do not change these while this branch is open. Listed before any 
   in seq order without gaps. Today's pull does not check for gaps; S3 makes the transport stop at
   one, which makes the assumption hold.
 
+### S2: record what the user did (D1), fixes A (#62) and E (#60)
+
+- **Root cause as found:** `SyncRecorder.page` diffed the saved page against the replay. The replay
+  holds every device's ops, the container (and so the editor) only those already written into it, so
+  a save read another device's block as removed (E, #60, and after any pull that had not reached the
+  container) and a block they changed as reverted. The only guard, `foreignPending`, made `page`
+  record nothing at all while foreign ops were waiting, so an edit typed just before a pull reached
+  the container and never the log, and the pull then rewrote the page from the log without it (A,
+  #62).
+- **Design:** `recordEdit(before:, after:)` takes both sides of the edit as `PageSnapshot`s
+  (`lib/sync/page_snapshot.dart`: canonical JSON per block and the props, in the stored shape,
+  detached from the live blocks). A block the same in both writes nothing whatever the replay holds.
+  A changed block is diffed against the replay's copy (patch, ink strokes or set, as before). If the
+  replay's copy also changed since `before`, the three are merged (`mergeJson` and `mergeText` in
+  `op.dart` beside `spliceBetween`: fields by who changed them, strings by single-splice rebase
+  that keeps both sides where they overlap, theirs first; ink stroke lists by stroke id) and the
+  result recorded as a `block.set`. Props the same way. **Two additions to the plan:** (1) a removal
+  is skipped when another device has changed the block since the editor received it, so a removal
+  never takes someone else's newer work with it (CLAUDE.md: content is never lost); (2) on a page
+  that is not behind, a block or the props the container has and the log has nothing for are
+  recorded, additions only. The full suite showed why (2) is needed: pages and their props are
+  written straight into the container when they are made, and every save used to record them; the
+  container-rebuild and earlier-versions tests failed without it. It also covers content a 1.0.x
+  build saved while `foreignPending` refused to record it. On a page that is behind it is not done,
+  because there an absence in the replay can be another device's removal. After recording,
+  the recorder compares the replay's copy with what the caller wrote: where they differ (a merge, a
+  block only the replay has) the page goes into `containerBehind`.
+- `containerBehind` replaces `foreignPending` and its pre-scan: pages whose container copy is older
+  than the replay. Filled at open from the watermarks (ops above them, by other devices) in both the
+  synchronous and the isolate open, and by `applyForeign`; emptied by `wroteThrough` as the pull
+  commits each slice. The pull now writes `changed.pages ∪ containerBehind`, runs when either is
+  non-empty, and reloads the open page if it was written. The table, card and ink conversions and
+  `findUnusedVideos` ask it instead of `foreignPending` (the in-loop checks per page).
+- `AppState.editorBase`: set by `_receivePage` everywhere the editor is handed a page from the
+  container (`selectPage`, the pull's reload, the ink conversion's and the rebuild's reloads), from
+  `PageData.stored` (new: the stored shape `readPage` expanded the ink from, so the base matches what
+  the save writes). The save records `recordEdit(before: editorBase, after)` and moves the base only
+  after the recording landed, so a failed append is recorded by the next save rather than lost from
+  the log. A page with no base (tests that set `blocks` directly) uses the container copy it is about
+  to replace. `_writePage` and the ink conversion record with the container copy they read as the
+  before. The import writer (a brand-new notebook, one writer) uses the replay's own copy.
+  `SyncRecorder.page` is now `@visibleForTesting`, a thin wrapper with the replay as the before.
+- **Tests:** findings A and E unskipped and pass. `record_edit_test.dart` (17): the merges, removals
+  kept or recorded, ink, props, `containerBehind` at open. `record_edit_source_test.dart`: nothing in
+  `lib/` calls `SyncRecorder.page` (it found all four old calls before the change). The harness device
+  now records with `recordEdit` and an `editorBase`; its lost-edit check expects the merge where
+  another device changed the block too. 1,000 seeds pass, and so do 500 longer runs (120 steps) with
+  frequent cold starts, where a device starts with other devices' lines already in its folder; those
+  reach the merge about 300 times. With `page` put back in the harness device, 74 of the 1,000 and
+  all 500 of the cold-start runs fail. The
+  `sync_shadow` tests about the old guard now check the same hazards through `recordEdit` and
+  `containerBehind`. The replay pin and the conformance corpus are unchanged (S2 does not touch
+  replay).
+- **Known limit:** a block whose container copy differs from the log's on a page that is not behind
+  (an edit a 1.0.x build saved without recording) is not backfilled, because which side is newer
+  cannot be told; it is recorded when the block is next edited.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
