@@ -523,6 +523,10 @@ Future<XFile?> _pick(BuildContext context,
 
 Future<void> insertPickedImage(
     BuildContext context, AppState app, Offset at) async {
+  // The page the person asked on. A picker stays open as long as they like and
+  // reading a file takes time: what comes back is for that page, not for
+  // whichever one is open by then (#109).
+  final key = app.openKey;
   final file = await _pick(context, groups: [
     XTypeGroup(
         label: L.of(context).insertPickImages,
@@ -530,6 +534,7 @@ Future<void> insertPickedImage(
   ]);
   if (file == null) return;
   final Uint8List bytes = await file.readAsBytes();
+  if (!app.stillOpen(key)) return;
   // The one table, in `media_drop.dart`, so the menu and the drop cannot
   // disagree about what a file is — which is how .svg came to be a picture by
   // one route and an attachment by the other.
@@ -550,9 +555,11 @@ Future<void> insertPickedImage(
 
 Future<void> insertPickedFile(
     BuildContext context, AppState app, Offset at) async {
+  final key = app.openKey;
   final file = await _pick(context);
   if (file == null) return;
   final Uint8List bytes = await file.readAsBytes();
+  if (!app.stillOpen(key)) return;
   final hash = app.tryAddBlob(bytes, 'application/octet-stream');
   if (hash == null) return;
   final b = app.addBlock(Block(
@@ -571,6 +578,7 @@ Future<void> insertPickedFile(
 
 Future<void> insertTableFromPickedFile(
     BuildContext context, AppState app, Offset at) async {
+  final key = app.openKey;
   final file = await _pick(context, groups: [
     XTypeGroup(
         label: L.of(context).insertPickTables,
@@ -578,6 +586,7 @@ Future<void> insertTableFromPickedFile(
   ]);
   if (file == null) return;
   final bytes = await file.readAsBytes();
+  if (!app.stillOpen(key)) return;
   final r = insertTableFromFile(app, file.name, bytes, at);
   if (!context.mounted) return;
   if (!r.placed) {
@@ -595,13 +604,16 @@ Future<void> insertTableFromPickedFile(
 /// a single drag. A URL is a few dozen bytes and is machine-independent.
 Future<void> insertVideoOrLink(
     BuildContext context, AppState app, Offset at) async {
+  final key = app.openKey;
   final result = await showOnoteDialog<MediaChoice>(
     context: context,
     builder: (_) => const MediaLinkDialog(),
   );
-  if (result == null) return;
+  if (result == null || !app.stillOpen(key)) return;
   if (result.pickFile) {
-    if (context.mounted) await copyVideoIntoNotebook(context, app, at);
+    if (context.mounted) {
+      await copyVideoIntoNotebook(context, app, at, onPage: key);
+    }
     return;
   }
   final b = app.addBlock(Block(
@@ -636,8 +648,12 @@ bool looksLikeVideo(String url) {
 /// will chew through storage."* It genuinely will: the file is copied whole
 /// and kept. That is the deal the dialog states before the picker opens, and
 /// the reason the copy shows its progress rather than looking like a freeze.
-Future<void> copyVideoIntoNotebook(
-    BuildContext context, AppState app, Offset at) async {
+///
+/// [onPage] is the page the person asked on ([AppState.openKey]); the copy can
+/// last minutes, and the card is only placed if that page is still open.
+Future<void> copyVideoIntoNotebook(BuildContext context, AppState app, Offset at,
+    {({String? notebook, String? page})? onPage}) async {
+  final key = onPage ?? app.openKey;
   final picked = await _pick(context, groups: [
     XTypeGroup(
         label: L.of(context).insertPickVideo,
@@ -675,6 +691,15 @@ Future<void> copyVideoIntoNotebook(
     if (dialogOpen && context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
       dialogOpen = false;
+    }
+    if (!app.stillOpen(key)) {
+      // The copy finished on another page. Said, not dropped: the file was
+      // copied whole and a card for it would be on the wrong page.
+      if (context.mounted) {
+        showProblemToast(context, L.of(context).insertVideoFailed,
+            details: 'the page was closed before the copy finished');
+      }
+      return;
     }
     final b = app.addBlock(Block(
       type: BlockType.file,

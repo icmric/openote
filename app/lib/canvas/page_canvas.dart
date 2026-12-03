@@ -2350,10 +2350,14 @@ class _PageCanvasState extends State<PageCanvas> {
         // it is not, now that the drop point decides which text box you are
         // dropping INTO.
         final at = controller.screenToPage(details.localPosition);
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final key = app.openKey;
         final n = await dropFilesOntoCanvas(
             app, [for (final f in details.files) f.path], at,
-            dark: Theme.of(context).brightness == Brightness.dark);
-        if (!context.mounted) return;
+            dark: dark);
+        // Another page by now: what was read was not placed, and a toast about
+        // this page would be about the wrong one.
+        if (!context.mounted || !app.stillOpen(key)) return;
         // **A drop that lands nothing says so.** It used to be silent, which
         // is indistinguishable from the app not having noticed the drop at
         // all — and the commonest cause is a FOLDER, which nothing anywhere

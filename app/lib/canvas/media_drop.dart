@@ -287,7 +287,7 @@ Block? insertFileBytes(
 }
 
 /// What a paste produced, so the caller can report it.
-enum PasteResult { nothing, image, text, files }
+enum PasteResult { nothing, image, text, files, moved }
 
 /// Paste whatever the clipboard holds onto the page at [at].
 ///
@@ -298,11 +298,16 @@ Future<PasteResult> pasteOntoCanvas(AppState app, Offset at,
     {bool dark = false}) async {
   final clipboard = SystemClipboard.instance;
   if (clipboard == null) return PasteResult.nothing; // unsupported platform
+  // Every read below takes time. If another page is open by the end of one,
+  // the paste is not for it (#109).
+  final key = app.openKey;
   final reader = await clipboard.read();
+  if (!app.stillOpen(key)) return PasteResult.moved;
 
   for (final fmt in [Formats.png, Formats.jpeg, Formats.gif, Formats.webp]) {
     if (!reader.canProvide(fmt)) continue;
     final bytes = await _readFile(reader, fmt);
+    if (!app.stillOpen(key)) return PasteResult.moved;
     if (bytes == null || bytes.isEmpty) continue;
     // Into the text box under the cursor when there is one — a screenshot
     // pasted onto a note belongs IN the note, not floating over it.
@@ -314,11 +319,13 @@ Future<PasteResult> pasteOntoCanvas(AppState app, Offset at,
 
   if (reader.canProvide(Formats.fileUri)) {
     final uri = await reader.readValue(Formats.fileUri);
+    if (!app.stillOpen(key)) return PasteResult.moved;
     if (uri != null) {
       final path = uri.toFilePath();
       final file = File(path);
       if (file.existsSync()) {
         final bytes = await file.readAsBytes();
+        if (!app.stillOpen(key)) return PasteResult.moved;
         final name = path.split(Platform.pathSeparator).last;
         if (!_looksLikeImage(name)) {
           insertFileBytes(app, bytes, name, at);
@@ -334,6 +341,7 @@ Future<PasteResult> pasteOntoCanvas(AppState app, Offset at,
 
   if (reader.canProvide(Formats.plainText)) {
     final text = await reader.readValue(Formats.plainText);
+    if (!app.stillOpen(key)) return PasteResult.moved;
     if (text != null && text.trim().isNotEmpty) {
       insertPastedText(app, text, at);
       return PasteResult.text;
@@ -482,14 +490,25 @@ Future<Uint8List?> _readFile(ClipboardReader reader, FileFormat fmt) async {
 /// Images become image blocks, everything else an attachment — dropping a PDF
 /// or a lab handout onto a page and having it just be there is most of why
 /// drag-and-drop matters.
+///
+/// **Onto the page that was open when the files were dropped.** Reading a
+/// large file takes time, and the person can open another page meanwhile:
+/// whatever has been read by then is left unplaced rather than inserted into
+/// the page that happens to be open now (#109).
+///
+/// [readFile] is for tests, which need a read they can hold open.
 Future<int> dropFilesOntoCanvas(
-    AppState app, List<String> paths, Offset at, {bool dark = false}) async {
+    AppState app, List<String> paths, Offset at,
+    {bool dark = false,
+    Future<Uint8List> Function(File file)? readFile}) async {
   var placed = 0;
   var offset = 0.0;
+  final key = app.openKey;
   for (final path in paths) {
     final file = File(path);
     if (!file.existsSync()) continue;
-    final bytes = await file.readAsBytes();
+    final bytes = await (readFile ?? (f) => f.readAsBytes())(file);
+    if (!app.stillOpen(key)) break;
     final name = path.split(Platform.pathSeparator).last;
     // Cascade multiple drops so they don't land exactly on top of each other.
     final where = at + Offset(offset, offset);

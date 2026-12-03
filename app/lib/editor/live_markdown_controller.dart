@@ -2535,6 +2535,21 @@ class LinkSite {
 
   bool get ok => blocked == null;
   bool get isEdit => url != null;
+
+  /// Same place, same words: what [runLinkFlow] compares after its dialog to
+  /// know the text it meant has not moved.
+  @override
+  bool operator ==(Object other) =>
+      other is LinkSite &&
+      other.start == start &&
+      other.end == end &&
+      other.label == label &&
+      other.url == url &&
+      other.wiki == wiki &&
+      other.blocked == blocked;
+
+  @override
+  int get hashCode => Object.hash(start, end, label, url, wiki, blocked);
 }
 
 /// **What Ctrl+K would act on at [sel], and whether it may.**

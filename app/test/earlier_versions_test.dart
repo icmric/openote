@@ -189,8 +189,11 @@ void main() {
       expect(view.boxesAdded, 1);
 
       // Just b2: the rest stays as it is now.
-      final after = await app.applyRestore(view.perItem['b2']!);
+      final done = await app.applyRestore(view.perItem['b2']!);
+      final after = done?.after;
       expect(after, isNotNull);
+      expect(done!.before, view.nowCut,
+          reason: 'nothing happened in between, so the moment before is the view\'s');
       expect(texts(), {'b1': 'ONE', 'b2': 'two', 'b3': 'three'});
 
       // Undo puts it back to the moment before.
@@ -207,6 +210,36 @@ void main() {
       expect((await app.earlierVersion(page, then))!.rebuilt, isTrue);
     });
 
+    test('a restore planned before something arrived writes nothing, and the '
+        'baseline Undo returns to is the real moment before', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await boot();
+      addTearDown(shutdown);
+      await save([_text('b1', 'one'), _text('b2', 'two', y: 200)]);
+      final then = mark();
+      await save([_text('b1', 'ONE')]);
+      final view = (await app.earlierVersion(page, then))!;
+
+      // A card arrives (here: an edit) after the comparison was made.
+      await save([_text('b1', 'ONE'), _text('b9', 'synced meanwhile', y: 400)]);
+      await expectLater(
+          app.applyRestore(view.all, plannedAt: view.nowCut),
+          throwsA(isA<RestoreStale>()));
+      expect(texts(), {'b1': 'ONE', 'b9': 'synced meanwhile'},
+          reason: 'nothing was written over it');
+
+      // Compared again, it applies, and Undo goes back to *this* moment, with
+      // the card still there.
+      final fresh = (await app.earlierVersion(page, then))!;
+      final done = (await app.applyRestore(fresh.all, plannedAt: fresh.nowCut))!;
+      expect(done.before, fresh.nowCut);
+      expect(done.before, isNot(view.nowCut));
+      expect(texts(), {'b1': 'one', 'b2': 'two'});
+      expect(await app.undoRestore(page, done.before, done.after),
+          UndoRestore.done);
+      expect(texts(), {'b1': 'ONE', 'b9': 'synced meanwhile'});
+    });
+
     test('Undo refuses when the page changed since, and changes nothing',
         () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -216,7 +249,7 @@ void main() {
       final then = mark();
       await save([_text('b1', 'one')]);
       final view = (await app.earlierVersion(page, then))!;
-      final after = (await app.applyRestore(view.perItem['b2']!))!;
+      final after = (await app.applyRestore(view.perItem['b2']!))!.after;
       // Someone works on the box after it was restored.
       await save([_text('b1', 'one'), _text('b2', 'two, and a classmate', y: 200)]);
 
@@ -274,7 +307,7 @@ void main() {
       expect(ink.change, VersionChange.changed);
 
       // The one box: all three strokes, once each, and nothing beside them.
-      final after = await app.applyRestore(view.perItem[ink.id]!);
+      final after = (await app.applyRestore(view.perItem[ink.id]!))?.after;
       expect(after, isNotNull);
       expect(starts(), [50.0, 90.0, 130.0]);
 
