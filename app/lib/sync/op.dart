@@ -248,8 +248,8 @@ class Op {
     this.version = opWriteVersion,
     this.encryption = 'none',
     this.rawTag,
-    int? fingerprint,
-  }) : _fingerprint = fingerprint;
+    String? line,
+  }) : _line = line;
 
   /// Envelope format version this record was written with.
   final int version;
@@ -291,19 +291,28 @@ class Op {
   /// preserves it exactly.
   final String? rawTag;
 
-  /// **What tells two different ops under one stamp apart.** The hash of the
-  /// op's log line: taken from the line itself when the op was read, from
-  /// [encode] (the line it is appended as) when it was made here. Two copies
-  /// of one op (a cloud client's conflict copy repeats its log) have the same
-  /// line and so the same fingerprint, and are one op. Two installs writing
-  /// as one device give different ops the same `(lamport, device, seq)`; the
-  /// fingerprint is the last tie-break of [compare], so every device orders
-  /// them alike in any arrival order (sync-core-progress.md, conflict copies).
-  ///
-  /// `String.hashCode` of the Dart VM: computed natively, the same on every
-  /// device and every run (it is not seeded).
-  int get fingerprint => _fingerprint ??= encode().hashCode;
-  int? _fingerprint;
+  /// **The op's log line**: the line itself when the op was read (a trailing
+  /// carriage return dropped), [encode] (the line it is appended as) when it
+  /// was made here. Two copies of one op (a cloud client's conflict copy
+  /// repeats its log) have the same line and are one op. Two installs writing
+  /// as one device give different ops, with different lines, the same
+  /// `(lamport, device, seq)` (sync-core-progress.md, conflict copies).
+  String get line => _line ??= encode();
+  String? _line;
+
+  /// **This process's key for [line]**, for telling two ops under one stamp
+  /// apart in sets and indexes. Equality only: it is never written anywhere
+  /// and never orders anything, since `String.hashCode` is not specified and
+  /// may change between Dart versions. Ordering uses [digest].
+  int get fingerprint => line.hashCode;
+
+  /// **SHA-256 of [line]'s UTF-8 bytes**: the last tie-break of [compare],
+  /// specified so that any reader (another Dart version, a server in
+  /// TypeScript) orders two ops under one stamp alike. Worked out only when
+  /// two different ops share a stamp, which almost never happens.
+  List<int> get digest =>
+      _digest ??= sha256.convert(utf8.encode(line)).bytes;
+  List<int>? _digest;
 
   /// **Can this build read this op at all?** Its envelope is one this build
   /// applies ([opFormatVersion]) and its payload is not encrypted. An op that
@@ -323,9 +332,10 @@ class Op {
   /// or replicas diverge — which is the one bug this whole design exists to
   /// prevent, and the one that would be hardest to notice.
   ///
-  /// Last, the [fingerprint], reached only by two ops with the same stamp:
-  /// one op twice (0, it is one op) or two installs that wrote as one device.
-  /// For every pair of distinct stamps the order is what it always was.
+  /// Last, reached only by two ops with the same stamp: one op twice (the
+  /// same [line]: 0, it is one op), or two installs that wrote as one device,
+  /// ordered by [digest] compared byte by byte, as unsigned bytes. For every
+  /// pair of distinct stamps the order is what it always was.
   static int compare(Op a, Op b) {
     final l = a.lamport.compareTo(b.lamport);
     if (l != 0) return l;
@@ -333,8 +343,12 @@ class Op {
     if (d != 0) return d;
     final s = a.seq.compareTo(b.seq);
     if (s != 0) return s;
-    if (identical(a, b)) return 0;
-    return a.fingerprint.compareTo(b.fingerprint);
+    if (identical(a, b) || a.line == b.line) return 0;
+    final x = a.digest, y = b.digest;
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) return x[i].compareTo(y[i]);
+    }
+    return 0;
   }
 
   Map<String, dynamic> toJson() => {
@@ -381,10 +395,9 @@ class Op {
         data: j['d'],
         rawTag: kind == OpKind.unknown ? tag : null,
         // The line as a line splitter gives it, whichever reader read it.
-        fingerprint: (line.endsWith('\r')
-                ? line.substring(0, line.length - 1)
-                : line)
-            .hashCode,
+        line: line.endsWith('\r')
+            ? line.substring(0, line.length - 1)
+            : line,
       );
     } catch (_) {
       return null;
