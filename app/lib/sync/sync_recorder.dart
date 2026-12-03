@@ -193,8 +193,8 @@ class SyncRecorder {
     store.ensureInitialised(
         notebookId: notebookId,
         title: title,
-        words: onoteStrings(
-            onoteParseLocale(readSetting('uiLocale') as String?)));
+        words:
+            onoteStrings(onoteParseLocale(readSetting('uiLocale') as String?)));
     final device = DeviceIdentity.resolve(
       store: store,
       notebookId: notebookId,
@@ -228,7 +228,8 @@ class SyncRecorder {
       ..dropTails();
     final seen = _watermarks(store, notebookId, readSetting);
     final behind = _behindPages(all, seen);
-    _addLateInCopies(behind, store, seen, _copyMarks(store, notebookId, readSetting));
+    _addLateInCopies(
+        behind, store, seen, _copyMarks(store, notebookId, readSetting));
     final recorder = SyncRecorder._(
       notebookId: notebookId,
       store: store,
@@ -278,8 +279,8 @@ class SyncRecorder {
     store.ensureInitialised(
         notebookId: notebookId,
         title: title,
-        words: onoteStrings(
-            onoteParseLocale(readSetting('uiLocale') as String?)));
+        words:
+            onoteStrings(onoteParseLocale(readSetting('uiLocale') as String?)));
 
     // One pass over the logs, off-thread. Everything it produces is plain
     // data (maps, sets, lists of ops), which is what makes the O(1) handoff
@@ -350,7 +351,8 @@ class SyncRecorder {
           Object? Function(String key) readSetting) =>
       {
         for (final c in store.logNames().strays)
-          c: (readSetting(foreignOffsetKey(notebookId, c)) as num?)?.toInt() ?? 0
+          c: (readSetting(foreignOffsetKey(notebookId, c)) as num?)?.toInt() ??
+              0
       };
 
   /// Pages a conflict copy changed after its resume mark with an op under
@@ -779,6 +781,7 @@ class SyncRecorder {
         return null;
       }
     }
+
     for (final ref in state.blobs) {
       final hash = ref.replaceFirst('sha256:', '');
       if (store.hasBlob(hash)) {
@@ -810,8 +813,8 @@ class SyncRecorder {
     for (var i = 0; i < present.length; i += _proveBatch) {
       final slice =
           present.sublist(i, math.min(i + _proveBatch, present.length));
-      final actual =
-          await _hashFiles([for (final h in slice) store.blobFile(h)?.path ?? '']);
+      final actual = await _hashFiles(
+          [for (final h in slice) store.blobFile(h)?.path ?? '']);
       for (var j = 0; j < slice.length; j++) {
         final hash = slice[j];
         checked++;
@@ -822,9 +825,10 @@ class SyncRecorder {
         // holding the wrong bytes is exactly as repairable from a sibling as
         // an absent one, and a cloud client that renames also copies.
         final fromContainer = read?.call(hash);
-        final fresh = (fromContainer != null && sha256Hex(fromContainer) == hash)
-            ? fromContainer
-            : salvage(hash);
+        final fresh =
+            (fromContainer != null && sha256Hex(fromContainer) == hash)
+                ? fromContainer
+                : salvage(hash);
         if (fresh != null) {
           try {
             store.discardBlob(hash);
@@ -990,8 +994,7 @@ class SyncRecorder {
       final at =
           (readSetting(foreignOffsetKey(notebookId, name)) as num?)?.toInt();
       if (at == null || at <= 0) continue;
-      final named =
-          _parseHintOp(readSetting(foreignHintKey(notebookId, name)));
+      final named = _parseHintOp(readSetting(foreignHintKey(notebookId, name)));
       if (named != null) {
         hints[name] = (offset: at, seq: named.seq, lamport: named.lamport);
       } else {
@@ -1091,8 +1094,10 @@ class SyncRecorder {
     ];
     if (present.isEmpty) return keepVersion(c, null);
     _commit([
-      _op(OpKind.blockSet,
-          {'pageId': c.pageId, 'block': {...present.first, 'id': c.blockId}}),
+      _op(OpKind.blockSet, {
+        'pageId': c.pageId,
+        'block': {...present.first, 'id': c.blockId}
+      }),
       for (final o in present.skip(1))
         _op(OpKind.blockSet, {'pageId': c.pageId, 'block': besideCopy(o)}),
     ]);
@@ -1299,8 +1304,40 @@ class SyncRecorder {
   ///   ([mergeJson]: text spliced, ink by stroke id, other fields by who
   ///   changed them) and the merged block is recorded as a `block.set`.
   /// - Props the same way, field by field.
-  void recordEdit(
-      {required PageSnapshot before, required PageSnapshot after}) {
+  /// **Is the replay's copy of a block the one the editor was given?**
+  ///
+  /// [base] is in the stored form (read back through `Block`, every field
+  /// written out), and the replay's copy is whatever the other device wrote.
+  /// A device that wrote fewer fields (an older build, a hand-made op) gives
+  /// the same block in a shorter form, and a plain compare called it changed
+  /// elsewhere, so the person's delete of it was never recorded: it went from
+  /// this container and came back everywhere else. So each field the other
+  /// device wrote is compared as `Block` reads it; a field it did not write it
+  /// cannot have changed, and here only has a default filled in (a fresh
+  /// `createdAt`, say).
+  static bool _sameBlock(Map<String, dynamic> theirs, String base) {
+    if (canonicalJson(theirs) == base) return true;
+    try {
+      final copy = jsonDecode(jsonEncode(theirs)) as Map<String, dynamic>;
+      final read = Block.fromJson(copy).toJson();
+      final mine = (jsonDecode(base) as Map).cast<String, dynamic>();
+      final mineRead = Block.fromJson(mine).toJson();
+      for (final k in theirs.keys) {
+        if (!read.containsKey(k)) {
+          // A field `Block` does not know: compared as written.
+          if (canonicalJson(theirs[k]) != canonicalJson(mine[k])) return false;
+          continue;
+        }
+        if (canonicalJson(read[k]) != canonicalJson(mineRead[k])) return false;
+      }
+      return true;
+    } catch (_) {
+      // Unreadable: not provably the same, so the removal is not recorded.
+      return false;
+    }
+  }
+
+  void recordEdit({required PageSnapshot before, required PageSnapshot after}) {
     final pageId = after.pageId;
     final prev = state.pages[pageId];
     final ops = <Op>[];
@@ -1333,8 +1370,8 @@ class SyncRecorder {
       // Decoded afresh: the op and the replayed state must not share a map
       // with anything the caller still holds.
       if (base != null && theirs != null && theirs != base) {
-        final merged = mergeJson(
-            jsonDecode(base), jsonDecode(mine), jsonDecode(theirs));
+        final merged =
+            mergeJson(jsonDecode(base), jsonDecode(mine), jsonDecode(theirs));
         debugMerges++;
         if (canonicalJson(merged) == theirs) continue;
         ops.add(_op(OpKind.blockSet, {
@@ -1352,7 +1389,7 @@ class SyncRecorder {
       if (after.blocks.containsKey(e.key)) continue;
       final theirsMap = prev?.blocks[e.key];
       // Already gone, or changed elsewhere since the user last saw it.
-      if (theirsMap == null || canonicalJson(theirsMap) != e.value) continue;
+      if (theirsMap == null || !_sameBlock(theirsMap, e.value)) continue;
       ops.add(_op(OpKind.blockRemove, {'pageId': pageId, 'blockId': e.key}));
     }
 
@@ -1401,8 +1438,8 @@ class SyncRecorder {
 
   /// One changed block, as the smallest op that turns [before] (the replayed
   /// copy) into [json].
-  Op _blockOp(String pageId, Map<String, dynamic> before,
-      Map<String, dynamic> json) {
+  Op _blockOp(
+      String pageId, Map<String, dynamic> before, Map<String, dynamic> json) {
     // Ink gets a per-stroke diff when it pays. An imported page's ink is ONE
     // block holding every stroke (multi-MB serialized); recording an erase
     // gesture as a whole `block.set` was 50–1000× write amplification.
@@ -1501,8 +1538,9 @@ class SyncRecorder {
     // fragility is a real cost, and it is only worth paying for a real saving
     // — half the bytes or better, which is what a paragraph edited at one
     // point looks like and what a paragraph rewritten wholesale does not.
-    final asBlock =
-        _op(OpKind.blockSet, {'pageId': pageId, 'block': after}).encode().length;
+    final asBlock = _op(OpKind.blockSet, {'pageId': pageId, 'block': after})
+        .encode()
+        .length;
     if (op.encode().length * 2 > asBlock) return null;
     return op;
   }
