@@ -508,8 +508,9 @@ class AppState extends ChangeNotifier
       : _repo.pageIdsWithCards(notebookId!).toSet();
 
   @override
-  Set<String> allBlockIds() =>
-      notebookId == null ? const {} : _repo.allBlockIds(notebookId!);
+  Set<String> allBlockIds({Set<String>? onPages}) => notebookId == null
+      ? const {}
+      : _repo.allBlockIds(notebookId!, onPages: onPages);
 
   /// Pages in this notebook whose *content* matches [query] (TEXT-7).
   /// The navigator searches titles itself; this is the other half.
