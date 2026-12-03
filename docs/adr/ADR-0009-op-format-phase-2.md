@@ -1,6 +1,6 @@
 # ADR-0009: The phase 2 op format change (D7), and how to spend it
 
-> **Status:** Proposed, 3 December 2026. §3 decided by the owner (Option B, 3 Dec); §4 decided (recycle bin, 3 Dec); waiting on §8 questions 3 and 4. Nothing here is
+> **Status:** Proposed, 3 December 2026. §3 decided by the owner (Option B, 3 Dec); §4 decided (recycle bin, 3 Dec); §5 decided (every device must read it, 3 Dec); waiting on §8 question 4. Nothing here is
 > built. This is step S8 of the [sync core rework](../planning/sync-core-rework.md); S9 builds it.
 > **Related:** [ADR-0006](ADR-0006-sync-transport-and-text-model.md) (the op log) ·
 > [sync-core-rework.md](../planning/sync-core-rework.md) D7, D8, §6 ·
@@ -192,7 +192,7 @@ The owner agreed per-stroke fields wait for this change. The blob layout is what
    until all are updated. *Recommended: B.*
 2. **Purge against a late edit.** *Answered 3 Dec: recycle bin.* The late edit goes to the recycle bin, marked (nothing lost), or the
    purge wins (the late edit is dropped). *Recommended: recycle bin.* S6 waits on this.
-3. **The gate for formats old devices cannot read** (new ink layout, encryption later): only once every
+3. *Answered 3 Dec: yes.* **The gate for formats old devices cannot read** (new ink layout, encryption later): only once every
    device that has written to the notebook says it can read it, with a way to retire a lost device.
    *Recommended: yes.*
 4. **Per-stroke ink fields:** an extensible `OIS2` with drawn-at time and device first. *Recommended:
