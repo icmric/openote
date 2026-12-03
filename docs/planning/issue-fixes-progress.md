@@ -307,3 +307,18 @@ Eric's answer: he does not know typical blob sizes and wants the cap generous.
 - Zip entries: new `zipEntryBytes` inflates an entry with its own declared size as the ceiling (an entry that declares ten bytes and holds megabytes is refused). Used by `readXlsxRows` and the three reads in `importOpenoteCopy`. Together with `zipClaimsFit` (declared size believable) this closes the zip side. No magic number: the ceiling is what the entry says it holds.
 - Tests: `limited_inflate_test.dart` (the ink case fails with the ceiling raised), `zip_claims_test.dart` entry tests. The `board_and_xlsx_test.dart` fixture declared character counts as byte sizes; it now uses `ArchiveFile.bytes`.
 - Server concern still open: a server must also cap blob size on upload; this is the client-side half.
+
+## Ink: the 256 MiB cap, and recovering from duplicated ink (branch `fix/ink-duplicates`)
+
+### The cap is per blob and fails safe
+`InkCodec.maxPayloadBytes` applies to one blob's inflated payload, per decode call. It is not cumulative over a page or a notebook. When a blob goes over, `toWorking` blanks that block in memory only (`_blank` keeps the `ink` descriptor), `toPersisted` writes the reference back untouched (`keepWhatIsThere`), and the page and every other block open normally. A line is logged (`[openote/ink]`). Tests: `ink_duplicates_test.dart`.
+
+### What caused the demo notebook's duplicated ink
+Not sync. Commit `8cb6bc7` (already in v1.0.4): the bulk save of a page that is not open wrote per-stroke blocks that each still referenced the whole drawing, so 20 strokes became 400 then 8,000. Fixed at the source there, with `ink_off_screen_save_test.dart`. Sync (including the S1-S3 rework) is not involved: the multiplication happened in a local save, then travelled as ordinary blocks.
+
+### Design: recovery for any cause
+- **Cause of the remaining gap.** `workingAll` only repairs one shape (a single loose stroke still carrying the whole drawing's reference). An exact repeat of any other kind (a pasted page, an older build, another device still on 1.0.2 saving the same blocks twice) is shown as is, thousands of stacked strokes, and that is what makes a page crawl.
+- **Option A:** repair on open, in `workingAll`, in memory; stored data is rewritten only by the next ordinary save. **Option B:** a separate repair command with its own undo step and a new dialog string in seven languages.
+- **Chosen: A.** It fixes every consumer at once (editor, exports, search), needs no new text, and never touches the stored copy until the page is next edited, so the earlier version in the page history is the undo. B adds UI for a case the user cannot see or act on.
+- **Rule:** an ink block is dropped only when it is identical to an earlier ink block on the same page in every field except its id and its timestamps, strokes' ids included in the "not compared" set. Anything that differs in a coordinate, a pressure, a time, a colour or a size is a distinct stroke and stays. Only whole blocks go, never a stroke out of a group.
+- **Guard against recurrence:** `ink_duplicates_test.dart` saves a closed page through the bulk path ten times and requires the stroke count to stay fixed, for loose strokes, groups and a mixed page. New code lives in `lib/ink/ink_repair.dart`.

@@ -37,8 +37,11 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../model/models.dart';
 import 'ink_codec.dart';
+import 'ink_repair.dart';
 
 /// The key inside an ink block's `content` that holds the persisted form.
 const String kInkKey = 'ink';
@@ -342,9 +345,12 @@ abstract final class InkStorage {
             originY: oy,
             // Ids derive from the blob so they are stable across decodes.
             idPrefix: base.length > 20 ? base.substring(base.length - 12) : base));
-      } catch (_) {
+      } catch (e) {
         // Bytes that are there but will not decode: same answer. The block
-        // draws nothing, the ref survives, the page opens.
+        // draws nothing, the ref survives, the page opens. Said in the log
+        // (past the size cap, damaged, or from a newer build), not on screen.
+        debugPrint('[openote/ink] a drawing could not be opened and is left '
+            'as stored: $e');
         return _blank(content);
       }
     }
@@ -631,7 +637,7 @@ abstract final class InkStorage {
       final j = b.toJson()..['content'] = next;
       out.add(Block.fromJson(j));
     }
-    return touched ? out : blocks;
+    return InkRepair.collapseRepeats(touched ? out : blocks);
   }
 
   /// One stroke out of a loose block, saved still pointing at the whole of it.
@@ -700,6 +706,6 @@ abstract final class InkStorage {
       final j = b.toJson()..['content'] = next;
       out.add(Block.fromJson(j));
     }
-    return touched ? out : blocks;
+    return InkRepair.collapseRepeats(touched ? out : blocks);
   }
 }
