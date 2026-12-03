@@ -997,21 +997,7 @@ class _PageCanvasState extends State<PageCanvas> {
             j++;
           }
           if (j - i >= 2) {
-            out.add(Stroke(
-              tool: s.tool,
-              colorHex: s.colorHex,
-              size: s.size,
-              opacity: s.opacity,
-              x: s.x.sublist(i, j),
-              y: s.y.sublist(i, j),
-              p: s.p.isEmpty ? [] : s.p.sublist(i, j),
-              // Carry per-point channels through the split, or erasing would
-              // quietly strip tilt from the surviving runs.
-              tx: s.tx.isEmpty ? [] : s.tx.sublist(i, j),
-              ty: s.ty.isEmpty ? [] : s.ty.sublist(i, j),
-              t: s.t.sublist(i, j),
-              strokeStart: s.strokeStart,
-            ).toJson());
+            out.add(strokeRun(s, i, j).toJson());
           }
           i = j;
         }
