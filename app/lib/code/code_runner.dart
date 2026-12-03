@@ -237,6 +237,14 @@ String _identifier(String raw, String fallback) {
   return s;
 }
 
+/// The readable name a table is mounted under, or '' when it has none. A name
+/// shaped like a positional one (`T2`) is no name at all: it would shadow, or
+/// collide with, the `t2` another table is mounted as (#96).
+String _aliasOf(String name) {
+  final a = _identifier(name, '');
+  return RegExp(r'^t\d+$').hasMatch(a) ? '' : a;
+}
+
 Map<String, dynamic> _runSql(Map<String, Object?> p) {
   final lib = p['sqlite'] as String?;
   if (lib != null) useSqliteLibraryAt(lib);
@@ -277,7 +285,7 @@ Map<String, dynamic> _runSql(Map<String, Object?> p) {
         ]);
       }
       insert.dispose();
-      final alias = _identifier(t.name, '');
+      final alias = _aliasOf(t.name);
       var shown = tn;
       if (alias.isNotEmpty && alias != tn && taken.add(alias)) {
         db.execute('CREATE VIEW "$alias" AS SELECT * FROM "$tn"');
@@ -390,7 +398,7 @@ String _mountedNames(Map<String, Object?> p) {
   var i = 0;
   for (final t in _tablesOf(p)) {
     i++;
-    final alias = _identifier(t.name, '');
+    final alias = _aliasOf(t.name);
     names.add(alias.isEmpty ? 't$i' : '$alias (t$i)');
   }
   return names.join(', ');
@@ -427,7 +435,8 @@ Map<String, dynamic> _runJs(Map<String, Object?> p) {
                   c < row.length ? (num.tryParse(row[c]) ?? row[c]) : ''
           }
       ];
-      final alias = _identifier(t.name, 't$i');
+      var alias = _aliasOf(t.name);
+      if (alias.isEmpty || tableJson.containsKey(alias)) alias = 't$i';
       tableJson[alias] = rows;
     }
     rt.eval('''
