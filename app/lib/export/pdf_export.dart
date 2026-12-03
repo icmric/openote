@@ -1,5 +1,4 @@
 import 'save_where.dart';
-import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -11,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../state/app_state.dart';
 import 'md_common.dart';
+import '../store/atomic_write.dart';
 
 /// A photograph of the open page, fitted to its content, at 2×.
 typedef PagePicture = ({Uint8List png, int width, int height});
@@ -75,7 +75,7 @@ Future<String?> exportPagePdf(AppState app) async {
 
   final doc = pw.Document(title: page.title, creator: 'Openote');
   doc.addPage(pictureSheet(pic));
-  await File(location.path).writeAsBytes(await doc.save());
+  await atomicWriteBytes(location.path, await doc.save());
   return finishSave(location.path);
 }
 

@@ -46,7 +46,7 @@ void main() {
   /// is already yes.
   Future<void> awaitRequest(Directory dir) async {
     final deadline = DateTime.now().add(const Duration(seconds: 5));
-    while (!SingleInstance.requestFile(dir).existsSync()) {
+    while (SingleInstance.pendingRequests(dir).isEmpty) {
       if (DateTime.now().isAfter(deadline)) {
         fail('the hand-off never wrote its request file');
       }
@@ -55,7 +55,7 @@ void main() {
   }
 
   test('nothing pending means nothing to do', () {
-    expect(SingleInstance.takeRequest(tempDir()), isNull);
+    expect(SingleInstance.takeRequests(tempDir()), isEmpty);
   });
 
   test('a request is delivered once and then gone', () async {
@@ -65,10 +65,51 @@ void main() {
         timeout: const Duration(seconds: 2)));
     await awaitRequest(dir);
 
-    expect(SingleInstance.takeRequest(dir), r'C:\notes\Physics.onote');
-    expect(SingleInstance.takeRequest(dir), isNull,
+    expect(SingleInstance.takeRequests(dir), [r'C:\notes\Physics.onote']);
+    expect(SingleInstance.takeRequests(dir), isEmpty,
         reason: 'taking it is what acknowledges it');
-    expect(SingleInstance.requestFile(dir).existsSync(), isFalse);
+    expect(SingleInstance.pendingRequests(dir), isEmpty);
+  });
+
+  // #104: one fixed request file for every launcher, so one launcher's request
+  // being taken was read as another's acknowledgement and it exited unheard.
+  test('simultaneous hand-offs all arrive, each acknowledged by its own '
+      'request being taken (#104)', () async {
+    final dir = tempDir();
+    final got = <String>[];
+    var stop = false;
+    final holder = () async {
+      while (!stop) {
+        got.addAll(SingleInstance.takeRequests(dir));
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    }();
+    final results = await Future.wait([
+      for (var i = 0; i < 6; i++)
+        SingleInstance.handOff(dir, '/tmp/n$i.onote',
+            timeout: const Duration(seconds: 5)),
+    ]);
+    stop = true;
+    await holder;
+    expect(results, everyElement(isTrue));
+    expect(got.toSet(), {for (var i = 0; i < 6; i++) '/tmp/n$i.onote'});
+    expect(got, hasLength(6), reason: 'each delivered exactly once');
+  });
+
+  test('a request from an older build (the fixed name) is still taken', () {
+    final dir = tempDir();
+    SingleInstance.requestFile(dir).writeAsStringSync(jsonEncode({
+      'path': '/tmp/Old.onote',
+      'at': DateTime.now().millisecondsSinceEpoch,
+    }));
+    expect(SingleInstance.takeRequests(dir), ['/tmp/Old.onote']);
+  });
+
+  test('a launcher still writing its request (a .tmp) is not taken yet', () {
+    final dir = tempDir();
+    File('${SingleInstance.requestFile(dir).path}-1-a.x.tmp')
+        .writeAsStringSync('{"path": "/tmp/Half');
+    expect(SingleInstance.takeRequests(dir), isEmpty);
   });
 
   test('an empty path is a request to come forward, not nothing', () async {
@@ -79,7 +120,7 @@ void main() {
 
     // '' and null mean different things: '' is "you were launched with no
     // notebook, just show yourself", null is "there was no request".
-    expect(SingleInstance.takeRequest(dir), '');
+    expect(SingleInstance.takeRequests(dir), ['']);
   });
 
   // The safety valve. A lock holder that is wedged, or a lock the OS somehow
@@ -92,7 +133,7 @@ void main() {
         timeout: const Duration(milliseconds: 250));
 
     expect(answered, isFalse);
-    expect(SingleInstance.requestFile(dir).existsSync(), isFalse,
+    expect(SingleInstance.pendingRequests(dir), isEmpty,
         reason: 'a stale request must not be acted on by a later Openote');
   });
 
@@ -105,8 +146,8 @@ void main() {
           .millisecondsSinceEpoch,
     }));
 
-    expect(SingleInstance.takeRequest(dir), isNull);
-    expect(SingleInstance.requestFile(dir).existsSync(), isFalse,
+    expect(SingleInstance.takeRequests(dir), isEmpty);
+    expect(SingleInstance.pendingRequests(dir), isEmpty,
         reason: 'consumed either way, so it cannot be found again tomorrow');
   });
 
@@ -123,6 +164,35 @@ void main() {
     expect(second!.holdsLock, isTrue,
         reason: 'a closed Openote must not keep the workspace to itself');
     await second.dispose();
+  });
+
+  // #86: the workspace was copied somewhere writable, so the folder in use is
+  // not the folder the lock was taken on.
+  test('after the workspace moves, requests are heard in the new folder only '
+      '(#86)', () async {
+    final old = tempDir();
+    final fresh = tempDir();
+    final first = await SingleInstance.claim(old);
+    final moved = await SingleInstance.reclaimAt(first, fresh.path);
+    addTearDown(() => moved!.dispose());
+    expect(moved, isNotNull);
+    expect(moved!.holdsLock, isTrue);
+    expect(moved.dir.path, fresh.path);
+    expect(first!.holdsLock, isFalse, reason: 'the old claim is let go');
+
+    final opened = <String>[];
+    moved.listen(opened.add, raise: () => false);
+    expect(await SingleInstance.handOff(fresh, '/tmp/New.onote'), isTrue);
+    await eventually(() => opened.isNotEmpty, what: 'the hand-off to arrive');
+    expect(opened, ['/tmp/New.onote']);
+  });
+
+  test('reclaiming the folder already held changes nothing', () async {
+    final dir = tempDir();
+    final first = await SingleInstance.claim(dir);
+    addTearDown(() => first!.dispose());
+    expect(await SingleInstance.reclaimAt(first, dir.path), same(first));
+    expect(first!.holdsLock, isTrue);
   });
 
   test('a running instance answers a hand-off and is told which notebook',

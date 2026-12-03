@@ -20,7 +20,6 @@
 library;
 
 import '../export/save_where.dart';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -29,6 +28,7 @@ import '../l10n/l10n.dart';
 
 import '../store/repository.dart';
 import 'toast.dart';
+import '../store/atomic_write.dart';
 
 /// The extension for [mime], defaulting to `png`.
 ///
@@ -81,7 +81,7 @@ Future<void> savePictureBytes(
       suggestedName: suggestedPictureName(bytes, mime: mime, base: base));
   if (loc == null) return;
   try {
-    await File(loc.path).writeAsBytes(bytes);
+    await atomicWriteBytes(loc.path, bytes);
   } catch (e) {
     if (context.mounted) say(L.of(context).barSaveFailed('$e'));
     return;

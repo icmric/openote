@@ -40,6 +40,7 @@ import '../store/fs.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'op_log.dart';
 import 'saf_folder.dart';
+import '../store/atomic_write.dart';
 
 /// What one pull did, for the person who is waiting and for the timings we are
 /// still learning.
@@ -186,10 +187,7 @@ class FolderBridge {
 
   /// Write [bytes] to [target] without ever leaving half a file there.
   void _replace(File target, Uint8List bytes) {
-    target.parent.createSync(recursive: true);
-    final tmp = File('${target.path}.tmp');
-    tmp.writeAsBytesSync(bytes, flush: true);
-    tmp.renameSync(target.path);
+    atomicWriteBytesSync(target.path, bytes, createParent: true);
   }
 
   // ── Pushing this device's own changes ────────────────────────────────────

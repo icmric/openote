@@ -481,8 +481,10 @@ refs.
 Two further files may appear, both **runtime state, not data**. A reader MUST
 ignore them, and deleting them while Openote is closed loses nothing:
 `.instance-lock`, held open and exclusively locked by the one running Openote for
-this workspace; and `.open-request`, present for a moment while a second launch
-hands a double-clicked notebook to the instance holding the lock.
+this workspace; and files named `.open-request` or `.open-request-<id>`, present
+for a moment while a launch hands a double-clicked notebook to the instance
+holding the lock (one file per launch; a name ending `.tmp` is one still being
+written).
 
 *(Informative)* Why single-instance at all: `workspace.json` is rewritten
 wholesale, so two processes over one workspace lose notebooks to a

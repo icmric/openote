@@ -57,6 +57,42 @@ void main() {
         reason: 'a file we did not create gets a one-time backup');
   });
 
+  // Another tool's config is replaced, never edited in place (cluster 8): a
+  // crash part-way through an in-place write leaves that tool a truncated file.
+  // A reader that already has the old file open still sees all of it.
+  group('the config is replaced atomically', () {
+    final posix = !Platform.isWindows;
+
+    test('an open reader of the old file still sees the old file whole', () {
+      cfg().writeAsStringSync(jsonEncode({'installMethod': 'native'}));
+      final reader = cfg().openSync();
+      addTearDown(reader.closeSync);
+      connectClaudeCode(port: 27301, token: 'tok', home: home.path);
+      reader.setPositionSync(0);
+      final old = utf8.decode(reader.readSync(reader.lengthSync()));
+      expect(jsonDecode(old), {'installMethod': 'native'});
+      expect(read()['mcpServers']['openote'], isNotNull);
+      expect([for (final e in home.listSync()) e.path.split('/').last],
+          isNot(contains(endsWith('.tmp'))));
+    }, skip: posix ? false : 'POSIX keeps an unlinked file readable');
+
+    test('a private config stays private', () {
+      cfg().writeAsStringSync('{}');
+      Process.runSync('chmod', ['600', cfg().path]);
+      connectClaudeCode(port: 27302, token: 'tok', home: home.path);
+      expect(cfg().statSync().mode & 0xfff, 384, reason: '0600 = 384');
+    }, skip: posix ? false : 'no POSIX permissions');
+
+    test('a config that is a link keeps being a link', () {
+      final real = File('${home.path}/real.json')..writeAsStringSync('{}');
+      Link(cfg().path).createSync(real.path);
+      connectClaudeCode(port: 27303, token: 'tok', home: home.path);
+      expect(FileSystemEntity.isLinkSync(cfg().path), isTrue);
+      expect(jsonDecode(real.readAsStringSync())['mcpServers']['openote'],
+          isNotNull);
+    }, skip: posix ? false : 'links need privileges on Windows');
+  });
+
   test('connecting again updates the entry and keeps the FIRST backup', () {
     cfg().writeAsStringSync(jsonEncode({'installMethod': 'native'}));
     connectClaudeCode(port: 27191, token: 'old', home: home.path);

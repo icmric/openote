@@ -18,6 +18,7 @@ import '../ui/onote_dialog.dart';
 import '../ui/toast.dart';
 import '../l10n/l10n.dart';
 import '../ui/advanced_details.dart';
+import '../store/atomic_write.dart';
 
 /// File attachment block (MEDIA-2): the file lives in the notebook's
 /// content-addressed blob store; "Save a copy…" extracts it back out.
@@ -346,7 +347,7 @@ class FileBlockView extends StatelessWidget {
         suggestedName: block.content['name'] as String? ?? 'file');
     if (loc == null) return;
     try {
-      await File(loc.path).writeAsBytes(bytes);
+      await atomicWriteBytes(loc.path, bytes);
     } catch (e) {
       // A full stick, a protected folder: the write threw into an unhandled
       // Future and the student was told nothing at all.

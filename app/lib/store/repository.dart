@@ -6,6 +6,7 @@ import 'dart:io' hide Directory, File, FileMode, FileStat,
 
 import '../core/off_thread.dart';
 import 'demo_notebook.dart';
+import 'atomic_write.dart';
 import 'fs.dart';
 import 'workspace_fs.dart';
 import 'dart:math' as math;
@@ -877,43 +878,18 @@ class Repository {
   /// version as `.bak`, then rename over the original. `rename` within a
   /// directory is atomic on NTFS, APFS and ext4, so a crash leaves either the
   /// old file or the new one — never a truncated one.
-  Future<void> _writeAtomic(String contents) async {
-    final target = _workspaceFile;
-    final tmp = File('${target.path}.tmp');
-    try {
-      final handle = await tmp.open(mode: FileMode.writeOnly);
-      try {
-        await handle.writeString(contents);
-        await handle.flush();
-      } finally {
-        await handle.close();
-      }
-      if (target.existsSync()) {
-        try {
-          await target.copy('${target.path}.bak');
-        } catch (_) {/* a missing backup must never block the real write */}
-      }
-      // Re-checked here, not only at the top of `_saveWorkspace`. Every line
-      // above this one is an `await`, and the workspace can be disposed — or,
-      // in a test, have its whole directory deleted — during any of them. The
-      // top-of-function guard cannot see that; it already ran. Bailing quietly
-      // is right because a disposed repository has, by definition, nobody left
-      // who wants this file.
-      if (_disposed) {
-        try {
-          if (tmp.existsSync()) await tmp.delete();
-        } catch (_) {/* best effort */}
-        return;
-      }
-      await tmp.rename(target.path);
-    } catch (_) {
-      // Leave the existing (valid) file alone rather than half-replacing it.
-      try {
-        if (tmp.existsSync()) await tmp.delete();
-      } catch (_) {/* best effort */}
-      rethrow;
-    }
-  }
+  Future<void> _writeAtomic(String contents) => atomicWriteString(
+        _workspaceFile.path,
+        contents,
+        keepBackup: true,
+        // Re-checked after the bytes are on disk, not only at the top of
+        // `_saveWorkspace`. Every step of the write is an `await`, and the
+        // workspace can be disposed — or, in a test, have its whole directory
+        // deleted — during any of them. The top-of-function guard cannot see
+        // that; it already ran. Bailing quietly is right because a disposed
+        // repository has, by definition, nobody left who wants this file.
+        beforeRename: () => !_disposed,
+      );
 
   String? _workspaceId;
 
@@ -1708,16 +1684,14 @@ class Repository {
   }
 
   void _writeReclaimMarker(String notebookId, String step) {
-    final tmp = File('${_reclaimMarkerFile.path}.tmp');
-    tmp.writeAsStringSync(
+    atomicWriteStringSync(
+        _reclaimMarkerFile.path,
         jsonEncode({
           'step': step,
           'notebookId': notebookId,
           'startedAt': nowMs(),
           'pid': pid,
-        }),
-        flush: true);
-    tmp.renameSync(_reclaimMarkerFile.path);
+        }));
   }
 
   void _clearReclaimMarker() {

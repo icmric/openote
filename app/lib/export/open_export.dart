@@ -1,6 +1,5 @@
 import 'save_where.dart';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -10,6 +9,7 @@ import '../math/substitute.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import 'md_common.dart';
+import '../store/atomic_write.dart';
 
 /// Open-format exporters (OPEN-5/6/7): the "glass box" promise made real.
 ///
@@ -34,7 +34,7 @@ Future<String?> exportPageJsonCanvas(AppState app) async {
     ],
   );
   if (location == null) return null;
-  await File(location.path).writeAsString(
+  await atomicWriteString(location.path,
       const JsonEncoder.withIndent('  ').convert(_jsonCanvas(app.blocks, 'assets')));
   return finishSave(location.path);
 }
@@ -53,8 +53,7 @@ Future<String?> exportPageInkML(AppState app) async {
     ],
   );
   if (location == null) return null;
-  await File(location.path)
-      .writeAsString(inkml ?? _emptyInkML());
+  await atomicWriteString(location.path, inkml ?? _emptyInkML());
   return finishSave(location.path);
 }
 

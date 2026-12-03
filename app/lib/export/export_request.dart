@@ -403,8 +403,9 @@ Future<ExportOutcome> runExport(
         missing = await _writeOpenoteCopy(app, plan, part.path, step);
     }
     if (isCancelled?.call() ?? false) throw const ExportCancelled();
-    final dest = File(destination);
-    if (await dest.exists()) await dest.delete();
+    // Renaming a file over a file replaces it in one step on every platform,
+    // so the old export is never deleted first: a rename that fails leaves it
+    // where it was.
     await part.rename(destination);
     return ExportOutcome(
         path: destination,

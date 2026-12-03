@@ -42,6 +42,7 @@ import '../core/open_target.dart' show ensureNotebookPointer;
 import '../l10n/l10n.dart' show L;
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'op.dart';
+import '../store/atomic_write.dart';
 
 /// A device id as it may appear in a file name (`ops/<id>.oplog`,
 /// `devices/<id>.json`). Ids are made by `newId()`; anything else in those
@@ -195,10 +196,7 @@ class OpLogStore {
     // that is not a blob hash is never written at all.
     final target = blobFileCanonical(hash);
     if (target == null || hasBlob(hash)) return;
-    blobsDir.createSync(recursive: true);
-    final tmp = File('${target.path}.tmp');
-    tmp.writeAsBytesSync(bytes, flush: true);
-    tmp.renameSync(target.path);
+    atomicWriteBytesSync(target.path, bytes, createParent: true);
   }
 
   /// Files in `blobs/` whose name BEGINS with a blob hash but is not exactly
@@ -428,10 +426,8 @@ class OpLogStore {
   void _writeManifest(Map<String, dynamic> m) {
     // Atomic: temp + rename. Unlike the logs this file is rewritten in place,
     // so a torn write would otherwise be unrecoverable.
-    final tmp = File('${manifestFile.path}.tmp');
-    tmp.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(m),
-        flush: true);
-    tmp.renameSync(manifestFile.path);
+    atomicWriteStringSync(
+        manifestFile.path, const JsonEncoder.withIndent('  ').convert(m));
   }
 
   /// `devices/`: one small file per device, written only by that device.
@@ -480,10 +476,8 @@ class OpLogStore {
     if (f == null) return false;
     try {
       devicesDir.createSync(recursive: true);
-      final tmp = File('${f.path}.tmp');
-      tmp.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(m),
-          flush: true);
-      tmp.renameSync(f.path);
+      atomicWriteStringSync(
+          f.path, const JsonEncoder.withIndent('  ').convert(m));
       return true;
     } catch (_) {
       return false;

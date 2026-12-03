@@ -140,9 +140,14 @@ class _OpenoteBootState extends State<OpenoteBoot> {
   _WorkspaceBlocked? _blocked;
   AppLifecycleListener? _lifecycle;
 
+  /// Our claim on the workspace. It starts as the one `main` took and is
+  /// replaced when the workspace turns out to live in another folder (#86).
+  SingleInstance? _instance;
+
   @override
   void initState() {
     super.initState();
+    _instance = widget.instance;
     _open();
   }
 
@@ -163,12 +168,18 @@ class _OpenoteBootState extends State<OpenoteBoot> {
         }
         return;
       }
+      // The claim must be on the folder that is really in use. After the copy
+      // from a blocked folder it is not the one `main` claimed.
+      if (_instance != null) {
+        _instance = await SingleInstance.reclaimAt(_instance, dir.path);
+        if (_instance == null) exit(0); // another Openote has this folder
+      }
       final repo = await Repository.open();
       final app = AppState(repo);
       await app.init(notebookPath: widget.notebookPath);
       // Every LATER double-click arrives here, as a request file the new
       // process left behind before exiting. See core/single_instance.dart.
-      widget.instance?.listen(app.openNotebookFile);
+      _instance?.listen(app.openNotebookFile);
       // Persist before the process goes away. Autosave is debounced, so without
       // this the last edits before a window close were silently lost — and the
       // SQLite handles never got a clean close (no WAL checkpoint).
@@ -183,7 +194,7 @@ class _OpenoteBootState extends State<OpenoteBoot> {
           // reason in the status bar; a second, deliberate close leaves.
           // See AppState.requestExit for why it is not simply "refuse".
           if (!await app.requestExit()) return AppExitResponse.cancel;
-          await widget.instance?.dispose();
+          await _instance?.dispose();
           return AppExitResponse.exit;
         },
       );
@@ -199,7 +210,7 @@ class _OpenoteBootState extends State<OpenoteBoot> {
     // Stops the request poll. The lock itself is released by the OS when the
     // process goes, so this is about not leaving a timer behind in a hot
     // reload rather than about correctness on exit.
-    widget.instance?.dispose();
+    _instance?.dispose();
     _app?.dispose();
     super.dispose();
   }
