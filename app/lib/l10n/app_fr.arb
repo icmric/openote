@@ -1725,5 +1725,6 @@
   "twoVersionsBox": "Bloc",
   "twoVersionsKeep": "Garder",
   "twoVersionsLater": "Plus tard",
-  "keptDeletedBox": "Un bloc supprimé sur un autre appareil a été gardé"
+  "keptDeletedBox": "Un bloc supprimé sur un autre appareil a été gardé",
+  "navBinItemKept": "{kind} · conservé, car modifié après sa suppression"
 }

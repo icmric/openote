@@ -1725,5 +1725,6 @@
   "twoVersionsBox": "框",
   "twoVersionsKeep": "保留",
   "twoVersionsLater": "稍后",
-  "keptDeletedBox": "已保留在另一台设备上删除的框"
+  "keptDeletedBox": "已保留在另一台设备上删除的框",
+  "navBinItemKept": "{kind} · 已保留，因为删除后又有改动"
 }

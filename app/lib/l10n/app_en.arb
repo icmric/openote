@@ -8980,5 +8980,12 @@
   "keptDeletedBox": "Kept a box deleted on another device",
   "@keptDeletedBox": {
     "description": "Status bar note while the person is still in a box another device deleted: the box was kept on this device and will be saved back. Goes away when they leave the box."
+  },
+  "navBinItemKept": "{kind} · kept because it changed after it was deleted",
+  "@navBinItemKept": {
+    "description": "Second line of a recycle bin row for something another device deleted for good while it was still being changed elsewhere: it was kept, in the bin, instead of being lost. {kind} is Page, Section or Group.",
+    "placeholders": {
+      "kind": {"type": "String"}
+    }
   }
 }

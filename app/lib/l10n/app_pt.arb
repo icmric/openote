@@ -1725,5 +1725,6 @@
   "twoVersionsBox": "Caixa",
   "twoVersionsKeep": "Manter",
   "twoVersionsLater": "Mais tarde",
-  "keptDeletedBox": "Uma caixa apagada noutro dispositivo foi mantida"
+  "keptDeletedBox": "Uma caixa apagada noutro dispositivo foi mantida",
+  "navBinItemKept": "{kind} · mantido porque foi alterado depois de ser apagado"
 }
