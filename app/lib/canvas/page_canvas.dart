@@ -949,6 +949,12 @@ class _PageCanvasState extends State<PageCanvas> {
     // twenty.
     final wholeStroke = app.eraserMode == EraserMode.stroke;
     var changed = false;
+    // The blocks THIS erase left with no strokes, and only those (#65). The
+    // clean-up used to remove every stroke-less ink block, which includes one
+    // whose picture has not arrived yet (an empty working list over a
+    // reference that claims strokes): rubbing out one line deleted somebody's
+    // handwriting from the page.
+    final emptied = <Block>{};
     for (final b in app.blocks.where((b) => b.type == BlockType.ink)) {
       // Cheap reject: the eraser can only affect a block whose rect it touches.
       // This runs per pointer sample, so skipping distant blocks before looking
@@ -1013,13 +1019,13 @@ class _PageCanvasState extends State<PageCanvas> {
       if (blockChanged) {
         changed = true;
         b.content['strokes'] = out;
+        if (out.isEmpty) emptied.add(b);
         if (out.isNotEmpty) _refitInkBounds(b);
         app.updateBlock(b);
       }
     }
     if (changed) {
-      app.blocks.removeWhere(
-          (b) => b.type == BlockType.ink && InkStorage.strokesOf(b.content).isEmpty);
+      app.blocks.removeWhere((b) => emptied.contains(b));
       app.markDirty();
       setState(() {});
     }
