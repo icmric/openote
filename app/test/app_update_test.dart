@@ -99,6 +99,48 @@ void main() {
         reason: 'bump kAppVersion in update/app_update.dart with pubspec');
   });
 
+  group('a hostile release (#90)', () {
+    test('a tag that is not a plain version offers nothing', () {
+      for (final tag in [
+        r'v9.0.0\..\..\evil',
+        'v9.0.0/../../evil',
+        'v9.0.0 evil',
+        'v9.0.0;calc',
+        'v${'9' * 80}',
+      ]) {
+        expect(
+            parseLatestRelease(
+                current: '1.0.0', json: {'tag_name': tag, 'assets': []}),
+            isNull,
+            reason: tag);
+      }
+      expect(
+          parseLatestRelease(
+              current: '1.0.0', json: {'tag_name': 'v1.2.3-rc.1+b5'}),
+          isNotNull);
+    });
+
+    test('a download that stalls mid-body ends and leaves no file', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) async {
+        req.response.contentLength = 1000;
+        req.response.add(List.filled(100, 1));
+        await req.response.flush();
+        // ...and then nothing, for good.
+      });
+      final dir = Directory.systemTemp.createTempSync('onote-upd-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final target = '${dir.path}/setup.exe';
+      final file = await downloadUpdate(
+              'http://127.0.0.1:${server.port}/x', target,
+              stall: const Duration(milliseconds: 300))
+          .timeout(const Duration(seconds: 5));
+      expect(file, isNull);
+      expect(File(target).existsSync(), isFalse);
+    });
+  });
+
   group('checksum of the installer', () {
     test('the checksum asset beside the installer is found', () {
       final u = parseLatestRelease(current: '1.0.0', json: {
