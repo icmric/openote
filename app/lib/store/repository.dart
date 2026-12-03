@@ -3956,9 +3956,16 @@ class Repository {
   /// *text* — accepted, because the one consumer (card-state pruning) treats
   /// membership as "do not prune", where an extra id is harmless and a missing
   /// one destroys review history.
-  Set<String> allBlockIds(String notebookId) {
+  ///
+  /// With [onPages], only the blocks of those pages. Card-state pruning passes
+  /// the live, unlocked pages the deck is actually built from: a locked or
+  /// binned page's cards are not in the deck, so counting its blocks as "ours"
+  /// made grading on another page prune that page's whole review history (#68).
+  Set<String> allBlockIds(String notebookId, {Set<String>? onPages}) {
     final out = <String>{};
-    for (final r in _db(notebookId).select('SELECT json FROM page_mirror')) {
+    for (final r
+        in _db(notebookId).select('SELECT page_id, json FROM page_mirror')) {
+      if (onPages != null && !onPages.contains(r['page_id'] as String)) continue;
       for (final m in _blockIdRe.allMatches(r['json'] as String)) {
         out.add(m.group(1)!);
       }

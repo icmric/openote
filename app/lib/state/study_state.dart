@@ -78,8 +78,8 @@ abstract interface class StudyDocument {
   /// Every block id in the notebook, from a raw scan of the stored JSON.
   /// May over-collect (a lookalike string in note text); must never miss a
   /// real block. Exists so [StudyState]'s prune guard does not force a full
-  /// decode of every page.
-  Set<String> allBlockIds();
+  /// decode of every page. With [onPages], only those pages' blocks.
+  Set<String> allBlockIds({Set<String>? onPages});
 
   /// Bumped when a page's stored content is replaced wholesale (undo, version
   /// restore, sync pull).
@@ -306,7 +306,15 @@ class StudyState extends ChangeNotifier {
       // keeps a dead card's schedule a little longer, a missing one deletes a
       // living card's history.
       if (sectionId == null && pageId == null) {
-        _notebookBlockIds = _doc.allBlockIds()
+        // Only the pages the loop above could have read cards from: live and
+        // unlocked. A locked or binned page's cards are not in the deck, so
+        // its block ids must not count as "ours", or grading anywhere prunes
+        // its review history (#68).
+        final readable = {
+          for (final n in _doc.nodes)
+            if (n.kind == NodeKind.page && !_doc.isPageLocked(n.id)) n.id
+        };
+        _notebookBlockIds = _doc.allBlockIds(onPages: readable)
           ..addAll(_doc.blocks.map((b) => b.id));
       }
       _deckCache[key] = stored = out;
