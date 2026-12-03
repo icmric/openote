@@ -2637,6 +2637,150 @@ class AppState extends ChangeNotifier
   /// tree is exhausted is appended rather than dropped. Losing a node here
   /// would be worse than a foreign-key error: the error rolls back and retries,
   /// a silent drop does not.
+  /// Nodes the log has deleted that a live node hangs from, directly or
+  /// through other deleted ones (#67).
+  static List<MatNode> _deletedParentsOfLive(SyncRecorder r) {
+    final nodes = r.state.nodes;
+    final out = <String, MatNode>{};
+    for (final n in nodes.values) {
+      if (n.deletedAt != null) continue;
+      var parent = n.parentId;
+      var depth = 0;
+      while (parent != null && depth++ < nodes.length) {
+        final p = nodes[parent];
+        if (p == null) break;
+        if (p.deletedAt != null) {
+          if (out.containsKey(p.id)) break;
+          out[p.id] = p;
+        }
+        parent = p.parentId;
+      }
+    }
+    return out.values.toList();
+  }
+
+  /// Whether the log has [id] live: it and every node above it present and
+  /// not deleted.
+  static bool _liveInLog(SyncRecorder r, String id) {
+    final nodes = r.state.nodes;
+    var cur = nodes[id];
+    var depth = 0;
+    while (cur != null && depth++ <= nodes.length) {
+      if (cur.deletedAt != null) return false;
+      final parent = cur.parentId;
+      if (parent == null) return true;
+      cur = nodes[parent];
+    }
+    return false;
+  }
+
+  /// Rows in this recycle bin that the log has live: restored on another
+  /// device (S6). Only rows the log knows, and only where no node above them
+  /// is deleted, so a page that went in with its section stays with it.
+  void _applyRemoteRestores(String nb, SyncRecorder r) {
+    final back = [
+      for (final id in _repo.deletedNodeStamps(nb).keys)
+        if (_liveInLog(r, id)) id
+    ];
+    if (back.isEmpty) return;
+    _repo.runInTransaction(nb, () => _repo.restoreRows(nb, back));
+    _binItems = null;
+  }
+
+  /// Purges from other devices that the log still says are purged, made
+  /// here too (S6). Never the open page, and never a node with something
+  /// under it that the log still holds: the container would take that with
+  /// it (the delete cascades), and it stays in the bin until it is purged in
+  /// its own right. Nothing is guessed: a node this container has and the log
+  /// never named is left alone.
+  void _applyRemotePurges(String nb, SyncRecorder r, List<Op> pending) {
+    final ids = <String>{
+      ..._purgeLater.remove(nb) ?? const <String>{},
+      for (final o in pending)
+        if (o.kind == OpKind.nodePurge && o.map['id'] is String)
+          o.map['id'] as String,
+    };
+    if (ids.isEmpty) return;
+    final open = notebookId == nb ? pageId : null;
+    for (final id in ids) {
+      if (r.state.nodes.containsKey(id) || !_repo.hasNode(nb, id)) continue;
+      final under = _repo.subtreeIds(nb, id);
+      if (under.any((x) => x != id && r.state.nodes.containsKey(x))) continue;
+      if (open != null && under.contains(open)) {
+        (_purgeLater[nb] ??= <String>{}).add(id);
+        continue;
+      }
+      _repo.runInTransaction(nb, () => _repo.purgeNode(nb, id));
+      _binItems = null;
+    }
+  }
+
+  /// Purges from another device that waited because the page was open.
+  /// Tried again at the next pull, whether or not it brings anything.
+  final Map<String, Set<String>> _purgeLater = {};
+
+  /// The waiting purges for [nb], once the page they would take is no
+  /// longer open.
+  void _purgeWhatWaited(String nb, SyncRecorder r) {
+    if (_purgeLater[nb]?.isNotEmpty != true) return;
+    _applyRemotePurges(nb, r, const []);
+    if (_purgeLater[nb]?.isEmpty ?? true) {
+      reloadNodes();
+      notifyListeners();
+    }
+  }
+
+  /// **Put back what a purge on another device had not seen** (S6, ADR-0009
+  /// §4, owner 3 Dec: the late work goes to the recycle bin, marked).
+  ///
+  /// [SyncRecorder.hiddenByPurge] names the nodes and pages under a purged
+  /// node that this device changed after the purging device last saw it.
+  /// Each is recorded again from this container (which still has it: the
+  /// purge has not reached it yet), with the nodes above it the log no longer
+  /// has, every page among them with its content, and the top of each such
+  /// chain is deleted. So it is in the recycle bin on every device, with the
+  /// bin saying why, and the purging device can purge it again; that second
+  /// purge has seen it, so it stands. Returns whether anything was recorded.
+  bool _repairAfterPurge(String nb, SyncRecorder r, List<Op> pending) {
+    final hidden = r.hiddenByPurge(pending, (id) => _repo.subtreeIds(nb, id));
+    if (hidden.isEmpty) return false;
+    final rows = <String, ({TreeNode node, int? deletedAt})>{};
+    final order = <String>[];
+    for (final id in hidden) {
+      final path = <String>[];
+      String? cur = id;
+      while (cur != null && !rows.containsKey(cur) && !path.contains(cur)) {
+        final row = _repo.nodeRow(nb, cur);
+        if (row == null) break;
+        rows[cur] = row;
+        path.add(cur);
+        final parent = row.node.parentId;
+        if (parent == null || r.state.nodes.containsKey(parent)) break;
+        cur = parent;
+      }
+      order.addAll(path.reversed);
+    }
+    if (order.isEmpty) return false;
+    for (final id in order) {
+      final row = rows[id]!;
+      r.node(row.node, afterPurge: true);
+      if (row.node.kind == NodeKind.page) {
+        final data = _repo.readPageStored(nb, id);
+        r.recordEdit(
+            before: PageSnapshot.empty(id),
+            after: PageSnapshot.of(id, data.blocks, data.props));
+      }
+    }
+    for (final id in order) {
+      final parent = rows[id]!.node.parentId;
+      if (parent != null && rows.containsKey(parent)) continue;
+      r.nodeDeleted(id, at: rows[id]!.deletedAt ?? nowMs());
+    }
+    debugPrint('[openote/sync] put ${order.length} node(s) back in the '
+        'recycle bin: changed here after another device deleted them for good');
+    return true;
+  }
+
   static List<MatNode> _parentsFirst(List<MatNode> nodes) {
     final byId = {for (final n in nodes) n.id: n};
     final out = <MatNode>[];
@@ -2972,7 +3116,10 @@ class AppState extends ChangeNotifier
         // Pages can be behind with nothing new to read: the replay at open
         // folded ops the container never received (a pull that failed, or
         // one cut short by the app closing).
-        if (pending.isEmpty && r.containerBehind.isEmpty) continue;
+        if (pending.isEmpty && r.containerBehind.isEmpty) {
+          _purgeWhatWaited(nb, r);
+          continue;
+        }
         total += await _syncPullLocked(nb, r, pending);
         // A pull is the moment the folder gains files. Said unconditionally
         // rather than only for `blob.put` ops: the bytes are not carried BY
@@ -3116,6 +3263,12 @@ class AppState extends ChangeNotifier
     // key's tail holds), whose log read runs off the UI thread.
     final changed = await r.applyForeignAsync(pending);
 
+    // **This device's work that a purge elsewhere had not seen** goes back,
+    // into the recycle bin and marked, before the purge reaches this
+    // container (S6, ADR-0009 §4). Recorded as ordinary ops, so every device
+    // and every older build ends with it in the bin.
+    final repaired = _repairAfterPurge(nb, r, pending);
+
     // **Settle the bytes before the pages that reference them.**
     //
     // A blob op carries only hash/mime/size; the bytes travel as a
@@ -3189,7 +3342,8 @@ class AppState extends ChangeNotifier
       // joined from a git URL has no container to copy — the log IS the
       // notebook — so its very first pull creates every node and every page at
       // once, and the order stops being an implementation detail.
-      if (changed.treeChanged) {
+      final treeChanged = changed.treeChanged || repaired;
+      if (treeChanged) {
         // PARENTS BEFORE CHILDREN. `nodes.parent_id` is a self-referencing
         // foreign key, so a page written before its section fails the same way
         // a page written before its node does — and rolls back the same whole
@@ -3225,7 +3379,17 @@ class AppState extends ChangeNotifier
         // because its parent had not arrived yet is written by the next pull
         // that touches the tree.
         final tree = <MatNode>[];
-        for (final n in _parentsFirst(r.materialisedNodes())) {
+        // **A deleted node that a live one hangs from is written too, as
+        // deleted** (#67). A page another device added under a section this
+        // log has deleted used to be dropped as an orphan wherever the
+        // section had no row (a device that joined later, or one where the
+        // bin had emptied): the page was in the log and on no screen. Written
+        // into the bin in the same statement, so it is never shown live; the
+        // deletion phase then puts the page in the bin with the section.
+        for (final n in _parentsFirst([
+          ...r.materialisedNodes(),
+          ..._deletedParentsOfLive(r),
+        ])) {
           // **A KIND THIS BUILD DOES NOT KNOW IS LEFT ALONE, NOT MADE A PAGE.**
           // This loop used to end in `orElse: () => NodeKind.page`, which is
           // what turned the writer's `sectionGroup` into six pages per
@@ -3255,20 +3419,24 @@ class AppState extends ChangeNotifier
         await _inChunks(tree, _pullNodeChunk, (slice) {
           _repo.runInTransaction(nb, () {
             for (final n in slice) {
-              _repo.upsertNode(
-                  nb,
-                  TreeNode(
-                    id: n.id,
-                    // Non-null by construction: the filter above dropped every
-                    // node whose kind this build cannot name.
-                    kind: nodeKindFromWire(n.kind)!,
-                    parentId: n.parentId,
-                    title: n.title,
-                    position: n.position,
-                    color: n.color,
-                    level: n.level,
-                    createdAt: n.createdAt == 0 ? null : n.createdAt,
-                  ));
+              final node = TreeNode(
+                id: n.id,
+                // Non-null by construction: the filter above dropped every
+                // node whose kind this build cannot name.
+                kind: nodeKindFromWire(n.kind)!,
+                parentId: n.parentId,
+                title: n.title,
+                position: n.position,
+                color: n.color,
+                level: n.level,
+                createdAt: n.createdAt == 0 ? null : n.createdAt,
+              );
+              final gone = n.deletedAt;
+              if (gone != null) {
+                _repo.upsertDeletedNode(nb, node, gone);
+              } else {
+                _repo.upsertNode(nb, node);
+              }
             }
           });
         });
@@ -3335,7 +3503,13 @@ class AppState extends ChangeNotifier
         });
       }
       orphanPages = through.orphans;
-      if (changed.treeChanged) {
+      if (treeChanged) {
+        // **Restores and purges from other devices** (S6). Before, only
+        // deletions reached this container: a page restored over there stayed
+        // in this bin, and one purged over there stayed in it until the
+        // thirty days ran out.
+        _applyRemotePurges(nb, r, pending);
+        _applyRemoteRestores(nb, r);
         // Deletions LAST, and this is the half that has to stay after the
         // pages: a node the log says is gone must leave the container, or a
         // remote delete would be silently ignored and "delete wins" would
@@ -11715,8 +11889,7 @@ class AppState extends ChangeNotifier
     for (final s in steps) {
       switch (s) {
         case BackFromBin(:final id):
-          _repo.restoreNode(nb, id);
-          _recorderFor(nb)?.nodeRestored(id);
+          _recordRestored(nb, _repo.restoreNode(nb, id));
         case PutNode(:final node):
           // A kind this build doesn't know is left as it is.
           if (_nodeFromHistory(node) case final n?) _putNode(nb, n);
@@ -12875,13 +13048,39 @@ class AppState extends ChangeNotifier
 
   Future<void> restoreDeleted(String id) async {
     if (notebookIsReadOnly(notebookId!)) return;
-    _repo.restoreNode(notebookId!, id);
     // Restore is the ONLY thing that clears a delete (ADR-0006 §6a.3). An edit
     // must never resurrect a deleted node, or "delete wins" would silently
     // become "whichever device wrote last wins".
-    _recorderFor(notebookId!)?.nodeRestored(id);
+    _recordRestored(notebookId!, _repo.restoreNode(notebookId!, id));
     reloadNodes();
     notifyListeners();
+  }
+
+  /// Tell the log every node a restore took out of the recycle bin (S6). The
+  /// container restores the subtree and the ancestors; a restore recorded
+  /// for the one node named left the rest in the bin on every other device.
+  void _recordRestored(String nb, List<String> ids) {
+    final r = _recorderFor(nb);
+    if (r == null) return;
+    for (final id in ids) {
+      r.nodeRestored(id);
+    }
+    // What is still in the bin here and the log now has live: a page that
+    // went in with its section stays in the bin when only a page beside it
+    // is restored (which brings the section back). The log only knew it as
+    // "under a deleted section", so it says so now, at the same instant.
+    for (final e in _repo.deletedNodeStamps(nb).entries) {
+      if (_liveInLog(r, e.key)) r.nodeDeleted(e.key, at: e.value);
+    }
+  }
+
+  /// Whether [id] is in the recycle bin because another device had deleted
+  /// it for good while this or another device was still changing it (S6,
+  /// ADR-0009 §4). The bin says so on its row.
+  bool deletedAfterPurgeElsewhere(String id) {
+    final nb = notebookId;
+    if (nb == null) return false;
+    return _recorders[nb]?.state.nodes[id]?.afterPurge ?? false;
   }
 
   void purgeDeleted(String id) {
@@ -12893,8 +13092,13 @@ class AppState extends ChangeNotifier
     // here and not in `NotebookWriter.purgeNode`, because the importer purges
     // live, seeded nodes through that.
     if (!_repo.loadDeletedNodes(notebookId!).any((d) => d.id == id)) return;
-    _repo.purgeNode(notebookId!, id);
-    _recorderFor(notebookId!)?.nodePurged(id);
+    // Every node the purge took, not only the one named (S6): the container
+    // cascades to the subtree, and a purge recorded for the section alone
+    // left its pages in the log, live under a parent that no longer exists.
+    final r = _recorderFor(notebookId!);
+    for (final gone in _repo.purgeNode(notebookId!, id).reversed) {
+      r?.nodePurged(gone);
+    }
     _binItems = null;
     notifyListeners();
   }
@@ -13392,8 +13596,7 @@ class AppState extends ChangeNotifier
     if (nb == notebookId) {
       await restoreDeleted(id);
     } else if (!notebookIsReadOnly(nb)) {
-      _repo.restoreNode(nb, id);
-      _recorderFor(nb)?.nodeRestored(id);
+      _recordRestored(nb, _repo.restoreNode(nb, id));
     }
   }
 

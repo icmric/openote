@@ -551,7 +551,51 @@ and purges before the deletion phase), `restoreDeleted`, `purgeDeleted`, and a n
 `deletedAfterPurgeElsewhere` beside `deletedNodes`. Elsewhere: `Repository.restoreNode` and
 `purgeNode` (return what they changed), new `Repository` helpers for the pull, `SyncRecorder`
 (`nodePurged` with `seen`, the purge repair), `MatNode` (`afterPurge`), the recycle bin row in
-`sidebar.dart`.
+`sidebar.dart`. Added while building it: `syncPull` (one call, to retry a purge that waited for an
+open page), `applyRestore` and `_restoreNodeIn` (they restore from the bin too, so they record the
+same way).
+
+- **Root causes as found.** (1) *Restore:* the pull wrote only live nodes with `upsertNode`, which
+  never clears `deleted_at`, so a restore never left another device's bin. And a restore recorded
+  `node.restore` for the one node named while the container also restored its ancestors and
+  subtree, so a section brought back by restoring one of its pages stayed deleted elsewhere. (2)
+  *Purge:* nothing in the pull purged anything, and the purge recorded only the node named while
+  the container cascaded to its subtree, so the pages of a purged section stayed in the log, live,
+  under a parent that no longer existed. (3) *#67:* a live page under a section the log has deleted
+  was written only where the section still had a row; elsewhere (a git join, a bin the thirty days
+  emptied, which the log is not told about) it was an orphan, in the log and on no screen. (4)
+  *Late edit after a purge:* a page purged on A and edited on B came back live and partial, or was
+  simply gone.
+- **Fix.** Restores: the pull takes out of the bin exactly the rows the log has live (the node and
+  every node above it present and not deleted), and a local restore records every id it took out,
+  then records as deleted anything still in the bin that the log now has live (a page that went in
+  with its section, when only its neighbour was restored). Purges: a local purge records every id
+  it took; the pull purges what another device purged, except a node with something under it the
+  log still holds (the cascade would take that too; it stays in the bin) and except while the page
+  it takes is open (it waits for the next pull). #67: deleted nodes that a live node hangs from are
+  written too, into the bin in the same statement, so the page goes into the bin with its section.
+  Late edits (owner, ADR-0009 §4): a purge now carries `seen` (the last seq applied from each
+  device). On a pull, `SyncRecorder.hiddenByPurge` names the nodes and pages under a purged node
+  that this device changed after that; "changed" means what a person sees differs (node name and
+  place, each box's kind and content), worked out by replaying that node's own ops with and without
+  mine, because opening a page re-records it and that is not work. Each is recorded again from this
+  container with the nodes above it the log lost (`afterPurge: true` on the upsert, which 1.0.x
+  ignores), and the top is deleted. So it is in the bin on every device, the bin row says
+  *kept because it changed after it was deleted* (seven languages, word list updated; the row's
+  existing second line, so the design board is unchanged), and purging it again stands, because
+  that purge has seen it. A purge from an older build has no `seen`; then only my ops at or above
+  its Lamport count as unseen, and the rest is assumed seen (the old meaning).
+- **Choices made without asking (overnight), for the owner to object to:** the open page is never
+  purged from under the person; a node with something the log still holds under it is left in the
+  bin rather than purged; the bin's thirty-day sweep still does not tell the log (unchanged; the
+  pull now copes with the missing row).
+- **Tests.** `delete_restore_sync_test.dart` (8, two real `AppState`s on one shared folder):
+  restore reaches the other device; restoring a page brings its section back there too; a purge
+  reaches the other device; purging a section records its pages; a page added under a section the
+  other device deleted goes to the bin with it, and reaches a container without the section's row;
+  an edit to a page purged elsewhere comes back in the bin, marked, on both devices, and a second
+  purge stands; a purge stands where the other device changed nothing; a purge waits for the open
+  page. All eight fail on the code before S6.
 
 ## Server concerns
 

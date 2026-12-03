@@ -1725,5 +1725,6 @@
   "twoVersionsBox": "Riquadro",
   "twoVersionsKeep": "Tieni",
   "twoVersionsLater": "Più tardi",
-  "keptDeletedBox": "Un riquadro eliminato su un altro dispositivo è stato tenuto"
+  "keptDeletedBox": "Un riquadro eliminato su un altro dispositivo è stato tenuto",
+  "navBinItemKept": "{kind} · tenuto perché è stato modificato dopo l'eliminazione"
 }

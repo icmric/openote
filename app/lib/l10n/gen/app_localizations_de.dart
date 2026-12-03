@@ -6937,4 +6937,9 @@ class LDe extends L {
   @override
   String get keptDeletedBox =>
       'Ein auf einem anderen Gerät gelöschtes Feld wurde behalten';
+
+  @override
+  String navBinItemKept(String kind) {
+    return '$kind · behalten, weil es nach dem Löschen geändert wurde';
+  }
 }
