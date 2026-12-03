@@ -447,6 +447,9 @@ getter/setter beside a new `contentRevision`). New code in `lib/sync/remote_appl
 - S4: changes are held while a gesture keeps state outside the block (composition, drag, resize,
   an equation or code cell being edited). At a 2-second cadence a long hold just means that box
   catches up when the gesture ends; nothing queues per op, only the latest copy is parked.
+- S4 follow-up (owner asked, 4 Dec): with a server, share live presence (who is in which box) so a
+  delete of a box someone is editing can warn first. Ephemeral, not an op. The keep-and-re-add rule
+  stays as the safety net, since two people can still act in the same second.
 
 ## Owner questions
 
