@@ -169,10 +169,15 @@ class _BlockViewState extends State<BlockView> {
   bool _dragUndoPushed = false;
   bool _resizeUndoPushed = false;
 
-  void _resizeStart(DragStartDetails _) => setState(() => _resizing = true);
+  void _resizeStart(DragStartDetails _) {
+    // Another device's change to this block waits for the handle to let go.
+    widget.app.setResizing(widget.block.id);
+    setState(() => _resizing = true);
+  }
 
   void _resizeEnd([DragEndDetails? _]) {
     _resizeUndoPushed = false;
+    widget.app.setResizing(null);
     if (mounted) setState(() => _resizing = false);
   }
 

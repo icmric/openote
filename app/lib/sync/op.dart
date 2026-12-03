@@ -186,6 +186,22 @@ TextSplice? spliceBetween(String old, String now) {
       at, old.length - at - suffix, now.substring(at, now.length - suffix));
 }
 
+/// **Where an offset in the old string lands in the new one**, for the one
+/// [splice] between them (sync-core-rework.md D5: the caret of the box being
+/// typed in, when another device's change arrives).
+///
+/// Before the splice it stays; after it, it moves by what the splice added or
+/// took away; inside the replaced stretch it goes to the end of the inserted
+/// text. Text inserted exactly at the offset goes after it, so a caret stays
+/// where the person left it. [spliceBetween] never cuts a surrogate pair, so
+/// neither does this.
+int mapThroughSplice(TextSplice splice, int offset) {
+  if (offset <= splice.at) return offset;
+  final end = splice.at + splice.del;
+  if (offset >= end) return offset - splice.del + splice.ins.length;
+  return splice.at + splice.ins.length;
+}
+
 /// **Apply one [OpKind.blockPatch] payload to [old]**, or null to refuse.
 ///
 /// One function, called by both the materialiser and anything else that

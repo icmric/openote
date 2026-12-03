@@ -514,16 +514,24 @@ class _PageCanvasState extends State<PageCanvas> {
   /// continuous erase gesture (every pointer sample bumps `updatedAt`) piled up
   /// 128 dead entries and then wiped the cache for *every* block on the page,
   /// forcing a full re-decode mid-gesture.
-  final Map<String, ({int rev, List<Stroke> strokes})> _strokeCache = {};
+  ///
+  /// The tag also carries how many times another device's change was taken
+  /// into the block in place (`remoteRevisionOf`): that change need not move
+  /// `updatedAt` here (sync-core-rework.md D5).
+  final Map<String, ({int rev, int remote, List<Stroke> strokes})>
+      _strokeCache = {};
 
   List<Stroke> _strokesOf(Block b) {
     final hit = _strokeCache[b.id];
-    if (hit != null && hit.rev == b.updatedAt) return hit.strokes;
+    final remote = app.remoteRevisionOf(b.id);
+    if (hit != null && hit.rev == b.updatedAt && hit.remote == remote) {
+      return hit.strokes;
+    }
     final decoded = [
       for (final sj in InkStorage.strokesOf(b.content))
         Stroke.fromJson((sj as Map).cast<String, dynamic>()),
     ];
-    _strokeCache[b.id] = (rev: b.updatedAt, strokes: decoded);
+    _strokeCache[b.id] = (rev: b.updatedAt, remote: remote, strokes: decoded);
     return decoded;
   }
 

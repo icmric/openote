@@ -429,6 +429,40 @@ class Block {
   /// about where a thing sits.
   bool get locked => content['locked'] == true;
 
+  /// **Become [other], in place** (sync-core-rework.md D5): another device's
+  /// copy of this block, taken without replacing the object. The box being
+  /// typed in, its editing session and the app's active-editor registration
+  /// all hold this object, so a new one would leave them writing into a block
+  /// nothing reads. False, and nothing changed, when [other] is a different
+  /// block or differs in what cannot change in place (its type, its creation).
+  bool takeFrom(Block other) {
+    if (other.id != id ||
+        other.type != type ||
+        other.rawType != rawType ||
+        other.createdAt != createdAt) {
+      return false;
+    }
+    x = other.x;
+    y = other.y;
+    w = other.w;
+    h = other.h;
+    z = other.z;
+    rotation = other.rotation;
+    placement = other.placement;
+    frameId = other.frameId;
+    groupId = other.groupId;
+    content = other.content;
+    absorbedIds
+      ..clear()
+      ..addAll(other.absorbedIds);
+    access = other.access;
+    unknownFields
+      ..clear()
+      ..addAll(other.unknownFields);
+    updatedAt = other.updatedAt;
+    return true;
+  }
+
   static const _known = {
     'id', 'type', 'x', 'y', 'w', 'h', 'rotation', 'z', 'placement', 'frameId',
     'groupId', 'absorbedIds', 'access', 'createdAt', 'updatedAt', 'content',
