@@ -79,6 +79,59 @@ Paris
       expect(r.atoms.single.content['back'], 'c </details> d');
     });
 
+    test('writing that already holds an escaped tag survives the round trip (#94)',
+        () {
+      for (final s in [
+        r'a &lt;/details> b',
+        r'&lt;/summary>',
+        r'&amp;lt;/details>',
+        r'&amp;amp;lt;/summary> and </details> and &lt;/details>',
+      ]) {
+        final r = read(cardToMarkdown(s, s));
+        expect(r.atoms, hasLength(1), reason: s);
+        expect(r.atoms.single.content['front'], s, reason: s);
+        expect(r.atoms.single.content['back'], s, reason: s);
+      }
+    });
+
+    test('a card exported before the escaping changed reads as it always did',
+        () {
+      const old = '<details class="onote-card">\n<summary>a &lt;/summary> b'
+          '</summary>\n\nc &lt;/details> d\n\n</details>';
+      final r = read(old);
+      expect(r.atoms.single.content['front'], 'a </summary> b');
+      expect(r.atoms.single.content['back'], 'c </details> d');
+    });
+
+    test('a card whose answer holds a code fence is ONE card (#93)', () {
+      const back = 'Use a loop:\n\n```py\nfor i in x:\n    print(i)\n```\n\nDone.';
+      final doc = 'Intro\n\n${cardToMarkdown('How do I loop?', back)}\n\nOutro';
+      final blocks = markdownToBlocks(doc, madeIn: 'test');
+      expect(blocks.where((b) => b.type == BlockType.code), isEmpty,
+          reason: 'the fence belongs to the card, not the page');
+      final withCard = [
+        for (final b in blocks)
+          for (final a in InlineAtom.allIn(b.content).values)
+            if (a.type == 'card') a
+      ];
+      expect(withCard, hasLength(1));
+      expect(withCard.single.content['front'], 'How do I loop?');
+      expect(withCard.single.content['back'], back);
+      final text = blocks.map((b) => b.content['text']).join('\n');
+      expect(text, contains('Intro'));
+      expect(text, contains('Outro'));
+    });
+
+    test('a fence outside a card still becomes a code block next to it (#93)',
+        () {
+      final doc = '${cardToMarkdown('Q', 'A')}\n\n```js\nx\n```\n\nafter';
+      final blocks = markdownToBlocks(doc, madeIn: 'test');
+      expect(blocks.map((b) => b.type),
+          [BlockType.text, BlockType.code, BlockType.text]);
+      expect(blocks[1].content['source'], 'x');
+      expect(InlineAtom.allIn(blocks[0].content).values.single.type, 'card');
+    });
+
     test('somebody else\'s collapsible section is left alone', () {
       const faq = '<details>\n<summary>How do I log in?</summary>\n\n'
           'Click the button.\n\n</details>';

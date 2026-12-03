@@ -49,15 +49,56 @@ void main() {
       expect(splitRow('a | b'), ['a', 'b']);
     });
 
-    test('pads ragged rows and trims overlong ones to the header width', () {
+    test('pads short rows; trims overlong ones only when the extras are empty',
+        () {
       final m = parsePipeTable([
         '| a | b | c |',
         '| --- | --- | --- |',
         '| 1 |',
-        '| 1 | 2 | 3 | 4 |',
+        '| 1 | 2 | 3 | |',
       ], 0)!;
       expect(m.table.rows[0], ['1', '', '']);
       expect(m.table.rows[1], ['1', '2', '3']);
+      expect(m.table.header, ['a', 'b', 'c']);
+    });
+
+    test('an overlong row with writing in the extra cell widens the table (#92)',
+        () {
+      final m = parsePipeTable([
+        '| a | b |',
+        '| --- | :---: |',
+        '| 1 | 2 | keep me |',
+        '| 3 |',
+      ], 0)!;
+      expect(m.table.header, ['a', 'b', '']);
+      expect(m.table.rows, [
+        ['1', '2', 'keep me'],
+        ['3', '', ''],
+      ]);
+      expect(m.table.align,
+          [MdAlign.left, MdAlign.center, MdAlign.left]);
+    });
+
+    test('a heading, quote, rule, list item or fence ends the table (#92)', () {
+      for (final next in [
+        '## Notes | misc',
+        '> a | b',
+        '---',
+        '- item | x',
+        '1. item | x',
+        '```js | x',
+      ]) {
+        final m = parsePipeTable([
+          '| a | b |',
+          '| --- | --- |',
+          '| 1 | 2 |',
+          next,
+        ], 0)!;
+        expect(m.table.rows, [
+          ['1', '2']
+        ], reason: next);
+        expect(m.consumed, 3, reason: next);
+      }
     });
   });
 

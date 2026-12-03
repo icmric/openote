@@ -121,6 +121,56 @@ Branch `fix/batch4-roundtrips`, off `v1.0.4` with batch 1 merged. Evidence: [iss
 
 ---
 
+# Batch 5: one Markdown block lexer (workstream E)
+
+Branch `fix/batch5-markdown`, off `v1.0.4` with batches 1 and 4 merged. Evidence: [issue sweep](../reviews/2026-12-issue-sweep.md), cluster 6.
+
+## app_state.dart functions this branch changes
+
+None. Every change is in `lib/markdown/`, `lib/math/`, `lib/code/`, `lib/study/`, `lib/editor/`, `lib/export/`, `lib/model/`, `lib/update/`, `lib/onenote/` and one new `lib/core/escape_html.dart`.
+
+## The design
+
+The cause was not eleven bugs but one missing thing: every reader of Markdown carried its own idea of where code starts and ends and what ends a table. The sweep's table of nine fence readers is replaced by one file, `lib/markdown/md_lex.dart`, promoted from `md_blocks.dart` and made CommonMark-correct: `openFence`, `closesFence`, `fenceEnd`, `splitFences`, `fencedLines`, `startsNewBlock`, `mapOutsideFences`, `mapOutsideCode`. A backtick fence's info string cannot hold a backtick (that line is inline code), a closer is the same character at least as long with nothing after it, and an unclosed fence runs to the end. One `escapeHtml` in `lib/core/escape_html.dart` replaces five hand-written copies.
+
+Readers moved onto it: `md_blocks` (import, `atomizePipeTables`), `md_cards` (`atomizeDetailsCards`), `md_table` (table end), `md_render`, `md_to_html` (fences, tables, paragraph end), `card_upgrade` (`findLegacyCards`), `block_metrics`, `pdf_vector_export` (`_flowParts`, which also now sees `~~~`), `wrap_selection` (Enter-on-fence parity), `app_update` (`_reflow`, `_acceptsContinuation`). Writers: `markdown_export` and `open_export` now call `codeToMarkdown`. `markdownInline` leaves fenced code and inline code spans alone.
+
+## Done
+
+| Issue | Root cause as found | Fix | Test |
+|---|---|---|---|
+| #77 maths parser throws on a half-typed equation | `_peekCmd` read `s[i]` with no end check; any `\left(`, `\begin{x}` or `^` followed by a lone `\` reached it | `_peekCmd` returns '' at the end; `parseLatex` also turns a `RangeError`/`StateError` into "unsupported" (the file's own promise). `rest` clamps `i` | `math_parse_robust_test.dart`, every prefix of seven equations (fails before) |
+| #76 group marker leaks between rows | `_groupFrom`/`_groupEnd` were parser-wide, so a `{…}` in a fraction numerator made the denominator's `2^3` take `a+2` as its base | the marker also records its row, and is only trusted for that row | same file, the new `\frac{{123}}{a+2^3}` trigger and a matrix-cell variant (fail before) |
+| #96 table alias `T2` collides with positional `t2` | aliases were not checked against `t1…tn` | `_aliasOf` returns no alias for a name shaped `t<digits>` (SQL, the name list in the error, and the JS path, which also de-duplicates repeated names) | `code_runner_test.dart` "a header shaped like t2 never shadows the real t2 (#96)" (fails before). The JS half cannot run here (no QuickJS under the test VM), so the JS path is reviewed, not run |
+| #82 Anki export writes fields unescaped under `#html:true` | `field()` only replaced tabs and newlines | `&`, `<`, `>` escaped first (`escapeHtml(quotes: false)`, so apostrophes stay readable) | `study_test.dart` #82 (fails before) |
+| #95 clipboard HTML splits cells on `\|` | `md_to_html` had its own row splitter | `markdownToHtml` takes tables from `parsePipeTable`, the one table parser | `md_to_html_test.dart` (fails before) |
+| #94 escaped closing tag not reversible | `</details>` was written as `&lt;/details>` and read back, so a literal `&lt;/details>` came back as `</details>` | writing adds one `amp;` to any `&…lt;/summary\|details>` already in the text; reading takes one off. A card exported before this reads exactly as it did (zero `amp;` means the tag) | `card_markdown_test.dart` (fails before), plus an old-export test |
+| #93 card with a fenced answer cut in three | `markdownToBlocks` split at fences before cards were read | cards are read over the whole document first (each leaves a one-line reference), then the text is split at fences; each card's atom goes to the text block holding its reference. `parseDetailsCard` stays not fence-aware on purpose: the writer escapes both closing tags everywhere, so the real `</details>` line is the only one | `card_markdown_test.dart` two #93 tests (one fails before) |
+| #92 heading after a table becomes a row; extra cells cut | `parsePipeTable` stopped only at a blank or pipeless line, and trimmed long rows | stops at `startsNewBlock` (heading, quote, rule, list item, fence). **A decision changed:** the old test pinned "trims overlong rows to the header width". A long row whose extra cell holds writing now widens the table (header padded with empty cells) because CLAUDE.md says nothing typed is lost on import; trailing empty extras are still trimmed. The test is rewritten to say so | `md_table_test.dart` (fails before) |
+| #100 silent write into code | `findLegacyCards` toggled "in code" on every line starting with a fence-ish prefix, so a ``` inside a longer fence flipped it and a card-shaped line in code was rewritten and saved | uses `fencedLines` | `card_upgrade_test.dart` two #100 tests (fail before) |
+| #91 `_guardObjects` eats a `!` | every reference starts with `!`, so removing one beside a `!` made the common prefix run into the object and the "whole object" widening took the neighbour | a deletion that is exactly whole objects (some start up to the length back) is returned unchanged | `live_markdown_guard_test.dart` (four fail before) |
+| fence readers disagree (the table) | see above | one lexer; the corpus `md_fence_lex_test.dart` runs 14 fence shapes through the lexer, import, card reader, legacy cards and clipboard HTML, and has separate checks for Enter-on-fence, release notes and the height estimate | the corpus (11 tests fail with the old `md_to_html`, `block_metrics`, `app_update` and `wrap_selection` put back; the other readers' old code cannot be compiled against it) |
+| `markdownInline` rewrites inside code (carried from batch 4) | applied to the whole text | `mapOutsideCode` | `markdown_export_test.dart` three tests (fail before) |
+| two code writers duplicated `codeToMarkdown` | hand-written three-backtick fences in `markdown_export` and `open_export` | both call `codeToMarkdown`, so code holding a fence gets a longer one | `markdown_export_test.dart` |
+| four copies of HTML escaping | `md_to_html`, `open_export._xml`, `graph_auth._escape`, `mathml_latex`, none in the Anki export | `core/escape_html.dart` | existing tests, unchanged |
+
+## Not done, and why
+
+- **Inline grammar copies.** `md_to_html.inline` and `md_common.plainLine` (`md_common.dart:157-172`) still have their own emphasis regexes beside `md_syntax.dart`. Folding them into the one grammar changes what the clipboard HTML and the planner summaries produce for odd inputs, and wants its own golden corpus first. Not started.
+- **Maths delimiters.** `md_syntax`, `md_render` (single-line `$$`) and `md_to_html` (multi-line) still disagree. The exporters write the multi-line form, which the renderer may not draw. Needs a decision on which one is the grammar.
+- **`plainTextOf` (word counts)** still strips `#` and bullets inside fenced code. Cosmetic; changing it moves every page's word count.
+- **`expandAtoms`** still expands an atom reference typed inside a fence. Atoms are never inserted there by the app.
+- **Rust.** The spell checker still feeds harper its own Markdown parse (`rust/onote_text/src/lib.rs:260`): a known divergence, nothing to unify.
+- **Closer indentation** is now CommonMark's (up to three spaces). `md_blocks` used to accept any indent on a closer, so a fence closed by a line indented four or more spaces is now read as unclosed and runs to the end. I did not find that in any export Openote writes.
+
+## Server concerns
+
+- None found in this batch. The lexer is pure and has no I/O. One point for a server transport that renders or searches Markdown: it should use the same fence rules (CommonMark, as in `md_lex.dart`), or a card with code in its answer will be cut differently on the server than on a device.
+
+## Owner questions
+
+- #92: a table row with writing past the header's width now adds a column instead of dropping the text. If you would rather keep the GFM rule (ignore the excess), say so and it is a two-line change.
+
 # Batch 7: atomic writes (workstream I, branch `fix/batch7-atomic-writes`)
 
 **app_state.dart functions changed: none.** Everything is in `store/atomic_write.dart` (new), `core/single_instance.dart`, `main.dart` and the files named below. #71 was done by the sync rework; #88 was done in batch 1.
