@@ -132,11 +132,10 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
           'x': x, 'y': y, 'width': w, 'height': h,
         });
       case BlockType.code:
-        final lang = b.content['language'] as String? ?? '';
         nodes.add({
           'id': b.id,
           'type': 'text',
-          'text': '```$lang\n${b.content['source'] ?? ''}\n```',
+          'text': codeToMarkdown(b.content),
           'x': x, 'y': y, 'width': w, 'height': h,
         });
       case BlockType.table:

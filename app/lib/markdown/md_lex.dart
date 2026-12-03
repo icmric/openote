@@ -146,3 +146,20 @@ bool startsNewBlock(String line) =>
     mdBulletRe.hasMatch(line) ||
     mdNumberedRe.hasMatch(line) ||
     openFence(line) != null;
+
+/// Run [rewrite] over the prose of [text] and leave every fenced block (its
+/// fence lines too) exactly as it is. For anything that rewrites text in
+/// place: a `[[wiki-link]]` or a `{{#colour …}}` inside a code sample is a
+/// code sample, not markup to be projected or stripped.
+String mapOutsideFences(String text, String Function(String prose) rewrite) {
+  if (!text.contains('```') && !text.contains('~~~')) return rewrite(text);
+  final lines = text.split('\n');
+  final spans = splitFences(lines);
+  if (!spans.any((s) => s.fenced)) return rewrite(text);
+  return [
+    for (final s in spans)
+      s.fenced
+          ? lines.sublist(s.start, s.end).join('\n')
+          : rewrite(lines.sublist(s.start, s.end).join('\n'))
+  ].join('\n');
+}

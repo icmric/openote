@@ -46,6 +46,33 @@ void main() {
     } catch (_) {}
   });
 
+  group('code', () {
+    test('a code block holding a fence is written with a longer one', () {
+      if (!haveSqlite) return;
+      const src = 'Example:\n```js\nx\n```';
+      final md = pageMarkdownOf(app, 'Code', [
+        Block(type: BlockType.code, x: 0, y: 0, w: 300, h: 200,
+            content: {'language': 'markdown', 'source': src}),
+      ]);
+      expect(md, contains('````markdown\n$src\n````'));
+    });
+
+    test('a [[link]] or a colour span inside a fence is code, not markup', () {
+      if (!haveSqlite) return;
+      const text = 'See [[Other page|p1]] and {{#ff0000 red}}\n\n'
+          '```\nx = [[a|b]] + {{#00ff00 y}}\n```\n\n'
+          '~~~\n[[c]]\n~~~\n[[d]]';
+      final md = pageMarkdownOf(app, 'T', [
+        Block(type: BlockType.text, x: 0, y: 0, w: 300, h: 200,
+            content: {'text': text}),
+      ]);
+      expect(md, contains('[Other page](onote://page/p1) and red'));
+      expect(md, contains('x = [[a|b]] + {{#00ff00 y}}'));
+      expect(md, contains('~~~\n[[c]]\n~~~'));
+      expect(md, contains('\n[d]'));
+    });
+  });
+
   group('a graph block', () {
     test('carries its equation, not nothing', () {
       if (!haveSqlite) return;
