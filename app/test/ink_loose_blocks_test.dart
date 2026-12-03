@@ -274,6 +274,66 @@ void main() {
           reason: 'an empty decode must not overwrite real handwriting');
     });
   });
+
+  group('what a block carries decides who it is stored with (#72)', () {
+    // Saving merged every loose UUID stroke into one block built from the
+    // first, so a stroke someone had grouped, framed or rotated came back with
+    // the first stroke's envelope and its own was gone.
+    Block drawn(double x, {String? groupId, double rotation = 0, String? frame}) {
+      final b = loose(x, 0)
+        ..groupId = groupId
+        ..rotation = rotation
+        ..frameId = frame;
+      b.unknownFields['future'] = {'k': groupId};
+      return b;
+    }
+
+    test('strokes in different groups keep their own groups', () {
+      final page = [
+        drawn(0, groupId: 'g1'),
+        drawn(30, groupId: 'g1'),
+        drawn(60, groupId: 'g2'),
+        drawn(90, groupId: 'g2'),
+        drawn(120),
+        drawn(150),
+      ];
+      final saved = InkStorage.persistAll(page, put);
+      final back = InkStorage.workingAll(saved, get);
+      expect(back, hasLength(6));
+      expect([for (final b in back) b.groupId],
+          ['g1', 'g1', 'g2', 'g2', null, null]);
+      // Same-metadata strokes still share a block: 6 strokes, 3 envelopes.
+      expect(saved, hasLength(3));
+      for (final b in back) {
+        expect(b.unknownFields['future'], {'k': b.groupId},
+            reason: 'a field this version does not know rides along');
+      }
+    });
+
+    test('rotation and frame are not taken from a neighbour', () {
+      final page = [
+        drawn(0),
+        drawn(30, rotation: 0.5),
+        drawn(60, frame: 'f1'),
+      ];
+      final back =
+          InkStorage.workingAll(InkStorage.persistAll(page, put), get);
+      expect(back, hasLength(3));
+      expect([for (final b in back) b.rotation], [0, 0.5, 0]);
+      expect([for (final b in back) b.frameId], [null, null, 'f1']);
+    });
+
+    test('no two saved blocks share an id', () {
+      final page = [
+        drawn(0, groupId: 'g1'),
+        drawn(30, groupId: 'g1'),
+        drawn(60, groupId: 'g2'),
+        drawn(90, groupId: 'g2'),
+      ];
+      final saved = InkStorage.persistAll(page, put);
+      expect({for (final b in saved) b.id}, hasLength(saved.length));
+    });
+  });
 }
 
 /// A point, named so the test reads as points rather than records.
