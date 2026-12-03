@@ -12358,6 +12358,13 @@ class AppState extends ChangeNotifier
 
   void purgeDeleted(String id) {
     if (notebookIsReadOnly(notebookId!)) return;
+    // **Still in the bin?** "Delete permanently" asks first, and the answer
+    // can arrive after the item was restored (Ctrl+Z behind the dialog,
+    // another device, a sync). `purgeNode` ends in an unconditional DELETE,
+    // so without this a restored page was destroyed (#105). The check lives
+    // here and not in `NotebookWriter.purgeNode`, because the importer purges
+    // live, seeded nodes through that.
+    if (!_repo.loadDeletedNodes(notebookId!).any((d) => d.id == id)) return;
     _repo.purgeNode(notebookId!, id);
     _recorderFor(notebookId!)?.nodePurged(id);
     _binItems = null;
