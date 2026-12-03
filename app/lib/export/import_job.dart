@@ -681,10 +681,20 @@ class ImportJob extends ChangeNotifier {
   /// which failed silently whenever the import target was the only notebook in
   /// the workspace — `deleteNotebook` refuses the last one — so cancelling an
   /// import could leave the half-built notebook sitting in the list.
+  ///
+  /// **Only a notebook this job made.** A resume writes into one that already
+  /// holds the pages an earlier run brought over, and the student may have
+  /// edited them since; failing to sign in again must not delete that (#59).
+  /// So when [intoNotebook] is set this only refreshes what is on screen.
   Future<void> _teardown() async {
     final nb = notebookId;
     notebookId = null;
     if (nb == null) return;
+    if (intoNotebook != null) {
+      app.reloadNodes();
+      app.refresh();
+      return;
+    }
     try {
       await app.discardImportedNotebook(nb);
     } catch (_) {/* a leftover notebook beats a crash during cleanup */}

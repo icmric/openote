@@ -1005,6 +1005,11 @@ class Repository {
     return out;
   }
 
+  static const _walNotFolded =
+      // stays-english: a log detail for a failed move, not shown as a message
+      'the notebook file could not be brought up to date (another connection '
+      'is reading it) — nothing was moved or deleted';
+
   CommonDatabase _db(String notebookId) {
     final nb = notebooks.firstWhere((n) => n.id == notebookId);
     return _open.putIfAbsent(notebookId,
@@ -1307,9 +1312,13 @@ class Repository {
     // notebooks this session actually opened, so the notebook you had not
     // looked at yet is the one that gets destroyed.
     final open = _open.remove(notebookId);
-    checkpointAndClose(open ??
+    final folded = checkpointAndClose(open ??
         openOnote(ref.file, notebookId: notebookId, title: ref.title));
     _decodedPages.remove(notebookId);
+    // Not folded in (another connection is mid-read, say): the main file is
+    // not the whole notebook, and copying it then deleting the original would
+    // lose what the `-wal` holds. Stop with nothing moved.
+    if (!folded) throw StateError(_walNotFolded);
 
     await src.copy(dest);
     // By hash, not by length. See [sameBytes] — and this is the copy that
@@ -2742,9 +2751,12 @@ class Repository {
       // Copying the main file without this throws all of that away and the
       // result passes `PRAGMA integrity_check`.
       final open = _open.remove(notebookId);
-      checkpointAndClose(open ??
+      final folded = checkpointAndClose(open ??
           openExistingOnote(ref.file, notebookId: notebookId, title: ref.title));
       _decodedPages.remove(notebookId);
+      // See [checkpointAndClose]: copying a main file whose `-wal` is not
+      // folded in loses what it held, and the original is deleted after.
+      if (!folded) throw StateError(_walNotFolded);
 
       await file.copy(dest);
       // By hash, not by length: a copy torn in the middle by a crash or a cloud
@@ -2897,9 +2909,12 @@ class Repository {
     var committed = false;
     try {
       final open = _open.remove(notebookId);
-      checkpointAndClose(open ??
+      final folded = checkpointAndClose(open ??
           openExistingOnote(ref.file, notebookId: notebookId, title: ref.title));
       _decodedPages.remove(notebookId);
+      // See [checkpointAndClose]: copying a main file whose `-wal` is not
+      // folded in loses what it held, and the original is deleted after.
+      if (!folded) throw StateError(_walNotFolded);
 
       await file.copy(dest);
       if (!sameBytes(oldFile, dest)) {
@@ -3957,9 +3972,16 @@ class Repository {
   /// *text* — accepted, because the one consumer (card-state pruning) treats
   /// membership as "do not prune", where an extra id is harmless and a missing
   /// one destroys review history.
-  Set<String> allBlockIds(String notebookId) {
+  ///
+  /// With [onPages], only the blocks of those pages. Card-state pruning passes
+  /// the live, unlocked pages the deck is actually built from: a locked or
+  /// binned page's cards are not in the deck, so counting its blocks as "ours"
+  /// made grading on another page prune that page's whole review history (#68).
+  Set<String> allBlockIds(String notebookId, {Set<String>? onPages}) {
     final out = <String>{};
-    for (final r in _db(notebookId).select('SELECT json FROM page_mirror')) {
+    for (final r
+        in _db(notebookId).select('SELECT page_id, json FROM page_mirror')) {
+      if (onPages != null && !onPages.contains(r['page_id'] as String)) continue;
       for (final m in _blockIdRe.allMatches(r['json'] as String)) {
         out.add(m.group(1)!);
       }

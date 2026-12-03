@@ -1942,9 +1942,12 @@ class _TagButton extends StatelessWidget {
     if (picked == null) return;
     // Onto the first tag on the line, and any other dated tag there is cleared,
     // so the line keeps exactly one deadline however it was tagged.
-    app.setTagDue(b.id, line, tags.first.kind, picked);
+    app.setTagDue(b.id, line, tags.first.kind, picked,
+        kindKey: tags.first.kindKey);
     for (final t in tags.skip(1)) {
-      if (t.due != null) app.setTagDue(b.id, line, t.kind, null);
+      if (t.due != null) {
+        app.setTagDue(b.id, line, t.kind, null, kindKey: t.kindKey);
+      }
     }
   }
 
@@ -1954,7 +1957,7 @@ class _TagButton extends StatelessWidget {
     final line = app.caretLineIndex();
     for (final t in NoteTag.listFrom(b.content)) {
       if (t.line == line && t.due != null) {
-        app.setTagDue(b.id, line, t.kind, null);
+        app.setTagDue(b.id, line, t.kind, null, kindKey: t.kindKey);
       }
     }
   }

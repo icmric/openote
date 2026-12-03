@@ -86,9 +86,27 @@ class NoteTag {
     this.checked,
     this.label,
     this.due,
+    this.rawKind,
+    this.extra = const {},
   });
 
   final TagKind kind;
+
+  /// What the entry's `kind` actually held when it is not one of ours (a newer
+  /// build's `deadline`, say). [kind] is [TagKind.custom] then, so the tag is
+  /// still shown, and this is what [toJson] writes back, so it is never
+  /// rewritten as `custom` by someone merely editing the line. Null for every
+  /// kind we know.
+  final Object? rawKind;
+
+  /// Every key of the stored entry that this version does not read, written
+  /// back untouched. Also holds a `due` that [parseDayKey] could not read,
+  /// which stays invisible to the planner but is not destroyed.
+  final Map<String, dynamic> extra;
+
+  /// The kind as stored: tells two unrecognised kinds apart, which [kind]
+  /// cannot (both are [TagKind.custom]).
+  Object get kindKey => rawKind ?? kind.key;
 
   /// 0-based line index within the block's text.
   final int line;
@@ -124,6 +142,8 @@ class NoteTag {
         checked: checked ?? this.checked,
         label: label,
         due: due,
+        rawKind: rawKind,
+        extra: extra,
       );
 
   /// Set or (with null) clear the due day.
@@ -138,10 +158,17 @@ class NoteTag {
         checked: checked,
         label: label,
         due: day == null ? null : dayKey(day),
+        rawKind: rawKind,
+        // An unreadable stored `due` is replaced or cleared along with it.
+        extra: {
+          for (final e in extra.entries)
+            if (e.key != 'due') e.key: e.value
+        },
       );
 
   Map<String, dynamic> toJson() => {
-        'kind': kind.key,
+        ...extra,
+        'kind': rawKind ?? kind.key,
         'line': line,
         if (checked != null) 'checked': checked,
         if (label != null) 'label': label,
@@ -152,20 +179,39 @@ class NoteTag {
     if (j is! Map) return null;
     final line = (j['line'] as num?)?.toInt();
     if (line == null) return null;
-    // An unparseable due date is dropped rather than carried: it can only have
-    // come from a corrupted write or a future format, and a date the planner
-    // cannot place would otherwise be invisible but permanent.
+    // A due date the planner cannot place is not shown, but it is kept in
+    // [extra]: it can only have come from a newer build's format, and an edit
+    // by this one must not be what destroys it.
     final rawDue = j['due'];
     final due =
         rawDue is String && parseDayKey(rawDue) != null ? rawDue : null;
+    final kindValue = j['kind'];
+    final kind = TagKind.parse(kindValue is String ? kindValue : null);
+    // A kind of ours is recognised by its key; anything else (a newer kind, a
+    // wrong type) is carried as it was found.
+    final known = kindValue is String && kind.key == kindValue;
+    // `checked` and `label` of the wrong type are not read, so they ride along.
+    final checked = j['checked'] is bool ? j['checked'] as bool : null;
+    final label = j['label'] is String ? j['label'] as String : null;
     return NoteTag(
-      kind: TagKind.parse(j['kind'] as String?),
+      kind: kind,
       line: line,
-      checked: j['checked'] as bool?,
-      label: j['label'] as String?,
+      checked: checked,
+      label: label,
       due: due,
+      rawKind: known || (kindValue == null) ? null : kindValue,
+      extra: {
+        for (final e in j.entries)
+          if (e.key is String && !_ownKeys.contains(e.key))
+            e.key as String: e.value,
+        if (due == null && j['due'] != null) 'due': j['due'],
+        if (j['checked'] != null && checked == null) 'checked': j['checked'],
+        if (j['label'] != null && label == null) 'label': j['label'],
+      },
     );
   }
+
+  static const _ownKeys = {'kind', 'line', 'checked', 'label', 'due'};
 
   /// Read a block's tag list. Tolerates absent/garbage entries — a malformed
   /// tag must not cost the block.
@@ -210,32 +256,23 @@ class NoteTag {
       Map<String, dynamic> content, String before, String after) {
     final shift = _shiftOf(before, after);
     if (shift == null) return const {};
-    final tags = listFrom(content);
-    if (tags.isEmpty) return const {};
     final (:head, :changedEnd, :delta) = shift;
 
     final moved = <int, int>{};
-    final out = <NoteTag>[];
-    for (final t in tags) {
-      if (t.line < head) {
-        out.add(t); // above the edit: untouched
-      } else if (t.line >= changedEnd) {
+    updateWhere(content, (_) => true, (t) {
+      if (t.line < head) return t; // above the edit: untouched
+      if (t.line >= changedEnd) {
         final to = t.line + delta;
         moved[t.line] = to;
-        // Every field is carried, not just the ones rebasing cares about. This
-        // reconstruction is the one place a new tag field is silently lost —
-        // pressing Enter above a dated task would clear its deadline, from a
-        // keystroke that changed nothing about it.
-        out.add(NoteTag(
-            kind: t.kind,
-            line: to,
-            checked: t.checked,
-            label: t.label,
-            due: t.due));
+        // `copyWith` carries every field, the unread ones too. A rebuild from
+        // named fields is the one place a tag field is silently lost: pressing
+        // Enter above a dated task would clear its deadline, from a keystroke
+        // that changed nothing about it.
+        return t.copyWith(line: to);
       }
       // Inside a rewritten region: the line it marked is gone, and so is it.
-    }
-    writeInto(content, out);
+      return null;
+    });
     return moved;
   }
 
@@ -292,13 +329,58 @@ class NoteTag {
     return (head: head, changedEnd: oldLines.length - tail, delta: delta);
   }
 
-  /// Write a tag list back, removing the key entirely when empty so untagged
-  /// blocks don't carry a dead field into every save and every op.
-  static void writeInto(Map<String, dynamic> content, List<NoteTag> tags) {
-    if (tags.isEmpty) {
+  /// **The one way to change tags that are already stored.** Every entry of
+  /// `content['tags']` for which [test] holds is replaced by what [change]
+  /// returns (null removes it). Every other entry, and every entry this
+  /// version cannot read (no `line`, not a map), is kept exactly as stored, so
+  /// a tag from a newer build survives an edit made by this one. Returns
+  /// whether the list changed; when nothing matched, [content] is not touched.
+  ///
+  /// [change] returning its argument unchanged keeps the stored entry as is.
+  static bool updateWhere(Map<String, dynamic> content,
+      bool Function(NoteTag) test, NoteTag? Function(NoteTag) change) {
+    final raw = content['tags'];
+    if (raw is! List) return false;
+    final out = <Object?>[];
+    var changed = false;
+    for (final e in raw) {
+      final t = fromJson(e);
+      if (t == null || !test(t)) {
+        out.add(e);
+        continue;
+      }
+      final next = change(t);
+      if (identical(next, t)) {
+        out.add(e);
+        continue;
+      }
+      changed = true;
+      if (next != null) out.add(next.toJson());
+    }
+    if (!changed) return false;
+    _store(content, out);
+    return true;
+  }
+
+  /// Add one tag after the stored ones, which stay as they are.
+  static void append(Map<String, dynamic> content, NoteTag tag) {
+    final raw = content['tags'];
+    _store(content, [if (raw is List) ...raw, tag.toJson()]);
+  }
+
+  /// Write a whole tag list for a block that has none of its own: an import.
+  /// Changing tags already on a block goes through [updateWhere] and
+  /// [append], which keep what this version cannot read.
+  static void writeInto(Map<String, dynamic> content, List<NoteTag> tags) =>
+      _store(content, [for (final t in tags) t.toJson()]);
+
+  /// Removing the key entirely when empty, so untagged blocks don't carry a
+  /// dead field into every save and every op.
+  static void _store(Map<String, dynamic> content, List<Object?> entries) {
+    if (entries.isEmpty) {
       content.remove('tags');
     } else {
-      content['tags'] = [for (final t in tags) t.toJson()];
+      content['tags'] = entries;
     }
   }
 }

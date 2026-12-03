@@ -156,14 +156,12 @@ List<Flashcard> cardsFromBlock(
   if (tags.isEmpty) return out;
   final lines = text.split('\n');
 
-  for (final tag in tags) {
-    if (tag.kind != TagKind.question && tag.kind != TagKind.definition) {
-      continue;
-    }
-    if (tag.line < 0 || tag.line >= lines.length) continue;
+  // The card a tag makes, or null when the line gives none (nothing on it, no
+  // answer after a question, no separator in a definition).
+  Flashcard? build(NoteTag tag) {
     final raw = lines[tag.line];
     final text = plainify(raw);
-    if (text.isEmpty) continue;
+    if (text.isEmpty) return null;
 
     // Cloze: the highlighted span is what you're recalling.
     final cloze = RegExp(r'==(.+?)==').firstMatch(raw);
@@ -172,7 +170,7 @@ List<Flashcard> cardsFromBlock(
       final blanked = plainify(raw.replaceRange(
           cloze.start, cloze.end, '[…]'));
       if (answer.isNotEmpty) {
-        out.add(Flashcard(
+        return Flashcard(
           pageId: pageId,
           pageTitle: pageTitle,
           blockId: block.id,
@@ -180,8 +178,7 @@ List<Flashcard> cardsFromBlock(
           front: blanked,
           back: answer,
           kind: tag.kind,
-        ));
-        continue;
+        );
       }
     }
 
@@ -192,7 +189,7 @@ List<Flashcard> cardsFromBlock(
         final term = text.substring(0, m.start).trim();
         final meaning = text.substring(m.end).trim();
         if (term.isEmpty || meaning.isEmpty) continue;
-        out.add(Flashcard(
+        return Flashcard(
           pageId: pageId,
           pageTitle: pageTitle,
           blockId: block.id,
@@ -200,16 +197,15 @@ List<Flashcard> cardsFromBlock(
           front: term,
           back: meaning,
           kind: tag.kind,
-        ));
-        break;
+        );
       }
-      continue;
+      return null;
     }
 
     // Question: the answer is what follows, indented or not.
     final back = _answerFollowing(lines, tag.line);
-    if (back.isEmpty) continue;
-    out.add(Flashcard(
+    if (back.isEmpty) return null;
+    return Flashcard(
       pageId: pageId,
       pageTitle: pageTitle,
       blockId: block.id,
@@ -217,7 +213,29 @@ List<Flashcard> cardsFromBlock(
       front: text,
       back: back,
       kind: tag.kind,
-    ));
+    );
+  }
+
+  // **One card per line (#102).** A card's identity is `blockId:line`, so a
+  // line tagged both Question and Definition made two cards under one id:
+  // grading either one graded both. The question wins; the definition is the
+  // fallback only when the question makes no card (no answer after it).
+  final doneLines = <int>{};
+  for (final first in tags) {
+    if (first.kind != TagKind.question && first.kind != TagKind.definition) {
+      continue;
+    }
+    final line = first.line;
+    if (line < 0 || line >= lines.length || !doneLines.add(line)) continue;
+    for (final kind in const [TagKind.question, TagKind.definition]) {
+      final tag = tags.where((t) => t.line == line && t.kind == kind).firstOrNull;
+      if (tag == null) continue;
+      final card = build(tag);
+      if (card != null) {
+        out.add(card);
+        break;
+      }
+    }
   }
   return out;
 }

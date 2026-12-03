@@ -459,30 +459,44 @@ abstract final class InkStorage {
         (b.content[kStrokesKey] is List) &&
         (b.content[kStrokesKey] as List).length == 1;
 
-    final groups = <String, List<Block>>{};
-    final order = <String>[];
-    for (final b in blocks) {
-      if (!loose(b)) continue;
+    // **Source and metadata both decide the group.** `_merge` builds the whole
+    // block from the first stroke, so two strokes may share a block only when
+    // everything but their geometry is the same: a stroke someone put in a
+    // group, locked, framed, rotated, or that carries a field a newer build
+    // wrote, keeps its own block instead of being quietly given the first
+    // stroke's values (#72).
+    String groupOf(Block b) {
       final at = b.id.indexOf(kLooseSep);
-      final key = at > 0 ? b.id.substring(0, at) : '';
-      (groups[key] ??= <Block>[]).add(b);
-      if (!order.contains(key)) order.add(key);
+      final source = at > 0 ? b.id.substring(0, at) : '';
+      return '$source\u0000${_signature(b)}';
+    }
+
+    final groups = <String, List<Block>>{};
+    for (final b in blocks) {
+      if (loose(b)) (groups[groupOf(b)] ??= <Block>[]).add(b);
     }
     // A stroke drawn on its own is not worth rewriting: leave it as it is. One
     // that is all that is left of a stored block goes back under that block's
     // id, so the page's history sees the same box with less in it.
-    groups.removeWhere((key, v) => key.isEmpty && v.length < 2);
+    groups.removeWhere((key, v) => key.startsWith('\u0000') && v.length < 2);
     if (groups.isEmpty) return blocks;
 
     final out = <Block>[];
     final done = <String>{};
+    final taken = <String>{};
     for (final b in blocks) {
       if (loose(b)) {
-        final at = b.id.indexOf(kLooseSep);
-        final key = at > 0 ? b.id.substring(0, at) : '';
+        final key = groupOf(b);
         final group = groups[key];
         if (group != null) {
-          if (done.add(key)) out.add(_merge(key.isEmpty ? group.first.id : key, group));
+          if (done.add(key)) {
+            // The source block's own id goes to the first group of that
+            // source; a later group of it (strokes whose metadata changed)
+            // is named after its first stroke, so two blocks never share one.
+            final source = key.substring(0, key.indexOf('\u0000'));
+            final own = source.isNotEmpty && taken.add(source);
+            out.add(_merge(own ? source : group.first.id, group));
+          }
           continue;
         }
       }
@@ -490,6 +504,35 @@ abstract final class InkStorage {
     }
     return out;
   }
+
+  /// Everything about a block except where it is and what it holds: the part
+  /// two strokes must share to be stored as one block. The envelope goes
+  /// through `toJson` so a field added to it later is compared without anyone
+  /// remembering to add it here.
+  static String _signature(Block b) {
+    final j = b.toJson()
+      ..remove('id')
+      ..remove('x')
+      ..remove('y')
+      ..remove('w')
+      ..remove('h')
+      ..remove('createdAt')
+      ..remove('updatedAt');
+    final c = Map<String, dynamic>.of(b.content)
+      ..remove(kStrokesKey)
+      ..remove(kInkFromKey);
+    j['content'] = c;
+    return jsonEncode(_sorted(j));
+  }
+
+  static Object? _sorted(Object? v) => v is Map
+      ? {
+          for (final k in (v.keys.map((e) => '$e').toList()..sort()))
+            k: _sorted(v[k])
+        }
+      : v is List
+          ? [for (final e in v) _sorted(e)]
+          : v;
 
   /// One block holding [parts]' strokes, in [parts]' order.
   static Block _merge(String id, List<Block> parts) {

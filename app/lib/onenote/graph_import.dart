@@ -137,6 +137,16 @@ Future<GraphImportResult> importNotebookFromGraph({
   /// The link map that earlier run built, so a link on a page arriving now can
   /// still point at one that arrived then.
   Map<String, String> seedLinks = const {},
+
+  /// Whether to remove the starter section `createNotebook` seeds once real
+  /// pages have landed.
+  ///
+  /// **Explicit, never inferred.** A resume writes into a notebook that already
+  /// holds every section the earlier run brought over, and `sink.nodes()` is
+  /// that whole tree: treating it as "the starter" purged the student's
+  /// sections the moment the resumed run wrote a page (#58). Only a run that
+  /// made its own notebook may pass true; `resumeOneNoteImport` passes false.
+  bool purgeStarter = true,
 }) async {
   final loss = GraphPageLoss();
 
@@ -271,7 +281,7 @@ Future<GraphImportResult> importNotebookFromGraph({
   // The starter section `createNotebook` seeds, remembered so it can go once
   // real content has landed — and only then, so a cancelled import does not
   // leave an empty notebook with nothing in it at all.
-  final seeded = sink.nodes();
+  final seeded = purgeStarter ? sink.nodes() : const <TreeNode>[];
 
   final posBase = DateTime.now().millisecondsSinceEpoch;
   var pos = 0;
