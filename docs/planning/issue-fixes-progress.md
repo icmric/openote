@@ -297,3 +297,13 @@ None. Every fix is in `canvas/`, `onenote/`, `planner/`, `math/` and `ui/phone_s
 ## Owner questions
 
 - #83: cancelled events are hidden. If you would rather see them struck through, that is UI work and a new string in seven languages.
+
+## Batch 2 follow-up: output limit on inflation (branch `fix/ink-inflate-cap`)
+
+Eric's answer: he does not know typical blob sizes and wants the cap generous.
+
+- Chosen: **ink payload may inflate to at most 256 MiB** (`InkCodec.maxPayloadBytes`). Scale: the owner's 324-page notebook has 221 deflated ink blobs totalling 3.35 MB, so a single honest blob is a few MB at most; the cap is about two orders of magnitude above that.
+- New `lib/core/limited_inflate.dart` (`_native` / `_web`, like the other platform files): natively the limit is enforced chunk by chunk while inflating, so a bomb never grows past it. In the browser demo the platform inflate cannot be stopped, so the limit is checked after the fact there.
+- Zip entries: new `zipEntryBytes` inflates an entry with its own declared size as the ceiling (an entry that declares ten bytes and holds megabytes is refused). Used by `readXlsxRows` and the three reads in `importOpenoteCopy`. Together with `zipClaimsFit` (declared size believable) this closes the zip side. No magic number: the ceiling is what the entry says it holds.
+- Tests: `limited_inflate_test.dart` (the ink case fails with the ceiling raised), `zip_claims_test.dart` entry tests. The `board_and_xlsx_test.dart` fixture declared character counts as byte sizes; it now uses `ArchiveFile.bytes`.
+- Server concern still open: a server must also cap blob size on upload; this is the client-side half.

@@ -26,6 +26,7 @@ Uint8List lying(Map<String, List<int>> files, int claim) {
 }
 
 void main() {
+  entryTests();
   final files = {'a.txt': utf8.encode('hello hello hello hello ' * 20)};
 
   test('an honest zip fits', () {
@@ -63,5 +64,26 @@ void main() {
     final real = Uint8List.fromList(ZipEncoder().encode(a));
     expect(readXlsxRows(real), isNotNull, reason: 'the fixture is a real xlsx');
     expect(readXlsxRows(lying(parts, 0x7FFFFFF0)), isNull);
+  });
+}
+
+void entryTests() {
+  test('an entry that declares ten bytes and holds megabytes is refused', () {
+    final big = Uint8List(4 << 20);
+    final z = lying({'a.bin': big}, 10);
+    final archive = ZipDecoder().decodeBytes(z);
+    expect(archive.files.first.size, 10);
+    expect(zipClaimsFit(archive), isTrue, reason: 'the declared size alone looks fine');
+    expect(() => zipEntryBytes(archive.files.first), throwsFormatException);
+  });
+
+  test('an honest entry, deflated or stored, comes back whole', () {
+    final text = utf8.encode('hello ' * 500);
+    final a = Archive()
+      ..addFile(ArchiveFile('d.txt', text.length, text))
+      ..addFile(ArchiveFile.noCompress('s.txt', 5, utf8.encode('hello')));
+    final back = ZipDecoder().decodeBytes(ZipEncoder().encode(a));
+    expect(zipEntryBytes(back.findFile('d.txt')!), text);
+    expect(zipEntryBytes(back.findFile('s.txt')!), utf8.encode('hello'));
   });
 }

@@ -36,7 +36,12 @@ List<List<String>>? readXlsxRows(Uint8List bytes) {
   String? textOf(String path) {
     final f = zip.findFile(path);
     if (f == null) return null;
-    return utf8.decode(f.content as List<int>, allowMalformed: true);
+    try {
+      final b = zipEntryBytes(f);
+      return b == null ? null : utf8.decode(b, allowMalformed: true);
+    } on FormatException {
+      return null; // holds more than it declared: treated as absent
+    }
   }
 
   final workbookXml = textOf('xl/workbook.xml');

@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:archive/archive.dart';
+
+import '../core/limited_inflate.dart';
 
 /// Whether what a zip says about its own entries is believable.
 ///
@@ -24,4 +28,27 @@ bool zipClaimsFit(Archive archive,
     if (total > maxTotal) return false;
   }
   return true;
+}
+
+/// The bytes of one entry, never more than the entry declared.
+///
+/// [zipClaimsFit] makes the declared size believable; this makes the stream
+/// keep to it, because an entry can declare ten bytes and still hold a
+/// gigabyte of deflate. Null when the entry cannot be read here (encrypted,
+/// or a method this does not know). Throws a [FormatException] when it holds
+/// more than it declared.
+Uint8List? zipEntryBytes(ArchiveFile f) {
+  final raw = f.rawContent;
+  if (raw == null) return null;
+  final Uint8List held;
+  try {
+    held = raw.getStream(decompress: false).toUint8List();
+  } catch (_) {
+    return null; // encrypted, or unreadable
+  }
+  return switch (f.compression) {
+    CompressionType.none => Uint8List.fromList(held),
+    CompressionType.deflate => inflateLimited(held, f.size, raw: true),
+    _ => null,
+  };
 }
