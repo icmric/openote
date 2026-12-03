@@ -13,8 +13,15 @@ import 'package:openote/sync/remote_apply.dart';
 
 import 'support/sqlite.dart';
 
-Block text(String id, String t, {double y = 0}) =>
-    Block(id: id, type: BlockType.text, x: 0, y: y, content: {'text': t});
+/// One creation time for every copy, as copies of one block from the log
+/// have: `createdAt` cannot change in place.
+Block text(String id, String t, {double y = 0}) => Block(
+    id: id,
+    type: BlockType.text,
+    x: 0,
+    y: y,
+    content: {'text': t},
+    createdAt: 1);
 
 void main() {
   group('mapThroughSplice', () {
