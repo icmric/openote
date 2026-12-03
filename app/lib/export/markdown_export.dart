@@ -124,8 +124,9 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
         final latex = b.content['latex'] as String? ?? '';
         if (latex.isNotEmpty) buf.writeln('\$\$\n$latex\n\$\$\n');
       case BlockType.code:
-        final lang = b.content['language'] as String? ?? '';
-        buf.writeln('```$lang\n${b.content['source'] ?? ''}\n```\n');
+        // The one writer (`codeToMarkdown`): a fence longer than any run of
+        // backticks in the code, so a Markdown sample stays one block.
+        buf.writeln('${codeToMarkdown(b.content)}\n');
       case BlockType.image:
         final hash = (b.content['blob'] as String? ?? '').replaceFirst('sha256:', '');
         if (hash.isNotEmpty) {
