@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/core/secret_store.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/onenote/graph_problem.dart';
+import 'support/wait.dart';
 
 /// Answer the loopback redirect the way a browser would.
 Future<void> hitRedirect(String authorizeUrl,
@@ -86,6 +87,27 @@ void main() {
       final session = await auth.signIn();
       expect(session.accessToken, 'AT');
       expect(session.isFresh, isTrue);
+    });
+
+    test('cancelSignIn ends a sign-in still waiting and frees its port',
+        () async {
+      // The dialog's Cancel left the listener open for up to five minutes.
+      final auth = GraphAuth();
+      Uri? redirect;
+      GraphAuth.debugOpenBrowser = (url) async {
+        redirect =
+            Uri.parse(Uri.parse(url).queryParameters['redirect_uri']!);
+        return true;
+      };
+      final pending = auth.signIn();
+      final outcome = expectLater(pending, throwsA(isA<GraphAuthException>()));
+      await eventually(() => redirect != null, what: 'the browser to open');
+      auth.cancelSignIn();
+      await outcome;
+      final c = HttpClient();
+      addTearDown(() => c.close(force: true));
+      await expectLater(c.getUrl(redirect!), throwsA(isA<SocketException>()),
+          reason: 'nothing listens any more');
     });
 
     test('REFUSES a code whose state is not the one it issued', () async {

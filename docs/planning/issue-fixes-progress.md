@@ -195,6 +195,105 @@ Readers moved onto it: `md_blocks` (import, `atomizePipeTables`), `md_cards` (`a
 
 - A server transport receiving a batch writes it locally first; the same helper applies to any local spool. The temp files are `*.tmp`, which the op log reader and the folder watcher already ignore, but a cloud-folder client will upload one if it syncs mid-write. Only the pointer file (`open_target`) sits in a synced folder and it is written once, so this is the same exposure the log files already had.
 
+---
+
+# Batch 3: stale state across awaits (workstream H)
+
+Branch `claude/project-thread-t77uk8` (the plan's `fix/batch3-stale-state`), off `v1.0.4` with batches 1, 4 and the sync rework merged. Evidence: [issue sweep](../reviews/2026-12-issue-sweep.md), cluster 4. Workstream A already did the `_syncPullLocked` tail and the pull loading another notebook's page (#109); not redone.
+
+## app_state.dart functions this branch changes
+
+`selectNotebook`, `deleteNotebook` (flush and drop-empty before `notebookId` changes), `selectPage` (records which notebook the open page belongs to), `_flushSaveOnce` (refuses while a page loads or when the open page is another notebook's), `updateBlock` (looks the block up by id), plus a new `stillOpen` helper. Possibly `repairWholeNotebook`, `_inheritShape`, `_treeStep` (sweep "lower" items, decided per item below). Nothing else.
+
+## Done
+
+| Issue | Root cause as found | Fix | Test |
+|---|---|---|---|
+| #87 calendar refresh resurrects a removed subscription, a new URL is never fetched | as the sweep said, but `_calendarRevision` cannot be the guard: a successful refresh bumps it too (it is a cache key). A separate `_subscriptionEpoch` is bumped only by subscribe and unsubscribe. Refresh is one loop: a second ask joins it, a result from an older epoch is dropped (no write, no persist), and the loop runs again for the new feed | `refreshCalendar` / `_refreshLoop` / `_refreshOnce`; `calendarFetcher` test seam | `planner_state_test.dart` "a refresh that outlives its subscription (#87)" two tests (both fail before) |
+| #84 rename lands on the wrong page | page rows had no key (sections, groups, notebooks do), so `_renaming` and the field's controller stayed with the row position while the pages moved under them | `_PageTile` keyed `page-<id>`; `_startRename` captures the page id and submit uses it (the double-tap path now goes through `_startRename` too) | `node_menu_rename_test.dart` "a row keeps its rename when another page appears above it (#84)" (fails before: the neighbour is renamed) |
+| Notebook switch with the old page dirty (sibling, "likely") | `selectNotebook` and `deleteNotebook` flushed, set `notebookId`, and only then reached `selectPage`, whose `_dropEmptyBoxBeingEdited` dirtied the old page and flushed it as `(new notebook, old page)`. Confirmed: the empty box was lost from its own notebook | `_leaveOpenPage` (drop the empty box, remember the view, flush) runs first in both; `selectPage` records `_openPageNotebookId` and `_flushSaveOnce` will not write a page into any other notebook | `notebook_switch_stale_page_test.dart` three tests (first and second fail before) |
+| Save during page load (sibling, "possible") | `selectPage` sets `pageId` with `blocks == []` and `pageLoading` true; `_flushSaveOnce` had no check. Confirmed with a stray `markDirty` | `_saveHeldBack` (page loading, or the page is another notebook's): `_flushSaveOnce` returns and `_drainSaves` stops looping on it (a bare return would have spun forever, since the page stays dirty) | same file |
+| #108 sign-in completes after Cancel | `_signIn` awaited the browser sign-in then `_load`, whose first line is `setState`; Cancel is always enabled | `mounted` checks after the await and at the top of `_load`. Sibling (the sweep's "unverified" loopback listener) confirmed: it stayed bound up to five minutes after Cancel. `GraphAuth.cancelSignIn()` closes it, called from the dialog's `dispose`; a sign-in already past the browser (token exchange, or an import started from the dialog) is untouched | `onenote_dialog_test.dart` "a sign-in that finishes after Cancel ..." (fails before with `setState() called after dispose()`); `graph_auth_test.dart` "cancelSignIn ends a sign-in still waiting and frees its port" (does not compile before the fix) |
+| #107 link dialog writes into a disposed controller (the `runLinkFlow` half; the shortcut half was batch 1) | `runLinkFlow` found the link site before the dialog and wrote at those offsets after it, whatever had happened to the editor or its text meanwhile. Four callers, one function, so one fix | after the await: bail unless `context.mounted` and `linkSiteAt(ctl.text, ctl.selection)` still equals the captured site (`LinkSite` gained `==`) | `link_flow_stale_test.dart`: text moved under the dialog, host gone (both fail before; the third test is the happy path) |
+| #109 file drop, pickers and paste write into whatever page is open afterwards | `dropFilesOntoCanvas`, `pasteOntoCanvas`, `_pasteFromSystemOrBlocks`, the four pickers and the minutes-long `copyVideoIntoNotebook` all captured nothing before an await | `AppState.openKey` / `stillOpen(key)` (exact notebook and page id; the inline test in `selectPage` now uses it). Each path captures the key first and drops what it read if another page is open (paste returns the new `PasteResult.moved`; a video copy that finishes elsewhere says "Couldn't add the video" instead of vanishing). `selectPage` itself had the same hole: a page read late was applied over the page chosen after it | `notebook_switch_stale_page_test.dart` "a page read late ..." and "files read for a drop ... (#109)" (both fail with the check removed). The picker, paste and video paths are plugin or dialog bound and are not unit tested; they are the same two-line guard |
+| Block menu holds a `Block` across a pull | `showBlockMenu` mutated the object it was opened on; a pull replaces every block with new objects | after the menu (and again after the colour picker) the block is looked up by id on the open page; gone means nothing is done. `updateBlock` itself is unchanged: its 20 callers mutate and call in one synchronous step | `block_menu_stale_block_test.dart` (the first fails before) |
+| #109 "Restore all" overwrites cards synced meanwhile | the plan (`steps`) was made against the view's "now" and written as whole pages later; the undo baseline was the view's `nowCut`, so Undo would also have taken back everything that arrived in between | `applyRestore(steps, plannedAt:)` reads the real history tip after the flush, throws `RestoreStale` (nothing written) if it is not the tip the plan was made against, and returns `(before, after)`; the dialog re-reads the comparison and shows it again when stale, and undoes to the real `before`. `undoRestore` maps stale to "changed since" | `earlier_versions_test.dart` "a restore planned before something arrived ..." (new API, so it cannot run against the old code) |
+| Lower siblings: `_inheritShape`, `repairWholeNotebook`, `rebuildContainerFromLog` tail, `_treeStep` | `addPage`/`addSubpage` wrote the new page's shape and then opened it in whichever notebook was open after the await (confirmed: an FK error from `page_mirror`); `repairWholeNotebook` read pages through the *open* notebook for every chunk (`readPage` uses `notebookId`), so a switch mid-repair healed one notebook with the other's pages; the rebuild's tail reloaded the open page from before its await; `_treeStep`, if the step threw,, never restored them | `_inheritShape` uses the notebook captured before the wait and `addPage`/`addSubpage` stop if the notebook changed; `repairWholeNotebook` stops when `notebookId != nb`; the rebuild tail uses `stillOpen`; `_treeStep` restores its stacks on error too (then reports it); it deliberately does not check the notebook, since an undo may open one | `notebook_switch_stale_page_test.dart` "a page added while another notebook is chosen ..." (fails before). **No test** for `repairWholeNotebook` (needs the native core, absent here) or `_treeStep`'s error path (no step that can be made to throw from outside); each is a one-line guard |
+
+## Skipped
+
+- Nothing from batch 3. The `_syncPullLocked` tail and the pull loading another notebook's page were workstream A's (done there).
+
+## Server concerns
+
+- **Remote changes while a dialog or picker is open.** Every fix here assumes the page can change under an await, which a server delivering changes every two seconds makes the normal case. The `openKey` / `stillOpen` pair is the one way to say "still the page I started on"; a pull that applies in place (D4) keeps the same page id, so these checks do not reject a paste or drop just because a remote edit arrived. Anything that holds a `Block` object across an await (the block menu now looks it up by id) will be holding a stale one after an in-place apply; the many callers that mutate and call `updateBlock` in one synchronous step are safe, but a future one that awaits between must look the block up again.
+- **Restore against a moving history.** `applyRestore(plannedAt:)` refuses when the folded history tip moved. Under a live server the tip moves every few seconds, so "Restore all" on a busy shared notebook will often be told to look again. The comparison already re-reads; if that proves annoying, the restore should be planned and applied in one step inside a lock rather than the check loosened.
+- **`copyVideoIntoNotebook`** leaves the copied file in the notebook's media folder when the page changed before the copy finished. A reclaim sweep for unreferenced media does not exist; with a server the file would also have to be uploaded for nothing.
+
+## Owner questions
+
+- A restore that finds the history moved on now shows the comparison again without a message (no new string, to keep to the word list). Do you want a line saying the page changed since?
+- Not done: the OneNote import (`importFromOneNoteCloud`) still runs with the `GraphAuth` the dialog owns after the dialog closes; `cancelSignIn` on dispose does not touch it once the browser step is over, which is the intent, but it was not exercised by a test.
+
+---
+
+# Batch 6: UI-thread work (workstream F, branch `fix/batch6-ui-thread`)
+
+## app_state.dart functions this branch changes
+
+None. Everything is in `math/`, `editor/`, `store/repository.dart` and `sync/folder_bridge.dart`.
+# Batch 8: the rest (workstream G, `fix/batch8-misc`)
+
+## app_state.dart functions this branch changes
+
+None. Every fix is in `canvas/`, `onenote/`, `planner/`, `math/` and `ui/phone_shell.dart`.
+
+## Done
+
+| Issue | Root cause as found | Fix | Test |
+|---|---|---|---|
+| #75 `nCr`/`nPr` loop to `r` | `_choose` and `_permute` counted to the typed `r`, so `nPr(1e12, 1e11)` ran 10^11 steps on the UI isolate | both stop at the first infinity (a double overflows within a few hundred factors); `nCr` walks the shorter side for a whole `n` (a fractional `n` has no such symmetry and keeps its walk); NaN is refused up front. The sweep's "closed form" was not needed: stopping at overflow bounds the loop at about a thousand steps | `math_ui_thread_test.dart` "a huge r returns at once" (hung with the fix reverted) |
+| #97 exponent projection exponential in depth | a script asked for its exponent's text in up to five places, and each ask walked the whole exponent | `rowToLinear` keeps the first answer per row until the outermost call returns (an identity memo), rather than threading the string through five call sites. Same output | `math_ui_thread_test.dart` "a 12-deep tower ..." counts nodes visited: 27,962,026 before, under 144 after |
+| `Repository.sameBytes` on the UI isolate | read and hashed both whole containers synchronously, in four move and copy paths | `sameBytes` is async and hashes in `offThread`; the four callers await it | `sqlite_out_of_cloud_test.dart` "A LENGTH CHECK IS NOT A COPY CHECK" also asserts it ran off `main` (new `debugSameBytesIsolate`; did not compile before) |
+| folder bridge pushes on the UI isolate | `push` read the whole log and every missing picture synchronously and hashed each; `_fetch` hashed each download | log read with `readAsBytes`; picture read and hash in one `offThread` call (`_readIfNamed`); `_fetch` hashes in `offThread` | existing `folder_bridge` tests pass. No new test: the isolate hop has no visible effect to assert on |
+| #109 hanging-indent pass quadratic | per list item: `firstPass.any` over every line, a `_slice` that walked the whole block, and `_applyHangs` scanning every gutter key per span | one `_SpanIndex` (leaves with offsets) binary-searched by `_slice`; `_anyIn` on the sorted line starts; `_SortedKeys.within` in `_applyHangs`. Output unchanged | `hanging_indent_cost_test.dart`: steps for 400 items over 100 items under 7x (was 15x), counted not timed; `hanging_indent_test.dart` unchanged and passing |
+| #109 PDF thumbnails at full scale | `Image.memory` with no `cacheHeight` on a 2x page | `pdfThumbnailImage(bytes, dpr)` with `cacheHeight: 160 * dpr` | `pdf_thumbnail_decode_test.dart` (three densities; fails without `cacheHeight`) |
+
+## Not done
+
+- The indent pass is still a full pass per keystroke for a block that wraps; it is now linear in the block, not memoised across keystrokes. A cache keyed on text and width would remove the rest but needs the span tree to be stable, which it is not (atoms rebuild on offset change).
+- `folder_publish.dart:193,219` (one-off) and the export/PDF building hitches are not touched: the sweep marks them one-off or a separate investigation. `SyncRecorder.verifyPage` replays per call; not on a per-keystroke path that I found (its callers are the sync pull and the page-open check).
+
+## Server concerns
+
+- None new. A server transport should hash and read blobs off the UI isolate the same way `_readIfNamed` does.
+
 ## Owner questions
 
 - None.
+
+
+## Test notes (batch 6)
+
+- Flutter 3.44.8 (the CI version) is required: the newer stable cannot compile the pinned `pdfrx_engine`.
+| #73 eraser RangeError | as the sweep said: the area eraser cut `x`, `y` and `t` with a bare `sublist`, and `t` (or `p`, `tx`, `ty`) can be empty or short | one `strokeRun` in `canvas/ink_ops.dart`; every channel goes through `_cut`, which drops a channel that does not cover the run rather than guessing | `ink_stroke_run_test.dart` (fails with a bare `sublist`: RangeError). I tested the helper rather than the widget so it needs no database |
+| #79 failed image shifts later ones | `attachImageBytes` compacted the list with `removeWhere`; the importer keys `onote-img://N` by position | the `removeWhere` is gone (the importer already skips an image with no bytes). `attachFileBytes` is left as it is: files are not referenced by index, so compacting them is harmless | `graph_pages_test.dart` "a picture that failed leaves the others at their own index (#79)". The old test pinned the compaction and is replaced |
+| #83 cancelled events shown | no `STATUS` handling | `_buildOccurrences` returns for `STATUS:CANCELLED` (case-insensitive). Overrides are collected earlier, so a cancelled override still hides the series' slot it replaces. Hidden, not struck through (the sweep's recommendation) | `ics_test.dart` two #83 tests |
+| #103 weekly rule shifts at DST | as the sweep said: the week start carried DTSTART's clock time through date arithmetic, so a week start in the spring-forward gap became 03:30 for every occurrence | the week is anchored on a date (midnight) and each occurrence takes DTSTART's time once (`_atTimeOf`) | `ics_test.dart` "keeps its time when its week starts in the DST gap (#103)". It finds the local zone's gap itself, so it needs a zone with daylight saving and skips in UTC. It fails on the old code under `TZ=Australia/Sydney` and `TZ=America/New_York`. `_wallClockEnd` was looked at: its day arithmetic only moves an end into a gap that really exists, so it is left alone |
+| #85 recycle bin off-screen on phone | `_footButton` anchored the panel to the whole drawer's box, and the panel opens above its anchor | `_footButton` is a `Builder` and hands its own context to the callback | `phone_layout_test.dart` "the recycle bin opens on the screen, above its button (#85)" (top was -163 before). Not a visual change, so no new string or style |
+| #109 graph treats a non-linear left as linear | **the sweep's example is wrong.** `floor(y)=x` was already refused, because `_solvedForLeft` accepts one single-letter name only and `floor` adds letters. The real hole is the same: the check sampled 0, 1, 2 and -1, so a left equal to a line at those four points only (`y+y*(y-1)*(y-2)*(y+1)`, `y+sin(180y)`) was drawn as a line | three more samples, not whole numbers (0.37, -1.61, 3.5) | `graph_plot_test.dart` "a left that only looks linear at whole numbers is refused (#109)" (fails before). `floor`/`round` stay in it as pins |
+| #74 second finger draws | as the sweep said: the drawing finger never entered `_touches`, so the second finger saw no touches and drew too | `_inkPointer` records which pointer owns the stroke. A second touch cancels the stroke, moves the first finger into `_touches` at its last position and starts the pinch; move and up from any other pointer are ignored. Cleared on up, cancel and when the tool is not an ink tool | `second_finger_pinch_test.dart` (desktop override; the zoom test fails before, the two controls pass both ways) |
+
+## Skipped
+
+- **#109 `.one` repeated boxes**: owner decision, as briefed.
+- **#109 PDF thumbnails at full scale**: it is in batch 6 (workstream F), not here.
+- The other #109 items listed in the sweep's standalone row (backups, `.part` folder, WAL move) were done in batch 1.
+
+## Server concerns
+
+- None found. #74 is about local input only. #79 and #83 are import paths. A server that serves calendar feeds should apply the same `STATUS:CANCELLED` rule, or one device will show an event another hides.
+
+## Owner questions
+
+- #83: cancelled events are hidden. If you would rather see them struck through, that is UI work and a new string in seven languages.

@@ -469,6 +469,32 @@ class _PageCanvasState extends State<PageCanvas> {
   /// honour.
   bool _gestureErase = false;
 
+  /// The pointer whose stroke (or erase) is under way, and where it last was
+  /// (#74). A finger that draws never enters [_touches], so without this the
+  /// canvas could not tell that a second finger was a SECOND finger: it saw no
+  /// touches down, let it draw too, and the pinch never started. Also what lets
+  /// the move and up handlers ignore every pointer but the one that owns the
+  /// stroke.
+  int? _inkPointer;
+  Offset _inkPointerAt = Offset.zero;
+
+  /// A second finger has landed while one is drawing: the drawing finger is
+  /// handed over to the pinch. Its stroke is dropped (nothing is written until
+  /// the lift), and it joins [_touches] at its last position, so the pinch
+  /// measures both fingers from here.
+  void _drawingFingerBecomesPinch() {
+    final id = _inkPointer;
+    if (id == null) return;
+    _inkPointer = null;
+    _endHoldToErase();
+    _eraseUndoPushed = false;
+    _gestureErase = false;
+    _shape = null;
+    _cancelWetStroke();
+    _touches[id] = _inkPointerAt;
+    _lastScreen = _inkPointerAt;
+  }
+
   /// Abandon the stroke in progress without committing it — used when a second
   /// finger lands, turning what looked like a draw into a pinch. Without this
   /// the first finger of every two-finger gesture would leave a stray mark.
@@ -694,6 +720,8 @@ class _PageCanvasState extends State<PageCanvas> {
 
   void _inkDown(PointerDownEvent e) {
     app.claimedPointers.remove(e.pointer); // keep the claim set tidy
+    _inkPointer = e.pointer;
+    _inkPointerAt = e.localPosition;
     _endHoldToErase();
     // The pen's own erase signals, per gesture: the tail end, or the barrel
     // button held at contact. (kPrimaryStylusButton shares its bit with
@@ -793,6 +821,8 @@ class _PageCanvasState extends State<PageCanvas> {
   }
 
   void _inkMove(PointerMoveEvent e) {
+    if (_inkPointer != null && e.pointer != _inkPointer) return;
+    _inkPointerAt = e.localPosition;
     final from = _holdFrom;
     if (from != null && (e.localPosition - from).distance > kHoldToEraseSlop) {
       _stopHoldTimer(); // it moved: this is writing, not a held pen
@@ -875,6 +905,8 @@ class _PageCanvasState extends State<PageCanvas> {
   }
 
   void _inkUp(PointerUpEvent e) {
+    if (_inkPointer != null && e.pointer != _inkPointer) return;
+    _inkPointer = null;
     _endHoldToErase();
     _eraseUndoPushed = false;
     _gestureErase = false;
@@ -997,21 +1029,7 @@ class _PageCanvasState extends State<PageCanvas> {
             j++;
           }
           if (j - i >= 2) {
-            out.add(Stroke(
-              tool: s.tool,
-              colorHex: s.colorHex,
-              size: s.size,
-              opacity: s.opacity,
-              x: s.x.sublist(i, j),
-              y: s.y.sublist(i, j),
-              p: s.p.isEmpty ? [] : s.p.sublist(i, j),
-              // Carry per-point channels through the split, or erasing would
-              // quietly strip tilt from the surviving runs.
-              tx: s.tx.isEmpty ? [] : s.tx.sublist(i, j),
-              ty: s.ty.isEmpty ? [] : s.ty.sublist(i, j),
-              t: s.t.sublist(i, j),
-              strokeStart: s.strokeStart,
-            ).toJson());
+            out.add(strokeRun(s, i, j).toJson());
           }
           i = j;
         }
@@ -2130,6 +2148,9 @@ class _PageCanvasState extends State<PageCanvas> {
       );
     });
 
+    // A stroke's owner is only meaningful while an ink tool is in hand; a
+    // tool change mid-stroke must not leave a stale one behind (#74).
+    if (!_inkTool || _lassoTool) _inkPointer = null;
     if (_lassoTool) {
       // Lasso: draw a freeform loop; on release, the enclosed strokes are
       // gathered into one selection.
@@ -2170,7 +2191,10 @@ class _PageCanvasState extends State<PageCanvas> {
           // still a pinch, and before the pen's own handling, so the first
           // finger's half-drawn stroke goes rather than being left on the
           // page as a stray mark.
-          if (e.kind == PointerDeviceKind.touch && _touches.isNotEmpty) {
+          if (e.kind == PointerDeviceKind.touch &&
+              (_touches.isNotEmpty ||
+                  (_inkPointer != null && e.pointer != _inkPointer))) {
+            _drawingFingerBecomesPinch();
             _cancelWetStroke();
             _touchDown(e);
             return;
@@ -2229,6 +2253,7 @@ class _PageCanvasState extends State<PageCanvas> {
             app.setDragging(false);
           }
           _touches.remove(e.pointer);
+          if (e.pointer == _inkPointer) _inkPointer = null;
           // A cancelled finger ends the pinch like a lifted one. Without this
           // `app.pinching` stayed true and every block on the page went on
           // refusing to navigate — the shape of the stale-flag bug
@@ -2325,10 +2350,14 @@ class _PageCanvasState extends State<PageCanvas> {
         // it is not, now that the drop point decides which text box you are
         // dropping INTO.
         final at = controller.screenToPage(details.localPosition);
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final key = app.openKey;
         final n = await dropFilesOntoCanvas(
             app, [for (final f in details.files) f.path], at,
-            dark: Theme.of(context).brightness == Brightness.dark);
-        if (!context.mounted) return;
+            dark: dark);
+        // Another page by now: what was read was not placed, and a toast about
+        // this page would be about the wrong one.
+        if (!context.mounted || !app.stillOpen(key)) return;
         // **A drop that lands nothing says so.** It used to be silent, which
         // is indistinguishable from the app not having noticed the drop at
         // all — and the commonest cause is a FOLDER, which nothing anywhere

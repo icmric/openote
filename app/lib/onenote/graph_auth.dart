@@ -216,6 +216,7 @@ class GraphAuth {
     // Port 0 asks the OS for any free port, which is what makes a registered
     // `http://localhost` work without reserving one.
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _listening = server;
     // **`localhost`, not `127.0.0.1`, and they are not interchangeable here.**
     //
     // Entra wildcards the PORT of a registered loopback redirect but matches
@@ -273,6 +274,7 @@ class GraphAuth {
       // Forcing it here rather than relying on the `finally` below, because
       // the `finally` runs after the exchange and the point is to get the
       // exchange started.
+      _listening = null;
       await server.close(force: true);
       final session = await _exchange(
         body: {
@@ -291,8 +293,21 @@ class GraphAuth {
     } finally {
       // Always, on every path: a web server left listening after a failed
       // sign-in is a port held open for the life of the process.
+      if (identical(_listening, server)) _listening = null;
       await server.close(force: true);
     }
+  }
+
+  /// The loopback listener of a sign-in waiting for the browser, if any.
+  HttpServer? _listening;
+
+  /// Stop waiting for the browser. The sign-in in progress ends with
+  /// [GraphProblem.signInUnfinished]; one past the browser (token exchange) is
+  /// not affected. Safe to call when nothing is waiting.
+  void cancelSignIn() {
+    final s = _listening;
+    _listening = null;
+    s?.close(force: true);
   }
 
   /// Wait for the browser to come back, and answer it with a page a person can

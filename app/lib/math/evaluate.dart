@@ -843,22 +843,38 @@ class _Parser {
     return (a.abs() * b.abs() / g).roundToDouble();
   }
 
+  // **Both loops stop at the first infinity** (#75). They used to count up to
+  // `r` whatever it was, so `nPr(1e12, 1e11)` ran a hundred billion steps on
+  // the UI isolate. A double overflows within about 170 factors of size 170 or
+  // more, and a factor is at least `n / 2` for the first half of the walk, so
+  // once an answer is not a double the loop is done: it has taken at most a
+  // few hundred steps for `nPr` and (with the shorter side, below) at most
+  // about a thousand for `nCr`. For a small `n` the loop ends at `n` anyway.
+
   static double _choose(double n, double r) {
-    if (n < 0 || r < 0 || r > n) return double.nan;
-    final k = r.roundToDouble();
+    if (n.isNaN || r.isNaN || n < 0 || r < 0 || r > n) return double.nan;
+    // C(n, r) = C(n, n - r) for a whole n: walk the shorter side. (A fractional
+    // n has no such symmetry, so it keeps its own walk.)
+    var k = r.roundToDouble();
+    if (n == n.roundToDouble()) {
+      final other = n - k;
+      if (other >= 0 && other < k) k = other;
+    }
     var out = 1.0;
     for (var j = 0.0; j < k; j++) {
       out = out * (n - j) / (j + 1);
+      if (out.isInfinite) return out;
     }
     return out.roundToDouble();
   }
 
   static double _permute(double n, double r) {
-    if (n < 0 || r < 0 || r > n) return double.nan;
+    if (n.isNaN || r.isNaN || n < 0 || r < 0 || r > n) return double.nan;
     final k = r.roundToDouble();
     var out = 1.0;
     for (var j = 0.0; j < k; j++) {
       out *= n - j;
+      if (out.isInfinite) return out;
     }
     return out;
   }
