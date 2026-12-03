@@ -213,6 +213,12 @@ enum OpenNotebookOutcome {
 /// it and contains no path, no exception and no jargon; [details] is the path
 /// and the raw error, which the UI puts behind an Advanced fold. A stack trace
 /// on screen is the failure mode this type exists to prevent.
+/// A restore was planned against a history that has since moved on
+/// ([AppState.applyRestore] wrote nothing).
+class RestoreStale implements Exception {
+  const RestoreStale();
+}
+
 /// What became of an Undo after a restore ([AppState.undoRestore]).
 enum UndoRestore {
   done,
@@ -11332,12 +11338,7 @@ class AppState extends ChangeNotifier
       containerPages: pages,
       // What the container has folded, not a replay to now: otherwise any
       // other device's op not written through yet makes the check refuse.
-      through: {
-        for (final dev in store.deviceIds())
-          if (_repo.getSetting(SyncRecorder.foreignSeqKey(nb, dev))
-              case final num seen)
-            dev: seen.toInt(),
-      },
+      through: _foldedThrough(nb, store),
     );
   }
 
@@ -11358,16 +11359,33 @@ class AppState extends ChangeNotifier
   }
 
   /// **Carry out a restore** planned by [earlierVersion]: all of it, or one
-  /// row or box. Returns where it ended in the history, for [undoRestore],
-  /// or null when nothing could be written (a read-only notebook).
+  /// row or box. Returns the moment just before it and where it ended in the
+  /// history, for [undoRestore], or null when nothing could be written (a
+  /// read-only notebook).
+  ///
+  /// **[plannedAt] is the `nowCut` of the view the steps came from.** A restore
+  /// writes whole pages, so steps made against an older "now" would write over
+  /// whatever arrived since (a card synced while the window was open). When the
+  /// history has moved on, nothing is written and [RestoreStale] is thrown: the
+  /// caller shows the person the comparison again. `before` is read here, after
+  /// the pending edit is flushed, never taken from the view: undoing back to
+  /// the view's moment would take everything since with it.
   ///
   /// No undo step is pushed: the notice's Undo restores the same things to
   /// how they were just before ([undoRestore]), which works across pages
   /// where the page-scoped undo stack can't.
-  Future<VersionCut?> applyRestore(List<RestoreStep> steps) async {
+  Future<({VersionCut before, VersionCut after})?> applyRestore(
+      List<RestoreStep> steps,
+      {VersionCut? plannedAt}) async {
     final nb = notebookId;
     if (nb == null || notebookIsReadOnly(nb) || steps.isEmpty) return null;
     await flushSave();
+    final store = _bareLog(nb);
+    final tip = store == null
+        ? null
+        : await historyTip(store.dir.path, through: _foldedThrough(nb, store));
+    if (tip == null) return null;
+    if (plannedAt != null && tip != plannedAt) throw const RestoreStale();
     // Box edits on one page are gathered, so the page is written once.
     // As stored, because a box in the history is a box as stored.
     final edited = <String, (List<Block>, PageProps)>{};
@@ -11430,8 +11448,19 @@ class AppState extends ChangeNotifier
     }
     notifyListeners();
     final w = _recorderFor(nb)?.lastWritten;
-    return w == null ? null : VersionCut(w.lamport, w.device, w.seq);
+    return w == null
+        ? null
+        : (before: tip, after: VersionCut(w.lamport, w.device, w.seq));
   }
+
+  /// Per other device, the seq the container has folded to (see
+  /// [earlierVersion]).
+  Map<String, int> _foldedThrough(String nb, OpLogStore store) => {
+        for (final dev in store.deviceIds())
+          if (_repo.getSetting(SyncRecorder.foreignSeqKey(nb, dev))
+              case final num seen)
+            dev: seen.toInt(),
+      };
 
   /// **Undo a restore**: put back what [applyRestore] changed, as it was at
   /// [before] (the moment before it). [after] is where the restore ended, and
@@ -11453,9 +11482,13 @@ class AppState extends ChangeNotifier
     if (view == null || !view.rebuilt) return UndoRestore.failed;
     final steps = item == null ? view.all : view.perItem[item];
     if (steps == null || steps.isEmpty) return UndoRestore.failed;
-    return await applyRestore(steps) == null
-        ? UndoRestore.failed
-        : UndoRestore.done;
+    try {
+      return await applyRestore(steps, plannedAt: view.nowCut) == null
+          ? UndoRestore.failed
+          : UndoRestore.done;
+    } on RestoreStale {
+      return UndoRestore.changedSince;
+    }
   }
 
   /// **Restore as a copy**: [targetId] as it was in [view], beside the
