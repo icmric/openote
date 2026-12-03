@@ -111,12 +111,7 @@ fn import_onepkg(bytes: &[u8]) -> ImportedPackage {
         // section's worth of slack. Both `uncompressed_offset` and
         // `uncompressed_size` come from attacker-controlled headers, so the cap
         // has to be ours, not theirs.
-        let extent = files
-            .iter()
-            .map(|(_, off, size)| off.saturating_add(*size))
-            .max()
-            .unwrap_or(0)
-            .min(MAX_SECTION_BYTES);
+        let extent = folder_extent(files, budget);
         let data = match cabinet.read_folder_data(fi, extent) {
             Ok(d) => d,
             Err(_) => {
@@ -219,9 +214,38 @@ fn import_onepkg(bytes: &[u8]) -> ImportedPackage {
     ImportedPackage { ok: true, error: None, sections, failed }
 }
 
+/// How much of a folder's decompressed stream to read: as far as its files
+/// declare, never past what is left of the total budget. Offsets and sizes
+/// are the file's own claims, so the cap is ours; it is the total budget (not
+/// one section's size) because a folder holds several sections and each one is
+/// checked against its own limit afterwards (#81).
+fn folder_extent(files: &[(String, u64, u64)], budget: u64) -> u64 {
+    files
+        .iter()
+        .map(|(_, off, size)| off.saturating_add(*size))
+        .max()
+        .unwrap_or(0)
+        .min(budget)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_may_hold_several_sections() {
+        // Three 200 MiB sections end at 600 MiB, past one section's cap and
+        // inside what is left of the total budget when only two are wanted.
+        let mib = 1024 * 1024u64;
+        let files = vec![
+            ("a.one".to_string(), 0, 200 * mib),
+            ("b.one".to_string(), 200 * mib, 200 * mib),
+        ];
+        assert_eq!(folder_extent(&files, MAX_TOTAL_BYTES), 400 * mib);
+        // The extent is the budget at most, never a declared number.
+        let huge = vec![("c.one".to_string(), u64::MAX - 1, u64::MAX)];
+        assert_eq!(folder_extent(&huge, 100 * mib), 100 * mib);
+    }
 
     #[test]
     fn rejects_non_cabinet_input() {
