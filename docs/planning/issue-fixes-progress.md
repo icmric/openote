@@ -58,7 +58,7 @@ findUnusedVideos, _writePage, importPage, _restore). Everything else lives in ot
 | `folder_bridge` sibling | `p.join(logDir, 'ops', e.name)` with the cloud's name | a name that is not its own basename is skipped | `folder_bridge_names_test.dart` (fails with the guard removed) |
 
 ## Skipped
-- #89 (updater signature): owner decision on the Ed25519 dependency.
+- #89 (updater signature): done, see "#89 signed updates" below.
 - The `importOpenoteCopy` refusal path has no test of its own; it uses the same `zipClaimsFit` as the xlsx path, which does.
 
 ## Server concerns
@@ -313,3 +313,15 @@ Eric's answer: he does not know typical blob sizes and wants the cap generous.
 - **Restore when the history moved on:** the Earlier versions window now says "This changed since you opened it. The comparison is up to date now." (`versionsChangedSinceOpen`, all seven languages) and shows the new comparison. Test: `restore_changed_since_open_test.dart` (fails without the toast).
 - **Closing while a video copies in:** `AppState.holdExit(ExitHold)`; `requestExit` asks first ("Still copying a video": Keep copying, the default, or Stop and close). Stop cancels the copy, waits for `MediaStore.add` to delete its `.part` file, then closes; the progress window closes too. A copy that fails or is cancelled already removed its partial file (`local_video_test.dart` "a cancelled copy leaves nothing behind"). The copy runs inside a modal progress window with its own Cancel, so leaving the page is already blocked; closing the window was the one way out. Tests: `exit_never_traps_test.dart` (three, new API), `copy_leave_prompt_test.dart`.
 - The earlier "media copied but page changed" case now only arises from remote changes, which the `stillOpen` check already says out loud.
+
+# #89 signed updates (branch `fix/signed-updates`)
+
+**Cause.** `parseLatestRelease` took the installer and its `.sha256` from the same release, so anyone able to edit a release could swap both. The scheme (Ed25519, `SHA256SUMS.sig`, keys in `packaging/signing/`) existed but nothing checked it.
+
+**Dependency (owner chose `cryptography` unless much bigger).** `cryptography` 2.9.0 is 23k lines (Apache-2.0), against `pinenacl` 0.6.0 at 4.8k lines (MIT, no dependencies). Neither adds a new transitive package to the tree, but `cryptography` is about five times the code for the one function we need (verify). Used `pinenacl`.
+
+**Fix.** New `lib/update/release_signature.dart` (keys built in, `verifyReleaseSignature`, `digestListedFor`, `verifiedInstallerDigest`). `UpdateInfo` now carries `windowsSetupName`, `sumsUrl`, `sumsSigUrl` (the `.sha256` field is gone). `fetchVerifiedInstallerSha256` fetches both small files (64 KiB cap) and returns the installer's digest only if the signature is valid under the main or spare key and the installer is listed; otherwise null and nothing is run. `update_dialog.dart` shows the new `updateNotVerified` message (7 languages) for that, `updateDownloadBroken` for a damaged download. A release lacking either asset gets no auto-update (download-page path, as on other platforms). The release workflow now fails without the signing key, and still publishes the old `.sha256` so 1.0.3 installs can update.
+
+**Tests** (`app_update_test.dart`, group "release signature (#89)"): refuses bad signature, edited sums, other key, wrong length, installer not listed, missing or unreachable sums; accepts a real OpenSSL signature; built-in keys equal the PEM files. With verification stubbed to always true, 4 of these fail; restored, all pass.
+
+**Owner questions / concerns.** A validly signed older release would pass the signature check; the version comparison against GitHub's "latest" is the only downgrade guard (a server transport should sign a version and a time). Key rotation is documented in the signing README but the app has no code to swap keys yet: a rotation today means a normal release signed by the spare that carries new built-in keys.

@@ -5394,6 +5394,10 @@ class LDe extends L {
       'Der Download wurde nicht fertig oder ist beschädigt, daher wurde nichts installiert. Prüfe deine Internetverbindung und versuche es erneut.';
 
   @override
+  String get updateNotVerified =>
+      'Es ließ sich nicht bestätigen, dass dieses Update von Openote stammt, daher wurde nichts installiert. Prüfe deine Internetverbindung und versuche es erneut, oder lade es selbst herunter.';
+
+  @override
   String get updateInstallerFailed =>
       'Das Installationsprogramm ließ sich nicht starten.';
 

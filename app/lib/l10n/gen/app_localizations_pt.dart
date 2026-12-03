@@ -5369,6 +5369,10 @@ class LPt extends L {
       'O download não terminou ou está danificado, então nada foi instalado. Verifique sua internet e tente de novo.';
 
   @override
+  String get updateNotVerified =>
+      'Não foi possível confirmar que esta atualização vem do Openote, então nada foi instalado. Verifique sua internet e tente de novo, ou baixe manualmente.';
+
+  @override
   String get updateInstallerFailed => 'Não foi possível iniciar o instalador.';
 
   @override

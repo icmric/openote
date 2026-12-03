@@ -1344,6 +1344,7 @@
   "graphMicrosoftSaid": "Microsoft a répondu : {reason}",
   "pdfViewerKeys": "Page préc. et Page suiv. tournent les pages. Faites glisser pour sélectionner, {keys} pour copier.",
   "updateDownloadBroken": "Le téléchargement n’a pas abouti ou est endommagé : rien n’a donc été installé. Vérifiez votre connexion et réessayez.",
+  "updateNotVerified": "Impossible de confirmer que cette mise à jour provient d’Openote : rien n’a donc été installé. Vérifiez votre connexion et réessayez, ou téléchargez-la vous-même.",
   "updateInstallerFailed": "Impossible de lancer le programme d’installation.",
   "updateReadMore": "Pour en savoir plus, voir la page de téléchargement.",
   "updateShowMore": "Afficher plus",

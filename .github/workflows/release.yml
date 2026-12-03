@@ -276,10 +276,10 @@ jobs:
           }
           Move-Item packaging/windows/openote-*-setup.exe . -Force
 
-      # The installer's SHA-256, published beside it. The in-app updater
-      # downloads the installer and runs it, and refuses to unless the bytes
-      # match this file (app/lib/update/app_update.dart). Same `sha256sum`
-      # layout, so a person can check it by hand too.
+      # The installer's SHA-256, published beside it. Installs of 1.0.3 and
+      # earlier read this file; from 1.0.4 the updater uses the signed
+      # SHA256SUMS instead and ignores it. Keep publishing it so those older
+      # installs can still update. Same `sha256sum` layout.
       - name: Checksum the installer
         shell: pwsh
         run: |
@@ -746,9 +746,9 @@ jobs:
 
       # SHA256SUMS lists every download; SHA256SUMS.sig is a raw Ed25519
       # signature over it, checked against packaging/signing/ before upload.
-      # Unsigned (with a warning) until OPENOTE_SIGNING_KEY is set, because
-      # nothing verifies it yet. Once the server's updater relies on it, an
-      # unsigned release must fail here instead.
+      # The app's updater refuses a release without a valid signature (#89),
+      # so an unsigned release fails here rather than shipping one that no
+      # install can update to.
       - name: Sign the downloads
         env:
           SIGNING_KEY: ${{ secrets.OPENOTE_SIGNING_KEY }}
@@ -758,8 +758,8 @@ jobs:
           sha256sum -- * > ../SHA256SUMS
           mv ../SHA256SUMS SHA256SUMS
           if [ -z "${SIGNING_KEY:-}" ]; then
-            echo "::warning::OPENOTE_SIGNING_KEY is not set, so this release is not signed."
-            exit 0
+            echo "::error::OPENOTE_SIGNING_KEY is not set, so this release cannot be signed, and the app's updater refuses an unsigned release."
+            exit 1
           fi
           umask 077
           key="$(mktemp)"

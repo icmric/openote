@@ -1,7 +1,7 @@
 # Release signing
 
 Openote's releases are signed with an Ed25519 key that only the owner holds. A program that
-installs updates by itself (the planned Openote Server, and later the app's own updater) checks the
+installs updates by itself (the app's own updater since 1.0.4, and later the planned Openote Server) checks the
 signature against the public keys in this folder and refuses anything that does not match, wherever
 the file came from. The trust is in the key, not in GitHub.
 
@@ -41,8 +41,9 @@ extra library.
   require the owner's approval, so a workflow cannot use the key without them.
 - **Spare key:** in the owner's password manager only.
 
-If `OPENOTE_SIGNING_KEY` is not set, the release workflow still builds and drafts the release, with a
-warning that it is unsigned.
+If `OPENOTE_SIGNING_KEY` is not set, the release workflow fails at the signing step: the app's
+updater refuses a release without a valid `SHA256SUMS.sig`, so an unsigned release would be one no
+install could update to.
 
 ## If a key is lost or compromised
 
@@ -62,3 +63,13 @@ the app's updater). Before that, replacing a key is just replacing the files her
 
 Made 2 December 2026 with OpenSSL (`genpkey -algorithm ed25519`). Background: the server plan,
 `docs/planning/server-plan.md` §2a.
+
+## How the app checks (1.0.4 onward)
+
+The two public keys are built into the app (`app/lib/update/release_signature.dart`); a test fails
+the build if they differ from the files here. The updater downloads `SHA256SUMS` and `SHA256SUMS.sig`
+from the release, accepts the update only if the signature is valid under either key and the
+installer's file name is listed, and then requires the download to match that hash. A release with no
+signature, a bad one, or no listing for the installer is not installed: the dialog says it could not
+confirm the update comes from Openote. Installs of 1.0.3 and earlier still use the old
+`-setup.exe.sha256` file, which the workflow keeps publishing for them.

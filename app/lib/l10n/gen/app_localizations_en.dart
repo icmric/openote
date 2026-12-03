@@ -5329,6 +5329,10 @@ class LEn extends L {
       'The download didn’t finish or was damaged, so nothing was installed. Check your internet and try again.';
 
   @override
+  String get updateNotVerified =>
+      'Couldn’t confirm this update comes from Openote, so nothing was installed. Check your internet and try again, or download it yourself.';
+
+  @override
   String get updateInstallerFailed => 'Couldn’t start the installer.';
 
   @override

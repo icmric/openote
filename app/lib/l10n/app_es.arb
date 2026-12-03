@@ -1344,6 +1344,7 @@
   "graphMicrosoftSaid": "Microsoft dijo: {reason}",
   "pdfViewerKeys": "Re Pág y Av Pág pasan las páginas. Arrastra para seleccionar, {keys} para copiar.",
   "updateDownloadBroken": "La descarga no terminó o está dañada, así que no se instaló nada. Revisa tu conexión y vuelve a intentarlo.",
+  "updateNotVerified": "No se pudo confirmar que esta actualización proviene de Openote, así que no se instaló nada. Revisa tu conexión y vuelve a intentarlo, o descárgala por tu cuenta.",
   "updateInstallerFailed": "No se pudo iniciar el instalador.",
   "updateReadMore": "Lee más en la página de descarga.",
   "updateShowMore": "Mostrar más",
