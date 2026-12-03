@@ -424,6 +424,61 @@ getter/setter beside a new `contentRevision`). New code in `lib/sync/remote_appl
   editor shows whatever the replay holds, caret kept. That is D7.2 (phase 2), not the editor; the
   tests use patches made on the text each device had seen, which is what a real device records.
 
+### S5: undo takes back my changes, not another device's (D6), fixes F, #61
+
+Branch `claude/project-thread-2raaja` off v1.0.4 (after S4). Functions this step changes in
+`app_state.dart`, listed before any edit: `_snapshot`, `_restore`, `pushUndo` (unchanged body),
+`undo` and `redo` (only the page-step lines), `_keepTreeStepsOnly`, `_treeStep` (list types),
+the entry readers `_nodeOf`, `_createdOf`, `_swapOf`, `_mergeOf`, `_placesOf`, `_notebookStepOf`,
+`_isTreeStep` (take `Object`), `_volatileMediaText` (the undo lines), and one added call each in
+`_applyRemote` and `_releaseHeldRemote` (S4's). New: `_rebaseSteps`, `_pageTexts`, the `_PageTexts`
+typedef. New code in `lib/sync/undo_rebase.dart`. Nothing on S6's or S7's paths.
+
+- **Cause of F as found:** a page undo step is the whole page as it was before the action, and undo
+  put it back as it was. After a pull that took back the other device's new boxes and its typing.
+  Since S2 the save no longer records that as a removal in every case, but the editor and the
+  container still lost the other device's work (the old test passed on replay alone; it now also
+  checks the editor and the container, and fails on the old code).
+- **Design (D6, done more simply than the plan's per-block before/after entries):** the step stays
+  "the page before my action", but every page step on both stacks takes each change another device
+  makes to the open page, at the moment the editor takes it. So a step always means "the page as it
+  is now, minus what I did since", and undo and redo stay a plain "put the step back". The plan's
+  version (entries record a block's value the first time a remote apply touches it, then undo
+  merges) needs the same merge and more bookkeeping; with the rebase, steps deeper in the stack are
+  right too, including after earlier undos. Rules per block (`PageStep.rebase`): unchanged by me
+  since the step, take theirs; changed by me too, `mergeJson` (text spliced, ink by stroke id, a
+  field both changed keeps the step's value, which is what undo is asked for); added by them, added
+  after the block it follows; removed by them, removed (S6 owns delete and restore); added by me
+  since the step, stays out (undo still takes my box away). Order: theirs when I have not reordered
+  since the step, mine otherwise. Page props as a block.
+- **Where a change is taken:** `_applyRemote` (the pull's in-place apply) and `_releaseHeldRemote`
+  (a held copy taken when the gesture ends). The change is worked out from the editor's own blocks
+  before and after, so a box kept because it is being typed in, or a held copy, is not taken until
+  the editor takes it. The page is encoded only when a page step exists, and on release only once a
+  copy is actually taken (it runs on every keystroke while a copy waits).
+- **Cost:** a page step is a `PageStep` (props and one JSON string per block), not one string;
+  consecutive steps share the strings of unchanged blocks. A remote change decodes only the blocks it
+  touched, per step. The stacks hold `Object`: tree steps are still JSON strings.
+- **Deviation from the plan, not owner-confirmed:** the plan says a block that cannot be merged is
+  "left alone and reported". `mergeJson` always gives an answer (a field changed on both sides keeps
+  the undo's value), so nothing is reported and no new strings were needed.
+- **Not changed:** the two `_receivePage` reloads that are not pulls (the manual ink conversion and
+  `rebuildContainerFromLog`) run only while the page is clean and replace the page with the same
+  content; they do not rebase steps. `selectPage` still clears page steps.
+- **Tests:** `undo_after_pull_test.dart` (real `AppState`, `syncPull`): typing merged in one box;
+  another box left alone; a removed box stays removed through undo and redo; my added box goes,
+  theirs stays; a deeper step; a redo step; a change held during a resize then taken. All seven fail
+  on the old code, and the last fails with the `_releaseHeldRemote` call taken out.
+  `undo_rebase_test.dart`: the rules one by one. Finding F un-skipped and made stricter.
+- **Found on the way (not changed, for a later step):** deleting a box that another device wrote
+  with fewer fields than `Block.toJson` writes (finding F's op is such a minimal block; an older
+  build that lacks a newer field would be another) is not recorded. `recordEdit` keeps a removal
+  only when the replay's copy equals the editor base canonically, and the base is the container's
+  fuller form, so the two never match. The box goes from this container but stays in the log, so it
+  comes back on the other devices and at the next rebuild here. Safe direction (nothing is lost),
+  but wrong. Checked with a scratch test: editor and container lose it, the replay keeps it. A fix
+  would compare in one form (decode both through `Block.fromJson`).
+
 ### S8: the phase 2 format ADR (accepted by the owner, 3 December)
 
 - [ADR-0009](../adr/ADR-0009-op-format-phase-2.md), docs only, branch `sync-s8-adr`. Finding that
