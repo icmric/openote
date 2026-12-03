@@ -597,6 +597,15 @@ same way).
   purge stands; a purge stands where the other device changed nothing; a purge waits for the open
   page. All eight fail on the code before S6.
 
+### S9: phase 2 per ADR-0009 (writer repairs, no format bump)
+
+Functions this step changes in `app_state.dart` (listed before any edit; the undo thread's open
+work is `recordEdit`'s removal loop in `sync_recorder.dart`, none of these): `_syncPullLocked` (one
+call, the author's repair after the fold). Elsewhere: `Materializer._applyTo` and `MatPage` (who
+last touched and changed each box), `SyncRecorder._commit` (the base stamp `b`),
+`_applyForeignOps` (the page as it was before the fold), new `SyncRecorder.repairHidden`,
+`mergeJson` (an optional clash callback), device files (`reads`, `retired`), the ink codec (`OIS2`).
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a

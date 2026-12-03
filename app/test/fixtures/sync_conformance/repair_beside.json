@@ -1,0 +1,47 @@
+{
+  "about": "A field both changed that cannot be merged: theirs keeps the box, the author adds its version beside it as a copy.",
+  "ops": [
+    "{\"v\":1,\"dev\":\"a\",\"seq\":1,\"lc\":1,\"ts\":1700000000001,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"heading\",\"level\":1}},\"b\":null}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":2,\"lc\":2,\"ts\":1700000000002,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"heading\",\"level\":2}},\"b\":[1,\"a\",1]}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":1,\"lc\":2,\"ts\":1700000000002,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"heading\",\"level\":3}},\"b\":[1,\"a\",1]}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":3,\"lc\":3,\"ts\":1700000000003,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x-copy\",\"type\":\"text\",\"x\":24,\"y\":0,\"w\":320,\"content\":{\"text\":\"heading\",\"level\":2}},\"b\":null}}"
+  ],
+  "expect": {
+    "pages": {
+      "p": {
+        "schema": "onote-page/1",
+        "pageId": "p",
+        "page": {},
+        "blocks": [
+          {
+            "id": "x",
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "heading",
+              "level": 3
+            }
+          },
+          {
+            "id": "x-copy",
+            "type": "text",
+            "x": 24,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "heading",
+              "level": 2
+            }
+          }
+        ]
+      }
+    },
+    "nodes": {},
+    "blobs": [],
+    "meta": {},
+    "skipped": 0,
+    "unsupported": 0
+  }
+}

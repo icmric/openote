@@ -24,7 +24,9 @@ import '../model/models.dart';
 import '../ink/ink_codec.dart';
 import '../l10n/l10n.dart';
 import '../store/notebook_writer.dart' show sha256Hex;
+import 'box_history.dart';
 import 'device_identity.dart';
+import 'format_gate.dart';
 import 'ink_merge.dart';
 import '../core/ids.dart';
 import 'materializer.dart';
@@ -487,6 +489,21 @@ class SyncRecorder {
     // back. A log with no holes is what lets a reader treat a hole as a lost
     // write.
     final firstSeq = _committedSeq + 1;
+    // **The base stamp** (ADR-0009 §3): each op on a box names the last op
+    // that changed that box here, so the device whose edit another device's
+    // op hides can tell (it did not see mine) and repair it. 1.0.x ignores
+    // the field. Null for a box this device has no op for yet.
+    final lastHere = <String, List<Object>>{};
+    Object? withBase(Op op, int seq) {
+      final box = boxOf(op);
+      if (box == null || op.map.containsKey('b')) return op.data;
+      final key = '${box.pageId}\u0000${box.blockId}';
+      final w = state.pages[box.pageId]?.winner(box.blockId);
+      final b = lastHere[key] ?? (w == null ? null : [w.lamport, w.device, w.seq]);
+      lastHere[key] = [op.lamport, op.device, seq];
+      return {...op.map, 'b': b};
+    }
+
     final ops = [
       for (var i = 0; i < built.length; i++)
         Op(
@@ -495,7 +512,7 @@ class SyncRecorder {
           lamport: built[i].lamport,
           timestamp: built[i].timestamp,
           kind: built[i].kind,
-          data: built[i].data,
+          data: withBase(built[i], firstSeq + i),
           version: built[i].version,
           encryption: built[i].encryption,
           rawTag: built[i].rawTag,
@@ -1142,7 +1159,14 @@ class SyncRecorder {
 
   /// The last [pendingForeignOps]'s batch is in the container: move every
   /// device's seq watermark and every file's resume mark to where it read.
+  /// The ink layout this notebook may write ([FormatGate.inkWriteVersion]),
+  /// read from the device files once and again after each pull (a device
+  /// that updated, or a new one, is seen there).
+  int get inkWriteVersion => _inkWriteVersion ??= FormatGate.inkWriteVersion(store);
+  int? _inkWriteVersion;
+
   void commitPulled(void Function(String key, Object? value) writeSetting) {
+    _inkWriteVersion = null;
     _pulledThrough.forEach((dev, seq) {
       if (dev != device.id) {
         writeSetting(foreignSeqKey(notebookId, dev), seq);
@@ -1297,6 +1321,160 @@ class SyncRecorder {
     return (pages: pages, treeChanged: treeChanged);
   }
 
+  /// Hidden edits already repaired (or found to need nothing), by my op and
+  /// the op that hid it, so a page the next pull touches is not read again.
+  final Set<String> _repairsDone = {};
+
+  /// How many boxes [repairHidden] wrote an op for, across all recorders.
+  @visibleForTesting
+  static int debugRepairs = 0;
+
+  /// **The author repairs its hidden edits** (S9, ADR-0009 §3, Option B).
+  ///
+  /// After a fold, for each box on [pages] this device has written: if the
+  /// replay no longer shows my last edit because another device's op had
+  /// not seen it (its `b` is older than my edit), or my edit was refused (a
+  /// patch whose base an earlier op, arriving late, changed), the two were
+  /// made at once and mine is lost. Only the author can tell, so only the
+  /// author acts, with ordinary ops every build reads:
+  /// - text and other fields: merged three ways from what both started from
+  ///   (text spliced, both kept where they overlap); a field both changed
+  ///   that cannot be put together keeps theirs and mine goes beside it as
+  ///   a copy;
+  /// - a drawing: stroke by stroke ([mergeInk]), or mine beside it when a
+  ///   version cannot be opened;
+  /// - a box they removed while I edited it: put back, with my edit;
+  /// - a box I removed while they edited it: theirs stands (nothing is lost).
+  ///
+  /// An op from a build before `b` has none and means "saw everything", so a
+  /// 1.0.x device's edit is never taken as having hidden mine (today's
+  /// behaviour). Returns the pages it wrote to, which are then behind.
+  Future<Set<String>> repairHidden() async {
+    final found = _hiddenMine(state.pages.keys);
+    if (found.isEmpty) return const {};
+    final read = await _opsForKeys(
+        store.dir.path, {for (final f in found) 'page:${f.$1}'});
+    return _repair(found, read.ops);
+  }
+
+  /// [repairHidden] for one page, on this thread, before a save records
+  /// over it. A cold start replays other devices' ops at open, with no pull,
+  /// so the first save can meet a box whose replay hides my edit. Merged
+  /// against that, my words would read as removed by the other person.
+  /// Rare (the pull repairs as it folds), so the log read here is too.
+  void repairHiddenOn(String pageId) {
+    final found = _hiddenMine([pageId]);
+    if (found.isEmpty) return;
+    final key = 'page:$pageId';
+    _repair(found, {
+      key: [
+        for (final o in store.readAll())
+          if (keysOf(o).contains(key)) o
+      ]
+    });
+  }
+
+  /// Boxes on [pages] with an edit of mine the replay hides, not yet seen to.
+  List<(String, String, BlockMark, BlockMark?)> _hiddenMine(
+      Iterable<String> pages) {
+    final found = <(String, String, BlockMark, BlockMark?)>[];
+    // Every page, not only the ones a fold touched: a cold start replays
+    // other devices' ops at open, with no fold. A page with nothing hidden
+    // costs one map lookup.
+    for (final pid in pages) {
+      final page = state.pages[pid];
+      if (page == null || page.hidden.isEmpty) continue;
+      page.hidden.forEach((bid, byDevice) {
+        final h = byDevice[device.id];
+        if (h == null || (h.by == null && !h.mine.hasBase)) return;
+        if (_repairsDone.contains(_repairKey(pid, bid, h))) return;
+        found.add((pid, bid, h.mine, h.by));
+      });
+    }
+    return found;
+  }
+
+  Set<String> _repair(List<(String, String, BlockMark, BlockMark?)> found,
+      Map<String, List<Op>> byKey) {
+    final out = <Op>[];
+    final wrote = <String>{};
+    for (final (pid, bid, m, by) in found) {
+      _repairsDone.add(_repairKey(pid, bid, (mine: m, by: by)));
+      // Through the base stamps, not the sorted log: an op of theirs can
+      // sort before mine without this device having seen it.
+      final history = BoxHistory(byKey['page:$pid'] ?? const <Op>[], pid, bid);
+      final mineOp = history.find(m.stamp);
+      if (mineOp == null || m.kind == OpKind.blockRemove) continue;
+      final mine = history.boxAfter(mineOp);
+      if (mine == null) continue;
+      final theirs = state.pages[pid]?.blocks[bid];
+      final w = state.pages[pid]?.winner(bid);
+      final theirsOp = w == null ? null : history.find(w.stamp);
+      final from = theirsOp == null ? null : history.common(mineOp, theirsOp);
+      final base = from == null ? null : history.boxAfter(from);
+      final repair = _repairOps(pid, base, mine, theirs);
+      if (repair.isEmpty) continue;
+      debugRepairs++;
+      out.addAll(repair);
+      wrote.add(pid);
+    }
+    _commit(out);
+    if (out.isNotEmpty) {
+      for (var q = _committedSeq - out.length + 1; q <= _committedSeq; q++) {
+        debugRepairSeqs.add(q);
+      }
+    }
+    containerBehind.addAll(wrote);
+    return wrote;
+  }
+
+  /// The seqs of this recorder's repair ops, for the harness: written for a
+  /// box the person did not touch, on purpose.
+  @visibleForTesting
+  final Set<int> debugRepairSeqs = {};
+
+  static String _repairKey(
+          String pid, String bid, ({BlockMark mine, BlockMark? by}) h) =>
+      '$pid/$bid/${h.mine.stamp}/${h.by?.stamp}';
+
+  /// The ops that put my version [mine] of a box back beside or into
+  /// [theirs] (null: they removed it), from [base].
+  List<Op> _repairOps(String pid, Map<String, dynamic>? base,
+      Map<String, dynamic> mine, Map<String, dynamic>? theirs) {
+    Map<String, dynamic> fresh(Map<String, dynamic> j) =>
+        jsonDecode(canonicalJson(j)) as Map<String, dynamic>;
+    if (theirs == null) {
+      return [
+        _op(OpKind.blockSet, {'pageId': pid, 'block': fresh(mine)})
+      ];
+    }
+    final theirsJson = canonicalJson(theirs);
+    if (canonicalJson(mine) == theirsJson) return const [];
+    final b = base == null ? null : fresh(base);
+    if (mine['type'] == 'ink' &&
+        (inkInBlob(mine) || inkInBlob(theirs) || (b != null && inkInBlob(b)))) {
+      if (b == null) {
+        return [
+          _op(OpKind.blockSet, {'pageId': pid, 'block': besideCopy(fresh(mine))})
+        ];
+      }
+      return _mergeInkOps(pid, b, fresh(mine), fresh(theirs), theirsJson);
+    }
+    var clash = false;
+    final merged = mergeJson(b ?? const <String, dynamic>{}, fresh(mine),
+        fresh(theirs), onClash: (path) {
+      if (path == 'type' || path.startsWith('content')) clash = true;
+    }) as Map<String, dynamic>;
+    final out = <Op>[];
+    if (canonicalJson(merged) != theirsJson) {
+      out.add(_op(OpKind.blockSet, {'pageId': pid, 'block': fresh(merged)}));
+    }
+    if (clash) {
+      out.add(_op(OpKind.blockSet, {'pageId': pid, 'block': besideCopy(fresh(mine))}));
+    }
+    return out;
+  }
+
   /// The materialised page after ingestion, in the container's mirror shape.
   Map<String, dynamic> materialisedPage(String pageId) =>
       state.pageMirror(pageId);
@@ -1402,6 +1580,7 @@ class SyncRecorder {
   void recordEdit(
       {required PageSnapshot before, required PageSnapshot after}) {
     final pageId = after.pageId;
+    repairHiddenOn(pageId);
     final prev = state.pages[pageId];
     final ops = <Op>[];
     // **What the log never had.** A page the container and the replay agree

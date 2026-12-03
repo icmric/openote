@@ -1,0 +1,47 @@
+{
+  "about": "A log with permanent seq holes (1.0.x wrote them), and a conflict copy repeating some of it: the same op twice is one op.",
+  "ops": [
+    "{\"v\":1,\"dev\":\"a\",\"seq\":1,\"lc\":1,\"ts\":1700000000001,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"one\"}}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":4,\"lc\":4,\"ts\":1700000000004,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"four\"}}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":9,\"lc\":9,\"ts\":1700000000009,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"y\",\"type\":\"text\",\"x\":0,\"y\":40,\"w\":320,\"content\":{\"text\":\"nine\"}}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":1,\"lc\":1,\"ts\":1700000000001,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"one\"}}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":4,\"lc\":4,\"ts\":1700000000004,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"four\"}}}}",
+    "{\"v\":2,\"dev\":\"b\",\"seq\":1,\"lc\":5,\"ts\":1700000000005,\"enc\":\"none\",\"op\":\"block.patch\",\"d\":{\"pageId\":\"p\",\"blockId\":\"x\",\"k\":\"text\",\"base\":\"04efaf080f5a3e74\",\"at\":4,\"del\":0,\"ins\":\"!\"}}"
+  ],
+  "expect": {
+    "pages": {
+      "p": {
+        "schema": "onote-page/1",
+        "pageId": "p",
+        "page": {},
+        "blocks": [
+          {
+            "id": "x",
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "four!"
+            }
+          },
+          {
+            "id": "y",
+            "type": "text",
+            "x": 0,
+            "y": 40,
+            "w": 320,
+            "content": {
+              "text": "nine"
+            }
+          }
+        ]
+      }
+    },
+    "nodes": {},
+    "blobs": [],
+    "meta": {},
+    "skipped": 0,
+    "unsupported": 0
+  }
+}
