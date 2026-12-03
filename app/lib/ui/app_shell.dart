@@ -2348,6 +2348,14 @@ class _StatusBar extends StatelessWidget {
               ),
             ),
           ],
+          // A box deleted on another device while it was being typed in
+          // here, kept: said while the person is still in it.
+          if (app.keptDeletedBoxId != null) ...[
+            const SizedBox(width: 10),
+            Text(L.of(context).keptDeletedBox,
+                style: TextStyle(
+                    fontSize: 11, color: context.surfaces.textSecondary)),
+          ],
           // Background housekeeping, when there is any. Nothing to click and
           // nothing to decide — it says what is happening and goes away.
           // "Without requiring direct input" is not the same as "in secret":

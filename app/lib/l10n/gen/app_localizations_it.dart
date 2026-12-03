@@ -6923,4 +6923,8 @@ class LIt extends L {
 
   @override
   String get twoVersionsLater => 'Più tardi';
+
+  @override
+  String get keptDeletedBox =>
+      'Un riquadro eliminato su un altro dispositivo è stato tenuto';
 }

@@ -1724,5 +1724,6 @@
   "twoVersionsDrawing": "Zeichnung",
   "twoVersionsBox": "Feld",
   "twoVersionsKeep": "Behalten",
-  "twoVersionsLater": "Später"
+  "twoVersionsLater": "Später",
+  "keptDeletedBox": "Ein auf einem anderen Gerät gelöschtes Feld wurde behalten"
 }

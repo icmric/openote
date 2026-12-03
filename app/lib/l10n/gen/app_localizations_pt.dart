@@ -6905,4 +6905,8 @@ class LPt extends L {
 
   @override
   String get twoVersionsLater => 'Mais tarde';
+
+  @override
+  String get keptDeletedBox =>
+      'Uma caixa apagada noutro dispositivo foi mantida';
 }

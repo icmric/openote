@@ -1724,5 +1724,6 @@
   "twoVersionsDrawing": "Desenho",
   "twoVersionsBox": "Caixa",
   "twoVersionsKeep": "Manter",
-  "twoVersionsLater": "Mais tarde"
+  "twoVersionsLater": "Mais tarde",
+  "keptDeletedBox": "Uma caixa apagada noutro dispositivo foi mantida"
 }
