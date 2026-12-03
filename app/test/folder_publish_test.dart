@@ -282,7 +282,9 @@ void main() {
       for (final e in after.entries)
         if (before[e.key] != e.value) e.key.replaceAll('\\', '/')
     };
-    expect(changed, {
+    // This phone's own name file (`devices/<id>.json`, one writer) may go
+    // too; it is the third and last kind of file a push writes.
+    expect(changed.difference({'devices/${app.localDeviceId()}.json'}), {
       'ops/${app.localDeviceId()}.oplog',
       'blobs/${hash.replaceFirst('sha256:', '')}.blob',
     });

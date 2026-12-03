@@ -1,0 +1,106 @@
+{
+  "about": "Nodes, blocks, props, meta and blobs from two devices; last writer by total order.",
+  "ops": [
+    "{\"v\":1,\"dev\":\"a\",\"seq\":1,\"lc\":1,\"ts\":1700000000001,\"enc\":\"none\",\"op\":\"notebook.meta\",\"d\":{\"title\":\"Shared\"}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":2,\"lc\":2,\"ts\":1700000000002,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"s\",\"kind\":\"section\",\"parentId\":null,\"title\":\"S\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":3,\"lc\":3,\"ts\":1700000000003,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"p1\",\"kind\":\"page\",\"parentId\":\"s\",\"title\":\"One\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":1,\"lc\":3,\"ts\":1700000000003,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"p2\",\"kind\":\"page\",\"parentId\":\"s\",\"title\":\"Two\",\"position\":\"a1\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":4,\"lc\":4,\"ts\":1700000000004,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p1\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"a says\"}}}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":2,\"lc\":4,\"ts\":1700000000004,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p1\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"b says\"}}}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":3,\"lc\":5,\"ts\":1700000000005,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p1\",\"block\":{\"id\":\"y\",\"type\":\"text\",\"x\":0,\"y\":40,\"w\":320,\"content\":{\"text\":\"second\"}}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":5,\"lc\":6,\"ts\":1700000000006,\"enc\":\"none\",\"op\":\"block.remove\",\"d\":{\"pageId\":\"p1\",\"blockId\":\"y\"}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":4,\"lc\":6,\"ts\":1700000000006,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p2\",\"block\":{\"id\":\"z\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"z\"}}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":6,\"lc\":7,\"ts\":1700000000007,\"enc\":\"none\",\"op\":\"page.props\",\"d\":{\"pageId\":\"p1\",\"props\":{\"background\":\"grid\"}}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":5,\"lc\":7,\"ts\":1700000000007,\"enc\":\"none\",\"op\":\"page.props\",\"d\":{\"pageId\":\"p1\",\"props\":{\"background\":\"ruled\"}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":7,\"lc\":8,\"ts\":1700000000008,\"enc\":\"none\",\"op\":\"blob.put\",\"d\":{\"hash\":\"sha256:abababababababababababababababababababababababababababababababab\",\"mime\":\"image/png\",\"size\":3}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":6,\"lc\":9,\"ts\":1700000000009,\"enc\":\"none\",\"op\":\"notebook.meta\",\"d\":{\"colour\":\"blue\"}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":8,\"lc\":10,\"ts\":1700000000010,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"p1\",\"title\":\"One, renamed\"}}"
+  ],
+  "expect": {
+    "pages": {
+      "p1": {
+        "schema": "onote-page/1",
+        "pageId": "p1",
+        "page": {
+          "background": "ruled"
+        },
+        "blocks": [
+          {
+            "id": "x",
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "b says"
+            }
+          }
+        ]
+      },
+      "p2": {
+        "schema": "onote-page/1",
+        "pageId": "p2",
+        "page": {},
+        "blocks": [
+          {
+            "id": "z",
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "z"
+            }
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "p1": {
+        "id": "p1",
+        "kind": "page",
+        "parentId": "s",
+        "title": "One, renamed",
+        "position": "a0",
+        "color": null,
+        "level": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "deletedAt": null
+      },
+      "p2": {
+        "id": "p2",
+        "kind": "page",
+        "parentId": "s",
+        "title": "Two",
+        "position": "a1",
+        "color": null,
+        "level": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "deletedAt": null
+      },
+      "s": {
+        "id": "s",
+        "kind": "section",
+        "parentId": null,
+        "title": "S",
+        "position": "a0",
+        "color": null,
+        "level": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "deletedAt": null
+      }
+    },
+    "blobs": [
+      "sha256:abababababababababababababababababababababababababababababababab"
+    ],
+    "meta": {
+      "title": "Shared",
+      "colour": "blue"
+    },
+    "skipped": 0,
+    "unsupported": 0
+  }
+}

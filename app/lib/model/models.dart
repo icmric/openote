@@ -282,9 +282,15 @@ class PageProps {
 }
 
 class PageData {
-  PageData(this.blocks, this.props);
+  PageData(this.blocks, this.props, {List<Block>? stored})
+      : stored = stored ?? blocks;
   final List<Block> blocks;
   final PageProps props;
+
+  /// The blocks exactly as the container stores them (ink still in its blob),
+  /// when [blocks] were expanded for the editor; otherwise [blocks] itself.
+  /// What the op log records, so the "before" of an edit is taken from this.
+  final List<Block> stored;
 }
 
 // ── Blocks ───────────────────────────────────────────────────────────────

@@ -27,6 +27,8 @@ import 'device_identity.dart';
 import 'materializer.dart';
 import 'op.dart';
 import 'op_log.dart';
+import 'op_source.dart';
+import 'page_snapshot.dart';
 
 /// The result of [SyncRecorder.proveBlobs] — the invariant every later step of
 /// the v0.17 storage plan is gated on, stated as a value rather than a boolean
@@ -92,6 +94,21 @@ class BlobProof {
       'stray copies removed $tidied';
 }
 
+/// This device's own log ends somewhere this recorder did not leave it:
+/// another writer is using the same device id. The caller forks the id
+/// ([DeviceIdentity.forkNow]) and opens a new recorder; nothing was appended.
+class OpLogTakenOver implements Exception {
+  OpLogTakenOver(this.device, this.expected, this.found);
+  final String device;
+  final int expected;
+  final int? found;
+
+  @override
+  // stays-english: a note for the log and Details, not a message
+  String toString() => 'another writer is using device id $device '
+      '(expected the log to end at seq $expected, found ${found ?? '?'})';
+}
+
 class SyncRecorder {
   SyncRecorder._({
     required this.notebookId,
@@ -103,7 +120,8 @@ class SyncRecorder {
     required this.onSeq,
     required this.materialiseBlobs,
   })  : _lamport = lamport,
-        _seq = seq;
+        _seq = seq,
+        _committedSeq = seq;
 
   final String notebookId;
   final OpLogStore store;
@@ -190,7 +208,6 @@ class SyncRecorder {
       debugPrint('[openote/sync] device id forked to ${device.id} — another '
           'installation had written to the previous id\'s log');
     }
-    store.announceDevice(device.id);
 
     // ONE pass over the logs. readAll + highestLamport + lastSeq each re-read
     // every file, which tripled open time — and open time scales with log
@@ -202,7 +219,12 @@ class SyncRecorder {
       if (op.lamport > lamport) lamport = op.lamport;
       if (op.device == device.id && op.seq > seq) seq = op.seq;
     }
-    final state = Materializer()..applyAll(all);
+    // Capped tails from here on, created only for keys that get an op after
+    // open, so a cold notebook costs what it did before the rework.
+    final state = Materializer(keepOps: false)
+      ..applyAll(all)
+      ..dropTails();
+    final behind = _behindPages(all, _watermarks(store, notebookId, readSetting));
     final recorder = SyncRecorder._(
       notebookId: notebookId,
       store: store,
@@ -215,7 +237,7 @@ class SyncRecorder {
         writeSetting(DeviceIdentity.seqKey(notebookId), s);
       },
       materialiseBlobs: materialiseBlobs,
-    );
+    ).._noteBehindAtOpen(behind);
     // Seed the title so a notebook that has never been renamed still carries
     // one in the log. `notebookMeta` diffs, so this writes once and is a no-op
     // on every subsequent open.
@@ -258,8 +280,8 @@ class SyncRecorder {
     // One pass over the logs, off-thread. Everything it produces is plain
     // data (maps, sets, lists of ops), which is what makes the O(1) handoff
     // possible.
-    final (state, seqByDevice, lamport) =
-        await _replayInIsolate(notebookPath, logDir);
+    final (state, seqByDevice, lamport, behind) = await _replayInIsolate(
+        notebookPath, logDir, _watermarks(store, notebookId, readSetting));
 
     final device = DeviceIdentity.resolve(
       store: store,
@@ -274,7 +296,6 @@ class SyncRecorder {
       debugPrint('[openote/sync] device id forked to ${device.id} — another '
           'installation had written to the previous id\'s log');
     }
-    store.announceDevice(device.id);
 
     return SyncRecorder._(
       notebookId: notebookId,
@@ -288,7 +309,38 @@ class SyncRecorder {
         writeSetting(DeviceIdentity.seqKey(notebookId), s);
       },
       materialiseBlobs: materialiseBlobs,
-    );
+    ).._noteBehindAtOpen(behind);
+  }
+
+  /// Each other device's watermark ([foreignSeqKey]), read before the replay.
+  /// This device's own id is filtered out afterwards, once it is resolved.
+  static Map<String, int> _watermarks(OpLogStore store, String notebookId,
+          Object? Function(String key) readSetting) =>
+      {
+        for (final d in store.deviceIds())
+          d: (readSetting(foreignSeqKey(notebookId, d)) as num?)?.toInt() ?? 0
+      };
+
+  /// Per device, the pages its ops above [seen] touch: what the container
+  /// has not been given yet.
+  static Map<String, Set<String>> _behindPages(
+      Iterable<Op> all, Map<String, int> seen) {
+    final out = <String, Set<String>>{};
+    for (final op in all) {
+      if (op.seq <= (seen[op.device] ?? 0)) continue;
+      for (final k in keysOf(op)) {
+        if (k.startsWith('page:')) {
+          (out[op.device] ??= <String>{}).add(k.substring(5));
+        }
+      }
+    }
+    return out;
+  }
+
+  void _noteBehindAtOpen(Map<String, Set<String>> byDevice) {
+    for (final e in byDevice.entries) {
+      if (e.key != device.id) containerBehind.addAll(e.value);
+    }
   }
 
   /// The title seeding [open] does inline — split out so [openAsync] callers
@@ -304,8 +356,9 @@ class SyncRecorder {
   /// `Repository.setSetting`, which holds the workspace write-debounce
   /// `Timer`, which is unsendable. The failure is a runtime throw on spawn,
   /// found by test, not by the compiler.
-  static Future<(Materializer, Map<String, int>, int)> _replayInIsolate(
-      String notebookPath, String? logDir) {
+  static Future<(Materializer, Map<String, int>, int, Map<String, Set<String>>)>
+      _replayInIsolate(
+          String notebookPath, String? logDir, Map<String, int> seen) {
     return offThread(() {
       final store = OpLogStore.forNotebook(notebookPath, logDir: logDir);
       final all = store.readAll();
@@ -315,9 +368,39 @@ class SyncRecorder {
         if (op.lamport > lamport) lamport = op.lamport;
         if (op.seq > (seqs[op.device] ?? 0)) seqs[op.device] = op.seq;
       }
-      return (Materializer()..applyAll(all), seqs, lamport);
+      // Tails dropped HERE, before the hand-off: a self-contained replay keeps
+      // every op per key, which must not be what crosses back.
+      return (
+        Materializer(keepOps: false)
+          ..applyAll(all)
+          ..dropTails(),
+        seqs,
+        lamport,
+        _behindPages(all, seen),
+      );
     });
   }
+
+  /// Every op in the logs for each of [keys], read off the UI thread. The
+  /// slow path of [Materializer]: a key rebuilt from the log because an op
+  /// arrived that sorts before what its tail still holds (a device that was
+  /// offline for a long time).
+  static Future<({String where, Map<String, List<Op>> ops})> _opsForKeys(
+      String dirPath, Set<String> keys) {
+    return offThread(() {
+      final out = {for (final k in keys) k: <Op>[]};
+      for (final op in OpLogStore(Directory(dirPath)).readAll()) {
+        for (final k in keysOf(op)) {
+          out[k]?.add(op);
+        }
+      }
+      return (where: offThreadName, ops: out);
+    });
+  }
+
+  /// Where the last slow-path read ran, for a test (see [offThreadName]).
+  @visibleForTesting
+  static String? debugSlowPathIsolate;
 
   Op _op(OpKind kind, Map<String, dynamic> data,
           {int version = opWriteVersion}) =>
@@ -347,25 +430,101 @@ class SyncRecorder {
 
   /// Append [ops], apply them to the in-memory state, and remember the seq we
   /// reached so the fork check can spot another writer next time.
-  void _commit(List<Op> ops) {
-    if (ops.isEmpty) return;
+  void _commit(List<Op> built) {
+    if (built.isEmpty) return;
+    // **Seq is allocated here, at append** (transport review P2). [_op] numbers
+    // every op it builds, including candidates that are only measured and
+    // thrown away (`_diffText` builds a patch and a whole-block op to compare
+    // their sizes), so the batch is renumbered from the last seq actually
+    // written, and any way out below that does not append gives the numbers
+    // back. A log with no holes is what lets a reader treat a hole as a lost
+    // write.
+    final firstSeq = _committedSeq + 1;
+    final ops = [
+      for (var i = 0; i < built.length; i++)
+        Op(
+          device: built[i].device,
+          seq: firstSeq + i,
+          lamport: built[i].lamport,
+          timestamp: built[i].timestamp,
+          kind: built[i].kind,
+          data: built[i].data,
+          version: built[i].version,
+          encryption: built[i].encryption,
+          rawTag: built[i].rawTag,
+        )
+    ];
+    _seq = firstSeq - 1 + ops.length;
     // Silent here on purpose, and only here: the message is already on screen
     // via `AppState.saveError`, and this is the backstop under the gates in
     // `AppState` rather than the thing the user is told by. Same pattern as
     // `Repository._saveWorkspace`'s `registryReadOnly` return.
-    if (logIsAhead) return;
-    // **Remembered BEFORE the append, not after.** `_op` has already advanced
-    // `_seq` past every op in this batch, so this reserves the range rather
-    // than reporting it. The ordering is the whole fix: a crash between the two
-    // lines leaves the record ahead of the log, which reads as "nothing
-    // unexpected" on the next open. The other order left the log ahead of the
-    // record, which reads as a second writer and forked the device id.
-    onSeq(_seq);
-    store.append(device.id, ops);
+    if (logIsAhead) {
+      _seq = firstSeq - 1;
+      return;
+    }
+    try {
+      _checkOwnLog(firstSeq - 1);
+      // **Remembered BEFORE the append, not after.** This reserves the range
+      // rather than reporting it: a crash between the two lines leaves the
+      // record ahead of the log, which reads as "nothing unexpected" on the
+      // next open. The other order left the log ahead of the record, which
+      // reads as a second writer and forked the device id.
+      onSeq(_seq);
+      debugBeforeAppend?.call();
+      store.append(device.id, ops);
+      _committedSeq = _seq;
+      _ownLogLength = store.logFor(device.id).lengthSync();
+    } catch (_) {
+      _seq = firstSeq - 1;
+      // Whatever an append that threw left behind is checked by the next one.
+      _ownLogLength = null;
+      rethrow;
+    }
     for (final op in ops) {
       state.apply(op);
     }
     _written += ops.length;
+  }
+
+  /// The seq of the last op this device actually wrote.
+  int _committedSeq;
+
+  /// The own log's length after this recorder's last append; null until the
+  /// first append, or after one that failed.
+  int? _ownLogLength;
+
+  /// Set once another writer has been found in this device's log: nothing
+  /// more is appended under this id.
+  bool takenOver = false;
+
+  /// Called once, when [takenOver] is first set: the owner forks the id and
+  /// drops this recorder, so the next write opens one under the new id.
+  void Function()? onTakenOver;
+
+  /// Lets a test make the next append throw.
+  @visibleForTesting
+  void Function()? debugBeforeAppend;
+
+  /// **Compare-and-append** (sync-core-rework.md D4): the own log must end
+  /// where this recorder left it, at seq [expectLast]. One writer per log is
+  /// the whole correctness argument of the format; a restored or cloned
+  /// install, or a second Openote on one workspace, would otherwise append
+  /// seqs another writer already used, and every other device would skip the
+  /// second writer's ops for ever. Cheap in the normal case: the length is
+  /// compared, and the last op is read only when it moved under us.
+  void _checkOwnLog(int expectLast) {
+    if (takenOver) throw OpLogTakenOver(device.id, expectLast, null);
+    final f = store.logFor(device.id);
+    final len = f.existsSync() ? f.lengthSync() : 0;
+    if (_ownLogLength != null && len == _ownLogLength) return;
+    final onDisk = store.lastOp(device.id)?.seq ?? 0;
+    if (onDisk != expectLast) {
+      takenOver = true;
+      onTakenOver?.call();
+      throw OpLogTakenOver(device.id, expectLast, onDisk);
+    }
+    _ownLogLength = len;
   }
 
   // ── Recording ────────────────────────────────────────────────────────
@@ -607,7 +766,7 @@ class SyncRecorder {
       final slice =
           present.sublist(i, math.min(i + _proveBatch, present.length));
       final actual =
-          await _hashFiles([for (final h in slice) store.blobFile(h).path]);
+          await _hashFiles([for (final h in slice) store.blobFile(h)?.path ?? '']);
       for (var j = 0; j < slice.length; j++) {
         final hash = slice[j];
         checked++;
@@ -767,101 +926,86 @@ class SyncRecorder {
   /// work happens, not what the answer is.
   Future<List<Op>> pendingForeignOps(
       Object? Function(String key) readSetting) async {
-    // One listing for both passes below — `deviceIds` lists the directory,
-    // which on a cloud-folder notebook is real I/O.
-    final devices = [
-      for (final d in store.deviceIds())
-        if (d != device.id) d
-    ];
-    // **THE GUARD GOES UP BEFORE THE FIRST AWAIT, ON A CHEAP ANSWER.**
-    //
-    // Arming [foreignPending] only at the end reopened the exact disaster its
-    // own comment describes, the day the parse became paced: reading a big
-    // log now spans ~1 s of event-loop turns, the save debounce is 700 ms,
-    // and a page is marked dirty just by being OPENED (the title-band
-    // repair). So a save could land INSIDE the parse, diff the container's
-    // page against replayed state that already holds another device's blocks,
-    // and emit `block.remove` at top Lamport — deleting their edits on every
-    // replica. The pre-scan is stat calls only, no read and no parse: a
-    // foreign log with bytes past the offset we have folded to means the
-    // answer MIGHT be non-empty, and the guard must already be up when the
-    // first mid-parse save asks. The accurate answer still replaces it at the
-    // end — a false alarm (say, a stale offset over ops the seq watermark has
-    // already covered) costs one save its recording for the parse's duration,
-    // and `page()`'s own comment explains why an unrecorded save is
-    // recoverable where a destructive op that replicated is not.
+    // One listing — on a cloud-folder notebook it is real I/O.
+    final (:devices, strays: _) = store.logNames();
+    final seen = <String, int>{};
+    final hints = <String, ResumeHint>{};
     for (final dev in devices) {
-      final at =
-          (readSetting(foreignOffsetKey(notebookId, dev)) as num?)?.toInt() ??
-              0;
-      final f = store.logFor(dev);
-      final len = f.existsSync() ? f.lengthSync() : 0;
-      // The same "will the read below see anything" predicate as
-      // `readDeviceFrom`: an offset outside the file (a shrunken log — fresh
-      // clone, restore) restarts from 0, so it counts as unread too.
-      final start = (at > 0 && at <= len) ? at : 0;
-      if (len > start) {
-        foreignPending = true;
-        break;
-      }
-    }
-    final out = <Op>[];
-    // Built locally and swapped in at the end. The parse yields now, so a
-    // second caller could land inside this loop; a half-filled `_resumeAt`
-    // would hand [markForeignSeen] an offset past ops the container never
-    // received, which is data loss that no later pull would ever repair.
-    final resumeAt = <String, int>{};
-    for (final dev in devices) {
-      final seen =
+      if (dev == device.id) continue;
+      final have =
           (readSetting(foreignSeqKey(notebookId, dev)) as num?)?.toInt() ?? 0;
-      // **From where we left off, not from the beginning.** This used to run
-      // `readDevice`, which slurps and JSON-parses the whole file so the loop
-      // below can throw away everything at or under the watermark. Measured on
-      // a real notebook that is 1,977 ms per call, on the UI thread, on EVERY
-      // pull — including the overwhelmingly common one where nothing changed.
-      //
-      // The offset is safe because a device's log is append-only with one
-      // writer, so its prefix can never change. The seq test stays as the
-      // authority: an offset that is stale, missing or invalidated by a
-      // shrunken file simply means more re-reading, never a wrong answer.
-      final from =
-          (readSetting(foreignOffsetKey(notebookId, dev)) as num?)?.toInt() ?? 0;
-      final r = await store.readDeviceFrom(dev, from);
-      resumeAt[dev] = r.next;
-      for (final op in r.ops) {
-        if (op.seq > seen) out.add(op);
+      seen[dev] = have;
+      // **From where we left off, not from the beginning.** Reading every
+      // log whole on every pull measured 1,977 ms on a real notebook, on the
+      // UI thread, even when nothing had changed. The offset is only a hint
+      // now: [LogDirOpSource] checks the op ending at it before trusting it.
+      final at =
+          (readSetting(foreignOffsetKey(notebookId, dev)) as num?)?.toInt();
+      if (at == null || at <= 0) continue;
+      final named = _parseHintOp(readSetting(foreignHintKey(notebookId, dev)));
+      if (named != null) {
+        hints[dev] = (offset: at, seq: named.seq, lamport: named.lamport);
+      } else {
+        // An offset written before the op was kept beside it: take the op
+        // there as the one it names, if it is one this device has folded.
+        final op = store.opEndingAt(dev, at);
+        if (op != null && op.device == dev && op.seq <= have) {
+          hints[dev] = (offset: at, seq: op.seq, lamport: op.lamport);
+        }
       }
     }
-    // THE WHOLE BATCH, IN ONE SORT, BEFORE ANYTHING IS APPLIED. Measured at
-    // 24 ms for 138,657 ops — 2% of the parse it follows — so there is nothing
-    // to gain by chunking it and everything to lose: a partially ordered fold
-    // is exactly the divergence this guards against.
-    out.sort(Op.compare);
+    // Built locally and swapped in at the end: a second caller could land
+    // inside the paced read, and a half-filled hint map would hand
+    // [markForeignSeen] an offset past ops the container never received.
+    final source = LogDirOpSource(store, self: device.id, hints: hints);
+    final batch = await source.opsAfter(seen);
+    lastBatch = batch;
+    if (batch.hasProblems) {
+      debugPrint('[openote/sync] $notebookId: '
+          '${[...batch.gaps, ...batch.duplicates].join('; ')}'
+          '${batch.strays.isEmpty ? '' : ' strays: ${batch.strays.join(', ')}'}'
+          '${batch.forks.isEmpty ? '' : ' replaced logs: ${batch.forks.join(', ')}'}');
+    }
     _resumeAt
       ..clear()
-      ..addAll(resumeAt);
-    // Asking the question is what arms the guard. Every path that folds
-    // foreign ops in goes through here first, so this is the one place that
-    // reliably knows the answer — and it is answered fresh from disk each
-    // time, so a log that arrived while the app was running counts too. This
-    // is the ACCURATE answer replacing the pre-scan's cautious one above; it
-    // can lower the guard, because an empty batch means there was nothing the
-    // container is missing after all.
-    foreignPending = out.isNotEmpty;
-    return out;
+      ..addAll(source.hints);
+    // THE WHOLE BATCH, IN ONE SORT ([LogDirOpSource] sorts it), BEFORE
+    // ANYTHING IS APPLIED: a partially ordered fold is a divergence.
+    return batch.ops;
   }
 
-  /// True while this device's replayed [state] contains other devices' work
-  /// that its container does not.
+  /// What the last [pendingForeignOps] found besides ops: gaps, duplicates,
+  /// stray log copies and replaced logs, for the sync status.
+  OpBatch? lastBatch;
+
+  static ({int seq, int lamport})? _parseHintOp(Object? v) {
+    if (v is! String) return null;
+    final parts = v.split(':');
+    if (parts.length != 2) return null;
+    final seq = int.tryParse(parts[0]), lamport = int.tryParse(parts[1]);
+    return seq == null || lamport == null ? null : (seq: seq, lamport: lamport);
+  }
+
+  /// The seq and Lamport of the op ending at [foreignOffsetKey]'s offset,
+  /// as `seq:lamport`, so the offset can be checked before it is trusted.
+  static String foreignHintKey(String notebookId, String device) =>
+      'syncSeenAtOp:$notebookId:$device';
+
+  /// **Pages whose container copy is older than [state]**: other devices'
+  /// ops for them are folded into the replay and not yet written into the
+  /// container (sync-core-rework.md D1, D3).
   ///
-  /// Raised by [pendingForeignOps] **before its first await** (from a cheap
-  /// bytes-on-disk pre-scan, so a save landing inside the paced parse is
-  /// already refused), refined to the accurate answer when the parse
-  /// completes, cleared by [markForeignSeen]. While it is true, [page]
-  /// refuses to record a diff — see the reasoning there. It starts FALSE and
-  /// is only ever raised by an explicit check, so a recorder nobody has asked
-  /// about behaves exactly as before.
-  bool foreignPending = false;
+  /// Filled at open from the watermarks (ops above them were never written
+  /// into the container) and by [applyForeign]; emptied page by page by
+  /// [wroteThrough] once the pull has written each one. It replaces the old
+  /// all-or-nothing `foreignPending` guard: a save no longer needs it, because
+  /// [recordEdit] records only what the user changed, but a batch job that
+  /// rewrites pages from their container copy (a conversion, the video sweep)
+  /// asks it whether the copy it would read is behind.
+  final Set<String> containerBehind = {};
+
+  /// The pull has written [state]'s copy of [pages] into the container.
+  void wroteThrough(Iterable<String> pages) => containerBehind.removeAll(pages);
 
   static String foreignSeqKey(String notebookId, String device) =>
       'syncSeen:$notebookId:$device';
@@ -874,6 +1018,30 @@ class SyncRecorder {
   /// the next local save would re-record the remote's changes as if they were
   /// ours, doubling every incoming edit.
   ({Set<String> pages, bool treeChanged}) applyForeign(List<Op> ops) {
+    final changed = _applyForeignOps(ops);
+    // The slow path, on this thread: for tests and callers that cannot wait.
+    // The pull uses [applyForeignAsync], which reads off the UI thread.
+    if (state.staleKeys.isNotEmpty) {
+      final all = store.readAll();
+      state.rebuildStale((k) => all.where((o) => keysOf(o).contains(k)));
+    }
+    return changed;
+  }
+
+  /// [applyForeign], with the slow path's log read off the UI thread.
+  Future<({Set<String> pages, bool treeChanged})> applyForeignAsync(
+      List<Op> ops) async {
+    final changed = _applyForeignOps(ops);
+    final stale = state.staleKeys;
+    if (stale.isNotEmpty) {
+      final found = await _opsForKeys(store.dir.path, stale);
+      debugSlowPathIsolate = found.where;
+      state.rebuildStale((k) => found.ops[k] ?? const <Op>[]);
+    }
+    return changed;
+  }
+
+  ({Set<String> pages, bool treeChanged}) _applyForeignOps(List<Op> ops) {
     final pages = <String>{};
     var treeChanged = false;
     for (final op in ops) {
@@ -900,6 +1068,7 @@ class SyncRecorder {
       // sort before theirs and replicas would order history differently.
       if (op.lamport > _lamport) _lamport = op.lamport;
     }
+    containerBehind.addAll(pages);
     return (pages: pages, treeChanged: treeChanged);
   }
 
@@ -934,9 +1103,8 @@ class SyncRecorder {
 
   /// Record that [device]'s ops up to [seq] are folded in.
   ///
-  /// Lowers [foreignPending] — the caller advances the watermark only after
-  /// writing the materialised pages into the container, so by the time this
-  /// runs, `state` and the container agree again and diffing is safe.
+  /// The caller advances the watermark only after writing the materialised
+  /// pages into the container ([wroteThrough]).
   void markForeignSeen(String dev, int seq,
       void Function(String key, Object? value) writeSetting) {
     writeSetting(foreignSeqKey(notebookId, dev), seq);
@@ -946,16 +1114,16 @@ class SyncRecorder {
     // past ops the container never received.
     final at = _resumeAt[dev];
     if (at != null) {
-      writeSetting(foreignOffsetKey(notebookId, dev), at);
+      writeSetting(foreignOffsetKey(notebookId, dev), at.offset);
+      writeSetting(foreignHintKey(notebookId, dev), '${at.seq}:${at.lamport}');
     }
-    foreignPending = false;
   }
 
   /// Where [pendingForeignOps] stopped reading each foreign log, this call.
   ///
   /// Not persisted here: only [markForeignSeen] writes it, and only for a
   /// device whose ops actually reached the container.
-  final Map<String, int> _resumeAt = {};
+  final Map<String, ResumeHint> _resumeAt = {};
 
   /// The byte offset watermark, beside [foreignSeqKey].
   static String foreignOffsetKey(String notebookId, String device) =>
@@ -976,94 +1144,171 @@ class SyncRecorder {
     };
   }
 
-  /// Diff a page save into block-level ops.
+  /// Blocks [recordEdit] merged three ways, across all recorders: lets the
+  /// harness show its seeds reach the merge.
+  @visibleForTesting
+  static int debugMerges = 0;
+
+  /// [state]'s copy of [pageId], as a [PageSnapshot].
+  PageSnapshot stateSnapshot(String pageId) {
+    final prev = state.pages[pageId];
+    return prev == null
+        ? PageSnapshot.empty(pageId)
+        : PageSnapshot.ofJson(pageId, prev.blocks, prev.props);
+  }
+
+  /// "Make the log say this page is [blocks] and [props]": [recordEdit] with
+  /// [state]'s own copy as the before.
   ///
-  /// The app hands us the whole page because that is how it saves; recording it
-  /// as one op would make the smallest representable change "the page is now
-  /// this", which is precisely the granularity problem ADR-0006 §4 describes —
-  /// only worse, because it would lose concurrent edits to *different pages'*
-  /// blocks too. Diffing against the replayed state recovers block granularity
-  /// without changing the save path.
-  void page(String pageId, List<Block> blocks, PageProps props) {
-    // **Do not diff against state the container has not been given.**
-    //
-    // The replay at open folds EVERY device's log into `state`, including ops
-    // this device has never written into its container. The app then saves the
-    // page as the container knows it — without the other device's blocks —
-    // and the diff below reads that absence as a deletion, emitting
-    // `block.remove` at a Lamport above the original. That op wins the total
-    // order on every replica, so the other device loses a block it wrote and
-    // watched appear. Reproduced: a restart, then one keystroke on a page the
-    // other device had also edited.
-    //
-    // Skipping the whole diff is deliberate rather than skipping only the
-    // removals. A block the other device MODIFIED is also mis-seen: the
-    // container's older copy differs from `prev`, so it is re-emitted as a
-    // `block.set` carrying stale content at a higher Lamport, which reverts
-    // their edit just as effectively without ever calling it a removal.
-    //
-    // The cost is one lost autosave of local edits to this page in the window
-    // between launch and the fold — and it is not lost, only unrecorded: the
-    // container still has it, and the next save after the fold records it
-    // against correct state. A missed op is recoverable; a destructive one
-    // that has already replicated is not.
-    if (foreignPending) return;
+  /// **Not for the save path, or for anything that read the page from the
+  /// container.** [state] can hold other devices' work the container has
+  /// not been given yet, and diffing against it reads that work's absence as
+  /// the user removing it (#60, #62). Only a caller that is the notebook's one
+  /// writer (a brand-new notebook being imported) or a test means this. A
+  /// source test keeps it out of `lib/`.
+  @visibleForTesting
+  void page(String pageId, List<Block> blocks, PageProps props) => recordEdit(
+        before: stateSnapshot(pageId),
+        after: PageSnapshot.of(pageId, blocks, props),
+      );
+
+  /// **Record what the user changed between [before] and [after]**
+  /// (sync-core-rework.md D1).
+  ///
+  /// [before] is the page as the caller last received it: for the editor,
+  /// what it loaded or last saved; for a batch job, the container copy it read
+  /// before changing it. Both must be in the stored shape.
+  ///
+  /// - A block that is the same in both produces nothing, whatever [state]
+  ///   holds for it. So a block another device added, which the editor never
+  ///   had, cannot be removed by a save, and a block another device changed
+  ///   cannot be reverted by one.
+  /// - A block in [before] and not in [after] is a removal the user made. If
+  ///   another device has changed it since (state differs from before), it is
+  ///   kept: a removal must never take somebody else's newer work with it.
+  /// - A block the user changed is diffed against [state]'s copy, because
+  ///   other devices apply the op to the copy they have. If [state]'s copy
+  ///   also changed since [before], the two edits are merged three ways
+  ///   ([mergeJson]: text spliced, ink by stroke id, other fields by who
+  ///   changed them) and the merged block is recorded as a `block.set`.
+  /// - Props the same way, field by field.
+  void recordEdit(
+      {required PageSnapshot before, required PageSnapshot after}) {
+    final pageId = after.pageId;
     final prev = state.pages[pageId];
     final ops = <Op>[];
+    // **What the log never had.** A page the container and the replay agree
+    // on, apart from content the log was never given (a page or its props
+    // written straight into the container when it was made; an edit an older
+    // build saved without recording), gets that content recorded now, as
+    // every save did before. Additions only, and never on a page that is
+    // behind: there an absence in the replay may be another device's removal.
+    final backfill = !containerBehind.contains(pageId);
 
-    final seen = <String>{};
-    for (final b in blocks) {
-      seen.add(b.id);
-      final live = b.toJson();
-      final canon = canonicalJson(live);
-      final before = prev?.blocks[b.id];
+    for (final e in after.blocks.entries) {
+      final id = e.key, mine = e.value;
+      final base = before.blocks[id];
+      final theirsMap = prev?.blocks[id];
       // Canonical compare: an unchanged block must not produce an op, or every
       // autosave would append the whole page and the log would grow without
       // bound.
-      if (before != null && canonicalJson(before) == canon) {
+      if (base == mine) {
+        if (backfill && theirsMap == null) {
+          ops.add(_op(OpKind.blockSet, {
+            'pageId': pageId,
+            'block': jsonDecode(mine) as Map<String, dynamic>,
+          }));
+        }
         continue;
       }
-      // DETACHED snapshot, not `live`. Block.toJson's `content` aliases the
-      // block's live map, so storing it in the replayed state would make the
-      // state mutate in lockstep with the app — and every later diff would
-      // compare a thing to itself and see nothing. (Found by the ink tests:
-      // a block drag looked like a no-op to the recorder.)
-      final json = jsonDecode(canon) as Map<String, dynamic>;
-      // Ink gets a per-stroke diff when it pays. An imported page's ink is ONE
-      // block holding every stroke (multi-MB serialized); recording an erase
-      // gesture as a whole `block.set` was 50–1000× write amplification.
-      if (before != null && json['type'] == 'ink') {
-        final inkOp = _diffInk(pageId, before, json);
-        if (inkOp != null) {
-          ops.add(inkOp);
-          continue;
+      final theirs = theirsMap == null ? null : canonicalJson(theirsMap);
+      if (theirs == mine) continue;
+      // Decoded afresh: the op and the replayed state must not share a map
+      // with anything the caller still holds.
+      if (base != null && theirs != null && theirs != base) {
+        final merged = mergeJson(
+            jsonDecode(base), jsonDecode(mine), jsonDecode(theirs));
+        debugMerges++;
+        if (canonicalJson(merged) == theirs) continue;
+        ops.add(_op(OpKind.blockSet, {
+          'pageId': pageId,
+          'block': jsonDecode(canonicalJson(merged)) as Map<String, dynamic>,
+        }));
+        continue;
+      }
+      final json = jsonDecode(mine) as Map<String, dynamic>;
+      ops.add(theirsMap == null
+          ? _op(OpKind.blockSet, {'pageId': pageId, 'block': json})
+          : _blockOp(pageId, theirsMap, json));
+    }
+    for (final e in before.blocks.entries) {
+      if (after.blocks.containsKey(e.key)) continue;
+      final theirsMap = prev?.blocks[e.key];
+      // Already gone, or changed elsewhere since the user last saw it.
+      if (theirsMap == null || canonicalJson(theirsMap) != e.value) continue;
+      ops.add(_op(OpKind.blockRemove, {'pageId': pageId, 'blockId': e.key}));
+    }
+
+    final mineProps = after.props;
+    final noProps = prev == null || prev.props.isEmpty;
+    if (mineProps != null &&
+        (mineProps != before.props || (backfill && noProps))) {
+      final theirsProps = noProps ? null : canonicalJson(prev.props);
+      if (theirsProps != mineProps) {
+        final baseProps = before.props;
+        final target = (baseProps != null &&
+                theirsProps != null &&
+                theirsProps != baseProps)
+            ? canonicalJson(mergeJson(jsonDecode(baseProps),
+                jsonDecode(mineProps), jsonDecode(theirsProps)))
+            : mineProps;
+        if (target != theirsProps) {
+          ops.add(_op(OpKind.pageProps,
+              {'pageId': pageId, 'props': jsonDecode(target)}));
         }
       }
-      // And text gets a per-edit splice, for the same reason and with the same
-      // fallback. This is the big one by volume: on a real workspace, text
-      // `block.set` was 52.6% of the entire log.
-      if (before != null) {
-        final textOp = _diffText(pageId, before, json);
-        if (textOp != null) {
-          ops.add(textOp);
-          continue;
-        }
-      }
-      ops.add(_op(OpKind.blockSet, {'pageId': pageId, 'block': json}));
-    }
-    for (final goneId in (prev?.blocks.keys.toList() ?? const <String>[])) {
-      if (!seen.contains(goneId)) {
-        ops.add(_op(OpKind.blockRemove, {'pageId': pageId, 'blockId': goneId}));
-      }
-    }
-    final propsCanon = canonicalJson(props.toJson());
-    if (prev == null || canonicalJson(prev.props) != propsCanon) {
-      // Detached for the same aliasing reason as blocks (unknownFields is a
-      // live map on PageProps).
-      ops.add(_op(OpKind.pageProps,
-          {'pageId': pageId, 'props': jsonDecode(propsCanon)}));
     }
     _commit(ops);
+    // Every caller has just written [after] into the container. Where the
+    // replay holds more than that (another device's block, a merge), the
+    // container copy is behind it until the pull writes the page through.
+    if (_sameAsState(after)) {
+      containerBehind.remove(pageId);
+    } else {
+      containerBehind.add(pageId);
+    }
+  }
+
+  /// Whether [state]'s copy of the page is exactly [snap].
+  bool _sameAsState(PageSnapshot snap) {
+    final page = state.pages[snap.pageId];
+    if (page == null) return snap.blocks.isEmpty;
+    if (page.blocks.length != snap.blocks.length) return false;
+    if (snap.props != canonicalJson(page.props)) return false;
+    for (final e in page.blocks.entries) {
+      final mine = snap.blocks[e.key];
+      if (mine == null || mine != canonicalJson(e.value)) return false;
+    }
+    return true;
+  }
+
+  /// One changed block, as the smallest op that turns [before] (the replayed
+  /// copy) into [json].
+  Op _blockOp(String pageId, Map<String, dynamic> before,
+      Map<String, dynamic> json) {
+    // Ink gets a per-stroke diff when it pays. An imported page's ink is ONE
+    // block holding every stroke (multi-MB serialized); recording an erase
+    // gesture as a whole `block.set` was 50–1000× write amplification.
+    if (json['type'] == 'ink') {
+      final inkOp = _diffInk(pageId, before, json);
+      if (inkOp != null) return inkOp;
+    }
+    // And text gets a per-edit splice, for the same reason and with the same
+    // fallback. This is the big one by volume: on a real workspace, text
+    // `block.set` was 52.6% of the entire log.
+    final textOp = _diffText(pageId, before, json);
+    if (textOp != null) return textOp;
+    return _op(OpKind.blockSet, {'pageId': pageId, 'block': json});
   }
 
   /// **Diff two versions of a block into one [OpKind.blockPatch], or null.**

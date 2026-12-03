@@ -1816,7 +1816,7 @@ class Repository {
     for (var i = 0; i < all.length; i += _hashBatch) {
       final slice = all.sublist(i, math.min(i + _hashBatch, all.length));
       final actual =
-          await _hashFiles([for (final h in slice) store.blobFile(h).path]);
+          await _hashFiles([for (final h in slice) store.blobFile(h)?.path ?? '']);
       for (var j = 0; j < slice.length; j++) {
         checked++;
         if (!store.hasBlob(slice[j])) {
@@ -2386,7 +2386,7 @@ class Repository {
         final slice =
             wanted.sublist(i, math.min(i + _hashBatch, wanted.length));
         final actual =
-            await _hashFiles([for (final h in slice) store.blobFile(h).path]);
+            await _hashFiles([for (final h in slice) store.blobFile(h)?.path ?? '']);
         for (var j = 0; j < slice.length; j++) {
           if (!store.hasBlob(slice[j])) {
             absent.add(slice[j]);
@@ -3808,6 +3808,7 @@ class Repository {
     return PageData(
       InkStorage.workingAll(data.blocks, (h) => getBlob(notebookId, h)),
       data.props,
+      stored: data.blocks,
     );
   }
 

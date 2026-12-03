@@ -1,0 +1,106 @@
+{
+  "about": "Delete wins over a concurrent edit; restore clears it; purge removes node and page; a late upsert recreates.",
+  "ops": [
+    "{\"v\":1,\"dev\":\"a\",\"seq\":1,\"lc\":1,\"ts\":1700000000001,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"s\",\"kind\":\"section\",\"parentId\":null,\"title\":\"\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":2,\"lc\":2,\"ts\":1700000000002,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"p\",\"kind\":\"page\",\"parentId\":\"s\",\"title\":\"P\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":3,\"lc\":2,\"ts\":1700000000002,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"q\",\"kind\":\"page\",\"parentId\":\"s\",\"title\":\"Q\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":4,\"lc\":3,\"ts\":1700000000003,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"x\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"x\"}}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":5,\"lc\":3,\"ts\":1700000000003,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"q\",\"block\":{\"id\":\"y\",\"type\":\"text\",\"x\":0,\"y\":0,\"w\":320,\"content\":{\"text\":\"y\"}}}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":1,\"lc\":4,\"ts\":1700000000004,\"enc\":\"none\",\"op\":\"node.delete\",\"d\":{\"id\":\"p\",\"deletedAt\":1234}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":6,\"lc\":5,\"ts\":1700000000005,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"p\",\"title\":\"P, edited after the delete\"}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":2,\"lc\":6,\"ts\":1700000000006,\"enc\":\"none\",\"op\":\"node.delete\",\"d\":{\"id\":\"q\"}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":7,\"lc\":7,\"ts\":1700000000007,\"enc\":\"none\",\"op\":\"node.restore\",\"d\":{\"id\":\"q\"}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":3,\"lc\":8,\"ts\":1700000000008,\"enc\":\"none\",\"op\":\"node.purge\",\"d\":{\"id\":\"p\"}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":8,\"lc\":9,\"ts\":1700000000009,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"p\",\"title\":\"late\"}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":9,\"lc\":10,\"ts\":1700000000010,\"enc\":\"none\",\"op\":\"node.restore\",\"d\":{\"id\":\"never-existed\"}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":4,\"lc\":11,\"ts\":1700000000011,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"g\",\"kind\":\"section_group\",\"parentId\":null,\"title\":\"G\",\"position\":\"a0\",\"color\":null,\"level\":0,\"createdAt\":1,\"updatedAt\":1}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":5,\"lc\":12,\"ts\":1700000000012,\"enc\":\"none\",\"op\":\"node.upsert\",\"d\":{\"id\":\"w\",\"kind\":\"whiteboard-from-the-future\"}}"
+  ],
+  "expect": {
+    "pages": {
+      "q": {
+        "schema": "onote-page/1",
+        "pageId": "q",
+        "page": {},
+        "blocks": [
+          {
+            "id": "y",
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "w": 320,
+            "content": {
+              "text": "y"
+            }
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "g": {
+        "id": "g",
+        "kind": "section_group",
+        "parentId": null,
+        "title": "G",
+        "position": "a0",
+        "color": null,
+        "level": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "deletedAt": null
+      },
+      "p": {
+        "id": "p",
+        "kind": "page",
+        "parentId": null,
+        "title": "late",
+        "position": "a0",
+        "color": null,
+        "level": 0,
+        "createdAt": 0,
+        "updatedAt": 0,
+        "deletedAt": null
+      },
+      "q": {
+        "id": "q",
+        "kind": "page",
+        "parentId": "s",
+        "title": "Q",
+        "position": "a0",
+        "color": null,
+        "level": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "deletedAt": null
+      },
+      "s": {
+        "id": "s",
+        "kind": "section",
+        "parentId": null,
+        "title": "",
+        "position": "a0",
+        "color": null,
+        "level": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "deletedAt": null
+      },
+      "w": {
+        "id": "w",
+        "kind": "whiteboard-from-the-future",
+        "parentId": null,
+        "title": "",
+        "position": "a0",
+        "color": null,
+        "level": 0,
+        "createdAt": 0,
+        "updatedAt": 0,
+        "deletedAt": null
+      }
+    },
+    "blobs": [],
+    "meta": {},
+    "skipped": 1,
+    "unsupported": 0
+  }
+}

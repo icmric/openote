@@ -43,6 +43,29 @@ import '../l10n/l10n.dart' show L;
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'op.dart';
 
+/// A device id as it may appear in a file name (`ops/<id>.oplog`,
+/// `devices/<id>.json`). Ids are made by `newId()`; anything else in those
+/// folders is not a device.
+final RegExp deviceIdPattern = RegExp(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$');
+
+/// A bare blob hash: 64 lowercase hex characters. The one pattern for it.
+final RegExp blobHashPattern = RegExp(r'^[0-9a-f]{64}$');
+
+/// **The bare hash a blob reference names, or null when it names none.**
+///
+/// Strips a leading `sha256:`, lowercases, and requires exactly 64 hex
+/// characters. Anything else (`sha256:../../x`, an absolute path, an empty
+/// string) is not a blob, and every function in [OpLogStore] that touches a
+/// blob file treats it as "no such blob". That is the choke point for #78:
+/// blob references come from other devices' ops and from page content, and
+/// one unchecked join read any file on the machine and could carry it out in
+/// an export.
+String? validBlobHash(String ref) {
+  final bare =
+      (ref.startsWith('sha256:') ? ref.substring(7) : ref).toLowerCase();
+  return blobHashPattern.hasMatch(bare) ? bare : null;
+}
+
 class OpLogStore {
   OpLogStore(this.dir);
 
@@ -91,11 +114,18 @@ class OpLogStore {
   /// REFERENCES are untouched (`sha256:<hash>`, as the op log has always said).
   static const String blobSuffix = '.blob';
 
-  String _bareName(String hash) => hash.replaceFirst('sha256:', '');
-
-  /// Where a blob is written today.
-  File blobFileCanonical(String hash) =>
-      File(p.join(blobsDir.path, '${_bareName(hash)}$blobSuffix'));
+  /// Where a blob is written today, or null when [hash] is not a blob hash.
+  ///
+  /// **Null is "no such blob", and every blob function here goes through it.**
+  /// A hash arrives from other devices' ops and from page content, so it is an
+  /// untrusted string; joined into a path unchecked, `sha256:../../x` read any
+  /// file on the machine (#78). See [validBlobHash].
+  File? blobFileCanonical(String hash) {
+    final bare = validBlobHash(hash);
+    return bare == null
+        ? null
+        : File(p.join(blobsDir.path, '$bare$blobSuffix'));
+  }
 
   /// Where blobs were written before the suffix, and still are read from.
   ///
@@ -104,21 +134,26 @@ class OpLogStore {
   /// and a bare file that Drive has not touched is not a problem. Only the
   /// files Drive actually breaks get the new name, as a side effect of the
   /// repair that was already running for them.
-  File blobFileLegacy(String hash) =>
-      File(p.join(blobsDir.path, _bareName(hash)));
+  File? blobFileLegacy(String hash) {
+    final bare = validBlobHash(hash);
+    return bare == null ? null : File(p.join(blobsDir.path, bare));
+  }
 
   /// The file holding [hash], whichever spelling it is under; the canonical
-  /// path when there is none yet, which is where a write would put it.
-  File blobFile(String hash) {
+  /// path when there is none yet, which is where a write would put it. Null
+  /// when [hash] is not a blob hash.
+  File? blobFile(String hash) {
     final canonical = blobFileCanonical(hash);
+    if (canonical == null) return null;
     if (canonical.existsSync()) return canonical;
-    final legacy = blobFileLegacy(hash);
+    final legacy = blobFileLegacy(hash)!;
     if (legacy.existsSync()) return legacy;
     return canonical;
   }
 
   bool hasBlob(String hash) =>
-      blobFileCanonical(hash).existsSync() || blobFileLegacy(hash).existsSync();
+      (blobFileCanonical(hash)?.existsSync() ?? false) ||
+      (blobFileLegacy(hash)?.existsSync() ?? false);
 
   /// Bytes of [hash]'s file, or null when there is no file **or it cannot be
   /// read right now** — a cloud client holding a lock, a dehydrated
@@ -132,6 +167,7 @@ class OpLogStore {
   /// the container fallback exactly as a not-yet-synced file does.
   Uint8List? readBlob(String hash) {
     final f = blobFile(hash);
+    if (f == null) return null;
     try {
       return f.existsSync() ? f.readAsBytesSync() : null;
     } catch (_) {
@@ -154,11 +190,12 @@ class OpLogStore {
   /// `hasBlob` says yes, `missingBlobs()` says the notebook is complete, and
   /// the picture is broken for ever. See [SyncRecorder.proveBlobs].
   void writeBlob(String hash, Uint8List bytes) {
-    if (hasBlob(hash)) return;
-    blobsDir.createSync(recursive: true);
     // Canonical, explicitly: `blobFile` would answer with the legacy name if
-    // one happened to exist, and a new blob is never written under it.
+    // one happened to exist, and a new blob is never written under it. A name
+    // that is not a blob hash is never written at all.
     final target = blobFileCanonical(hash);
+    if (target == null || hasBlob(hash)) return;
+    blobsDir.createSync(recursive: true);
     final tmp = File('${target.path}.tmp');
     tmp.writeAsBytesSync(bytes, flush: true);
     tmp.renameSync(target.path);
@@ -218,7 +255,7 @@ class OpLogStore {
     return out;
   }
 
-  static final RegExp _hex64 = RegExp(r'^[0-9a-f]{64}$');
+  static final RegExp _hex64 = blobHashPattern;
 
   /// Whether [hash]'s file exists **and its bytes really are [hash]**.
   ///
@@ -230,9 +267,9 @@ class OpLogStore {
   /// on the strength of this answer, so a false "yes" here is data loss later.
   bool blobBytesMatch(String hash) {
     final f = blobFile(hash);
-    if (!f.existsSync()) return false;
+    if (f == null || !f.existsSync()) return false;
     try {
-      return sha256Hex(f.readAsBytesSync()) == hash.replaceFirst('sha256:', '');
+      return sha256Hex(f.readAsBytesSync()) == validBlobHash(hash);
     } catch (_) {
       // Unreadable — a permission error, a file the cloud client has locked.
       // "I could not check" must never read as "it matched".
@@ -262,7 +299,7 @@ class OpLogStore {
     // when EITHER exists, so leaving one behind would make the repair a no-op
     // and the wrong bytes permanent.
     for (final f in [blobFileCanonical(hash), blobFileLegacy(hash)]) {
-      if (f.existsSync()) f.deleteSync();
+      if (f != null && f.existsSync()) f.deleteSync();
     }
   }
 
@@ -291,7 +328,10 @@ class OpLogStore {
   /// redundant copies of blobs."* Bounded by the verification above, and by
   /// only ever touching names that are a hash plus something.
   int tidyRenamedCopies(Iterable<String> hashes) {
-    final wanted = {for (final h in hashes) _bareName(h)};
+    final wanted = {
+      for (final h in hashes)
+        if (validBlobHash(h) case final bare?) bare
+    };
     if (wanted.isEmpty) return 0;
     final copies = renamedBlobCopies();
     var removed = 0;
@@ -322,8 +362,9 @@ class OpLogStore {
       if (f is! File) continue;
       final name = p.basename(f.path);
       if (name.endsWith('.tmp')) continue;
-      final bare =
-          name.endsWith(blobSuffix) ? name.substring(0, name.length - blobSuffix.length) : name;
+      final bare = name.endsWith(blobSuffix)
+          ? name.substring(0, name.length - blobSuffix.length)
+          : name;
       if (_hex64.hasMatch(bare)) out.add(bare);
     }
     return out;
@@ -393,17 +434,60 @@ class OpLogStore {
     tmp.renameSync(manifestFile.path);
   }
 
-  /// Record that [device] has written to this notebook.
-  void announceDevice(String device, {String? label}) {
-    final m = readManifest();
-    final devices = (m['devices'] as Map?)?.cast<String, dynamic>() ?? {};
-    if (devices.containsKey(device)) return;
-    devices[device] = {
-      'firstSeen': DateTime.now().millisecondsSinceEpoch,
-      if (label != null) 'label': label,
-    };
-    m['devices'] = devices;
-    _writeManifest(m);
+  /// `devices/`: one small file per device, written only by that device.
+  ///
+  /// **Why not the manifest.** Devices used to announce themselves (and their
+  /// name) by adding an entry to `manifest.json`'s `devices` map: a
+  /// read-modify-write of one shared file. Two devices doing it at once in a
+  /// git notebook gave a merge conflict in `manifest.json`, and git sync then
+  /// failed on every cycle for good (reproduced; transport review P1-C). One
+  /// file per device has one writer, like the logs, so there is nothing to
+  /// merge. The manifest's `devices` map is still READ, because 1.0.x builds
+  /// write it, but nothing here writes it any more. Which devices exist is
+  /// answered by [deviceIds] (the logs), not by any announcement.
+  Directory get devicesDir => Directory(p.join(dir.path, 'devices'));
+
+  /// [device]'s own file in [devicesDir], or null for an id that is not a
+  /// device id (it is joined into a path).
+  File? deviceFileFor(String device) => deviceIdPattern.hasMatch(device)
+      ? File(p.join(devicesDir.path, '$device.json'))
+      : null;
+
+  /// Every device file: id → its contents. A file that cannot be read or
+  /// parsed is left out; it is a display name, never worth failing over.
+  Map<String, Map<String, dynamic>> readDeviceFiles() {
+    final out = <String, Map<String, dynamic>>{};
+    if (!devicesDir.existsSync()) return out;
+    try {
+      for (final e in devicesDir.listSync()) {
+        if (e is! File) continue;
+        final name = p.basename(e.path);
+        if (!name.endsWith('.json')) continue;
+        final id = name.substring(0, name.length - '.json'.length);
+        if (!deviceIdPattern.hasMatch(id)) continue;
+        try {
+          final j = jsonDecode(e.readAsStringSync());
+          if (j is Map<String, dynamic>) out[id] = j;
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  /// Write [device]'s own file (atomic). False when it could not be written.
+  bool writeDeviceFile(String device, Map<String, dynamic> m) {
+    final f = deviceFileFor(device);
+    if (f == null) return false;
+    try {
+      devicesDir.createSync(recursive: true);
+      final tmp = File('${f.path}.tmp');
+      tmp.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(m),
+          flush: true);
+      tmp.renameSync(f.path);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Device ids that have a log in this notebook.
@@ -425,6 +509,108 @@ class OpLogStore {
         if (f is File && f.path.endsWith('.oplog'))
           p.basenameWithoutExtension(f.path)
     ]..sort();
+  }
+
+  /// The device logs in `ops/`, and every other `*.oplog` (sync-core-rework.md
+  /// D4). Only `<device id>.oplog` with a strict id is a device's log; a cloud
+  /// client's conflict copy (`X (1).oplog`) is a stray: reported, not read as
+  /// a device, because its ops claim to be X's and would be folded again on
+  /// every pull.
+  ({List<String> devices, List<String> strays}) logNames() {
+    if (!opsDir.existsSync()) return (devices: const [], strays: const []);
+    debugDirectoryListings++;
+    final devices = <String>[], strays = <String>[];
+    for (final f in opsDir.listSync()) {
+      if (f is! File || !f.path.endsWith('.oplog')) continue;
+      final name = p.basenameWithoutExtension(f.path);
+      (deviceIdPattern.hasMatch(name) ? devices : strays).add(name);
+    }
+    devices.sort();
+    strays.sort();
+    return (devices: devices, strays: strays);
+  }
+
+  /// The op on the line that ends exactly at byte [end] of [device]'s log, or
+  /// null: no such line (the offset is not the end of a line), or it does not
+  /// parse. How a resume offset is checked before it is trusted.
+  Op? opEndingAt(String device, int end) {
+    final f = logFor(device);
+    RandomAccessFile? raf;
+    try {
+      if (end <= 0 || !f.existsSync()) return null;
+      raf = f.openSync();
+      if (end > raf.lengthSync()) return null;
+      raf.setPositionSync(end - 1);
+      if (raf.readSync(1).firstOrNull != 0x0A) return null;
+      // Back to the newline before it, a growing window at a time: one op can
+      // be megabytes (an ink block).
+      var window = 4096;
+      while (true) {
+        final from = end - 1 - window < 0 ? 0 : end - 1 - window;
+        raf.setPositionSync(from);
+        final bytes = raf.readSync(end - 1 - from);
+        var nl = -1;
+        for (var i = bytes.length - 1; i >= 0; i--) {
+          if (bytes[i] == 0x0A) {
+            nl = i;
+            break;
+          }
+        }
+        if (nl >= 0 || from == 0) {
+          final line = utf8.decode(Uint8List.sublistView(bytes, nl + 1),
+              allowMalformed: true);
+          return Op.decode(line);
+        }
+        window *= 4;
+      }
+    } catch (_) {
+      return null;
+    } finally {
+      try {
+        raf?.closeSync();
+      } catch (_) {}
+    }
+  }
+
+  /// The last complete op in [device]'s log, or null when there is none. A
+  /// torn last line (an append cut short) is passed over, as every reader does.
+  Op? lastOp(String device) {
+    final f = logFor(device);
+    RandomAccessFile? raf;
+    try {
+      if (!f.existsSync()) return null;
+      raf = f.openSync();
+      var end = raf.lengthSync();
+      // Walk back over lines that do not parse, to the last op.
+      while (end > 0) {
+        var window = 4096;
+        var nl = -1;
+        while (true) {
+          final from = end - window < 0 ? 0 : end - window;
+          raf.setPositionSync(from);
+          final bytes = raf.readSync(end - from);
+          for (var i = bytes.length - 1; i >= 0; i--) {
+            if (bytes[i] == 0x0A) {
+              nl = from + i;
+              break;
+            }
+          }
+          if (nl >= 0 || from == 0) break;
+          window *= 4;
+        }
+        if (nl < 0) return null;
+        final op = opEndingAt(device, nl + 1);
+        if (op != null) return op;
+        end = nl;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      try {
+        raf?.closeSync();
+      } catch (_) {}
+    }
   }
 
   /// When [device] last wrote, from the op itself — or null when that cannot be
@@ -571,19 +757,24 @@ class OpLogStore {
   /// still sorts the whole batch before applying any of it** — pacing changes
   /// only when the work happens, never which ops are in the answer or what
   /// order they end up in. See `SyncRecorder.pendingForeignOps`.
-  Future<({List<Op> ops, int next})> readDeviceFrom(
-      String device, int from) async {
+  ///
+  /// With [withEnds], `ends[i]` is the byte offset just after the line of
+  /// `ops[i]`: where a read could resume having consumed it.
+  Future<({List<Op> ops, int next, List<int> ends})> readDeviceFrom(
+      String device, int from,
+      {bool withEnds = false}) async {
     final f = logFor(device);
-    if (!f.existsSync()) return (ops: const <Op>[], next: 0);
+    if (!f.existsSync()) return (ops: const <Op>[], next: 0, ends: const <int>[]);
     final len = f.lengthSync();
     // A file that SHRANK is not the file we had an offset into — a fresh
     // clone, a restore, a compaction. Start over rather than read from a
     // meaningless position.
     final start = (from > 0 && from <= len) ? from : 0;
     // The overwhelmingly common pull: nothing new. No read, no yield, no cost.
-    if (start >= len) return (ops: const <Op>[], next: len);
+    if (start >= len) return (ops: const <Op>[], next: len, ends: const <int>[]);
 
     final ops = <Op>[];
+    final ends = <int>[];
     // Where the last COMPLETE line ended. Stays at [start] until one is found,
     // which reproduces the old "no complete line in this window yet" answer.
     var next = start;
@@ -617,11 +808,28 @@ class OpLogStore {
           carry.add(Uint8List.sublistView(chunk, 0, lastNl + 1));
           final complete = carry.takeBytes();
           carry.add(Uint8List.sublistView(chunk, lastNl + 1));
+          final base = next;
           next += complete.length;
-          final text = utf8.decode(complete, allowMalformed: true);
-          for (final line in const LineSplitter().convert(text)) {
-            final op = Op.decode(line);
-            if (op != null) ops.add(op);
+          if (withEnds) {
+            // Line by line in bytes, so each op's end offset is exact.
+            var s = 0;
+            for (var i = 0; i < complete.length; i++) {
+              if (complete[i] != 0x0A) continue;
+              final op = Op.decode(utf8.decode(
+                  Uint8List.sublistView(complete, s, i),
+                  allowMalformed: true));
+              if (op != null) {
+                ops.add(op);
+                ends.add(base + i + 1);
+              }
+              s = i + 1;
+            }
+          } else {
+            final text = utf8.decode(complete, allowMalformed: true);
+            for (final line in const LineSplitter().convert(text)) {
+              final op = Op.decode(line);
+              if (op != null) ops.add(op);
+            }
           }
         } else {
           carry.add(chunk);
@@ -640,7 +848,7 @@ class OpLogStore {
     } finally {
       raf.closeSync();
     }
-    return (ops: ops, next: next);
+    return (ops: ops, next: next, ends: ends);
   }
 
   /// Bytes decoded per turn of the event loop by [readDeviceFrom].

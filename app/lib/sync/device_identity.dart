@@ -95,4 +95,19 @@ class DeviceIdentity {
 
     return DeviceIdentity(id: id, forked: false);
   }
+
+  /// **Fork now**, while the app is running: the own log was found to end
+  /// where this installation did not leave it (`OpLogTakenOver`), so another
+  /// writer holds the same id. Same answer as [resolve] gives at open: abandon
+  /// the id, keep the history. The caller drops its recorders for the
+  /// notebook, and the next one opens under the new id.
+  static String forkNow({
+    required void Function(String key, Object? value) writeSetting,
+    void Function(int seq)? rememberSeq,
+  }) {
+    final fresh = newId();
+    writeSetting(settingsKey, fresh);
+    rememberSeq?.call(0);
+    return fresh;
+  }
 }

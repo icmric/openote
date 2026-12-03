@@ -35,7 +35,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/sync/device_label.dart';
 import 'package:openote/sync/git_sync.dart';
+import 'package:openote/sync/op_log.dart';
 
 void main() {
   late Directory root;
@@ -188,6 +190,57 @@ void main() {
           'B wrote this');
       expect(File('${a.dir}/ops/device-a.oplog').readAsStringSync(),
           'A wrote this, and more');
+    });
+
+    test('TWO DEVICES NAMING THEMSELVES AT ONCE DO NOT WEDGE SYNC', () async {
+      // Transport review P1-C, reproduced: naming a device was a
+      // read-modify-write of the shared manifest.json, so two devices doing it
+      // between syncs gave a merge conflict there, and every later pull failed
+      // on the unmerged file. Each device now writes only its own file.
+      if (!haveGit) return markTestSkipped('git not installed');
+      final url = await remote();
+      final a = await device('a');
+      await a.setRemote(url);
+      final storeA = OpLogStore(Directory(a.dir))
+        ..ensureInitialised(notebookId: 'nb', title: 'Shared');
+      write(a, 'ops/device-a.oplog', 'A');
+      expect((await a.syncOnce(message: 'a')).ok, isTrue);
+
+      final b = await device('b');
+      await b.setRemote(url);
+      expect((await b.syncOnce(message: 'b join')).ok, isTrue);
+      final storeB = OpLogStore(Directory(b.dir));
+
+      // Both name themselves without having seen the other do it.
+      expect(DeviceLabels.set(storeA, 'device-a', 'Kitchen laptop'), isTrue);
+      expect(DeviceLabels.set(storeB, 'device-b', 'School laptop'), isTrue);
+      final bSync = await b.syncOnce(message: 'b named');
+      expect(bSync.ok, isTrue, reason: bSync.message);
+      final aSync = await a.syncOnce(message: 'a named');
+      expect(aSync.ok, isTrue, reason: aSync.message);
+      final bAgain = await b.syncOnce(message: 'b again');
+      expect(bAgain.ok, isTrue, reason: bAgain.message);
+
+      final want = {'device-a': 'Kitchen laptop', 'device-b': 'School laptop'};
+      expect(DeviceLabels.read(storeA), want);
+      expect(DeviceLabels.read(storeB), want);
+    });
+
+    test('a name a 1.0.x device wrote in the manifest is still read, and a '
+        'device\'s own file wins', () {
+      final dir = Directory('${root.path}/legacy.onotebook');
+      final store = OpLogStore(dir)
+        ..ensureInitialised(notebookId: 'nb', title: 'Old');
+      final m = store.readManifest();
+      m['devices'] = {
+        'old-device': {'firstSeen': 1, 'label': 'Old desktop'},
+        'me': {'firstSeen': 1, 'label': 'Before'},
+      };
+      expect(store.writeManifest(m), isTrue);
+      expect(DeviceLabels.set(store, 'me', 'After'), isTrue);
+      expect(DeviceLabels.read(store), {'old-device': 'Old desktop', 'me': 'After'});
+      expect((store.readManifest()['devices'] as Map)['me']['label'], 'Before',
+          reason: 'the shared manifest is never written for a name');
     });
 
     test('a blob only needs to be sent once', () async {

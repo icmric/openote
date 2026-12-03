@@ -53,6 +53,7 @@ class _ProbeEngine extends OnoteTextEditor {
     required ValueChanged<String> onChanged,
     String? text,
     bool part = false,
+    VoidCallback? beforeChange,
     InlineAtomHost Function(
             {required void Function(bool holding) onKeyboard,
             required void Function(String id) onExit})?

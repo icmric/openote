@@ -228,7 +228,7 @@ void main() {
     // The cloud client finishes (or re-delivers) the copy under the same
     // name. `writeBlob` refuses to overwrite, so this is the client's own
     // file replacement.
-    store.blobFile(hash).writeAsBytesSync(bytes, flush: true);
+    store.blobFile(hash)!.writeAsBytesSync(bytes, flush: true);
     // MUTATION: drop the held-hash re-verify from `Repository.getBlob` and
     // this fails — the hold would outlive the repair for ever.
     expect(app.blob(hash), bytes,
@@ -262,7 +262,7 @@ void main() {
         reason: 'an unverified late arrival must not be served');
 
     // The copy completes; the folder watcher would fire a pull for it.
-    store.blobFile(hash).writeAsBytesSync(bytes, flush: true);
+    store.blobFile(hash)!.writeAsBytesSync(bytes, flush: true);
     expect(await app.syncPull(nb), 0);
     // MUTATION: remove `_repo.verifyHeldBlobs(nb)` from `syncPull` and this
     // returns 1 — the pull no longer sweeps, leaving verification to chance.
@@ -298,7 +298,7 @@ void main() {
           data: {'hash': hash, 'mime': 'image/png', 'size': bytes.length}),
     ]);
 
-    final raf = store.blobFile(hash).openSync(mode: FileMode.append);
+    final raf = store.blobFile(hash)!.openSync(mode: FileMode.append);
     raf.lockSync();
     try {
       await app.syncPull(nb);

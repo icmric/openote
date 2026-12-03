@@ -32,6 +32,7 @@ import '../ink/ink_storage.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../store/media_store.dart';
+import '../sync/op_log.dart' show validBlobHash;
 import 'import_sink.dart';
 import 'markdown_export.dart';
 import 'md_common.dart';
@@ -622,16 +623,20 @@ final _blobRe = RegExp(r'sha256:([0-9a-fA-F]{64})');
 
 /// Every blob [b] names: pictures, a PDF behind slides, handwriting, and any
 /// picture written into its text.
+///
+/// **Only real blob hashes** ([validBlobHash]). Each one becomes a zip entry
+/// `blobs/<hash>`, so a reference like `sha256:../../x` would otherwise name a
+/// path outside the archive's folder for whoever unpacks it (#78).
 Set<String> _blobsOf(Block b) {
   final out = <String>{};
   for (final key in const ['blob', 'pdf']) {
     final v = b.content[key];
-    if (v is String && v.isNotEmpty) {
-      out.add(v.replaceFirst('sha256:', '').toLowerCase());
+    if (v is String) {
+      if (validBlobHash(v) case final bare?) out.add(bare);
     }
   }
   for (final r in InkStorage.refsOf(b.content)) {
-    out.add(r.replaceFirst('sha256:', '').toLowerCase());
+    if (validBlobHash(r) case final bare?) out.add(bare);
   }
   for (final m in _blobRe.allMatches(jsonEncode(b.content))) {
     out.add(m.group(1)!.toLowerCase());

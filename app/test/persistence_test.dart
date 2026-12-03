@@ -46,6 +46,11 @@ class _FlakyEngine implements DocumentEngine {
       repo.readPage(nb, pageId);
 
   @override
+  void pageRewritten(String pageId) {}
+
+  @override
+
+  @override
   Future<void> savePage(String nb, String pageId, List<Block> blocks,
       PageProps props) async {
     saves++;

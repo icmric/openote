@@ -375,6 +375,9 @@ class _TextBlockViewState extends State<TextBlockView> {
   OnoteEditSession _rawSession() => _engine.openSession(
         block: widget.block,
         app: widget.app,
+        // Before the engine drops the payload of a deleted object, so Ctrl+Z
+        // restores a snapshot that still has it (#64).
+        beforeChange: _pushUndoOnce,
         onChanged: (v) {
           // The first real edit ends the OneNote-style pending caret: chrome
           // and arrow-key page navigation are for BEFORE typing starts, not

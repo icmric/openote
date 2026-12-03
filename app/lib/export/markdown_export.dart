@@ -7,6 +7,7 @@ import '../math/substitute.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../store/media_store.dart';
+import '../store/repository.dart' show Repository;
 import 'md_common.dart';
 
 /// Copy the videos and recordings [md] links to into the export's `assets/`.
@@ -46,6 +47,32 @@ Future<void> writeExportedMedia(
   }
 }
 
+/// A picture written into a paragraph points at the notebook's own store
+/// (`![x](sha256:…)`), which nothing outside it can open. Rewrites each to the
+/// `assets/` file the exporter writes, recording it in [assets] the way an
+/// image block does, so the two kinds of picture leave the same way (#80).
+///
+/// The extension comes from the bytes. When they are not here (a notebook
+/// synced without them) it is `bin`: the export reports the missing file
+/// rather than naming a type it never saw.
+String _blobImagesToAssets(
+    AppState app, String md, Map<String, String> assets) {
+  if (!md.contains('sha256:')) return md;
+  return md.replaceAllMapped(
+      RegExp(r'(!\[[^\]]*\]\()sha256:([0-9a-fA-F]{64})'), (m) {
+    final hash = m.group(2)!.toLowerCase();
+    var name = assets[hash];
+    if (name == null) {
+      final bytes = app.blob(hash);
+      final ext = bytes == null
+          ? 'bin'
+          : extensionForMime(Repository.sniffMime(bytes));
+      name = assets[hash] = 'assets/$hash.$ext';
+    }
+    return '${m.group(1)}$name';
+  });
+}
+
 /// The Markdown projection of one page — the FUNCTION, shared by the file
 /// exporter above and the external API's `read_page format: "markdown"`
 /// (spec 14 §5), because two projections of the same page would drift.
@@ -77,15 +104,21 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
         // Atoms first, so a table inside a paragraph is exported as a table
         // rather than as the URL that stands for it — and so the words in
         // its cells go through the same projection as the words around it.
-        buf.writeln(markdownInline(
-                expandAtoms(b.content['text'] as String? ?? '', b.content))
+        buf.writeln(_blobImagesToAssets(
+                app,
+                markdownInline(expandAtoms(
+                    b.content['text'] as String? ?? '', b.content)),
+                assets)
             .trimRight());
         buf.writeln();
       case BlockType.flashcard:
         // Dropped without a word before: a page of cards exported as a page
         // with no cards. A card is a question you open to see the answer.
-        buf.writeln(cardToMarkdown(b.content['front'] as String? ?? '',
-            b.content['back'] as String? ?? ''));
+        buf.writeln(_blobImagesToAssets(
+            app,
+            cardToMarkdown(b.content['front'] as String? ?? '',
+                b.content['back'] as String? ?? ''),
+            assets));
         buf.writeln();
       case BlockType.math:
         final latex = b.content['latex'] as String? ?? '';

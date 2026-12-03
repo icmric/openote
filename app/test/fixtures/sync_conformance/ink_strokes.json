@@ -1,0 +1,25 @@
+{
+  "about": "ink.strokes: deletes, then positional puts; a stroke op on a removed block is dropped.",
+  "ops": [
+    "{\"v\":1,\"dev\":\"a\",\"seq\":1,\"lc\":1,\"ts\":1700000000001,\"enc\":\"none\",\"op\":\"block.set\",\"d\":{\"pageId\":\"p\",\"block\":{\"id\":\"ink\",\"type\":\"ink\",\"x\":0,\"y\":0,\"w\":100,\"content\":{\"strokes\":[{\"id\":\"s1\",\"pts\":[1,1]},{\"id\":\"s2\",\"pts\":[2,2]},{\"id\":\"s3\",\"pts\":[3,3]}]}}}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":2,\"lc\":2,\"ts\":1700000000002,\"enc\":\"none\",\"op\":\"ink.strokes\",\"d\":{\"pageId\":\"p\",\"blockId\":\"ink\",\"del\":[\"s2\"],\"put\":[{\"i\":1,\"s\":{\"id\":\"s2a\",\"pts\":[21,21]}},{\"i\":2,\"s\":{\"id\":\"s2b\",\"pts\":[22,22]}}],\"rect\":{\"x\":0,\"y\":0,\"w\":120,\"h\":50},\"updatedAt\":5}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":1,\"lc\":3,\"ts\":1700000000003,\"enc\":\"none\",\"op\":\"ink.strokes\",\"d\":{\"pageId\":\"p\",\"blockId\":\"ink\",\"del\":[],\"put\":[{\"i\":0,\"s\":{\"id\":\"s1\",\"pts\":[11,11]}}]}}",
+    "{\"v\":1,\"dev\":\"a\",\"seq\":3,\"lc\":4,\"ts\":1700000000004,\"enc\":\"none\",\"op\":\"block.remove\",\"d\":{\"pageId\":\"p\",\"blockId\":\"ink\"}}",
+    "{\"v\":1,\"dev\":\"b\",\"seq\":2,\"lc\":5,\"ts\":1700000000005,\"enc\":\"none\",\"op\":\"ink.strokes\",\"d\":{\"pageId\":\"p\",\"blockId\":\"ink\",\"del\":[\"s1\"],\"put\":[]}}"
+  ],
+  "expect": {
+    "pages": {
+      "p": {
+        "schema": "onote-page/1",
+        "pageId": "p",
+        "page": {},
+        "blocks": []
+      }
+    },
+    "nodes": {},
+    "blobs": [],
+    "meta": {},
+    "skipped": 0,
+    "unsupported": 0
+  }
+}
