@@ -296,6 +296,46 @@ void main() {
     expect(Directory('$cancelled.part').existsSync(), isFalse);
   });
 
+  testWidgets('an existing "<name>.part" folder or file is never deleted '
+      '(#109)', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await seed(tester);
+    // Somebody else's folder that happens to have the staging name.
+    final out = p(tmp, 'Biology');
+    final theirs = Directory('$out.part')..createSync();
+    File(p(theirs, 'keep.txt')).writeAsStringSync('not ours');
+    late ExportOutcome done;
+    await tester.runAsync(() async {
+      done = await runExport(app, planExport(app, ExportScope.notebook, null),
+          ExportFormat.markdown, out,
+          asFolder: true);
+    });
+    expect(done.path, out, reason: 'the export still works');
+    expect(File(p(theirs, 'keep.txt')).readAsStringSync(), 'not ours');
+
+    // And the same through a cancel.
+    final out2 = p(tmp, 'Cancelled');
+    final theirs2 = Directory('$out2.part')..createSync();
+    File(p(theirs2, 'keep.txt')).writeAsStringSync('not ours either');
+    await tester.runAsync(() async {
+      done = await runExport(app, planExport(app, ExportScope.notebook, null),
+          ExportFormat.markdown, out2,
+          asFolder: true, isCancelled: () => true);
+    });
+    expect(done.cancelled, isTrue);
+    expect(File(p(theirs2, 'keep.txt')).readAsStringSync(), 'not ours either');
+
+    // A single file: a file already named "<name>.part" is somebody's too.
+    final pdf = p(tmp, 'Biology.pdf');
+    File('$pdf.part').writeAsStringSync('their file');
+    await tester.runAsync(() async {
+      done = await runExport(app, planExport(app, ExportScope.notebook, null),
+          ExportFormat.pdf, pdf);
+    });
+    expect(File(pdf).existsSync(), isTrue);
+    expect(File('$pdf.part').readAsStringSync(), 'their file');
+  });
+
   testWidgets('the size of an export counts the text, the picture and the '
       'files', (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

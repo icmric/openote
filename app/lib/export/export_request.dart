@@ -328,6 +328,23 @@ class ExportOutcome {
   final bool cancelled;
 }
 
+/// **A staging path that is certain to be new.** `<destination>.part` when
+/// nothing is there, else `.part-2`, `.part-3`, and so on. An export used to
+/// delete whatever sat at `<destination>.part` (a folder, recursively) before
+/// writing and again on cancel or error, which is somebody else's data when
+/// the name was theirs (#109). The only thing an export may delete is a
+/// staging path it chose itself, and this is how it chooses one.
+String _newStagingPath(String destination) {
+  var path = '$destination.part';
+  for (var n = 2;
+      FileSystemEntity.typeSync(path, followLinks: false) !=
+          FileSystemEntityType.notFound;
+      n++) {
+    path = '$destination.part-$n';
+  }
+  return path;
+}
+
 /// Thrown by [runExport] when it is told to stop.
 class ExportCancelled implements Exception {
   const ExportCancelled();
@@ -352,7 +369,7 @@ Future<ExportOutcome> runExport(
   if (asFolder && format == ExportFormat.markdown) {
     return _runFolderExport(app, plan, destination, onProgress, isCancelled);
   }
-  final part = File('$destination.part');
+  final part = File(_newStagingPath(destination));
   var missing = 0, picturedCount = 0, notExported = 0;
   void step(int done) {
     if (isCancelled?.call() ?? false) throw const ExportCancelled();
@@ -360,7 +377,6 @@ Future<ExportOutcome> runExport(
   }
 
   try {
-    if (await part.exists()) await part.delete();
     switch (format) {
       case ExportFormat.pdf:
         final bytes = await buildPagesPdf(
@@ -414,7 +430,7 @@ Future<ExportOutcome> _runFolderExport(
     String destination,
     void Function(int done, int total)? onProgress,
     bool Function()? isCancelled) async {
-  final part = Directory('$destination.part');
+  final part = Directory(_newStagingPath(destination));
   void step(int done) {
     if (isCancelled?.call() ?? false) throw const ExportCancelled();
     onProgress?.call(done, plan.pages.length);
@@ -427,7 +443,6 @@ Future<ExportOutcome> _runFolderExport(
   }
 
   try {
-    await clear();
     await part.create(recursive: true);
     final missing = await _writeMarkdown(app, plan, _FolderOut(part), step);
     if (isCancelled?.call() ?? false) throw const ExportCancelled();
