@@ -8,6 +8,7 @@ library;
 import 'package:flutter/gestures.dart';
 
 import '../core/pen_buttons.dart';
+import '../model/models.dart';
 import '../state/app_state.dart';
 
 /// **Which pen buttons mean "erase".**
@@ -134,3 +135,28 @@ bool touchShouldDraw({
   if (mode == TouchDrawing.always) return true;
   return !penEverSeen && !stylusActive;
 }
+
+/// One run `[from, to)` of [s] as a new stroke, with a fresh id, for the area
+/// eraser's surviving pieces (#73).
+///
+/// Every per-point channel goes through [_cut]. The pressure, tilt and time
+/// channels may be empty or shorter than the points (a file from another tool,
+/// an import that writes an empty `t`), and a bare `sublist` over such a list
+/// threw a RangeError that stopped the eraser. A channel that does not cover
+/// the whole run is dropped from it rather than guessed.
+Stroke strokeRun(Stroke s, int from, int to) => Stroke(
+      tool: s.tool,
+      colorHex: s.colorHex,
+      size: s.size,
+      opacity: s.opacity,
+      x: s.x.sublist(from, to),
+      y: s.y.sublist(from, to),
+      p: _cut(s.p, from, to),
+      tx: _cut(s.tx, from, to),
+      ty: _cut(s.ty, from, to),
+      t: _cut(s.t, from, to),
+      strokeStart: s.strokeStart,
+    );
+
+List<T> _cut<T>(List<T> channel, int from, int to) =>
+    to <= channel.length ? channel.sublist(from, to) : <T>[];

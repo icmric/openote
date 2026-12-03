@@ -529,17 +529,22 @@ void main() {
       expect(loss.any, isFalse);
     });
 
-    test('an image whose bytes never arrived is removed and counted', () {
+    test('a picture that failed leaves the others at their own index (#79)', () {
       final r = readGraphPage(
-          wrap('<img src="https://g/x" /><img src="https://g/y" />'),
+          wrap('<img src="https://g/a" /><img src="https://g/b" />'
+              '<img src="https://g/c" />'),
           title: 'Page');
       final loss = GraphPageLoss();
-      attachImageBytes(
-          r.page, r.images, [null, Uint8List.fromList([9])], loss);
+      final a = Uint8List.fromList([1]), c = Uint8List.fromList([3]);
+      attachImageBytes(r.page, r.images, [a, null, c], loss);
       final maps = (r.page['images'] as List).cast<Map>();
-      // The surviving one stays; the failed one costs its picture and nothing
-      // else on the page.
-      expect(maps, hasLength(1));
+      // The importer keys `onote-img://N` by position, so a failed picture
+      // must keep its slot (with no bytes, which the importer skips) or every
+      // later picture moves to the wrong reference.
+      expect(maps, hasLength(3));
+      expect(maps[0]['bytes'], a);
+      expect(maps[1]['bytes'], isNull);
+      expect(maps[2]['bytes'], c);
       expect(loss.images, 1);
     });
   });
