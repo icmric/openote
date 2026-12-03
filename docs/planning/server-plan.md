@@ -261,6 +261,13 @@ also spreads the load: a class of 30 working at once is about 30 separate actors
      files after a day.
   4. A reader mid-move gets either the rows or the file, never a gap.
   5. The newest part of each log is never sealed.
+- **Range requests (to consider, probably not needed).** R2 supports HTTP range requests, so a reader
+  could fetch only the part of a sealed log it is missing (from its last known offset) instead of the
+  whole file. Because sealed bytes are unchanged and offsets stay valid, this fits the design without
+  changes, and it could help with joining late, resuming, and updates. Not planned for the first
+  build: sealed files are about 1 MB, so whole-file reads are cheap. To investigate: whether range
+  requests are also worth using outside R2 (the Docker folder, update downloads, large files and
+  pictures, resuming an interrupted download).
 - **Sealing is not compaction.** Compaction (dropping old detail from history) is a separate, later
   decision; see §6.10.
 - **Docker** keeps each log as a file on disk; none of the above is needed there.
@@ -733,6 +740,8 @@ per school; AGPL; the protocol specified in this repository so neither side's co
 2. The design round for scaffold layers (§6.7).
 3. The optimisation review (§3), before building.
 4. Whether R2 needs a payment method on a free Cloudflare account (§2).
+5. Whether range requests are worth using, for sealed logs in R2 or elsewhere (§3, Storing logs efficiently).
+6. Whether the sync logic is safe for several live editors, found by the sync review (docs/reviews/).
 
 Ideas deliberately left for later (a web version, students seeing each other's pointers, linked
 scaffolds, paste sources, compaction, a Windows Server build, more devices per student) are listed in
