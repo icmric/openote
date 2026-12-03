@@ -201,7 +201,11 @@ class SyncRecorder {
       if (op.lamport > lamport) lamport = op.lamport;
       if (op.device == device.id && op.seq > seq) seq = op.seq;
     }
-    final state = Materializer()..applyAll(all);
+    // Capped tails from here on, created only for keys that get an op after
+    // open, so a cold notebook costs what it did before the rework.
+    final state = Materializer(keepOps: false)
+      ..applyAll(all)
+      ..dropTails();
     final recorder = SyncRecorder._(
       notebookId: notebookId,
       store: store,
@@ -313,9 +317,38 @@ class SyncRecorder {
         if (op.lamport > lamport) lamport = op.lamport;
         if (op.seq > (seqs[op.device] ?? 0)) seqs[op.device] = op.seq;
       }
-      return (Materializer()..applyAll(all), seqs, lamport);
+      // Tails dropped HERE, before the hand-off: a self-contained replay keeps
+      // every op per key, which must not be what crosses back.
+      return (
+        Materializer(keepOps: false)
+          ..applyAll(all)
+          ..dropTails(),
+        seqs,
+        lamport
+      );
     });
   }
+
+  /// Every op in the logs for each of [keys], read off the UI thread. The
+  /// slow path of [Materializer]: a key rebuilt from the log because an op
+  /// arrived that sorts before what its tail still holds (a device that was
+  /// offline for a long time).
+  static Future<({String where, Map<String, List<Op>> ops})> _opsForKeys(
+      String dirPath, Set<String> keys) {
+    return offThread(() {
+      final out = {for (final k in keys) k: <Op>[]};
+      for (final op in OpLogStore(Directory(dirPath)).readAll()) {
+        for (final k in keysOf(op)) {
+          out[k]?.add(op);
+        }
+      }
+      return (where: offThreadName, ops: out);
+    });
+  }
+
+  /// Where the last slow-path read ran, for a test (see [offThreadName]).
+  @visibleForTesting
+  static String? debugSlowPathIsolate;
 
   Op _op(OpKind kind, Map<String, dynamic> data,
           {int version = opWriteVersion}) =>
@@ -872,6 +905,30 @@ class SyncRecorder {
   /// the next local save would re-record the remote's changes as if they were
   /// ours, doubling every incoming edit.
   ({Set<String> pages, bool treeChanged}) applyForeign(List<Op> ops) {
+    final changed = _applyForeignOps(ops);
+    // The slow path, on this thread: for tests and callers that cannot wait.
+    // The pull uses [applyForeignAsync], which reads off the UI thread.
+    if (state.staleKeys.isNotEmpty) {
+      final all = store.readAll();
+      state.rebuildStale((k) => all.where((o) => keysOf(o).contains(k)));
+    }
+    return changed;
+  }
+
+  /// [applyForeign], with the slow path's log read off the UI thread.
+  Future<({Set<String> pages, bool treeChanged})> applyForeignAsync(
+      List<Op> ops) async {
+    final changed = _applyForeignOps(ops);
+    final stale = state.staleKeys;
+    if (stale.isNotEmpty) {
+      final found = await _opsForKeys(store.dir.path, stale);
+      debugSlowPathIsolate = found.where;
+      state.rebuildStale((k) => found.ops[k] ?? const <Op>[]);
+    }
+    return changed;
+  }
+
+  ({Set<String> pages, bool treeChanged}) _applyForeignOps(List<Op> ops) {
     final pages = <String>{};
     var treeChanged = false;
     for (final op in ops) {

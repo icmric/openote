@@ -2989,7 +2989,9 @@ class AppState extends ChangeNotifier
     // be overwritten by the materialised page we're about to write.
     await flushSave();
 
-    final changed = r.applyForeign(pending);
+    // Async only for the materialiser's slow path (an op older than what a
+    // key's tail holds), whose log read runs off the UI thread.
+    final changed = await r.applyForeignAsync(pending);
 
     // **Settle the bytes before the pages that reference them.**
     //

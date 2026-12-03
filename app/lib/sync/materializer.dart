@@ -6,6 +6,19 @@
 /// order the logs arrived in. Anything that reads the clock, the filesystem or
 /// random state here would break convergence in a way that is very hard to
 /// observe.
+///
+/// **Arrival order cannot change the answer** (sync-core-rework.md D2). Ops
+/// reach a running device in arrival order: its own as it writes them, other
+/// devices' as transports deliver them. Applying each on top of whatever was
+/// there made the result last-writer-wins by ARRIVAL, so a long-running device
+/// and a fresh join could show different content for ever (#69). Now every op
+/// is routed to the keys it touches (`page:<id>`, `node:<id>`, `meta`; blobs are
+/// a set), and each key's state is the fold of that key's ops in total order:
+/// an op that sorts after the key's last one is applied directly (every sorted
+/// replay is only this), and one that sorts earlier rewinds the key to a
+/// checkpoint and replays its tail with the op in its place. No op reads a key
+/// it is not routed to, so the per-key folds are the fold of the whole sorted
+/// list.
 library;
 
 import '../model/models.dart' show Block, PageProps, nodeKindFromWire;
@@ -42,6 +55,18 @@ class MatNode {
   /// Set by `node.delete`, cleared **only** by `node.restore`.
   int? deletedAt;
 
+  /// A detached copy, for a key's checkpoint: apply mutates nodes in place.
+  MatNode copy() => MatNode(id)
+    ..kind = kind
+    ..parentId = parentId
+    ..title = title
+    ..position = position
+    ..color = color
+    ..level = level
+    ..createdAt = createdAt
+    ..updatedAt = updatedAt
+    ..deletedAt = deletedAt;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'kind': kind,
@@ -60,10 +85,120 @@ class MatNode {
 class MatPage {
   final Map<String, Map<String, dynamic>> blocks = {};
   Map<String, dynamic> props = {};
+
+  /// A copy for a key's checkpoint. Shallow on purpose: apply never mutates a
+  /// block map or the props map in place, it replaces them, so the copy shares
+  /// the values safely.
+  MatPage copy() => MatPage()
+    ..blocks.addAll(blocks)
+    ..props = props;
+}
+
+/// Every op a key has ever had, from the log, for the slow path: a key is
+/// rebuilt from these when an op arrives that sorts before what its tail still
+/// holds. See [Materializer.attachHistory].
+typedef KeyHistory = Iterable<Op> Function(String key);
+
+/// Where an op sits in the total order: `(lamport, device, seq)`, the same
+/// three fields [Op.compare] reads, without holding on to the op's payload.
+typedef OpStamp = ({int lamport, String device, int seq});
+
+OpStamp stampOf(Op op) => (lamport: op.lamport, device: op.device, seq: op.seq);
+
+int compareStamps(OpStamp a, OpStamp b) {
+  final l = a.lamport.compareTo(b.lamport);
+  if (l != 0) return l;
+  final d = a.device.compareTo(b.device);
+  if (d != 0) return d;
+  return a.seq.compareTo(b.seq);
+}
+
+/// The keys [op] touches, in the routing of sync-core-rework.md D2. Empty for
+/// an op with nothing to apply (a malformed payload, a blob, an unknown kind,
+/// an unreadable envelope).
+List<String> keysOf(Op op) {
+  if (!op.envelopeReadable) return const [];
+  final d = op.map;
+  switch (op.kind) {
+    case OpKind.blockSet:
+    case OpKind.blockRemove:
+    case OpKind.blockPatch:
+    case OpKind.inkStrokes:
+    case OpKind.pageProps:
+      final pid = d['pageId'];
+      return pid is String ? ['page:$pid'] : const [];
+    case OpKind.nodeUpsert:
+    case OpKind.nodeDelete:
+    case OpKind.nodeRestore:
+      final id = d['id'];
+      return id is String ? ['node:$id'] : const [];
+    case OpKind.nodePurge:
+      // The one op with an effect on two keys: it removes the node AND the
+      // page's content.
+      final id = d['id'];
+      return id is String ? ['node:$id', 'page:$id'] : const [];
+    case OpKind.notebookMeta:
+      return const ['meta'];
+    case OpKind.blobPut:
+    case OpKind.unknown:
+      return const [];
+  }
+}
+
+/// One key's recent history: its state before [ops] ([checkpoint], taken
+/// after the op stamped [since], or from nothing when that is null) and [ops]
+/// themselves, sorted.
+class _Tail {
+  _Tail(this.checkpoint, this.since);
+  Object? checkpoint;
+  OpStamp? since;
+  final List<Op> ops = [];
+
+  /// Encoded size of each op in [ops], for the byte cap.
+  final List<int> sizes = [];
+  int bytes = 0;
+
+  void add(Op op) => insert(ops.length, op);
+
+  void insert(int i, Op op) {
+    ops.insert(i, op);
+    final n = op.encode().length;
+    sizes.insert(i, n);
+    bytes += n;
+  }
+
+  void dropFirst(int n) {
+    for (var i = 0; i < n; i++) {
+      bytes -= sizes[i];
+    }
+    ops.removeRange(0, n);
+    sizes.removeRange(0, n);
+  }
 }
 
 /// Notebook state rebuilt from ops.
+///
+/// Two ways to run, and the answer is the same in both:
+///
+///  * **Self-contained** (the default): every op applied is kept (by
+///    reference), so an op in any arrival order is placed exactly, by
+///    rebuilding its key from them. What a replay of a list wants, and what a
+///    test wants. A sorted replay never rebuilds anything and costs what it did
+///    before the rework.
+///  * **With a history** ([attachHistory], or [dropTails] and later
+///    [rebuildStale]): what the recorder's long-lived state uses. Nothing is
+///    kept for the replay at open; a key gets a capped tail at its first op
+///    after that, so a cold notebook costs what it did before. An op older than
+///    a key's tail rebuilds that key from the log (the slow path). The caps only
+///    choose between the fast rebuild and the slow one; they never change the
+///    result.
 class Materializer {
+  /// [keepOps] false skips self-contained mode's record of every op, for a
+  /// replay of a sorted list whose caller attaches a history (or calls
+  /// [dropTails]) next, as the recorder's open does. Until then an op out of
+  /// order waits in [staleKeys].
+  Materializer({bool keepOps = true}) : _own = keepOps ? [] : null;
+
   final Map<String, MatNode> nodes = {};
   final Map<String, MatPage> pages = {};
   final Set<String> blobs = {};
@@ -74,6 +209,8 @@ class Materializer {
   /// replayed completely" from "the log replayed as far as I understand it" —
   /// a distinction that matters enormously for the rebuild-equals-container
   /// check, which would otherwise report a spurious mismatch as data loss.
+  ///
+  /// Kept in total order, whatever order they arrived in.
   final List<Op> skipped = [];
 
   /// The subset of [skipped] this build must not merely ignore: ops whose
@@ -89,6 +226,72 @@ class Materializer {
   /// notebook read-only.
   final List<Op> unsupported = [];
 
+  /// Per key: the last op in its fold (held for its stamp). One map per key
+  /// kind ([_page], [_node], [_meta]), keyed by the bare id, so the path every
+  /// replay takes builds no strings.
+  final List<Map<String, Op>> _last = [{}, {}, {}];
+
+  /// Per key: the recent ops that can be rewound without the log.
+  final List<Map<String, _Tail>> _tails = [{}, {}, {}];
+
+  static const int _page = 0, _node = 1, _meta = 2;
+  static const List<String> _prefix = ['page:', 'node:', 'meta'];
+  static String _keyString(int kind, String id) =>
+      kind == _meta ? 'meta' : '${_prefix[kind]}$id';
+
+  /// Per device: the highest seq applied. A device's ops are applied in seq
+  /// order (its own as written, others' as contiguous runs, a replay in total
+  /// order, where one writer's Lamports rise with its seqs), so this says
+  /// which of the log's ops this state has seen: the slow path rebuilds from
+  /// those and no others.
+  final Map<String, int> _through = {};
+
+  /// Whether the op being applied is at or under its device's [_through].
+  bool _redelivered = false;
+
+  /// Self-contained mode: every op applied, the history of last resort.
+  List<Op>? _own;
+
+  KeyHistory? _history;
+
+  /// After [attachHistory] or [dropTails]: a key starts a tail at its first op.
+  bool _lazyTails = false;
+
+  /// Tail caps per key. Lowered by tests to force the slow path.
+  int tailCap = 128;
+  int tailBytes = 512 * 1024;
+
+  /// Keys whose state is behind an op that sorts before their tail, waiting
+  /// for [rebuildStale]. Only ever non-empty after [dropTails] with no
+  /// history attached: every other mode rebuilds at once.
+  Set<String> get staleKeys => _stale.keys.toSet();
+  final Map<String, List<Op>> _stale = {};
+
+  /// How many keys were rebuilt from the log (the slow path), for tests and
+  /// the measurements in the progress log.
+  int slowRebuilds = 0;
+
+  /// How many times a key was rewound and replayed from its tail.
+  int rewinds = 0;
+
+  /// Rebuild from [history] when a tail is not enough, and keep capped tails
+  /// from now on. Drops what self-contained mode kept for the replay so far.
+  void attachHistory(KeyHistory history) {
+    _history = history;
+    dropTails();
+  }
+
+  /// Stop keeping ops for the replay so far, without attaching a history: for
+  /// a state handed to another isolate, or one whose slow path runs elsewhere.
+  /// An op that needs the log then waits in [staleKeys] for [rebuildStale].
+  void dropTails() {
+    for (final t in _tails) {
+      t.clear();
+    }
+    _own = null;
+    _lazyTails = true;
+  }
+
   void applyAll(Iterable<Op> ops) {
     for (final op in ops) {
       apply(op);
@@ -96,6 +299,15 @@ class Materializer {
   }
 
   void apply(Op op) {
+    _own?.add(op);
+    final through = _through[op.device];
+    // Already applied, by the same reading of [_through] the slow path uses:
+    // the pull hands back ops above the container's watermark, which the
+    // replay at open has already folded. Such an op must not send its keys to
+    // the log (see [_place]).
+    _redelivered = through != null && op.seq <= through;
+    if (through == null || op.seq > through) _through[op.device] = op.seq;
+
     // **THE ENVELOPE GATE.** `Op.decode` has always read `v` and `enc` into
     // [Op.version] and [Op.encryption], and nothing ever compared either of
     // them to what this build can actually apply. Measured before this line
@@ -113,10 +325,220 @@ class Materializer {
     // Strictly `>`: a v1 op is the entire population of every log on disk
     // today and must go straight through.
     if (!op.envelopeReadable) {
-      unsupported.add(op);
-      skipped.add(op);
+      _insertSorted(unsupported, op);
+      _insertSorted(skipped, op);
       return;
     }
+    final d = op.map;
+    switch (op.kind) {
+      case OpKind.unknown:
+        _insertSorted(skipped, op);
+      case OpKind.blobPut:
+        // A set: the order of arrival cannot matter.
+        final h = d['hash'] as String?;
+        if (h != null) blobs.add(h);
+      case OpKind.blockSet:
+      case OpKind.blockRemove:
+      case OpKind.blockPatch:
+      case OpKind.inkStrokes:
+      case OpKind.pageProps:
+        final pid = d['pageId'];
+        if (pid is String) _place(_page, pid, op);
+      case OpKind.nodeUpsert:
+        final id = d['id'];
+        if (id is! String) return;
+        // **An unrecognised kind is recorded, not coerced.** Decided by the
+        // op alone, so it is recorded here, once, and not in the fold (which a
+        // rewind replays).
+        final wireKind = d['kind'] as String?;
+        if (wireKind != null && nodeKindFromWire(wireKind) == null) {
+          _insertSorted(skipped, op);
+        }
+        _place(_node, id, op);
+      case OpKind.nodeDelete:
+      case OpKind.nodeRestore:
+        final id = d['id'];
+        if (id is String) _place(_node, id, op);
+      case OpKind.nodePurge:
+        final id = d['id'];
+        if (id is! String) return;
+        _place(_node, id, op);
+        _place(_page, id, op);
+      case OpKind.notebookMeta:
+        _place(_meta, '', op);
+    }
+  }
+
+  static void _insertSorted(List<Op> list, Op op) {
+    var i = list.length;
+    while (i > 0 && Op.compare(list[i - 1], op) > 0) {
+      i--;
+    }
+    list.insert(i, op);
+  }
+
+  /// Put [op] into the fold of the key ([kind], [id]) at its place in the
+  /// total order.
+  void _place(int kind, String id, Op op) {
+    if (_stale.isNotEmpty) {
+      final parked = _stale[_keyString(kind, id)];
+      if (parked != null) {
+        // Already waiting for the log; the rebuild includes this op too.
+        parked.add(op);
+        return;
+      }
+    }
+    final lasts = _last[kind];
+    final last = lasts[id];
+    if (last == null || Op.compare(op, last) > 0) {
+      // In order: the path every sorted replay takes, at today's cost.
+      var tail = _tails[kind][id];
+      if (tail == null && _lazyTails) {
+        // A capped tail starts at the key's first op after open, with a
+        // checkpoint of the state that op is applied to.
+        tail = _tails[kind][id] =
+            _Tail(_capture(kind, id), last == null ? null : stampOf(last));
+      }
+      _applyTo(kind, op);
+      lasts[id] = op;
+      if (tail != null) {
+        tail.add(op);
+        _trim(kind, id, tail);
+      }
+      return;
+    }
+    // Out of order. Rewind to the checkpoint and replay with the op in its
+    // place, when the tail reaches back far enough.
+    final stamp = stampOf(op);
+    final tail = _tails[kind][id];
+    final since = tail?.since;
+    if (tail != null && (since == null || compareStamps(stamp, since) > 0)) {
+      var i = tail.ops.length;
+      while (i > 0 && Op.compare(tail.ops[i - 1], op) > 0) {
+        i--;
+      }
+      // The same op delivered twice (same device, seq and Lamport) is
+      // applied once. Applying it again changed nothing before either: a set,
+      // a removal and ink puts are idempotent, and a repeated patch no longer
+      // matches its base.
+      if (i > 0 && Op.compare(tail.ops[i - 1], op) == 0) return;
+      tail.insert(i, op);
+      _rebuildFromTail(kind, id, tail);
+      rewinds++;
+      _trim(kind, id, tail);
+      return;
+    }
+    if (since != null && compareStamps(stamp, since) == 0) return;
+    if (Op.compare(op, last) == 0) return;
+    // An op this state applied before its tail began: nothing to redo.
+    if (_redelivered) return;
+    // Older than anything a tail holds: the slow path.
+    final key = _keyString(kind, id);
+    _stale[key] = [op];
+    final own = _own;
+    final history = _history ??
+        (own == null
+            ? null
+            : (String k) => own.where((o) => keysOf(o).contains(k)));
+    if (history != null) _rebuildFromHistory(key, history(key));
+  }
+
+  void _rebuildFromTail(int kind, String id, _Tail tail) {
+    _restore(kind, id, tail.checkpoint);
+    for (final o in tail.ops) {
+      _applyTo(kind, o);
+    }
+    _last[kind][id] = tail.ops.last;
+  }
+
+  /// Keep a tail within its caps by folding its oldest half into the
+  /// checkpoint. Never below one op.
+  void _trim(int kind, String id, _Tail tail) {
+    if (tail.ops.length <= tailCap && tail.bytes <= tailBytes) return;
+    if (tail.ops.length <= 1) return;
+    final keep = (tail.ops.length / 2).floor().clamp(1, tailCap);
+    final fold = tail.ops.length - keep;
+    final current = _capture(kind, id);
+    _restore(kind, id, tail.checkpoint);
+    for (final o in tail.ops.take(fold)) {
+      _applyTo(kind, o);
+    }
+    tail.checkpoint = _capture(kind, id);
+    tail.since = stampOf(tail.ops[fold - 1]);
+    tail.dropFirst(fold);
+    _restore(kind, id, current);
+  }
+
+  /// Rebuild [key] from every op [all] holds for it that this state has
+  /// applied (an op on disk that was never applied here stays out: the caller
+  /// has not been told about it), plus the ops parked for it.
+  void _rebuildFromHistory(String key, Iterable<Op> all) {
+    final kind = key == 'meta' ? _meta : (key.startsWith('page:') ? _page : _node);
+    final id = kind == _meta ? '' : key.substring(5);
+    final parked = _stale.remove(key) ?? const <Op>[];
+    final seen = <OpStamp>{};
+    final ops = <Op>[];
+    for (final o in [...parked, ...all]) {
+      if (!keysOf(o).contains(key)) continue;
+      if (o.seq > (_through[o.device] ?? 0)) continue;
+      if (!seen.add(stampOf(o))) continue;
+      ops.add(o);
+    }
+    ops.sort(Op.compare);
+    _restore(kind, id, null);
+    final tail = _Tail(null, null);
+    for (final o in ops) {
+      _applyTo(kind, o);
+      tail.add(o);
+    }
+    if (ops.isEmpty) {
+      _last[kind].remove(id);
+      _tails[kind].remove(id);
+    } else {
+      _last[kind][id] = ops.last;
+      _tails[kind][id] = tail;
+      _trim(kind, id, tail);
+    }
+    slowRebuilds++;
+  }
+
+  /// Rebuild every key in [staleKeys] from [history]: the slow path for a
+  /// state with no history attached, whose caller fetched the ops elsewhere
+  /// (off the UI thread) and hands them in here.
+  void rebuildStale(KeyHistory history) {
+    for (final key in staleKeys) {
+      _rebuildFromHistory(key, history(key));
+    }
+  }
+
+  /// A detached copy of a key's state, or null when there is none.
+  Object? _capture(int kind, String id) => switch (kind) {
+        _page => pages[id]?.copy(),
+        _node => nodes[id]?.copy(),
+        _ => meta,
+      };
+
+  void _restore(int kind, String id, Object? snapshot) {
+    switch (kind) {
+      case _page:
+        if (snapshot == null) {
+          pages.remove(id);
+        } else {
+          pages[id] = (snapshot as MatPage).copy();
+        }
+      case _node:
+        if (snapshot == null) {
+          nodes.remove(id);
+        } else {
+          nodes[id] = (snapshot as MatNode).copy();
+        }
+      default:
+        meta = (snapshot as Map<String, dynamic>?) ?? {};
+    }
+  }
+
+  /// [op]'s effect on the key of [kind], and nothing else.
+  void _applyTo(int kind, Op op) {
     final d = op.map;
     switch (op.kind) {
       case OpKind.nodeUpsert:
@@ -127,18 +549,12 @@ class Materializer {
         // omission is what implements delete-wins (ADR-0006 §6a.3): an edit
         // that raced a delete cannot resurrect the node, no matter which one
         // sorts later. Only an explicit restore brings it back.
-        // **An unrecognised kind is recorded, not coerced.** The string is kept
-        // verbatim — a re-serialised node still says what the writer said — and
-        // the op is reported as skipped so nothing downstream writes it out as
-        // something else. The fold in `AppState._syncPullLocked` used to map
-        // any unknown word to `NodeKind.page`, which is how `sectionGroup`
-        // turned six section groups per notebook into pages, and a page carries
-        // a `page_mirror` foreign key and a `level` that a section group has no
-        // business having (v0.17 plan, Step 3).
+        // The kind string is kept verbatim (an unknown one is in [skipped]),
+        // so a re-serialised node still says what the writer said. The fold
+        // in `AppState._syncPullLocked` used to map any unknown word to
+        // `NodeKind.page`, which is how `sectionGroup` turned six section
+        // groups per notebook into pages (v0.17 plan, Step 3).
         final wireKind = d['kind'] as String?;
-        if (wireKind != null && nodeKindFromWire(wireKind) == null) {
-          skipped.add(op);
-        }
         n.kind = wireKind ?? n.kind;
         n.parentId = d.containsKey('parentId') ? d['parentId'] as String? : n.parentId;
         n.title = d['title'] as String? ?? n.title;
@@ -161,8 +577,8 @@ class Materializer {
       case OpKind.nodePurge:
         final id = d['id'] as String?;
         if (id == null) return;
-        nodes.remove(id);
-        pages.remove(id);
+        if (kind == _node) nodes.remove(id);
+        if (kind == _page) pages.remove(id);
 
       case OpKind.blockSet:
         final pid = d['pageId'] as String?;
@@ -176,8 +592,8 @@ class Materializer {
       case OpKind.blockPatch:
         final pid = d['pageId'] as String?;
         final bid = d['blockId'] as String?;
-        final key = d['k'] as String?;
-        if (pid == null || bid == null || key == null) return;
+        final k = d['k'] as String?;
+        if (pid == null || bid == null || k == null) return;
         final block = pages[pid]?.blocks[bid];
         // Absent page or block → drop it, for the same reasons as the ink op
         // below: a concurrent `block.remove` ordered earlier, or an op from a
@@ -186,14 +602,14 @@ class Materializer {
         final content = <String, dynamic>{
           ...?(block['content'] as Map?)?.cast<String, dynamic>()
         };
-        final old = content[key];
+        final old = content[k];
         if (old is! String) return;
         // **A patch against text this is not.** See [applyTextPatch]: refusing
         // is not a lost edit so much as the last-writer-wins resolution this
         // collision has always had.
         final next = applyTextPatch(old, d);
         if (next == null) return;
-        content[key] = next;
+        content[k] = next;
         final patched = <String, dynamic>{...block, 'content': content};
         final movedTo = (d['rect'] as Map?)?.cast<String, dynamic>();
         if (movedTo != null) {
@@ -271,15 +687,12 @@ class Materializer {
         if (pid == null || props is! Map) return;
         pages.putIfAbsent(pid, MatPage.new).props = props.cast<String, dynamic>();
 
-      case OpKind.blobPut:
-        final h = d['hash'] as String?;
-        if (h != null) blobs.add(h);
-
       case OpKind.notebookMeta:
         meta = {...meta, ...d};
 
+      case OpKind.blobPut:
       case OpKind.unknown:
-        skipped.add(op);
+        break;
     }
   }
 

@@ -98,6 +98,39 @@ Other streams: do not change these while this branch is open. Listed before any 
   `sync_conformance_test.dart` runs them; new cases only with `ONOTE_WRITE_CONFORMANCE=1`, which
   never rewrites an existing file.
 
+### S1: the replay is order-independent (D2), fixes B (#69)
+
+- **Root cause as found:** `applyForeign` applied each incoming op on top of whatever was already
+  there, and `Materializer.apply` is last-applied-wins. An older op arriving later overwrote a newer
+  one, so two devices could hold different pages for ever. `skipped` and `unsupported` were also
+  kept in arrival order, so even the lists differed.
+- **Design:** every op is routed to the keys it touches (`keysOf`: `page:<id>`, `node:<id>`, purge
+  to both, `meta`; blobs and unknown kinds to none). Per key the materialiser keeps the last op
+  applied and, after open, a lazy capped tail (128 ops or 512 KB) with a checkpoint of the key's
+  state before it. In-order ops apply directly (the path every replay takes). An out-of-order op
+  inside the tail rewinds to the checkpoint and replays. An op older than the tail takes the slow
+  path: rebuild that key from the log, using only ops this state has applied (per-device seq
+  `_through`). The recorder parks such keys as stale and `applyForeignAsync` reads the log for them
+  off the UI thread; `applyForeign` (tests, callers that cannot wait) does it inline. An op
+  delivered twice is applied once (same stamp in the tail, or at or under its device's `_through`,
+  which is the first pull after open re-delivering what the replay already folded). `skipped` and
+  `unsupported` are kept in total order. Per-kind semantics are copied verbatim from the old
+  `apply`, so a sorted replay gives exactly what it gave before.
+- **Tests:** `materializer_order_test.dart`: 10,000 seeds of random ops from three devices, each
+  delivered in random arrival order (bursts per device, as a transport does) to a self-contained
+  materialiser, to a capped one with tiny caps (forcing rewinds and slow rebuilds), to a reopened
+  one that is re-sent what it already has, and twice over. All must equal the sorted replay,
+  including the `skipped` lists. With arrival-order apply put back, 298 of 300 seeds fail; with the
+  re-delivery rule removed, 298 of 300 fail. Two more tests: the recorder's slow path runs off the
+  UI thread, and it rebuilds only from ops the state has seen. Finding B now passes. The
+  conformance corpus and the 40-notebook pin still match.
+- **Cost:** replaying 150k ops went from 119 ms to 143 ms (median of 9); opening (read plus
+  replay) from 900 ms to 924 ms, +2.7%, inside the plan's 5% bar. Memory at open is unchanged
+  (no tails until a key gets an op after open).
+- **Known limit until S3:** "at or under `_through` means applied" assumes each device's ops arrive
+  in seq order without gaps. Today's pull does not check for gaps; S3 makes the transport stop at
+  one, which makes the assumption hold.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
