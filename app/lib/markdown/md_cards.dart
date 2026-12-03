@@ -31,19 +31,22 @@ library;
 import '../core/ids.dart';
 import '../model/card_upgrade.dart' show cardReferenceAlt;
 import '../model/inline_atom.dart';
+import 'md_lex.dart';
 
 /// The opening tag every exported card starts with.
 const String cardDetailsOpen = '<details class="onote-card">';
 
 final RegExp _open = RegExp(r'''^\s*<details\b[^>]*\bonote-card\b[^>]*>\s*$''');
-final RegExp _fenceLine = RegExp(r'^ {0,3}(`{3,}|~{3,})');
 
 /// One card, as Markdown. Either side may be empty.
 String cardToMarkdown(String front, String back) {
   // The two closing tags would end the block early if they appeared in the
   // writing; they are written as text instead and read back as themselves.
+  // Writing that already holds that text (`&lt;/details>`, as in this very
+  // sentence) gets one more `amp;` so the reader can tell it apart (#94).
   String safe(String s) => s
       .trim()
+      .replaceAllMapped(_escapedTag, (m) => '&amp;${m[1]}lt;/${m[2]}>')
       .replaceAll('</summary>', '&lt;/summary>')
       .replaceAll('</details>', '&lt;/details>');
   final f = safe(front), b = safe(back);
@@ -52,8 +55,17 @@ String cardToMarkdown(String front, String back) {
   return '$cardDetailsOpen\n$summary\n\n$b\n\n</details>';
 }
 
-String _unsafe(String s) =>
-    s.replaceAll('&lt;/summary>', '</summary>').replaceAll('&lt;/details>', '</details>');
+/// `&lt;/summary>` or `&lt;/details>`, with any number of `amp;` after the `&`.
+final RegExp _escapedTag = RegExp(r'&((?:amp;)*)lt;/(summary|details)>');
+
+/// The reverse of the escaping in [cardToMarkdown]: no `amp;` is the tag
+/// itself, otherwise one `amp;` is taken off. A card exported before #94
+/// holds only the first kind, and reads back as it always did.
+String _unsafe(String s) => s.replaceAllMapped(
+    _escapedTag,
+    (m) => m[1]!.isEmpty
+        ? '</${m[2]}>'
+        : '&${m[1]!.substring(4)}lt;/${m[2]}>');
 
 String _trimBlankEdges(List<String> lines) {
   var a = 0, z = lines.length;
@@ -137,20 +149,14 @@ String _trimBlankEdges(List<String> lines) {
   final lines = text.split('\n');
   final out = <String>[];
   final atoms = <InlineAtom>[];
-  String? fence;
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
-    final f = _fenceLine.firstMatch(line);
+    // Code is left alone: a `<details>` written inside a fence is a sample.
+    final fence = openFence(line);
     if (fence != null) {
-      out.add(line);
-      if (f != null && f.group(1)![0] == fence[0] && f.group(1)!.length >= fence.length) {
-        fence = null;
-      }
-      continue;
-    }
-    if (f != null) {
-      fence = f.group(1);
-      out.add(line);
+      final e = fenceEnd(lines, i, fence);
+      out.addAll(lines.sublist(i, e.end));
+      i = e.end - 1;
       continue;
     }
     final card = parseDetailsCard(lines, i);
