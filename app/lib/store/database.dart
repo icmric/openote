@@ -316,16 +316,27 @@ void _dropBlobRefsBlobsFk(CommonDatabase db) {
 /// **`TRUNCATE`, not `PASSIVE` or `FULL`**: the other two fold the pages in and
 /// leave the file at its high-water mark, which is the state being fixed.
 ///
-/// Best-effort. A checkpoint can legitimately fail — another connection is
-/// mid-read, the volume is gone — and that must never stop the app closing. The
-/// data is durable either way; this is about the file's size.
-void checkpointAndClose(CommonDatabase db) {
+/// Best-effort for closing: a checkpoint can legitimately fail — another
+/// connection is mid-read, the volume is gone — and that must never stop the
+/// app closing. The data is durable either way; this is about the file's size.
+///
+/// **But the answer is returned, and a caller that is about to copy the main
+/// file must read it (#109).** Until the `-wal` is folded in, the main file is
+/// NOT the notebook; copying it and deleting the original then loses whatever
+/// the `-wal` held, and the copy still passes `integrity_check`. The pragma
+/// does not throw when a reader blocks it: it returns a row whose first column
+/// is 1 ("busy"), so that is read too. True only when the log was folded in
+/// and truncated.
+bool checkpointAndClose(CommonDatabase db) {
+  var folded = false;
   try {
-    db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+    final rows = db.select('PRAGMA wal_checkpoint(TRUNCATE);');
+    folded = rows.isEmpty || rows.first.columnAt(0) == 0;
   } catch (_) {
-    // Nothing to do about it, and nothing at risk.
+    // Nothing at risk for a plain close; callers that copy check the result.
   }
   db.dispose();
+  return folded;
 }
 
 /// Idempotent DDL — safe to run on every open (all `IF NOT EXISTS`).
