@@ -16,6 +16,7 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
+import '../store/media_store.dart' show MediaStore;
 import 'mirrors.dart' show MirrorTarget;
 
 // ── Backups (restore plan, steps A and C) ─────────────────────────────────
@@ -78,13 +79,29 @@ Future<String?> backUp(
   // **Not due yet, or nothing changed.** Read from the folder, not
   // remembered, so restarting the app does not take another copy at once, and
   // a notebook nobody touched gets no copy at all.
-  if (!force && !_backupDue(sourceDir, target, at, containerPath: containerPath)) {
+  if (!force &&
+      !_backupDue(sourceDir, target, at, containerPath: containerPath)) {
     return null;
   }
 
   // Written under a `.partial` name and renamed when complete, so a copy cut
   // off halfway (app closed, disk full) is never counted as a backup, and
   // never makes an older, whole one look surplus.
+  //
+  // **Per notebook.** Two notebooks whose folders share a name share this
+  // holder (#109), so everything below that counts or removes copies looks at
+  // this notebook's own, told apart by the id in each copy's manifest.
+  final nbId = _notebookIdOf(sourceDir);
+  // A copy by ANOTHER notebook in the very same second is not "the same
+  // notebook" (see below): take the next free second rather than delete it.
+  while (true) {
+    final taken = Directory(p.join(holder, _stamp(at)));
+    final owner = taken.existsSync() ? _notebookIdOf(taken.path) : null;
+    if (!taken.existsSync() || nbId == null || owner == null || owner == nbId) {
+      break;
+    }
+    at = at.add(const Duration(seconds: 1));
+  }
   final finalPath = p.join(holder, _stamp(at));
   final dest = Directory('$finalPath$_partial');
   if (dest.existsSync()) await dest.delete(recursive: true);
@@ -109,7 +126,8 @@ Future<String?> backUp(
     await dest.rename(finalPath);
   }
   // Only once the new copy is whole is anything older removed.
-  await _prune(holder, at, target.every, target.keepVersions);
+  await _prune(holder, at, target.every, target.keepVersions,
+      notebookId: nbId);
   await _collectStore(holder, at);
   return finalPath;
 }
@@ -120,7 +138,7 @@ Future<String?> backUp(
 bool _backupDue(String sourceDir, MirrorTarget target, DateTime now,
     {String? containerPath}) {
   final holder = p.join(target.path, p.basename(sourceDir));
-  final newest = _datedCopies(holder, now)
+  final newest = _datedCopies(holder, now, notebookId: _notebookIdOf(sourceDir))
       .keys
       .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
   if (newest == null) return true;
@@ -192,8 +210,17 @@ Future<void> _writeCopy(String sourceDir, String holder, String dest,
     // Ask SQLite for the copy when we can. The file is open in WAL mode, so
     // recent saves live in the `-wal` beside it and a plain copy can capture
     // a notebook missing the last several — or, mid checkpoint, a torn one.
-    if (snapshot == null || !snapshot(raw)) {
+    //
+    // **A snapshot that fails fails the backup (#88).** Falling back to a plain
+    // copy there is exactly the torn or stale copy the snapshot exists to
+    // avoid, and it would then be checked against itself, promoted to a
+    // backup, and older good copies pruned behind it. A plain copy is only for
+    // a caller with no snapshot function at all.
+    if (snapshot == null) {
       await File(containerPath).copy(raw);
+    } else if (!snapshot(raw)) {
+      throw const FileSystemException(
+          'The notebook file could not be snapshotted for the backup');
     }
     await _gzipChecked(File(raw), File('$raw.gz'));
     await File(raw).delete();
@@ -342,12 +369,33 @@ Future<({String container, String logDir})?> unpackBackup(
   } catch (_) {
     return null;
   }
+  // **Every name is checked before anything is written.** `files.json` is
+  // read from a folder that may have come from anywhere, and its names are
+  // joined into both the source and the destination path: a `..` or an
+  // absolute name would read and write outside the backup and the scratch
+  // folder (#70). A name that is not a plain leaf name, or a list that is not
+  // a list of strings, means the copy is not one of ours: say so, don't guess.
+  final names = <String, List<String>>{};
+  for (final kind in const ['blobs', 'media']) {
+    final raw = list[kind];
+    if (raw == null) {
+      names[kind] = const [];
+      continue;
+    }
+    if (raw is! List) return null;
+    final ok = <String>[];
+    for (final n in raw) {
+      if (n is! String || !MediaStore.isValidName(n)) return null;
+      ok.add(n);
+    }
+    names[kind] = ok;
+  }
   await Directory(scratch).create(recursive: true);
   final container = p.join(scratch, p.basename(gz).replaceFirst(RegExp(r'\.gz$'), ''));
   await File(gz).openRead().transform(gzip.decoder).pipe(File(container).openWrite());
   final holder = p.dirname(copyDir);
   for (final kind in const ['blobs', 'media']) {
-    for (final name in ((list[kind] as List?) ?? const []).cast<String>()) {
+    for (final name in names[kind]!) {
       final from = File(p.join(holder, _store, kind, name));
       if (!from.existsSync()) return null; // damaged: say so, don't guess
       await Directory(p.join(scratch, kind)).create(recursive: true);
@@ -449,9 +497,17 @@ DateTime? _stampOf(String name) {
 /// A folder whose name is not a date Openote wrote, or whose date is after
 /// [now] (the clock was changed), is left out: never counted and never
 /// removed.
-Map<DateTime, String> _datedCopies(String dir, DateTime now) => {
+///
+/// With [notebookId], only that notebook's copies: those whose manifest names
+/// it. A copy whose manifest can't be read is not attributed to anyone, so it
+/// is neither counted nor removed (fail safe). Without an id, every copy.
+Map<DateTime, String> _datedCopies(String dir, DateTime now,
+        {String? notebookId}) =>
+    {
       for (final c in datedCopiesIn(dir))
-        if (!c.at.isAfter(now)) c.at: c.path
+        if (!c.at.isAfter(now) &&
+            (notebookId == null || _notebookIdOf(c.path) == notebookId))
+          c.at: c.path
     };
 
 /// Every dated copy in [holder] (a backup folder's `<Name>.onotebook`), newest
@@ -558,8 +614,9 @@ String _stamp(DateTime t) {
 /// Remove the copies under [dir] that [backupsToRemove] chooses, and any
 /// `.partial` copy over a day old: one Openote abandoned partway, which was
 /// never a backup.
-Future<void> _prune(String dir, DateTime now, Duration every, int keep) async {
-  final copies = _datedCopies(dir, now);
+Future<void> _prune(String dir, DateTime now, Duration every, int keep,
+    {String? notebookId}) async {
+  final copies = _datedCopies(dir, now, notebookId: notebookId);
   final doomed = [
     for (final t in backupsToRemove(copies.keys, now, every, keep)) copies[t]!,
     for (final d in Directory(dir).listSync().whereType<Directory>())
