@@ -424,6 +424,18 @@ getter/setter beside a new `contentRevision`). New code in `lib/sync/remote_appl
   editor shows whatever the replay holds, caret kept. That is D7.2 (phase 2), not the editor; the
   tests use patches made on the text each device had seen, which is what a real device records.
 
+### S8: the phase 2 format ADR (accepted by the owner, 3 December)
+
+- [ADR-0009](../adr/ADR-0009-op-format-phase-2.md), docs only, branch `sync-s8-adr`. Finding that
+  shaped it: every 1.0.x build ignores unknown keys in `d` (checked at the `v1.0.0` tag), and S2 and
+  the conflict-copy work already merge at the writer and record the result as ordinary ops. So the
+  recommendation is to spend no envelope change: a base stamp `b` as an extra data field, and the
+  device whose edit was hidden writes the merge. A gate in `devices/<id>.json` (`reads`) covers what
+  1.0.x truly cannot read (an `OIS2` ink blob, encryption).
+- Found while reading: `Op.fingerprint` is `String.hashCode`, not promised stable across Dart SDKs and
+  not reproducible in TypeScript. ADR §7 proposes sha256 of the line, before conflict-copy merging
+  ships in a release.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
@@ -436,6 +448,10 @@ getter/setter beside a new `contentRevision`). New code in `lib/sync/remote_appl
 - S3: two writers under one device id are caught by compare-and-append on the local log file. A
   server would have to refuse an append whose first seq is not its last seq + 1, and the client then
   forks, the same as `OpLogTakenOver` now.
+- S8: `Op.fingerprint` (the same-stamp tie-break) is the Dart VM's `String.hashCode`. A TypeScript
+  materialiser cannot reproduce it. ADR-0009 §7 proposes sha256 of the line.
+- S8: a server stores batches `{device, firstSeq, lastSeq, keyId, nonce, bytes}`; only device and seq
+  range are readable, which is all opsAfter, gap checks and compare-and-append need.
 - Conflict copies (3 Dec): every file is history now, in the pull as at open, so a folder-synced
   device and a server-synced one agree once the server holds every op. A server must keep two
   different ops under one `(device, seq)` as two records (identity is the stamp and the op's
@@ -467,5 +483,8 @@ getter/setter beside a new `contentRevision`). New code in `lib/sync/remote_appl
 5. **S4: two devices typing in the same box at once** (see the S4 log). Phase 2 (D7.2) is where
    this is fixed; nothing in S4 depends on it.
 
+
+4. ~~ADR-0009's four questions~~ Answered 3 Dec, all as recommended (§8): approach (writer repairs, recommended), purge against a late
+   edit (recycle bin, recommended; S6 waits on it), the gate for formats 1.0.x cannot read, and `OIS2`.
 
 ## Skipped
