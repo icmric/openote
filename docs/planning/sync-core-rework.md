@@ -294,6 +294,10 @@ Tree steps share the same lists and are not affected.
 
 ### D7. One format change, later, spent once (phase 2)
 
+> **S8 (3 Dec 2026):** drafted as [ADR-0009](../adr/ADR-0009-op-format-phase-2.md), *proposed*. It
+> recommends not bumping the envelope at all: base stamps as an extra data field, and the device whose
+> edit was hidden writes the merge as ordinary ops. The text below is the plan as first written.
+
 Phase 1 leaves the merge semantics of existing ops alone. Three things the server will need cannot be
 done without changing what an op means, and an envelope change makes the notebook read-only on every
 older build (op.dart:36). They are bundled into **one** change, decided before the server protocol is
