@@ -95,6 +95,77 @@ void main() {
           isNotNull);
     });
 
+    /// A second notebook whose folder has the same NAME as [src], so both
+    /// land in one holder under a backup target (#109).
+    Directory sameNameOther() {
+      final o = Directory(p.join(root.path, 'elsewhere', 'Notes.onotebook'))
+        ..createSync(recursive: true);
+      Directory(p.join(o.path, 'ops')).createSync();
+      File(p.join(o.path, 'ops', 'dev-b.oplog'))
+          .writeAsStringSync('{"op":"two"}\n' * 50);
+      File(p.join(o.path, 'manifest.json'))
+          .writeAsStringSync('{"notebookId":"nb-2"}');
+      return o;
+    }
+
+    test('one notebook\'s backup never prunes another\'s copies (#109)',
+        () async {
+      final other = sameNameOther();
+      final a = await mirrorNotebook(src.path, target(keep: 1),
+          now: DateTime(2026, 11, 1, 9), force: true);
+      final b = await mirrorNotebook(other.path, target(keep: 1),
+          now: DateTime(2026, 11, 1, 12), force: true);
+      expect(Directory(b!).existsSync(), isTrue);
+      expect(Directory(a!).existsSync(), isTrue,
+          reason: 'notebook A\'s only copy belongs to A, not to B\'s count');
+    });
+
+    test('another notebook\'s recent copy does not make this one "not due"'
+        ' (#109)', () async {
+      final other = sameNameOther();
+      await mirrorNotebook(src.path, target(),
+          now: DateTime(2026, 11, 1, 9), force: true);
+      // Half an hour later, under the one-hour interval: B has no copy of its
+      // own, so it is due whatever A's newest copy says.
+      final b = await mirrorNotebook(other.path, target(),
+          now: DateTime(2026, 11, 1, 9, 30));
+      expect(b, isNotNull);
+    });
+
+    test('a failed container snapshot fails the backup and prunes nothing (#88)',
+        () async {
+      final container = File(p.join(root.path, 'Notes.onote'))
+        ..writeAsStringSync('live WAL-mode file');
+      final first = await mirrorNotebook(src.path, target(keep: 1),
+          containerPath: container.path,
+          snapshot: (dest) {
+            File(dest).writeAsStringSync('snapshot');
+            return true;
+          },
+          now: DateTime(2026, 11, 1, 9),
+          force: true);
+      expect(first, isNotNull);
+
+      await expectLater(
+          mirrorNotebook(src.path, target(keep: 1),
+              containerPath: container.path,
+              snapshot: (dest) => false,
+              now: DateTime(2026, 11, 2, 9),
+              force: true),
+          throwsA(isA<FileSystemException>()));
+
+      expect(Directory(first!).existsSync(), isTrue,
+          reason: 'the older, good copy must not be pruned behind a bad one');
+      expect(
+          Directory(holder)
+              .listSync()
+              .whereType<Directory>()
+              .where((d) => !p.basename(d.path).startsWith('store'))
+              .length,
+          1,
+          reason: 'no partial or promoted bad copy is left');
+    });
+
     test('a picture goes from the store once no copy needs it', () async {
       final at = DateTime(2026, 11, 1, 9);
       await mirrorNotebook(src.path, target(keep: 1), now: at, force: true);
@@ -152,6 +223,48 @@ void main() {
           .writeAsBytesSync(gzip.encode(utf8.encode('x')));
       File(p.join(holder, 'store', 'blobs', 'aa.blob')).deleteSync();
       expect(await unpackBackup(copy, p.join(root.path, 'scratch')), isNull);
+    });
+
+    test('a copy whose list names a path outside the store opens nothing (#70)',
+        () async {
+      final copy = (await mirrorNotebook(src.path, target(),
+          now: DateTime(2026, 11, 1, 9), force: true))!;
+      File(p.join(copy, 'Notes.onote.gz'))
+          .writeAsBytesSync(gzip.encode(utf8.encode('x')));
+      // A decoy the traversal would read, beside the store.
+      File(p.join(root.path, 'decoy.txt')).writeAsStringSync('secret');
+      final scratch = p.join(root.path, 'scratch');
+      for (final bad in <Object?>[
+        '../../decoy.txt',
+        p.join(root.path, 'decoy.txt'),
+        'a/b.blob',
+        42,
+      ]) {
+        File(p.join(copy, 'files.json'))
+            .writeAsStringSync(jsonEncode({'v': 1, 'blobs': [bad], 'media': []}));
+        expect(await unpackBackup(copy, scratch), isNull, reason: '$bad');
+        expect(File(p.join(root.path, 'decoy.txt')).readAsStringSync(), 'secret');
+      }
+      // A list that is not a list.
+      File(p.join(copy, 'files.json'))
+          .writeAsStringSync(jsonEncode({'v': 1, 'blobs': 'x', 'media': []}));
+      expect(await unpackBackup(copy, scratch), isNull);
+      expect(Directory(scratch).existsSync() &&
+              Directory(scratch).listSync(recursive: true).any(
+                  (e) => e.path.endsWith('decoy.txt')),
+          isFalse);
+    });
+
+    test('two notebooks backed up in the same second keep both copies (#109)',
+        () async {
+      final other = sameNameOther();
+      final at = DateTime(2026, 11, 1, 9);
+      final a = await mirrorNotebook(src.path, target(), now: at, force: true);
+      final b = await mirrorNotebook(other.path, target(), now: at, force: true);
+      expect(a, isNot(b));
+      expect(Directory(a!).existsSync(), isTrue);
+      expect(File(p.join(a, 'manifest.json')).readAsStringSync(), contains('nb-1'));
+      expect(File(p.join(b!, 'manifest.json')).readAsStringSync(), contains('nb-2'));
     });
 
     test('a whole-folder copy from before still opens as it is', () async {
