@@ -4895,11 +4895,14 @@ class AppState extends ChangeNotifier
     _histories.remove(nb);
 
     reloadNodes();
+    final key = openKey;
     final pid = pageId;
     if (nb == notebookId && pid != null) {
       final data = await engine.loadPage(nb, pid);
-      _receivePage(pid, data);
-      docRevision++;
+      if (stillOpen(key)) {
+        _receivePage(pid, data);
+        docRevision++;
+      }
     }
     notifyListeners();
     return out;
@@ -11107,6 +11110,9 @@ class AppState extends ChangeNotifier
     const chunk = 12;
 
     for (var start = 0; start < pages.length; start += chunk) {
+      // Another notebook is open: `readPage` below reads the open one, so
+      // going on would heal this notebook's pages with the other's.
+      if (notebookId != nb) break;
       final end = (start + chunk).clamp(0, pages.length);
       importBatch(nb, () {
         for (var i = start; i < end; i++) {
@@ -12024,8 +12030,11 @@ class AppState extends ChangeNotifier
   /// loads any other page's and nothing has to be marked dirty.
   Future<void> _inheritShape(String sectionId, TreeNode? filedAfter,
       String newPageId) async {
+    // The notebook the page was made in, read before the wait: another may be
+    // open by the time the neighbour's shape has been read.
+    final nb = notebookId!;
     final shape = await _shapeToInherit(sectionId, filedAfter);
-    if (shape != null) importPage(notebookId!, newPageId, const <Block>[], shape);
+    if (shape != null) importPage(nb, newPageId, const <Block>[], shape);
   }
 
   Future<void> addPage(
@@ -12071,7 +12080,10 @@ class AppState extends ChangeNotifier
     // notebook you are writing an essay in should not drop back to open
     // canvas every time you start the next page, and a section you set to
     // grid paper should stay grid paper.
+    final madeIn = notebookId;
     await _inheritShape(sectionId, current, n.id);
+    // A notebook switched to meanwhile is not the one this page is in.
+    if (notebookId != madeIn) return;
     reloadNodes();
     await selectPage(n.id);
     if (pageProps.isPaged) {
@@ -12119,7 +12131,10 @@ class AppState extends ChangeNotifier
       _putNode(notebookId!, p);
     }
     // From the page it is filed under, for the same reason as [addPage].
+    final madeIn = notebookId;
     await _inheritShape(sectionId, current, n.id);
+    // A notebook switched to meanwhile is not the one this page is in.
+    if (notebookId != madeIn) return;
     reloadNodes();
     await selectPage(n.id);
     if (pageProps.isPaged) {
@@ -13227,7 +13242,10 @@ class AppState extends ChangeNotifier
   /// the person the rest of their undo history or their redo.
   void _treeStep(Future<void> Function() step,
       {required List<String> undo, required List<String> redo}) {
-    unawaited(step().then((_) {
+    final nb = notebookId;
+    void putBack() {
+      // Another notebook's stacks are not these ones to put back.
+      if (notebookId != nb) return;
       _undo
         ..clear()
         ..addAll(undo);
@@ -13235,6 +13253,13 @@ class AppState extends ChangeNotifier
         ..clear()
         ..addAll(redo);
       notifyListeners();
+    }
+
+    unawaited(step().then((_) => putBack(), onError: (Object e, StackTrace st) {
+      // A step that failed must not leave the person without their undo
+      // history; the failure is still reported.
+      putBack();
+      Zone.current.handleUncaughtError(e, st);
     }));
   }
 
