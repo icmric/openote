@@ -9030,8 +9030,7 @@ class AppState extends ChangeNotifier
         var text = b.content['text'] as String? ?? '';
         for (final a in InlineAtom.allIn(b.content).values) {
           final fresh = newId();
-          atoms[fresh] = InlineAtom(id: fresh, type: a.type, content: a.content)
-              .toJson();
+          atoms[fresh] = a.copyWith(id: fresh).toJson();
           text = text.replaceAll(
               '${InlineAtom.scheme}${a.id}', '${InlineAtom.scheme}$fresh');
         }
