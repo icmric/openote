@@ -84,14 +84,16 @@ void main() {
   List<String> idsInContainer(String nb, String page) =>
       [for (final b in repo.readPage(nb, page).blocks) b.id]..sort();
 
-  test('A (#62): an edit typed just before a pull is kept, in the container '
+  test(
+      'A (#62): an edit typed just before a pull is kept, in the container '
       'and in the log', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final (app, nb, page, store) = await openNotebook();
     app.blocks = [textBlock('mine', 'typed just before the pull')];
     app.markDirty();
     // Another device changed the same page; the pull flushes this save first.
-    store.append('other', [theirBlock(page, 'theirs', 'from the other device')]);
+    store
+        .append('other', [theirBlock(page, 'theirs', 'from the other device')]);
     await app.syncPull(nb);
 
     expect(idsInContainer(nb, page), ['mine', 'theirs']);
@@ -101,7 +103,8 @@ void main() {
     expect(app.blocks.map((b) => b.id).toSet(), {'mine', 'theirs'});
   });
 
-  test('B (#69): a foreign op that sorts before a local one does not win '
+  test(
+      'B (#69): a foreign op that sorts before a local one does not win '
       'because it arrived later', () {
     final dir = Directory(p.join(tmp.path, 'b'))..createSync();
     final settings = <String, Object?>{'deviceId': 'me'};
@@ -124,7 +127,8 @@ void main() {
     rec.applyForeign([theirs]);
 
     final fresh = replaySorted(rec.store.readAll());
-    expect(fresh.pages['pg']!.blocks['x']!['content'], {'text': 'local, later'});
+    expect(
+        fresh.pages['pg']!.blocks['x']!['content'], {'text': 'local, later'});
     expect(digestDiff(stateDigest(rec.state), stateDigest(fresh)), isEmpty,
         reason: 'a long-running device must hold what a fresh join holds');
   });
@@ -136,12 +140,13 @@ void main() {
     app.blocks = [textBlock('mine', 'first')];
     app.markDirty();
     await app.flushSave();
-    final section =
-        app.nodes.firstWhere((n) => n.kind == NodeKind.section).id;
+    final section = app.nodes.firstWhere((n) => n.kind == NodeKind.section).id;
     // The other device: a block on this page, and enough other pages that the
     // pull's container writes take many turns of the event loop.
     var seq = 0;
-    final ops = <Op>[theirBlock(page, 'theirs', 'from the other device', seq: ++seq)];
+    final ops = <Op>[
+      theirBlock(page, 'theirs', 'from the other device', seq: ++seq)
+    ];
     for (var i = 0; i < 200; i++) {
       ops.add(Op(
           device: 'other',
@@ -149,7 +154,12 @@ void main() {
           lamport: 10 + i,
           timestamp: 1,
           kind: OpKind.nodeUpsert,
-          data: {'id': 'p$i', 'kind': 'page', 'parentId': section, 'title': 'p$i'}));
+          data: {
+            'id': 'p$i',
+            'kind': 'page',
+            'parentId': section,
+            'title': 'p$i'
+          }));
       ops.add(theirBlock('p$i', 'b$i', 'filler', seq: ++seq, lamport: 10 + i));
     }
     store.append('other', ops);
@@ -175,13 +185,15 @@ void main() {
     expect(idsInContainer(nb, page), ['mine', 'theirs']);
   });
 
-  test('E (#60): the first save after a start does not remove blocks another '
+  test(
+      'E (#60): the first save after a start does not remove blocks another '
       'device wrote', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final (app, nb, page, store) = await openNotebook();
     // Their block is in the log but not yet in this device's container: the
     // state a restart leaves a notebook that is not in a Drive folder in.
-    store.append('other', [theirBlock(page, 'theirs', 'from the other device')]);
+    store
+        .append('other', [theirBlock(page, 'theirs', 'from the other device')]);
     app.blocks = [
       ...repo.readPage(nb, page).blocks,
       textBlock('mine', 'typed after the start'),
@@ -211,14 +223,25 @@ void main() {
     app.blocks = [textBlock('mine', 'one two')];
     app.markDirty();
     await app.flushSave();
-    store.append('other', [theirBlock(page, 'theirs', 'from the other device')]);
+    store
+        .append('other', [theirBlock(page, 'theirs', 'from the other device')]);
     await app.syncPull(nb);
     expect(app.blocks.map((b) => b.id).toSet(), {'mine', 'theirs'});
 
     app.undo();
+    expect(app.blocks.map((b) => b.id).toSet(), {'mine', 'theirs'},
+        reason: 'the editor keeps the other device\'s block through an undo');
+    expect(app.blocks.firstWhere((b) => b.id == 'mine').content['text'], 'one');
     await app.flushSave();
     expect(replayed(store, page).keys.toSet(), {'mine', 'theirs'},
         reason: 'undo is "undo my change", not "go back to before the pull"');
     expect(replayed(store, page)['mine']!['content'], {'text': 'one'});
-  }, skip: 'S5: undo entries are change sets (D6); not in S0 to S3');
+    expect(idsInContainer(nb, page), ['mine', 'theirs']);
+
+    // Redo puts my change back and still leaves theirs.
+    app.redo();
+    expect(app.blocks.map((b) => b.id).toSet(), {'mine', 'theirs'});
+    expect(app.blocks.firstWhere((b) => b.id == 'mine').content['text'],
+        'one two');
+  });
 }
