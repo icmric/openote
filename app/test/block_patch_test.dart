@@ -251,7 +251,10 @@ void main() {
       expect(op.map['del'], 0);
 
       // The point of the exercise, measured rather than asserted in prose.
-      expect(op.encode().length, lessThan(prose.length ~/ 4),
+      // The base stamp (`b`, S9) is a fixed cost per op, not per paragraph,
+      // so it is measured apart from the edit.
+      final stamp = jsonEncode({'b': op.map['b']}).length;
+      expect(op.encode().length - stamp, lessThan(prose.length ~/ 4),
           reason: 'a one-character edit used to cost the whole paragraph');
     });
 
