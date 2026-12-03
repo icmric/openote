@@ -38,8 +38,9 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart' show ZLibDecoder, ZLibEncoder;
+import 'package:archive/archive.dart' show ZLibEncoder;
 
+import '../core/limited_inflate.dart';
 import '../model/models.dart';
 
 /// The mime type these blobs are stored under, beside the container's images.
@@ -208,7 +209,12 @@ abstract final class InkCodec {
   /// `zlib`, though both decode to the same strokes. Nothing turns on it while
   /// the browser only ever reads; see `ink_decodes_on_the_web_test.dart`.
   static const ZLibEncoder _deflate = ZLibEncoder();
-  static const ZLibDecoder _inflate = ZLibDecoder();
+
+  /// The most a blob may inflate to. Real ink is tiny (a 324-page notebook's
+  /// 221 deflated blobs are 3.35 MB in all), so this is far above anything
+  /// honest; it exists so a hostile few kilobytes cannot ask for gigabytes.
+  /// A variable only so a test can lower it.
+  static int maxPayloadBytes = 256 << 20;
 
   /// True when [bytes] look like this format at all.
   static bool looksLikeInk(Uint8List bytes) =>
@@ -445,7 +451,7 @@ abstract final class InkCodec {
     final rest = Uint8List.sublistView(bytes, 6);
     return switch (method) {
       0 => (rest, version),
-      1 => (Uint8List.fromList(_inflate.decodeBytes(rest)), version),
+      1 => (inflateLimited(rest, maxPayloadBytes), version),
       _ => throw FormatException('ink: unknown compression $method'),
     };
   }

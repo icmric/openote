@@ -59,13 +59,10 @@ Uint8List _tinyXlsx() {
   </sheetData>
 </worksheet>''';
   final zip = Archive()
-    ..addFile(ArchiveFile('xl/workbook.xml', workbook.length, utf8.encode(workbook)))
-    ..addFile(ArchiveFile(
-        'xl/_rels/workbook.xml.rels', rels.length, utf8.encode(rels)))
-    ..addFile(ArchiveFile(
-        'xl/sharedStrings.xml', shared.length, utf8.encode(shared)))
-    ..addFile(ArchiveFile(
-        'xl/worksheets/theSheet.xml', sheet.length, utf8.encode(sheet)));
+    ..addFile(ArchiveFile.bytes('xl/workbook.xml', utf8.encode(workbook)))
+    ..addFile(ArchiveFile.bytes('xl/_rels/workbook.xml.rels', utf8.encode(rels)))
+    ..addFile(ArchiveFile.bytes('xl/sharedStrings.xml', utf8.encode(shared)))
+    ..addFile(ArchiveFile.bytes('xl/worksheets/theSheet.xml', utf8.encode(sheet)));
   return Uint8List.fromList(ZipEncoder().encode(zip));
 }
 

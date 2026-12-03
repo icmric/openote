@@ -764,7 +764,8 @@ Future<CopyArrival> importOpenoteCopy(AppState app, String path) async {
     if (!zipClaimsFit(archive)) {
       return const CopyArrival(refusal: CopyRefusal.unreadable);
     }
-    final json = archive.findFile('copy.json')?.readBytes();
+    final jsonFile = archive.findFile('copy.json');
+    final json = jsonFile == null ? null : zipEntryBytes(jsonFile);
     if (json == null) return const CopyArrival(refusal: CopyRefusal.unreadable);
     copy = (jsonDecode(utf8.decode(json)) as Map).cast<String, dynamic>();
   } catch (_) {
@@ -810,7 +811,12 @@ Future<CopyArrival> importOpenoteCopy(AppState app, String path) async {
     if (!f.isFile || !f.name.startsWith('media/')) continue;
     final old = f.name.substring('media/'.length);
     if (!MediaStore.isValidName(old)) continue;
-    final bytes = f.readBytes();
+    final Uint8List? bytes;
+    try {
+      bytes = zipEntryBytes(f);
+    } on FormatException {
+      continue; // holds more than it declared
+    }
     if (bytes == null) continue;
     final tmp = File(p.join(Directory.systemTemp.path, 'onote_arrive_$old'));
     try {
@@ -833,7 +839,12 @@ Future<CopyArrival> importOpenoteCopy(AppState app, String path) async {
   sink.batch(() {
     for (final f in archive.files) {
       if (!f.isFile || !f.name.startsWith('blobs/')) continue;
-      final bytes = f.readBytes();
+      Uint8List? bytes;
+      try {
+        bytes = zipEntryBytes(f);
+      } on FormatException {
+        continue; // holds more than it declared
+      }
       if (bytes != null) sink.blob(Uint8List.fromList(bytes), 'application/octet-stream');
     }
     for (final n in rawNodes) {
