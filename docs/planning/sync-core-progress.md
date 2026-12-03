@@ -332,6 +332,18 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
   not decoded to move them). (4) The fingerprint is the Dart VM's string hash: every Openote build
   runs on the VM, and two ops with one stamp and one hash are treated as one.
 
+### S8: the phase 2 format ADR (drafted 3 December, waiting on the owner)
+
+- [ADR-0009](../adr/ADR-0009-op-format-phase-2.md), docs only, branch `sync-s8-adr`. Finding that
+  shaped it: every 1.0.x build ignores unknown keys in `d` (checked at the `v1.0.0` tag), and S2 and
+  the conflict-copy work already merge at the writer and record the result as ordinary ops. So the
+  recommendation is to spend no envelope change: a base stamp `b` as an extra data field, and the
+  device whose edit was hidden writes the merge. A gate in `devices/<id>.json` (`reads`) covers what
+  1.0.x truly cannot read (an `OIS2` ink blob, encryption).
+- Found while reading: `Op.fingerprint` is `String.hashCode`, not promised stable across Dart SDKs and
+  not reproducible in TypeScript. ADR §7 proposes sha256 of the line, before conflict-copy merging
+  ships in a release.
+
 ## Server concerns
 
 - Device names now live in `devices/<id>.json`. A server transport needs a way to carry them (or a
@@ -344,6 +356,10 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
 - S3: two writers under one device id are caught by compare-and-append on the local log file. A
   server would have to refuse an append whose first seq is not its last seq + 1, and the client then
   forks, the same as `OpLogTakenOver` now.
+- S8: `Op.fingerprint` (the same-stamp tie-break) is the Dart VM's `String.hashCode`. A TypeScript
+  materialiser cannot reproduce it. ADR-0009 §7 proposes sha256 of the line.
+- S8: a server stores batches `{device, firstSeq, lastSeq, keyId, nonce, bytes}`; only device and seq
+  range are readable, which is all opsAfter, gap checks and compare-and-append need.
 - Conflict copies (3 Dec): every file is history now, in the pull as at open, so a folder-synced
   device and a server-synced one agree once the server holds every op. A server must keep two
   different ops under one `(device, seq)` as two records (identity is the stamp and the op's
@@ -358,5 +374,8 @@ chooses what to keep. Gaps stay in the debug log only (question 2).
 2. ~~Holes in existing logs.~~ Answered 3 Dec: debug log only.
 3. ~~Conflict copies at open.~~ Answered 3 Dec: merge them, in the pull and at open, and let the
    person choose where they can't be put together. Done; see "Conflict copies are merged".
+
+4. **ADR-0009's four questions** (§8): approach (writer repairs, recommended), purge against a late
+   edit (recycle bin, recommended; S6 waits on it), the gate for formats 1.0.x cannot read, and `OIS2`.
 
 ## Skipped
