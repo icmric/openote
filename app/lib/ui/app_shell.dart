@@ -604,6 +604,18 @@ class _AppShellState extends State<AppShell> {
       _toggleShortcutOverlay();
       return true;
     }
+    // **The one gate for every shortcut below (#105, #106, #107).** This
+    // handler fires whatever is on top, so a dialog, a menu or a viewer over
+    // the shell used to receive Delete, Ctrl+Z, Ctrl+PageDown, Ctrl+N, tool
+    // letters and the formatting chords aimed at the page behind it: undo
+    // behind "Delete permanently", Delete removing the block behind its own
+    // menu, the link dialog's page switched out from under it. Checking
+    // `_routeOnTop` key by key is why that kept coming back. Everything above
+    // is either handled before it (Escape, F1, the overlay) or checks for
+    // itself; Ctrl+/ stays reachable over another dialog, as before.
+    if (_routeOnTop && !(ctrl && keyTypes(e, LogicalKeyboardKey.slash, '/'))) {
+      return false;
+    }
     if (ctrl) {
       // Ctrl+/ — the shortcut reference (keyboard_map.dart). With the
       // navigator chords, before the typing early-return: the whole point is
