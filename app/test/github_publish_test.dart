@@ -202,6 +202,42 @@ void main() {
           reason: 'the shell snippet must survive this platform\'s sh');
     });
 
+    test('a host other than github.com gets no credential (#63)', () async {
+      if (!haveGit) return markTestSkipped('git not installed');
+      final g = GitSync(root.path, token: 'ghp_the_secret_value');
+      final git = (await GitSync.gitExecutable())!;
+      for (final input in [
+        'protocol=http\nhost=evil.example\n\n',
+        'protocol=https\nhost=evil.example\n\n',
+        'protocol=https\nhost=github.com.evil.example\n\n',
+      ]) {
+        final proc = await Process.start(
+            git, [...g.debugAuthArgs, 'credential', 'fill'],
+            workingDirectory: root.path,
+            environment: {...g.debugEnv, 'GIT_ASKPASS': 'true'});
+        proc.stdin.write(input);
+        await proc.stdin.close();
+        final out = await proc.stdout.transform(utf8.decoder).join();
+        await proc.exitCode;
+        expect(out, isNot(contains('ghp_the_secret_value')), reason: input);
+      }
+    });
+
+    test('a clone URL decides whether the token is sent (#63)', () {
+      expect(GitSync.tokenAppliesTo('https://github.com/a/b.git'), isTrue);
+      expect(GitSync.tokenAppliesTo('http://github.com/a/b.git'), isFalse);
+      expect(GitSync.tokenAppliesTo('https://evil.example/a/b.git'), isFalse);
+      expect(GitSync.tokenAppliesTo('https://github.com.evil.example/a'),
+          isFalse);
+      expect(GitSync.tokenAppliesTo('https://github.com@evil.example/a'),
+          isFalse);
+    });
+
+    test('a clone URL cannot be read as an option (#63)', () {
+      final args = GitSync.debugCloneArgs('--upload-pack=x', '/into');
+      expect(args.indexOf('--'), lessThan(args.indexOf('--upload-pack=x')));
+    });
+
     test('the token is NOT on the command line', () {
       // An argument is visible to every other process on the machine for as
       // long as git runs — `ps` on Linux and macOS, Task Manager on Windows.
@@ -216,7 +252,8 @@ void main() {
       // on Windows or osxkeychain on a Mac answers with a stale github.com
       // credential and the push fails with a confusing 403.
       const g = GitSync('/anywhere', token: 't');
-      expect(g.debugAuthArgs.take(2), ['-c', 'credential.helper=']);
+      expect(g.debugAuthArgs.take(2),
+          ['-c', 'credential.https://github.com.helper=']);
     });
 
     test('with no token nothing is added at all', () {
