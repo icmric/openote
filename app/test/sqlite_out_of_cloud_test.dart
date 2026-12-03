@@ -44,6 +44,20 @@ List<String> _sqliteUnder(Directory d) => d
     .where((n) => _sqliteName.hasMatch(n))
     .toList();
 
+/// Make the next registry write fail: the real file steps aside and a
+/// directory takes its name, so the final rename cannot land.
+void wedgeRegistry(Directory ws) {
+  final f = File(p.join(ws.path, 'workspace.json'));
+  f.renameSync('${f.path}.aside');
+  Directory(f.path).createSync();
+}
+
+void unwedgeRegistry(Directory ws) {
+  final f = File(p.join(ws.path, 'workspace.json'));
+  Directory(f.path).deleteSync();
+  File('${f.path}.aside').renameSync(f.path);
+}
+
 void main() {
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
@@ -195,10 +209,9 @@ void main() {
     final repo = await Repository.openAt(ws);
     addTearDown(repo.dispose);
 
-    // Wedge the REGISTRY write, not the copy: `_writeAtomic` opens
-    // `workspace.json.tmp` for writing, and a directory squatting on that
-    // name makes it throw.
-    Directory(p.join(ws.path, 'workspace.json.tmp')).createSync();
+    // Wedge the REGISTRY write, not the copy: the write ends in a rename onto
+    // `workspace.json`, and a directory squatting on that name makes it throw.
+    wedgeRegistry(ws);
     await expectLater(
         repo.moveContainerOutOfSyncFolder(made.id), throwsA(isA<Object>()));
 
@@ -215,7 +228,7 @@ void main() {
 
     // NEGATIVE CONTROL: unwedge, and the same move completes — the copy in
     // the workspace, the registry naming it ON DISK, the original gone.
-    Directory(p.join(ws.path, 'workspace.json.tmp')).deleteSync();
+    unwedgeRegistry(ws);
     final dest = await repo.moveContainerOutOfSyncFolder(made.id);
     expect(p.isWithin(ws.path, dest), isTrue);
     expect(File(dest).existsSync(), isTrue);
@@ -265,7 +278,7 @@ void main() {
     expect(srcLog.existsSync(), isTrue);
 
     // Wedged registry write, exactly as in the container test above.
-    Directory(p.join(ws.path, 'workspace.json.tmp')).createSync();
+    wedgeRegistry(ws);
     await expectLater(
         repo.moveNotebookTo(nb.id, cloud.path), throwsA(isA<Object>()));
 
@@ -283,7 +296,7 @@ void main() {
     // NEGATIVE CONTROL: unwedge, and the same move completes. The registry on
     // disk names the new home BY THE TIME THE CALL RETURNS — durable, not
     // parked on the debounce whose window was the fork.
-    Directory(p.join(ws.path, 'workspace.json.tmp')).deleteSync();
+    unwedgeRegistry(ws);
     final dest = await repo.moveNotebookTo(nb.id, cloud.path);
     final wsFile = File(p.join(ws.path, 'workspace.json'));
     var entry =

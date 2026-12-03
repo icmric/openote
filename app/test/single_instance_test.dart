@@ -81,6 +81,7 @@ void main() {
     final holder = () async {
       while (!stop) {
         got.addAll(SingleInstance.takeRequests(dir));
+        // sleep-ok: the step of the holder's poll loop, as in the real app
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
     }();
