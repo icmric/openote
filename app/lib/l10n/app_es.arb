@@ -1725,5 +1725,6 @@
   "twoVersionsBox": "Cuadro",
   "twoVersionsKeep": "Conservar",
   "twoVersionsLater": "Más tarde",
-  "keptDeletedBox": "Se conservó un cuadro eliminado en otro dispositivo"
+  "keptDeletedBox": "Se conservó un cuadro eliminado en otro dispositivo",
+  "navBinItemKept": "{kind} · conservado porque cambió después de eliminarse"
 }

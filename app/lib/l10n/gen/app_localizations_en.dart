@@ -6856,4 +6856,9 @@ class LEn extends L {
 
   @override
   String get keptDeletedBox => 'Kept a box deleted on another device';
+
+  @override
+  String navBinItemKept(String kind) {
+    return '$kind · kept because it changed after it was deleted';
+  }
 }
