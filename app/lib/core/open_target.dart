@@ -32,6 +32,7 @@ import '../l10n/l10n.dart';
 // a test that never touches a database still runs.
 import '../store/database.dart'
     show onoteApplicationId, onoteFormatMajor, onoteWorkingCopyVersion;
+import '../store/atomic_write.dart';
 
 /// The extension on the notebook itself, which is a directory.
 const notebookFolderExtension = '.onotebook';
@@ -162,7 +163,7 @@ void ensureNotebookPointer(String folder, {required String title, L? words}) {
   try {
     final f = File(p.join(folder, notebookPointerFileName));
     if (f.existsSync()) return;
-    f.writeAsStringSync(notebookPointerText(title, words), flush: true);
+    atomicWriteStringSync(f.path, notebookPointerText(title, words));
   } catch (_) {
     // See above: a notebook that saves is worth more than a shortcut that does.
   }

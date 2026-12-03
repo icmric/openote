@@ -38,9 +38,11 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:path/path.dart' as p;
 
+import '../store/atomic_write.dart';
 import 'window_focus.dart';
 
 class SingleInstance {
@@ -50,7 +52,7 @@ class SingleInstance {
 
   /// Null when we are running WITHOUT the lock — the fallback in step 4 above.
   /// Kept open for the life of the process; closing it releases the lock.
-  final RandomAccessFile? _lock;
+  RandomAccessFile? _lock;
 
   Timer? _poll;
 
@@ -71,11 +73,69 @@ class SingleInstance {
   static File lockFile(Directory dir) =>
       File(p.join(dir.path, '.instance-lock'));
 
+  /// The name an older build's launcher wrote, and still the prefix of every
+  /// request file. The holder takes it as well as the per-launcher names, so a
+  /// 1.0.x launcher handing over to this build (or the reverse) still works.
+  static const requestPrefix = '.open-request';
+
   static File requestFile(Directory dir) =>
-      File(p.join(dir.path, '.open-request'));
+      File(p.join(dir.path, requestPrefix));
+
+  /// One launcher's own request file. Every launcher has its own, so one
+  /// launcher's request being taken is never mistaken for another's
+  /// acknowledgement (#104).
+  static File requestFileFor(Directory dir, String launcher) =>
+      File(p.join(dir.path, '$requestPrefix-$launcher'));
+
+  /// The request files waiting in [dir], oldest first. A temporary name
+  /// (`….tmp`, a launcher part-way through writing) is not a request yet.
+  static List<File> pendingRequests(Directory dir) {
+    final found = <File>[];
+    try {
+      for (final e in dir.listSync(followLinks: false)) {
+        if (e is! File) continue;
+        final name = p.basename(e.path);
+        if (!name.startsWith(requestPrefix) || name.endsWith('.tmp')) continue;
+        found.add(e);
+      }
+    } catch (_) {/* a vanished or unreadable directory: nothing waiting */}
+    final stamps = <String, int>{};
+    for (final f in found) {
+      try {
+        stamps[f.path] = f.lastModifiedSync().millisecondsSinceEpoch;
+      } catch (_) {
+        stamps[f.path] = 0;
+      }
+    }
+    found.sort((a, b) {
+      final c = stamps[a.path]!.compareTo(stamps[b.path]!);
+      return c != 0 ? c : a.path.compareTo(b.path);
+    });
+    return found;
+  }
 
   /// True when this instance holds the workspace lock.
   bool get holdsLock => _lock != null;
+
+  /// The workspace this instance claimed.
+  Directory get dir => _dir;
+
+  /// The workspace changed folders (the copy to somewhere writable, #86): give
+  /// up [current]'s claim on the old folder and claim [dir], so a second
+  /// launch looks for, and hands over to, the folder this one is really using.
+  /// Without it the lock stayed on the old folder for the whole session and a
+  /// second Openote opened the abandoned workspace beside this one.
+  ///
+  /// Returns [current] itself when it already claims [dir], and null when another Openote already holds [dir] and took the
+  /// hand-over, exactly as [claim] does: the caller should exit.
+  ///
+  /// Takes the path for the reason [claimAt] does.
+  static Future<SingleInstance?> reclaimAt(
+      SingleInstance? current, String dir) async {
+    if (current != null && p.equals(current._dir.path, dir)) return current;
+    await current?.dispose();
+    return claim(Directory(dir));
+  }
 
   /// Become the Openote for [dir], or hand [openPath] to the one that already
   /// is.
@@ -126,19 +186,20 @@ class SingleInstance {
   /// = just come forward). True when it acknowledged.
   static Future<bool> handOff(Directory dir, String? path,
       {Duration timeout = handOffTimeout}) async {
-    final request = requestFile(dir);
+    // This launcher's own file, so two launches at once cannot read each
+    // other's removal as their own acknowledgement.
+    final request = requestFileFor(
+        dir, '$pid-${Random.secure().nextInt(0x7fffffff).toRadixString(36)}');
     try {
       // Written to a temp file and renamed, so the holder can never read a
       // half-written request. Its poll runs on a timer, not on a file event,
       // so it WILL see the file mid-write otherwise.
-      final tmp = File('${request.path}.tmp');
-      await tmp.writeAsString(
+      await atomicWriteString(
+          request.path,
           jsonEncode({
             'path': path ?? '',
             'at': DateTime.now().millisecondsSinceEpoch,
-          }),
-          flush: true);
-      await tmp.rename(request.path);
+          }));
     } catch (_) {
       return false; // read-only workspace, full disk — start our own instance
     }
@@ -159,38 +220,40 @@ class SingleInstance {
     return false;
   }
 
-  /// Holder side: take the pending request, if there is one.
+  /// Holder side: take every pending request, oldest first.
   ///
-  /// Returns the requested path, `''` for "just come forward", or null when
-  /// there is nothing to do. **Deleting the file is the acknowledgement**, so
-  /// this both reads and consumes.
-  static String? takeRequest(Directory dir,
+  /// Each entry is the requested path, or `''` for "just come forward". A file
+  /// that is too old or unreadable is consumed and gives no entry. **Deleting a
+  /// request file is that launcher's acknowledgement**, so this both reads and
+  /// consumes.
+  static List<String> takeRequests(Directory dir,
       {Duration maxAge = requestMaxAge}) {
-    final request = requestFile(dir);
-    if (!request.existsSync()) return null;
-    String raw;
-    try {
-      raw = request.readAsStringSync();
-    } catch (_) {
-      // Being renamed over right now (Windows will refuse the read while the
-      // rename is in flight). Leave it: the next tick gets it.
-      return null;
-    }
-    try {
-      request.deleteSync();
-    } catch (_) {/* the sender times out and starts its own instance */}
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) return null;
-      final at = (decoded['at'] as num?)?.toInt() ?? 0;
-      if (DateTime.now().millisecondsSinceEpoch - at > maxAge.inMilliseconds) {
-        return null; // acknowledged above, but too old to act on
+    final out = <String>[];
+    for (final request in pendingRequests(dir)) {
+      String raw;
+      try {
+        raw = request.readAsStringSync();
+      } catch (_) {
+        // Being renamed over right now (Windows will refuse the read while the
+        // rename is in flight). Leave it: the next tick gets it.
+        continue;
       }
-      final path = decoded['path'];
-      return path is String ? path : '';
-    } catch (_) {
-      return null; // acknowledged; nothing intelligible to do
+      try {
+        request.deleteSync();
+      } catch (_) {/* the sender times out and starts its own instance */}
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map) continue;
+        final at = (decoded['at'] as num?)?.toInt() ?? 0;
+        if (DateTime.now().millisecondsSinceEpoch - at >
+            maxAge.inMilliseconds) {
+          continue; // acknowledged above, but too old to act on
+        }
+        final path = decoded['path'];
+        out.add(path is String ? path : '');
+      } catch (_) {/* acknowledged; nothing intelligible to do */}
     }
+    return out;
   }
 
   /// Start watching for later double-clicks. [onOpen] gets an absolute path.
@@ -204,25 +267,29 @@ class SingleInstance {
     _poll?.cancel();
     final bringToFront = raise ?? WindowFocus.raiseSelf;
     _poll = Timer.periodic(pollInterval, (_) {
-      final path = takeRequest(_dir);
-      if (path == null) return;
+      final paths = takeRequests(_dir);
+      if (paths.isEmpty) return;
       // Front first, then switch. The notebook change is instant and the
       // window raise is the part the user sees, so doing it first makes the
       // app feel like it responded to the double-click rather than to
       // whatever happens next.
       bringToFront();
-      if (path.isNotEmpty) onOpen(path);
+      for (final path in paths) {
+        if (path.isNotEmpty) onOpen(path);
+      }
     });
   }
 
   Future<void> dispose() async {
     _poll?.cancel();
     _poll = null;
+    final lock = _lock;
+    _lock = null;
     try {
-      await _lock?.unlock();
+      await lock?.unlock();
     } catch (_) {/* the process is going away anyway */}
     try {
-      await _lock?.close();
+      await lock?.close();
     } catch (_) {/* ditto */}
   }
 }

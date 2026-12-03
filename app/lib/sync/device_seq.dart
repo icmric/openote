@@ -27,6 +27,7 @@ library;
 import 'package:path/path.dart' as p;
 
 import '../store/fs.dart';
+import '../store/atomic_write.dart';
 
 /// A per-notebook record of the last seq this installation wrote.
 class DeviceSeqStore {
@@ -63,8 +64,7 @@ class DeviceSeqStore {
   /// the next open *more* suspicious, never less — the safe direction.
   void write(int seq) {
     try {
-      dir.createSync(recursive: true);
-      _file.writeAsStringSync('$seq', flush: true);
+      atomicWriteStringSync(_file.path, '$seq', createParent: true);
     } catch (_) {}
   }
 }

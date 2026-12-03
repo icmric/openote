@@ -28,6 +28,39 @@ import 'dart:io';
 import 'dart:ui' show Locale;
 
 import '../l10n/gen/app_localizations.dart' show L, lookupL;
+import '../store/atomic_write.dart';
+
+/// Replace another tool's config without ever leaving it half-written: a crash
+/// mid-write used to leave that tool with a truncated file and no way to start.
+/// A config that is a symbolic link (a dotfiles repository) is written through
+/// to its target, so the link survives.
+void _writeConfig(File cfg, String text) {
+  var path = cfg.path;
+  try {
+    if (FileSystemEntity.isLinkSync(path)) path = cfg.resolveSymbolicLinksSync();
+  } catch (_) {/* a dangling link: write where it points is not possible */}
+  // The file holds a token. A new file gets the default permissions, so carry
+  // the old file's over before it takes the name: a 0600 config must not
+  // become readable by other users on this machine.
+  String? mode;
+  if (!Platform.isWindows) {
+    try {
+      final st = File(path).statSync();
+      if (st.type == FileSystemEntityType.file) {
+        mode = (st.mode & 0xfff).toRadixString(8);
+      }
+    } catch (_) {/* no old file: the default is right */}
+  }
+  atomicWriteStringSync(path, text,
+      createParent: true,
+      onTemp: mode == null
+          ? null
+          : (tmp) {
+              try {
+                Process.runSync('chmod', [mode!, tmp]);
+              } catch (_) {/* best effort: the write still goes ahead */}
+            });
+}
 
 enum ClaudeConnect {
   /// Entry written and the tool looks installed.
@@ -275,8 +308,7 @@ ClaudeConnectResult connectChatGpt(
   }
 
   try {
-    cfg.parent.createSync(recursive: true);
-    cfg.writeAsStringSync(_codexConfig(existing, port, token));
+    _writeConfig(cfg, _codexConfig(existing, port, token));
   } catch (e) {
     return ClaudeConnectResult(ClaudeConnect.failed, ConnectSay.saveFailed,
         error: '$e');
@@ -304,7 +336,7 @@ void _refreshChatGpt(int port, String token, String home) {
     if (!existing.contains(_codexServerTable)) return;
     if (!_looksLikeSimpleToml(existing)) return;
     final fresh = _codexConfig(existing, port, token);
-    if (fresh != existing) cfg.writeAsStringSync(fresh);
+    if (fresh != existing) _writeConfig(cfg, fresh);
   } catch (_) {
     // Best-effort by design: a failed refresh must never break app start.
   }
@@ -352,8 +384,7 @@ ClaudeConnectResult _connect(_JsonClient client,
   };
 
   try {
-    cfg.parent.createSync(recursive: true);
-    cfg.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(root));
+    _writeConfig(cfg, const JsonEncoder.withIndent('  ').convert(root));
   } catch (e) {
     return ClaudeConnectResult(ClaudeConnect.failed, ConnectSay.saveFailed,
         error: '$e');
@@ -459,7 +490,7 @@ void refreshConnectedClients(
         ...Map<String, dynamic>.from(servers),
         'openote': fresh,
       };
-      cfg.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(root));
+      _writeConfig(cfg, const JsonEncoder.withIndent('  ').convert(root));
     } catch (_) {
       // Best-effort by design: a failed refresh must never break app start.
     }

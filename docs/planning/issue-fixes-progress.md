@@ -117,3 +117,34 @@ Branch `fix/batch4-roundtrips`, off `v1.0.4` with batch 1 merged. Evidence: [iss
 ## Owner questions
 
 - None new.
+
+
+---
+
+# Batch 7: atomic writes (workstream I, branch `fix/batch7-atomic-writes`)
+
+**app_state.dart functions changed: none.** Everything is in `store/atomic_write.dart` (new), `core/single_instance.dart`, `main.dart` and the files named below. #71 was done by the sync rework; #88 was done in batch 1.
+
+| Item | Root cause as found | Fix | Test |
+|---|---|---|---|
+| No shared atomic-write helper | temp-plus-rename hand-written in `op_log.dart` (blob, manifest, device file), `folder_bridge.dart`, `repository.dart` (workspace file with `.bak`, reclaim marker) and `single_instance.dart`, each with its own differences; a fixed `.tmp` name shared by every writer | `store/atomic_write.dart`: `atomicWriteBytes/String` (async) and `...Sync`, temp `<name>.<random>.tmp`, flush, rename, temp removed on any failure, optional `.bak`, `beforeRename` (async: the repository's disposed check) and `onTemp` (carry something over before the name changes). The six copies now call it | `atomic_write_test.dart` (original intact and no temp after a failed rename, distinct temp names, abandoned write, backup) |
+| Unprotected writes: another tool's config | `mcp_connect.dart` wrote four places in place (`writeAsStringSync`) on every start; a crash left Claude, Gemini or ChatGPT a truncated config | `_writeConfig`: atomic, keeps a symbolic link a link (writes to its target), and copies the old file's permissions to the temp before the rename (the file holds a token, and a new file would have gained the default mode) | `mcp_connect_test.dart` "the config is replaced atomically": three tests (the first fails with the change reverted: a reader holding the old file sees it overwritten) |
+| `device_seq`, `open_target` pointer | in-place `writeAsStringSync` | atomic helper | covered by their existing tests; no new failing test (a torn read of the sequence file was already handled, the pointer is best-effort) |
+| Export destination | `export_request.dart` deleted the existing file before renaming the new one in | removed the delete: renaming a file over a file replaces it on every platform, so a failed rename leaves the old export | **no test failed first**: a rename cannot be made to fail portably in a test |
+| User-chosen save paths | `open_export.dart` (JSON Canvas, InkML), `pdf_export.dart`, `save_picture.dart`, `file_block_view.dart` wrote in place; `video_block_view.dart` streamed straight into the chosen name and deleted it on error (which also deleted a file the person had chosen to overwrite) | atomic helper; video writes to a temp beside the name and promotes it (`atomicPromote`) | helper tests; the UI paths need a file picker and are not driven by a test |
+| #104 two launches at once | one fixed `.open-request` for every launcher: a request taken for one launch removed the other's file, which the other read as its acknowledgement and exited unheard (and the second rename could fail, starting a second instance) | one request file per launch, `.open-request-<pid>-<random>`, acknowledged by its own removal; `takeRequests` takes every pending file, oldest first, and still takes the old fixed name so 1.0.x launchers keep working; a `.tmp` is not yet a request. `takeRequest` is replaced by `takeRequests` (no duplicate) | `single_instance_test.dart` "simultaneous hand-offs all arrive" (fails before: 5 of 6 launchers reported not answered), the old-name test, the `.tmp` test |
+| #86 lock stays on the old workspace | `main` claims once; `_moveWorkspace` copies to a safer folder and `_open` then runs in that folder, but the claim stayed on the old one for the session | `SingleInstance.reclaimAt(current, path)`; `_open` reclaims on the folder it resolved (no-op when unchanged). `dispose` now clears `_lock`, so `holdsLock` is false afterwards | `single_instance_test.dart` two #86 tests (new API: they do not compile before the fix); the `main.dart` wiring itself is not driven by a test |
+
+## Skipped / left
+
+- #71's Android write (`MainActivity.kt`, in place under the final name): the sync rework's size check repairs a truncated file; a temp name and rename is optional per the sweep (many providers cannot rename over a file) and was not done.
+- `backups._copyChecked` keeps its `.partial` name on purpose: the backup sweep finds and removes leftover `.partial` files by that name, and the copy is hash-checked before it is renamed, so it is already safe. It is not routed through the helper.
+- `store/repository.dart` `file.renameSync(asidePath)` pairs in the rebuild swap are two renames that replace nothing; not file writes.
+
+## Server concerns
+
+- A server transport receiving a batch writes it locally first; the same helper applies to any local spool. The temp files are `*.tmp`, which the op log reader and the folder watcher already ignore, but a cloud-folder client will upload one if it syncs mid-write. Only the pointer file (`open_target`) sits in a synced folder and it is written once, so this is the same exposure the log files already had.
+
+## Owner questions
+
+- None.

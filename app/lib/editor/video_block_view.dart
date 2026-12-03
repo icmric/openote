@@ -18,6 +18,7 @@ import 'dart:async';
 import '../ui/toast.dart';
 import '../l10n/l10n.dart';
 import '../ui/advanced_details.dart';
+import '../store/atomic_write.dart';
 
 /// A video or recording kept in the notebook and played in the page.
 ///
@@ -274,7 +275,9 @@ class _VideoBlockViewState extends State<VideoBlockView> {
       ),
     ).then((_) => dialogOpen = false));
 
-    final out = File(loc.path);
+    // Written beside the chosen name and renamed in, so a copy that fails
+    // never replaces (or deletes) a file the person chose to overwrite.
+    final out = atomicTempFor(loc.path);
     try {
       final sink = out.openWrite();
       var done = 0;
@@ -284,6 +287,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
         if (total > 0) progress.value = done / total;
       }
       await sink.close();
+      await atomicPromote(out, loc.path);
       if (dialogOpen && context.mounted) {
         Navigator.of(context, rootNavigator: true).pop();
         dialogOpen = false;
