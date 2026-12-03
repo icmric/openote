@@ -6942,4 +6942,9 @@ class LFr extends L {
   @override
   String get keptDeletedBox =>
       'Un bloc supprimé sur un autre appareil a été gardé';
+
+  @override
+  String navBinItemKept(String kind) {
+    return '$kind · conservé, car modifié après sa suppression';
+  }
 }

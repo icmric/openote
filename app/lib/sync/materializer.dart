@@ -57,6 +57,12 @@ class MatNode {
   /// Set by `node.delete`, cleared **only** by `node.restore`.
   int? deletedAt;
 
+  /// Put back into the recycle bin by the device whose work a purge on
+  /// another device had not seen (S6, ADR-0009 §4): `node.upsert` with
+  /// `afterPurge: true`. Only the recycle bin reads it, to say so. Not in
+  /// [toJson], so the state digests (the replay pin) are unchanged.
+  bool afterPurge = false;
+
   /// A detached copy, for a key's checkpoint: apply mutates nodes in place.
   MatNode copy() => MatNode(id)
     ..kind = kind
@@ -67,7 +73,8 @@ class MatNode {
     ..level = level
     ..createdAt = createdAt
     ..updatedAt = updatedAt
-    ..deletedAt = deletedAt;
+    ..deletedAt = deletedAt
+    ..afterPurge = afterPurge;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -271,6 +278,27 @@ class Materializer {
   /// wrote as one device. Where those touch one box, the person chooses
   /// (`SyncRecorder.versionChoices`).
   final Set<(String, int)> divergent = {};
+
+  /// The highest seq applied from each device. Holes below it are possible
+  /// (1.0.x logs have them); this is "everything up to here that exists".
+  Map<String, int> highestApplied() {
+    final out = <String, int>{};
+    _applied.forEach((device, a) {
+      for (var q = a.lamport.length - 1; q >= 0; q--) {
+        if (a.lamport[q] != 0) {
+          out[device] = q;
+          break;
+        }
+      }
+    });
+    for (final key in _appliedExtra.keys) {
+      final at = key.lastIndexOf(':');
+      final device = key.substring(0, at);
+      final q = int.tryParse(key.substring(at + 1));
+      if (q != null && q > (out[device] ?? 0)) out[device] = q;
+    }
+    return out;
+  }
 
   /// Whether this exact op ([Op.compare] equal) has been applied.
   bool hasApplied(Op op) {
@@ -618,6 +646,7 @@ class Materializer {
         n.level = (d['level'] as num?)?.toInt() ?? n.level;
         n.createdAt = (d['createdAt'] as num?)?.toInt() ?? n.createdAt;
         n.updatedAt = (d['updatedAt'] as num?)?.toInt() ?? n.updatedAt;
+        if (d.containsKey('afterPurge')) n.afterPurge = d['afterPurge'] == true;
 
       case OpKind.nodeDelete:
         final id = d['id'] as String?;

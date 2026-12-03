@@ -10462,6 +10462,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Kept a box deleted on another device'**
   String get keptDeletedBox;
+
+  /// Second line of a recycle bin row for something another device deleted for good while it was still being changed elsewhere: it was kept, in the bin, instead of being lost. {kind} is Page, Section or Group.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} · kept because it changed after it was deleted'**
+  String navBinItemKept(String kind);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

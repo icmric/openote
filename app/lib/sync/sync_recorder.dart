@@ -578,8 +578,12 @@ class SyncRecorder {
 
   // ── Recording ────────────────────────────────────────────────────────
 
-  void node(TreeNode n) => _commit([
+  /// [afterPurge]: the node is being put back because a purge on another
+  /// device had not seen this device's work on it (S6); the recycle bin says
+  /// so. Older builds ignore the key.
+  void node(TreeNode n, {bool afterPurge = false}) => _commit([
         _op(OpKind.nodeUpsert, {
+          if (afterPurge) 'afterPurge': true,
           'id': n.id,
           // The SPEC spelling, not `n.kind.name`. See [nodeKindWire]: Dart says
           // `sectionGroup`, the published format and the container's own CHECK
@@ -604,9 +608,103 @@ class SyncRecorder {
         _op(OpKind.nodeRestore, {'id': id})
       ]);
 
+  /// [id] is gone for good. The op carries `seen`, the last seq this state
+  /// had applied from each device (this one included), so a device whose
+  /// later work the purge had not seen can tell and put that work in the
+  /// recycle bin instead of losing it (S6, ADR-0009 §4). Older builds ignore
+  /// the key.
   void nodePurged(String id) => _commit([
-        _op(OpKind.nodePurge, {'id': id})
+        _op(OpKind.nodePurge, {'id': id, 'seen': _seenNow()})
       ]);
+
+  Map<String, int> _seenNow() =>
+      {...state.highestApplied(), device.id: _committedSeq};
+
+  /// **What this device must put back after another device's purge** (S6,
+  /// ADR-0009 §4: the late edit goes to the recycle bin, marked).
+  ///
+  /// For each `node.purge` in [pending] from another device: the nodes and
+  /// pages under the purged one ([subtree], as this device's container holds
+  /// them) that this device has work on which the purge had not seen. Not
+  /// seen is exact when the purge carries `seen` (my ops above the seq it
+  /// names); a purge from an older build does not, and then only my ops at
+  /// or above its Lamport count, which it cannot have seen. Anything else
+  /// the purging device saw, so the purge stands.
+  Set<String> hiddenByPurge(
+      Iterable<Op> pending, List<String> Function(String id) subtree) {
+    final purges = [
+      for (final o in pending)
+        if (o.kind == OpKind.nodePurge && o.device != device.id) o
+    ];
+    if (purges.isEmpty) return const {};
+    final mine = store.readDevice(device.id);
+    final unseenBy = <String, Set<OpStamp>>{};
+    for (final purge in purges) {
+      final id = purge.map['id'];
+      if (id is! String) continue;
+      final under = {id, ...subtree(id)};
+      final seen = purge.map['seen'];
+      final seenMine =
+          seen is Map ? (seen[device.id] as num?)?.toInt() ?? 0 : null;
+      for (final o in mine) {
+        // Deleting it too is not work to keep: it is in the bin either way.
+        if (o.kind == OpKind.nodeDelete || o.kind == OpKind.nodePurge) continue;
+        final unseen =
+            seenMine != null ? o.seq > seenMine : o.lamport >= purge.lamport;
+        if (!unseen) continue;
+        for (final k in keysOf(o)) {
+          final at = k.indexOf(':');
+          if (at < 0) continue;
+          final kind = k.substring(0, at);
+          if (kind != 'node' && kind != 'page') continue;
+          final target = k.substring(at + 1);
+          if (under.contains(target)) {
+            (unseenBy[target] ??= <OpStamp>{}).add(stampOf(o));
+          }
+        }
+      }
+    }
+    if (unseenBy.isEmpty) return const {};
+    // **Only work that changed something.** Opening a page records it again
+    // when its stored shape moved on (the title-band repair, a newer build's
+    // fields), and that is not work the purge hid. So each candidate is
+    // replayed from its own ops twice, with and without mine that the purge
+    // had not seen, and kept only where what a person sees differs: the
+    // node's name and place, and each box's kind and content.
+    final all = store.readAll();
+    final out = <String>{};
+    unseenBy.forEach((id, unseen) {
+      final keys = {'node:$id', 'page:$id'};
+      final ops = [
+        for (final o in all)
+          if (o.kind != OpKind.nodePurge &&
+              o.kind != OpKind.nodeDelete &&
+              keysOf(o).any(keys.contains))
+            o
+      ]..sort(Op.compare);
+      String visible(bool withMine) {
+        final m = Materializer();
+        for (final o in ops) {
+          if (!withMine && unseen.contains(stampOf(o))) continue;
+          m.apply(o);
+        }
+        final n = m.nodes[id];
+        final page = m.pages[id];
+        return canonicalJson({
+          'node': n == null
+              ? null
+              : {'title': n.title, 'parent': n.parentId, 'kind': n.kind},
+          'boxes': {
+            for (final e in (page?.blocks ?? const {}).entries)
+              e.key: {'type': e.value['type'], 'content': e.value['content']}
+          },
+        });
+      }
+
+      if (visible(true) != visible(false)) out.add(id);
+    });
+    return out;
+  }
 
   /// Notebook-level properties (title today).
   ///

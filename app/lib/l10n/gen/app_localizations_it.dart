@@ -6927,4 +6927,9 @@ class LIt extends L {
   @override
   String get keptDeletedBox =>
       'Un riquadro eliminato su un altro dispositivo è stato tenuto';
+
+  @override
+  String navBinItemKept(String kind) {
+    return '$kind · tenuto perché è stato modificato dopo l\'eliminazione';
+  }
 }

@@ -3654,27 +3654,97 @@ class Repository {
   }
 
   /// Restore a node, its descendants, and its ancestors (so it reattaches).
-  void restoreNode(String notebookId, String nodeId) {
+  ///
+  /// Returns every id that was in the recycle bin and is not now, so the log
+  /// can say the same (S6): a restore recorded for [nodeId] alone left an
+  /// ancestor or a separately deleted page deleted on every other device.
+  List<String> restoreNode(String notebookId, String nodeId) {
     final db = _db(notebookId);
-    for (final id in _descendants(db, nodeId)) {
+    final restored = <String>[];
+    void restore(String id) {
+      final was = db
+          .select('SELECT deleted_at FROM nodes WHERE id=?', [id])
+          .firstOrNull?['deleted_at'];
+      if (was == null) return;
       db.execute('UPDATE nodes SET deleted_at=NULL WHERE id=?', [id]);
+      restored.add(id);
+    }
+
+    for (final id in _descendants(db, nodeId)) {
+      restore(id);
     }
     var parent = db
         .select('SELECT parent_id FROM nodes WHERE id=?', [nodeId])
         .firstOrNull?['parent_id'] as String?;
     while (parent != null) {
-      db.execute('UPDATE nodes SET deleted_at=NULL WHERE id=?', [parent]);
+      restore(parent);
       parent = db
           .select('SELECT parent_id FROM nodes WHERE id=?', [parent])
           .firstOrNull?['parent_id'] as String?;
     }
+    return restored;
+  }
+
+  /// Every node in the recycle bin, with the instant it went in.
+  Map<String, int> deletedNodeStamps(String notebookId) => {
+        for (final r in _db(notebookId)
+            .select('SELECT id, deleted_at FROM nodes WHERE deleted_at IS NOT NULL'))
+          r['id'] as String: r['deleted_at'] as int
+      };
+
+  /// Take exactly these rows out of the recycle bin: no subtree, no
+  /// ancestors. For the sync pull, which knows node by node what the log says.
+  void restoreRows(String notebookId, Iterable<String> ids) {
+    final db = _db(notebookId);
+    for (final id in ids) {
+      db.execute('UPDATE nodes SET deleted_at=NULL WHERE id=?', [id]);
+    }
+  }
+
+  /// [n] written as a node in the recycle bin since [deletedAt]: a node the
+  /// log says is deleted, which a live child still hangs from (#67). A row
+  /// already in the bin keeps its own instant; a live row goes in at once,
+  /// in this same statement, so it is never shown live in between.
+  void upsertDeletedNode(String notebookId, TreeNode n, int deletedAt) {
+    upsertNode(notebookId, n);
+    _db(notebookId).execute(
+        'UPDATE nodes SET deleted_at=? WHERE id=? AND deleted_at IS NULL',
+        [deletedAt, n.id]);
+  }
+
+  /// [nodeId] and every node under it, as this container holds them.
+  List<String> subtreeIds(String notebookId, String nodeId) =>
+      hasNode(notebookId, nodeId) ? _descendants(_db(notebookId), nodeId) : const [];
+
+  /// The node's row, deleted or not, or null.
+  ({TreeNode node, int? deletedAt})? nodeRow(String notebookId, String nodeId) {
+    final r = _db(notebookId).select(
+        'SELECT id, kind, parent_id, title, position, color, level, created_at, '
+        'deleted_at FROM nodes WHERE id=?',
+        [nodeId]).firstOrNull;
+    if (r == null) return null;
+    final kind = nodeKindFromWire(r['kind'] as String);
+    if (kind == null) return null;
+    return (
+      node: TreeNode(
+        id: r['id'] as String,
+        kind: kind,
+        parentId: r['parent_id'] as String?,
+        title: r['title'] as String? ?? '',
+        position: r['position'] as String? ?? '',
+        color: r['color'] as String?,
+        level: (r['level'] as int?) ?? 0,
+        createdAt: r['created_at'] as int?,
+      ),
+      deletedAt: r['deleted_at'] as int?,
+    );
   }
 
   /// Permanently delete a node and its subtree. The FK cascade clears
   /// `page_mirror`, `blob_refs` and `block_authors`; [NotebookWriter.purgeNode]
   /// is still the funnel rather than here because the import writer calls it
   /// directly, from its own isolate.
-  void purgeNode(String notebookId, String nodeId) {
+  List<String> purgeNode(String notebookId, String nodeId) {
     // A purged page must not survive in the decoded cache: a page recreated
     // later under the same id (a restore, a sync replay) would read as its
     // dead predecessor.
@@ -3695,10 +3765,12 @@ class Repository {
     // than have a second one written here.
     final purged = _writer(notebookId).purgeNode(nodeId);
     final cached = _decodedPages[notebookId];
-    if (cached == null) return;
-    for (final id in purged) {
-      cached.remove(id);
+    if (cached != null) {
+      for (final id in purged) {
+        cached.remove(id);
+      }
     }
+    return purged;
   }
 
   /// What the recycle bin lists: each thing the person deleted, once.

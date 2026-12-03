@@ -6913,4 +6913,9 @@ class LEs extends L {
   @override
   String get keptDeletedBox =>
       'Se conservó un cuadro eliminado en otro dispositivo';
+
+  @override
+  String navBinItemKept(String kind) {
+    return '$kind · conservado porque cambió después de eliminarse';
+  }
 }

@@ -2059,14 +2059,15 @@ String _binLine(L l, String kind, int deletedAtMs) {
       : days == 1
           ? l.countdownYesterday
           : l.countdownDaysAgo(days);
-  final what = switch (kind) {
-    'page' => l.navBinKindPage,
-    'section' => l.navBinKindSection,
-    'notebook' => l.navBinKindNotebook,
-    _ => l.navBinKindGroup,
-  };
-  return l.navBinItemLine(what, when);
+  return l.navBinItemLine(_binKind(l, kind), when);
 }
+
+String _binKind(L l, String kind) => switch (kind) {
+      'page' => l.navBinKindPage,
+      'section' => l.navBinKindSection,
+      'notebook' => l.navBinKindNotebook,
+      _ => l.navBinKindGroup,
+    };
 
 /// The recycle bin (ORG-7): restore or remove for good what was deleted from
 /// the open notebook, and deleted notebooks. Things go for good on their own
@@ -2264,7 +2265,9 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
                                 ? Icons.folder_outlined
                                 : Icons.topic_outlined,
                         title: it.title,
-                        line: _binLine(l, it.kind, it.deletedAt),
+                        line: app.deletedAfterPurgeElsewhere(it.id)
+                            ? l.navBinItemKept(_binKind(l, it.kind))
+                            : _binLine(l, it.kind, it.deletedAt),
                         onRestore: () async {
                           await app.restoreDeleted(it.id);
                           if (mounted) setState(() {});

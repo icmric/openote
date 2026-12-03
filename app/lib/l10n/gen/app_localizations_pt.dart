@@ -6909,4 +6909,9 @@ class LPt extends L {
   @override
   String get keptDeletedBox =>
       'Uma caixa apagada noutro dispositivo foi mantida';
+
+  @override
+  String navBinItemKept(String kind) {
+    return '$kind · mantido porque foi alterado depois de ser apagado';
+  }
 }
