@@ -45,6 +45,40 @@ void main() {
     });
   });
 
+  group('one card per line (#102)', () {
+    test('a line tagged both question and definition is one card, the question',
+        () {
+      final b = tagged('Ohm — resistance of one volt per ampere\n  Named after Georg Ohm',
+          [
+            NoteTag(kind: TagKind.question, line: 0),
+            NoteTag(kind: TagKind.definition, line: 0),
+          ]);
+      final got = cards(b);
+      expect(got, hasLength(1));
+      expect(got.single.kind, TagKind.question);
+      expect(got.map((c) => c.id).toSet(), hasLength(got.length),
+          reason: 'ids are unique, so grading one cannot grade another');
+    });
+
+    test('the definition is the fallback when the question has no answer', () {
+      final b = tagged('Ohm — resistance of one volt per ampere', [
+        NoteTag(kind: TagKind.definition, line: 0),
+        NoteTag(kind: TagKind.question, line: 0),
+      ]);
+      final got = cards(b);
+      expect(got.single.kind, TagKind.definition);
+      expect(got.single.front, 'Ohm');
+    });
+
+    test('other lines are unaffected', () {
+      final b = tagged('Ohm — a unit\nWhat is volt?\n  A unit too', [
+        NoteTag(kind: TagKind.definition, line: 0),
+        NoteTag(kind: TagKind.question, line: 1),
+      ]);
+      expect(cards(b).map((c) => c.line), [0, 1]);
+    });
+  });
+
   group('definition cards', () {
     test('splits on an em dash', () {
       final b = tagged('Ohm — resistance of one volt per ampere',
