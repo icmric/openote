@@ -67,3 +67,6 @@ findUnusedVideos, _writePage, importPage, _restore). Everything else lives in ot
 
 ## Owner questions
 - Is there a maximum blob size we can state? It would let `InkCodec` refuse oversize deflate payloads outright.
+
+## Test notes (batch 2)
+- `capabilities_test` ("a desktop build can do everything") fails on a clean v1.0.4 in the cloud container too: the native onote_core library is not built there. Not a regression of this batch.
