@@ -85,6 +85,10 @@ abstract interface class StudyDocument {
   /// restore, sync pull).
   int get docRevision;
 
+  /// Bumped whenever the open page's content changed from outside its
+  /// editors, including another device's change taken in place.
+  int get contentRevision;
+
   /// Bumped when the tree changes shape or a node's rendered fields change.
   int get nodesRevision;
 
@@ -276,7 +280,7 @@ class StudyState extends ChangeNotifier {
     // Closed pages. nodesRevision covers pages added/renamed/removed;
     // docRevision covers a page's stored content being replaced wholesale.
     final key = '${_doc.notebookId}#$sectionId#$pageId'
-        '#${_doc.docRevision}#${_doc.nodesRevision}#$openId'
+        '#${_doc.contentRevision}#${_doc.nodesRevision}#$openId'
         '#${_doc.gateRevision}';
     var stored = _deckCache[key];
     if (stored == null) {
@@ -326,7 +330,7 @@ class StudyState extends ChangeNotifier {
     // _contentRevision covers edits; docRevision covers the block list being
     // replaced under us — an undo, a version restore, a sync pull.
     final liveKey =
-        '${open.id}#${open.title}#$_contentRevision#${_doc.docRevision}';
+        '${open.id}#${open.title}#$_contentRevision#${_doc.contentRevision}';
     var live = _liveDeckCache?.key == liveKey ? _liveDeckCache!.cards : null;
     if (live == null) {
       final out = <Flashcard>[];

@@ -49,6 +49,21 @@ class PageSnapshot {
   /// Canonical JSON of the page's props, or null when there were none.
   final String? props;
 
+  /// The same page with some blocks' entries replaced: canonical JSON, or
+  /// null to leave the block out.
+  PageSnapshot withBlocks(Map<String, String?> entries) {
+    final next = Map<String, String>.of(blocks);
+    for (final e in entries.entries) {
+      final v = e.value;
+      if (v == null) {
+        next.remove(e.key);
+      } else {
+        next[e.key] = v;
+      }
+    }
+    return PageSnapshot._(pageId, next, props);
+  }
+
   /// A block decoded afresh, safe to change.
   Map<String, dynamic>? block(String id) {
     final j = blocks[id];

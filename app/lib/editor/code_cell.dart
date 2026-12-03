@@ -141,6 +141,19 @@ class _CodeCellState extends State<CodeCell> {
     }
   }
 
+  /// Another device's change arrives in the block in place, without
+  /// rebuilding this cell (sync-core-rework.md D5). Unfocused, the field takes
+  /// it, so the next edit starts from it rather than writing the old source
+  /// back over it. Focused, the app holds the block's change until the
+  /// editing ends.
+  @override
+  void didUpdateWidget(CodeCell old) {
+    super.didUpdateWidget(old);
+    if (!_focus.hasFocus && _controller.text != _source) {
+      _controller.text = _source;
+    }
+  }
+
   @override
   void dispose() {
     widget.onController?.call(null);

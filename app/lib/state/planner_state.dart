@@ -58,6 +58,9 @@ abstract interface class PlannerDocument {
   /// Bumped when a page's stored content changes.
   int get docRevision;
 
+  /// See `StudyDocument.contentRevision`.
+  int get contentRevision;
+
   /// Bumped when the tree changes shape.
   int get nodesRevision;
 
@@ -433,7 +436,7 @@ class PlannerState extends ChangeNotifier {
   List<DatedItem> agenda({DateTime? now}) {
     final today = now ?? DateTime.now();
     final key = '${_doc.strings.localeName}#'
-        '${_doc.notebookId}#${_doc.docRevision}#${_doc.nodesRevision}'
+        '${_doc.notebookId}#${_doc.contentRevision}#${_doc.nodesRevision}'
         '#${_study.studyRevision}#$_reminderRevision'
         '#$_calendarRevision#${dayKey(today)}';
     final cached = _agendaCache;
