@@ -15,7 +15,7 @@ the word list (§11.2) with their seven translations at build time: *Server*, *O
 | Id | Screen | What it is for | Notes |
 |---|---|---|---|
 | A1 | **Add notebook** menu | Two new items under a *Server* heading: **Join with a code**, **Set up a server** | Notebooks ▸ Add notebook (style guide §7i). Joining is adding notebooks, so it lives where notebooks are added |
-| A2 | **Join with a code** | Type the server address and the 8-character code | The address only the first time; after that it is offered, and a code is tried against each known server (03 §3.0). A link or QR code fills in both. Accepts any case, with or without the dash |
+| A2 | **Join with a code** | Type the server address and the 8-character code | The address only the first time; after that it is offered, and a code is tried against each known server (03 §3.0). A link fills in both. Accepts any case, with or without the dash |
 | A3 | **Join “class”** | The server says what the code joins; the person gives their name (and student ID if the school asks) | Shows the school, the class and its teacher, so nobody joins the wrong thing. Says where the notes are kept |
 | A4 | **Waiting for teacher** | After *Ask to join*, when approval is needed | Can be closed; the app keeps asking and tells them when they're in. *Withdraw request* is Quiet |
 | A5 | **Join as the same person?** | A device already signed in to this server joins another class | *Someone else* is for shared lab devices |
@@ -63,7 +63,7 @@ student ID controls (plan §1).
 | — | Manage class: Teachers | Co-teachers, *Add teacher*, *Hand over* |
 | C2 | **Manage class: Joining** | The code with *Show code* and *Copy link*; *Ask me to approve* or *Anyone with the code* (choice cards); the code on or paused; *Make a new code* |
 | — | Manage class: Class | Name, colour, *Students see each other's work* (if the school allows), archive |
-| C3 | **Show code** | The server address and the code, large enough to read across a classroom (owner, 4 Dec: most devices cannot scan yet). The QR code is small beside a line saying what it is for, until phones are supported. *Pause code*, *Copy link*, *Done* |
+| C3 | **Show code** | The server address and the code, large enough to read across a classroom, and *Copy link* for sending the link in a message. **No QR code in this release** (owner, 4 Dec): most devices can't scan one, and it would suggest a phone version. It comes back with mobile support. *Pause code*, *Copy link*, *Done* |
 
 ## 5. Setting up a server
 

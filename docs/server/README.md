@@ -72,4 +72,4 @@ Made while designing, each for a reason given where it is made. To be agreed:
    school sets, and can be switched off (agreed 4 Dec). The plan only covered shared notebooks.
 6. **Everyone can use 2 devices** (agreed 4 Dec); the plan had one per student.
 7. **Joining needs the server address the first time** (03 §3.0): there is no central server to look a
-   code up in. Links and QR codes carry it.
+   code up in. Links carry it.

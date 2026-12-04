@@ -60,49 +60,76 @@ Planned hosts:
 |---|---|
 | First release | Cloudflare (Workers, Durable Objects, R2); Docker (Node 22, SQLite, a folder) |
 | Docker variant, first release if cheap | Files in S3-compatible storage instead of a folder (MinIO on the school's NAS, or any cloud) |
-| Later | A single `.exe` for Windows Server without Docker (Node's single executable apps, same code); Postgres; several Node processes behind a router (plan §3, "Ready for several processes") |
+| Later | A single `.exe` for Windows Server without Docker (Node's single executable apps, same code); Postgres; Docker across several machines with shared storage (§2.2) |
 
-## 2. Efficient: budgets, not hopes
+## 2. Efficient: fast on a small machine, all of a big one
 
-### 2.1 Budgets every build is measured against
+Two goals that pull opposite ways, and the plan holds both (owner, 4 Dec): **a small or shared machine
+must never be overwhelmed or crash**, and **a machine given to Openote must be used fully**, from a
+school's old NAS to a university's rack. So:
 
-| | Budget | Why |
-|---|---|---|
-| Small Docker machine | **2 cores, 2 GB, a hard disk or NAS**: 300 students working, server delay under 100 ms for 99 messages in 100 | The underpowered case. The plan's 4 GB SSD figure is the comfortable one |
-| Idle notebook | 0 CPU; closed after 10 minutes; nothing in memory but its entry in a map | Most notebooks are idle most of the time |
-| Open notebook | Under 2 MB of memory | 1,000 open in 2 GB |
-| One connection | Under 64 KB, its send buffer capped | Slow clients must not grow memory |
-| A first sync on a slow line (1 Mbit/s, 300 ms) | A typical class notebook usable in under 30 seconds; pictures after | School Wi-Fi at the start of a lesson |
-| Steady writing | About 1 to 2 KB a second per writer on the wire | 30 students on one access point |
+- **No fixed slowdowns.** Nothing waits or caps itself "to be safe" while the machine has room. Apps
+  send every 2 seconds and the server answers as fast as it can.
+- **Limits come from the machine, not from constants.** At start the server reads its cores and memory
+  (or the container's limits) and sizes everything from them: how many notebooks it keeps open, how
+  many processes it runs, how much it caches. An admin can override any of them; the defaults fit the
+  machine.
+- **It slows only under real pressure**, measured, never guessed: event-loop delay, queue length and
+  memory. Above a high-water mark it first asks apps to send less often (`pace`), then defers new
+  catch-ups (`busy`, with `retryAfter`), and only then refuses new connections. Below it, all of that
+  lifts by itself. This is what stops a crash, and it costs nothing when the machine is coping.
+- **Both ends of the range are tested** (§2.1): a small machine must not fall over, and a big one must
+  scale with its cores.
 
-The load tests (plan §3) gain two profiles for these: **"old NAS"** (2 cores, 2 GB, 5 ms disk
-latency) and **"bad Wi-Fi"** (1 Mbit/s, 300 ms, 2% loss, drops every few minutes).
+### 2.1 What it is measured against
 
-### 2.2 How the design meets them
+| Profile | Machine | Must handle | Pass mark |
+|---|---|---|---|
+| **Old NAS** | 2 cores, 2 GB, a slow disk | A school of 300 working at once | Under 100 ms server delay for 99 messages in 100; never runs out of memory, whatever is thrown at it |
+| **School server** | 4 cores, 8 GB, SSD | 1,500 working at once | Under 50 ms for 99 in 100 |
+| **University** | 16 to 32 cores, 64 GB, NVMe (or several machines) | 20,000 people, 5,000 writing at once, lecture-sized notebooks of 400 | Under 50 ms for 99 in 100; doubling the cores roughly doubles what it handles |
+| **Cloudflare** | Whatever Cloudflare gives | The university load | Same mark; cost per month recorded for the guide |
+| **Bad Wi-Fi** | Any server; clients at 1 Mbit/s, 300 ms, 2% loss, drops every few minutes | A class of 30 | Nothing lost; a typical class notebook usable in under 30 seconds, pictures after |
+| **Overload** | Old NAS, sent five times what it can take | | Slows and refuses politely; never crashes; recovers by itself when the load drops |
+
+Memory per piece, which is what lets the server size itself: an idle notebook costs nothing (closed
+after 10 minutes); an open one under 2 MB; a connection under 64 KB with its send buffer capped.
+
+### 2.2 Using every core
+
+One Node process uses one core. To use all of them, the Docker build runs **one process per core**
+(`OPENOTE_PROCESSES`, default: the number of cores), with a small router in front that sends each
+notebook's requests and connections to the process that owns it. This was "later" in the plan (§3,
+"Ready for several processes"); it is now part of the first release (phase 11, §4), because the
+design already keeps every notebook's state inside its own actor and sessions are tokens any process
+checks. The organisation's records stay in one process; notebooks spread across the rest. For more
+than one machine, the same router can send notebooks to processes on other machines, with notebook
+files on shared storage (S3-compatible). On Cloudflare this is automatic: every notebook is its own
+object on Cloudflare's machines.
+
+### 2.3 How the design keeps the work small
 
 - **The server never decompresses or parses a batch.** It copies bytes. That is most of the work it
   would otherwise do.
 - **Batches are deflated by the app** (03 §5.2): logs are text and shrink 5 to 10 times.
-- **Write grouping:** at most one row per log every 5 seconds or 64 KB on Cloudflare; on Docker SQLite
-  in WAL mode with `synchronous=NORMAL`, one transaction per batch, prepared statements.
+- **Write grouping:** at most one row per log every 5 seconds or 64 KB on Cloudflare, where each row
+  costs money; on Docker SQLite in WAL mode with `synchronous=NORMAL`, one transaction per batch,
+  prepared statements, written at once.
 - **Catching up is bulk, cacheable files**, not thousands of messages: sealed segments are fetched over
   HTTPS with `ETag` and never change, so a proxy or the app's own cache keeps them (03 §5.3).
 - **Pictures and videos only when shown**, a few at a time, with range requests; uploads resumable in
   8 MB parts so a drop on bad Wi-Fi loses at most one part (03 §7).
-- **The server sets the pace** (`sendEvery`, `retryAfter`), and reconnects are spread (03 §10), so a
-  whole class returning after a drop does not arrive in one instant.
+- **Reconnects are spread** (03 §10), so a class returning after a drop does not arrive in one instant.
 - **Back-pressure:** a connection whose send buffer is full is told to catch up by position later
   instead of being queued without end.
-- **Presence is coalesced:** at most 10 updates a second sent, only to those who may see it, and only
-  the latest position kept per person.
-- **Only open notebooks connect** (plan §3), and a teacher's 28 students' notebooks are opened one at
-  a time.
+- **Presence is coalesced:** at most 10 updates a second sent, only to those who may see it.
+- **Only open notebooks connect** (plan §3), and a teacher's students' notebooks open one at a time.
 
-### 2.3 Later, if measurements ask for it
+### 2.4 Later, if measurements ask for it
 
 Not built until the load tests show a need: a **current-state snapshot** for joining very old
-notebooks (would need the server to hold app-made snapshots, which ADR-0009's corpus makes possible);
-HTTP range reads on segments (plan §3); a second process.
+notebooks (the server would hold app-made snapshots, which ADR-0009's corpus makes possible), and HTTP
+range reads on segments (plan §3).
 
 ## 3. Code layout
 
@@ -150,7 +177,7 @@ each unless said.
 | 8 | **App: sync** | `server_client`, `server_account` (key store), `server_bridge`, `server_op_source`; read-only, names, sync dot | Two real `AppState`s and a real local server: the existing sync harness passes with the server as transport, 1,000 seeds |
 | 9 | **App: screens** | Style guide first, then join, Add a device, Organisation window, Manage class, Set up a server (Cloudflare from the app); seven languages | Guard tests and goldens pass; screens match the board |
 | 10 | **Sidebar for a class** | Its own design round first (owner, 4 Dec), then building it | Owner has agreed the design |
-| 11 | **Load tests** | Both hosts, all profiles in §2.1 and plan §3 | Budgets met, or the design is changed before a school uses it |
+| 11 | **Every core, and load tests** | One process per core with the router (§2.2); the self-sizing limits and pressure steps (§2); then every profile in §2.1 on both hosts | Every pass mark met, including the university and overload profiles, or the design is changed before a school uses it |
 | 12 | **Guides and a pilot** | The guides (05 §12), then one real school | A person who has never done it sets up both paths from the guides alone |
 
 Phases 0 to 7 are the server alone and can run in a cloud session (the build brief's way of

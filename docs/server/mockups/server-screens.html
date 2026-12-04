@@ -218,13 +218,13 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 <div class="band top">
   <h1>Openote Server screens</h1>
   <p>Proposed screens for joining a server, running an organisation and setting a server up. Drawn in the app's own tokens (style guide §3, §5, §7a.2b) so they can be checked against the guide before anything is built. Each label matches a row in <span class="mono">docs/server/07-screens.md</span>.</p>
-  <p class="meta">Design draft, 4 December 2026. Names, numbers and the school are sample content. The QR code is a drawing, not a working code.</p>
+  <p class="meta">Design draft, 4 December 2026. Names, numbers and the school are sample content.</p>
 </div>
 
 <!-- ============ JOINING ============ -->
 <div class="band">
 <h2 class="group">Joining, for students and staff</h2>
-<p class="groupnote">Someone with a code, a link or a QR code gets from nothing to their class in the sidebar. No passwords: the device makes its own key and stays signed in.</p>
+<p class="groupnote">Someone with a code or a link gets from nothing to their class in the sidebar. No passwords: the device makes its own key and stays signed in.</p>
 <div class="boards">
 
 <div class="board" id="A1">
@@ -246,7 +246,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 </div>
 
 <div class="board" id="A2">
-  <div class="cap"><b>A2</b><span>Join: the code</span><i>A link or QR fills in both; the address is remembered after the first time</i></div>
+  <div class="cap"><b>A2</b><span>Join: the code</span><i>A link fills in both; the address is remembered after the first time</i></div>
   <div class="stage"><div class="win" style="width:440px">
     <div class="title">Join with a code</div>
     <div class="body">
@@ -637,7 +637,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
     <div class="title">Year 10 Physics</div>
     <div class="body">
       <div class="row" style="margin-bottom:12px"><div class="seg"><span>Students</span><span>Teachers</span><span class="on">Joining</span><span>Class</span></div></div>
-      <div class="row" style="gap:14px;align-items:center;margin-bottom:12px"><div class="grow"><div class="small muted">Class code</div><div class="mono" style="font-size:22px;color:var(--text);letter-spacing:.08em">KQ7M-2XHP</div></div><button class="btn std"><span class="ms s16">qr_code_2</span>Show code</button><button class="btn std"><span class="ms s16">content_copy</span>Copy link</button></div>
+      <div class="row" style="gap:14px;align-items:center;margin-bottom:12px"><div class="grow"><div class="small muted">Class code</div><div class="mono" style="font-size:22px;color:var(--text);letter-spacing:.08em">KQ7M-2XHP</div></div><button class="btn std"><span class="ms s16">fullscreen</span>Show code</button><button class="btn std"><span class="ms s16">content_copy</span>Copy link</button></div>
       <div class="choice on"><div class="radio"></div><div><b>Ask me to approve</b><span>You see each request before they're in</span></div></div>
       <div class="choice"><div class="radio"></div><div><b>Anyone with the code</b><span>For large classes. Can close on a date or after a number of students</span></div></div>
       <div class="setrow" style="border-top:1px solid var(--border)"><div class="grow"><b>Code is on</b><span class="h">Pause it once everyone is in</span></div><span class="switch on"></span></div>
@@ -647,7 +647,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 </div>
 
 <div class="board" id="C3">
-  <div class="cap"><b>C3</b><span>Show code</span><i>Code and address first; the QR code is small until phones are supported</i></div>
+  <div class="cap"><b>C3</b><span>Show code</span><i>The address and code, readable from the back of the room. No QR code yet</i></div>
   <div class="stage"><div class="win" style="width:500px">
     <div class="body" style="padding:28px 28px 8px;text-align:center">
       <div class="small muted" style="margin-bottom:10px">Join Year 10 Physics</div>
@@ -656,7 +656,6 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
       <div class="small muted">Code</div>
       <div class="bigcode">KQ7M-2XHP</div>
       <p class="muted" style="margin:14px 0 12px">In Openote: Add notebook ▸ Join with a code, then type both.</p>
-      <div class="row" style="justify-content:center;gap:10px;text-align:left"><svg class="qr" id="qr" viewBox="0 0 29 29" shape-rendering="crispEdges" style="width:64px;height:64px;padding:3px"></svg><span class="small muted" style="max-width:180px">Or scan with a phone camera to open the link</span></div>
     </div>
     <div class="foot"><button class="btn std left">Pause code</button><button class="btn std"><span class="ms s16">content_copy</span>Copy link</button><button class="btn primary">Done</button></div>
   </div></div>

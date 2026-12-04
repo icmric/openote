@@ -21,7 +21,7 @@ neutral and are what the code and the protocol use.
 | **Batch** | A run of a device's ops, sent and stored as one unit, opaque to the server | not shown | not shown |
 | **Position** (`pos`) | A notebook's own counter, one up per stored batch; what an app has seen up to | not shown | not shown |
 | **File** (`file`) | Bytes a notebook refers to: a picture, a PDF, ink (a blob), or a video (media) | Picture, File, Video | the same |
-| **Code** | A short code (and the longer link and QR code made from it) that lets someone ask to join | Class code, Staff code | Team code, Staff code |
+| **Code** | A short code (and the longer link made from it) that lets someone ask to join | Class code, Staff code | Team code, Staff code |
 | **Join request** | Someone asking to join with a code, waiting for approval | Request to join | Request to join |
 | **Session** | A short-lived signed token a device gets by proving it holds its key | not shown | not shown |
 
