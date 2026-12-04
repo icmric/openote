@@ -368,6 +368,37 @@ class ServerAccount {
     return client.manage(method, path, id, body: body);
   }
 
+  /// **Forget this server on this device** (docs/server/15 B1). Moves the
+  /// account file aside (kept, never read again) and drops the sign-in key.
+  /// Never touches a notebook folder, even the ones kept inside [dir]: the
+  /// caller turns those into ordinary notebooks first.
+  void forget({int Function()? now}) {
+    final t = (now ?? () => DateTime.now().millisecondsSinceEpoch)();
+    if (_file.existsSync()) {
+      _file.renameSync(p.join(dir.path, 'account.json.forgotten-$t'));
+    }
+    SecretStore.delete(keyName(org));
+  }
+
+  /// A one-time code for this person's next device (05 §6): 15 minutes, no
+  /// approval. [replaces] names the device that is signed out when it is used,
+  /// when this person is at the device limit.
+  Future<({String code, DateTime? expires, String? replaces})>
+      addDeviceCode() async {
+    final a = await manage('POST', '/api/v1/me/devices');
+    final code = a['code'];
+    if (code is! String) throw ServerProblem('bad_answer');
+    final exp = a['expires'];
+    final rep = a['replaces'];
+    return (
+      code: code,
+      expires: exp is int ? DateTime.fromMillisecondsSinceEpoch(exp) : null,
+      replaces: rep is Map && rep['label'] is String
+          ? rep['label'] as String
+          : null,
+    );
+  }
+
   /// Where a server notebook's log folder lives on this device.
   /// The id comes from the server, so it is checked before it names a folder.
   String notebookDir(String notebook) {

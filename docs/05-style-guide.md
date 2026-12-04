@@ -903,8 +903,25 @@ helper *What people see when they join*, and *Your name*; *Back*, **Next**);
 away from this device, the code in `mono` 16 px with **Copy** (Quiet), and a
 check box *I've saved it*; *Back*, **Set up**, which stays off until the box
 is ticked). The recovery code is made on the device and shown before
-anything is sent. Done closes the dialog, the device has joined as the
-server's first admin, and a toast says *“Eric's notebooks” is ready*.
+anything is sent. Then the device joins as the server's first admin and a
+fourth step, *“Eric's notebooks” is ready*, says what to do next in one
+paragraph (for Just me: Move to my server, and Add a device; otherwise only
+that this device is its first admin), with *Open notebooks* (Standard) and
+**Done** (Primary). An address this device already knows answers *This address
+now belongs to another organisation* before setup starts, with **Forget the old
+server** (Quiet) under it.
+
+**Servers** *(added 4 December, docs/server/15)*. Settings ▸ Connections has a
+*Servers* row that opens a 520 px dialog listing each server this device has
+joined: a card (`chrome2`, `border`, `radius-md`) with `Icons.dns_outlined`,
+the server's name in `ui-strong` and *address · Just me · Joined as Eric* in
+`caption`, then **Add a device** (Standard) and **Forget** (Quiet). Forget asks
+first (danger confirm): *This device signs out of it. Its notebooks stay on
+this device as ordinary notebooks, and nothing is deleted.* **Add a device**
+(mockup A8) is a 420 px dialog: one line of prose, then the address in `mono`
+16 px and the code in `mono` 34 px, centred, *Works once, for 15 minutes.*
+in `caption`, and the device that will be signed out when the person is at
+their limit; **Done**.
 
 **Errors** sit under the field they are about, in `danger`, in the words of
 §11.3 rule 10; the server's own English never reaches the screen. While a step
@@ -914,7 +931,9 @@ fields are disabled.
 **Until the class sidebar has its design round**, a server's notebooks are
 ordinary notebooks in the sidebar (owner, 4 December). Where one lives is said
 in Notebook details: a card in the place of the folder card, *On “Riverside
-High School”*, then *Can view* or *Can edit* and the sync dot's words. A server
+High School”*, then a line with the sync dot and its words (*Connected to
+“Org”*, *Syncs with “Org” when open*, *Connecting*, *Not connected…*), then
+*Can view* or *Can edit* in `caption`. A server
 notebook offers no folder move and no git: it lives on its server. The status
 bar's sync chip names the organisation with `Icons.dns_outlined`, in the dot's
 colour, and has no *check now* (sending is live).
@@ -928,8 +947,8 @@ until it is answered (also after a restart) and says so in a toast: *Joined*,
 *declined*, or *ran out. Ask again with the code*.
 
 **The sync dot** (§7e) gains the server's states, each with the existing
-dot colours and no new ones: *Connected* (success; the tooltip is the
-existing *Synced with “Org”*), *Connecting* (a hollow `success` ring, the
+dot colours and no new ones: *Connected* (success; the tooltip says
+*Connected to “Org”*, or *Syncs with “Org” when open* for one not open), *Connecting* (a hollow `success` ring, the
 in-progress look), *Not connected* (after 15 seconds; warning; *Changes are
 kept here and sent later*), *Update Openote to keep syncing* (warning), *Not
 sending* with the reason in its tooltip (warning). A server notebook that is
@@ -1147,6 +1166,9 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Stop sharing** | Everyone but the owner loses the notebook | unshare |
 | **Move to my server** | A notebook on this device starts syncing through your "Just me" server, and stays here too | upload, migrate |
 | **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
+| **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |
+| **Add a device** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
+| **Forget** (a server) | This device signs out of a server and keeps its notebooks as ordinary ones. Never deletes | remove, leave, disconnect |
 | **Recovery code** | The one code that gets the owner back in after losing every device | backup code, master password |
 | **Ask to join** | Sending a join request that a teacher or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |

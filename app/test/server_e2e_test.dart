@@ -332,5 +332,27 @@ void main() {
     await sharing.remove(lou.id);
     await _until(() => c.serverProblem(nbC) == ServerProblemKind.noAccess);
     expect((await sharing.load()).people.map((p) => p.name), ['Eric', 'Kim']);
+
+    // Eric adds a second device of his own with Add a device: no approval,
+    // the same person, and the notebook arrives (docs/server/15 B2).
+    final second = await accA.addDeviceCode();
+    expect(second.replaces, isNull);
+    final d = await device('D');
+    final accD =
+        await d.joinServer(address: _server!, code: second.code, name: 'Eric');
+    expect(accD.state, JoinState.approved);
+    expect(await d.addServerNotebooks(accD), 1);
+    expect(accD.person, accA.person);
+
+    // Lou forgets the server: the notebook stays on her device as an
+    // ordinary one, every page still there (docs/server/15 B1).
+    final dirC = c.notebookLogDir(nbC)!;
+    expect(await c.forgetServer(accC), 1);
+    expect(c.isServerNotebook(nbC), isFalse);
+    expect(c.notebookIsReadOnly(nbC), isFalse);
+    expect(c.serverAccounts(), isEmpty);
+    expect(c.notebookLogDir(nbC), dirC);
+    expect(repos['C']!.readPage(nbC, pageId).blocks.map((x) => x.id),
+        contains('t1'));
   }, skip: skip);
 }

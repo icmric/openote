@@ -6924,4 +6924,72 @@ class LZh extends L {
 
   @override
   String get serverErrAlreadySetUp => '此服务器已设置好。请改用代码加入。';
+
+  @override
+  String get settingsServers => '服务器';
+
+  @override
+  String get settingsServersHint => '此设备已加入的服务器';
+
+  @override
+  String get serversNone => '此设备尚未加入任何服务器。要加入，请选择“添加笔记本”，然后选择“用代码加入”。';
+
+  @override
+  String serversJoinedAs(String name) {
+    return '以 $name 的身份加入';
+  }
+
+  @override
+  String get serversAddDevice => '添加设备';
+
+  @override
+  String get serversForget => '忘记';
+
+  @override
+  String serversForgetTitle(String name) {
+    return '在此设备上忘记“$name”？';
+  }
+
+  @override
+  String get serversForgetBody =>
+      '此设备将从该服务器退出。它的笔记本会作为普通笔记本留在此设备上，不会删除任何内容。要再次同步，请用新代码加入。';
+
+  @override
+  String serversForgotten(String name) {
+    return '已忘记“$name”。它的笔记本仍在这里。';
+  }
+
+  @override
+  String get serversForgetOld => '忘记旧服务器';
+
+  @override
+  String get addDeviceBody => '在你的另一台设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。无需批准。';
+
+  @override
+  String get addDeviceExpiry => '仅可使用一次，15 分钟内有效。';
+
+  @override
+  String addDeviceReplaces(String device) {
+    return '你的设备数量已达上限，新设备加入时“$device”将被退出。';
+  }
+
+  @override
+  String serverConnectedTo(String org) {
+    return '已连接到“$org”';
+  }
+
+  @override
+  String serverSyncsWhenOpen(String org) {
+    return '打开时与“$org”同步';
+  }
+
+  @override
+  String get serverReadyPersonal =>
+      '此设备已加入。接下来，打开某个笔记本的详细信息并选择“移到我的服务器”。要同步另一台设备，请在“设置”>“连接”>“服务器”中使用“添加设备”。';
+
+  @override
+  String get serverReadyOrg => '此设备已作为第一位管理员加入。';
+
+  @override
+  String get serverReadyOpen => '打开笔记本';
 }

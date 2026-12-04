@@ -62,6 +62,7 @@ import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
 import 'package:openote/sync/server_sharing.dart';
 import 'package:openote/sync/server_account.dart' show ServerLookup;
@@ -990,6 +991,16 @@ void main() {
             app: app,
             debugStep: 3,
             debugRecovery: 'K7QM-2XPA-9RTB-4WCE-H8NV-3JDF'))),
+    'server-setup-ready': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 4))),
+    'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
+    'add-device': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => AddDeviceDialog(
+            origin: 'https://notes.example.workers.dev',
+            ask: () async => throw UnimplementedError(),
+            debugCode: (code: '7HMV-Q2KD', expires: null, replaces: null)))),
     'move-to-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => MoveToServerDialog(

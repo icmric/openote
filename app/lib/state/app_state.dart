@@ -93,6 +93,7 @@ import '../sync/server_client.dart' show ServerProblem, reconnectWait;
 import '../sync/server_import.dart';
 import '../sync/server_inbox.dart' show ServerNotebookState;
 import '../sync/server_sharing.dart';
+import '../sync/server_wire.dart' show serverOrigin;
 import '../sync/folder_publish.dart';
 import '../sync/folder_watch.dart';
 import '../sync/saf_folder.dart';
@@ -1772,6 +1773,48 @@ class AppState extends ChangeNotifier
     final dir = notebookLogDir(nb);
     if (dir == null) return false;
     return cloudFolderContaining(dir, also: _syncRoots) == null;
+  }
+
+  /// **Forget server [account] on this device** (docs/server/15 B1). This
+  /// device signs itself out on the server when it can reach it; each of the
+  /// server's notebooks becomes an ordinary notebook in the folder it is in
+  /// now; then the account file is moved aside and the key dropped. Nothing
+  /// in any notebook is deleted. Returns how many notebooks it kept.
+  Future<int> forgetServer(ServerAccount account) async {
+    if (account.state == JoinState.approved) {
+      try {
+        await account
+            .manage('DELETE', '/api/v1/me/devices/${account.device}')
+            .timeout(const Duration(seconds: 10));
+      } catch (e) {
+        // Away, or another organisation now: the server's admin can still
+        // remove this device. Forgetting here goes ahead either way.
+        debugPrint('[openote/server] signing out of ${account.org}: $e');
+      }
+    }
+    var kept = 0;
+    for (final n in [..._repo.notebooks, ..._repo.trashedNotebooks]) {
+      final raw = _repo.getSetting(_serverKey(n.id));
+      if (raw is! Map || raw['org'] != account.org) continue;
+      final bridge = _serverBridges.remove(n.id);
+      if (bridge != null) await bridge.stop();
+      _repo.setSetting(_serverKey(n.id), null);
+      kept++;
+    }
+    account.forget();
+    _serverAccounts.remove(account.org);
+    _serverJoinWatches.remove(account.org);
+    _invalidateSyncStatus();
+    notifyListeners();
+    return kept;
+  }
+
+  /// The account already joined at [address], if any: for "this address now
+  /// belongs to another organisation", where the old one can be forgotten.
+  ServerAccount? serverAccountAt(String address) {
+    final origin = serverOrigin(address);
+    if (origin == null) return null;
+    return serverAccounts().where((a) => a.origin == origin).firstOrNull;
   }
 
   /// The sharing of server notebook [nb], when this person may share it: its

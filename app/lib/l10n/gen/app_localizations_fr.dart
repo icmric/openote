@@ -7329,4 +7329,75 @@ class LFr extends L {
   @override
   String get serverErrAlreadySetUp =>
       'Ce serveur est déjà configuré. Rejoignez-le plutôt avec un code.';
+
+  @override
+  String get settingsServers => 'Serveurs';
+
+  @override
+  String get settingsServersHint => 'Les serveurs que cet appareil a rejoints';
+
+  @override
+  String get serversNone =>
+      'Cet appareil n’a rejoint aucun serveur. Pour en rejoindre un, choisissez Ajouter un carnet, puis Rejoindre avec un code.';
+
+  @override
+  String serversJoinedAs(String name) {
+    return 'Rejoint en tant que $name';
+  }
+
+  @override
+  String get serversAddDevice => 'Ajouter un appareil';
+
+  @override
+  String get serversForget => 'Oublier';
+
+  @override
+  String serversForgetTitle(String name) {
+    return 'Oublier « $name » sur cet appareil ?';
+  }
+
+  @override
+  String get serversForgetBody =>
+      'Cet appareil s’en déconnecte. Ses carnets restent sur cet appareil comme des carnets ordinaires, et rien n’est supprimé. Pour les synchroniser à nouveau, rejoignez-le avec un nouveau code.';
+
+  @override
+  String serversForgotten(String name) {
+    return '« $name » oublié. Ses carnets sont toujours là.';
+  }
+
+  @override
+  String get serversForgetOld => 'Oublier l’ancien serveur';
+
+  @override
+  String get addDeviceBody =>
+      'Sur votre autre appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Aucune approbation n’est nécessaire.';
+
+  @override
+  String get addDeviceExpiry => 'Fonctionne une fois, pendant 15 minutes.';
+
+  @override
+  String addDeviceReplaces(String device) {
+    return 'Vous avez atteint votre limite d’appareils : « $device » sera déconnecté quand le nouveau rejoindra.';
+  }
+
+  @override
+  String serverConnectedTo(String org) {
+    return 'Connecté à « $org »';
+  }
+
+  @override
+  String serverSyncsWhenOpen(String org) {
+    return 'Se synchronise avec « $org » quand il est ouvert';
+  }
+
+  @override
+  String get serverReadyPersonal =>
+      'Cet appareil l’a rejoint. Ensuite, ouvrez les détails d’un carnet et choisissez Déplacer vers mon serveur. Pour synchroniser un autre appareil, utilisez Ajouter un appareil dans Réglages, Connexions, Serveurs.';
+
+  @override
+  String get serverReadyOrg =>
+      'Cet appareil l’a rejoint en tant que premier admin.';
+
+  @override
+  String get serverReadyOpen => 'Ouvrir les carnets';
 }

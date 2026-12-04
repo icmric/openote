@@ -7323,4 +7323,75 @@ class LDe extends L {
   @override
   String get serverErrAlreadySetUp =>
       'Dieser Server ist bereits eingerichtet. Tritt ihm stattdessen mit einem Code bei.';
+
+  @override
+  String get settingsServers => 'Server';
+
+  @override
+  String get settingsServersHint =>
+      'Die Server, denen dieses Gerät beigetreten ist';
+
+  @override
+  String get serversNone =>
+      'Dieses Gerät ist keinem Server beigetreten. Wähle zum Beitreten Notizbuch hinzufügen, dann Mit Code beitreten.';
+
+  @override
+  String serversJoinedAs(String name) {
+    return 'Beigetreten als $name';
+  }
+
+  @override
+  String get serversAddDevice => 'Gerät hinzufügen';
+
+  @override
+  String get serversForget => 'Vergessen';
+
+  @override
+  String serversForgetTitle(String name) {
+    return '„$name“ auf diesem Gerät vergessen?';
+  }
+
+  @override
+  String get serversForgetBody =>
+      'Dieses Gerät meldet sich davon ab. Seine Notizbücher bleiben als normale Notizbücher auf diesem Gerät, und nichts wird gelöscht. Um sie wieder zu synchronisieren, tritt mit einem neuen Code bei.';
+
+  @override
+  String serversForgotten(String name) {
+    return '„$name“ vergessen. Seine Notizbücher sind noch hier.';
+  }
+
+  @override
+  String get serversForgetOld => 'Alten Server vergessen';
+
+  @override
+  String get addDeviceBody =>
+      'Wähle auf deinem anderen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Keine Freigabe nötig.';
+
+  @override
+  String get addDeviceExpiry => 'Gilt einmal, 15 Minuten lang.';
+
+  @override
+  String addDeviceReplaces(String device) {
+    return 'Du hast deine Gerätegrenze erreicht, daher wird „$device“ abgemeldet, wenn das neue beitritt.';
+  }
+
+  @override
+  String serverConnectedTo(String org) {
+    return 'Verbunden mit „$org“';
+  }
+
+  @override
+  String serverSyncsWhenOpen(String org) {
+    return 'Synchronisiert mit „$org“, wenn geöffnet';
+  }
+
+  @override
+  String get serverReadyPersonal =>
+      'Dieses Gerät ist beigetreten. Öffne als Nächstes die Details eines Notizbuchs und wähle Auf meinen Server verschieben. Um ein weiteres Gerät zu synchronisieren, nutze Gerät hinzufügen unter Einstellungen, Verbindungen, Server.';
+
+  @override
+  String get serverReadyOrg => 'Dieses Gerät ist als erster Admin beigetreten.';
+
+  @override
+  String get serverReadyOpen => 'Notizbücher öffnen';
 }

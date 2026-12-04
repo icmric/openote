@@ -20,6 +20,7 @@ import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'servers_dialog.dart' show forgetServer;
 import 'toast.dart';
 
 Future<void> showJoinServerDialog(BuildContext context, AppState app,
@@ -102,6 +103,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   _Step _step = _Step.code;
   bool _busy = false;
   String? _error;
+  String? _errorCode;
   ServerLookup? _found;
   ServerAccount? _account;
   DateTime? _askedAt;
@@ -134,11 +136,17 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     setState(() {
       _busy = true;
       _error = null;
+      _errorCode = null;
     });
     try {
       await work();
     } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+      if (mounted) {
+        setState(() {
+          _error = serverProblemText(L.of(context), e);
+          _errorCode = e.code;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -198,13 +206,39 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     final help = TextStyle(fontSize: 11, height: 1.4, color: s.textSecondary);
     final found = _found;
 
+    // The address now answers as another organisation: the old one, which a
+    // redeploy replaced, can be forgotten here (docs/server/15 B1).
+    final old = _errorCode == 'wrong_server'
+        ? widget.app.serverAccountAt(_address.text)
+        : null;
     Widget error() => _error == null
         ? const SizedBox.shrink()
         : Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(_error!,
-                style: const TextStyle(
-                    fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_error!,
+                      style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: OnoteColors.danger)),
+                  if (old != null)
+                    TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                if (await forgetServer(
+                                        context, widget.app, old) &&
+                                    mounted) {
+                                  setState(() {
+                                    _error = null;
+                                    _errorCode = null;
+                                  });
+                                }
+                              },
+                        child: Text(l.serversForgetOld)),
+                ]),
           );
 
     final List<Widget> body;

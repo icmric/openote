@@ -7236,4 +7236,74 @@ class LEn extends L {
   @override
   String get serverErrAlreadySetUp =>
       'This server is already set up. Join it with a code instead.';
+
+  @override
+  String get settingsServers => 'Servers';
+
+  @override
+  String get settingsServersHint => 'The servers this device has joined';
+
+  @override
+  String get serversNone =>
+      'This device hasn’t joined a server. To join one, choose Add notebook, then Join with a code.';
+
+  @override
+  String serversJoinedAs(String name) {
+    return 'Joined as $name';
+  }
+
+  @override
+  String get serversAddDevice => 'Add a device';
+
+  @override
+  String get serversForget => 'Forget';
+
+  @override
+  String serversForgetTitle(String name) {
+    return 'Forget “$name” on this device?';
+  }
+
+  @override
+  String get serversForgetBody =>
+      'This device signs out of it. Its notebooks stay on this device as ordinary notebooks, and nothing is deleted. To sync them again, join with a new code.';
+
+  @override
+  String serversForgotten(String name) {
+    return 'Forgot “$name”. Its notebooks are still here.';
+  }
+
+  @override
+  String get serversForgetOld => 'Forget the old server';
+
+  @override
+  String get addDeviceBody =>
+      'On your other device, choose Add notebook, then Join with a code, and type these. No approval is needed.';
+
+  @override
+  String get addDeviceExpiry => 'Works once, for 15 minutes.';
+
+  @override
+  String addDeviceReplaces(String device) {
+    return 'You’re at your device limit, so “$device” will be signed out when the new one joins.';
+  }
+
+  @override
+  String serverConnectedTo(String org) {
+    return 'Connected to “$org”';
+  }
+
+  @override
+  String serverSyncsWhenOpen(String org) {
+    return 'Syncs with “$org” when open';
+  }
+
+  @override
+  String get serverReadyPersonal =>
+      'This device has joined it. Next, open a notebook’s details and choose Move to my server. To sync another device too, use Add a device in Settings, Connections, Servers.';
+
+  @override
+  String get serverReadyOrg => 'This device has joined it as its first admin.';
+
+  @override
+  String get serverReadyOpen => 'Open notebooks';
 }

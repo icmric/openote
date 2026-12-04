@@ -1,0 +1,257 @@
+/// **Servers**: the servers this device has joined, from Settings ▸
+/// Connections (style guide §7j; docs/server/15 B1, B2).
+///
+/// Each one with its name, address and what this device is there, and two
+/// actions: **Add a device**, a 15-minute code for the person's next device,
+/// and **Forget**, which signs this device out and keeps every notebook here
+/// as an ordinary notebook. Nothing in either is guessed: the code is what the
+/// server answers, and Forget says exactly what it does before it does it.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
+import '../state/app_state.dart';
+import '../sync/server_account.dart';
+import '../sync/server_client.dart' show ServerProblem;
+import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
+import 'join_server_dialog.dart' show serverProblemText;
+import 'onote_dialog.dart';
+import 'toast.dart';
+
+Future<void> showServersDialog(BuildContext context, AppState app) =>
+    showOnoteDialog<void>(
+      context: context,
+      builder: (_) => ServersDialog(app: app),
+    );
+
+/// The address as people type it: no `https://`.
+String shownAddress(String origin) =>
+    origin.replaceFirst(RegExp(r'^https?://'), '');
+
+/// Forget [account] on this device, after asking. True when it was forgotten.
+Future<bool> forgetServer(
+    BuildContext context, AppState app, ServerAccount account) async {
+  final l = L.of(context);
+  final m = ScaffoldMessenger.maybeOf(context);
+  final name =
+      account.orgName.isEmpty ? shownAddress(account.origin) : account.orgName;
+  final ok = await confirmAction(context,
+      title: l.serversForgetTitle(name),
+      body: l.serversForgetBody,
+      confirm: l.serversForget,
+      danger: true);
+  if (!ok) return false;
+  await app.forgetServer(account);
+  m?.showToast(SnackBar(content: Text(l.serversForgotten(name))));
+  return true;
+}
+
+class ServersDialog extends StatefulWidget {
+  const ServersDialog({super.key, required this.app});
+  final AppState app;
+
+  @override
+  State<ServersDialog> createState() => _ServersDialogState();
+}
+
+class _ServersDialogState extends State<ServersDialog> {
+  String _kindName(L l, String kind) => switch (kind) {
+        'personal' => l.serverKindJustMe,
+        'business' => l.serverKindBusiness,
+        _ => l.serverKindSchool,
+      };
+
+  Widget _server(ServerAccount a) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final joined = a.state == JoinState.approved;
+    final line = [
+      shownAddress(a.origin),
+      _kindName(l, a.kind),
+      if (a.state == JoinState.pending)
+        l.serverWaiting
+      else if (joined && a.name.isNotEmpty)
+        l.serversJoinedAs(a.name),
+    ].join(' · ');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: s.chrome2,
+        border: Border.all(color: s.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(children: [
+        Icon(Icons.dns_outlined, size: 18, color: s.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(a.orgName.isEmpty ? shownAddress(a.origin) : a.orgName,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(line,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: s.textSecondary)),
+          ]),
+        ),
+        if (joined) ...[
+          const SizedBox(width: 8),
+          OutlinedButton(
+              onPressed: () => showOnoteDialog<void>(
+                  context: context,
+                  builder: (_) =>
+                      AddDeviceDialog(origin: a.origin, ask: a.addDeviceCode)),
+              child: Text(l.serversAddDevice)),
+        ],
+        const SizedBox(width: 4),
+        TextButton(
+            onPressed: () async {
+              if (await forgetServer(context, widget.app, a) && mounted) {
+                setState(() {});
+              }
+            },
+            child: Text(l.serversForget)),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final servers = widget.app.serverAccounts()
+      ..sort((a, b) => a.orgName.compareTo(b.orgName));
+    return AlertDialog(
+      title: Text(l.settingsServers),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: servers.isEmpty
+                ? [
+                    Text(l.serversNone,
+                        style: TextStyle(
+                            fontSize: 13,
+                            height: 1.45,
+                            color: context.surfaces.textSecondary))
+                  ]
+                : servers.map(_server).toList(),
+          ),
+        ),
+      ),
+      actions: [
+        FilledButton(
+            onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
+      ],
+    );
+  }
+}
+
+/// **Add a device** (mockup A8): the address and a one-time code, large, for
+/// the person's next device. Asked of the server when the dialog opens.
+typedef DeviceCode = ({String code, DateTime? expires, String? replaces});
+
+class AddDeviceDialog extends StatefulWidget {
+  const AddDeviceDialog(
+      {super.key, required this.origin, required this.ask, this.debugCode});
+
+  /// The server's address.
+  final String origin;
+
+  /// Asks the server for the code ([ServerAccount.addDeviceCode]).
+  final Future<DeviceCode> Function() ask;
+
+  /// For the screenshots and tests: show this instead of asking the server.
+  final DeviceCode? debugCode;
+
+  @override
+  State<AddDeviceDialog> createState() => _AddDeviceDialogState();
+}
+
+class _AddDeviceDialogState extends State<AddDeviceDialog> {
+  DeviceCode? _made;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _made = widget.debugCode;
+    if (_made == null) _ask();
+  }
+
+  Future<void> _ask() async {
+    try {
+      final c = await widget.ask();
+      if (mounted) setState(() => _made = c);
+    } on ServerProblem catch (e) {
+      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final made = _made;
+    final small = TextStyle(fontSize: 12, height: 1.4, color: s.textSecondary);
+    return AlertDialog(
+      title: Text(l.serversAddDevice),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(l.addDeviceBody,
+                  style: TextStyle(
+                      fontSize: 13, height: 1.45, color: s.textSecondary)),
+            ),
+            const SizedBox(height: 16),
+            if (made == null && _error == null)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2)),
+              ),
+            if (made != null) ...[
+              SelectableText(shownAddress(widget.origin),
+                  textAlign: TextAlign.center,
+                  style: OnoteType.mono.copyWith(fontSize: 16)),
+              const SizedBox(height: 4),
+              SelectableText(made.code,
+                  textAlign: TextAlign.center,
+                  style: OnoteType.mono.copyWith(
+                      fontSize: 34,
+                      letterSpacing: 3,
+                      fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Text(l.addDeviceExpiry,
+                  textAlign: TextAlign.center, style: small),
+              if (made.replaces != null) ...[
+                const SizedBox(height: 4),
+                Text(l.addDeviceReplaces(made.replaces!),
+                    textAlign: TextAlign.center, style: small),
+              ],
+            ],
+            if (_error != null)
+              Text(_error!,
+                  style: const TextStyle(
+                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+            onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
+      ],
+    );
+  }
+}

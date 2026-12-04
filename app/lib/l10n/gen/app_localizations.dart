@@ -11074,6 +11074,114 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This server is already set up. Join it with a code instead.'**
   String get serverErrAlreadySetUp;
+
+  /// Settings, Connections: the row that opens the list of servers this device has joined.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get settingsServers;
+
+  /// Caption under the Servers row in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The servers this device has joined'**
+  String get settingsServersHint;
+
+  /// The Servers list when this device has joined none.
+  ///
+  /// In en, this message translates to:
+  /// **'This device hasn’t joined a server. To join one, choose Add notebook, then Join with a code.'**
+  String get serversNone;
+
+  /// Under a server in the Servers list: the name this person joined with.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined as {name}'**
+  String serversJoinedAs(String name);
+
+  /// Button and dialog title: make a code so another of this person's devices can join the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a device'**
+  String get serversAddDevice;
+
+  /// Button: forget a server on this device. Its notebooks stay on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get serversForget;
+
+  /// Title of the question before forgetting a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget “{name}” on this device?'**
+  String serversForgetTitle(String name);
+
+  /// Body of the question before forgetting a server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device signs out of it. Its notebooks stay on this device as ordinary notebooks, and nothing is deleted. To sync them again, join with a new code.'**
+  String get serversForgetBody;
+
+  /// Toast after a server was forgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot “{name}”. Its notebooks are still here.'**
+  String serversForgotten(String name);
+
+  /// Button beside the error that an address now belongs to another organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget the old server'**
+  String get serversForgetOld;
+
+  /// Add a device: how to use the code on the other device.
+  ///
+  /// In en, this message translates to:
+  /// **'On your other device, choose Add notebook, then Join with a code, and type these. No approval is needed.'**
+  String get addDeviceBody;
+
+  /// Add a device: how long the code lasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Works once, for 15 minutes.'**
+  String get addDeviceExpiry;
+
+  /// Add a device: this person is at their device limit.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re at your device limit, so “{device}” will be signed out when the new one joins.'**
+  String addDeviceReplaces(String device);
+
+  /// The server notebook is connected to its server right now.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to “{org}”'**
+  String serverConnectedTo(String org);
+
+  /// A server notebook that is not open: it syncs with its server when opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncs with “{org}” when open'**
+  String serverSyncsWhenOpen(String org);
+
+  /// Last step of setting up a Just me server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has joined it. Next, open a notebook’s details and choose Move to my server. To sync another device too, use Add a device in Settings, Connections, Servers.'**
+  String get serverReadyPersonal;
+
+  /// Last step of setting up a school or business server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has joined it as its first admin.'**
+  String get serverReadyOrg;
+
+  /// Button on the last step of setting up a server: open the notebook list.
+  ///
+  /// In en, this message translates to:
+  /// **'Open notebooks'**
+  String get serverReadyOpen;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
