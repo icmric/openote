@@ -466,7 +466,7 @@ class ServerBridge implements NotebookBridge {
           onChanged?.call();
           break;
         }
-        final group = _group(ops);
+        final group = groupOps(ops);
         report.blobs += await _uploadPictures(group);
         // One push per sendEvery (spec 15 §6.4).
         final since = DateTime.now().difference(_lastPush);
@@ -511,83 +511,21 @@ class ServerBridge implements NotebookBridge {
     return out;
   }
 
-  /// At most 10,000 ops and about 900 KiB of lines (deflated, well under the
-  /// 1 MiB a batch may be), always at least one.
-  static List<Op> _group(List<Op> ops) {
-    final out = <Op>[];
-    var bytes = 0;
-    for (final op in ops) {
-      final n = op.line.length + 1;
-      if (out.isNotEmpty &&
-          (out.length >= WireLimits.opsPerBatch || bytes + n > 900 * 1024)) {
-        break;
-      }
-      out.add(op);
-      bytes += n;
-    }
-    return out;
-  }
-
-  static Map<String, String> _picturesIn(List<Op> ops) {
-    final out = <String, String>{};
-    for (final op in ops) {
-      if (op.kind != OpKind.blobPut) continue;
-      final d = op.data;
-      if (d is! Map) continue;
-      final hash = d['hash'];
-      final bare = hash is String ? hash.replaceFirst('sha256:', '') : null;
-      if (bare == null || !blobHashPattern.hasMatch(bare)) continue;
-      final mime = d['mime'];
-      out[bare] = mime is String && mime.isNotEmpty
-          ? mime
-          : 'application/octet-stream';
-    }
-    return out;
-  }
-
-  /// **Every picture in this notebook's `blobs/` that the server lacks**,
-  /// sent before the ops that go with it, so no other device reads an op whose
-  /// picture is not there to fetch. All of them, as [FolderBridge.push] does,
-  /// and not only those a `blob.put` in [ops] names: a page names its pictures
-  /// in its blocks, and a picture whose op went up earlier (or never) must not
-  /// be left behind. Only bytes that are what their name says leave this
-  /// device. The server is asked once per picture per session.
+  /// Every picture this notebook has that the server lacks, sent before the
+  /// ops that go with it: see [sendPictures]. Stops sending at a limit.
   Future<int> _uploadPictures(List<Op> ops) async {
-    final mimes = _picturesIn(ops);
-    final local = store.blobHashes()..removeAll(_serverHas);
-    if (local.isEmpty) return 0;
-    final ids = local.toList()..sort();
-    final missing = <String>{};
-    for (var i = 0; i < ids.length; i += WireLimits.missingIds) {
-      missing.addAll(await link.missing(
-          notebook, ids.sublist(i, min(i + WireLimits.missingIds, ids.length))));
+    try {
+      return await sendPictures(store, notebook,
+          missing: link.missing,
+          putFile: link.putFile,
+          mimes: picturesIn(ops),
+          known: _serverHas);
+    } on ServerProblem catch (e) {
+      if (e.code == 'over_limit' || e.code == 'file_too_large') {
+        _stopSending(ServerProblemKind.overLimit);
+      }
+      rethrow;
     }
-    var sent = 0;
-    for (final h in ids) {
-      if (!missing.contains(h)) {
-        _serverHas.add(h);
-        continue;
-      }
-      final bytes = store.readBlob(h);
-      if (bytes == null || sha256Hex(bytes) != h) {
-        // Unreadable, or not what its name says: not sent, and asked about
-        // again next time (a picture still being written lands later).
-        debugPrint('[openote/server] picture $h not ready to send');
-        continue;
-      }
-      try {
-        await link.putFile(notebook, h, bytes,
-            mime: mimes[h] ?? 'application/octet-stream');
-      } on ServerProblem catch (e) {
-        if (e.code == 'over_limit' || e.code == 'file_too_large') {
-          _stopSending(ServerProblemKind.overLimit);
-        }
-        rethrow;
-      }
-      _serverHas.add(h);
-      sent++;
-    }
-    return sent;
   }
 
   void _stopSending(ServerProblemKind why) {
@@ -615,7 +553,7 @@ class ServerBridge implements NotebookBridge {
       'lastSeq': ops.last.seq,
       'codec': b.codec,
       'digest': b.digest,
-      'refs': _picturesIn(ops).keys.toList(),
+      'refs': picturesIn(ops).keys.toList(),
       'keyId': null,
       'nonce': null,
       'import': false,
@@ -696,6 +634,84 @@ class ServerBridge implements NotebookBridge {
 
 /// Where a read of this device's own log ended.
 typedef ResumeHintOwn = ({int offset, int seq, int lamport});
+
+/// The first batch of [ops]: at most 10,000 ops and about 900 KiB of lines
+/// (deflated, well under the 1 MiB a batch may be), always at least one.
+List<Op> groupOps(List<Op> ops) {
+  final out = <Op>[];
+  var bytes = 0;
+  for (final op in ops) {
+    final n = op.line.length + 1;
+    if (out.isNotEmpty &&
+        (out.length >= WireLimits.opsPerBatch || bytes + n > 900 * 1024)) {
+      break;
+    }
+    out.add(op);
+    bytes += n;
+  }
+  return out;
+}
+
+/// The pictures the `blob.put` ops in [ops] name, with their types.
+Map<String, String> picturesIn(List<Op> ops) {
+  final out = <String, String>{};
+  for (final op in ops) {
+    if (op.kind != OpKind.blobPut) continue;
+    final d = op.data;
+    if (d is! Map) continue;
+    final hash = d['hash'];
+    final bare = hash is String ? hash.replaceFirst('sha256:', '') : null;
+    if (bare == null || !blobHashPattern.hasMatch(bare)) continue;
+    final mime = d['mime'];
+    out[bare] = mime is String && mime.isNotEmpty
+        ? mime
+        : 'application/octet-stream';
+  }
+  return out;
+}
+
+/// **Every picture in this notebook's `blobs/` that the server lacks**,
+/// sent before the ops that go with it, so no other device reads an op whose
+/// picture is not there to fetch. All of them, as [FolderBridge.push] does,
+/// and not only those a `blob.put` in [ops] names: a page names its pictures
+/// in its blocks, and a picture whose op went up earlier (or never) must not
+/// be left behind. Only bytes that are what their name says leave this
+/// device. The server is asked once per picture per [known].
+Future<int> sendPictures(OpLogStore store, String notebook,
+    {required Future<List<String>> Function(String nb, List<String> ids) missing,
+    required Future<void> Function(String nb, String id, Uint8List bytes,
+            {required String mime})
+        putFile,
+    Map<String, String> mimes = const {},
+    required Set<String> known}) async {
+  final local = store.blobHashes()..removeAll(known);
+  if (local.isEmpty) return 0;
+  final ids = local.toList()..sort();
+  final lacking = <String>{};
+  for (var i = 0; i < ids.length; i += WireLimits.missingIds) {
+    lacking.addAll(await missing(
+        notebook, ids.sublist(i, min(i + WireLimits.missingIds, ids.length))));
+  }
+  var sent = 0;
+  for (final h in ids) {
+    if (!lacking.contains(h)) {
+      known.add(h);
+      continue;
+    }
+    final bytes = store.readBlob(h);
+    if (bytes == null || sha256Hex(bytes) != h) {
+      // Unreadable, or not what its name says: not sent, and asked about
+      // again next time (a picture still being written lands later).
+      debugPrint('[openote/server] picture $h not ready to send');
+      continue;
+    }
+    await putFile(notebook, h, bytes,
+        mime: mimes[h] ?? 'application/octet-stream');
+    known.add(h);
+    sent++;
+  }
+  return sent;
+}
 
 /// Not used by the bridge itself: a convenience for tests and the app to
 /// make a bridge for a notebook of an account.

@@ -74,18 +74,29 @@ The server was designed with this in mind, and most of it is already built and t
 
 ### 3.4 Moving a notebook onto the server ("Move to my server")
 
-For a notebook that is only on this device (or in a cloud folder), with a "Just me" account here:
+For a notebook that is **only on this device**, with a "Just me" account here. In this round a
+notebook that syncs through a folder, a cloud folder or git is not offered the move: other devices
+write to it there, and their work would not reach the server. (Built in step 8c.)
 
-1. Create an empty `personal` notebook with the **same notebook id** (manifest.notebookId).
-2. Import every log as it is (step 4e: holes allowed, `imported` marks), files first.
-3. Close the import; the server notebook is now the notebook's sync.
-4. **The local copy is not moved or deleted.** The notebook's setting `serverSync` is set, so the
-   app follows the server from then on, with the same folder on disk (the inbox already writes into
-   any log folder). A notebook that was also in a cloud folder keeps that folder as a backup copy
-   only: two syncs at once are not offered.
+1. Create an empty `personal` notebook on the server with a **new id**. A local notebook's id need
+   not be a UUID, and a new one cannot clash with a copy of this notebook moved from somewhere else.
+2. Open the import. Send every picture first. This device's own log goes up as a **live** log from
+   seq 1 (it must be whole, because this device goes on writing it); every other log goes up as an
+   **imported** log (step 4e: holes allowed). A cloud client's conflict copy, a second version of a
+   seq, and a line in another device's file each go up as `<device> (n)` (spec 15 §2.1), so nothing
+   this device can read is left behind.
+3. Close the import. `server.json` is written into the notebook's **existing folder** with the new
+   epoch, `have` = the server's last position and `sent` = the own log's last seq, so the next
+   connection reads nothing again.
+4. **The local copy is not moved or deleted.** Only then is the `serverSync` setting written, and the
+   app follows the server from then on, with the same folder on disk.
 
-Fail safe: if any step fails, the notebook stays as it was (no setting written until import is done),
-and the half-made server notebook is moved to the server's bin.
+Fail safe: if any step fails, the notebook stays as it was (nothing is written on this device until
+the import is closed), and the half-made server notebook goes to the server's bin.
+
+Known edge: a device whose id is already an imported log there (one that wrote to this notebook
+before it moved) is told its log was taken over when it joins, and sends nothing. Forking to a new
+device id on that answer (spec 15 §7.2) is a follow-up.
 
 ### 3.5 Setting up a "Just me" server from the app
 
