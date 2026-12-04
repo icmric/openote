@@ -1,0 +1,188 @@
+// What only the Node host has to get right (docs/server/18 §4): its data folder, restarts, alarms
+// across a restart, files written whole or not at all, ids and keys kept out of paths, the client's
+// address, idle notebooks.
+import fs from 'node:fs';
+import path from 'node:path';
+import type { IncomingMessage } from 'node:http';
+import { afterEach, describe, expect, it } from 'vitest';
+import { TestDevice } from '../../testkit/src/client.js';
+import { FolderBlobs } from '../src/blobs.js';
+import { clientAddress, toRequest } from '../src/http.js';
+import { NodeSql } from '../src/sql.js';
+import { BadId, actorFile, alarmsFile, blobFile, secretsFile } from '../src/paths.js';
+import { IDLE_MS } from '../src/actors.js';
+import { loadSecrets, setupLine } from '../src/server.js';
+import { fetcher, freePort, socketOf, startHost, tempData, TEST_ENV, type NodeHost } from './support.js';
+
+const body = async (r: Response) => (await r.json()) as Record<string, any>;
+const cleanup: (() => Promise<void> | void)[] = [];
+afterEach(async () => {
+  for (const c of cleanup.splice(0).reverse()) await c();
+});
+function track(h: NodeHost): NodeHost {
+  cleanup.push(() => fs.rmSync(h.data, { recursive: true, force: true }));
+  cleanup.push(() => h.stop().catch(() => undefined));
+  return h;
+}
+
+async function setUp(h: NodeHost) {
+  const setup = await h.fetch('/setup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ code: h.setupToken, kind: 'personal', name: 'Eric notebooks', timeZone: 'Australia/Sydney', updatesTime: '03:00', adminName: 'Eric', recoveryCode: 'ABCDEFGHJKMNPQRSTUVWXYZ2', saved: true }),
+  });
+  expect(setup.status).toBe(201);
+  const a = await TestDevice.make(h.fetch, h.origin, { socketOf });
+  await a.join((await body(setup)).code, 'Eric');
+  expect((await a.signIn()).status).toBe(200);
+  const mine = crypto.randomUUID();
+  expect((await a.req('POST', '/api/v1/notebooks', { id: mine, title: 'Mine', kind: 'personal' })).status).toBe(201);
+  return Object.assign(a, { mine });
+}
+
+describe('Node host: its data folder', () => {
+  it('keeps everything across a restart: the organisation, the device, a notebook and its batches', async () => {
+    const data = tempData();
+    const port = await freePort();
+    const first = track(await startHost({ listen: { port, host: '127.0.0.1' }, address: `http://127.0.0.1:${port}` }, data));
+    const a = await setUp(first);
+    const mine = a.mine;
+    expect((await body(await a.push(mine, new TextEncoder().encode('{"op":"kept"}\n'), { firstSeq: 1 }))).pos).toBe(1);
+    await first.stop();
+    // Let this test's own client notice its kept-alive connections were closed (a real device retries).
+    await new Promise((r) => setTimeout(r, 100)); // sleep-ok: client side of the closed sockets
+
+    const second = track(await startHost({ listen: { port, host: '127.0.0.1' }, address: `http://127.0.0.1:${port}` }, data));
+    expect((await body(await second.fetch('/.well-known/openote'))).state).toBe('active');
+    expect((await a.signIn()).status).toBe(200);
+    const got = await a.since(mine);
+    expect(new TextDecoder().decode(got.frames.find((f) => f.header.t === 'batch')!.body)).toBe('{"op":"kept"}\n');
+    expect(fs.existsSync(actorFile(data, 'notebook', mine))).toBe(true);
+  });
+
+  it('makes its secrets once, readable only by itself, and keeps them', () => {
+    const data = tempData();
+    cleanup.push(() => fs.rmSync(data, { recursive: true, force: true }));
+    const one = loadSecrets(data);
+    expect(one.SESSION_KEY).toMatch(/^k1:[A-Za-z0-9_-]{43}$/);
+    expect(one.SETUP_TOKEN.length).toBeGreaterThanOrEqual(32);
+    expect(fs.statSync(secretsFile(data)).mode & 0o777).toBe(0o600);
+    expect(loadSecrets(data)).toEqual(one);
+    // The environment wins when it says.
+    expect(loadSecrets(data, { OPENOTE_SETUP_TOKEN: 'given' }).SETUP_TOKEN).toBe('given');
+  });
+
+  it('says how to finish setting up while it waits, and stops saying it once set up', async () => {
+    const h = track(await startHost());
+    const line = await setupLine(h.node, 'https://notes.example.org');
+    expect(line).toBe(`Open https://notes.example.org/setup?code=${TEST_ENV.OPENOTE_SETUP_TOKEN} to finish setting up.`);
+    await setUp(h);
+    expect(await setupLine(h.node, 'https://notes.example.org')).toBeNull();
+  });
+
+  it('runs an alarm that came due while it was stopped', async () => {
+    const data = tempData();
+    const h = track(await startHost({}, data));
+    await setUp(h);
+    await h.stop();
+    // The organisation's daily clean-up, due an hour ago.
+    const idx = new NodeSql(alarmsFile(data));
+    idx.run("INSERT INTO alarm (kind, id, at) VALUES ('org', 'org', ?) ON CONFLICT (kind, id) DO UPDATE SET at = excluded.at", Date.now() - 3600_000);
+    idx.close();
+    const again = track(await startHost({}, data));
+    for (let i = 0; i < 50; i++) {
+      const at = new NodeSql(alarmsFile(data));
+      const row = at.one<{ at: number }>("SELECT at FROM alarm WHERE kind = 'org'");
+      at.close();
+      if (row && Number(row.at) > Date.now()) break;
+      await new Promise((r) => setTimeout(r, 20)); // sleep-ok: waiting on the real timer
+    }
+    const at = new NodeSql(alarmsFile(data));
+    expect(Number(at.one<{ at: number }>("SELECT at FROM alarm WHERE kind = 'org'")!.at)).toBeGreaterThan(Date.now());
+    at.close();
+    expect((await again.fetch('/.well-known/openote')).status).toBe(200);
+  });
+
+  it('closes a notebook nobody is using, and opens it again when someone is', async () => {
+    const h = track(await startHost());
+    const a = await setUp(h);
+    const mine = a.mine;
+    await a.push(mine, new TextEncoder().encode('{"op":"x"}\n'), { firstSeq: 1 });
+    expect(h.node.actors.openNotebooks).toBeGreaterThan(0);
+    // Not while a live socket is open.
+    const live = await a.live(mine);
+    live.json({ t: 'hello', have: 0, epoch: null, live: false });
+    await live.until('caughtUp');
+    expect(h.node.actors.sweep(Date.now() + IDLE_MS + 1)).toBe(0);
+    live.close();
+    for (let i = 0; i < 50 && h.node.actors.sweep(Date.now() + IDLE_MS + 1) === 0; i++) await new Promise((r) => setTimeout(r, 20)); // sleep-ok: the close reaching the server
+    expect(h.node.actors.openNotebooks).toBe(0);
+    const got = await a.since(mine);
+    expect(got.frames.map((f) => f.header.t)).toContain('batch');
+  });
+});
+
+describe('Node host: files on disk', () => {
+  it('never keeps half a file, and clears what a stopped write left behind', async () => {
+    const data = tempData();
+    cleanup.push(() => fs.rmSync(data, { recursive: true, force: true }));
+    const store = new FolderBlobs(data);
+    await store.put('seg/a', new Uint8Array([1, 2, 3]), 3);
+    // A write that fails part-way: the old file stays, whole.
+    const failing = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(new Uint8Array([9, 9]));
+        c.error(new Error('connection lost'));
+      },
+    });
+    await expect(store.put('seg/a', failing, 5)).rejects.toThrow();
+    expect([...new Uint8Array(await new Response((await store.get('seg/a'))!.body).arrayBuffer())]).toEqual([1, 2, 3]);
+    // Leftovers an hour old go; the file in use stays.
+    const dir = path.dirname(blobFile(data, 'seg/a'));
+    fs.writeFileSync(path.join(dir, 'x.tmp'), 'left');
+    const hourAgo = (Date.now() - 2 * 3600_000) / 1000;
+    fs.utimesSync(path.join(dir, 'x.tmp'), hourAgo, hourAgo);
+    expect(await store.tidy()).toBe(1);
+    expect((await store.head('seg/a'))?.size).toBe(3);
+  });
+
+  it('keeps every key and id out of its paths', async () => {
+    const data = tempData();
+    cleanup.push(() => fs.rmSync(data, { recursive: true, force: true }));
+    const store = new FolderBlobs(data);
+    await store.put('../../escape', new Uint8Array([1]), 1);
+    expect(blobFile(data, '../../escape').startsWith(path.join(data, 'files') + path.sep)).toBe(true);
+    expect(fs.existsSync(path.join(data, '..', 'escape'))).toBe(false);
+    expect(() => actorFile(data, 'notebook', '../org/org')).toThrow(BadId);
+    expect(() => actorFile(data, 'org', 'x')).toThrow(BadId);
+  });
+});
+
+describe('Node host: HTTP', () => {
+  const req = (headers: Record<string, string>, remote = '10.0.0.5', url = '/x') =>
+    ({ headers, url, method: 'GET', rawHeaders: Object.entries(headers).flat(), socket: { remoteAddress: remote } }) as unknown as IncomingMessage;
+
+  it('reads the client address from the proxy only when told to trust it', () => {
+    const r = req({ 'x-forwarded-for': '198.51.100.9, 203.0.113.4' });
+    expect(clientAddress(r, { trustProxy: false })).toBe('10.0.0.5');
+    expect(clientAddress(r, { trustProxy: true })).toBe('203.0.113.4');
+    expect(clientAddress(req({ 'x-openote-peer': '192.0.2.1', 'x-forwarded-for': '1.1.1.1' }), { trustProxy: true, peerHeader: 'x-openote-peer' })).toBe('192.0.2.1');
+  });
+
+  it('builds links from its own address, never the Host a client sent', () => {
+    const r = toRequest(req({ host: 'evil.example' }), 'https://notes.example.org')!;
+    expect(new URL(r.url).host).toBe('notes.example.org');
+    expect(toRequest(req({}, '1', 'http://evil.example/x'), 'https://notes.example.org')).toBeNull();
+  });
+
+  it('refuses a live connection without a token with a close code, not a crash', async () => {
+    const h = track(await startHost());
+    const a = await setUp(h);
+    const mine = a.mine;
+    const live = await a.live(mine, { token: null });
+    await live.until('never').catch(() => undefined);
+    expect(live.closed?.code).toBe(4401);
+    // The server is still fine.
+    expect((await fetcher(h.origin)('/.well-known/openote')).status).toBe(200);
+  });
+});
