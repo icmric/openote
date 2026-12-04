@@ -87,7 +87,7 @@ export const Q = {
   grantsClear: 'DELETE FROM access_grant WHERE notebook_id = ?',
   spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
-  devicesOfPersonIds: 'SELECT id FROM device WHERE person_id = ? AND revoked_at IS NULL',
+  devicesOfPersonIds: 'SELECT id, public_key FROM device WHERE person_id = ? AND revoked_at IS NULL',
 
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",

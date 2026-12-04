@@ -1,6 +1,7 @@
 // Who may use a notebook: grants resolved into an access copy, and sending it to the notebook
 // (02 §3.6, §4.2; 04 §3, §5; build plan 12 §10).
 import { INTERNAL_PREFIX } from '../internal.js';
+import { b64url } from '../auth/bytes.js';
 import type { OrgActor } from './actor.js';
 import { Q } from './queries.js';
 import type { SpaceRow } from './rows.js';
@@ -129,8 +130,9 @@ export const notebooksOfSpace = (a: OrgActor, spaceId: string): string[] => a.en
 
 export function copyOf(a: OrgActor, nb: NotebookRow) {
   const levels = resolve(a, nb);
-  const devices: { id: string; person: string }[] = [];
-  for (const p of levels.keys()) for (const d of a.env.sql.all<{ id: string }>(Q.devicesOfPersonIds, p)) devices.push({ id: d.id, person: p });
+  // Each device's public key goes too, so a notebook can check signed requests itself (12 §13, 4e).
+  const devices: { id: string; person: string; key: string }[] = [];
+  for (const p of levels.keys()) for (const d of a.env.sql.all<{ id: string; public_key: Uint8Array }>(Q.devicesOfPersonIds, p)) devices.push({ id: d.id, person: p, key: b64url(d.public_key) });
   const sql = a.env.sql;
   return {
     aclVersion: nb.access_version,

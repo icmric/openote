@@ -214,3 +214,15 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
   Ed25519 and WebCrypto hashing), but the owner's first deploy is where this is really measured:
   watch for "Exceeded CPU" (error 1102) in the Cloudflare logs.
 - Tests: 149 on the test host (6 new), 10 on Cloudflare's runtime.
+
+### 4 Dec: step 4e, import
+
+- `POST …/import` and `…/import/done` (session + signed, manage): only an empty personal notebook.
+  The access copy now carries each device's public key, so a notebook checks signed requests itself,
+  with its own replay table. While open, only the importing device may use the notebook (others get
+  `busy`, live sockets `bye busy`). Import pushes may name any log (a device id, or one with " (n)"
+  for a conflict copy), may leave holes and never go back; their logs are `origin = 'import'` and take
+  no live pushes. Closing gives a new epoch and closes sockets, so every device starts from 0.
+- Tests: 153 on the test host (4 new).
+- **Step 4 is complete** (4a to 4e). Next is step 7, connecting the app, as the owner chose (files
+  first, then the app).
