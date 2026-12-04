@@ -27,6 +27,53 @@ JoinState _joinState(String s) => switch (s) {
       _ => JoinState.pending,
     };
 
+/// What a join code joins, asked before anything is sent (spec 15 §5.1), so
+/// the person sees the class's name before they give theirs.
+class ServerLookup {
+  /// From the server's answer to a lookup (spec 15 §5.1).
+  ServerLookup.fromAnswer(this.origin, Map<String, dynamic> j)
+      : orgName = j['org'] as String? ?? '',
+        isSpace = j['scope'] == 'space',
+        needsApproval = j['mode'] == 'approve',
+        title = (j['space'] is Map ? (j['space'] as Map)['name'] : null)
+                as String? ??
+            j['org'] as String? ??
+            '',
+        color = j['space'] is Map ? (j['space'] as Map)['color'] as String? : null,
+        approver = j['space'] is Map &&
+                ((j['space'] as Map)['leads'] as List?)?.isNotEmpty == true
+            ? ((j['space'] as Map)['leads'] as List).first as String?
+            : null,
+        memberId = j['needs'] is Map && (j['needs'] as Map)['memberId'] is Map
+            ? (j['needs'] as Map)['memberId'] as Map
+            : null,
+        needsEmail =
+            j['needs'] is Map && (j['needs'] as Map)['email'] == true;
+
+  final String origin;
+  final String orgName;
+
+  /// A class or team (a space), rather than the whole organisation.
+  final bool isSpace;
+  final bool needsApproval;
+
+  /// The class's name, or the organisation's for a staff or device code.
+  final String title;
+  final String? color;
+
+  /// The first teacher of the class, who is the one asked; null when no one
+  /// is named.
+  final String? approver;
+  final Map? memberId;
+  final bool needsEmail;
+
+  bool get needsMemberId => memberId != null;
+  String? get memberIdExample {
+    final e = memberId?['example'];
+    return e is String && e.isNotEmpty ? e : null;
+  }
+}
+
 class ServerAccount {
   ServerAccount._(this.dir, Map<String, dynamic> j, {ServerClient? client})
       : origin = j['origin'] as String,
@@ -114,6 +161,23 @@ class ServerAccount {
     return out;
   }
 
+  /// **What does [code] join?** Asked of the server at [address] before
+  /// joining. Throws [ServerProblem]: `bad_address`, `bad_code`,
+  /// `code_closed` when the code cannot be used now, or the server's own.
+  static Future<ServerLookup> lookup({
+    required String address,
+    required String code,
+    ServerClient Function(String origin)? clientFor,
+  }) async {
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final c = normaliseCode(code);
+    if (c == null) throw ServerProblem('bad_code');
+    final answer = await (clientFor ?? ServerClient.new)(origin).lookup(c);
+    if (answer['open'] != true) throw ServerProblem('code_closed');
+    return ServerLookup.fromAnswer(origin, answer);
+  }
+
   /// **Ask to join** the server at [address] with [code].
   ///
   /// Finds the server, makes this device's key (once per server) and keeps it
@@ -129,6 +193,7 @@ class ServerAccount {
     required String name,
     required String device,
     String? memberId,
+    String? email,
     ServerClient Function(String origin)? clientFor,
   }) async {
     final origin = serverOrigin(address);
@@ -183,7 +248,10 @@ class ServerAccount {
     final again = account.state == JoinState.approved;
     if (again) await account.ensureSession();
     final answer = await account.client.join(
-        code: c, as: id, name: name, memberId: memberId, withSession: again);
+        code: c, as: id, name: name,
+        memberId: memberId,
+        email: email,
+        withSession: again);
     account
       ..name = name
       ..request = answer['request'] as String?

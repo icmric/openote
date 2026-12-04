@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import '../sync/server_bridge.dart' show ServerLinkState, ServerProblemKind;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 
@@ -32,11 +33,30 @@ enum SyncState {
   /// Only on this machine. Not an error — most notebooks start here — so this
   /// is a hollow ring rather than a red warning.
   local,
+
+  /// On a server, and on the way to it: a hollow green ring (style guide §7j).
+  connecting,
+
+  /// On a server that has not been reached for a while, or that this device
+  /// has stopped sending to. Changes are kept here: warning, never danger.
+  serverTrouble,
 }
 
 /// Work out the state for [notebookId] without the caller reaching into
 /// `syncStatus` and re-deriving the rules differently each time.
 SyncState syncStateOf(AppState app, String notebookId) {
+  if (app.isServerNotebook(notebookId)) {
+    if (app.serverProblem(notebookId) != null) return SyncState.serverTrouble;
+    return switch (app.serverLinkState(notebookId)) {
+      ServerLinkState.connecting => SyncState.connecting,
+      ServerLinkState.offline ||
+      ServerLinkState.stopped =>
+        SyncState.serverTrouble,
+      // Connected, or closed (it catches up when opened): the notes are on
+      // the server.
+      _ => SyncState.synced,
+    };
+  }
   final s = app.syncStatus(notebookId);
   if (s.isSynced) return SyncState.synced;
   if (s.mirrors > 0) return SyncState.mirrored;
@@ -46,8 +66,10 @@ SyncState syncStateOf(AppState app, String notebookId) {
 /// The sentence behind the dot. Always available, because the dot's colour is
 /// never the only carrier of the meaning.
 String syncStateTooltip(AppState app, String notebookId) {
-  final s = app.syncStatus(notebookId);
   final l = app.strings;
+  if (app.isServerNotebook(notebookId))
+    return serverTooltip(app, notebookId, l);
+  final s = app.syncStatus(notebookId);
   if (s.isSynced) {
     final how = _synced(s, l);
     return s.hasOtherDevices
@@ -55,6 +77,28 @@ String syncStateTooltip(AppState app, String notebookId) {
         : how;
   }
   return s.mirrors > 0 ? l.syncTipBackedUp : l.syncTipLocal;
+}
+
+/// The words for a server notebook's dot and the status bar (§7j).
+String serverTooltip(AppState app, String nb, L l) {
+  final problem = app.serverProblem(nb);
+  if (problem == ServerProblemKind.update) return l.serverUpdate;
+  if (problem != null) {
+    return l.serverNotSending(switch (problem) {
+      ServerProblemKind.takenOver => l.serverWhyTakenOver,
+      ServerProblemKind.otherId => l.serverWhyOtherId,
+      ServerProblemKind.overLimit => l.serverWhyFull,
+      ServerProblemKind.noAccess => l.serverWhyNoAccess,
+      ServerProblemKind.moved => l.serverWhyMoved,
+      ServerProblemKind.noKey => l.serverWhyNoKey,
+      ServerProblemKind.update => l.serverUpdate,
+    });
+  }
+  return switch (app.serverLinkState(nb)) {
+    ServerLinkState.connecting => l.serverConnecting,
+    ServerLinkState.offline || ServerLinkState.stopped => l.serverNotConnected,
+    _ => l.syncTipSyncedWith(app.serverOrgName(nb) ?? l.serverHeading),
+  };
 }
 
 /// Where a synced notebook goes. Git is named as a minute behind rather than as
@@ -130,11 +174,16 @@ class _Dot extends StatelessWidget {
           color: switch (state) {
             SyncState.synced => OnoteColors.success,
             SyncState.mirrored => OnoteColors.brass500,
-            SyncState.local => Colors.transparent,
+            SyncState.serverTrouble => surfaces.warning,
+            SyncState.local || SyncState.connecting => Colors.transparent,
           },
-          border: state == SyncState.local
-              ? Border.all(color: surfaces.textDisabled, width: 1.4)
-              : null,
+          border: switch (state) {
+            SyncState.local =>
+              Border.all(color: surfaces.textDisabled, width: 1.4),
+            SyncState.connecting =>
+              Border.all(color: OnoteColors.success, width: 1.4),
+            _ => null,
+          },
         ),
       );
 }

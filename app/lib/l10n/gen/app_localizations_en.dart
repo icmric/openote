@@ -6861,4 +6861,197 @@ class LEn extends L {
   String navBinItemKept(String kind) {
     return '$kind · kept because it changed after it was deleted';
   }
+
+  @override
+  String get serverHeading => 'Server';
+
+  @override
+  String get serverJoinTitle => 'Join with a code';
+
+  @override
+  String get serverJoinBody =>
+      'Type what your teacher or organisation gave you.';
+
+  @override
+  String get serverAddress => 'Server address';
+
+  @override
+  String get serverAddressHelp =>
+      'Only the first time. After that Openote remembers it';
+
+  @override
+  String get serverCode => 'Join code';
+
+  @override
+  String get serverCodeHelp => '8 letters and numbers. Capitals don’t matter';
+
+  @override
+  String serverJoinNamed(String name) {
+    return 'Join “$name”';
+  }
+
+  @override
+  String get serverYourName => 'Your name';
+
+  @override
+  String get serverStudentId => 'Student ID';
+
+  @override
+  String get serverEmail => 'Email';
+
+  @override
+  String serverAskNote(String who, String org) {
+    return '$who will be asked to let you in. Notes here are kept on the $org server.';
+  }
+
+  @override
+  String serverAskNoteAdmin(String org) {
+    return 'Someone at $org will be asked to let you in. Notes here are kept on their server.';
+  }
+
+  @override
+  String serverKeptOn(String org) {
+    return 'Notes here are kept on the $org server.';
+  }
+
+  @override
+  String get serverAsk => 'Ask to join';
+
+  @override
+  String get serverJoinButton => 'Join';
+
+  @override
+  String serverWaitingFor(String who) {
+    return 'Waiting for $who';
+  }
+
+  @override
+  String get serverWaiting => 'Waiting for an answer';
+
+  @override
+  String serverAskedAt(String what, String time) {
+    return 'Asked to join “$what” at $time.';
+  }
+
+  @override
+  String get serverWaitingBody =>
+      'You can close this and keep working. Openote will tell you when you’re in, and the notebooks will appear in the sidebar.';
+
+  @override
+  String get serverWithdraw => 'Withdraw request';
+
+  @override
+  String serverJoined(String name) {
+    return 'Joined “$name”';
+  }
+
+  @override
+  String serverDeclined(String name) {
+    return 'Your request to join “$name” was declined.';
+  }
+
+  @override
+  String serverExpired(String name) {
+    return 'Your request to join “$name” ran out. Ask again with the code.';
+  }
+
+  @override
+  String get serverErrAddress =>
+      'That isn’t a server address. Check it and try again.';
+
+  @override
+  String get serverErrCode =>
+      'A join code is 8 letters and numbers. Check it and try again.';
+
+  @override
+  String get serverErrOffline =>
+      'Openote couldn’t reach the server. Check the address and your connection.';
+
+  @override
+  String get serverErrUnknownCode =>
+      'This server doesn’t know that code. Check it with whoever gave it to you.';
+
+  @override
+  String get serverErrClosed =>
+      'That code can’t be used now. Ask for a new one.';
+
+  @override
+  String get serverErrMemberId =>
+      'That student ID doesn’t look right. Check it and try again.';
+
+  @override
+  String get serverErrTaken =>
+      'Someone has already joined with that student ID. Ask your teacher.';
+
+  @override
+  String get serverErrAlready =>
+      'This device has already joined. Its notebooks are in the sidebar.';
+
+  @override
+  String get serverErrNoKeyStore =>
+      'This device couldn’t keep the sign-in key safely, so it can’t join.';
+
+  @override
+  String get serverErrUpdate => 'Update Openote to join this server.';
+
+  @override
+  String get serverErrWrongServer =>
+      'This address now belongs to another organisation, so Openote won’t use it.';
+
+  @override
+  String get serverErrBusy => 'The server is busy. Try again in a minute.';
+
+  @override
+  String get serverErrGeneric =>
+      'Something went wrong on the server. Try again.';
+
+  @override
+  String serverOn(String org) {
+    return 'On “$org”';
+  }
+
+  @override
+  String get serverCanView => 'Can view';
+
+  @override
+  String get serverCanEdit => 'Can edit';
+
+  @override
+  String get serverConnecting => 'Connecting';
+
+  @override
+  String get serverNotConnected =>
+      'Not connected. Changes are kept here and sent later.';
+
+  @override
+  String get serverUpdate => 'Update Openote to keep syncing';
+
+  @override
+  String serverNotSending(String why) {
+    return 'Not sending. $why';
+  }
+
+  @override
+  String get serverWhyTakenOver =>
+      'Another copy of Openote is using this device’s place on the server. Changes are kept here.';
+
+  @override
+  String get serverWhyOtherId =>
+      'This device has changed since it joined. Changes are kept here.';
+
+  @override
+  String get serverWhyFull =>
+      'The storage limit on the server is reached. Changes are kept here.';
+
+  @override
+  String get serverWhyNoAccess =>
+      'You no longer have access to this notebook. What is on this device stays here.';
+
+  @override
+  String get serverWhyMoved =>
+      'The server has moved. Join again with a new code.';
+
+  @override
+  String get serverWhyNoKey =>
+      'The sign-in key is missing from this device. Join again with a code.';
 }

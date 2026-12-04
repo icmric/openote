@@ -59,6 +59,8 @@ import 'package:openote/ui/onote_dialog.dart';
 import 'package:openote/ui/notebook_manager.dart';
 import 'package:openote/ui/onboarding.dart';
 import 'package:openote/ui/join_git_dialog.dart';
+import 'package:openote/ui/join_server_dialog.dart';
+import 'package:openote/sync/server_account.dart' show ServerLookup;
 import 'package:openote/ui/open_notebook.dart';
 import 'package:openote/ui/open_notice_dialog.dart';
 import 'package:openote/ui/phone_shell.dart';
@@ -940,6 +942,16 @@ void main() {
       await t.tap(find.text(app.strings.settingsConnections));
     },
     'open-git': (t, app, c) async => unawaited(showJoinFromGitDialog(c, app)),
+    // Joining a server (style guide §7j), its three steps.
+    'server-join': (t, app, c) async => unawaited(showJoinServerDialog(c, app)),
+    'server-join-details': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) =>
+            JoinServerDialog(app: app, debugFound: _physicsLookup()))),
+    'server-join-waiting': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => JoinServerDialog(
+            app: app, debugFound: _physicsLookup(), debugWaiting: true))),
     'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
         messenger: ScaffoldMessenger.of(c))),
     'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(
@@ -1153,3 +1165,21 @@ void main() {
     }
   }
 }
+
+/// What a class code answers with, as spec 15 §5.1 draws it.
+ServerLookup _physicsLookup() =>
+    ServerLookup.fromAnswer('https://notes.school.example', {
+      'scope': 'space',
+      'org': 'Riverside High School',
+      'space': {
+        'name': 'Year 10 Physics',
+        'color': 'fern',
+        'leads': ['Ms Patel']
+      },
+      'mode': 'approve',
+      'needs': {
+        'memberId': {'pattern': r'^[0-9]{7}$', 'example': '1234567'},
+        'email': false
+      },
+      'open': true,
+    });

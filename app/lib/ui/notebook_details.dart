@@ -42,6 +42,7 @@ import 'merge_dialog.dart';
 import 'icon_tap.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'sync_dot.dart' show serverTooltip;
 import 'toast.dart';
 import 'advanced_details.dart';
 import 'backups_dialog.dart' show showBackupsOf;
@@ -602,7 +603,11 @@ class _NotebookDetailsState extends State<NotebookDetails> {
         // folder chooser is still the answer to a question it has not been
         // asked.
         final drive = _onPhone;
-        final showChooser = !drive && (!status.isFolderSynced || _changing);
+        // A server notebook lives on its server (style guide §7j): it is not
+        // moved to a folder, and git does not touch it.
+        final server = app.isServerNotebook(nb);
+        final showChooser =
+            !drive && !server && (!status.isFolderSynced || _changing);
         final shared = app.livesInSharedFolder(nb);
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -615,10 +620,13 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             // `isFolderSynced`, not `isSynced`: this card is about a FOLDER —
             // it names one and offers to move it — and a git-only notebook has
             // no folder to name.
-            if (drive) _driveCard(status),
-            if (!drive && status.isFolderSynced) _linkedCard(status, null),
-            if (!drive && !status.isFolderSynced) _onlyHereCard(),
-            if (!drive) _containerInCloudCard(),
+            if (server) _serverCard()
+            else ...[
+              if (drive) _driveCard(status),
+              if (!drive && status.isFolderSynced) _linkedCard(status, null),
+              if (!drive && !status.isFolderSynced) _onlyHereCard(),
+              if (!drive) _containerInCloudCard(),
+            ],
             if (showChooser) ...[
               const SizedBox(height: 6),
               if (_changing)
@@ -682,7 +690,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                     notebookId: nb,
                     part: _StoragePart.space,
                     actions: [
-                      if (!drive)
+                      if (!drive && !server)
                         detailsAction(
                           icon: Icons.drive_file_move_outline,
                           label: l.nbdMoveFolder,
@@ -709,7 +717,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (!drive) ...[
+                  if (!drive && !server) ...[
                     detailsHeading(context, l.syncGitTitle),
                     // Git runs only for the notebook you are working in
                     // (owner, 25 Nov), so it is offered only there.
@@ -827,6 +835,44 @@ class _NotebookDetailsState extends State<NotebookDetails> {
 
   /// The card for a notebook that is only here: where it is not, and that the
   /// folders below are how to change that.
+  /// Where a server notebook lives and what this person may do in it.
+  Widget _serverCard() {
+    final l = L.of(context);
+    final s = context.surfaces;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: s.chrome2,
+        border: Border.all(color: s.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.dns_outlined, size: 18, color: s.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.serverOn(app.serverOrgName(nb) ?? l.serverHeading),
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(
+                  [
+                    app.notebookIsReadOnly(nb)
+                        ? l.serverCanView
+                        : l.serverCanEdit,
+                    serverTooltip(app, nb, l),
+                  ].join(' · '),
+                  style: TextStyle(
+                      fontSize: 12, height: 1.35, color: s.textSecondary)),
+            ],
+          ),
+        ),
+      ]),
+    );
+  }
+
   Widget _onlyHereCard() {
     final l = L.of(context);
     final s = context.surfaces;

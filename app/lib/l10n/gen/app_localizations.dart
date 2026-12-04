@@ -10468,6 +10468,306 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{kind} · kept because it changed after it was deleted'**
   String navBinItemKept(String kind);
+
+  /// Small heading in the Add notebook menu above Join with a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get serverHeading;
+
+  /// Menu item and dialog title: join an Openote Server with a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with a code'**
+  String get serverJoinTitle;
+
+  /// One line of prose at the top of the join dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Type what your teacher or organisation gave you.'**
+  String get serverJoinBody;
+
+  /// Field label: the server address.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get serverAddress;
+
+  /// Helper text under the server address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first time. After that Openote remembers it'**
+  String get serverAddressHelp;
+
+  /// Field label: the join code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join code'**
+  String get serverCode;
+
+  /// Helper text under the join code field.
+  ///
+  /// In en, this message translates to:
+  /// **'8 letters and numbers. Capitals don’t matter'**
+  String get serverCodeHelp;
+
+  /// Title of the second step: join the class or organisation named.
+  ///
+  /// In en, this message translates to:
+  /// **'Join “{name}”'**
+  String serverJoinNamed(String name);
+
+  /// Field label: the person’s name as others will see it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get serverYourName;
+
+  /// Field label: the student ID the school asks for.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID'**
+  String get serverStudentId;
+
+  /// Field label: an email address the organisation asks for.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get serverEmail;
+
+  /// Note before asking to join: who is asked and where notes are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} will be asked to let you in. Notes here are kept on the {org} server.'**
+  String serverAskNote(String who, String org);
+
+  /// Note before asking to join when no teacher is named.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone at {org} will be asked to let you in. Notes here are kept on their server.'**
+  String serverAskNoteAdmin(String org);
+
+  /// Note before joining when no one has to approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes here are kept on the {org} server.'**
+  String serverKeptOn(String org);
+
+  /// Primary button: ask to join (someone approves).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask to join'**
+  String get serverAsk;
+
+  /// Primary button: join (no one has to approve).
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get serverJoinButton;
+
+  /// Title while a join request waits for the named person.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {who}'**
+  String serverWaitingFor(String who);
+
+  /// Title while a join request waits and no one is named.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get serverWaiting;
+
+  /// Line beside the spinner: when the request was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked to join “{what}” at {time}.'**
+  String serverAskedAt(String what, String time);
+
+  /// Prose under the waiting line.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this and keep working. Openote will tell you when you’re in, and the notebooks will appear in the sidebar.'**
+  String get serverWaitingBody;
+
+  /// Quiet button: take back a join request.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw request'**
+  String get serverWithdraw;
+
+  /// Toast after joining.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined “{name}”'**
+  String serverJoined(String name);
+
+  /// Toast when a join request was declined.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request to join “{name}” was declined.'**
+  String serverDeclined(String name);
+
+  /// Toast when a join request ran out unanswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request to join “{name}” ran out. Ask again with the code.'**
+  String serverExpired(String name);
+
+  /// Error under the address field.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t a server address. Check it and try again.'**
+  String get serverErrAddress;
+
+  /// Error under the code field.
+  ///
+  /// In en, this message translates to:
+  /// **'A join code is 8 letters and numbers. Check it and try again.'**
+  String get serverErrCode;
+
+  /// Error: the server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t reach the server. Check the address and your connection.'**
+  String get serverErrOffline;
+
+  /// Error: the server does not know the code.
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn’t know that code. Check it with whoever gave it to you.'**
+  String get serverErrUnknownCode;
+
+  /// Error: the code is paused, replaced or full.
+  ///
+  /// In en, this message translates to:
+  /// **'That code can’t be used now. Ask for a new one.'**
+  String get serverErrClosed;
+
+  /// Error under the student ID field.
+  ///
+  /// In en, this message translates to:
+  /// **'That student ID doesn’t look right. Check it and try again.'**
+  String get serverErrMemberId;
+
+  /// Error: someone already joined with that student ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone has already joined with that student ID. Ask your teacher.'**
+  String get serverErrTaken;
+
+  /// Error: this device has already joined that.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has already joined. Its notebooks are in the sidebar.'**
+  String get serverErrAlready;
+
+  /// Error: the device could not keep its sign-in key safely.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn’t keep the sign-in key safely, so it can’t join.'**
+  String get serverErrNoKeyStore;
+
+  /// Error: this version of Openote is too old for the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote to join this server.'**
+  String get serverErrUpdate;
+
+  /// Error: a known address now answers as another organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'This address now belongs to another organisation, so Openote won’t use it.'**
+  String get serverErrWrongServer;
+
+  /// Error: the server is busy or limiting requests.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is busy. Try again in a minute.'**
+  String get serverErrBusy;
+
+  /// Error: anything else.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the server. Try again.'**
+  String get serverErrGeneric;
+
+  /// Notebook details: where a server notebook lives.
+  ///
+  /// In en, this message translates to:
+  /// **'On “{org}”'**
+  String serverOn(String org);
+
+  /// Notebook details: the person may only read this notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Can view'**
+  String get serverCanView;
+
+  /// Notebook details: the person may change this notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Can edit'**
+  String get serverCanEdit;
+
+  /// Sync dot tooltip: connecting to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get serverConnecting;
+
+  /// Sync dot tooltip: the server has not been reached for a while; changes are kept and sent later.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. Changes are kept here and sent later.'**
+  String get serverNotConnected;
+
+  /// Sync dot tooltip: the app is too old for the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote to keep syncing'**
+  String get serverUpdate;
+
+  /// Sync dot tooltip: changes are not being sent; {why} says why.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sending. {why}'**
+  String serverNotSending(String why);
+
+  /// Reason: another install is sending as this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Another copy of Openote is using this device’s place on the server. Changes are kept here.'**
+  String get serverWhyTakenOver;
+
+  /// Reason: this device’s identity changed since it joined.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has changed since it joined. Changes are kept here.'**
+  String get serverWhyOtherId;
+
+  /// Reason: a storage limit on the server is reached.
+  ///
+  /// In en, this message translates to:
+  /// **'The storage limit on the server is reached. Changes are kept here.'**
+  String get serverWhyFull;
+
+  /// Reason: access to the notebook was taken away.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer have access to this notebook. What is on this device stays here.'**
+  String get serverWhyNoAccess;
+
+  /// Reason: the server moved to another address.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has moved. Join again with a new code.'**
+  String get serverWhyMoved;
+
+  /// Reason: the sign-in key is gone from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in key is missing from this device. Join again with a code.'**
+  String get serverWhyNoKey;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

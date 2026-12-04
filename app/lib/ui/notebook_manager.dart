@@ -20,6 +20,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'export_dialog.dart' show openOpenoteCopyWithFeedback;
 import 'join_git_dialog.dart';
+import 'join_server_dialog.dart';
 import 'notebook_details.dart';
 import 'onenote_cloud_dialog.dart';
 import 'icon_tap.dart';
@@ -721,6 +722,16 @@ class _AddNotebookButton extends StatelessWidget {
             () => closeThen((m, _) => importMarkdownWithFeedback(m, app))),
         item(Icons.cloud_download_outlined, l.nbImportGit,
             () => closeThen((m, c) => showJoinFromGitDialog(c, app, messenger: m))),
+        const Divider(height: 8),
+        // Joining a server is adding its notebooks (style guide §7j).
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+          child: Text(l.serverHeading,
+              style: TextStyle(
+                  fontSize: 11, color: context.surfaces.textSecondary)),
+        ),
+        item(Icons.vpn_key_outlined, l.serverJoinTitle,
+            () => closeThen((m, c) => showJoinServerDialog(c, app, messenger: m))),
       ],
     );
   }

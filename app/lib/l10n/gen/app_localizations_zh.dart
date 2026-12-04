@@ -6578,4 +6578,176 @@ class LZh extends L {
   String navBinItemKept(String kind) {
     return '$kind · 已保留，因为删除后又有改动';
   }
+
+  @override
+  String get serverHeading => '服务器';
+
+  @override
+  String get serverJoinTitle => '用代码加入';
+
+  @override
+  String get serverJoinBody => '输入老师或组织给你的内容。';
+
+  @override
+  String get serverAddress => '服务器地址';
+
+  @override
+  String get serverAddressHelp => '只需第一次填写，之后 Openote 会记住';
+
+  @override
+  String get serverCode => '加入代码';
+
+  @override
+  String get serverCodeHelp => '8 位字母和数字，不区分大小写';
+
+  @override
+  String serverJoinNamed(String name) {
+    return '加入“$name”';
+  }
+
+  @override
+  String get serverYourName => '你的名字';
+
+  @override
+  String get serverStudentId => '学号';
+
+  @override
+  String get serverEmail => '电子邮箱';
+
+  @override
+  String serverAskNote(String who, String org) {
+    return '将请 $who 批准你加入。这里的笔记保存在 $org 的服务器上。';
+  }
+
+  @override
+  String serverAskNoteAdmin(String org) {
+    return '将请 $org 的人员批准你加入。这里的笔记保存在他们的服务器上。';
+  }
+
+  @override
+  String serverKeptOn(String org) {
+    return '这里的笔记保存在 $org 的服务器上。';
+  }
+
+  @override
+  String get serverAsk => '申请加入';
+
+  @override
+  String get serverJoinButton => '加入';
+
+  @override
+  String serverWaitingFor(String who) {
+    return '等待 $who';
+  }
+
+  @override
+  String get serverWaiting => '等待回复';
+
+  @override
+  String serverAskedAt(String what, String time) {
+    return '已于 $time 申请加入“$what”。';
+  }
+
+  @override
+  String get serverWaitingBody => '你可以关闭此窗口继续工作。加入后 Openote 会通知你，笔记本会出现在侧边栏中。';
+
+  @override
+  String get serverWithdraw => '撤回申请';
+
+  @override
+  String serverJoined(String name) {
+    return '已加入“$name”';
+  }
+
+  @override
+  String serverDeclined(String name) {
+    return '你加入“$name”的申请被拒绝了。';
+  }
+
+  @override
+  String serverExpired(String name) {
+    return '你加入“$name”的申请已过期。请用代码重新申请。';
+  }
+
+  @override
+  String get serverErrAddress => '这不是服务器地址。请检查后重试。';
+
+  @override
+  String get serverErrCode => '加入代码是 8 位字母和数字。请检查后重试。';
+
+  @override
+  String get serverErrOffline => 'Openote 无法连接服务器。请检查地址和网络连接。';
+
+  @override
+  String get serverErrUnknownCode => '此服务器不认识这个代码。请向给你代码的人确认。';
+
+  @override
+  String get serverErrClosed => '这个代码现在无法使用。请索取新的代码。';
+
+  @override
+  String get serverErrMemberId => '这个学号看起来不对。请检查后重试。';
+
+  @override
+  String get serverErrTaken => '已有人用这个学号加入。请询问你的老师。';
+
+  @override
+  String get serverErrAlready => '此设备已经加入。笔记本在侧边栏中。';
+
+  @override
+  String get serverErrNoKeyStore => '此设备无法安全保存登录密钥，因此无法加入。';
+
+  @override
+  String get serverErrUpdate => '请更新 Openote 后再加入此服务器。';
+
+  @override
+  String get serverErrWrongServer => '此地址现在属于另一个组织，Openote 不会使用它。';
+
+  @override
+  String get serverErrBusy => '服务器繁忙。请一分钟后重试。';
+
+  @override
+  String get serverErrGeneric => '服务器出了问题。请重试。';
+
+  @override
+  String serverOn(String org) {
+    return '位于“$org”';
+  }
+
+  @override
+  String get serverCanView => '可查看';
+
+  @override
+  String get serverCanEdit => '可编辑';
+
+  @override
+  String get serverConnecting => '正在连接';
+
+  @override
+  String get serverNotConnected => '未连接。更改保存在本地，稍后发送。';
+
+  @override
+  String get serverUpdate => '请更新 Openote 以继续同步';
+
+  @override
+  String serverNotSending(String why) {
+    return '未发送。$why';
+  }
+
+  @override
+  String get serverWhyTakenOver => '另一份 Openote 正在服务器上使用此设备的位置。更改保存在本地。';
+
+  @override
+  String get serverWhyOtherId => '此设备自加入以来已发生变化。更改保存在本地。';
+
+  @override
+  String get serverWhyFull => '服务器存储空间已达上限。更改保存在本地。';
+
+  @override
+  String get serverWhyNoAccess => '你已无法访问此笔记本。此设备上的内容会保留。';
+
+  @override
+  String get serverWhyMoved => '服务器已迁移。请用新代码重新加入。';
+
+  @override
+  String get serverWhyNoKey => '此设备上缺少登录密钥。请用代码重新加入。';
 }

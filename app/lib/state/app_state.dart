@@ -89,7 +89,7 @@ import '../sync/device_seq.dart';
 import '../sync/folder_bridge.dart';
 import '../sync/server_account.dart';
 import '../sync/server_bridge.dart';
-import '../sync/server_client.dart' show ServerProblem;
+import '../sync/server_client.dart' show ServerProblem, reconnectWait;
 import '../sync/server_inbox.dart' show ServerNotebookState;
 import '../sync/folder_publish.dart';
 import '../sync/folder_watch.dart';
@@ -1628,16 +1628,67 @@ class AppState extends ChangeNotifier
       {required String address,
       required String code,
       required String name,
-      String? memberId}) async {
+      String? memberId,
+      String? email}) async {
     final a = await ServerAccount.join(
         workspace: _repo.workspaceDir.path,
         address: address,
         code: code,
         name: name,
         memberId: memberId,
+        email: email,
         device: localDeviceId());
     _serverAccounts[a.org] = a;
     return a;
+  }
+
+  final _serverJoinWatches = <String, Future<JoinState>>{};
+
+  /// **Wait for a join request to be answered**, then bring the notebooks in.
+  /// One wait per server however often it is asked (the dialog and the app
+  /// both listen to the same one). Keeps asking while the app is open; a
+  /// failure to reach the server is waited out, never taken as an answer.
+  Future<JoinState> watchServerJoin(ServerAccount a) =>
+      _serverJoinWatches[a.org] ??= () async {
+        try {
+          var wait = 0;
+          while (!_disposed && a.state == JoinState.pending) {
+            try {
+              await a.waitForAnswer();
+              wait = 0;
+            } on ServerProblem catch (e) {
+              if (e.code == 'no_key') return a.state;
+              await Future<void>.delayed(
+                  reconnectWait(++wait, retryAfter: e.retryAfter)); // sleep-ok: the server is away
+            }
+          }
+          if (!_disposed && a.state == JoinState.approved) {
+            try {
+              await addServerNotebooks(a);
+            } on ServerProblem catch (e) {
+              // Tried again the next time the app starts.
+              debugPrint('[openote/server] bringing notebooks in: ${e.code}');
+            }
+            if (!_disposed) notifyListeners();
+          }
+          return a.state;
+        } finally {
+          _serverJoinWatches.remove(a.org);
+        }
+      }();
+
+  /// Requests asked before the app last closed are waited on again.
+  void _resumeServerJoins() {
+    for (final a in serverAccounts()) {
+      if (a.state == JoinState.pending) unawaited(watchServerJoin(a));
+    }
+  }
+
+  /// The organisation server notebook [nb] is on, or null.
+  String? serverOrgName(String nb) {
+    final raw = _repo.getSetting(_serverKey(nb));
+    if (raw is! Map || raw['org'] is! String) return null;
+    return _serverAccount(raw['org'] as String)?.orgName;
   }
 
   /// **Bring [account]'s notebooks onto this device**: each one the person may
@@ -10476,7 +10527,12 @@ class AppState extends ChangeNotifier
     final startsInFolder = isFolderNotebook(nbStart);
     if (startsInFolder) _foldWhenWarm(nbStart);
     // Watch for other devices once the notebook is open.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startWatching());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_startWatching());
+      if (_disposed) return;
+      _followServerNotebook(nbStart);
+      _resumeServerJoins();
+    });
     final firstPage = selectPage(_pageToOpenIn(nbStart,
         orElse: _repo.getSetting('lastPage') as String?));
     if (startsInFolder && _needsFirstFold(nbStart)) {

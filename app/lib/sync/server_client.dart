@@ -281,6 +281,7 @@ class ServerClient {
           required ServerIdentity as,
           required String name,
           String? memberId,
+          String? email,
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
@@ -290,7 +291,7 @@ class ServerClient {
             'boxKey': null,
             'name': name,
             if (memberId != null) 'memberId': memberId,
-            'email': null,
+            'email': email,
             'platform': platform,
             'appVersion': appVersion,
           },

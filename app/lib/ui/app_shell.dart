@@ -2497,9 +2497,46 @@ class _SyncChip extends StatelessWidget {
   const _SyncChip({required this.app});
   final AppState app;
 
+  /// A server notebook names its organisation, in the sync dot's colour
+  /// (style guide §7j). Sending is live, so there is no "check now".
+  Widget _serverChip(BuildContext context, String nb) {
+    final l = L.of(context);
+    final color = switch (syncStateOf(app, nb)) {
+      SyncState.serverTrouble => context.surfaces.warning,
+      SyncState.synced => OnoteColors.success,
+      _ => context.surfaces.textSecondary,
+    };
+    return Tooltip(
+      message: serverTooltip(app, nb, l),
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          onTap: () =>
+              showNotebookManager(context, app, focusId: app.notebookId),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.dns_outlined, size: 16, color: color),
+              const SizedBox(width: 5),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: Text(app.serverOrgName(nb) ?? l.serverHeading,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: color)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final nb = app.notebookId!;
+    if (app.isServerNotebook(nb)) return _serverChip(context, nb);
     final s = app.syncStatus(nb);
     final scheme = Theme.of(context).colorScheme;
     // Green once it is actually somewhere that syncs; grey when it is only on
