@@ -309,3 +309,18 @@ HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 D
   `Etc/GMT±n`, else `UTC`; never a name guessed from an abbreviation (Windows gets the offset).
   Tests: recovery code and time zone (2); the end-to-end test now sets its server up the app's way,
   with no hand-made calls, including a wrong setup code and a second setup refused.
+
+## Polish (docs/server/15-polish-plan.md), from Eric's first Cloudflare test, 4 Dec
+
+- **List fix** (575fc33): a notebook moved to a server no longer says *This device only* in the
+  notebook list; it names its server.
+- **Part A, the server's own pages** (`core/src/org/pages.ts`, words in `page-words.ts`): one
+  Openote frame (the mark, the server's name, paper and ink in light and dark, 8 px rounded
+  rectangles, one filled button). Setup follows mockup S1 in numbered sections with choice cards,
+  **Just me first and ticked** (Eric's first web setup made a School server by default), a line
+  pointing to the easier route in the app, and the update time 03:00 like the app's. The time zone
+  is filled in only from what the host knows (`request.cf.timezone` on Cloudflare, passed as the
+  front fact `timeZone`); otherwise empty, never guessed. Done, status, recover and join-link pages
+  follow S2 and S3. Every word in seven languages: the organisation's once set up, before that the
+  browser's (Accept-Language), else English. The join link page names what the code joins and who
+  asked. No "Open in Openote" button: the app has no link handler yet (noted for later).

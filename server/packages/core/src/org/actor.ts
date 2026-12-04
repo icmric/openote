@@ -34,12 +34,12 @@ export interface OrgRow {
 type R = Route<OrgActor, Call>;
 const routes: R[] = [
   { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: (a) => json(a.wellKnown()) },
-  { method: 'GET', path: '/status', auth: 'open', handle: (a) => pages.status(a) },
-  { method: 'GET', path: '/setup', auth: 'setup', handle: (a, _r, _p, c) => pages.setupForm(a, c) },
+  { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
+  { method: 'GET', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupForm(a, r, c) },
   { method: 'POST', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupFinish(a, r, c) },
-  { method: 'GET', path: '/recover', auth: 'recovery', handle: (a, _r, _p, c) => pages.recoverForm(a, c) },
+  { method: 'GET', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverForm(a, r, c) },
   { method: 'POST', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverFinish(a, r, c) },
-  { method: 'GET', path: '/j/:token', auth: 'open', handle: (a, _r, p, c) => pages.joinLink(a, c, p.token!) },
+  { method: 'GET', path: '/j/:token', auth: 'open', handle: (a, r, p, c) => pages.joinLink(a, r, c, p.token!) },
 
   { method: 'POST', path: '/api/v1/session/challenge', auth: 'open', handle: (a, _r, _p, c) => identity.challenge(a, c) },
   { method: 'POST', path: '/api/v1/session', auth: 'open', handle: (a, _r, _p, c) => identity.session(a, c) },

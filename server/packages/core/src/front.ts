@@ -41,6 +41,8 @@ export interface FrontFacts {
    * the local test run (`npm run local -- --lan`) sets this; a deployed server never does.
    */
   lanTest?: boolean;
+  /** The visitor's time zone as the host knows it (Cloudflare: request.cf.timezone), to fill in setup. */
+  timeZone?: string;
 }
 
 /** This computer, or (for a LAN test) a private network address. */
@@ -57,7 +59,7 @@ export async function handleFront(env: FrontEnv, req: Request, facts: FrontFacts
     url.protocol = 'https:';
     return Response.redirect(url.toString(), 308);
   }
-  const clean = cleanRequest(req, facts.ip ? { ip: facts.ip } : {});
+  const clean = cleanRequest(req, { ...(facts.ip ? { ip: facts.ip } : {}), ...(facts.timeZone ? { tz: facts.timeZone } : {}) });
   if (router.match(req.method, url.pathname)) return router.handle(env, clean);
   const nb = NOTEBOOK_PATH.exec(url.pathname);
   if (nb) return env.actors.call('notebook', nb[1]!, clean);
