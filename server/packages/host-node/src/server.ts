@@ -4,9 +4,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
-import path from 'node:path';
-import { handleFront, type ActorHost, type ActorKind, type Log, type Secrets } from '@openote/core';
+import { handleFront, type ActorHost, type Log, type Secrets } from '@openote/core';
 import { LocalActors } from './actors.js';
+import { PEER_HEADER, listenLocal, passUpgrade, serveActors, type Role } from './cluster.js';
 import { FolderBlobs } from './blobs.js';
 import { clientAddress, plainRefusal, refuseUpgrade, sendResponse, toRequest, type PeerRule } from './http.js';
 import { UPGRADED, Upgrades } from './live.js';
@@ -17,18 +17,15 @@ export interface NodeOptions {
   data: string;
   /** The public address, used in links (`OPENOTE_ADDRESS`), e.g. https://notes.example.org. */
   address: string;
-  /** Where to listen: a TCP port, or a local socket path (several processes). */
-  listen: { port: number; host?: string } | { socket: string };
+  /** Where to listen (the router, or a single process). */
+  listen: { port: number; host?: string };
   trustProxy?: boolean;
-  /** Behind this host's own router: the header carrying the client's address. */
-  peerHeader?: string;
   /** The host fact `timeZone`, only when the person running it set one (never guessed). */
   timeZone?: string;
   maxOpenNotebooks?: number;
   log?: Log;
-  /** For several processes: which actors this one owns, and how to reach the others. */
-  owns?: (kind: ActorKind, id: string) => boolean;
-  remote?: (kind: ActorKind, id: string, request: Request) => Promise<Response>;
+  /** One of several processes (cluster.ts): which actors it owns, and how to reach the others. */
+  role?: Role | null;
   /** Secrets as the environment gives them; otherwise kept in the data folder. */
   env?: Record<string, string | undefined>;
 }
@@ -78,8 +75,8 @@ export function loadSecrets(data: string, env: Record<string, string | undefined
 }
 
 /** Notebooks held open at once, from the memory this machine has: about 2 MB each (09 §2.1). */
-export function defaultMaxOpen(): number {
-  return Math.max(50, Math.floor((os.totalmem() * 0.5) / (2 * 1024 * 1024)));
+export function defaultMaxOpen(memory = os.totalmem()): number {
+  return Math.max(50, Math.floor((memory * 0.5) / (2 * 1024 * 1024)));
 }
 
 export async function startNode(o: NodeOptions): Promise<RunningNode> {
@@ -90,7 +87,8 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
   const clock = { now: () => Date.now() };
   const blobs = new FolderBlobs(o.data);
   const upgrades = new Upgrades();
-  const owns = o.owns ?? (() => true);
+  const role = o.role ?? null;
+  const owns = role?.owns ?? (() => true);
   let routed: ActorHost;
   const actors = new LocalActors({
     data: o.data,
@@ -104,11 +102,12 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
     maxOpenNotebooks: o.maxOpenNotebooks ?? defaultMaxOpen(),
   });
   routed = {
-    call: (kind, id, request) => (owns(kind, id) || !o.remote ? actors.call(kind, id, request) : o.remote(kind, id, request)),
+    call: (kind, id, request) => (owns(kind, id) || !role ? actors.call(kind, id, request) : role.remote(kind, id, request)),
   };
   const origin = new URL(o.address).origin;
-  const peer: PeerRule = { trustProxy: o.trustProxy ?? false, ...(o.peerHeader ? { peerHeader: o.peerHeader } : {}) };
-  const drop = o.peerHeader ? [o.peerHeader] : [];
+  // A worker hears only the router, which says who the client is; the router drops any such header a client sends.
+  const peer: PeerRule = role?.worker ? { trustProxy: false, peerHeader: PEER_HEADER } : { trustProxy: o.trustProxy ?? false };
+  const drop = [PEER_HEADER];
   const front = (r: Request, ip?: string) =>
     handleFront({ clock, log, secrets, actors: routed, blobs }, r, { ...(ip ? { ip } : {}), ...(o.timeZone ? { timeZone: o.timeZone } : {}) });
 
@@ -132,6 +131,8 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
 
   server.on('upgrade', (req, socket, head) => {
     void (async () => {
+      const elsewhere = role?.passUpgradeTo?.(new URL(req.url ?? '/', 'http://x').pathname);
+      if (elsewhere) return passUpgrade(elsewhere, req, socket, head, clientAddress(req, peer));
       const key = req.headers['sec-websocket-key'];
       const r = toRequest(req, origin, drop);
       if (typeof key !== 'string' || !r || upgrades.parked.has(key)) return plainRefusal(socket, 400, 'bad upgrade');
@@ -149,37 +150,47 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
     })();
   });
 
-  if ('socket' in o.listen) {
-    fs.mkdirSync(path.dirname(o.listen.socket), { recursive: true, mode: 0o700 });
-    fs.rmSync(o.listen.socket, { force: true });
+  const inner = role ? await serveActors(role.actorSocket, (kind, id, r) => actors.call(kind, id, r), log) : null;
+  if (role?.worker) await listenLocal(server, role.worker.socket);
+  else {
+    const { port, host } = o.listen;
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, host ?? '0.0.0.0', resolve);
+    });
   }
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    if ('socket' in o.listen) server.listen(o.listen.socket, resolve);
-    else server.listen(o.listen.port, o.listen.host ?? '0.0.0.0', resolve);
-  });
   const addr = server.address();
   const port = addr && typeof addr === 'object' ? addr.port : 0;
 
   actors.start();
-  void blobs.tidy().catch(() => undefined);
-  const tidy = setInterval(() => void blobs.tidy().catch(() => undefined), 3600_000);
-  tidy.unref();
+  // One process tidies the shared file store.
+  const tidy = role?.worker ? null : setInterval(() => void blobs.tidy().catch(() => undefined), 3600_000);
+  if (tidy) {
+    tidy.unref();
+    void blobs.tidy().catch(() => undefined);
+  }
 
+  let stopped: Promise<void> | null = null;
   return {
     port,
     secrets,
     actors,
     blobs,
     front,
-    stop: async () => {
-      clearInterval(tidy);
-      actors.stop();
-      const closed = new Promise<void>((resolve) => server.close(() => resolve()));
-      server.closeAllConnections();
-      await closed;
-    },
+    stop: () => (stopped ??= stopAll()),
   };
+  async function stopAll(): Promise<void> {
+    if (tidy) clearInterval(tidy);
+    actors.stop();
+    await Promise.all(
+      [server, inner].map((s) => {
+        if (!s) return undefined;
+        const closed = new Promise<void>((resolve) => s.close(() => resolve()));
+        s.closeAllConnections();
+        return closed;
+      }),
+    );
+  }
 }
 
 /** While the server waits to be set up, the one line that says how (05 §3). */
