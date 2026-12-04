@@ -35,7 +35,7 @@ step 7. That keeps Cloudflare first without letting the core lean on it.
 
 | Piece | Plan | Status |
 |---|---|---|
-| Steps 1 to 5 | This file §3 to §6 and §9 to §12, with 02, 03, 04 and spec 15 | Ready |
+| Steps 1 to 5 | This file §3 to §6 and §9 to §13, with 02, 03, 04 and spec 15 | Ready |
 | Step 6 (owner test kit) | §7 | Ready |
 | Step 7 (app sync) | 06, plus a short plan written at the start of step 7 against the app as it is then (it moves often), saved as `docs/server/13-app-sync-plan.md` before any app code | Written at step 7 |
 | Updates, backups, moves | 05 §4, §5, §8; spec §16 | Ready |
@@ -337,3 +337,65 @@ revoked device is closed at once; sign everyone out closes sockets; level and st
 presence goes only to those allowed; pace; a socket survives the actor being rebuilt (the test host
 can drop an actor's memory, like a Durable Object waking from hibernation); the same main case on
 Cloudflare's runtime.
+
+## 13. Steps 4b to 4e in detail
+
+Written before their code, from 02 §3.7, §4.3, §4.5, §7, spec 15 §8, §9, §11 and the safe-move rules of
+plan §3.
+
+**4b Sealing.**
+
+- *When.* After a push, if the notebook holds more than 1 MB of unsealed batch bytes, an alarm is set
+  30 seconds later (one alarm, shared with presence). The alarm seals until under the mark.
+- *What.* From the oldest unsealed position upward, rows in order, stopping before the first row that
+  is within the newest 64 KiB of its own log (spec §8), and at 8 MB per segment so a segment is one
+  quick download and fits in an actor's memory easily. Device documents are never in a segment.
+- *How, safely* (each step can stop and the next run is still right): build the file (magic, then
+  `batch` frames) and its SHA-256, which is its id; write it to `seg/<notebook>/<id>`; read back its
+  size; then in one transaction add the `segment` row and set those rows' `segment_id` and `bytes` to
+  null, only if every one of them is still unsealed. A file written by a run that stopped before the
+  transaction is an orphan: the daily clean-up deletes `seg/<notebook>/` files not in the table and
+  older than a day. Rows are never emptied before their segment is known to be stored.
+- *Reading.* `since` and `hello` send a `segment` message (`firstPos`, `lastPos`, `url`, `size`,
+  `digest`) for a sealed range instead of its batches; a `have` inside a segment gets the whole
+  segment (the client skips what it has). `GET …/seg/<id>` serves it with read access, an `ETag`
+  and `Cache-Control: private, max-age=31536000, immutable`.
+
+**4c Files, and the No card store.**
+
+- *Endpoints* as spec §9.1, with keys `file/<notebook>/<file id>` and upload parts at
+  `upload/<notebook>/<upload>/<n>`. A blob (sent with `Openote-Sha256`) must have that hash as its id
+  and its bytes must match, or `digest_mismatch`. An existing id answers success and changes nothing.
+  `done` checks every part arrived, joins them into the file, then deletes the parts.
+- *Downloads* carry `Content-Disposition: attachment`, `nosniff` and `sandbox` (spec §9.2), and one
+  `Range` (`206`, or `416` when outside the file).
+- *The No card store* is a third Durable Object class, `FileObject`, 16 of them named `files-0` to
+  `files-f` by the first hex digit of the key's SHA-256. Each keeps a file as 1 MB rows in its SQLite
+  (the per-value limit is 2 MB), so a 50 MB file is 50 rows written. It speaks the Blobs port over
+  its own `fetch`. It is the default; R2 stays the choice for a real school.
+
+**4d Limits.**
+
+- *Before an upload* (and for pushes), the notebook needs the person's limit and use. It asks the Org
+  actor (internal `GET /api/v1/org/_quota?person=`) and keeps the answer for a minute. An upload is
+  refused (`file_too_large`, `over_limit` with `limit` and `used`) when the answer says so, and also
+  when the Org actor cannot be asked (`busy`), because nothing is lost: the app keeps the file and
+  tries later. A push is refused only on a known answer, since pushes are small and refusing them on
+  a passing failure would stop everyone writing.
+- *Use* is reported by each notebook to the Org actor (internal `PUT /api/v1/org/_usage`) at most once
+  a minute after a change, per person: log bytes and the bytes of files they uploaded first.
+
+**4e Import** (spec §11).
+
+- `POST …/import` and `…/import/done` are session + signed with `manage`, so the notebook needs the
+  devices' public keys: the access copy now carries each device's key. The notebook keeps its own
+  replay table.
+- Only an empty `personal` notebook can be opened for import. While open, other devices get `busy`
+  (HTTP) or are not let in (live, `bye busy`).
+- An import push may name any log, may leave holes, and its `firstSeq` must be above the stored
+  `lastSeq`. Its logs are `origin = 'import'`.
+- `done` gives the notebook a new epoch, so every device starts again from 0.
+
+**Tests:** sealing at every stopping point (before the file, after the file, after the transaction)
+never loses or repeats a position; 1,000 random interleavings of pushes, resends and seals read back
+exactly; files and ranges; the No card store on Cloudflare's runtime; limits; import with holes.
