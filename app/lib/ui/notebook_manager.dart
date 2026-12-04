@@ -501,8 +501,13 @@ class _NotebookRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final status = app.syncStatus(notebook.id);
     final hidden = app.isNotebookHidden(notebook.id);
-    final where = status.folder?.name ??
-        (status.gitLabel != null ? l.syncGitTitle : null);
+    // A server notebook lives on its server, whatever folder holds its copy
+    // here (style guide §7j).
+    final server = app.isServerNotebook(notebook.id);
+    final where = server
+        ? (app.serverOrgName(notebook.id) ?? l.serverHeading)
+        : status.folder?.name ??
+            (status.gitLabel != null ? l.syncGitTitle : null);
     // A hidden notebook is a subtly greyed row with the eye-off mark: still
     // fully here, only kept out of the sidebar.
     return Opacity(
@@ -562,7 +567,9 @@ class _NotebookRow extends StatelessWidget {
                       Icon(
                           where == null
                               ? Icons.computer_outlined
-                              : Icons.cloud_outlined,
+                              : server
+                                  ? Icons.dns_outlined
+                                  : Icons.cloud_outlined,
                           size: 12,
                           color: where == null
                               ? s.textSecondary
