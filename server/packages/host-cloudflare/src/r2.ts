@@ -3,8 +3,9 @@ import type { BlobBody, BlobHead, Blobs } from '@openote/core';
 
 export class R2Blobs implements Blobs {
   constructor(private readonly bucket: R2Bucket) {}
-  async put(key: string, body: Uint8Array | ReadableStream<Uint8Array>, _size: number): Promise<BlobHead> {
-    const o = await this.bucket.put(key, body);
+  async put(key: string, body: Uint8Array | ReadableStream<Uint8Array>, size: number): Promise<BlobHead> {
+    // R2 needs to know a stream's length up front.
+    const o = await this.bucket.put(key, body instanceof Uint8Array ? body : body.pipeThrough(new FixedLengthStream(size)));
     if (!o) throw new Error('R2 put refused');
     return { size: o.size, etag: o.etag };
   }
@@ -25,7 +26,7 @@ export class R2Blobs implements Blobs {
   }
 }
 
-/** Until the "No card" store is built (step 4), a store that refuses, so nothing silently goes nowhere. */
+/** When no file store is bound: refuses, so nothing silently goes nowhere. */
 export class NoBlobs implements Blobs {
   private no(): never {
     throw new Error('file storage is not set up yet');

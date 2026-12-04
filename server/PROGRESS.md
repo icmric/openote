@@ -180,3 +180,20 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
 - Tests: 133 on the test host (8 new), including stopping before and after the file, an unreachable
   store, and **1,000 random interleavings** of pushes, resends and seals from three devices, read back
   exactly in order four times along the way (step 4's "ends when" test).
+
+### 4 Dec: step 4c, files and the No card store
+
+- File routes as spec §9.1: missing, single upload (50 MiB), resumable upload (8 MiB parts, any
+  order, resumable, joined at `done`), download with one `Range` and the serving headers of §9.2.
+  A blob's bytes must hash to its id or it is deleted again and refused (`digest_mismatch`).
+- Uploads are hashed as they stream (a small SHA-256 in `util/sha256.ts`, checked against the
+  standard), so a 200 MB file is never held in an actor's memory.
+- **The No card store** (`host-cloudflare/src/objects.ts`): sixteen `FileObject` Durable Objects keep
+  files as 1 MiB rows; a file is written under a new version and switched to only when complete;
+  rows left by a write that stopped are removed an hour later. It is the default
+  (`FILE_STORE = "objects"`); R2 is used only when set to `"r2"` and bound. Wrangler migration `v2`
+  adds the class. R2 now wraps streams in `FixedLengthStream`, which it needs.
+- Cloudflare tests now run on the No card store, as the kit does; R2 is tested through its binding.
+- `checkUpload` is the hook 4d fills in.
+- Tests: 143 on the test host (10 new), 10 on Cloudflare's runtime (files over several rows, ranges
+  across rows, a resumable 8 MB+ upload, sealing into the No card store, R2 with a stream).
