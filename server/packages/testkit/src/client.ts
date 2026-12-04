@@ -13,6 +13,19 @@ const b64url = (b: Uint8Array) => {
 };
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 
+export interface SavedKeys {
+  id: string;
+  publicKey: string;
+  privateKey: string;
+}
+
+const fromB64url = (s: string): Uint8Array<ArrayBuffer> => {
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+
 export class TestDevice {
   token: string | null = null;
   person: { id: string; name: string; role: string } | null = null;
@@ -30,6 +43,18 @@ export class TestDevice {
     const keys = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])) as CryptoKeyPair;
     const raw = new Uint8Array((await crypto.subtle.exportKey('raw', keys.publicKey)) as ArrayBuffer);
     return new TestDevice(fetchFn, origin, opts.id ?? crypto.randomUUID(), keys, b64url(raw), opts.now ?? Date.now, opts.socketOf ?? cloudflareSocket);
+  }
+
+  /** A device from keys saved earlier with `saveKeys` (the try tool keeps them in a file). */
+  static async fromKeys(fetchFn: Fetch, origin: string, saved: SavedKeys, opts: { now?: () => number; socketOf?: (res: Response) => WsLike | null } = {}): Promise<TestDevice> {
+    const privateKey = await crypto.subtle.importKey('pkcs8', fromB64url(saved.privateKey), { name: 'Ed25519' }, true, ['sign']);
+    const publicKey = await crypto.subtle.importKey('raw', fromB64url(saved.publicKey), { name: 'Ed25519' }, true, ['verify']);
+    return new TestDevice(fetchFn, origin, saved.id, { privateKey, publicKey }, saved.publicKey, opts.now ?? Date.now, opts.socketOf ?? cloudflareSocket);
+  }
+
+  async saveKeys(): Promise<SavedKeys> {
+    const pkcs8 = new Uint8Array((await crypto.subtle.exportKey('pkcs8', this.keys.privateKey)) as ArrayBuffer);
+    return { id: this.id, publicKey: this.publicKey, privateKey: b64url(pkcs8) };
   }
 
   async sign(text: string): Promise<string> {

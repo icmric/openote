@@ -145,3 +145,20 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
   `arraybuffer`; the app's client must set it (noted for step 7).
 - Tests: 123 on the test host (14 new; the test host can now drop an actor's memory like a Durable
   Object waking), 6 on Cloudflare's runtime (a push relayed live between two devices, ping).
+
+### 4 Dec: step 6, the owner test kit
+
+- `npm run local`: the server on your own computer in Cloudflare's runtime, no account; makes its own
+  keys in `.dev.vars` (ignored by git) and prints the setup link.
+- `npm run deploy`: says what it uses and that the Free plan never bills, checks `wrangler login`,
+  deploys, makes `SESSION_KEY` once (never again, which would sign everyone out) and `SETUP_TOKEN`,
+  and prints the address and setup link. `--new-setup-code` replaces a lost link. No R2 binding is in
+  `wrangler.jsonc`, so a deploy cannot turn on anything that needs a card. **Not run from here**: no
+  account, and no deploys by Claude. Its first real run will be the owner's.
+- `npm run try -- …` (`tools/try`): join (waits for approval), status, requests, approve, decline,
+  code staff, space, write, read, watch (live, reconnects with back-off). Bundled with the esbuild that
+  comes with wrangler. Keys in `tools/try/.state/` (ignored by git, mode 600).
+- Tried end to end on the local runtime: setup, admin joins, a class made, a student joins and is
+  approved, the student writes, the admin's `watch` shows it live, `read` shows both people's lines
+  with names.
+- Guide: `packages/host-cloudflare/README.md`.
