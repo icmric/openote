@@ -378,7 +378,8 @@
           "enum": [
             "staff",
             "space",
-            "device"
+            "device",
+            "notebook"
           ]
         },
         "org": {
@@ -457,6 +458,27 @@
           "required": [
             "memberId",
             "email"
+          ]
+        },
+        "notebook": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "$ref": "common.schema.json#/$defs/name"
+            },
+            "owner": {
+              "$ref": "common.schema.json#/$defs/name"
+            }
+          },
+          "required": [
+            "title",
+            "owner"
+          ]
+        },
+        "level": {
+          "enum": [
+            "read",
+            "write"
           ]
         }
       },

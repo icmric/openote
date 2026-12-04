@@ -99,3 +99,7 @@ export declare const management_auditEntry: import('./types.js').CompiledValidat
 export declare const management_updates: import('./types.js').CompiledValidator;
 export declare const management_updatesPatch: import('./types.js').CompiledValidator;
 export declare const management_pendingAction: import('./types.js').CompiledValidator;
+export declare const management_shareCodeCreate: import('./types.js').CompiledValidator;
+export declare const management_sharePerson: import('./types.js').CompiledValidator;
+export declare const management_sharePersonPatch: import('./types.js').CompiledValidator;
+export declare const management_sharing: import('./types.js').CompiledValidator;

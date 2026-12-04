@@ -7,7 +7,7 @@ import { sessionText, verifyEd25519 } from '../auth/sign.js';
 import { makeToken, parseSessionKeys, TOKEN_LIFETIME_MS } from '../auth/token.js';
 import { newLinkToken, newShortCode, normaliseShortCode, showShortCode } from '../auth/codes.js';
 import { PROTOCOL_MAX } from '../version.js';
-import { notebooksFor, notebooksOfPerson, touch } from './access.js';
+import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { memberAdded } from './spaces.js';
 import type { OrgActor } from './actor.js';
 import { gate, type Call, type Who } from './gate.js';
@@ -42,7 +42,7 @@ export interface MadeCode {
 export async function makeCode(
   a: OrgActor,
   origin: string,
-  opts: { scope: CodeRow['scope']; spaceId?: string | null; personId?: string | null; replacesDevice?: string | null; ttl?: number | null; by: string },
+  opts: { scope: CodeRow['scope']; spaceId?: string | null; personId?: string | null; replacesDevice?: string | null; notebookId?: string | null; level?: 'read' | 'write' | null; mode?: 'approve' | 'open' | null; ttl?: number | null; by: string },
 ): Promise<MadeCode> {
   const sql = a.env.sql;
   const now = a.env.clock.now();
@@ -55,7 +55,7 @@ export async function makeCode(
       continue;
     }
     const id = crypto.randomUUID();
-    sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, short, tokenHash, opts.ttl ? now + opts.ttl : null, opts.by, now);
+    sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now + opts.ttl : null, opts.by, now);
     return { row: sql.one<CodeRow>(Q.codeGet, id)!, link: `${origin}/j/${token}`, shown: showShortCode(short) };
   }
 }
@@ -74,6 +74,11 @@ export function closedReason(a: OrgActor, code: CodeRow): 'paused' | 'replaced' 
       if (space.join_closes_at !== null && space.join_closes_at <= now) return 'closed';
       if (space.join_limit !== null && Number(a.env.sql.one<{ n: number }>(Q.spaceMemberCount, space.id)!.n) >= space.join_limit) return 'full';
     }
+  }
+  if (code.scope === 'notebook') {
+    // A share code works only while its notebook is in use and sharing is allowed (14 §3.2).
+    const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, code.notebook_id!);
+    if (!nb || nb.state === 'deleted' || nb.state === 'archived' || a.org().kind !== 'personal') return 'closed';
   }
   if ((code.scope === 'device' || code.scope === 'admin') && code.person_id) {
     const p = a.env.sql.one<PersonRow>(Q.personGet, code.person_id);
@@ -174,6 +179,12 @@ export async function lookup(a: OrgActor, call: Call): Promise<Response> {
     const space = a.env.sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!;
     out.space = { name: space.name, color: space.color, leads: a.env.sql.all<{ name: string }>(Q.spaceLeadNames, space.id).map((r) => r.name) };
     out.mode = space.join_mode;
+  } else if (code.scope === 'notebook') {
+    const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, code.notebook_id!);
+    const owner = nb?.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
+    out.notebook = { title: nb?.title ?? '', owner: owner?.name ?? org.name };
+    out.level = code.level;
+    out.mode = code.mode ?? 'approve';
   } else if (code.scope === 'staff') {
     out.mode = a.setting<boolean>('join.staffApproval') ? 'approve' : 'open';
   } else {
@@ -244,6 +255,13 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     }
   } else if (code.scope === 'staff') {
     if (asPerson && asPerson.role !== 'member') fail('already_member');
+  } else if (code.scope === 'notebook') {
+    // Someone who can already use the notebook at this level or more has nothing to join.
+    if (asPerson) {
+      const nb = sql.one<NotebookRow>(Q.notebookGet, code.notebook_id!)!;
+      const have = resolve(a, nb).get(asPerson.id);
+      if (have === 'manage' || have === code.level || (have === 'write' && code.level === 'read')) fail('already_member');
+    }
   } else {
     // space
     if (asPerson && sql.one(Q.spaceMembership, code.space_id!, asPerson.id)) fail('already_member');
@@ -284,7 +302,8 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     code.scope === 'admin' ||
     (code.scope === 'device' && !replaces) ||
     (code.scope === 'staff' && !a.setting<boolean>('join.staffApproval')) ||
-    (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open');
+    (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open') ||
+    (code.scope === 'notebook' && code.mode === 'open');
   if (autoApprove) approve(a, id, null);
   return json(joinAnswer(a, sql.one<JoinRow>(Q.joinGet, id)!));
 }
@@ -336,6 +355,13 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
     if (code.scope === 'space' && !sql.one(Q.spaceMembership, code.space_id!, person.id)) {
       sql.run(Q.spaceMemberInsert, code.space_id!, person.id, 'member', by ? by.person.id : `code:${code.id}`, now);
       memberAdded(a, sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!, person, 'member', by ? by.person.id : `code:${code.id}`);
+    }
+    if (code.scope === 'notebook') {
+      // The share code's level, never less than what they already had (14 §3.2).
+      const subject = `person:${person.id}`;
+      const had = sql.one<{ level: string }>(Q.grantGet, code.notebook_id!, subject)?.level;
+      if (had !== 'write' && had !== 'manage') sql.run(Q.grantPut, code.notebook_id!, subject, code.level!, by?.person.id ?? `code:${code.id}`, now);
+      touch(a, [code.notebook_id!]);
     }
     if (r!.replaces_device || !existing) touch(a, notebooksOfPerson(a, person.id));
     if (code.scope === 'device' || code.scope === 'admin') sql.run(Q.codeSetState, 'used', code.id);

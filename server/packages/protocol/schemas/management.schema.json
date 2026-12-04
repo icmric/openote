@@ -388,7 +388,8 @@
         "scope": {
           "enum": [
             "staff",
-            "space"
+            "space",
+            "notebook"
           ]
         },
         "space": {
@@ -447,6 +448,29 @@
               ]
             }
           ]
+        },
+        "notebook": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level": {
+          "anyOf": [
+            {
+              "enum": [
+                "read",
+                "write"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -467,7 +491,8 @@
           "enum": [
             "staff",
             "space",
-            "device"
+            "device",
+            "notebook"
           ]
         },
         "space": {
@@ -499,6 +524,42 @@
           "anyOf": [
             {
               "$ref": "common.schema.json#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notebook": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level": {
+          "anyOf": [
+            {
+              "enum": [
+                "read",
+                "write"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "approve",
+                "open"
+              ]
             },
             {
               "type": "null"
@@ -972,6 +1033,104 @@
         "by",
         "created",
         "expires"
+      ]
+    },
+    "shareCodeCreate": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "enum": [
+            "read",
+            "write"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "approve",
+            "open"
+          ]
+        }
+      },
+      "required": [
+        "level"
+      ]
+    },
+    "sharePerson": {
+      "type": "object",
+      "properties": {
+        "person": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "level": {
+          "$ref": "common.schema.json#/$defs/level"
+        },
+        "owner": {
+          "type": "boolean"
+        },
+        "lastSeen": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "person",
+        "name",
+        "level",
+        "owner"
+      ]
+    },
+    "sharePersonPatch": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "enum": [
+            "read",
+            "write"
+          ]
+        }
+      },
+      "required": [
+        "level"
+      ]
+    },
+    "sharing": {
+      "type": "object",
+      "properties": {
+        "codes": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/code"
+          }
+        },
+        "people": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/sharePerson"
+          }
+        },
+        "requests": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/request"
+          }
+        }
+      },
+      "required": [
+        "codes",
+        "people",
+        "requests"
       ]
     }
   }

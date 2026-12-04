@@ -9,7 +9,7 @@ import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow } from './rows.js';
 import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
 import { showShortCode } from '../auth/codes.js';
-import { notebooksOfPerson, touch } from './access.js';
+import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
 const requireAdmin = (w: Who) => {
@@ -39,25 +39,42 @@ function personOr404(a: OrgActor, id: string): PersonRow {
 const leadsSpace = (a: OrgActor, w: Who, spaceId: string | null) =>
   spaceId !== null && a.env.sql.one<{ space_role: string }>(Q.spaceMembership, spaceId, w.person.id)?.space_role === 'lead';
 
+/** Whether [w] manages notebook [id]: who decides on its share codes (14 §3.2). */
+export const managesNotebook = (a: OrgActor, w: Who, id: string | null): boolean => {
+  if (id === null) return false;
+  const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
+  return !!nb && resolve(a, nb).get(w.person.id) === 'manage';
+};
+
 const leadsMember = (a: OrgActor, w: Who, personId: string) => a.env.sql.one(Q.isLeadOfMember, w.person.id, personId) !== undefined;
 
 // ---------------------------------------------------------------- requests
 
+export type PendingRow = JoinRow & { code_scope: string; code_space: string | null; code_notebook: string | null; code_level: string | null };
+
+export const requestOut = (r: PendingRow) => ({
+  id: r.id,
+  scope: r.code_scope,
+  space: r.code_space,
+  notebook: r.code_notebook,
+  level: r.code_level,
+  name: r.name,
+  memberId: r.member_id,
+  platform: r.platform,
+  created: r.created_at,
+  rosterMatch: null,
+});
+
 export function requests(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const rows = a.env.sql.all<JoinRow & { code_scope: string; code_space: string | null }>(Q.joinPendingList, now(a) - 14 * 86_400_000);
-  const visible = rows.filter((r) => isAdmin(w) || (r.code_scope === 'space' && leadsSpace(a, w, r.code_space)));
+  const rows = a.env.sql.all<PendingRow>(Q.joinPendingList, now(a) - 14 * 86_400_000);
+  // A share code's requests go to whoever manages that notebook, and to them only: an admin of a
+  // "Just me" server is its owner anyway (14 §3.2).
+  const visible = rows.filter((r) =>
+    r.code_scope === 'notebook' ? managesNotebook(a, w, r.code_notebook) : isAdmin(w) || (r.code_scope === 'space' && leadsSpace(a, w, r.code_space)),
+  );
   return json({
-    items: visible.map((r) => ({
-      id: r.id,
-      scope: r.code_scope,
-      space: r.code_space,
-      name: r.name,
-      memberId: r.member_id,
-      platform: r.platform,
-      created: r.created_at,
-      rosterMatch: null,
-    })),
+    items: visible.map(requestOut),
     next: null,
   });
 }
@@ -68,7 +85,14 @@ export function decide(a: OrgActor, call: Call, id: string, yes: boolean): Respo
   const r = sql.one<JoinRow>(Q.joinGet, id);
   if (!r || r.state !== 'pending') fail('not_found');
   const code = sql.one<CodeRow>(Q.codeGet, r!.code_id)!;
-  const allowed = code.scope === 'staff' ? isAdmin(w) : code.scope === 'space' ? isAdmin(w) || leadsSpace(a, w, code.space_id) : false;
+  const allowed =
+    code.scope === 'staff'
+      ? isAdmin(w)
+      : code.scope === 'space'
+        ? isAdmin(w) || leadsSpace(a, w, code.space_id)
+        : code.scope === 'notebook'
+          ? managesNotebook(a, w, code.notebook_id)
+          : false;
   if (!allowed) fail('forbidden');
   if (yes) {
     const person = approve(a, id, w);
@@ -82,11 +106,12 @@ export function decide(a: OrgActor, call: Call, id: string, yes: boolean): Respo
 
 // ---------------------------------------------------------------- codes
 
-function codeOut(_a: OrgActor, c: CodeRow, link: string | null) {
+export function codeOut(_a: OrgActor, c: CodeRow, link: string | null) {
   return {
     id: c.id,
     scope: c.scope,
     space: c.space_id,
+    ...(c.scope === 'notebook' ? { notebook: c.notebook_id, level: c.level, mode: c.mode } : {}),
     short: showShortCode(c.short),
     ...(link ? { link } : {}),
     state: c.state,
@@ -131,12 +156,18 @@ export async function codeState(a: OrgActor, call: Call, id: string, action: 'pa
   const w = call.who!;
   const sql = a.env.sql;
   const c = sql.one<CodeRow>(Q.codeGet, id);
-  if (!c || (c.scope !== 'staff' && c.scope !== 'space')) fail('not_found');
-  const allowed = c!.scope === 'staff' ? isAdmin(w) : isAdmin(w) || leadsSpace(a, w, c!.space_id);
-  if (!allowed) fail('forbidden');
+  if (!c || (c.scope !== 'staff' && c.scope !== 'space' && c.scope !== 'notebook')) fail('not_found');
+  const allowed =
+    c!.scope === 'staff' ? isAdmin(w) : c!.scope === 'notebook' ? managesNotebook(a, w, c!.notebook_id) : isAdmin(w) || leadsSpace(a, w, c!.space_id);
+  if (!allowed) fail(c!.scope === 'notebook' ? 'not_found' : 'forbidden');
   if (c!.state === 'replaced' || c!.state === 'used') fail('code_closed', 'replaced', { reason: 'replaced' });
   if (action === 'replace') {
     sql.run(Q.codeSetState, 'replaced', c!.id);
+    if (c!.scope === 'notebook') {
+      const m = await newCode(a, call.origin, { scope: 'notebook', notebookId: c!.notebook_id, level: c!.level, mode: c!.mode, by: w.person.id });
+      a.audit(w.person, w.device.id, 'code.make', `code:${m.row.id}`, { scope: 'notebook', notebook: c!.notebook_id, level: c!.level });
+      return json(codeOut(a, m.row, m.link), 201);
+    }
     return json(await makeCode2(a, call, c!.scope as 'staff' | 'space', c!.space_id), 201);
   }
   sql.run(Q.codeSetState, action === 'pause' ? 'paused' : 'active', c!.id);

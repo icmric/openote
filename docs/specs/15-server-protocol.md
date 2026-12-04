@@ -505,6 +505,16 @@ are normative for them. The schemas for every other message in this spec are bes
 (`common`, `http`, `live`, `archive`); where a schema and this text differ, this text wins and the
 schema is fixed.
 
+**Sharing a notebook** (docs/server/14 §3.2, §3.3), each needing `manage` of the notebook and
+answering `not_found` to anyone else: `GET /api/v1/notebooks/<id>/sharing` (`sharing`: its codes,
+people and waiting requests), `POST …/codes` (`shareCodeCreate`: a code for `read` or `write`,
+`mode` `approve` by default; replaces that level's code), `PATCH …/people/<person>`
+(`sharePersonPatch`), `DELETE …/people/<person>`, `POST …/stop-sharing`. Share codes exist only
+for a `personal` notebook on a `personal` organisation; their lookup answers `scope: "notebook"`
+with `notebook: {title, owner}` and `level`. Requests from a share code are listed and decided by
+the notebook's managers through the usual request endpoints. The owner's own access cannot be
+changed here.
+
 **Confirmed actions.** These MUST carry `"confirm": "<the target's name as shown>"` in the body, or
 are refused with `confirm_required`: role changes to or from admin, erasing a person, revoking another
 admin's device, sign-in codes for an admin, emptying the bin, turning automatic updates off, moving or
@@ -616,6 +626,8 @@ digest of the bytes as given.
 
 ## Changelog
 
+- **5 December 2026.** Share codes for a notebook and the sharing endpoints (§12); the lookup
+  answer's `notebook` scope (§5.1).
 - **5 December 2026.** Organisations may be `personal` ("Just me", docs/server/14 §3.1) wherever
   `kind` appears. Older clients that only know `school` and `business` should show it as `business`.
 - **5 December 2026.** `welcome.logs` marks imported logs `imported: true` (§6.2), so a client knows
