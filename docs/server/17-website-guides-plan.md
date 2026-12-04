@@ -94,8 +94,6 @@ guide (*The website's guides*).
 5. With the server release: remove `guides` from `site/.assetsignore`; add the home page
    section, footer link and sitemap entries, merged to `master` together.
 
-## 7. Questions for Eric
+## 7. Decided
 
-1. Should the guides be in English only to start, or in all seven languages like the app? English
-   first is quicker and is where most searches are; the page layout leaves room for
-   `/de/guides/…` and the rest later.
+1. English first (Eric, 4 Dec). The other six languages can follow at `/de/guides/…` and so on.
