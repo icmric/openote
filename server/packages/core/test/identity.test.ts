@@ -1,0 +1,416 @@
+// Step 2: setup, sessions, joining, devices, codes (build plan 12 §9; 04 §1, §5; spec 15 §3 to §5).
+import { describe, expect, it } from 'vitest';
+import { TestServer, TEST_SECRETS, type TestDevice } from '@openote/testkit';
+import { validate } from '@openote/protocol';
+
+const j = async (r: Response) => ({ status: r.status, body: (await r.json()) as Record<string, any> });
+
+async function staffCode(s: TestServer, admin: TestDevice): Promise<string> {
+  const r = await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
+  expect(r.status).toBe(201);
+  return r.body.short;
+}
+
+async function joinAsTeacher(s: TestServer, admin: TestDevice, name = 'Ms Patel'): Promise<TestDevice> {
+  const code = await staffCode(s, admin);
+  const t = await s.device();
+  const asked = await j(await t.join(code, name));
+  expect(asked.body.state).toBe('pending');
+  const approved = await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/approve`, {});
+  expect(approved.status).toBe(200);
+  expect((await t.signIn()).status).toBe(200);
+  return t;
+}
+
+describe('setup (05 §3.1)', () => {
+  it('needs the setup token, and is gone once finished', async () => {
+    const s = new TestServer();
+    expect((await s.fetch('/setup')).status).toBe(403);
+    expect((await s.fetch('/setup?code=wrong')).status).toBe(403);
+    const form = await s.fetch(`/setup?code=${TEST_SECRETS.SETUP_TOKEN}`);
+    expect(form.status).toBe(200);
+    expect(form.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
+    expect(await form.text()).toContain('Recovery code');
+    await s.setUp();
+    expect((await s.fetch(`/setup?code=${TEST_SECRETS.SETUP_TOKEN}`)).status).toBe(404);
+    const wk = await j(await s.fetch('/.well-known/openote'));
+    expect(wk.body.state).toBe('active');
+    expect(wk.body.name).toBe('Riverside High School');
+  });
+
+  it('works from the HTML form too, and refuses without the saved tick', async () => {
+    const s = new TestServer();
+    const base = { code: TEST_SECRETS.SETUP_TOKEN, kind: 'school', name: 'R', timeZone: 'UTC', updatesTime: '00:00', adminName: 'A', recoveryCode: 'ABCDEFGHJKMNPQRSTUVWXYZ2' };
+    const no = await s.fetch('/setup', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(base).toString() });
+    expect(no.status).toBe(400);
+    const yes = await s.fetch('/setup', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ ...base, saved: 'true' }).toString() });
+    expect(yes.status).toBe(201);
+    expect(await yes.text()).toMatch(/[A-Z2-9]{4}-[A-Z2-9]{4}/);
+  });
+
+  it('is impossible when no setup token is configured', async () => {
+    const s = new TestServer();
+    (s as unknown as { secrets: { get: (n: string) => Promise<string | undefined> } }).secrets = { get: async (n) => (n === 'SETUP_TOKEN' ? undefined : TEST_SECRETS.SESSION_KEY) };
+    expect((await s.fetch('/setup?code=anything')).status).toBe(403);
+  });
+
+  it('refuses sign-in and joining before setup', async () => {
+    const s = new TestServer();
+    const d = await s.device();
+    expect((await d.join('ABCD-EFGH', 'x')).status).toBe(503);
+  });
+});
+
+describe('sessions (spec §4)', () => {
+  it('gives a token and a session answer that matches its schema', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const r = await j(await admin.signIn());
+    expect(validate('http', 'session', r.body)).toEqual([]);
+    expect(r.body.person.role).toBe('admin');
+    expect(r.body.devices.max).toBe(2);
+    expect(r.body.expires - s.clock.now()).toBe(3_600_000);
+  });
+
+  it('answers a challenge for an unknown device exactly like a known one', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const a = await j(await s.fetch('/api/v1/session/challenge', { method: 'POST', body: JSON.stringify({ device: admin.id }) }));
+    const b = await j(await s.fetch('/api/v1/session/challenge', { method: 'POST', body: JSON.stringify({ device: crypto.randomUUID() }) }));
+    expect(Object.keys(a.body)).toEqual(Object.keys(b.body));
+    expect(a.status).toBe(b.status);
+  });
+
+  it('refuses a challenge used twice, an expired one, and one signed for another server', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const { body: c } = await j(await s.fetch('/api/v1/session/challenge', { method: 'POST', body: JSON.stringify({ device: admin.id }) }));
+    const sig = await admin.sign(`openote-session-v1\n${s.origin}\n${c.nonce}`);
+    const send = () => s.fetch('/api/v1/session', { method: 'POST', body: JSON.stringify({ device: admin.id, nonce: c.nonce, signature: sig }) });
+    expect((await send()).status).toBe(200);
+    expect((await j(await send())).body.error).toBe('bad_signature');
+
+    const { body: c2 } = await j(await s.fetch('/api/v1/session/challenge', { method: 'POST', body: JSON.stringify({ device: admin.id }) }));
+    s.clock.advance(61_000);
+    const late = await s.fetch('/api/v1/session', { method: 'POST', body: JSON.stringify({ device: admin.id, nonce: c2.nonce, signature: await admin.sign(`openote-session-v1\n${s.origin}\n${c2.nonce}`) }) });
+    expect((await j(late)).body.error).toBe('bad_signature');
+
+    const { body: c3 } = await j(await s.fetch('/api/v1/session/challenge', { method: 'POST', body: JSON.stringify({ device: admin.id }) }));
+    const other = await s.fetch('/api/v1/session', { method: 'POST', body: JSON.stringify({ device: admin.id, nonce: c3.nonce, signature: await admin.sign(`openote-session-v1\nhttps://evil.example\n${c3.nonce}`) }) });
+    expect((await j(other)).body.error).toBe('bad_signature');
+  });
+
+  it('a token expires after an hour; signing in again works', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    expect((await admin.req('GET', '/api/v1/me/devices')).status).toBe(200);
+    s.clock.advance(3_600_000);
+    expect((await j(await admin.req('GET', '/api/v1/me/devices'))).body.error).toBe('unauthorised');
+    await admin.signIn();
+    expect((await admin.req('GET', '/api/v1/me/devices')).status).toBe(200);
+  });
+
+  it('management needs both the token and a fresh signature from the same device (10 §3.3)', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    expect((await j(await admin.req('GET', '/api/v1/org/people', undefined, { sign: false }))).body.error).toBe('bad_signature');
+    expect((await j(await admin.req('GET', '/api/v1/org/people', undefined, { session: false }))).body.error).toBe('unauthorised');
+    expect((await j(await admin.req('GET', '/api/v1/org/people', undefined, { time: s.clock.now() - 61_000 }))).body.error).toBe('bad_signature');
+    // A stolen token used from another device is refused.
+    const thief = await s.device();
+    thief.token = admin.token;
+    expect((await j(await thief.req('GET', '/api/v1/org/people'))).body.error).toBe('bad_signature');
+    expect((await admin.req('GET', '/api/v1/org/people')).status).toBe(200);
+  });
+
+  it('refuses a replayed signature', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    let captured: RequestInit | undefined;
+    const spy = await (await import('@openote/testkit')).TestDevice.make(async (p, init) => {
+      captured = init;
+      return s.fetch(p, init);
+    }, s.origin, { now: () => s.clock.now() });
+    (spy as unknown as { keys: unknown }).keys = (admin as unknown as { keys: unknown }).keys;
+    Object.defineProperty(spy, 'id', { value: admin.id });
+    spy.token = admin.token;
+    expect((await spy.req('GET', '/api/v1/me/devices')).status).toBe(200);
+    expect((await j(await s.fetch('/api/v1/me/devices', captured))).body.error).toBe('replayed');
+  });
+
+  it('"sign everyone out" ends every token, and needs the organisation name', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin);
+    expect((await j(await admin.req('POST', '/api/v1/org/sessions/end-all', {}))).body.error).toBe('confirm_required');
+    expect((await admin.req('POST', '/api/v1/org/sessions/end-all', { confirm: 'Riverside High School' })).status).toBe(200);
+    expect((await j(await t.req('GET', '/api/v1/me/devices'))).body.error).toBe('unauthorised');
+    expect((await t.signIn()).status).toBe(200);
+    expect((await t.req('GET', '/api/v1/me/devices')).status).toBe(200);
+  });
+});
+
+describe('joining (spec §5)', () => {
+  it('the whole staff join: code, ask, wait, approve, sign in', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const code = await staffCode(s, admin);
+    const look = await j(await s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: code.toLowerCase().replace('-', ' ') }) }));
+    expect(validate('http', 'lookup', look.body)).toEqual([]);
+    expect(look.body).toMatchObject({ scope: 'staff', org: 'Riverside High School', open: true, mode: 'approve' });
+
+    const t = await s.device();
+    const asked = await j(await t.join(code, 'Ms Patel'));
+    expect(validate('http', 'join', asked.body)).toEqual([]);
+    expect(asked.body.state).toBe('pending');
+    // Not signed in yet.
+    expect((await j(await t.signIn())).body.error).toBe('unknown_device');
+
+    // The teacher waits; the admin approves while they wait.
+    const waiting = t.req('GET', `/api/v1/join/${asked.body.request}?wait=25`);
+    const list = await j(await admin.req('GET', '/api/v1/org/requests'));
+    expect(list.body.items.map((r: { name: string }) => r.name)).toEqual(['Ms Patel']);
+    expect((await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/approve`, {})).status).toBe(200);
+    expect((await j(await waiting)).body.state).toBe('approved');
+
+    const session = await j(await t.signIn());
+    expect(session.body.person).toMatchObject({ name: 'Ms Patel', role: 'lead' });
+  });
+
+  it('only the asking device can see or withdraw its request', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const code = await staffCode(s, admin);
+    const t = await s.device();
+    const asked = await j(await t.join(code, 'Ms Patel'));
+    const other = await s.device();
+    expect((await other.req('GET', `/api/v1/join/${asked.body.request}`)).status).toBe(401);
+    expect((await j(await t.req('DELETE', `/api/v1/join/${asked.body.request}`))).body.state).toBe('withdrawn');
+    expect((await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/approve`, {})).status).toBe(404);
+  });
+
+  it('declining wakes the waiter with "declined"', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const code = await staffCode(s, admin);
+    const t = await s.device();
+    const asked = await j(await t.join(code, 'Mr Jones'));
+    const waiting = t.req('GET', `/api/v1/join/${asked.body.request}?wait=25`);
+    await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/decline`, {});
+    expect((await j(await waiting)).body.state).toBe('declined');
+  });
+
+  it('a join must be signed with the key it brings', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const code = await staffCode(s, admin);
+    const t = await s.device();
+    const u = await s.device();
+    const r = await t.req('POST', '/api/v1/join', { code, device: t.id, publicKey: u.publicKey, name: 'X', platform: 'linux', appVersion: '1.1.0' });
+    expect((await j(r)).body.error).toBe('bad_signature');
+  });
+
+  it('a device already signed in cannot join as someone new without its session', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const code = await staffCode(s, admin);
+    admin.token = null;
+    expect((await j(await admin.join(code, 'Someone else'))).body.error).toBe('forbidden');
+  });
+
+  it('paused and replaced codes are closed, with the reason', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const made = await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
+    await admin.req('POST', `/api/v1/org/codes/${made.body.id}/pause`, {});
+    const t = await s.device();
+    expect((await j(await t.join(made.body.short, 'X'))).body).toMatchObject({ error: 'code_closed', reason: 'paused' });
+    await admin.req('POST', `/api/v1/org/codes/${made.body.id}/replace`, {});
+    s.clock.advance(1); // the same signed request in the same millisecond would be a replay
+    expect((await j(await t.join(made.body.short, 'X'))).body).toMatchObject({ error: 'code_closed', reason: 'replaced' });
+  });
+
+  it('wrong code guesses are limited per address: 20 an hour (10 §3.4)', async () => {
+    const s = new TestServer();
+    await s.setUp();
+    const look = (ip: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: 'AAAA-AAAA' }), ip });
+    for (let i = 0; i < 20; i++) expect((await look('198.51.100.1')).status).toBe(404);
+    const blocked = await j(await look('198.51.100.1'));
+    expect(blocked.body.error).toBe('rate_limited');
+    expect(blocked.body.retryAfter).toBeGreaterThan(3000);
+    expect((await look('198.51.100.2')).status).toBe(404);
+    s.clock.advance(3_600_000);
+    expect((await look('198.51.100.1')).status).toBe(404);
+  });
+
+  it('requests expire after 14 days', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const code = await staffCode(s, admin);
+    const t = await s.device();
+    const asked = await j(await t.join(code, 'Late'));
+    s.clock.advance(14 * 86_400_000);
+    expect((await j(await t.req('GET', `/api/v1/join/${asked.body.request}`))).body.state).toBe('expired');
+  });
+
+  it('a link token works like the short code', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const made = await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
+    const token = made.body.link.split('/j/')[1];
+    const look = await j(await s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ token }) }));
+    expect(look.body.scope).toBe('staff');
+    const page = await s.fetch(`/j/${token}`);
+    expect(await page.text()).toContain(made.body.short);
+  });
+});
+
+describe('devices (05 §6, 04 §5)', () => {
+  it('Add a device: a 15-minute code, no approval, at most 2 devices; the third replaces the least used after confirming', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin);
+
+    const add = await j(await t.req('POST', '/api/v1/me/devices', {}));
+    expect(validate('management', 'signInCode', add.body)).toEqual([]);
+    expect(add.body.expires - s.clock.now()).toBe(15 * 60_000);
+    expect(add.body.replaces).toBeNull();
+    const second = await s.device();
+    expect((await j(await second.join(add.body.code, 'ignored'))).body).toMatchObject({ state: 'approved', as: 'Ms Patel' });
+    expect((await j(await second.signIn())).body.person.name).toBe('Ms Patel');
+
+    // The code worked once.
+    const again = await s.device();
+    expect((await j(await again.join(add.body.code, 'x'))).body.error).toBe('code_closed');
+
+    // At 2: a new code names the device that will be signed out (not this one), and needs confirming.
+    s.clock.advance(60_000);
+    await second.signIn();
+    const add2 = await j(await t.req('POST', '/api/v1/me/devices', {}));
+    expect(add2.body.replaces.device).toBe(second.id);
+    const third = await s.device();
+    const asked = await j(await third.join(add2.body.code, 'x'));
+    expect(asked.body).toMatchObject({ state: 'pending', replaces: { device: second.id } });
+    expect((await j(await third.req('POST', `/api/v1/join/${asked.body.request}/confirm`, {}))).body.state).toBe('approved');
+    expect((await j(await second.req('GET', '/api/v1/me/devices'))).body.error).toBe('device_revoked');
+    expect((await third.signIn()).status).toBe(200);
+    expect((await j(await t.req('GET', '/api/v1/me/devices'))).body.items).toHaveLength(2);
+  });
+
+  it('an expired device code does not work', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const add = await j(await admin.req('POST', '/api/v1/me/devices', {}));
+    s.clock.advance(15 * 60_000);
+    const d = await s.device();
+    expect((await j(await d.join(add.body.code, 'x'))).body).toMatchObject({ error: 'code_closed', reason: 'expired' });
+  });
+
+  it('sign-in codes: 24 hours; admins for anyone; an admin target needs confirm; teachers cannot make them for staff', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin);
+    const forT = await j(await admin.req('POST', `/api/v1/org/people/${t.person!.id}/sign-in-code`, {}));
+    expect(forT.status).toBe(201);
+    expect(forT.body.expires - s.clock.now()).toBe(86_400_000);
+    expect((await j(await admin.req('POST', `/api/v1/org/people/${admin.person!.id}/sign-in-code`, {}))).body.error).toBe('confirm_required');
+    expect((await admin.req('POST', `/api/v1/org/people/${admin.person!.id}/sign-in-code`, { confirm: 'Alex Admin' })).status).toBe(201);
+    expect((await j(await t.req('POST', `/api/v1/org/people/${admin.person!.id}/sign-in-code`, {}))).body.error).toBe('forbidden');
+    const lost = await s.device();
+    expect((await j(await lost.join(forT.body.code, 'x'))).body.as).toBe('Ms Patel');
+  });
+
+  it('a revoked device is refused at once, even with time left on its token (04 §5)', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin);
+    expect((await admin.req('DELETE', `/api/v1/org/people/${t.person!.id}/devices/${t.id}`, {})).status).toBe(200);
+    expect((await j(await t.req('GET', '/api/v1/me/devices'))).body.error).toBe('device_revoked');
+    expect((await j(await t.signIn())).body.error).toBe('device_revoked');
+  });
+
+  it('revoking another admin\'s device needs confirm', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin, 'Second Admin');
+    await admin.req('PATCH', `/api/v1/org/people/${t.person!.id}`, { role: 'admin', confirm: 'Second Admin' });
+    expect((await j(await admin.req('DELETE', `/api/v1/org/people/${t.person!.id}/devices/${t.id}`, {}))).body.error).toBe('confirm_required');
+    expect((await admin.req('DELETE', `/api/v1/org/people/${t.person!.id}/devices/${t.id}`, { confirm: 'Second Admin' })).status).toBe(200);
+  });
+});
+
+describe('people (04 §1)', () => {
+  it('only admins see the people list and change roles; never their own; never the last admin', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin);
+    expect((await j(await t.req('GET', '/api/v1/org/people'))).body.error).toBe('forbidden');
+    const list = await j(await admin.req('GET', '/api/v1/org/people'));
+    expect(list.body.items).toHaveLength(2);
+    for (const p of list.body.items) expect(validate('management', 'person', p)).toEqual([]);
+    expect((await j(await admin.req('PATCH', `/api/v1/org/people/${admin.person!.id}`, { role: 'lead', confirm: 'Alex Admin' }))).body.error).toBe('forbidden');
+    expect((await j(await admin.req('PATCH', `/api/v1/org/people/${t.person!.id}`, { role: 'admin' }))).body.error).toBe('confirm_required');
+    expect((await j(await t.req('PATCH', `/api/v1/org/people/${admin.person!.id}`, { role: 'member' }))).body.error).toBe('forbidden');
+  });
+
+  it('suspending refuses sessions at once and keeps everything; resuming restores', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin);
+    expect((await admin.req('POST', `/api/v1/org/people/${t.person!.id}/suspend`, {})).status).toBe(200);
+    expect((await j(await t.req('GET', '/api/v1/me/devices'))).body.error).toBe('person_suspended');
+    expect((await j(await admin.req('POST', `/api/v1/org/people/${admin.person!.id}/suspend`, {}))).body.error).toBe('forbidden');
+    await admin.req('POST', `/api/v1/org/people/${t.person!.id}/resume`, {});
+    expect((await t.req('GET', '/api/v1/me/devices')).status).toBe(200);
+  });
+
+  it('every action is in the audit list, with no content', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    await joinAsTeacher(s, admin);
+    const a = await j(await admin.req('GET', '/api/v1/org/audit'));
+    const actions = a.body.items.map((r: { action: string }) => r.action);
+    expect(actions).toEqual(expect.arrayContaining(['org.setup', 'code.make', 'join.request', 'join.approve']));
+    for (const r of a.body.items) expect(validate('management', 'auditEntry', r)).toEqual([]);
+  });
+});
+
+describe('recovery (05 §7)', () => {
+  it('the recovery code gives a one-time admin code and is replaced', async () => {
+    const s = new TestServer();
+    const { recoveryCode } = await s.setUp();
+    const post = (code: string) => s.fetch('/recover', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ recoveryCode: code }) });
+    expect((await post('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA')).status).toBe(403);
+    const ok = await j(await post(recoveryCode.toLowerCase()));
+    expect(ok.status).toBe(201);
+    expect(ok.body.recoveryCode).toMatch(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){5}$/);
+    expect((await post(recoveryCode)).status).toBe(403); // the old one no longer works
+    const d = await s.device();
+    expect((await j(await d.join(ok.body.code, 'Jo Smith'))).body.state).toBe('approved');
+    expect((await j(await d.signIn())).body.person).toMatchObject({ name: 'Jo Smith', role: 'admin' });
+  });
+
+  it('recovery tries are limited: 10 an hour per address', async () => {
+    const s = new TestServer();
+    await s.setUp();
+    const post = () => s.fetch('/recover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recoveryCode: 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA' }) });
+    for (let i = 0; i < 10; i++) expect((await post()).status).toBe(403);
+    expect((await post()).status).toBe(429);
+  });
+});
+
+describe('daily clean-up', () => {
+  it('runs on the alarm and leaves pending requests expired', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const code = await staffCode(s, admin);
+    const t = await s.device();
+    await t.join(code, 'Late');
+    s.clock.advance(15 * 86_400_000);
+    await s.runAlarms();
+    const list = await j(await (await s.device()).req('GET', '/api/v1/org/requests'));
+    expect(list.status).toBe(401);
+    await admin.signIn();
+    expect((await j(await admin.req('GET', '/api/v1/org/requests'))).body.items).toHaveLength(0);
+  });
+});

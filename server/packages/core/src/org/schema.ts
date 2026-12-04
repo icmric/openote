@@ -79,7 +79,7 @@ CREATE TABLE space_member (
 CREATE INDEX space_member_person ON space_member(person_id);
 CREATE TABLE code (
   id TEXT PRIMARY KEY,
-  scope TEXT NOT NULL CHECK (scope IN ('staff','space','device')),
+  scope TEXT NOT NULL CHECK (scope IN ('staff','space','device','admin')),
   space_id TEXT,
   person_id TEXT,
   replaces_device TEXT,
@@ -100,6 +100,7 @@ CREATE TABLE join_request (
   member_id TEXT,
   email TEXT,
   as_person TEXT,
+  replaces_device TEXT,
   platform TEXT NOT NULL,
   app_version TEXT NOT NULL,
   state TEXT NOT NULL CHECK (state IN ('pending','approved','declined','expired','withdrawn')),
@@ -169,5 +170,27 @@ CREATE TABLE audit (
   detail TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX audit_at ON audit(at);
+`,
+  /* 2: short-lived security records (build plan 12 §9) */ `
+CREATE TABLE challenge (
+  nonce TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE seen_signature (
+  signature TEXT PRIMARY KEY,
+  at INTEGER NOT NULL
+);
+CREATE INDEX seen_signature_at ON seen_signature(at);
+CREATE TABLE rate_limit (
+  key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  count INTEGER NOT NULL
+);
+CREATE TABLE secret_hash (
+  name TEXT PRIMARY KEY,
+  hash BLOB NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 `,
 ];

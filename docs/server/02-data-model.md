@@ -178,7 +178,7 @@ A space always has at least one lead; the last lead cannot be removed, only repl
 ```sql
 CREATE TABLE code (
   id              TEXT PRIMARY KEY,
-  scope           TEXT NOT NULL CHECK (scope IN ('staff','space','device')),
+  scope           TEXT NOT NULL CHECK (scope IN ('staff','space','device','admin')), -- 'admin': one-time, from recovery (05 §7)
   space_id        TEXT,                   -- scope 'space'
   person_id       TEXT,                   -- scope 'device': a new device for this person (Add a device, or a sign-in code)
   replaces_device TEXT,                   -- scope 'device': the device signed out when this one joins, if at the limit
@@ -212,6 +212,7 @@ CREATE TABLE join_request (
   member_id       TEXT,
   email           TEXT,
   as_person       TEXT,                   -- "Join as Sam?": an existing person this device proved it is
+  replaces_device TEXT,                   -- device code at the limit: signed out when the client confirms
   platform        TEXT NOT NULL,
   app_version     TEXT NOT NULL,
   state           TEXT NOT NULL CHECK (state IN ('pending','approved','declined','expired','withdrawn')),

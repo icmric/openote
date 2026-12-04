@@ -153,3 +153,57 @@ So the owner can try it on Cloudflare before the app can join a server:
   and note it in PROGRESS.md under "Waiting for the owner".
 - A small choice: make it, write it in PROGRESS.md, carry on.
 - Nothing that cannot be undone: no deploys, no merges into `v1.0.4`, no changes to the app's release.
+
+## 9. Step 2 in detail: identity
+
+Written before step 2's code, from spec 15 §3 to §5, 03 §13, 04 §1 and §5, 05 §3.1, §6, §7 and 10 §3.
+
+**Pieces, in order (each with its tests first):**
+
+1. `auth/bytes.ts`: base64url, hex, SHA-256, constant-time compare (Web Crypto only).
+2. `auth/sign.ts`: the signed-request text of spec §3.2 and its check (60 seconds either way; a
+   replayed `s` within 120 seconds refused, remembered in a small table); the session challenge text.
+   Proven against `signatures.json`.
+3. `auth/token.ts`: `v1.<payload>.<mac>`; `SESSION_KEY` holds one or more keys as
+   `k1:<base64url 32 bytes>,k0:<…>` (the first signs, all verify, so a key can be rotated). Proven
+   against `tokens.json`.
+4. `auth/codes.ts`: making and normalising short codes (31-letter alphabet, rejection sampling so
+   every letter is equally likely), link tokens, the 24-character recovery code. Proven against
+   `codes.json`.
+5. **Setup** (`/setup`, 05 §3.1): GET shows the one form, only in `setup` state and only with the
+   setup token (`?code=`, compared in constant time; no token configured means setup is impossible).
+   POST (form or JSON, same fields) makes the organisation, the first admin (active), stores the
+   recovery code's hash, applies the update settings, and answers with a one-time admin **device
+   code** (24 hours) and its link, which is how the admin's first device joins. Then `state = active`
+   and `/setup` is gone for good.
+6. **Sessions**: `POST /api/v1/session/challenge` (same answer for unknown devices) and
+   `POST /api/v1/session` (the session answer of spec §4.3, validated against its schema).
+7. **The auth gate** for `session` and `session+signed` routes: token MAC, expiry, key, `g` against
+   the organisation's generation, device not revoked, person `active`; then the signature for
+   `+signed`. One function; a route says its kind and gets a checked `who`.
+8. **Joining**: lookup (rate-limited), join (staff, space and device codes; the 2-device limit with
+   `replaces` and confirm), wait (long-poll up to 25 s, woken by the decision), withdraw, 14-day expiry
+   (cleaned on the daily run and checked on read).
+9. **Management for identity**: requests list, approve, decline; the staff code (make, pause, resume,
+   replace); people list, one person, role change (not their own, never the last admin; to or from
+   admin needs `confirm`), suspend, resume; revoke a device (own, or any for an admin; another
+   admin's needs `confirm`); *Add a device* (`POST /api/v1/me/devices`, 15 minutes); **sign-in code**
+   (`POST /api/v1/org/people/<id>/sign-in-code`, 24 hours; an admin for anyone, a lead for members
+   of their spaces once step 3 has spaces; for an admin needs `confirm`); sign everyone out
+   (`generation` + 1, needs `confirm`). Every one of these writes an audit row.
+10. **Recovery** (`/recover`, 05 §7): the recovery code gives a one-time admin device code (1 hour)
+    and a new recovery code, shown once; rate-limited like code lookups; audited.
+
+**Rate limits** (10 §3.4): a `rate_limit` table in the Org actor keyed by purpose and client address:
+code lookups and recovery tries, 20 wrong a hour per address, then refused for the hour. The host
+gives the client address (Cloudflare: `CF-Connecting-IP`; Docker: the proxy header when
+`OPENOTE_TRUST_PROXY`).
+
+**Concurrency**: an actor runs one piece of synchronous work at a time, but a request that waits (the
+25-second join wait) must not hold up the others, as on Durable Objects. So the test host does not
+queue a whole request; it relies on the same rule as Cloudflare: no `await` inside a rule between
+reading and writing.
+
+**Done when**: every row of 04 §1 that step 2 covers and all of 04 §5 are tests; the signature, token
+and code vectors pass; a whole join (setup → admin device → staff code → teacher asks → admin approves
+→ teacher signs in) runs on the test host and on Cloudflare's runtime.

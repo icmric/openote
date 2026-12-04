@@ -380,6 +380,7 @@ path, body and a timestamp, and the serious ones need an on-screen confirmation 
 | `/api/v1/org/people` | GET (`?status=&role=&q=`) | People, with use and last seen |
 | `/api/v1/org/people/<id>` | GET, PATCH (name, role, member ID, email, limit), POST `/suspend`, `/resume`, `/erase` | One person |
 | `/api/v1/org/people/<id>/devices/<device>` | DELETE | Revoke a device |
+| `/api/v1/org/people/<id>/sign-in-code` | POST | A one-time, 24-hour code for someone with no device to hand (05 §6) |
 | `/api/v1/org/people/<id>/export` | POST → a file to download | A copy of their data (plan §7) |
 | `/api/v1/org/requests` | GET; POST `/<id>/approve`, `/<id>/decline` | Staff and space join requests |
 | `/api/v1/org/roster` | PUT (CSV), GET | Member ID list (school) |

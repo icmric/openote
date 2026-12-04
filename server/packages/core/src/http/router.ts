@@ -6,21 +6,27 @@ import { errorResponse, finish } from './respond.js';
 /** Spec 15 §2.4, plus the server pages' own kinds (05 §3, §7). */
 export type Auth = 'open' | 'signed' | 'session' | 'session+signed' | 'setup' | 'recovery' | 'internal';
 
-export interface Route<C> {
+export interface Route<C, W = unknown> {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string; // "/api/v1/n/:id/live"
   auth: Auth;
-  handle: (ctx: C, req: Request, params: Record<string, string>) => Promise<Response> | Response;
+  handle: (ctx: C, req: Request, params: Record<string, string>, who: W) => Promise<Response> | Response;
 }
 
-interface Compiled<C> extends Route<C> {
+/** Runs before every handler with the route's `auth`; throws ApiError to refuse. Its answer reaches the handler as `who`. */
+export type Gate<C, W> = (ctx: C, req: Request, auth: Auth) => Promise<W> | W;
+
+interface Compiled<C, W> extends Route<C, W> {
   re: RegExp;
   names: string[];
 }
 
-export class Router<C> {
-  private readonly routes: Compiled<C>[];
-  constructor(routes: Route<C>[]) {
+export class Router<C, W = unknown> {
+  private readonly routes: Compiled<C, W>[];
+  constructor(
+    routes: Route<C, W>[],
+    private readonly gate?: Gate<C, W>,
+  ) {
     this.routes = routes.map((r) => {
       const names: string[] = [];
       const re = new RegExp(
@@ -35,7 +41,7 @@ export class Router<C> {
     });
   }
 
-  match(method: string, pathname: string): { route: Compiled<C>; params: Record<string, string> } | 'method' | null {
+  match(method: string, pathname: string): { route: Compiled<C, W>; params: Record<string, string> } | 'method' | null {
     let pathMatched = false;
     for (const route of this.routes) {
       const m = route.re.exec(pathname);
@@ -58,7 +64,10 @@ export class Router<C> {
       const m = this.match(req.method, url.pathname);
       if (m === null) throw new ApiError('not_found', 'no route');
       if (m === 'method') return finish(new Response(null, { status: 405 }));
-      return finish(await m.route.handle(ctx, req, m.params));
+      // Deny by default: a router with no gate serves open routes only.
+      if (!this.gate && m.route.auth !== 'open') throw new ApiError('unauthorised', 'no gate');
+      const who = this.gate ? await this.gate(ctx, req, m.route.auth) : (undefined as W);
+      return finish(await m.route.handle(ctx, req, m.params, who));
     } catch (e) {
       if (e instanceof ApiError) return finish(errorResponse(e));
       onError?.(e);

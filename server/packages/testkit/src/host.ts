@@ -16,6 +16,7 @@ import {
   type Secrets,
 } from '@openote/core';
 import { NodeSql } from './sqlite.js';
+import { TestDevice } from './client.js';
 
 export class FakeClock implements Clock {
   constructor(public t = 1796083200000) {} // 2026-12-01T00:00:00Z
@@ -83,7 +84,6 @@ interface Slot {
   actor: OrgActor | NotebookActor;
   sql: NodeSql;
   scheduler: MemoryScheduler;
-  queue: Promise<unknown>;
 }
 
 export const TEST_SECRETS = {
@@ -108,22 +108,57 @@ export class TestServer implements ActorHost {
       const scheduler = new MemoryScheduler();
       const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live: null };
       const actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);
-      s = { actor, sql, scheduler, queue: Promise.resolve() };
+      s = { actor, sql, scheduler };
       this.slots.set(key, s);
     }
     return s;
   }
 
-  /** One request at a time per actor, as a Durable Object runs them. */
+  /**
+   * Like a Durable Object: one actor instance, its synchronous work never interleaved (JavaScript
+   * runs one thing at a time), and a request that awaits lets others run (build plan 12 §9).
+   */
   call(kind: ActorKind, id: string, request: Request): Promise<Response> {
-    const s = this.slot(kind, id);
-    const run = s.queue.then(() => s.actor.fetch(request));
-    s.queue = run.catch(() => undefined);
-    return run;
+    return this.slot(kind, id).actor.fetch(request);
   }
 
-  fetch(path: string, init?: RequestInit): Promise<Response> {
-    return handleFront({ clock: this.clock, log: this.log, secrets: this.secrets, actors: this, blobs: this.blobs }, new Request(this.origin + path, init));
+  /** A client's request. `ip` is the address the host would report. */
+  fetch(path: string, init?: RequestInit & { ip?: string }): Promise<Response> {
+    const { ip = '203.0.113.7', ...rest } = init ?? {};
+    return handleFront({ clock: this.clock, log: this.log, secrets: this.secrets, actors: this, blobs: this.blobs }, new Request(this.origin + path, rest), { ip });
+  }
+
+  /** A new device for this server, on its fake clock. */
+  device(id?: string): Promise<TestDevice> {
+    return TestDevice.make((path, init) => this.fetch(path, init), this.origin, { now: () => this.clock.now(), ...(id ? { id } : {}) });
+  }
+
+  /** Finishes setup and joins the first admin's device. */
+  async setUp(adminName = 'Alex Admin', orgName = 'Riverside High School'): Promise<{ admin: TestDevice; recoveryCode: string }> {
+    const recoveryCode = 'ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2';
+    const res = await this.fetch('/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ code: TEST_SECRETS.SETUP_TOKEN, kind: 'school', name: orgName, timeZone: 'Australia/Sydney', locale: 'en-AU', updatesAuto: true, updatesTime: '00:00', adminName, recoveryCode, saved: true }),
+    });
+    if (res.status !== 201) throw new Error(`setup failed: ${res.status} ${await res.text()}`);
+    const { code } = (await res.json()) as { code: string };
+    const admin = await this.device();
+    const j = await admin.join(code, adminName);
+    if (j.status !== 200) throw new Error(`admin join failed: ${j.status} ${await j.text()}`);
+    const s = await admin.signIn();
+    if (s.status !== 200) throw new Error(`admin sign-in failed: ${s.status} ${await s.text()}`);
+    return { admin, recoveryCode };
+  }
+
+  /** Runs every actor alarm that is due at the fake clock's time. */
+  async runAlarms(): Promise<void> {
+    for (const s of this.slots.values()) {
+      if (s.scheduler.at !== null && s.scheduler.at <= this.clock.now()) {
+        s.scheduler.at = null;
+        await (s.actor as { alarm?: () => Promise<void> }).alarm?.();
+      }
+    }
   }
 
   /** For tests that look inside an actor's database. */
