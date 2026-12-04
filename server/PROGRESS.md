@@ -270,3 +270,22 @@ pass; the end-to-end test still passes.
 
 Not yet: an *imported* log's withdrawal (`log.withdrawn` is only logged), video and audio files,
 HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 Dec), plan first.
+
+### 5 Dec: steps 8a to 8c, "Just me" and moving a notebook (plan: docs/server/14)
+
+- **8a** (fe006fb): a third organisation kind, `personal`, with its own settings column and a
+  "Just me" choice on the setup page. Migration 4 rebuilds `org` and `code` for the new CHECKs and
+  keeps join requests (set aside first: SQLite will not drop a parent table with children, even
+  with deferred keys).
+- **8b** (89f6de0): a notebook share code (Can view or Can edit; the owner approves each person
+  unless the code lets people straight in), the notebook's people with their level, Remove, and
+  Stop sharing. Only the notebook's manager sees any of it; to anyone else it does not exist.
+- **8c**: **Move to my server** in the app (`AppState.moveNotebookToServer`,
+  `app/lib/sync/server_import.dart`). A new server notebook, filled by an import: pictures first,
+  this device's log live from seq 1, every other log imported, copies and second versions as
+  `<device> (n)`. `server.json` goes into the notebook's own folder only after the import closed,
+  so nothing is read again; on any failure nothing here changes and the half-made one is binned.
+  Offered only for a notebook kept on this device (no folder, cloud folder or git). Picture
+  sending and batch grouping are now shared with the bridge (`sendPictures`, `groupOps`).
+  Tests: 4 on a fake server, and the end-to-end test moves a notebook, shares it with an open code
+  and has the other person's change come back.

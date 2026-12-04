@@ -90,6 +90,7 @@ import '../sync/folder_bridge.dart';
 import '../sync/server_account.dart';
 import '../sync/server_bridge.dart';
 import '../sync/server_client.dart' show ServerProblem, reconnectWait;
+import '../sync/server_import.dart';
 import '../sync/server_inbox.dart' show ServerNotebookState;
 import '../sync/folder_publish.dart';
 import '../sync/folder_watch.dart';
@@ -1581,9 +1582,11 @@ class AppState extends ChangeNotifier
     if (org is! String || notebook is! String) return null;
     final account = _serverAccount(org);
     if (account == null) return null;
+    // A notebook moved to a server keeps its own folder (14 §3.4); one
+    // brought in from a server lives in the account's folder.
     final String dir;
     try {
-      dir = account.notebookDir(notebook);
+      dir = notebookLogDir(nb) ?? account.notebookDir(notebook);
     } on ServerProblem {
       return null;
     }
@@ -1745,6 +1748,86 @@ class AppState extends ChangeNotifier
     _invalidateSyncStatus();
     notifyListeners();
     return added;
+  }
+
+  /// The "Just me" servers this device belongs to, where a notebook can be
+  /// moved (docs/server/14 §3.4).
+  List<ServerAccount> personalServers() => [
+        for (final a in serverAccounts())
+          if (a.kind == 'personal' && a.state == JoinState.approved) a
+      ];
+
+  /// Whether notebook [nb] can be moved to a server in this round: a notebook
+  /// kept on this device only. One that syncs through a folder, a cloud
+  /// folder or git already has other devices writing to it, and those would
+  /// not reach the server (14 §3.4).
+  bool canMoveToServer(String nb) {
+    if (isServerNotebook(nb) || isFolderNotebook(nb)) return false;
+    final git = _repo.getSetting(_gitKey(nb));
+    if (git is Map && git['enabled'] == true) return false;
+    final dir = notebookLogDir(nb);
+    if (dir == null) return false;
+    return cloudFolderContaining(dir, also: _syncRoots) == null;
+  }
+
+  /// **Move notebook [nb] to [account]'s server** (docs/server/14 §3.4): a
+  /// new notebook there, filled from this one, which then syncs through it.
+  /// The notebook keeps its folder, its pages and its history on this device,
+  /// and nothing is read back.
+  ///
+  /// Returns null when it moved, or the [ServerProblem] code. On any failure
+  /// the notebook here is as it was, and the half-made one on the server goes
+  /// to its bin.
+  Future<String?> moveNotebookToServer(String nb, ServerAccount account,
+      {void Function(int done, int all)? onProgress}) async {
+    if (!canMoveToServer(nb)) return 'forbidden';
+    final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
+    final dir = notebookLogDir(nb);
+    if (ref == null || dir == null) return 'not_found';
+    // Everything typed so far is in the log before the log is read.
+    await flushSave();
+    final id = newId();
+    var made = false;
+    try {
+      await account.manage('POST', '/api/v1/notebooks',
+          body: {'id': id, 'title': ref.title, 'kind': 'personal'});
+      made = true;
+      final result = await ServerImport(
+        link: ImportAccountLink(account),
+        notebook: id,
+        store: OpLogStore(Directory(dir)),
+        self: account.device,
+      ).run(onProgress: onProgress);
+      // Only now does the folder know about the server: the next connection
+      // finds it holds everything up to [lastPos] and reads nothing again.
+      ServerNotebookState.load(dir)
+        ..notebook = id
+        ..epoch = result.epoch
+        ..have = result.lastPos
+        ..sent = result.sent
+        ..title = ref.title
+        ..kind = 'personal'
+        ..level = 'manage'
+        ..state = 'active'
+        ..save();
+      _repo.setSetting(_serverKey(nb), {'org': account.org, 'notebook': id});
+    } catch (e) {
+      // Anything at all: the folder is untouched, so the notebook is as it
+      // was, and the half-made copy goes to the server's bin.
+      if (e is! ServerProblem) debugPrint('[openote/server] move: $e');
+      if (made) {
+        try {
+          await account.manage('DELETE', '/api/v1/notebooks/$id');
+        } on ServerProblem catch (e2) {
+          debugPrint('[openote/server] could not bin the half-moved notebook: ${e2.code}');
+        }
+      }
+      return e is ServerProblem ? e.code : 'failed';
+    }
+    _invalidateSyncStatus();
+    if (notebookId == nb) _followServerNotebook(nb);
+    notifyListeners();
+    return null;
   }
 
   /// Join a notebook from a git URL — the other half of publishing one.

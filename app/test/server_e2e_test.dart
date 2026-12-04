@@ -11,6 +11,9 @@ library;
 //   ONOTE_TEST_SERVER=http://127.0.0.1:8788 \
 //     ONOTE_TEST_SETUP=e2e-setup-token-not-secret flutter test test/server_e2e_test.dart
 //
+// A server is set up once, so each test needs its own fresh server: run one
+// at a time with --plain-name "set up, join" and --plain-name "moves to".
+//
 // Temp workspaces only, a test key store, a local server with throwaway data.
 // Never a real notebook, a cloud folder or a real Cloudflare account.
 import 'dart:convert';
@@ -174,6 +177,91 @@ void main() {
       return t.any((x) => x.content['text'] == 'big O, small o');
     });
     expect(a.serverProblem(nbA), isNull);
+    expect(b.serverProblem(nbB), isNull);
+  }, skip: skip);
+
+
+  test('a notebook on this device moves to a "Just me" server, keeps its '
+      'pages, and someone it is shared with gets it and writes back', () async {
+    final setup = await _post('/setup', {
+      'code': _setup,
+      'kind': 'personal',
+      'name': 'Eric notebooks',
+      'timeZone': 'Australia/Sydney',
+      'updatesTime': '00:00',
+      'adminName': 'Eric',
+      'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+      'saved': true,
+    });
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: _server!, code: setup['code'] as String, name: 'Eric');
+    expect(accA.kind, 'personal');
+    expect(a.personalServers().map((x) => x.org), [accA.org]);
+
+    // A notebook made here before there was a server, with a picture.
+    await a.createNotebook('Kitchen');
+    await a.addSection(nameIt: false);
+    final nb = a.notebookId!;
+    final pageId = a.pageId!;
+    a.renameNode(pageId, 'Recipes');
+    final bytes = Uint8List.fromList(List<int>.generate(3000, (i) => (i * 3) % 251));
+    final hash = repos['A']!.putBlob(nb, bytes, 'image/png');
+    a.blocks = [
+      Block(id: 't1', type: BlockType.text, x: 0, y: 0, content: {'text': 'pancakes'}),
+      Block(id: 'i1', type: BlockType.image, x: 0, y: 100,
+          content: {'hash': hash, 'mime': 'image/png'}),
+    ];
+    a.markDirty();
+    await a.flushSave();
+    expect(a.canMoveToServer(nb), isTrue);
+
+    expect(await a.moveNotebookToServer(nb, accA), isNull);
+    expect(a.isServerNotebook(nb), isTrue);
+    expect(a.canMoveToServer(nb), isFalse);
+    final st = ServerNotebookState.load(a.notebookLogDir(nb)!);
+    expect(st.level, 'manage');
+    expect(st.have, greaterThan(0));
+    // The next connection finds nothing to read again and nothing taken over.
+    await _until(() => a.serverLinkState(nb) == ServerLinkState.connected);
+    expect(a.serverProblem(nb), isNull);
+    expect(ServerNotebookState.load(a.notebookLogDir(nb)!).have, st.have);
+
+    // Shared with Kim, who is let straight in, and gets the whole notebook.
+    final code = await accA.manage('POST', '/api/v1/notebooks/${st.notebook}/codes',
+        body: {'level': 'write', 'mode': 'open'});
+    final b = await device('B');
+    final accB = await b.joinServer(
+        address: _server!, code: code['short'] as String, name: 'Kim');
+    expect(accB.state, JoinState.approved);
+    expect(await b.addServerNotebooks(accB), 1);
+    final nbB = repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
+    await b.selectNotebook(nbB);
+    b.reloadNodes();
+    expect(b.nodes.any((n) => n.id == pageId && n.title == 'Recipes'), isTrue);
+    await b.selectPage(pageId);
+    expect(b.blocks.firstWhere((x) => x.id == 't1').content['text'], 'pancakes');
+    b.blob(hash);
+    await _until(() => b.blob(hash) != null);
+    expect(b.blob(hash), bytes);
+
+    // Kim writes; it reaches the notebook that moved.
+    b.blocks = [
+      for (final x in b.blocks)
+        x.id == 't1'
+            ? Block(id: 't1', type: BlockType.text, x: 0, y: 0,
+                content: {'text': 'pancakes and syrup'})
+            : x
+    ];
+    b.markDirty();
+    await b.flushSave();
+    await _until(() => b.serverLinkState(nbB) == ServerLinkState.connected);
+    await b.pushFolderNow(nbB);
+    await _until(() {
+      final t = repos['A']!.readPage(nb, pageId).blocks;
+      return t.any((x) => x.content['text'] == 'pancakes and syrup');
+    });
+    expect(a.serverProblem(nb), isNull);
     expect(b.serverProblem(nbB), isNull);
   }, skip: skip);
 }
