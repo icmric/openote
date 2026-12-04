@@ -204,23 +204,69 @@ For the one case the app cannot handle: every admin's device lost (plan §4).
 - Every use is audited, and the next time any admin opens the Organisation window it says *Recovery
   was used on 3 March to add “Jo Smith” as an admin.*
 
-## 8. Moving to another host or address
+## 8. Moving to another server
 
-From the Organisation window, **Move server** (07 A5):
+Schools will move: to a bigger machine, from Cloudflare to their own hardware, or the other way. A move
+must be seamless for everyone but the admin: **nobody re-joins, nothing is lost, and apps follow by
+themselves.** Three cases, from the most common:
 
-1. Set up the new server as in §2 or §3, up to the setup page, and choose **Bring an organisation
-   here** instead of starting fresh. It shows a one-time move code.
-2. On the old server, enter the new address and move code. The old server checks the new one is an
-   empty Openote Server, then sends everything: the Org, Space and Notebook databases, segments,
-   files and hand-ins. Notebooks keep their positions. A progress bar shows it; it can be resumed.
-3. When all has arrived and been checked, the old server switches to `moved` and answers every app
-   with the new address (03 §12). The new server keeps the organisation's id, people, public keys and
-   positions, so devices stay signed in and only fetch what changed.
-4. The Organisation window on the new server lists devices still pointed at the old one. Keep the old
-   one running until that list is empty (plan §4), then remove it (§9).
+### 8.1 Same address, new machine (the easy one)
 
-Changing only the address (a school moving from `workers.dev` to its own domain) is simpler: add the
-new address, and the server tells apps to use it from then on. The old address keeps working.
+When the server uses the school's own domain (`notes.riverside.example`), most moves are just moving
+the data and pointing the address at the new place:
+
+- **Docker to bigger Docker:** stop the old container, copy `/data` (or restore last night's backup) to
+  the new machine, start it, point the address at it. Apps see a short disconnect and carry on.
+- **Any host to any host at the same address:** the move below (§8.2), then point the address at the
+  new server instead of using `moved`.
+
+**This is why the guides recommend the school's own domain from the start**, even on Cloudflare: the
+address then belongs to the school, not to a host, and any later move is invisible to apps.
+
+### 8.2 To a different host or address (Move server)
+
+From the Organisation window, **Move server** (07 B5). Built so the old server keeps working until
+the last moment:
+
+1. **Prepare the new server.** Set it up as in §2 or §3 up to its setup page and choose **Bring an
+   organisation here**. It shows a one-time move code and stays empty.
+2. **Copy while running.** On the old server, enter the new address and move code. The old server
+   checks the new one is an empty Openote Server speaking a protocol both understand, then copies
+   everything in the host-neutral **organisation archive** format (spec 15 §16): the organisation, people,
+   public keys, spaces, grants, every notebook's batches with their positions and epochs, segments,
+   files and hand-ins. People keep working on the old server while this runs; it can take hours for
+   a large school, shows progress, and resumes after a drop.
+3. **Catch up.** The old server then sends what changed during the copy, again and again, each round
+   smaller, until a round takes under 10 seconds.
+4. **Switch.** The old server pauses writes for that last round (apps keep working offline and hold
+   their changes, as on any short disconnect), sends it, the new server checks every notebook's
+   position and digest match, and only then does the old server switch to `moved`. If any check
+   fails, nothing switches: the old server resumes and the admin sees why.
+5. **Apps follow.** Each app is told `moved` with the new address, checks the new server has the same
+   organisation id, signs in there with its own key, and carries on from its own positions (spec 15
+   §16). Nobody joins again.
+6. **The old server stays as a signpost.** It answers only `moved` until the Organisation window on the
+   new one shows every device has arrived (or 90 days pass), then the admin removes it (§9).
+
+The move is the same code whatever the two hosts are (Cloudflare to Docker, Docker to Cloudflare,
+Docker to Docker), because both speak the same archive format. Moving to an older server version than
+the old one is refused; the new one is updated first.
+
+### 8.3 When the old server is gone
+
+A dead machine, a closed Cloudflare account, no move possible:
+
+1. Set up a new server and **restore from the last backup** (§5) at the same address if possible.
+2. Every notebook gets a new epoch, so every app fills the new server back in with whatever the backup
+   is missing, from its own copy (§5). Nothing a device still holds is lost.
+3. At the same address, apps reconnect by themselves. At a new address, each person types the new
+   address once (Settings ▸ Connections ▸ the server ▸ **Change address**); the app checks it is the
+   same organisation and carries on, without re-joining.
+
+With no backup at all, a new server can be **rebuilt from the devices**: an admin sets up the
+organisation again with **Rebuild from devices**, people rejoin with a code, and each device offers to
+upload its copy of the notebooks it had. History comes back from whichever devices still hold it.
+This is the last resort and the guide says so.
 
 ## 9. Removing a server
 

@@ -50,6 +50,8 @@ at the foot. Width 880, height up to 60% of the window, with the content scrolli
 | B5 | **Updates** | Automatic updates and the time; the version and its history; backups (Docker); *Move server*, *Sign everyone out*, *Remove this server* (red) |
 | — | **Activity** | The audit list: who did what, when. No content |
 | B6 | Erase a person | Two choices (owner, 4 Dec): **Everything** (chosen first, what most requests need) or **Name only** (the account and name go, their work stays as *Former student*). Says what others lose under Everything (boxes only that person made) and what stays in backups; type the name to confirm |
+| — | **Move server** (from B5) | Steps as 05 §8.2: the new address and its move code; copying, with progress, while everyone keeps working; *Switch* when caught up (a second admin agrees, 10 §3.3); then a list of devices not yet moved. Not drawn yet |
+| — | **Change address** (Settings ▸ Connections) | For a server that is gone and was rebuilt at a new address (05 §8.3): type the new address; the app checks it is the same organisation |
 | B7 | Warnings | At the top of Overview when they apply: free-plan limit, a failed backup, a waiting update, recovery used |
 
 A **business** server shows the same window with its words (*Teams*, *Owners*, *Members*) and no

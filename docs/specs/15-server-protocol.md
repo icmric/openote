@@ -37,7 +37,7 @@ MUST still check every received op's `(device, seq)` run as it would for a folde
 |---|---|
 | JSON | UTF-8, RFC 8259. Keys `camelCase`. A receiver MUST ignore keys it does not know |
 | Bytes in JSON | base64url, no padding (RFC 4648 §5) |
-| Times | integer milliseconds since the Unix epoch, UTC, as JSON numbers |
+| Times | integer milliseconds since the Unix epoch, UTC, as JSON numbers. See §2.5 |
 | Ids: person, space, notebook, request, code, upload | UUID, lowercase hex with dashes, 36 characters |
 | Device id | as the app makes it (spec 10 §3.2 `dev`), matching `^[0-9a-f-]{36}$` |
 | File id, blob | 64 lowercase hex characters (SHA-256 of the plaintext bytes) |
@@ -88,6 +88,15 @@ Each endpoint is one of:
 | **signed** | `Openote-Signature` made with the device key (§3.2) |
 | **session** | `Authorization: Bearer <token>` (§4.3) |
 | **session + signed** | Both. Every management endpoint (§12) is this kind |
+
+### 2.5 Times, counters and the year 2038
+
+Every time, position, seq, size and counter in this protocol, and in anything that stores it, MUST be
+held as a **64-bit integer** (or a JSON number, which is exact to 2⁵³). Never as 32-bit, and never as
+seconds in a 32-bit field. Millisecond times in 2⁵³ last until the year 287,396; 64-bit counters do not
+run out. SQLite `INTEGER`, Dart `int` and JavaScript numbers are all this already. The test vectors
+(§17) include times after 19 January 2038 and in the year 2100, and a conforming implementation MUST
+handle them. The one 32-bit field, a frame's header length (§6.1), is a length, not a time.
 
 ## 3. Keys and signatures
 
@@ -544,9 +553,47 @@ show its own words for each code and MUST NOT show `message`.
 
 ## 16. Moving
 
+### 16.1 What a client does
+
 A server whose organisation has moved answers every request except `/.well-known/openote` with
 `moved` and `to` (an origin). A client MUST fetch `/.well-known/openote` at `to`, MUST continue only if
-its `org` matches the remembered id, and then signs in there with the same key and keeps its positions.
+its `org` matches the remembered id, and then signs in there with the same key and keeps its positions
+and epochs. A person MAY also give the client a new address by hand (the old server being gone); the
+same organisation check applies.
+
+### 16.2 Server to server
+
+Moving copies everything from the old server to a new, empty one, while the old one keeps serving
+(server design 05 §8). Both servers speak these endpoints, session-free, authorised by the one-time
+move code the new server showed (`Openote-Move: <code>`, compared as a hash, valid 24 hours):
+
+| Request (to the new server) | Does |
+|---|---|
+| `POST /api/v1/move/begin` `{"org": …, "fromServer": "<version>", "protocol": n}` | Checks it is empty and can accept that version. Refused otherwise |
+| `PUT /api/v1/move/org` | The organisation records (people, devices, keys, spaces, grants, settings, audit), as an archive part |
+| `PUT /api/v1/move/n/<id>?round=<n>` | One notebook's archive part for this round: its meta and epoch, its logs, and the frames from the position the last round reached |
+| `PUT /api/v1/move/n/<id>/files/<file id>` | One file (resumable as in §9.1) |
+| `POST /api/v1/move/check` `{"notebooks": {"<id>": {"lastPos": n, "digest": "…"}}}` | The new server confirms each notebook matches |
+| `POST /api/v1/move/finish` | The new server becomes `active`; the old one becomes `moved` only after this succeeds |
+
+### 16.3 The organisation archive
+
+The same format is used for moving and for **Export everything** (server design 05 §9), so an export
+can also be imported on a fresh server. It is host-neutral and versioned:
+
+```
+openote-org-archive/                (a folder, or a .tar of it)
+├── archive.json                    {"format": 1, "org": "<id>", "server": "<version>", "createdAt": <time>}
+├── org.json                        the organisation's records, as JSON Lines per table
+├── notebooks/<id>/meta.json        kind, title, space, state, lastPos, epoch, logs
+├── notebooks/<id>/batches.oseg     every batch, as a segment file (§8)
+├── notebooks/<id>/devices.jsonl    device documents with their positions
+├── files/<notebook>/<file id>
+└── handins/…                       (reserved)
+```
+
+Positions, epochs, seqs and digests are kept exactly, so clients carry on without re-downloading. A
+reader MUST refuse an archive with a higher `format` than it knows.
 
 ## 17. Conformance
 
@@ -556,5 +603,6 @@ signatures and their expected answers. A client conforms if it produces and acce
 
 ## Changelog
 
+- **4 December 2026.** Times and counters are 64-bit (§2.5). Server-to-server moves and the organisation archive (§16).
 - **4 December 2026.** First draft, from the server design (`docs/server/03-protocol.md`), with the
   owner's answers of 4 December: two devices per person, device codes, the server address in links.
