@@ -367,7 +367,8 @@ and shown to the person: that is the one case where guessing could send notes to
 ## 13. Organisation management API
 
 Used only by the Organisation window (07 §3) and the lead's space controls. All need a session; the
-role each needs is in 04. Lists are paged with `?after=<cursor>&limit=100`.
+role each needs is in 04. **Every request here is also signed by the device key** over its method,
+path, body and a timestamp, and the serious ones need an on-screen confirmation (10 §3.3). Lists are paged with `?after=<cursor>&limit=100`.
 
 | Path | Methods | Does |
 |---|---|---|

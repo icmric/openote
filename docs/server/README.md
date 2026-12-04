@@ -21,6 +21,8 @@ for the owner are in [08-open-questions.md](08-open-questions.md).
 | The app's side | How the app talks to a server without changing how it stores notebooks; what it keeps locally; offline | [06-app-integration.md](06-app-integration.md) | Draft |
 | Screens | Every screen, on the server and in the app, with its words and its states | [07-screens.md](07-screens.md) + [mockups](mockups/) | Draft |
 | Open questions | What only the owner can decide | [08-open-questions.md](08-open-questions.md) | Answered 4 Dec |
+| Implementation | Generic hosting, efficiency budgets, code layout, phases and what "done" means | [09-implementation-plan.md](09-implementation-plan.md) | Plan |
+| Security | Threats, controls, checks per phase, what is left over | [10-security-plan.md](10-security-plan.md) | Plan |
 
 **Out of scope here, on purpose:** the class features (To do, hand-in, marking, groups, follow me,
 scaffolds, writing history) and share links. Their data and messages are reserved in 02 and 03 so
