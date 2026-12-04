@@ -16,11 +16,15 @@ import {
 } from '@openote/core';
 import { DurableSql } from './sql.js';
 import { NoBlobs, R2Blobs } from './r2.js';
+import { FileObject, ObjectBlobs } from './objects.js';
+export { FileObject };
 
 export interface Env {
   ORG: DurableObjectNamespace<OrgObject>;
   NOTEBOOK: DurableObjectNamespace<NotebookObject>;
   FILES?: R2Bucket;
+  /** The No card store's file objects. */
+  FILESTORE?: DurableObjectNamespace<FileObject>;
   /** "r2" or "objects" (the No card store), chosen at setup. */
   FILE_STORE?: string;
   SESSION_KEY?: string;
@@ -37,7 +41,9 @@ const log: Log = {
   },
 };
 const secretsOf = (env: Env): Secrets => ({ get: async (n) => env[n] });
-const blobsOf = (env: Env): Blobs => (env.FILE_STORE === 'r2' && env.FILES ? new R2Blobs(env.FILES) : new NoBlobs());
+/** R2 when chosen at setup and bound; otherwise the No card store; nothing silently goes nowhere. */
+const blobsOf = (env: Env): Blobs =>
+  env.FILE_STORE === 'r2' && env.FILES ? new R2Blobs(env.FILES) : env.FILE_STORE !== 'r2' && env.FILESTORE ? new ObjectBlobs({ FILESTORE: env.FILESTORE }) : new NoBlobs();
 
 function actorsOf(env: Env): ActorHost {
   return {

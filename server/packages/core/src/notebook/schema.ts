@@ -79,4 +79,20 @@ CREATE TABLE file_ref (
   PRIMARY KEY (file_id, log_id)
 );
 `,
+  /* 2: resumable uploads (build plan 12 §13, 4c) */ `
+CREATE TABLE upload (
+  id TEXT PRIMARY KEY,
+  file_id TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  mime TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE upload_part (
+  upload_id TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  size INTEGER NOT NULL,
+  PRIMARY KEY (upload_id, n)
+);
+`,
 ];

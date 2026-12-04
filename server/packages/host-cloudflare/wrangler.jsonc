@@ -9,11 +9,16 @@
   "durable_objects": {
     "bindings": [
       { "name": "ORG", "class_name": "OrgObject" },
-      { "name": "NOTEBOOK", "class_name": "NotebookObject" }
+      { "name": "NOTEBOOK", "class_name": "NotebookObject" },
+      // The "No card" file store: files kept in Durable Objects, no R2 (build plan 12 §7).
+      { "name": "FILESTORE", "class_name": "FileObject" }
     ]
   },
   // SQLite-backed objects: these work on the Workers Free plan too.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OrgObject", "NotebookObject"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["OrgObject", "NotebookObject"] },
+    { "tag": "v2", "new_sqlite_classes": ["FileObject"] }
+  ],
   "vars": { "FILE_STORE": "objects" },
   "observability": { "enabled": true }
 }

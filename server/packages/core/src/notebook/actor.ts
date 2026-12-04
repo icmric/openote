@@ -14,6 +14,7 @@ import { validate } from '@openote/protocol';
 import { NOTEBOOK_MIGRATIONS } from './schema.js';
 import * as live from './live.js';
 import * as seal from './seal.js';
+import * as files from './files.js';
 import type { LiveSocket } from '../ports.js';
 import { Q } from './queries.js';
 
@@ -87,6 +88,13 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/n/:id/wait', auth: 'session', handle: (a, req, _p, c) => a.waitFor(req, c!) },
   { method: 'POST', path: '/api/v1/n/:id/push', auth: 'session', handle: (a, req, _p, c) => a.pushHttp(req, c!) },
   { method: 'GET', path: '/api/v1/n/:id/seg/:seg', auth: 'session', handle: (a, _req, p) => a.segmentFile(p.seg!) },
+  { method: 'POST', path: '/api/v1/n/:id/files/missing', auth: 'session', handle: (a, req, _p, c) => files.missing(a, req, c!) },
+  { method: 'PUT', path: '/api/v1/n/:id/files/:file', auth: 'session', handle: (a, req, p, c) => files.putFile(a, req, c!, p.file!) },
+  { method: 'GET', path: '/api/v1/n/:id/files/:file', auth: 'session', handle: (a, req, p) => files.download(a, req, p.file!) },
+  { method: 'POST', path: '/api/v1/n/:id/files/:file/upload', auth: 'session', handle: (a, req, p, c) => files.startUpload(a, req, c!, p.file!) },
+  { method: 'PUT', path: '/api/v1/n/:id/files/:file/upload/:upload/:part', auth: 'session', handle: (a, req, p, c) => files.putPart(a, req, c!, p.file!, p.upload!, p.part!) },
+  { method: 'GET', path: '/api/v1/n/:id/files/:file/upload/:upload', auth: 'session', handle: (a, _req, p, c) => files.parts(a, c!, p.file!, p.upload!) },
+  { method: 'POST', path: '/api/v1/n/:id/files/:file/upload/:upload/done', auth: 'session', handle: (a, _req, p, c) => files.finish(a, c!, p.file!, p.upload!) },
   { method: 'PUT', path: '/api/v1/n/:id/device', auth: 'session', handle: (a, req, _p, c) => a.deviceHttp(req, c!) },
   // The token comes in the WebSocket protocol header and a refusal is a close code (spec §6.2), so
   // the check is in live.open, which accepts nothing it has not checked.
@@ -351,6 +359,9 @@ export class NotebookActor {
     }
     return out;
   }
+
+  /** Limits before an upload (4d fills this in): the spec's own limits are checked by the caller. */
+  async checkUpload(_c: Caller, _size: number): Promise<void> {}
 
   // ------------------------------------------------------------ live connections (step 5)
 

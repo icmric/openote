@@ -162,6 +162,29 @@ export class TestDevice {
     return { welcome, batches };
   }
 
+  /** `PUT …/files/<id>` (spec §9.1). `blob` sends the hash header with the id. */
+  async putFile(notebook: string, id: string, bytes: Uint8Array, opts: { mime?: string; blob?: boolean; length?: number } = {}): Promise<Response> {
+    const headers: Record<string, string> = { 'Openote-Protocol': '1', 'Content-Type': opts.mime ?? 'image/png', 'Content-Length': String(opts.length ?? bytes.length) };
+    if (opts.blob !== false) headers['Openote-Sha256'] = id;
+    if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
+    return this.fetchFn(`/api/v1/n/${notebook}/files/${id}`, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer> });
+  }
+
+  /** One part of a resumable upload. */
+  async putPart(notebook: string, id: string, upload: string, n: number, bytes: Uint8Array): Promise<Response> {
+    const headers: Record<string, string> = { 'Openote-Protocol': '1', 'Content-Length': String(bytes.length) };
+    if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
+    return this.fetchFn(`/api/v1/n/${notebook}/files/${id}/upload/${upload}/${n}`, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer> });
+  }
+
+  /** `GET …/files/<id>`, with an optional `Range`. */
+  async getFile(notebook: string, id: string, range?: string): Promise<Response> {
+    const headers: Record<string, string> = { 'Openote-Protocol': '1' };
+    if (range) headers.Range = range;
+    if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
+    return this.fetchFn(`/api/v1/n/${notebook}/files/${id}`, { headers });
+  }
+
   /** A notebook request with the session token only (notebook routes are not signed). */
   async nb(method: string, path: string, body?: unknown): Promise<Response> {
     return this.req(method, path, body, { sign: false });
