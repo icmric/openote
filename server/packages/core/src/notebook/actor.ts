@@ -253,9 +253,16 @@ export class NotebookActor {
       state: meta.state,
       lastPos: meta.last_pos,
       sendEvery: 2000,
-      logs: sql.all<{ log_id: string; device_id: string; last_seq: number; withdrawn_at: number | null }>(Q.logsAll)
+      logs: sql.all<{ log_id: string; device_id: string; last_seq: number; withdrawn_at: number | null; origin: string }>(Q.logsAll)
         .filter((l) => l.withdrawn_at === null)
-        .map((l) => ({ log: l.log_id, device: l.device_id, lastSeq: l.last_seq, retired: !devices.some((d) => d.device_id === l.device_id) })),
+        .map((l) => ({
+          log: l.log_id,
+          device: l.device_id,
+          lastSeq: l.last_seq,
+          retired: !devices.some((d) => d.device_id === l.device_id),
+          // An imported log may have holes that never fill (spec §7.6); a client must know which.
+          ...(l.origin === 'live' ? {} : { imported: true }),
+        })),
       people: devices
         .filter((d) => named.has(d.person_id))
         .map((d) => ({ device: d.device_id, name: named.get(d.person_id)!.name, role: named.get(d.person_id)!.role })),

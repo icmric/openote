@@ -44,6 +44,9 @@ describe('import (spec §11)', () => {
       [DEV, DEV, 12],
       [teacher.id, teacher.id, 1],
     ]);
+    // The welcome says which logs were imported, so a client knows whose holes are permanent (§7.6).
+    const logs = got.frames[0]!.header.logs as { log: string; imported?: boolean }[];
+    expect(Object.fromEntries(logs.map((l) => [l.log, l.imported ?? false]))).toEqual({ [DEV]: true, [`${DEV} (1)`]: true, [teacher.id]: false });
   });
 
   it('import pushes need an open import, by the device that opened it', async () => {

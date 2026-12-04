@@ -73,6 +73,9 @@
               },
               "retired": {
                 "type": "boolean"
+              },
+              "imported": {
+                "type": "boolean"
               }
             },
             "required": [
