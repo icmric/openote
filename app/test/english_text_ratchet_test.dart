@@ -42,6 +42,8 @@ const _englishFiles = <String, String>{
   'spell/autocorrect_table.dart': 'English spelling data',
   'store/memory_fs.dart': 'file system errors in the web demo',
   'store/sqlite_backend_web.dart': 'loading errors in the web demo',
+  'sync/server_wire.dart':
+      'server protocol errors, for logs; the app words each code itself',
   'theme/onote_theme.dart': 'font names',
   'theme/tokens.dart': 'font names',
 };
