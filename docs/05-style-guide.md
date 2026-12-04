@@ -923,6 +923,55 @@ kept here and sent later*), *Update Openote to keep syncing* (warning), *Not
 sending* with the reason in its tooltip (warning). A server notebook that is
 not open reads as Connected: it catches up when opened.
 
+## 7k. Sharing a notebook *(added 5 December — normative)*
+
+A notebook on a "Just me" server can be shared with other people, a whole
+notebook at a time, to view or to edit (docs/server/14). Only its owner shares.
+
+**Move to my server.** In Notebook details, the *Only on this device* card
+gains a Standard button, **Move to my server** (`Icons.dns_outlined`), when
+this device belongs to a "Just me" server and the notebook syncs nowhere else.
+It opens one confirm (§7h, 440 px): *Move “Kitchen” to your server?*, then
+prose: *It will sync through “Eric's notebooks”. It stays on this device too,
+and nothing is deleted.* Actions: *Cancel* (Quiet), **Move** (Primary). While
+it works, the Primary shows the busy state (§7a.6) and a thin determinate bar
+sits under the prose (a part of a whole: `primary` on the `border` track,
+never grey for the part). A failure is a `danger` line under the prose, and
+the notebook is as it was. Done closes the dialog with a toast, *Moved
+“Kitchen” to your server*.
+
+**Share.** The server card in Notebook details (§7j) gains a Secondary button,
+**Share** (`Icons.person_add_alt`, never brass), for the notebook's owner. It
+opens the Share dialog: 480 px, title *Share “Recipes”*, closed with **Done**
+(Primary), and **Stop sharing** on the left (Quiet, with `danger` text, since
+everyone else loses the notebook at once).
+
+1. **Two codes**, one row each, *Can view* and *Can edit* in `ui-strong` with
+   a `caption` under it: *You let each person in* or *Anyone with the code
+   gets in*. On the right, the code in `mono`, 18 px, letter-spaced, with
+   **Copy** (Quiet, `Icons.copy`) which copies the code and the server
+   address. A row with no code yet has a Standard **Make code** instead.
+   A menu (`Icons.more_vert`, *More*) holds **New code** and the check item
+   **Let people in without asking**; both make a new code, and the old one
+   stops working (its tooltip says so).
+2. **Waiting** (only when someone has asked): each request is a row with the
+   name in `ui-strong`, *Asked to view* or *Asked to edit* and the time in
+   `caption`, then **Let in** (Standard) and **Decline** (Quiet).
+3. **People**: the owner first (*Owner* in `caption`, nothing to change),
+   then each person by name with a small dropdown, *Can view* / *Can edit*,
+   and **Remove** (Standard, not red: it can be undone by sharing again).
+
+The section headings (*Share with a code*, *Waiting*, *People*) are the
+`caption` headings of §7i. **Stop sharing** asks first: *Stop sharing
+“Recipes”?* / *Everyone but you loses it now, and both codes stop working.
+What is on their devices stays there.* with *Cancel* and **Stop sharing**
+(`danger` fill, the guide's look for loss).
+
+**Joining with a share code** uses the Join with a code dialog (§7j)
+unchanged. The summary row shows the notebook mark in the default notebook
+colour, the notebook's title in `ui-strong`, and *Eric · Can view* in
+`caption`; the waiting step waits for the owner.
+
 ## 8. Canvas interaction guidelines
 
 The canvas is the product; its interaction model deserves explicit rules so it stays predictable across platforms and input methods.
@@ -1079,6 +1128,12 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Organisation** | Whoever a server belongs to: a school, a business, or one person | org, tenant |
 | **Class** | A group of people and notebooks on a school's server, with its teachers. A business says **Team** | space, course |
 | **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code) | sign up, enrol |
+| **Just me** | A server that is one person's own, for their notebooks and the people they share them with | personal org |
+| **Share** | Letting other people have a whole notebook, to view or to edit. Its people are **People** | invite, collaborate |
+| **Can view** / **Can edit** | What someone may do with a shared notebook | read-only, viewer, editor |
+| **Let in** / **Decline** | Answering someone who asked to join | approve, accept, reject |
+| **Stop sharing** | Everyone but the owner loses the notebook | unshare |
+| **Move to my server** | A notebook on this device starts syncing through your "Just me" server, and stays here too | upload, migrate |
 | **Ask to join** | Sending a join request that a teacher or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
 

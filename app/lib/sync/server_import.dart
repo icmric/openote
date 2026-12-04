@@ -63,8 +63,8 @@ class ImportAccountLink implements ImportLink {
 
   @override
   Future<({String epoch, int lastPos})> importDone(String nb) async {
-    final j = await account.manage('POST', '/api/v1/n/$nb/import/done',
-        body: const {});
+    final j = await account
+        .manage('POST', '/api/v1/n/$nb/import/done', body: const {});
     final epoch = j['epoch'], lastPos = j['lastPos'];
     if (epoch is! String || lastPos is! int) throw ServerProblem('bad_answer');
     return (epoch: epoch, lastPos: lastPos);
@@ -96,7 +96,8 @@ class ServerImport {
   /// Read everything, then send it. Throws [ServerProblem]: `not_whole` when
   /// this device's own log has a hole or two versions of a seq (it cannot be
   /// a live log), and the server's own codes otherwise.
-  Future<ImportResult> run({void Function(int done, int all)? onProgress}) async {
+  Future<ImportResult> run(
+      {void Function(int done, int all)? onProgress}) async {
     final plan = await planLogs();
     var all = plan.own.length;
     for (final l in plan.copies.values) {
@@ -123,19 +124,22 @@ class ServerImport {
         if (b.body.length > WireLimits.batchBody) {
           throw ServerProblem('too_large');
         }
-        final a = await link.push(notebook, {
-          't': 'push',
-          'ref': ++ref,
-          'log': log,
-          'firstSeq': group.first.seq,
-          'lastSeq': group.last.seq,
-          'codec': b.codec,
-          'digest': b.digest,
-          'refs': picturesIn(group).keys.toList(),
-          'keyId': null,
-          'nonce': null,
-          'import': imported,
-        }, b.body);
+        final a = await link.push(
+            notebook,
+            {
+              't': 'push',
+              'ref': ++ref,
+              'log': log,
+              'firstSeq': group.first.seq,
+              'lastSeq': group.last.seq,
+              'codec': b.codec,
+              'digest': b.digest,
+              'refs': picturesIn(group).keys.toList(),
+              'keyId': null,
+              'nonce': null,
+              'import': imported,
+            },
+            b.body);
         if (a['t'] != 'ack') {
           throw ServerProblem(a['error'] as String? ?? 'bad_answer');
         }

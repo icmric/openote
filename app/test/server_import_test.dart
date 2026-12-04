@@ -18,7 +18,8 @@ const _me = '0198f3c2-0000-7000-8000-00000000d001';
 const _ann = '0198f3c2-0000-7000-8000-00000000d002';
 const _kim = '0198f3c2-0000-7000-8000-00000000d003';
 
-String _line(String dev, int seq, {String text = '', String op = 'text.set', Object? d}) =>
+String _line(String dev, int seq,
+        {String text = '', String op = 'text.set', Object? d}) =>
     jsonEncode({
       'v': 1,
       'dev': dev,
@@ -39,8 +40,10 @@ class _Fake implements ImportLink {
   @override
   Future<void> importOpen(String nb) async => calls.add('open');
   @override
-  Future<List<String>> missing(String nb, List<String> ids) async =>
-      [for (final i in ids) if (!files.containsKey(i)) i];
+  Future<List<String>> missing(String nb, List<String> ids) async => [
+        for (final i in ids)
+          if (!files.containsKey(i)) i
+      ];
   @override
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime}) async {
@@ -81,14 +84,16 @@ void main() {
   ServerImport importer(_Fake f) =>
       ServerImport(link: f, notebook: _nb, store: store, self: _me);
 
-  test('pictures first, this device\'s log live, every other log imported, '
+  test(
+      'pictures first, this device\'s log live, every other log imported, '
       'then the import closes', () async {
     final pic = Uint8List.fromList(List<int>.generate(300, (i) => i % 251));
     final hash = c.sha256.convert(pic).toString();
     store.writeBlob(hash, pic);
     store.appendLines(_me, [
       _line(_me, 1),
-      _line(_me, 2, op: 'blob.put', d: {'hash': 'sha256:$hash', 'mime': 'image/png'}),
+      _line(_me, 2,
+          op: 'blob.put', d: {'hash': 'sha256:$hash', 'mime': 'image/png'}),
       _line(_me, 3),
     ]);
     // Ann's log has a hole (an old device's log need not be whole).
@@ -105,7 +110,8 @@ void main() {
     expect(r, (epoch: 'e2', lastPos: 2, sent: 3));
   });
 
-  test('a conflict copy, a second version of a seq and a line in the wrong '
+  test(
+      'a conflict copy, a second version of a seq and a line in the wrong '
       'file all go up as numbered copies; exact repeats do not', () async {
     store.appendLines(_me, [_line(_me, 1)]);
     store.appendLines(_ann, [
@@ -120,7 +126,8 @@ void main() {
 
     final plan = await importer(_Fake()).planLogs();
     List<int> seqs(String log) => [for (final o in plan.copies[log]!) o.seq];
-    expect(plan.copies.keys.toSet(), {_ann, '$_ann (1)', '$_ann (2)', '$_kim (1)'});
+    expect(plan.copies.keys.toSet(),
+        {_ann, '$_ann (1)', '$_ann (2)', '$_kim (1)'});
     expect(seqs(_ann), [1, 2]);
     expect(seqs('$_ann (1)'), [2]);
     expect(plan.copies['$_ann (1)']!.single.line, contains('again'));
@@ -133,8 +140,10 @@ void main() {
       () async {
     store.appendLines(_me, [_line(_me, 1), _line(_me, 3)]);
     final f = _Fake();
-    await expectLater(importer(f).run(),
-        throwsA(isA<ServerProblem>().having((e) => e.code, 'code', 'not_whole')));
+    await expectLater(
+        importer(f).run(),
+        throwsA(
+            isA<ServerProblem>().having((e) => e.code, 'code', 'not_whole')));
     expect(f.calls, isEmpty);
   });
 
@@ -145,8 +154,10 @@ void main() {
       ..refuse = (h) => h['import'] == true
           ? {'t': 'nack', 'ref': h['ref'], 'error': 'over_limit'}
           : null;
-    await expectLater(importer(f).run(),
-        throwsA(isA<ServerProblem>().having((e) => e.code, 'code', 'over_limit')));
+    await expectLater(
+        importer(f).run(),
+        throwsA(
+            isA<ServerProblem>().having((e) => e.code, 'code', 'over_limit')));
     expect(f.calls.last, 'push $_ann import');
     expect(f.calls, isNot(contains('done')));
   });

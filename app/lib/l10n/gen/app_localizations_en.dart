@@ -7054,4 +7054,121 @@ class LEn extends L {
   @override
   String get serverWhyNoKey =>
       'The sign-in key is missing from this device. Join again with a code.';
+
+  @override
+  String get serverMoveButton => 'Move to my server';
+
+  @override
+  String serverMoveTitle(String name) {
+    return 'Move “$name” to your server?';
+  }
+
+  @override
+  String serverMoveBody(String org) {
+    return 'It will sync through “$org”. It stays on this device too, and nothing is deleted.';
+  }
+
+  @override
+  String get serverMoveConfirm => 'Move';
+
+  @override
+  String serverMoved(String name) {
+    return 'Moved “$name” to your server';
+  }
+
+  @override
+  String get serverMoveFailed =>
+      'The notebook wasn’t moved, and nothing changed on this device.';
+
+  @override
+  String get serverErrNotWhole =>
+      'This device’s history of the notebook has a gap, so it can’t be moved.';
+
+  @override
+  String get shareButton => 'Share';
+
+  @override
+  String shareTitle(String name) {
+    return 'Share “$name”';
+  }
+
+  @override
+  String get shareWithCode => 'Share with a code';
+
+  @override
+  String get shareAskEach => 'You let each person in';
+
+  @override
+  String get shareOpen => 'Anyone with the code gets in';
+
+  @override
+  String get shareMakeCode => 'Make code';
+
+  @override
+  String get shareNewCode => 'New code';
+
+  @override
+  String get shareLetInWithoutAsking => 'Let people in without asking';
+
+  @override
+  String get shareNewCodeTip => 'Makes a new code. The old one stops working';
+
+  @override
+  String get shareMore => 'More';
+
+  @override
+  String shareCopyText(String name, String address, String code) {
+    return 'Join “$name” in Openote. Server address: $address Join code: $code';
+  }
+
+  @override
+  String get shareCopied => 'Copied the code and the server address';
+
+  @override
+  String get shareWaiting => 'Waiting';
+
+  @override
+  String shareAskedView(String time) {
+    return 'Asked to view · $time';
+  }
+
+  @override
+  String shareAskedEdit(String time) {
+    return 'Asked to edit · $time';
+  }
+
+  @override
+  String get shareLetIn => 'Let in';
+
+  @override
+  String get shareDecline => 'Decline';
+
+  @override
+  String get sharePeople => 'People';
+
+  @override
+  String get shareOwner => 'Owner';
+
+  @override
+  String get shareRemove => 'Remove';
+
+  @override
+  String get shareStop => 'Stop sharing';
+
+  @override
+  String shareStopTitle(String name) {
+    return 'Stop sharing “$name”?';
+  }
+
+  @override
+  String get shareStopBody =>
+      'Everyone but you loses it now, and both codes stop working. What is on their devices stays there.';
+
+  @override
+  String serverShareAskNote(String who) {
+    return '$who will be asked to let you in. The notebook is kept on their server.';
+  }
+
+  @override
+  String get serverShareKeptOn => 'The notebook is kept on its owner’s server.';
 }

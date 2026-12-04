@@ -7125,4 +7125,123 @@ class LIt extends L {
   @override
   String get serverWhyNoKey =>
       'Su questo dispositivo manca la chiave di accesso. Unisciti di nuovo con un codice.';
+
+  @override
+  String get serverMoveButton => 'Sposta sul mio server';
+
+  @override
+  String serverMoveTitle(String name) {
+    return 'Spostare “$name” sul tuo server?';
+  }
+
+  @override
+  String serverMoveBody(String org) {
+    return 'Si sincronizzerà tramite “$org”. Resta anche su questo dispositivo e non viene eliminato nulla.';
+  }
+
+  @override
+  String get serverMoveConfirm => 'Sposta';
+
+  @override
+  String serverMoved(String name) {
+    return '“$name” è stato spostato sul tuo server';
+  }
+
+  @override
+  String get serverMoveFailed =>
+      'Il blocco note non è stato spostato e su questo dispositivo non è cambiato nulla.';
+
+  @override
+  String get serverErrNotWhole =>
+      'La cronologia del blocco note su questo dispositivo ha un vuoto, quindi non si può spostare.';
+
+  @override
+  String get shareButton => 'Condividi';
+
+  @override
+  String shareTitle(String name) {
+    return 'Condividi “$name”';
+  }
+
+  @override
+  String get shareWithCode => 'Condividi con un codice';
+
+  @override
+  String get shareAskEach => 'Fai entrare tu ogni persona';
+
+  @override
+  String get shareOpen => 'Entra chiunque abbia il codice';
+
+  @override
+  String get shareMakeCode => 'Crea codice';
+
+  @override
+  String get shareNewCode => 'Nuovo codice';
+
+  @override
+  String get shareLetInWithoutAsking => 'Fai entrare senza chiedere';
+
+  @override
+  String get shareNewCodeTip =>
+      'Crea un nuovo codice. Il vecchio smette di funzionare';
+
+  @override
+  String get shareMore => 'Altro';
+
+  @override
+  String shareCopyText(String name, String address, String code) {
+    return 'Unisciti a “$name” in Openote. Indirizzo del server: $address Codice di accesso: $code';
+  }
+
+  @override
+  String get shareCopied => 'Codice e indirizzo del server copiati';
+
+  @override
+  String get shareWaiting => 'In attesa';
+
+  @override
+  String shareAskedView(String time) {
+    return 'Ha chiesto di vedere · $time';
+  }
+
+  @override
+  String shareAskedEdit(String time) {
+    return 'Ha chiesto di modificare · $time';
+  }
+
+  @override
+  String get shareLetIn => 'Fai entrare';
+
+  @override
+  String get shareDecline => 'Rifiuta';
+
+  @override
+  String get sharePeople => 'Persone';
+
+  @override
+  String get shareOwner => 'Proprietario';
+
+  @override
+  String get shareRemove => 'Rimuovi';
+
+  @override
+  String get shareStop => 'Interrompi la condivisione';
+
+  @override
+  String shareStopTitle(String name) {
+    return 'Interrompere la condivisione di “$name”?';
+  }
+
+  @override
+  String get shareStopBody =>
+      'Tutti tranne te lo perdono subito e entrambi i codici smettono di funzionare. Ciò che è sui loro dispositivi resta lì.';
+
+  @override
+  String serverShareAskNote(String who) {
+    return 'A $who verrà chiesto di farti entrare. Il blocco note è conservato sul suo server.';
+  }
+
+  @override
+  String get serverShareKeptOn =>
+      'Il blocco note è conservato sul server del proprietario.';
 }

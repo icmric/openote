@@ -7109,4 +7109,123 @@ class LPt extends L {
   @override
   String get serverWhyNoKey =>
       'Falta a chave de acesso neste dispositivo. Entre de novo com um código.';
+
+  @override
+  String get serverMoveButton => 'Mover para o meu servidor';
+
+  @override
+  String serverMoveTitle(String name) {
+    return 'Mover “$name” para o seu servidor?';
+  }
+
+  @override
+  String serverMoveBody(String org) {
+    return 'Vai sincronizar através de “$org”. Também fica neste dispositivo e nada é apagado.';
+  }
+
+  @override
+  String get serverMoveConfirm => 'Mover';
+
+  @override
+  String serverMoved(String name) {
+    return '“$name” foi movido para o seu servidor';
+  }
+
+  @override
+  String get serverMoveFailed =>
+      'O bloco de notas não foi movido e nada mudou neste dispositivo.';
+
+  @override
+  String get serverErrNotWhole =>
+      'O histórico do bloco de notas neste dispositivo tem uma falha, por isso não pode ser movido.';
+
+  @override
+  String get shareButton => 'Partilhar';
+
+  @override
+  String shareTitle(String name) {
+    return 'Partilhar “$name”';
+  }
+
+  @override
+  String get shareWithCode => 'Partilhar com um código';
+
+  @override
+  String get shareAskEach => 'Deixa entrar cada pessoa';
+
+  @override
+  String get shareOpen => 'Entra quem tiver o código';
+
+  @override
+  String get shareMakeCode => 'Criar código';
+
+  @override
+  String get shareNewCode => 'Novo código';
+
+  @override
+  String get shareLetInWithoutAsking => 'Deixar entrar sem perguntar';
+
+  @override
+  String get shareNewCodeTip =>
+      'Cria um novo código. O antigo deixa de funcionar';
+
+  @override
+  String get shareMore => 'Mais';
+
+  @override
+  String shareCopyText(String name, String address, String code) {
+    return 'Entre em “$name” no Openote. Endereço do servidor: $address Código de entrada: $code';
+  }
+
+  @override
+  String get shareCopied => 'Código e endereço do servidor copiados';
+
+  @override
+  String get shareWaiting => 'À espera';
+
+  @override
+  String shareAskedView(String time) {
+    return 'Pediu para ver · $time';
+  }
+
+  @override
+  String shareAskedEdit(String time) {
+    return 'Pediu para editar · $time';
+  }
+
+  @override
+  String get shareLetIn => 'Deixar entrar';
+
+  @override
+  String get shareDecline => 'Recusar';
+
+  @override
+  String get sharePeople => 'Pessoas';
+
+  @override
+  String get shareOwner => 'Proprietário';
+
+  @override
+  String get shareRemove => 'Remover';
+
+  @override
+  String get shareStop => 'Parar de partilhar';
+
+  @override
+  String shareStopTitle(String name) {
+    return 'Parar de partilhar “$name”?';
+  }
+
+  @override
+  String get shareStopBody =>
+      'Todos menos você o perdem agora e os dois códigos deixam de funcionar. O que está nos dispositivos deles fica lá.';
+
+  @override
+  String serverShareAskNote(String who) {
+    return 'Vamos pedir a $who que o deixe entrar. O bloco de notas fica no servidor dessa pessoa.';
+  }
+
+  @override
+  String get serverShareKeptOn =>
+      'O bloco de notas fica no servidor do proprietário.';
 }

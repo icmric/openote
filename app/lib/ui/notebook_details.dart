@@ -42,6 +42,8 @@ import 'merge_dialog.dart';
 import 'icon_tap.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'move_to_server_dialog.dart';
+import 'share_dialog.dart';
 import 'sync_dot.dart' show serverTooltip;
 import 'toast.dart';
 import 'advanced_details.dart';
@@ -839,6 +841,8 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   Widget _serverCard() {
     final l = L.of(context);
     final s = context.surfaces;
+    // Only the notebook's owner, on a "Just me" server, shares it (§7k).
+    final sharing = app.sharingFor(nb);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
@@ -866,12 +870,23 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                   ].join(' · '),
                   style: TextStyle(
                       fontSize: 12, height: 1.35, color: s.textSecondary)),
+              if (sharing != null) ...[
+                const SizedBox(height: 8),
+                FilledButton.tonalIcon(
+                  onPressed: () => showShareDialog(context, sharing, _title),
+                  icon: const Icon(Icons.person_add_alt, size: OnoteIcon.sm),
+                  label: Text(l.shareButton),
+                ),
+              ],
             ],
           ),
         ),
       ]),
     );
   }
+
+  String get _title =>
+      app.orderedNotebooks.where((n) => n.id == nb).firstOrNull?.title ?? '';
 
   Widget _onlyHereCard() {
     final l = L.of(context);
@@ -897,6 +912,18 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               Text(l.nbdOnlyHereHint,
                   style: TextStyle(
                       fontSize: 12, height: 1.35, color: s.textSecondary)),
+              // A "Just me" server here: the notebook can sync through it (§7k).
+              if (app.personalServers().isNotEmpty &&
+                  app.canMoveToServer(nb)) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => showMoveToServerDialog(context, app, nb, _title),
+                  icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
+                  label: Text(l.serverMoveButton),
+                ),
+              ],
             ],
           ),
         ),
