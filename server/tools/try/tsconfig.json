@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node"], "noEmit": true, "composite": false, "declaration": false, "emitDeclarationOnly": false },
+  "include": ["src", "../../packages/testkit/src", "../../packages/core/src"]
+}
