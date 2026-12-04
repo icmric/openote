@@ -173,6 +173,11 @@ export class NotebookObject extends ActorObject<NotebookActor> {
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
     const ip = request.headers.get('CF-Connecting-IP') ?? undefined;
-    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env) }, request, { ...(ip ? { ip } : {}), lanTest: env.LAN_TEST === '1' });
+    const tz = (request as { cf?: { timezone?: unknown } }).cf?.timezone;
+    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env) }, request, {
+      ...(ip ? { ip } : {}),
+      ...(typeof tz === 'string' ? { timeZone: tz } : {}),
+      lanTest: env.LAN_TEST === '1',
+    });
   },
 } satisfies ExportedHandler<Env>;

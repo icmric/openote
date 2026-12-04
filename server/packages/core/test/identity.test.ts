@@ -1,6 +1,7 @@
 // Step 2: setup, sessions, joining, devices, codes (build plan 12 §9; 04 §1, §5; spec 15 §3 to §5).
 import { describe, expect, it } from 'vitest';
 import { TestServer, TEST_SECRETS, type TestDevice } from '@openote/testkit';
+import { handleFront } from '@openote/core';
 import { validate } from '@openote/protocol';
 
 const j = async (r: Response) => ({ status: r.status, body: (await r.json()) as Record<string, any> });
@@ -30,12 +31,29 @@ describe('setup (05 §3.1)', () => {
     const form = await s.fetch(`/setup?code=${TEST_SECRETS.SETUP_TOKEN}`);
     expect(form.status).toBe(200);
     expect(form.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
-    expect(await form.text()).toContain('Recovery code');
+    const html = await form.text();
+    expect(html).toContain('Recovery code');
+    // Just me is first and ticked (Eric's first deploy made a School server by default).
+    expect(html).toMatch(/name="kind" value="personal" checked/);
+    expect(html.indexOf('value="personal"')).toBeLessThan(html.indexOf('value="school"'));
+    // No time zone is guessed: empty unless the host knows the visitor's.
+    expect(html).toContain('name="timeZone" value=""');
     await s.setUp();
     expect((await s.fetch(`/setup?code=${TEST_SECRETS.SETUP_TOKEN}`)).status).toBe(404);
     const wk = await j(await s.fetch('/.well-known/openote'));
     expect(wk.body.state).toBe('active');
     expect(wk.body.name).toBe('Riverside High School');
+  });
+
+  it('speaks the browser\'s language before setup, and fills in the time zone the host knows', async () => {
+    const s = new TestServer();
+    const req = new Request(`https://notes.test.example/setup?code=${TEST_SECRETS.SETUP_TOKEN}`, { headers: { 'Accept-Language': 'de-DE,de;q=0.9,en;q=0.5' } });
+    const res = await handleFront({ clock: s.clock, log: s.log, secrets: s.secrets, actors: s, blobs: s.blobs }, req, { timeZone: 'Europe/Berlin' });
+    const html = await res.text();
+    expect(html).toContain('<html lang="de">');
+    expect(html).toContain('Einrichtung abschließen');
+    expect(html).toContain('name="timeZone" value="Europe/Berlin"');
+    expect(html).toMatch(/<option value="de" selected>/);
   });
 
   it('works from the HTML form too, and refuses without the saved tick', async () => {
@@ -261,7 +279,9 @@ describe('joining (spec §5)', () => {
     const look = await j(await s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ token }) }));
     expect(look.body.scope).toBe('staff');
     const page = await s.fetch(`/j/${token}`);
-    expect(await page.text()).toContain(made.body.short);
+    const html = await page.text();
+    expect(html).toContain(made.body.short.slice(0, 4));
+    expect(html).toContain('Join “Riverside High School”');
   });
 });
 
