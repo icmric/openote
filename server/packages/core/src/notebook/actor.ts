@@ -12,6 +12,8 @@ import { decodeFrames, encodeFrame, FRAME_BODY_LIMIT, FRAME_HEADER_LIMIT } from 
 import { migrate } from '../util/migrate.js';
 import { validate } from '@openote/protocol';
 import { NOTEBOOK_MIGRATIONS } from './schema.js';
+import * as live from './live.js';
+import type { LiveSocket } from '../ports.js';
 import { Q } from './queries.js';
 
 export type Level = 'read' | 'write' | 'manage';
@@ -45,9 +47,18 @@ export interface Caller {
   person: string;
   level: Level;
   role: 'lead' | 'member';
+  /** The sign-out generation the token was made in. */
+  gen: number;
 }
 
-interface BatchRow {
+/** One item after a position: a batch (with its body) or a device document. */
+export interface Item {
+  pos: number;
+  header: Record<string, unknown>;
+  body: Uint8Array | null;
+}
+
+export interface BatchRow {
   [k: string]: string | number | null | Uint8Array;
   pos: number;
   log_id: string;
@@ -73,6 +84,9 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/n/:id/wait', auth: 'session', handle: (a, req, _p, c) => a.waitFor(req, c!) },
   { method: 'POST', path: '/api/v1/n/:id/push', auth: 'session', handle: (a, req, _p, c) => a.pushHttp(req, c!) },
   { method: 'PUT', path: '/api/v1/n/:id/device', auth: 'session', handle: (a, req, _p, c) => a.deviceHttp(req, c!) },
+  // The token comes in the WebSocket protocol header and a refusal is a close code (spec §6.2), so
+  // the check is in live.open, which accepts nothing it has not checked.
+  { method: 'GET', path: '/api/v1/n/:id/live', auth: 'open', handle: (a, req) => live.open(a, req) },
 ];
 
 const router = new Router<NotebookActor, Caller | null>(routes, (a, req, auth) => a.gate(req, auth));
@@ -100,6 +114,7 @@ export class NotebookActor {
       if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail('forbidden', 'internal only');
       return null;
     }
+    if (auth === 'open') return null;
     if (auth !== 'session') fail('unauthorised');
     const h = req.headers.get('Authorization');
     const token = h?.startsWith('Bearer ') ? h.slice(7).trim() : null;
@@ -118,7 +133,7 @@ export class NotebookActor {
     const row = this.env.sql.one<{ level: Level; person_id: string; role: 'lead' | 'member' }>(Q.accessOfDevice, t!.d);
     // A device not in the copy is told the notebook does not exist, so ids reveal nothing.
     if (!row || row.person_id !== t!.p) fail('not_found');
-    return { device: t!.d, person: row!.person_id, level: row!.level, role: row!.role };
+    return { device: t!.d, person: row!.person_id, level: row!.level, role: row!.role, gen: t!.g };
   }
 
   /** Applies an access copy from the Org actor, only if newer (02 §4.2). Makes the notebook on the first one. */
@@ -139,22 +154,31 @@ export class NotebookActor {
       sql.run(Q.metaSetAccess, copy.aclVersion, copy.state, copy.generation ?? 0, copy.seeEachOther ? 1 : 0);
       return true;
     });
-    // Step 5: tell live connections of their new level, and close those no longer listed.
+    if (applied) live.checkSockets(this);
     return json({ applied, aclVersion: this.meta()!.acl_version });
   }
 
   // ------------------------------------------------------------ welcome and catching up
 
   /** Spec §6.2. `people` follows 04 §4: who this person may see named here. */
+  /** Whom this caller may see named, and see present (04 §4). */
+  visibleTo(c: Pick<Caller, 'person' | 'role'>): (person: string) => boolean {
+    const meta = this.meta()!;
+    if (c.role === 'lead' || meta.see_each_other === 1 || meta.kind === 'personal') return () => true;
+    const sql = this.env.sql;
+    const leads = new Set(sql.all<{ person_id: string; role: string }>(Q.accessAll).filter((p) => p.role === 'lead').map((p) => p.person_id));
+    const writers = meta.kind === 'shared' || meta.kind === 'group' ? new Set(sql.all<{ person_id: string }>(Q.logWriters).map((r) => r.person_id)) : new Set<string>();
+    return (p) => p === c.person || leads.has(p) || writers.has(p);
+  }
+
   welcome(c: Caller) {
     const meta = this.meta()!;
     const sql = this.env.sql;
-    const people = sql.all<{ person_id: string; name: string; role: 'lead' | 'member' }>(Q.accessAll);
-    const writers = new Set(sql.all<{ person_id: string }>(Q.logWriters).map((r) => r.person_id));
-    const seesAll = c.role === 'lead' || meta.see_each_other === 1 || meta.kind === 'personal';
+    const sees = this.visibleTo(c);
     const named = new Map(
-      people
-        .filter((p) => seesAll || p.person_id === c.person || p.role === 'lead' || ((meta.kind === 'shared' || meta.kind === 'group') && writers.has(p.person_id)))
+      sql
+        .all<{ person_id: string; name: string; role: 'lead' | 'member' }>(Q.accessAll)
+        .filter((p) => sees(p.person_id))
         .map((p) => [p.person_id, p]),
     );
     const devices = sql.all<{ device_id: string; person_id: string }>(Q.accessDevicesAll);
@@ -176,46 +200,49 @@ export class NotebookActor {
   }
 
   /**
-   * Everything after `have`, in position order: batch frames and device documents (spec §6.2). Stops
-   * after `limit` items or about 8 MB; `upTo` is the last position included.
+   * Everything after `have`, in position order: batches and device documents (spec §6.2). Stops
+   * after `limit` items or about `maxBytes`; `upTo` is the last position included.
    */
-  itemsAfter(have: number, limit: number): { frames: Uint8Array[]; upTo: number } {
+  itemsAfter(have: number, limit: number, maxBytes = SINCE_BYTES): { items: Item[]; upTo: number } {
     const sql = this.env.sql;
     const batches = sql.all<BatchRow>(Q.batchesAfter, have, limit);
     const docs = sql.all<{ device_id: string; doc: string; pos: number }>(Q.deviceDocsAfter, have, limit);
-    const items = [
-      ...batches.map((b) => ({ pos: b.pos, frame: () => encodeFrame(batchHeader(b), b.bytes!) })),
-      ...docs.map((d) => ({ pos: d.pos, frame: () => encodeFrame({ t: 'device', device: d.device_id, doc: JSON.parse(d.doc), pos: d.pos }) })),
+    const all: Item[] = [
+      ...batches.map((b) => ({ pos: b.pos, header: batchHeader(b), body: b.bytes! })),
+      ...docs.map((d) => ({ pos: d.pos, header: { t: 'device', device: d.device_id, doc: JSON.parse(d.doc), pos: d.pos }, body: null })),
     ].sort((x, y) => x.pos - y.pos);
-    // Both lists were cut at `limit`; only positions below the first cut are complete.
+    // Both lists were cut at `limit`; only positions up to the first cut are complete.
     const cut = Math.min(batches.length === limit ? batches.at(-1)!.pos : Infinity, docs.length === limit ? docs.at(-1)!.pos : Infinity);
-    const frames: Uint8Array[] = [];
+    const items: Item[] = [];
     let bytes = 0;
     let upTo = have;
-    for (const item of items) {
-      if (item.pos > cut || frames.length >= limit) break;
-      const f = item.frame();
-      if (frames.length > 0 && bytes + f.length > SINCE_BYTES) break;
-      frames.push(f);
-      bytes += f.length;
+    for (const item of all) {
+      if (item.pos > cut || items.length >= limit) break;
+      const size = (item.body?.length ?? 0) + 256;
+      if (items.length > 0 && bytes + size > maxBytes) break;
+      items.push(item);
+      bytes += size;
       upTo = item.pos;
     }
-    if (frames.length < limit && cut === Infinity) upTo = Math.max(upTo, this.meta()!.last_pos);
-    return { frames, upTo };
+    if (items.length === all.length && cut === Infinity) upTo = Math.max(upTo, this.meta()!.last_pos);
+    return { items, upTo };
+  }
+
+  /** Where a client asking from `have` with `epoch` really starts (spec §7.7). */
+  startFrom(have: number, epoch: string | null): number {
+    const meta = this.meta()!;
+    return (epoch && epoch !== meta.epoch) || have > meta.last_pos ? 0 : have;
   }
 
   /** `GET …/since` (spec §6.6): the HTTP form of hello and catch-up. */
   since(req: Request, c: Caller): Response {
     const url = new URL(req.url);
-    const meta = this.meta()!;
-    let have = Number(url.searchParams.get('have') ?? '0');
-    if (!Number.isSafeInteger(have) || have < 0) fail('bad_request', 'have', { field: 'have' });
-    const epoch = url.searchParams.get('epoch');
-    // Storage went back in time, or this is another storage: start again from 0 (spec §7.7).
-    if ((epoch && epoch !== meta.epoch) || have > meta.last_pos) have = 0;
+    const asked = Number(url.searchParams.get('have') ?? '0');
+    if (!Number.isSafeInteger(asked) || asked < 0) fail('bad_request', 'have', { field: 'have' });
+    const have = this.startFrom(asked, url.searchParams.get('epoch'));
     const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit') ?? '500') || 500));
-    const { frames, upTo } = this.itemsAfter(have, limit);
-    const parts = [encodeFrame(this.welcome(c)), ...frames, encodeFrame({ t: 'caughtUp', pos: upTo })];
+    const { items, upTo } = this.itemsAfter(have, limit);
+    const parts = [encodeFrame(this.welcome(c)), ...items.map((i) => encodeFrame(i.header, i.body ?? undefined)), encodeFrame({ t: 'caughtUp', pos: upTo })];
     return new Response(concatAll(parts) as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': 'application/x-openote-frames' } });
   }
 
@@ -281,6 +308,7 @@ export class NotebookActor {
 
     const sql = this.env.sql;
     const now = this.env.clock.now();
+    let stored = 0;
     const out = sql.tx(() => {
       // Rule 2: a resend is not a conflict.
       const same = sql.one<{ pos: number }>(Q.batchSame, h.log, h.firstSeq, h.lastSeq, digest);
@@ -296,10 +324,30 @@ export class NotebookActor {
       sql.run(Q.batchInsert, pos, h.log, h.firstSeq, h.lastSeq, h.codec, h.keyId, null, body.length, digest, JSON.stringify(h.refs), now, body);
       sql.run(Q.logAdvance, h.lastSeq, body.length, h.log);
       for (const f of h.refs) sql.run(Q.fileRefInsert, f, h.log);
+      stored = pos;
       return { t: 'ack', ref, pos };
     });
-    if (out.t === 'ack') this.wakeWaiters();
+    // Stored and committed: now relay it (a resend relays nothing).
+    if (stored) {
+      this.wakeWaiters();
+      const b = sql.all<BatchRow>(Q.batchesAfter, stored - 1, 1)[0]!;
+      live.relay(this, { pos: stored, header: batchHeader(b), body: b.bytes! }, c.device);
+    }
     return out;
+  }
+
+  // ------------------------------------------------------------ live connections (step 5)
+
+  liveMessage(socket: LiveSocket, data: string | Uint8Array): Promise<void> {
+    return live.message(this, socket, data);
+  }
+
+  liveClose(socket: LiveSocket): void {
+    live.closed(this, socket);
+  }
+
+  async alarm(): Promise<void> {
+    await live.presenceSweep(this);
   }
 
   // ------------------------------------------------------------ device documents
@@ -322,11 +370,12 @@ export class NotebookActor {
       return p;
     });
     this.wakeWaiters();
+    live.relay(this, { pos, header: { t: 'device', device: c.device, doc, pos }, body: null }, c.device);
     return { t: 'ack', ref, pos };
   }
 }
 
-export function batchHeader(b: BatchRow) {
+export function batchHeader(b: BatchRow): Record<string, unknown> {
   return {
     t: 'batch',
     pos: b.pos,

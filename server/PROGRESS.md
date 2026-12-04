@@ -122,3 +122,26 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
 - Frames (spec §6.1) encoded and decoded with the limits; checked against `frames.json`.
 - Segments are notebook-wide (02 updated), so sealing (4b) needs no per-log files.
 - Tests: 109 on the test host (22 new), 5 on Cloudflare (push, wait across Durable Objects, catch-up).
+
+### 4 Dec: step 5, live connections
+
+- Plan written first (12 §12). The Live port is used: the actor keeps nothing about a socket in
+  memory that it cannot lose, so it can sleep with sockets open. On Cloudflare: hibernating
+  WebSockets with attachments, and `ping` answered by Cloudflare without waking the object.
+- `GET …/live`: token in the WebSocket protocol header, `Origin` checked, refusals as close codes
+  4401, 4403, 4404. `hello` gives welcome, catch-up and caughtUp in one turn with no await, so nothing
+  can slip between catching up and going live.
+- Pushes and device documents (live or over HTTP) go to every other caught-up socket; resends relay
+  nothing. Pace: more than 5 pushes in 2 seconds gets `nack rate_limited`, without closing.
+- A new access copy tells every socket its new level or state, and closes revoked devices (`access
+  none`, 4403) and tokens from before "sign everyone out" (`bye revoked`, 4401).
+- Presence: only to those allowed to see the person named (04 §4), at most 10 a second, `gone` on
+  close or after 30 seconds of silence (an alarm that runs only while someone is present); a newcomer
+  is told who is already here.
+- Left out on purpose (12 §12): write grouping (measure first with the test kit), a socket on the Org
+  actor for telling other admins (waits for the app's admin screens), and catch-ups over 32 MB (they
+  get `bye busy` until segments in 4b).
+- Found: on Cloudflare a client socket gets binary messages as Blobs unless `binaryType` is set to
+  `arraybuffer`; the app's client must set it (noted for step 7).
+- Tests: 123 on the test host (14 new; the test host can now drop an actor's memory like a Durable
+  Object waking), 6 on Cloudflare's runtime (a push relayed live between two devices, ping).

@@ -1,6 +1,7 @@
 // A test client: an app's device with its own Ed25519 key, speaking spec 15 over a fetch function.
 // Used by the tests on every host (and the basis of `openote-try`, build plan 12 §7).
 import { decodeFrames, encodeFrame, type Frame } from '@openote/core';
+import { LiveClient, type WsLike } from './live.js';
 
 export type Fetch = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -22,12 +23,13 @@ export class TestDevice {
     private readonly keys: CryptoKeyPair,
     readonly publicKey: string,
     readonly now: () => number,
+    private readonly socketOf: (res: Response) => WsLike | null,
   ) {}
 
-  static async make(fetchFn: Fetch, origin: string, opts: { id?: string; now?: () => number } = {}): Promise<TestDevice> {
+  static async make(fetchFn: Fetch, origin: string, opts: { id?: string; now?: () => number; socketOf?: (res: Response) => WsLike | null } = {}): Promise<TestDevice> {
     const keys = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])) as CryptoKeyPair;
     const raw = new Uint8Array((await crypto.subtle.exportKey('raw', keys.publicKey)) as ArrayBuffer);
-    return new TestDevice(fetchFn, origin, opts.id ?? crypto.randomUUID(), keys, b64url(raw), opts.now ?? Date.now);
+    return new TestDevice(fetchFn, origin, opts.id ?? crypto.randomUUID(), keys, b64url(raw), opts.now ?? Date.now, opts.socketOf ?? cloudflareSocket);
   }
 
   async sign(text: string): Promise<string> {
@@ -89,8 +91,29 @@ export class TestDevice {
     return { status: res.status, frames: decodeFrames(new Uint8Array(await res.arrayBuffer())) };
   }
 
+  /** Opens a live connection (spec §6.2). `hello` is not sent; call `hello` on the result. */
+  async live(notebook: string, opts: { token?: string | null; origin?: string } = {}): Promise<LiveClient> {
+    const token = opts.token === undefined ? this.token : opts.token;
+    const headers: Record<string, string> = { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': `openote.v1${token ? `, bearer.${token}` : ''}` };
+    if (opts.origin) headers.Origin = opts.origin;
+    const res = await this.fetchFn(`/api/v1/n/${notebook}/live`, { headers });
+    const ws = this.socketOf(res);
+    if (!ws) throw new Error(`no socket: ${res.status} ${await res.text()}`);
+    return new LiveClient(ws);
+  }
+
   /** A notebook request with the session token only (notebook routes are not signed). */
   async nb(method: string, path: string, body?: unknown): Promise<Response> {
     return this.req(method, path, body, { sign: false });
   }
+}
+
+/** Cloudflare's runtime: the client end comes on the answer, and must be accepted. */
+function cloudflareSocket(res: Response): WsLike | null {
+  const ws = (res as Response & { webSocket?: (WsLike & { accept(): void }) | null }).webSocket;
+  if (!ws) return null;
+  ws.accept();
+  // Binary messages as ArrayBuffer, not Blob, so they can be read in order.
+  (ws as unknown as { binaryType: string }).binaryType = 'arraybuffer';
+  return ws;
 }
