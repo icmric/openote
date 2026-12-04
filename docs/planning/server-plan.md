@@ -6,6 +6,9 @@ Class Notebook, other shared-notebook products, share links) is in
 protocol spec 15, on [their fork](https://github.com/benschi11/openote/blob/feature/server-docu/docs/planning/school-server.md));
 §12 lists what it keeps and what it changes.
 
+**The detailed design** (data, protocol, permissions, setup and running, the app's side, screens) is in
+[docs/server/](../server/README.md), draft of 4 December 2026. Where they differ, that folder is newer.
+
 ## 1. What it is
 
 An optional server that lets an organisation share Openote notebooks between its people: one server
