@@ -35,15 +35,15 @@ This runs the server with Cloudflare's own runtime on your computer, at `http://
 prints a setup link. Open it in a browser, fill in the form, and keep the recovery code it shows.
 When you finish, the page shows a code for your first device.
 
-Leave it running and open a second terminal for the next steps.
+Leave it running and open a second terminal for the next steps. To start again from nothing, stop
+it and delete the `.wrangler` folder in `server/packages/host-cloudflare`.
 
 **From other computers on your network.** Start it with `npm run local -- --lan` instead. It prints
 the address other computers use (like `http://192.168.1.20:8787`). Open the setup link with that
 address, not `localhost`, so the codes it gives carry the right address. Your firewall may ask to let
 Node accept connections: allow it on private networks only. This uses plain http, which is fine for a
 test at home but not for real notes; for that, deploy it (step 3). Other computers need this
-repository and Node too, to run `openote-try`. To start again from nothing, stop it
-and delete the `.wrangler` folder in `server/packages/host-cloudflare`.
+repository and Node too, to run `openote-try`.
 
 ## 2. Try it from the command line
 
