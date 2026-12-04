@@ -7258,4 +7258,69 @@ class LDe extends L {
   @override
   String get serverShareKeptOn =>
       'Das Notizbuch liegt auf dem Server der Person, der es gehört.';
+
+  @override
+  String get serverSetupTitle => 'Server einrichten';
+
+  @override
+  String get serverSetupBody =>
+      'Gib die Adresse deines neuen Servers und den Einrichtungscode ein, den er dir gegeben hat.';
+
+  @override
+  String get serverSetupCode => 'Einrichtungscode';
+
+  @override
+  String get serverSetupAbout => 'Über deinen Server';
+
+  @override
+  String get serverKindJustMe => 'Nur ich';
+
+  @override
+  String get serverKindJustMeHint =>
+      'Deine eigenen Notizbücher und die Personen, mit denen du sie teilst';
+
+  @override
+  String get serverKindSchool => 'Schule';
+
+  @override
+  String get serverKindSchoolHint =>
+      'Klassen mit ihren Lehrkräften und Lernenden';
+
+  @override
+  String get serverKindBusiness => 'Unternehmen';
+
+  @override
+  String get serverKindBusinessHint => 'Teams und die Personen darin';
+
+  @override
+  String get serverSetupName => 'Servername';
+
+  @override
+  String get serverSetupNameHelp => 'Das sehen andere, wenn sie beitreten';
+
+  @override
+  String get serverRecoveryTitle => 'Dein Wiederherstellungscode';
+
+  @override
+  String get serverRecoveryBody =>
+      'Wenn du alle Geräte verlierst, kommst du nur mit diesem Code wieder hinein. Bewahre ihn sicher auf, nicht auf diesem Gerät.';
+
+  @override
+  String get serverRecoverySaved => 'Ich habe ihn gespeichert';
+
+  @override
+  String get serverSetupFinish => 'Einrichten';
+
+  @override
+  String serverSetupDone(String name) {
+    return '„$name“ ist bereit';
+  }
+
+  @override
+  String get serverErrSetupCode =>
+      'Dieser Einrichtungscode stimmt nicht. Prüfe ihn und versuche es erneut.';
+
+  @override
+  String get serverErrAlreadySetUp =>
+      'Dieser Server ist bereits eingerichtet. Tritt ihm stattdessen mit einem Code bei.';
 }

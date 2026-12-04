@@ -62,6 +62,7 @@ import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/ui/setup_server_dialog.dart';
 import 'package:openote/sync/server_sharing.dart';
 import 'package:openote/sync/server_account.dart' show ServerLookup;
 import 'package:openote/ui/open_notebook.dart';
@@ -978,6 +979,17 @@ void main() {
                   'created': DateTime.now().millisecondsSinceEpoch},
               ],
             })))),
+    'server-setup': (t, app, c) async =>
+        unawaited(showSetupServerDialog(c, app)),
+    'server-setup-about': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 2))),
+    'server-setup-recovery': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(
+            app: app,
+            debugStep: 3,
+            debugRecovery: 'K7QM-2XPA-9RTB-4WCE-H8NV-3JDF'))),
     'move-to-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => MoveToServerDialog(

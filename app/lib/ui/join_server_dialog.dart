@@ -68,6 +68,8 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'wrong_server' => l.serverErrWrongServer,
       'rate_limited' || 'busy' => l.serverErrBusy,
       'not_whole' => l.serverErrNotWhole,
+      'bad_setup_code' => l.serverErrSetupCode,
+      'already_set_up' => l.serverErrAlreadySetUp,
       _ => l.serverErrGeneric,
     };
 

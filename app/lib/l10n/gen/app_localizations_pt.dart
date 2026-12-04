@@ -7228,4 +7228,68 @@ class LPt extends L {
   @override
   String get serverShareKeptOn =>
       'O bloco de notas fica no servidor do proprietário.';
+
+  @override
+  String get serverSetupTitle => 'Configurar um servidor';
+
+  @override
+  String get serverSetupBody =>
+      'Escreva o endereço do seu novo servidor e o código de configuração que ele lhe deu.';
+
+  @override
+  String get serverSetupCode => 'Código de configuração';
+
+  @override
+  String get serverSetupAbout => 'Sobre o seu servidor';
+
+  @override
+  String get serverKindJustMe => 'Só eu';
+
+  @override
+  String get serverKindJustMeHint =>
+      'Os seus blocos de notas e as pessoas com quem os partilha';
+
+  @override
+  String get serverKindSchool => 'Escola';
+
+  @override
+  String get serverKindSchoolHint => 'Turmas, com os seus professores e alunos';
+
+  @override
+  String get serverKindBusiness => 'Empresa';
+
+  @override
+  String get serverKindBusinessHint => 'Equipas e as pessoas que as compõem';
+
+  @override
+  String get serverSetupName => 'Nome do servidor';
+
+  @override
+  String get serverSetupNameHelp => 'O que as pessoas veem ao entrar';
+
+  @override
+  String get serverRecoveryTitle => 'O seu código de recuperação';
+
+  @override
+  String get serverRecoveryBody =>
+      'Se perder todos os dispositivos, este código é a única forma de voltar a entrar. Guarde-o num lugar seguro, longe deste dispositivo.';
+
+  @override
+  String get serverRecoverySaved => 'Já o guardei';
+
+  @override
+  String get serverSetupFinish => 'Configurar';
+
+  @override
+  String serverSetupDone(String name) {
+    return '“$name” está pronto';
+  }
+
+  @override
+  String get serverErrSetupCode =>
+      'Esse código de configuração não está certo. Verifique-o e tente de novo.';
+
+  @override
+  String get serverErrAlreadySetUp =>
+      'Este servidor já está configurado. Entre nele com um código.';
 }

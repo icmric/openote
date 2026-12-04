@@ -10960,6 +10960,120 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The notebook is kept on its owner’s server.'**
   String get serverShareKeptOn;
+
+  /// Menu item and dialog title: set up a new Openote Server from the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a server'**
+  String get serverSetupTitle;
+
+  /// Prose at the top of the set up dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the address of your new server and the setup code it gave you.'**
+  String get serverSetupBody;
+
+  /// Field label: the one-time setup code of a new server.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup code'**
+  String get serverSetupCode;
+
+  /// Title of the second step of setting up a server.
+  ///
+  /// In en, this message translates to:
+  /// **'About your server'**
+  String get serverSetupAbout;
+
+  /// A kind of server: one person's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Just me'**
+  String get serverKindJustMe;
+
+  /// Caption under the Just me choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own notebooks, and the people you share them with'**
+  String get serverKindJustMeHint;
+
+  /// A kind of server: a school.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get serverKindSchool;
+
+  /// Caption under the School choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes, with their teachers and students'**
+  String get serverKindSchoolHint;
+
+  /// A kind of server: a business.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get serverKindBusiness;
+
+  /// Caption under the Business choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams, and the people in them'**
+  String get serverKindBusinessHint;
+
+  /// Field label: the name of the new server, which people see when they join.
+  ///
+  /// In en, this message translates to:
+  /// **'Server name'**
+  String get serverSetupName;
+
+  /// Helper text under the server name field.
+  ///
+  /// In en, this message translates to:
+  /// **'What people see when they join'**
+  String get serverSetupNameHelp;
+
+  /// Title of the step that shows the recovery code once.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recovery code'**
+  String get serverRecoveryTitle;
+
+  /// Prose above the recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'If you lose every device, this code is the only way back in. Keep it somewhere safe, away from this device.'**
+  String get serverRecoveryBody;
+
+  /// Check box under the recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'I’ve saved it'**
+  String get serverRecoverySaved;
+
+  /// The Primary button that sets the server up.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get serverSetupFinish;
+
+  /// Toast after a server was set up and this device joined it.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is ready'**
+  String serverSetupDone(String name);
+
+  /// The setup code was not right.
+  ///
+  /// In en, this message translates to:
+  /// **'That setup code isn’t right. Check it and try again.'**
+  String get serverErrSetupCode;
+
+  /// The server was set up already.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is already set up. Join it with a code instead.'**
+  String get serverErrAlreadySetUp;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -867,8 +867,8 @@ The way into an Openote Server (docs/server/07 A1 to A4, drawn in the server
 mockups the owner agreed on 4 December). Joining is adding notebooks, so it
 starts where notebooks are added: the **Add notebook** menu (§7i) gains a
 *Server* heading (the same small `caption` heading as *Import from*) with one
-item, **Join with a code** (`Icons.vpn_key_outlined`). *Set up a server* joins
-it later.
+item, **Join with a code** (`Icons.vpn_key_outlined`), and below it **Set up a
+server** (`Icons.dns_outlined`).
 
 **One dialog, three steps, 440 px wide**, each a normal dialog (§7h): title,
 `ui` prose at 1.45, fields, then the actions. Done is not a step: the dialog
@@ -893,6 +893,18 @@ closes and a toast says *Joined “Year 10 Physics”*.
    Openote will tell you when you're in, and the class will appear in the
    sidebar.* Actions: *Withdraw request* (Quiet, on the left), **Close**
    (Primary).
+
+**Set up a server** is the same kind of dialog, 440 px, three steps:
+*Set up a server* (prose, *Server address* and *Setup code*, both `mono`;
+*Cancel*, **Next**); *About your server* (three choice cards (§7a), **Just me**,
+*School*, *Business*, each with its one line, then *Server name* with the
+helper *What people see when they join*, and *Your name*; *Back*, **Next**);
+*Your recovery code* (prose saying it is the only way back in and to keep it
+away from this device, the code in `mono` 16 px with **Copy** (Quiet), and a
+check box *I've saved it*; *Back*, **Set up**, which stays off until the box
+is ticked). The recovery code is made on the device and shown before
+anything is sent. Done closes the dialog, the device has joined as the
+server's first admin, and a toast says *“Eric's notebooks” is ready*.
 
 **Errors** sit under the field they are about, in `danger`, in the words of
 §11.3 rule 10; the server's own English never reaches the screen. While a step
@@ -1134,6 +1146,8 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Let in** / **Decline** | Answering someone who asked to join | approve, accept, reject |
 | **Stop sharing** | Everyone but the owner loses the notebook | unshare |
 | **Move to my server** | A notebook on this device starts syncing through your "Just me" server, and stays here too | upload, migrate |
+| **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
+| **Recovery code** | The one code that gets the owner back in after losing every device | backup code, master password |
 | **Ask to join** | Sending a join request that a teacher or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
 

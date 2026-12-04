@@ -7263,4 +7263,70 @@ class LFr extends L {
   @override
   String get serverShareKeptOn =>
       'Le bloc-notes est conservé sur le serveur de son propriétaire.';
+
+  @override
+  String get serverSetupTitle => 'Configurer un serveur';
+
+  @override
+  String get serverSetupBody =>
+      'Saisissez l’adresse de votre nouveau serveur et le code de configuration qu’il vous a donné.';
+
+  @override
+  String get serverSetupCode => 'Code de configuration';
+
+  @override
+  String get serverSetupAbout => 'À propos de votre serveur';
+
+  @override
+  String get serverKindJustMe => 'Juste moi';
+
+  @override
+  String get serverKindJustMeHint =>
+      'Vos propres blocs-notes, et les personnes avec qui vous les partagez';
+
+  @override
+  String get serverKindSchool => 'École';
+
+  @override
+  String get serverKindSchoolHint =>
+      'Des classes, avec leurs enseignants et leurs élèves';
+
+  @override
+  String get serverKindBusiness => 'Entreprise';
+
+  @override
+  String get serverKindBusinessHint =>
+      'Des équipes, et les personnes qui en font partie';
+
+  @override
+  String get serverSetupName => 'Nom du serveur';
+
+  @override
+  String get serverSetupNameHelp => 'Ce que les gens voient en rejoignant';
+
+  @override
+  String get serverRecoveryTitle => 'Votre code de récupération';
+
+  @override
+  String get serverRecoveryBody =>
+      'Si vous perdez tous vos appareils, ce code est le seul moyen de revenir. Gardez-le en lieu sûr, ailleurs que sur cet appareil.';
+
+  @override
+  String get serverRecoverySaved => 'Je l’ai noté';
+
+  @override
+  String get serverSetupFinish => 'Configurer';
+
+  @override
+  String serverSetupDone(String name) {
+    return '« $name » est prêt';
+  }
+
+  @override
+  String get serverErrSetupCode =>
+      'Ce code de configuration n’est pas le bon. Vérifiez-le et réessayez.';
+
+  @override
+  String get serverErrAlreadySetUp =>
+      'Ce serveur est déjà configuré. Rejoignez-le plutôt avec un code.';
 }

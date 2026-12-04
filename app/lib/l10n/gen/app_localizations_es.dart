@@ -7233,4 +7233,68 @@ class LEs extends L {
   @override
   String get serverShareKeptOn =>
       'El cuaderno se guarda en el servidor de su propietario.';
+
+  @override
+  String get serverSetupTitle => 'Configurar un servidor';
+
+  @override
+  String get serverSetupBody =>
+      'Escribe la dirección de tu nuevo servidor y el código de configuración que te dio.';
+
+  @override
+  String get serverSetupCode => 'Código de configuración';
+
+  @override
+  String get serverSetupAbout => 'Sobre tu servidor';
+
+  @override
+  String get serverKindJustMe => 'Solo yo';
+
+  @override
+  String get serverKindJustMeHint =>
+      'Tus propios cuadernos y las personas con quienes los compartes';
+
+  @override
+  String get serverKindSchool => 'Escuela';
+
+  @override
+  String get serverKindSchoolHint => 'Clases, con sus docentes y estudiantes';
+
+  @override
+  String get serverKindBusiness => 'Empresa';
+
+  @override
+  String get serverKindBusinessHint => 'Equipos y las personas que los forman';
+
+  @override
+  String get serverSetupName => 'Nombre del servidor';
+
+  @override
+  String get serverSetupNameHelp => 'Lo que ven las personas al unirse';
+
+  @override
+  String get serverRecoveryTitle => 'Tu código de recuperación';
+
+  @override
+  String get serverRecoveryBody =>
+      'Si pierdes todos tus dispositivos, este código es la única forma de volver a entrar. Guárdalo en un lugar seguro, lejos de este dispositivo.';
+
+  @override
+  String get serverRecoverySaved => 'Lo he guardado';
+
+  @override
+  String get serverSetupFinish => 'Configurar';
+
+  @override
+  String serverSetupDone(String name) {
+    return '«$name» está listo';
+  }
+
+  @override
+  String get serverErrSetupCode =>
+      'Ese código de configuración no es correcto. Revísalo e inténtalo de nuevo.';
+
+  @override
+  String get serverErrAlreadySetUp =>
+      'Este servidor ya está configurado. Únete a él con un código.';
 }

@@ -28,7 +28,9 @@ import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_bridge.dart';
+import 'package:openote/sync/server_client.dart' show ServerProblem;
 import 'package:openote/sync/server_inbox.dart';
+import 'package:openote/sync/server_setup.dart';
 
 import 'support/sqlite.dart';
 
@@ -54,7 +56,8 @@ Future<Map<String, dynamic>> _post(String path, Object body) async {
 
 Future<void> _until(bool Function() ok, {int seconds = 30}) async {
   for (var i = 0; i < seconds * 10 && !ok(); i++) {
-    await Future<void>.delayed(const Duration(milliseconds: 100)); // sleep-ok: waiting on a real server
+    // sleep-ok: waiting on a real server
+    await Future<void>.delayed(const Duration(milliseconds: 100));
   }
   expect(ok(), isTrue);
 }
@@ -88,7 +91,8 @@ void main() {
     return app;
   }
 
-  test('set up, join and approve, then a page, its words and a picture go '
+  test(
+      'set up, join and approve, then a page, its words and a picture go '
       'from one device to the other live, and back', () async {
     // The server is set up; its first admin joins from device A.
     final setup = await _post('/setup', {
@@ -117,7 +121,8 @@ void main() {
     final pending = await accA.manage('GET', '/api/v1/org/requests');
     final req = (pending['items'] as List).single as Map;
     expect(req['name'], 'Sam');
-    await accA.manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
+    await accA
+        .manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
     expect(await accB.waitForAnswer(), JoinState.approved);
 
     // Both bring their notebooks in: the class's shared notebook is one.
@@ -138,11 +143,21 @@ void main() {
     await a.addSection(nameIt: false);
     final pageId = a.pageId!;
     a.renameNode(pageId, 'Waves');
-    final bytes = Uint8List.fromList(List<int>.generate(4000, (i) => (i * 7) % 251));
+    final bytes =
+        Uint8List.fromList(List<int>.generate(4000, (i) => (i * 7) % 251));
     final hash = repos['A']!.putBlob(nbA, bytes, 'image/png');
     a.blocks = [
-      Block(id: 't1', type: BlockType.text, x: 0, y: 0, content: {'text': 'big O'}),
-      Block(id: 'i1', type: BlockType.image, x: 0, y: 100,
+      Block(
+          id: 't1',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          content: {'text': 'big O'}),
+      Block(
+          id: 'i1',
+          type: BlockType.image,
+          x: 0,
+          y: 100,
           content: {'hash': hash, 'mime': 'image/png'}),
     ];
     a.markDirty();
@@ -165,7 +180,11 @@ void main() {
     b.blocks = [
       for (final x in b.blocks)
         x.id == 't1'
-            ? Block(id: 't1', type: BlockType.text, x: 0, y: 0,
+            ? Block(
+                id: 't1',
+                type: BlockType.text,
+                x: 0,
+                y: 0,
                 content: {'text': 'big O, small o'})
             : x
     ];
@@ -180,22 +199,29 @@ void main() {
     expect(b.serverProblem(nbB), isNull);
   }, skip: skip);
 
-
-  test('a notebook on this device moves to a "Just me" server, keeps its '
+  test(
+      'a notebook on this device moves to a "Just me" server, keeps its '
       'pages, and someone it is shared with gets it and writes back', () async {
-    final setup = await _post('/setup', {
-      'code': _setup,
-      'kind': 'personal',
-      'name': 'Eric notebooks',
-      'timeZone': 'Australia/Sydney',
-      'updatesTime': '00:00',
-      'adminName': 'Eric',
-      'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
-      'saved': true,
-    });
+    // Set up from the app, as Set up a server does: no hand-made calls.
+    final setup = await ServerSetup.at(_server!);
+    await expectLater(
+        setup.checkCode('not-the-code'),
+        throwsA(isA<ServerProblem>()
+            .having((e) => e.code, 'code', 'bad_setup_code')));
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+    await expectLater(
+        ServerSetup.at(_server!),
+        throwsA(isA<ServerProblem>()
+            .having((e) => e.code, 'code', 'already_set_up')));
     final a = await device('A');
     final accA = await a.joinServer(
-        address: _server!, code: setup['code'] as String, name: 'Eric');
+        address: made.address, code: made.code, name: 'Eric');
     expect(accA.kind, 'personal');
     expect(a.personalServers().map((x) => x.org), [accA.org]);
 
@@ -205,11 +231,21 @@ void main() {
     final nb = a.notebookId!;
     final pageId = a.pageId!;
     a.renameNode(pageId, 'Recipes');
-    final bytes = Uint8List.fromList(List<int>.generate(3000, (i) => (i * 3) % 251));
+    final bytes =
+        Uint8List.fromList(List<int>.generate(3000, (i) => (i * 3) % 251));
     final hash = repos['A']!.putBlob(nb, bytes, 'image/png');
     a.blocks = [
-      Block(id: 't1', type: BlockType.text, x: 0, y: 0, content: {'text': 'pancakes'}),
-      Block(id: 'i1', type: BlockType.image, x: 0, y: 100,
+      Block(
+          id: 't1',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          content: {'text': 'pancakes'}),
+      Block(
+          id: 'i1',
+          type: BlockType.image,
+          x: 0,
+          y: 100,
           content: {'hash': hash, 'mime': 'image/png'}),
     ];
     a.markDirty();
@@ -228,19 +264,22 @@ void main() {
     expect(ServerNotebookState.load(a.notebookLogDir(nb)!).have, st.have);
 
     // Shared with Kim, who is let straight in, and gets the whole notebook.
-    final code = await accA.manage('POST', '/api/v1/notebooks/${st.notebook}/codes',
+    final code = await accA.manage(
+        'POST', '/api/v1/notebooks/${st.notebook}/codes',
         body: {'level': 'write', 'mode': 'open'});
     final b = await device('B');
     final accB = await b.joinServer(
         address: _server!, code: code['short'] as String, name: 'Kim');
     expect(accB.state, JoinState.approved);
     expect(await b.addServerNotebooks(accB), 1);
-    final nbB = repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
+    final nbB =
+        repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
     await b.selectNotebook(nbB);
     b.reloadNodes();
     expect(b.nodes.any((n) => n.id == pageId && n.title == 'Recipes'), isTrue);
     await b.selectPage(pageId);
-    expect(b.blocks.firstWhere((x) => x.id == 't1').content['text'], 'pancakes');
+    expect(
+        b.blocks.firstWhere((x) => x.id == 't1').content['text'], 'pancakes');
     b.blob(hash);
     await _until(() => b.blob(hash) != null);
     expect(b.blob(hash), bytes);
@@ -249,7 +288,11 @@ void main() {
     b.blocks = [
       for (final x in b.blocks)
         x.id == 't1'
-            ? Block(id: 't1', type: BlockType.text, x: 0, y: 0,
+            ? Block(
+                id: 't1',
+                type: BlockType.text,
+                x: 0,
+                y: 0,
                 content: {'text': 'pancakes and syrup'})
             : x
     ];
@@ -271,17 +314,20 @@ void main() {
     final view = (await sharing.makeCode('read')).codeFor('read')!;
     expect(view.open, isFalse);
     final c = await device('C');
-    final accC = await c.joinServer(address: _server!, code: view.short, name: 'Lou');
+    final accC =
+        await c.joinServer(address: _server!, code: view.short, name: 'Lou');
     expect(accC.state, JoinState.pending);
     final asked = await sharing.load();
     expect(asked.requests.map((r) => r.name), ['Lou']);
     await sharing.answer(asked.requests.single.id, true);
     expect(await c.watchServerJoin(accC), JoinState.approved);
-    final nbC = repos['C']!.notebooks.firstWhere((n) => c.isServerNotebook(n.id)).id;
+    final nbC =
+        repos['C']!.notebooks.firstWhere((n) => c.isServerNotebook(n.id)).id;
     await c.selectNotebook(nbC);
     expect(c.notebookIsReadOnly(nbC), isTrue);
     await _until(() => c.serverLinkState(nbC) == ServerLinkState.connected);
-    final lou = (await sharing.load()).people.firstWhere((p) => p.name == 'Lou');
+    final lou =
+        (await sharing.load()).people.firstWhere((p) => p.name == 'Lou');
     expect(lou.level, 'read');
     await sharing.remove(lou.id);
     await _until(() => c.serverProblem(nbC) == ServerProblemKind.noAccess);
