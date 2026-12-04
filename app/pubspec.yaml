@@ -120,6 +120,11 @@ flutter:
     # itself. Read only when there is no disk to open a workspace on, so a
     # desktop build bundles 94 KB it never touches. See assets/demo/README.md.
     - assets/demo/demo.onote
+    # The Openote Server for Cloudflare, uploaded by Set up a server ▸ Cloudflare
+    # (docs/server/16 §4). Built by `npm run bundle` in server/; CI checks it is
+    # what the server's source builds. Read only when someone sets one up.
+    - assets/server/openote-server.js
+    - assets/server/openote-server.json
   # Bundled type (style guide §4.1): the app previously rendered in each OS's
   # system font, so no two platforms looked alike. Inter is the UI + note face,
   # JetBrains Mono the code face; both OFL-1.1 (texts beside the assets, rows

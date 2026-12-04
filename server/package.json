@@ -18,7 +18,8 @@
     "test": "npm run build && npm run lint && npm run vectors && npm run test:core && npm run test:cf",
     "try": "node tools/try/build.mjs && node tools/try/dist/openote-try.mjs",
     "local": "node packages/host-cloudflare/scripts/local.mjs",
-    "deploy": "node packages/host-cloudflare/scripts/deploy.mjs"
+    "deploy": "node packages/host-cloudflare/scripts/deploy.mjs",
+    "bundle": "node packages/host-cloudflare/scripts/bundle.mjs"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.8.5",

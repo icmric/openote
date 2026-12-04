@@ -18,6 +18,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
+import 'package:flutter/services.dart' show rootBundle;
+
 /// A refusal or failure from Cloudflare, or a check that did not pass.
 class CloudflareProblem implements Exception {
   CloudflareProblem(this.code, {this.status = 0, this.cfCode});
@@ -227,6 +230,29 @@ class CloudflareApi {
     } on CloudflareProblem {
       return null;
     }
+  }
+}
+
+/// The server built into the app (plan 16 §4), checked against its recorded
+/// hash. Null when this build has none, or it does not match: then the
+/// Cloudflare choice is not offered, rather than failing half way.
+Future<({Uint8List module, String version})?> builtInServer(
+    {Future<ByteData> Function(String key)? load}) async {
+  final read = load ?? rootBundle.load;
+  try {
+    final about = jsonDecode(utf8.decode(
+        (await read('assets/server/openote-server.json'))
+            .buffer
+            .asUint8List())) as Map<String, dynamic>;
+    final data = await read('assets/server/openote-server.js');
+    final module =
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    if (crypto.sha256.convert(module).toString() != about['sha256']) {
+      return null;
+    }
+    return (module: module, version: about['version'] as String? ?? '');
+  } catch (_) {
+    return null;
   }
 }
 
