@@ -11,6 +11,11 @@ library;
 //   ONOTE_TEST_SERVER=http://127.0.0.1:8788 \
 //     ONOTE_TEST_SETUP=e2e-setup-token-not-secret flutter test test/server_e2e_test.dart
 //
+// The Node host (Docker) works the same: start
+// server/packages/host-node/dist/openote-server.mjs with OPENOTE_ADDRESS,
+// OPENOTE_PORT, OPENOTE_DATA (an empty temp folder), OPENOTE_SETUP_TOKEN and
+// OPENOTE_SESSION_KEY (see its README), then run as above.
+//
 // A server is set up once, so each test needs its own fresh server: run one
 // at a time with --plain-name "set up, join", --plain-name "moves to" and
 // --plain-name "built into the app". Run the last against the bundle in

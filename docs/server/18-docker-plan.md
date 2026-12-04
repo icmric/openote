@@ -94,6 +94,14 @@ Tests use temporary folders only.
 5. The app's end-to-end test against it; `server/packages/host-node/README.md` (how to run it);
    PROGRESS; the website guide page.
 
+## 6a. Status (5 Dec)
+
+All five steps done. `npm run test:node`: the eight conformance scenarios on one process and on
+three, the host's own tests, and the bundled program started as the image starts it (a notebook
+process killed and brought back, a clean stop). The image built and checked locally the way the
+CI job checks it. The app's end-to-end tests *set up, join* and *moves to* pass against the
+bundle with three processes. Guide: `site/guides/docker.html` (not live, like the others).
+
 ## 7. Questions for Eric
 
 None blocking. The image name stays `ghcr.io/icmric/openote-server` as in 05 §3; nothing is

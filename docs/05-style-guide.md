@@ -1041,6 +1041,9 @@ shared file, `site/guides/guides.css`, and load nothing from another site.
 - **Steps**: numbered with a 28 px ink-tint circle; a bold lead of a few words, then one or two
   sentences in `text-2`. A picture from the real app goes under the step that needs it: a dialog
   cut out along its own rounded edge, never wider than it was taken, with its size set.
+- **Commands** to type go in a code block (`pre`): `raised`, a 1 px border, 8 px radius, mono at
+  14 px, one command per line, scrolling sideways rather than wrapping. A file or setting name in a
+  sentence is inline `code`.
 - **App words** are in bold `text` (`.ui`), exactly as the app shows them; a test fails when one
   is not in `app_en.arb`.
 - **If something goes wrong**: the app's own message as the term, the fix in one sentence.
