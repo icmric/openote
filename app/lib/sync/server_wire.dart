@@ -49,8 +49,6 @@ Uint8List unb64url(String s) {
   return base64Url.decode(s + '=' * pad);
 }
 
-String sha256Hex(List<int> bytes) => c.sha256.convert(bytes).toString();
-
 Uint8List sha256Bytes(List<int> bytes) =>
     Uint8List.fromList(c.sha256.convert(bytes).bytes);
 
@@ -282,7 +280,7 @@ class DeviceKey {
 String signedRequestText(String origin, String method, String pathAndQuery,
         int time, List<int> body) =>
     'openote-req-v1\n$origin\n${method.toUpperCase()}\n$pathAndQuery\n$time\n'
-    '${sha256Hex(body)}';
+    '${c.sha256.convert(body)}';
 
 /// The `Openote-Signature` header for one request.
 String signatureHeader(DeviceKey key, String device, String origin,

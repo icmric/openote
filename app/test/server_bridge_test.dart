@@ -1,0 +1,327 @@
+// The server bridge over a fake connection (step 7d of
+// docs/server/13-app-sync-plan.md): receiving into the log folder, sending
+// this device's log, pictures first, and stopping safely. Temp folders only.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart' as c;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/sync/op_log.dart';
+import 'package:openote/sync/server_bridge.dart';
+import 'package:openote/sync/server_client.dart';
+import 'package:openote/sync/server_inbox.dart';
+import 'package:openote/sync/server_wire.dart';
+
+const _nb = '0198f3c2-0000-7000-8000-00000000b001';
+const _me = '0198f3c2-0000-7000-8000-00000000d001';
+const _ann = '0198f3c2-0000-7000-8000-00000000d002';
+
+String _line(String dev, int seq, {String op = 'text.set', Object? d}) =>
+    jsonEncode({
+      'v': 1,
+      'dev': dev,
+      'seq': seq,
+      'lc': seq,
+      'ts': 1796083200000,
+      'enc': 'none',
+      'op': op,
+      'd': d ?? {'text': 'line $seq'},
+    });
+
+class _Channel implements LiveChannel {
+  _Channel(this.server);
+  final _FakeServer server;
+  final StreamController<Frame> _in = StreamController<Frame>();
+  int? _code;
+  @override
+  Stream<Frame> get messages => _in.stream;
+  @override
+  int? get closeCode => _code;
+  void deliver(Map<String, dynamic> h, [Uint8List? body]) {
+    if (!_in.isClosed) _in.add(Frame(h, body));
+  }
+
+  @override
+  void send(Map<String, dynamic> m) => server.onText(this, m);
+  @override
+  void sendFrame(Map<String, dynamic> h, Uint8List body) =>
+      server.onFrame(this, h, body);
+  @override
+  Future<void> close([int code = 1000]) async {
+    _code ??= code;
+    if (!_in.isClosed) await _in.close();
+  }
+}
+
+/// A scripted server: answers hello with [welcome] and [catchUp], stores
+/// pushes in order and answers them as a server would (spec 15 §7.2).
+class _FakeServer implements ServerLink {
+  final List<_Channel> channels = [];
+  final List<Map<String, dynamic>> hellos = [];
+  final List<({Map<String, dynamic> h, List<String> lines})> pushes = [];
+  final Map<String, Uint8List> files = {};
+  final List<String> uploads = [];
+  int lastSeq = 0;
+  String epoch = 'e1';
+  String level = 'write';
+  List<Frame> catchUp = [];
+  Map<String, dynamic> Function(Map<String, dynamic> h)? refuse;
+  int closeWith = 0;
+
+  @override
+  Future<void> ensureSession() async {}
+  @override
+  void dropSession() {}
+  @override
+  Future<LiveChannel> live(String nb) async {
+    expect(nb, _nb);
+    final ch = _Channel(this);
+    channels.add(ch);
+    if (closeWith != 0) {
+      scheduleMicrotask(() => ch.close(closeWith));
+    }
+    return ch;
+  }
+
+  void onText(_Channel ch, Map<String, dynamic> m) {
+    if (m['t'] != 'hello') return;
+    hellos.add(m);
+    ch.deliver({
+      't': 'welcome',
+      'epoch': epoch,
+      'level': level,
+      'state': 'active',
+      'lastPos': 100,
+      'sendEvery': 2000,
+      'logs': [
+        {'log': _me, 'device': _me, 'lastSeq': lastSeq, 'retired': false}
+      ],
+      'people': [],
+    });
+    for (final f in catchUp) {
+      ch.deliver(f.header, f.body);
+    }
+    ch.deliver({'t': 'caughtUp', 'pos': 100});
+  }
+
+  void onFrame(_Channel ch, Map<String, dynamic> h, Uint8List body) {
+    expect(h['t'], 'push');
+    expect(b64url(c.sha256.convert(body).bytes), h['digest']);
+    final r = refuse?.call(h);
+    if (r != null) return ch.deliver({'t': 'nack', 'ref': h['ref'], ...r});
+    if (h['firstSeq'] != lastSeq + 1) {
+      return ch.deliver({
+        't': 'nack',
+        'ref': h['ref'],
+        'error': 'seq_conflict',
+        'lastSeq': lastSeq
+      });
+    }
+    pushes.add((h: h, lines: decodeBatch(h['codec'] as String, body)));
+    lastSeq = h['lastSeq'] as int;
+    ch.deliver({'t': 'ack', 'ref': h['ref'], 'pos': 100 + pushes.length});
+  }
+
+  @override
+  Future<List<String>> missing(String nb, List<String> ids) async =>
+      [for (final i in ids) if (!files.containsKey(i)) i];
+  @override
+  Future<void> putFile(String nb, String id, Uint8List bytes,
+      {required String mime}) async {
+    expect(c.sha256.convert(bytes).toString(), id);
+    files[id] = bytes;
+    uploads.add(id);
+  }
+
+  @override
+  Future<Uint8List?> getFile(String nb, String id) async => files[id];
+  @override
+  Future<Uint8List> segment(String url) async => throw UnimplementedError();
+}
+
+Frame _batch(int pos, String dev, int first, int last) {
+  final b = encodeBatch([for (var s = first; s <= last; s++) _line(dev, s)]);
+  return Frame({
+    't': 'batch',
+    'pos': pos,
+    'log': dev,
+    'device': dev,
+    'firstSeq': first,
+    'lastSeq': last,
+    'size': b.body.length,
+    'codec': b.codec,
+  }, b.body);
+}
+
+Future<void> _until(bool Function() ok) async {
+  for (var i = 0; i < 400 && !ok(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 5)); // sleep-ok: polling a fake connection
+  }
+  expect(ok(), isTrue);
+}
+
+void main() {
+  late Directory dir;
+  late _FakeServer server;
+  late int arrived;
+  ServerBridge? bridge;
+
+  ServerBridge make({String own = _me}) => bridge = ServerBridge(
+        link: server,
+        notebook: _nb,
+        logDirPath: dir.path,
+        serverDevice: _me,
+        ownDevice: () => own,
+        onArrived: () => arrived++,
+        wait: (_, __) => const Duration(milliseconds: 1),
+        ackTimeout: const Duration(seconds: 2),
+      );
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('onote_bridge_');
+    server = _FakeServer();
+    arrived = 0;
+  });
+  tearDown(() async {
+    await bridge?.stop();
+    bridge = null;
+    dir.deleteSync(recursive: true);
+  });
+
+  OpLogStore store() => OpLogStore(dir);
+
+  test('opening: hello with what is had, catch-up lands in the log folder, '
+      'and the app is told', () async {
+    server.catchUp = [_batch(1, _ann, 1, 3), _batch(2, _ann, 4, 4)];
+    final b = make();
+    await b.pull();
+    expect(server.hellos.single, {'t': 'hello', 'have': 0, 'epoch': null, 'live': false});
+    expect([for (final o in store().readDevice(_ann)) o.seq], [1, 2, 3, 4]);
+    expect(arrived, greaterThanOrEqualTo(1));
+    expect(b.linkState, ServerLinkState.connected);
+    expect(ServerNotebookState.load(dir.path).have, 2);
+    expect(ServerNotebookState.load(dir.path).epoch, 'e1');
+  });
+
+  test("sending: this device's lines go up byte for byte, pictures first, "
+      'and sent follows the ack', () async {
+    final pic = Uint8List.fromList(List.generate(5000, (i) => i % 251));
+    final hash = c.sha256.convert(pic).toString();
+    store().writeBlob(hash, pic);
+    final lines = [
+      _line(_me, 1),
+      _line(_me, 2, op: 'blob.put', d: {'hash': hash, 'mime': 'image/png', 'size': pic.length}),
+      _line(_me, 3),
+    ];
+    store().appendLines(_me, lines);
+    final b = make();
+    await b.pull();
+    await _until(() => server.pushes.isNotEmpty);
+    expect(server.uploads, [hash]);
+    final p = server.pushes.single;
+    expect(p.lines, lines);
+    expect(p.h['refs'], [hash]);
+    expect(p.h['log'], _me);
+    expect([p.h['firstSeq'], p.h['lastSeq']], [1, 3]);
+    await _until(() => ServerNotebookState.load(dir.path).sent == 3);
+
+    // More writing later: only the new lines, and the picture is not sent
+    // again.
+    store().appendLines(_me, [_line(_me, 4)]);
+    final r = await b.push();
+    expect(r.logSent, isTrue);
+    expect(server.pushes.last.lines, [_line(_me, 4)]);
+    expect(server.uploads, [hash]);
+  });
+
+  test('after a reconnect, what the server does not hold is sent again',
+      () async {
+    store().appendLines(_me, [_line(_me, 1), _line(_me, 2)]);
+    final b = make();
+    await b.pull();
+    await _until(() => server.lastSeq == 2);
+    // The server lost the last push (restored): it says it holds 1.
+    server.lastSeq = 1;
+    server.pushes.clear();
+    await server.channels.last.close(1006);
+    await _until(() => server.pushes.isNotEmpty);
+    expect(server.pushes.single.lines, [_line(_me, 2)]);
+    expect(server.hellos, hasLength(2));
+  });
+
+  test('the server holding more of our log than we have: nothing is sent',
+      () async {
+    store().appendLines(_me, [_line(_me, 1)]);
+    server.lastSeq = 5;
+    final b = make();
+    await b.pull();
+    expect(b.problem, ServerProblemKind.takenOver);
+    expect((await b.push()).logSent, isFalse);
+    expect(server.pushes, isEmpty);
+  });
+
+  test('seq_conflict stops sending; nothing is lost from the log', () async {
+    store().appendLines(_me, [_line(_me, 1)]);
+    server.refuse = (_) => {'error': 'seq_conflict', 'lastSeq': 9};
+    final b = make();
+    await b.pull();
+    await _until(() => b.problem != null);
+    expect(b.problem, ServerProblemKind.takenOver);
+    expect(store().lastSeq(_me), 1);
+    expect(b.canWrite, isFalse);
+  });
+
+  test('over the limit stops sending, with the reason', () async {
+    store().appendLines(_me, [_line(_me, 1)]);
+    server.refuse = (_) => {'error': 'over_limit', 'limit': 1, 'used': 1};
+    final b = make();
+    await b.pull();
+    await _until(() => b.problem != null);
+    expect(b.problem, ServerProblemKind.overLimit);
+  });
+
+  test('a recorder writing under another id sends nothing', () async {
+    store().appendLines(_me, [_line(_me, 1)]);
+    final b = make(own: _ann);
+    await b.pull();
+    await b.push();
+    expect(server.pushes, isEmpty);
+    expect(b.problem, ServerProblemKind.otherId);
+  });
+
+  test('read only: nothing is sent', () async {
+    store().appendLines(_me, [_line(_me, 1)]);
+    server.level = 'read';
+    final b = make();
+    await b.pull();
+    await b.push();
+    expect(server.pushes, isEmpty);
+    expect(b.canWrite, isFalse);
+  });
+
+  test('access taken away: the connection stops and says why', () async {
+    server.closeWith = 4403;
+    final b = make();
+    b.start();
+    await _until(() => b.linkState == ServerLinkState.stopped);
+    expect(b.problem, ServerProblemKind.noAccess);
+  });
+
+  test('pictures on demand are checked against their name', () async {
+    final good = Uint8List.fromList([1, 2, 3]);
+    final hash = c.sha256.convert(good).toString();
+    final wrong = c.sha256.convert([9]).toString();
+    server.files[hash] = good;
+    server.files[wrong] = Uint8List.fromList([7, 7]);
+    final b = make();
+    var landed = 0;
+    b.want(hash, () => landed++);
+    b.want(wrong, () => landed++);
+    await _until(() => landed == 1);
+    expect(store().hasBlob(hash), isTrue);
+    expect(store().hasBlob(wrong), isFalse);
+  });
+}

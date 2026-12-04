@@ -921,14 +921,20 @@ class OpLogStore {
   /// tail costs the last line and nothing else. With the terminator restored
   /// the same sequence returns all five: the record that lost only its newline
   /// was never damaged, just unterminated.
-  void append(String device, List<Op> ops) {
-    if (ops.isEmpty) return;
+  void append(String device, List<Op> ops) =>
+      appendLines(device, [for (final o in ops) o.encode()]);
+
+  /// [append] for lines as another device wrote them, kept byte for byte (a
+  /// server relays them exactly as written: docs/server/06 §1). Each line is
+  /// one complete record without its newline.
+  void appendLines(String device, List<String> lines) {
+    if (lines.isEmpty) return;
     opsDir.createSync(recursive: true);
     final f = logFor(device);
     final glue = _endsMidLine(f) ? '\n' : '';
     final sink = f.openSync(mode: FileMode.append);
     try {
-      sink.writeStringSync('$glue${ops.map((o) => o.encode()).join('\n')}\n');
+      sink.writeStringSync('$glue${lines.join('\n')}\n');
       sink.flushSync();
     } finally {
       sink.closeSync();

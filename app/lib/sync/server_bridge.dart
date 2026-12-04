@@ -1,0 +1,684 @@
+/// **A notebook kept in step through an Openote Server** (spec 15;
+/// docs/server/13-app-sync-plan.md §5 to §8).
+///
+/// The server's [NotebookBridge], beside [FolderBridge]: it keeps one live
+/// connection while the notebook is open, writes what other devices sent into
+/// the log folder through [ServerInbox], sends this device's own log lines as
+/// batches, uploads the pictures those lines name first, and fetches pictures
+/// on demand. Everything above it (reading logs, merging, pages) is the app's
+/// ordinary sync, unchanged.
+///
+/// Fail safe throughout: when the bridge does not know something is right it
+/// stops sending and says why ([problem]); nothing here deletes anything, and
+/// everything this device wrote stays in its own log until the server has it.
+library;
+
+import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+
+import '../store/notebook_writer.dart' show sha256Hex;
+import 'folder_bridge.dart';
+import 'op.dart';
+import 'op_log.dart';
+import 'server_account.dart';
+import 'server_client.dart';
+import 'server_inbox.dart';
+import 'server_wire.dart';
+
+/// What the bridge needs from a server: [ServerAccount] and its client in the
+/// app, a fake in tests.
+abstract interface class ServerLink {
+  /// Signed in, with a token that will last a while. Throws [ServerProblem].
+  Future<void> ensureSession();
+
+  /// The token was refused: the next [ensureSession] signs in again.
+  void dropSession();
+  Future<LiveChannel> live(String nb);
+  Future<List<String>> missing(String nb, List<String> ids);
+  Future<void> putFile(String nb, String id, Uint8List bytes,
+      {required String mime});
+  Future<Uint8List?> getFile(String nb, String id);
+  Future<Uint8List> segment(String url);
+}
+
+/// [ServerLink] over a [ServerAccount].
+class AccountLink implements ServerLink {
+  AccountLink(this.account);
+  final ServerAccount account;
+  ServerClient get _c => account.client;
+
+  @override
+  Future<void> ensureSession() => account.ensureSession();
+  @override
+  void dropSession() => account.session = null;
+  @override
+  Future<LiveChannel> live(String nb) => _c.live(nb);
+  @override
+  Future<List<String>> missing(String nb, List<String> ids) =>
+      _c.missing(nb, ids);
+  @override
+  Future<void> putFile(String nb, String id, Uint8List bytes,
+      {required String mime}) async {
+    if (bytes.length <= WireLimits.singleUpload) {
+      return _c.putFile(nb, id, bytes, mime: mime);
+    }
+    return _c.putLargeFile(nb, id, bytes.length,
+        mime: mime,
+        read: (o, n) async => Uint8List.sublistView(bytes, o, o + n));
+  }
+
+  @override
+  Future<Uint8List?> getFile(String nb, String id) => _c.getFile(nb, id);
+  @override
+  Future<Uint8List> segment(String url) => _c.segment(url);
+}
+
+/// Where the connection stands, for the sync dot and Details.
+enum ServerLinkState {
+  /// Not started, or stopped because the notebook closed.
+  idle,
+  connecting,
+  connected,
+
+  /// Not reached for 15 seconds or more; still trying.
+  offline,
+
+  /// Stopped for good until something changes: see [ServerBridge.problem].
+  stopped,
+}
+
+/// Why sending (or the whole connection) stopped. The app words each one.
+enum ServerProblemKind {
+  /// Another install writes under this device's id, or this device's log is
+  /// behind what the server holds of it.
+  takenOver,
+
+  /// The recorder writes under an id that is not the one this device joined
+  /// with (`DeviceIdentity` forked).
+  otherId,
+
+  /// The person's or the server's storage limit, or a file over the largest.
+  overLimit,
+
+  /// Access was taken away, the device was signed out, or the notebook is
+  /// gone.
+  noAccess,
+
+  /// This app is too old for the server.
+  update,
+
+  /// The server moved.
+  moved,
+
+  /// The key is gone from this device's credential store.
+  noKey,
+}
+
+class ServerBridge implements NotebookBridge {
+  ServerBridge({
+    required this.link,
+    required this.notebook,
+    required String logDirPath,
+    required this.serverDevice,
+    required this.ownDevice,
+    this.onArrived,
+    this.onChanged,
+    @visibleForTesting Duration Function(int attempt, int? retryAfter)? wait,
+    @visibleForTesting Duration ackTimeout = const Duration(seconds: 30),
+  })  : inbox = ServerInbox(logDirPath, self: serverDevice),
+        _wait = wait ??
+            ((n, r) => reconnectWait(n, retryAfter: r, random: Random())),
+        _ackTimeout = ackTimeout;
+
+  final ServerLink link;
+
+  /// The notebook's id on the server.
+  final String notebook;
+
+  /// The device id this device joined the server with.
+  final String serverDevice;
+
+  /// The id the app's recorder writes this device's log under. Normally the
+  /// same as [serverDevice]; when it is not, nothing is sent (plan §6.7).
+  final String Function() ownDevice;
+
+  /// Other devices' work was written into the log folder: pull it in.
+  final void Function()? onArrived;
+
+  /// The connection's state or [problem] changed.
+  final void Function()? onChanged;
+
+  final ServerInbox inbox;
+  final Duration Function(int attempt, int? retryAfter) _wait;
+  final Duration _ackTimeout;
+
+  OpLogStore get store => inbox.store;
+  ServerNotebookState get state => inbox.state;
+
+  ServerLinkState _link = ServerLinkState.idle;
+  ServerLinkState get linkState => _link;
+  ServerProblemKind? _problem;
+
+  /// Why sending or the connection stopped, or null.
+  ServerProblemKind? get problem => _problem;
+
+  /// Whether this device may write here now (level, notebook state, and
+  /// nothing has stopped sending).
+  bool get canWrite =>
+      _problem == null &&
+      (state.level == 'write' || state.level == 'manage') &&
+      (state.state == 'active' ||
+          (state.state == 'paused' && state.level == 'manage'));
+
+  // ── The connection ────────────────────────────────────────────────────────
+
+  LiveChannel? _ch;
+  bool _running = false;
+  bool _welcomed = false;
+  Completer<void>? _caughtUp = Completer<void>();
+  Timer? _offlineTimer;
+  Timer? _wakeTimer;
+  int _sendEvery = 2000;
+  Completer<void>? _stopWait;
+
+  /// Open the live connection and keep it open (reconnecting with waits)
+  /// until [stop]. Safe to call again.
+  void start() {
+    if (_running || _link == ServerLinkState.stopped) return;
+    _running = true;
+    unawaited(_run());
+  }
+
+  /// Close the connection. What was received is on disk; what was not sent
+  /// is in this device's log, sent next time.
+  Future<void> stop() async {
+    _running = false;
+    _stopWait?.complete();
+    _offlineTimer?.cancel();
+    _wakeTimer?.cancel();
+    await _ch?.close();
+    _ch = null;
+    if (_link != ServerLinkState.stopped) _set(ServerLinkState.idle);
+  }
+
+  void _set(ServerLinkState s) {
+    if (_link == s) return;
+    _link = s;
+    onChanged?.call();
+  }
+
+  void _stopFor(ServerProblemKind why) {
+    _problem = why;
+    _running = false;
+    _set(ServerLinkState.stopped);
+    unawaited(_ch?.close());
+  }
+
+  Future<void> _run() async {
+    var attempt = 0;
+    _set(ServerLinkState.connecting);
+    _offlineTimer = Timer(const Duration(seconds: 15), () {
+      if (_link == ServerLinkState.connecting) _set(ServerLinkState.offline);
+    });
+    var signedInAgain = false;
+    while (_running) {
+      int? retryAfter;
+      try {
+        await link.ensureSession();
+        final ch = await link.live(notebook);
+        if (!_running) {
+          await ch.close();
+          break;
+        }
+        _ch = ch;
+        _welcomed = false;
+        ch.send({
+          't': 'hello',
+          'have': state.have,
+          'epoch': state.epoch,
+          'live': false,
+        });
+        await for (final f in ch.messages) {
+          final r = await _onMessage(f);
+          if (r != null) retryAfter = r;
+          if (_welcomed) attempt = 0;
+        }
+        _ch = null;
+        _failPending();
+        switch (ch.closeCode) {
+          case 4401:
+            // The token was refused: sign in once more, then give up.
+            link.dropSession();
+            if (signedInAgain) _stopFor(ServerProblemKind.noAccess);
+            signedInAgain = true;
+          case 4403 || 4404:
+            _stopFor(ServerProblemKind.noAccess);
+        }
+      } on ServerProblem catch (e) {
+        retryAfter = e.retryAfter;
+        switch (e.code) {
+          case 'no_key':
+            _stopFor(ServerProblemKind.noKey);
+          case 'upgrade_required':
+            _stopFor(ServerProblemKind.update);
+          case 'moved' || 'org_moved':
+            _stopFor(ServerProblemKind.moved);
+          case 'device_revoked' ||
+                'person_suspended' ||
+                'unknown_device' ||
+                'wrong_server':
+            _stopFor(ServerProblemKind.noAccess);
+        }
+      } on Object catch (e) {
+        debugPrint('[openote/server] connection: $e');
+      }
+      _ch = null;
+      _failPending();
+      if (!_running) break;
+      if (_link == ServerLinkState.connected) {
+        _set(ServerLinkState.connecting);
+        _offlineTimer?.cancel();
+        _offlineTimer = Timer(const Duration(seconds: 15), () {
+          if (_link == ServerLinkState.connecting) {
+            _set(ServerLinkState.offline);
+          }
+        });
+      }
+      final w = _wait(attempt++, retryAfter);
+      _stopWait = Completer<void>();
+      await Future.any([Future<void>.delayed(w), _stopWait!.future]);
+      _stopWait = null;
+    }
+  }
+
+  /// Resolves once the first catch-up of this connection is in the log
+  /// folder, or after [timeout]. For opening a notebook that is new here.
+  Future<void> caughtUp({Duration timeout = const Duration(seconds: 20)}) {
+    final c = _caughtUp;
+    if (c == null) return Future.value();
+    return c.future.timeout(timeout, onTimeout: () {});
+  }
+
+  /// One message. Returns a `retryAfter` when the server asked for a wait.
+  Future<int?> _onMessage(Frame f) async {
+    final h = f.header;
+    switch (f.type) {
+      case 'welcome':
+        final r = inbox.welcome(h);
+        _sendEvery = (h['sendEvery'] as int? ?? 2000).clamp(2000, 10000);
+        _welcomed = true;
+        _offlineTimer?.cancel();
+        _set(ServerLinkState.connected);
+        _caughtUp ??= Completer<void>();
+        _afterWelcome(r);
+      case 'batch':
+        if (inbox.batch(f)) _wakeSoon();
+      case 'segment':
+        await _segment(h);
+      case 'device':
+        if (inbox.device(h)) _wakeSoon();
+      case 'caughtUp':
+        inbox.caughtUp();
+        _wake();
+        final c = _caughtUp;
+        _caughtUp = null;
+        if (c != null && !c.isCompleted) c.complete();
+      case 'ack' || 'nack':
+        _answered(h);
+      case 'access':
+        state.level = h['level'] as String? ?? state.level;
+        state.save();
+        if (state.level == 'none') _stopFor(ServerProblemKind.noAccess);
+        onChanged?.call();
+      case 'state':
+        state.state = h['state'] as String? ?? state.state;
+        state.save();
+        if (state.state == 'deleted') _stopFor(ServerProblemKind.noAccess);
+        onChanged?.call();
+      case 'pace':
+        _sendEvery = (h['sendEvery'] as int? ?? 2000).clamp(2000, 10000);
+      case 'bye':
+        final reason = h['reason'];
+        if (reason == 'revoked') _stopFor(ServerProblemKind.noAccess);
+        if (reason == 'update') _stopFor(ServerProblemKind.update);
+        if (reason == 'moved') _stopFor(ServerProblemKind.moved);
+        return h['retryAfter'] as int?;
+      case 'log.withdrawn':
+        // Not acted on in this step (plan §5.8): nothing is deleted until the
+        // erase flow and its rebuild are built and tested.
+        debugPrint('[openote/server] a log was withdrawn: ${h['log']}');
+      case 'error':
+        debugPrint('[openote/server] refused: ${h['error']}');
+    }
+    return null;
+  }
+
+  Future<void> _segment(Map<String, dynamic> h) async {
+    final url = h['url'];
+    final digest = h['digest'];
+    if (url is! String || digest is! String) return;
+    final frames = decodeSegment(await link.segment(url), digest);
+    var any = false;
+    for (final b in frames) {
+      if (inbox.batch(b)) any = true;
+    }
+    if (any) _wakeSoon();
+  }
+
+  void _wake() {
+    _wakeTimer?.cancel();
+    inbox.save();
+    onArrived?.call();
+  }
+
+  /// A burst of batches is one pull, not one per batch.
+  void _wakeSoon() {
+    _wakeTimer?.cancel();
+    _wakeTimer = Timer(const Duration(milliseconds: 300), _wake);
+  }
+
+  void _afterWelcome(WelcomeResult r) {
+    final local = store.lastSeq(serverDevice);
+    if (r.serverSeq > local) {
+      // The server holds more of this device's log than this device does:
+      // another install writes under this id, or this one lost its log.
+      // Sending more would interleave two writers in one log.
+      _problem = ServerProblemKind.takenOver;
+      onChanged?.call();
+    }
+    _sent = r.serverSeq;
+    state.sent = r.serverSeq;
+    state.save();
+    unawaited(push());
+  }
+
+  // ── Sending ───────────────────────────────────────────────────────────────
+
+  /// The highest seq of this device's log the server holds.
+  int _sent = 0;
+  bool _pushing = false;
+  DateTime _lastPush = DateTime.fromMillisecondsSinceEpoch(0);
+  int _ref = 0;
+  final Map<int, Completer<Map<String, dynamic>>> _pending = {};
+
+  /// Where the last read of this device's log ended: offset, seq and lamport
+  /// of the last op read, checked before it is trusted.
+  ResumeHintOwn? _hint;
+
+  /// Pictures the server is known to have.
+  final Set<String> _serverHas = {};
+
+  void _answered(Map<String, dynamic> h) {
+    final c = _pending.remove(h['ref']);
+    if (c != null && !c.isCompleted) c.complete(h);
+  }
+
+  void _failPending() {
+    for (final c in _pending.values) {
+      if (!c.isCompleted) c.completeError(ServerProblem('offline'));
+    }
+    _pending.clear();
+  }
+
+  @override
+  Future<PushReport> push() async {
+    final report = PushReport();
+    final ch = _ch;
+    if (ch == null || !_welcomed || _pushing || !canWrite) return report;
+    if (ownDevice() != serverDevice) {
+      _problem = ServerProblemKind.otherId;
+      onChanged?.call();
+      return report;
+    }
+    _pushing = true;
+    final sw = Stopwatch()..start();
+    try {
+      while (_ch == ch && canWrite) {
+        final ops = await _ownAfter(_sent);
+        if (ops.isEmpty) break;
+        if (ops.first.seq != _sent + 1) {
+          // A hole in this device's own log after what the server holds:
+          // nothing to send that the server would take.
+          _problem = ServerProblemKind.takenOver;
+          onChanged?.call();
+          break;
+        }
+        final group = _group(ops);
+        report.blobs += await _uploadPictures(group);
+        // One push per sendEvery (spec 15 §6.4).
+        final since = DateTime.now().difference(_lastPush);
+        final gap = Duration(milliseconds: _sendEvery) - since;
+        if (gap > Duration.zero) await Future<void>.delayed(gap);
+        if (_ch != ch) break;
+        final ok = await _send(ch, group);
+        if (!ok) break;
+        report.logSent = true;
+      }
+    } on ServerProblem catch (e) {
+      if (!e.offline) debugPrint('[openote/server] send: $e');
+    } finally {
+      _pushing = false;
+      report.milliseconds = sw.elapsedMilliseconds;
+    }
+    return report;
+  }
+
+  /// This device's ops after [seq], read from where the last read ended when
+  /// that is still the same op.
+  Future<List<Op>> _ownAfter(int seq) async {
+    final own = serverDevice;
+    var from = 0;
+    final h = _hint;
+    if (h != null && h.seq <= seq) {
+      final at = store.opEndingAt(own, h.offset);
+      if (at != null && at.seq == h.seq && at.lamport == h.lamport) {
+        from = h.offset;
+      }
+    }
+    final r = await store.readDeviceFrom(own, from, withEnds: true);
+    final out = <Op>[];
+    for (var i = 0; i < r.ops.length; i++) {
+      final op = r.ops[i];
+      if (op.seq <= seq) {
+        _hint = (offset: r.ends[i], seq: op.seq, lamport: op.lamport);
+        continue;
+      }
+      out.add(op);
+    }
+    return out;
+  }
+
+  /// At most 10,000 ops and about 900 KiB of lines (deflated, well under the
+  /// 1 MiB a batch may be), always at least one.
+  static List<Op> _group(List<Op> ops) {
+    final out = <Op>[];
+    var bytes = 0;
+    for (final op in ops) {
+      final n = op.line.length + 1;
+      if (out.isNotEmpty &&
+          (out.length >= WireLimits.opsPerBatch || bytes + n > 900 * 1024)) {
+        break;
+      }
+      out.add(op);
+      bytes += n;
+    }
+    return out;
+  }
+
+  static Map<String, String> _picturesIn(List<Op> ops) {
+    final out = <String, String>{};
+    for (final op in ops) {
+      if (op.kind != OpKind.blobPut) continue;
+      final d = op.data;
+      if (d is! Map) continue;
+      final hash = d['hash'];
+      final bare = hash is String ? hash.replaceFirst('sha256:', '') : null;
+      if (bare == null || !blobHashPattern.hasMatch(bare)) continue;
+      final mime = d['mime'];
+      out[bare] = mime is String && mime.isNotEmpty
+          ? mime
+          : 'application/octet-stream';
+    }
+    return out;
+  }
+
+  /// Pictures these ops name that the server lacks, sent before the ops, so
+  /// no other device reads an op whose picture is not there to fetch. Only
+  /// bytes that are what their name says leave this device.
+  Future<int> _uploadPictures(List<Op> ops) async {
+    final named = _picturesIn(ops)..removeWhere((h, _) => _serverHas.contains(h));
+    if (named.isEmpty) return 0;
+    final missing = <String>{};
+    final ids = named.keys.toList();
+    for (var i = 0; i < ids.length; i += WireLimits.missingIds) {
+      missing.addAll(await link.missing(
+          notebook, ids.sublist(i, min(i + WireLimits.missingIds, ids.length))));
+    }
+    var sent = 0;
+    for (final h in ids) {
+      if (!missing.contains(h)) {
+        _serverHas.add(h);
+        continue;
+      }
+      final bytes = store.readBlob(h);
+      if (bytes == null || sha256Hex(bytes) != h) {
+        // Not here, or not right: the op goes without it, and another device
+        // that has it sends it (the server takes a file once).
+        debugPrint('[openote/server] picture $h not here to send');
+        continue;
+      }
+      try {
+        await link.putFile(notebook, h, bytes, mime: named[h]!);
+      } on ServerProblem catch (e) {
+        if (e.code == 'over_limit' || e.code == 'file_too_large') {
+          _stopSending(ServerProblemKind.overLimit);
+        }
+        rethrow;
+      }
+      _serverHas.add(h);
+      sent++;
+    }
+    return sent;
+  }
+
+  void _stopSending(ServerProblemKind why) {
+    _problem = why;
+    onChanged?.call();
+  }
+
+  /// One batch, and its answer. Returns whether it was stored.
+  Future<bool> _send(LiveChannel ch, List<Op> ops) async {
+    final b = encodeBatch([for (final o in ops) o.line]);
+    if (b.body.length > WireLimits.batchBody) {
+      // One op over the limit even deflated: the server cannot take it.
+      _stopSending(ServerProblemKind.overLimit);
+      return false;
+    }
+    final ref = ++_ref;
+    final answer = Completer<Map<String, dynamic>>();
+    _pending[ref] = answer;
+    _lastPush = DateTime.now();
+    ch.sendFrame({
+      't': 'push',
+      'ref': ref,
+      'log': serverDevice,
+      'firstSeq': ops.first.seq,
+      'lastSeq': ops.last.seq,
+      'codec': b.codec,
+      'digest': b.digest,
+      'refs': _picturesIn(ops).keys.toList(),
+      'keyId': null,
+      'nonce': null,
+      'import': false,
+    }, b.body);
+    final Map<String, dynamic> a;
+    try {
+      a = await answer.future.timeout(_ackTimeout);
+    } on TimeoutException {
+      _pending.remove(ref);
+      // No answer: the connection is not working. Closing it resends from
+      // what the server says it holds when it opens again.
+      unawaited(ch.close(4000));
+      return false;
+    }
+    if (a['t'] == 'ack') {
+      _sent = ops.last.seq;
+      state.sent = _sent;
+      state.save();
+      return true;
+    }
+    switch (a['error']) {
+      case 'seq_conflict':
+        _stopSending(ServerProblemKind.takenOver);
+      case 'over_limit' || 'file_too_large' || 'too_large':
+        _stopSending(ServerProblemKind.overLimit);
+      case 'forbidden':
+        onChanged?.call(); // the level changed; `access` says to what
+      default:
+        // busy, rate_limited: wait and try with the next save or connect.
+        debugPrint('[openote/server] push refused: ${a['error']}');
+    }
+    return false;
+  }
+
+  /// When this device's document changed, send it (spec 15 §7.5).
+  Future<void> sendDeviceDoc(Map<String, dynamic> doc) async {
+    final ch = _ch;
+    if (ch == null || !_welcomed) return;
+    ch.send({'t': 'device.put', 'ref': ++_ref, 'doc': doc});
+  }
+
+  // ── Receiving, for the app ────────────────────────────────────────────────
+
+  /// Starts the connection if it is not running, and waits a little for the
+  /// first catch-up so a notebook opened now shows what is already there.
+  /// Everything after that arrives on its own and calls [onArrived].
+  @override
+  Future<PullReport> pull({bool includeOwn = false}) async {
+    final sw = Stopwatch()..start();
+    start();
+    await caughtUp(timeout: const Duration(seconds: 10));
+    return PullReport(milliseconds: sw.elapsedMilliseconds);
+  }
+
+  // ── Pictures ──────────────────────────────────────────────────────────────
+
+  late final BlobFetchQueue _pictures =
+      BlobFetchQueue(fetch: _fetch, has: store.hasBlob);
+
+  @override
+  void want(String hash, void Function() arrived) =>
+      _pictures.want(hash, arrived);
+
+  Future<bool> _fetch(String hash) async {
+    final bytes = await link.getFile(notebook, hash);
+    if (bytes == null) return false;
+    if (sha256Hex(bytes) != hash) {
+      throw StateError('picture $hash did not match its name');
+    }
+    store.writeBlob(hash, bytes);
+    return true;
+  }
+}
+
+/// Where a read of this device's own log ended.
+typedef ResumeHintOwn = ({int offset, int seq, int lamport});
+
+/// Not used by the bridge itself: a convenience for tests and the app to
+/// make a bridge for a notebook of an account.
+ServerBridge bridgeFor(ServerAccount account, String notebook,
+        {required String Function() ownDevice,
+        void Function()? onArrived,
+        void Function()? onChanged}) =>
+    ServerBridge(
+        link: AccountLink(account),
+        notebook: notebook,
+        logDirPath: account.notebookDir(notebook),
+        serverDevice: account.device,
+        ownDevice: ownDevice,
+        onArrived: onArrived,
+        onChanged: onChanged);
+
