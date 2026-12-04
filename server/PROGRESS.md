@@ -354,3 +354,9 @@ HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 D
   dashboard names any key it does not know, so a wrong name shows there on Eric's first try.
   30 strings in seven languages; screenshots server-setup-where, -cf-key, -cf-working; style guide
   §7j and the word list (*Access key*).
+- **Step 4**: the end-to-end test *the server built into the app* runs the bundle in
+  `app/assets/server` itself (`wrangler dev` with that file as main and no bundling, a setup code
+  made the app's way), runs the ready step against it for real, sets it up as Just me, joins, and
+  moves a notebook to it; a second run finds it set up and makes no new code. Passed locally.
+  `cloudflare_setup_test` now also checks that what the app uploads (compatibility date, Durable
+  Objects, last migration) matches `wrangler.jsonc`, so the two cannot drift apart.

@@ -12,7 +12,10 @@ library;
 //     ONOTE_TEST_SETUP=e2e-setup-token-not-secret flutter test test/server_e2e_test.dart
 //
 // A server is set up once, so each test needs its own fresh server: run one
-// at a time with --plain-name "set up, join" and --plain-name "moves to".
+// at a time with --plain-name "set up, join", --plain-name "moves to" and
+// --plain-name "built into the app". Run the last against the bundle in
+// app/assets/server (wrangler dev with that file as main, no bundling), so
+// what Set up on Cloudflare uploads is what is tested.
 //
 // Temp workspaces only, a test key store, a local server with throwaway data.
 // Never a real notebook, a cloud folder or a real Cloudflare account.
@@ -26,6 +29,7 @@ import 'package:openote/core/secret_store.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/sync/cloudflare_setup.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_bridge.dart';
 import 'package:openote/sync/server_client.dart' show ServerProblem;
@@ -197,6 +201,59 @@ void main() {
     });
     expect(a.serverProblem(nbA), isNull);
     expect(b.serverProblem(nbB), isNull);
+  }, skip: skip);
+
+  test(
+      'the server built into the app, once Cloudflare has it, answers as '
+      'waiting and is set up from the app with the code the app made',
+      () async {
+    // Cloudflare's own steps run against a fake (cloudflare_setup_test); here
+    // the upload and address are done, and the rest runs for real, as the
+    // dialog runs it.
+    final cf = CloudflareSetup(
+        api: CloudflareApi('not-a-key'),
+        module: Uint8List(0),
+        readyEvery: const Duration(milliseconds: 200))
+      ..account = const CloudflareAccount('a', 'Eric’s Account')
+      ..done.addAll([
+        CloudflareStep.check,
+        CloudflareStep.name,
+        CloudflareStep.upload,
+        CloudflareStep.address
+      ])
+      ..origin = _server
+      ..setupCode = _setup;
+    await cf.run();
+    expect(cf.waitingForSetup, isTrue);
+    final setup = await ServerSetup.at(cf.origin!);
+    await setup.checkCode(cf.setupCode!);
+    final made = await setup.finish(
+        code: cf.setupCode!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode(),
+        locale: 'en-AU');
+    final a = await device('A');
+    final acc = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    expect(acc.kind, 'personal');
+    await a.createNotebook('Kitchen');
+    await a.addSection(nameIt: false);
+    final nb = a.notebookId!;
+    expect(await a.moveNotebookToServer(nb, acc), isNull);
+    expect(a.isServerNotebook(nb), isTrue);
+
+    // Running the Cloudflare steps again on a server already set up makes no
+    // new code: the dialog then says it is set up already.
+    final again =
+        CloudflareSetup(api: CloudflareApi('not-a-key'), module: Uint8List(0))
+          ..account = const CloudflareAccount('a', 'Eric’s Account')
+          ..done.addAll(CloudflareStep.values.take(4))
+          ..origin = _server;
+    await again.run();
+    expect(again.waitingForSetup, isFalse);
+    expect(again.setupCode, isNull);
   }, skip: skip);
 
   test(
