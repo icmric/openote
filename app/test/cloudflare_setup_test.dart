@@ -314,6 +314,31 @@ void main() {
     expect(await builtInServer(load: tampered), isNull);
   });
 
+  test(
+      'what the app uploads matches the server\'s own wrangler.jsonc: the '
+      'date, every Durable Object and the last migration', () {
+    final cfg = File('../server/packages/host-cloudflare/wrangler.jsonc')
+        .readAsStringSync();
+    final md = workerMetadata(oldTag: null);
+    final date =
+        RegExp(r'"compatibility_date":\s*"([^"]+)"').firstMatch(cfg)![1];
+    expect(md['compatibility_date'], date);
+    final objects = {
+      for (final m
+          in RegExp(r'\{\s*"name":\s*"(\w+)",\s*"class_name":\s*"(\w+)"\s*\}')
+              .allMatches(cfg))
+        m[1]: m[2]
+    };
+    expect(objects, isNotEmpty);
+    final bindings = (md['bindings'] as List)
+        .cast<Map>()
+        .where((b) => b['type'] == 'durable_object_namespace');
+    expect({for (final b in bindings) b['name']: b['class_name']}, objects);
+    final tags =
+        RegExp(r'"tag":\s*"(\w+)"').allMatches(cfg).map((m) => m[1]).toList();
+    expect((md['migrations'] as Map)['new_tag'], tags.last);
+  });
+
   test('a server that never answers is said to be not ready', () async {
     final api = _Api('good-key', base: cf.base)..state = null;
     final s = setupWith(api);
