@@ -183,12 +183,12 @@ export class TestServer implements ActorHost {
   }
 
   /** Finishes setup and joins the first admin's device. */
-  async setUp(adminName = 'Alex Admin', orgName = 'Riverside High School'): Promise<{ admin: TestDevice; recoveryCode: string }> {
+  async setUp(adminName = 'Alex Admin', orgName = 'Riverside High School', kind: 'school' | 'business' | 'personal' = 'school'): Promise<{ admin: TestDevice; recoveryCode: string }> {
     const recoveryCode = 'ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2';
     const res = await this.fetch('/setup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ code: TEST_SECRETS.SETUP_TOKEN, kind: 'school', name: orgName, timeZone: 'Australia/Sydney', locale: 'en-AU', updatesAuto: true, updatesTime: '00:00', adminName, recoveryCode, saved: true }),
+      body: JSON.stringify({ code: TEST_SECRETS.SETUP_TOKEN, kind, name: orgName, timeZone: 'Australia/Sydney', locale: 'en-AU', updatesAuto: true, updatesTime: '00:00', adminName, recoveryCode, saved: true }),
     });
     if (res.status !== 201) throw new Error(`setup failed: ${res.status} ${await res.text()}`);
     const { code } = (await res.json()) as { code: string };

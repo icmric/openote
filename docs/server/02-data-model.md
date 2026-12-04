@@ -35,7 +35,7 @@ notebook can check a request without asking anyone (plan §3, "No central bottle
 CREATE TABLE org (                -- exactly one row
   id              TEXT PRIMARY KEY,
   name            TEXT NOT NULL,          -- "Riverside High School"
-  kind            TEXT NOT NULL CHECK (kind IN ('school','business')),
+  kind            TEXT NOT NULL CHECK (kind IN ('school','business','personal')), -- 'personal': "Just me" (14 §3.1)
   time_zone       TEXT NOT NULL,          -- IANA, "Australia/Sydney"
   locale          TEXT NOT NULL,          -- default language for server pages, "en-AU"
   region          TEXT,                   -- Cloudflare location hint, null on Docker
@@ -178,8 +178,11 @@ A space always has at least one lead; the last lead cannot be removed, only repl
 ```sql
 CREATE TABLE code (
   id              TEXT PRIMARY KEY,
-  scope           TEXT NOT NULL CHECK (scope IN ('staff','space','device','admin')), -- 'admin': one-time, from recovery (05 §7)
+  scope           TEXT NOT NULL CHECK (scope IN ('staff','space','device','admin','notebook')), -- 'admin': one-time, from recovery (05 §7)
   space_id        TEXT,                   -- scope 'space'
+  notebook_id     TEXT,                   -- scope 'notebook': a share code (14 §3.2)
+  level           TEXT,                   -- scope 'notebook': 'read' | 'write'
+  mode            TEXT,                   -- scope 'notebook': 'approve' | 'open'
   person_id       TEXT,                   -- scope 'device': a new device for this person (Add a device, or a sign-in code)
   replaces_device TEXT,                   -- scope 'device': the device signed out when this one joins, if at the limit
   short           TEXT NOT NULL UNIQUE,   -- 8 characters, alphabet below

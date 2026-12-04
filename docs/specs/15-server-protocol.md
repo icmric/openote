@@ -616,6 +616,8 @@ digest of the bytes as given.
 
 ## Changelog
 
+- **5 December 2026.** Organisations may be `personal` ("Just me", docs/server/14 §3.1) wherever
+  `kind` appears. Older clients that only know `school` and `business` should show it as `business`.
 - **5 December 2026.** `welcome.logs` marks imported logs `imported: true` (§6.2), so a client knows
   whose holes are permanent (§7.6). Optional, so older clients are unaffected.
 - **4 December 2026.** The `segment` message gives the file's length as `bytes`, not `size`: in a
