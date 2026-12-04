@@ -62,6 +62,8 @@ export interface SpaceRow extends R {
   id: string;
   name: string;
   color: string;
+  layout: 'class' | 'team' | 'team-private';
+  options: string;
   join_mode: 'approve' | 'open';
   join_closes_at: number | null;
   join_limit: number | null;

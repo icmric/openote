@@ -24,12 +24,12 @@ export class TestDevice {
 
   static async make(fetchFn: Fetch, origin: string, opts: { id?: string; now?: () => number } = {}): Promise<TestDevice> {
     const keys = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])) as CryptoKeyPair;
-    const raw = new Uint8Array(await crypto.subtle.exportKey('raw', keys.publicKey));
+    const raw = new Uint8Array((await crypto.subtle.exportKey('raw', keys.publicKey)) as ArrayBuffer);
     return new TestDevice(fetchFn, origin, opts.id ?? crypto.randomUUID(), keys, b64url(raw), opts.now ?? Date.now);
   }
 
   async sign(text: string): Promise<string> {
-    return b64url(new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, this.keys.privateKey, new TextEncoder().encode(text))));
+    return b64url(new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, this.keys.privateKey, new TextEncoder().encode(text) as Uint8Array<ArrayBuffer>)));
   }
 
   /** A request, signed (spec §3.2) and with the session token when there is one. */

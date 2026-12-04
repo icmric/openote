@@ -7,6 +7,8 @@ import { sessionText, verifyEd25519 } from '../auth/sign.js';
 import { makeToken, parseSessionKeys, TOKEN_LIFETIME_MS } from '../auth/token.js';
 import { newLinkToken, newShortCode, normaliseShortCode, showShortCode } from '../auth/codes.js';
 import { PROTOCOL_MAX } from '../version.js';
+import { notebooksFor, notebooksOfPerson, touch } from './access.js';
+import { memberAdded } from './spaces.js';
 import type { OrgActor } from './actor.js';
 import { gate, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
@@ -147,7 +149,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
       mine: mine.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id })),
     },
     spaces: a.env.sql.all(Q.spacesOfPerson, person.id),
-    notebooks: [] as unknown[], // the notebook directory comes with step 3
+    notebooks: notebooksFor(a, person.id),
   };
 }
 
@@ -333,7 +335,9 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
     }
     if (code.scope === 'space' && !sql.one(Q.spaceMembership, code.space_id!, person.id)) {
       sql.run(Q.spaceMemberInsert, code.space_id!, person.id, 'member', by ? by.person.id : `code:${code.id}`, now);
+      memberAdded(a, sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!, person, 'member', by ? by.person.id : `code:${code.id}`);
     }
+    if (r!.replaces_device || !existing) touch(a, notebooksOfPerson(a, person.id));
     if (code.scope === 'device' || code.scope === 'admin') sql.run(Q.codeSetState, 'used', code.id);
     sql.run(Q.joinDecide, 'approved', by?.person.id ?? null, now, r!.id);
     a.audit(by?.person ?? null, by?.device.id ?? null, 'join.approve', `person:${person.id}`, { request: r!.id, scope: code.scope, device: r!.device_id });

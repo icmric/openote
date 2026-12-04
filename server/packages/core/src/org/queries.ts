@@ -69,6 +69,37 @@ export const Q = {
   spacesOfPerson: "SELECT s.id, s.name, s.color, m.space_role AS role FROM space_member m JOIN space s ON s.id = m.space_id WHERE m.person_id = ? AND m.ended_at IS NULL AND s.state = 'active' ORDER BY s.name",
   isLeadOfMember: "SELECT 1 AS ok FROM space_member l JOIN space_member m ON m.space_id = l.space_id WHERE l.person_id = ? AND l.space_role = 'lead' AND l.ended_at IS NULL AND m.person_id = ? AND m.space_role = 'member' AND m.ended_at IS NULL LIMIT 1",
 
+  // Notebook directory and grants
+  notebookGet: 'SELECT * FROM notebook WHERE id = ?',
+  notebookInsert: "INSERT INTO notebook (id, title, kind, space_id, owner_id, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)",
+  notebookSetTitle: 'UPDATE notebook SET title = ?, updated_at = ? WHERE id = ?',
+  notebookSetState: 'UPDATE notebook SET state = ?, deleted_at = ?, updated_at = ? WHERE id = ?',
+  notebookBumpAccess: 'UPDATE notebook SET access_version = access_version + 1 WHERE id = ?',
+  notebookPushed: 'UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?',
+  notebookUnpushed: 'SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100',
+  notebooksOfSpace: 'SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at',
+  partOf: "SELECT * FROM notebook WHERE space_id = ? AND kind = 'part' AND owner_id = ?",
+  notebooksOfPerson:
+    "SELECT DISTINCT notebook_id AS id FROM access_grant WHERE subject = ? OR subject IN (SELECT 'space:' || space_id || ':' || space_role FROM space_member WHERE person_id = ? AND ended_at IS NULL)",
+  grantsOf: 'SELECT subject, level FROM access_grant WHERE notebook_id = ? ORDER BY subject',
+  grantPut: 'INSERT INTO access_grant (notebook_id, subject, level, granted_by, granted_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (notebook_id, subject) DO UPDATE SET level = excluded.level, granted_by = excluded.granted_by, granted_at = excluded.granted_at',
+  grantsClear: 'DELETE FROM access_grant WHERE notebook_id = ?',
+  spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',
+  personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
+  devicesOfPersonIds: 'SELECT id FROM device WHERE person_id = ? AND revoked_at IS NULL',
+
+  // Spaces
+  spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",
+  spaceUpdate: 'UPDATE space SET name = ?, color = ?, join_mode = ?, join_closes_at = ?, join_limit = ?, options = ?, updated_at = ? WHERE id = ?',
+  spaceSetState: 'UPDATE space SET state = ?, deleted_at = ?, updated_at = ? WHERE id = ?',
+  spacesAll: "SELECT * FROM space WHERE state != 'deleted' ORDER BY name",
+  spacesOfMember: "SELECT s.* FROM space s JOIN space_member m ON m.space_id = s.id WHERE m.person_id = ? AND m.ended_at IS NULL AND s.state != 'deleted' ORDER BY s.name",
+  spaceMembers: 'SELECT m.person_id, m.space_role, m.nickname, p.name, p.member_id FROM space_member m JOIN person p ON p.id = m.person_id WHERE m.space_id = ? AND m.ended_at IS NULL ORDER BY m.space_role, p.name',
+  spaceLeadCount: "SELECT COUNT(*) AS n FROM space_member WHERE space_id = ? AND space_role = 'lead' AND ended_at IS NULL",
+  spaceMemberEnd: 'UPDATE space_member SET ended_at = ? WHERE space_id = ? AND person_id = ? AND ended_at IS NULL',
+  spaceMemberSetRole: 'UPDATE space_member SET space_role = ? WHERE space_id = ? AND person_id = ? AND ended_at IS NULL',
+  spaceMemberSetNickname: 'UPDATE space_member SET nickname = ? WHERE space_id = ? AND person_id = ? AND ended_at IS NULL',
+
   // Audit
   auditInsert: 'INSERT INTO audit (at, actor, device, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)',
   auditList: 'SELECT * FROM audit WHERE id < ? ORDER BY id DESC LIMIT ?',

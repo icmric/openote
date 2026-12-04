@@ -1,0 +1,333 @@
+// Spaces, members and the notebook directory (03 §13, spec 15 §11, 04 §2 and §3, 01 §4; build plan 12 §10).
+import { fail } from '../http/errors.js';
+import { json } from '../http/respond.js';
+import { validate } from '@openote/protocol';
+import type { OrgActor } from './actor.js';
+import type { Call, Who } from './gate.js';
+import { Q } from './queries.js';
+import type { PersonRow, SpaceRow } from './rows.js';
+import { defaultGrants, kindRuleBroken, notebooksOfPerson, notebooksOfSpace, resolve, touch, type Level, type NotebookRow } from './access.js';
+import { makeCode } from './identity.js';
+
+const now = (a: OrgActor) => a.env.clock.now();
+const isAdmin = (w: Who) => w.person.role === 'admin';
+
+function parsed<T>(call: Call, schema: 'http' | 'management', def: string): T {
+  const value = call.body.length ? call.json() : {};
+  const errors = validate(schema, def, value);
+  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
+  return value as T;
+}
+
+function spaceOr404(a: OrgActor, id: string): SpaceRow {
+  const s = a.env.sql.one<SpaceRow>(Q.spaceGet, id);
+  if (!s || s.state === 'deleted') fail('not_found');
+  return s!;
+}
+
+const roleIn = (a: OrgActor, spaceId: string, personId: string): 'lead' | 'member' | null =>
+  (a.env.sql.one<{ space_role: 'lead' | 'member' }>(Q.spaceMembership, spaceId, personId)?.space_role ?? null);
+
+/** Admins, and the space's leads, may manage a space (04 §2). */
+function requireManager(a: OrgActor, w: Who, spaceId: string): void {
+  if (!isAdmin(w) && roleIn(a, spaceId, w.person.id) !== 'lead') fail('forbidden');
+}
+
+// ---------------------------------------------------------------- notebooks in the directory
+
+/** Makes a notebook with its kind's default grants. Inside the caller's transaction. */
+export function createNotebook(a: OrgActor, id: string, title: string, kind: NotebookRow['kind'], spaceId: string | null, ownerId: string | null, by: string): NotebookRow {
+  const sql = a.env.sql;
+  const t = now(a);
+  sql.run(Q.notebookInsert, id, title, kind, spaceId, ownerId, by, t, t);
+  for (const g of defaultGrants(kind, spaceId, ownerId)) sql.run(Q.grantPut, id, g.subject, g.level, by, t);
+  touch(a, [id]);
+  return sql.one<NotebookRow>(Q.notebookGet, id)!;
+}
+
+/** A member joined a space: a `class` space gives them their own `part` notebook at once (01 §4). */
+export function memberAdded(a: OrgActor, space: SpaceRow, person: PersonRow, role: 'lead' | 'member', by: string): void {
+  const sql = a.env.sql;
+  touch(a, notebooksOfSpace(a, space.id));
+  if (role === 'member' && space.layout === 'class' && !sql.one(Q.partOf, space.id, person.id)) {
+    createNotebook(a, crypto.randomUUID(), person.name, 'part', space.id, person.id, by);
+  }
+}
+
+function levelOf(a: OrgActor, nb: NotebookRow, personId: string): Level | null {
+  return resolve(a, nb).get(personId) ?? null;
+}
+
+function notebookOr404(a: OrgActor, id: string): NotebookRow {
+  const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
+  if (!nb) fail('not_found');
+  return nb!;
+}
+
+function requireManage(a: OrgActor, w: Who, nb: NotebookRow): void {
+  if (levelOf(a, nb, w.person.id) !== 'manage') fail(levelOf(a, nb, w.person.id) ? 'forbidden' : 'not_found');
+}
+
+export function notebookCreate(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  const b = parsed<{ id: string; title: string; kind: 'personal' | 'material' | 'shared' | 'group'; space?: string }>(call, 'http', 'notebookCreate');
+  const sql = a.env.sql;
+  if (sql.one(Q.notebookGet, b.id)) fail('bad_request', 'id in use', { field: 'id' });
+  let nb: NotebookRow;
+  if (b.kind === 'personal') {
+    if (!a.setting<boolean>('personal.allowed')) fail('forbidden', 'personal notebooks are off');
+    nb = sql.tx(() => createNotebook(a, b.id, b.title, 'personal', null, w.person.id, w.person.id));
+  } else {
+    if (!b.space) fail('bad_request', 'space', { field: 'space' });
+    spaceOr404(a, b.space!);
+    if (roleIn(a, b.space!, w.person.id) !== 'lead') fail('forbidden', 'leads only');
+    nb = sql.tx(() => createNotebook(a, b.id, b.title, b.kind, b.space!, null, w.person.id));
+  }
+  a.audit(w.person, w.device.id, 'notebook.create', `notebook:${nb.id}`, { kind: nb.kind, space: nb.space_id });
+  return json({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level: 'manage', state: nb.state }, 201);
+}
+
+export function notebookPatch(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const nb = notebookOr404(a, id);
+  requireManage(a, w, nb);
+  const b = parsed<{ title?: string; state?: NotebookRow['state'] }>(call, 'http', 'notebookPatch');
+  const sql = a.env.sql;
+  sql.tx(() => {
+    if (b.title) sql.run(Q.notebookSetTitle, b.title, now(a), id);
+    if (b.state && b.state !== nb.state) {
+      if (b.state === 'deleted') fail('bad_request', 'use DELETE', { field: 'state' });
+      sql.run(Q.notebookSetState, b.state, null, now(a), id);
+      touch(a, [id]);
+    }
+  });
+  a.audit(w.person, w.device.id, 'notebook.update', `notebook:${id}`, { title: b.title !== undefined, state: b.state });
+  const after = notebookOr404(a, id);
+  return json({ id, title: after.title, kind: after.kind, space: after.space_id, level: levelOf(a, after, w.person.id) ?? 'read', state: after.state });
+}
+
+export function notebookDelete(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const nb = notebookOr404(a, id);
+  requireManage(a, w, nb);
+  if (nb.kind === 'part') fail('forbidden', 'a member’s own notebook goes with their membership');
+  a.env.sql.tx(() => {
+    a.env.sql.run(Q.notebookSetState, 'deleted', now(a), now(a), id);
+    touch(a, [id]);
+  });
+  a.audit(w.person, w.device.id, 'notebook.delete', `notebook:${id}`);
+  return json({ id, state: 'deleted' });
+}
+
+export function grantsGet(a: OrgActor, call: Call, id: string): Response {
+  const nb = notebookOr404(a, id);
+  requireManage(a, call.who!, nb);
+  return json({ grants: a.env.sql.all(Q.grantsOf, id) });
+}
+
+export function grantsPut(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const nb = notebookOr404(a, id);
+  requireManage(a, w, nb);
+  const b = parsed<{ grants: { subject: string; level: Level }[] }>(call, 'management', 'grants');
+  const owner = nb.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
+  const broken = kindRuleBroken(nb, b.grants, a.setting<boolean>('personal.membersMayShare'), owner?.role ?? null);
+  if (broken) fail('forbidden', broken);
+  // A manager may not take their own manage away by accident: at least one manage must remain.
+  if (!b.grants.some((g) => g.level === 'manage')) fail('forbidden', 'someone must keep manage');
+  const sql = a.env.sql;
+  sql.tx(() => {
+    sql.run(Q.grantsClear, id);
+    for (const g of b.grants) sql.run(Q.grantPut, id, g.subject, g.level, w.person.id, now(a));
+    touch(a, [id]);
+  });
+  a.audit(w.person, w.device.id, 'notebook.grants', `notebook:${id}`, { grants: b.grants.length });
+  return json({ grants: sql.all(Q.grantsOf, id) });
+}
+
+// ---------------------------------------------------------------- spaces
+
+function spaceOut(a: OrgActor, s: SpaceRow) {
+  return {
+    id: s.id,
+    name: s.name,
+    color: s.color,
+    layout: s.layout,
+    joinMode: s.join_mode,
+    joinClosesAt: s.join_closes_at,
+    joinLimit: s.join_limit,
+    options: JSON.parse(String(s.options)),
+    state: s.state,
+    leads: a.env.sql.all<{ person_id: string }>(Q.spaceMembersByRole, s.id, 'lead').map((r) => r.person_id),
+    members: Number(a.env.sql.one<{ n: number }>(Q.spaceMemberCount, s.id)!.n),
+  };
+}
+
+export function spacesList(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  const rows = isAdmin(w) ? a.env.sql.all<SpaceRow>(Q.spacesAll) : a.env.sql.all<SpaceRow>(Q.spacesOfMember, w.person.id);
+  return json({ items: rows.map((s) => spaceOut(a, s)), next: null });
+}
+
+export async function spaceCreate(a: OrgActor, call: Call): Promise<Response> {
+  const w = call.who!;
+  const who = a.setting<string>('spaces.whoCreates');
+  const may = isAdmin(w) || who === 'anyone' || (who === 'leads' && w.person.role === 'lead');
+  if (!may) fail('forbidden');
+  const b = parsed<{ name: string; color: string; layout: 'class' | 'team' | 'team-private'; joinMode?: 'approve' | 'open' }>(call, 'management', 'spaceCreate');
+  const sql = a.env.sql;
+  const id = crypto.randomUUID();
+  const t = now(a);
+  sql.tx(() => {
+    sql.run(Q.spaceInsert, id, b.name, b.color, b.layout, b.joinMode ?? 'approve', w.person.id, t, t);
+    sql.run(Q.spaceMemberInsert, id, w.person.id, 'lead', w.person.id, t);
+    const words = a.org().kind === 'school' ? { material: 'Class material', shared: 'Shared' } : { material: 'Team material', shared: 'Shared' };
+    createNotebook(a, crypto.randomUUID(), words.material, 'material', id, null, w.person.id);
+    if (b.layout === 'class' || b.layout === 'team') createNotebook(a, crypto.randomUUID(), words.shared, 'shared', id, null, w.person.id);
+  });
+  const code = await makeCode(a, call.origin, { scope: 'space', spaceId: id, by: w.person.id });
+  a.audit(w.person, w.device.id, 'space.create', `space:${id}`, { layout: b.layout });
+  return json({ ...spaceOut(a, sql.one<SpaceRow>(Q.spaceGet, id)!), code: { id: code.row.id, short: code.shown, link: code.link } }, 201);
+}
+
+export function spaceGet(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const s = spaceOr404(a, id);
+  if (!isAdmin(w) && !roleIn(a, id, w.person.id)) fail('not_found');
+  return json(spaceOut(a, s));
+}
+
+export function spacePatch(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const s = spaceOr404(a, id);
+  requireManager(a, w, id);
+  const b = call.json<{ name?: string; color?: string; joinMode?: 'approve' | 'open'; joinClosesAt?: number | null; joinLimit?: number | null; options?: Record<string, unknown> }>();
+  const next = {
+    name: b.name ?? s.name,
+    color: b.color ?? s.color,
+    joinMode: b.joinMode ?? s.join_mode,
+    joinClosesAt: b.joinClosesAt === undefined ? s.join_closes_at : b.joinClosesAt,
+    joinLimit: b.joinLimit === undefined ? s.join_limit : b.joinLimit,
+    options: b.options ?? JSON.parse(String(s.options)),
+  };
+  const errors = validate('management', 'space', { ...spaceOut(a, s), name: next.name, color: next.color, joinMode: next.joinMode, joinClosesAt: next.joinClosesAt, joinLimit: next.joinLimit, options: next.options });
+  if (errors.length) fail('bad_request', errors[0]);
+  a.env.sql.run(Q.spaceUpdate, next.name, next.color, next.joinMode, next.joinClosesAt, next.joinLimit, JSON.stringify(next.options), now(a), id);
+  a.audit(w.person, w.device.id, 'space.update', `space:${id}`);
+  return json(spaceOut(a, spaceOr404(a, id)));
+}
+
+export function spaceState(a: OrgActor, call: Call, id: string, state: 'archived' | 'active' | 'deleted'): Response {
+  const w = call.who!;
+  const s = a.env.sql.one<SpaceRow>(Q.spaceGet, id);
+  if (!s) fail('not_found');
+  requireManager(a, w, id);
+  a.env.sql.tx(() => {
+    a.env.sql.run(Q.spaceSetState, state, state === 'deleted' ? now(a) : null, now(a), id);
+    touch(a, notebooksOfSpace(a, id));
+  });
+  a.audit(w.person, w.device.id, `space.${state === 'active' ? 'restore' : state === 'archived' ? 'archive' : 'delete'}`, `space:${id}`);
+  return json(spaceOut(a, a.env.sql.one<SpaceRow>(Q.spaceGet, id)!));
+}
+
+export function handover(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const s = spaceOr404(a, id);
+  requireManager(a, w, id);
+  const b = parsed<{ to: string; confirm: string }>(call, 'management', 'handover');
+  if (b.confirm !== s.name) fail('confirm_required');
+  const to = a.env.sql.one<PersonRow>(Q.personGet, b.to);
+  if (!to || to.status !== 'active' || to.role === 'member') fail('bad_request', 'to', { field: 'to' });
+  const sql = a.env.sql;
+  sql.tx(() => {
+    const was = roleIn(a, id, to!.id);
+    if (was === 'member') sql.run(Q.spaceMemberSetRole, 'lead', id, to!.id);
+    else if (!was) sql.run(Q.spaceMemberInsert, id, to!.id, 'lead', w.person.id, now(a));
+    if (roleIn(a, id, w.person.id) === 'lead' && w.person.id !== to!.id) sql.run(Q.spaceMemberEnd, now(a), id, w.person.id);
+    touch(a, notebooksOfSpace(a, id));
+  });
+  a.audit(w.person, w.device.id, 'space.handover', `space:${id}`, { to: to!.id });
+  return json(spaceOut(a, spaceOr404(a, id)));
+}
+
+// ---------------------------------------------------------------- members
+
+export function members(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  spaceOr404(a, id);
+  const mine = roleIn(a, id, w.person.id);
+  const sees = isAdmin(w) || mine === 'lead' || (mine === 'member' && a.setting<boolean>('spaces.membersSeeEachOther'));
+  if (!sees && !mine) fail('not_found');
+  const rows = a.env.sql.all<{ person_id: string; space_role: 'lead' | 'member'; nickname: string | null; name: string; member_id: string | null }>(Q.spaceMembers, id);
+  // A member who may not see the others sees the leads only (04 §4).
+  const visible = sees ? rows : rows.filter((r) => r.space_role === 'lead' || r.person_id === w.person.id);
+  const showIds = isAdmin(w) || mine === 'lead';
+  return json({
+    items: visible.map((r) => ({ person: r.person_id, name: r.name, spaceRole: r.space_role, nickname: r.nickname, memberId: showIds ? r.member_id : null, opened: null })),
+    next: null,
+  });
+}
+
+export function memberAdd(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const s = spaceOr404(a, id);
+  requireManager(a, w, id);
+  const b = parsed<{ person?: string; memberId?: string; spaceRole: 'lead' | 'member' }>(call, 'management', 'memberAdd');
+  const sql = a.env.sql;
+  const p = b.person ? sql.one<PersonRow>(Q.personGet, b.person) : sql.one<PersonRow>(Q.personByMemberId, b.memberId!);
+  if (!p || p.status !== 'active') fail('not_found');
+  if (b.spaceRole === 'lead' && p!.role === 'member') fail('forbidden', 'a lead must be staff');
+  if (roleIn(a, id, p!.id)) fail('already_member');
+  sql.tx(() => {
+    sql.run(Q.spaceMemberInsert, id, p!.id, b.spaceRole, w.person.id, now(a));
+    memberAdded(a, s, p!, b.spaceRole, w.person.id);
+  });
+  a.audit(w.person, w.device.id, 'space.member-add', `space:${id}`, { person: p!.id, role: b.spaceRole });
+  return json({ person: p!.id, name: p!.name, spaceRole: b.spaceRole }, 201);
+}
+
+export function memberPatch(a: OrgActor, call: Call, id: string, personId: string): Response {
+  const w = call.who!;
+  spaceOr404(a, id);
+  requireManager(a, w, id);
+  const role = roleIn(a, id, personId);
+  if (!role) fail('not_found');
+  const b = call.json<{ spaceRole?: 'lead' | 'member'; nickname?: string | null }>();
+  const sql = a.env.sql;
+  sql.tx(() => {
+    if (b.nickname !== undefined) {
+      if (b.nickname !== null && (typeof b.nickname !== 'string' || b.nickname.length > 120)) fail('bad_request', 'nickname', { field: 'nickname' });
+      sql.run(Q.spaceMemberSetNickname, b.nickname, id, personId);
+    }
+    if (b.spaceRole && b.spaceRole !== role) {
+      if (role === 'lead') lastLeadGuard(a, id);
+      if (b.spaceRole === 'lead' && sql.one<PersonRow>(Q.personGet, personId)!.role === 'member') fail('forbidden', 'a lead must be staff');
+      sql.run(Q.spaceMemberSetRole, b.spaceRole, id, personId);
+      touch(a, notebooksOfSpace(a, id));
+    }
+  });
+  a.audit(w.person, w.device.id, 'space.member-update', `space:${id}`, { person: personId });
+  return json({ person: personId, spaceRole: roleIn(a, id, personId) });
+}
+
+function lastLeadGuard(a: OrgActor, spaceId: string): void {
+  if (Number(a.env.sql.one<{ n: number }>(Q.spaceLeadCount, spaceId)!.n) <= 1) fail('forbidden', 'the last lead');
+}
+
+/** Remove a member (managers), or leave (anyone but the last lead). Their `part` notebook stays for the leads. */
+export function memberRemove(a: OrgActor, call: Call, id: string, personId: string): Response {
+  const w = call.who!;
+  spaceOr404(a, id);
+  const self = personId === w.person.id;
+  if (!self) requireManager(a, w, id);
+  const role = roleIn(a, id, personId);
+  if (!role) fail('not_found');
+  if (role === 'lead') lastLeadGuard(a, id);
+  const affected = new Set([...notebooksOfSpace(a, id), ...notebooksOfPerson(a, personId)]);
+  a.env.sql.tx(() => {
+    a.env.sql.run(Q.spaceMemberEnd, now(a), id, personId);
+    touch(a, affected);
+  });
+  a.audit(w.person, w.device.id, self ? 'space.leave' : 'space.member-remove', `space:${id}`, { person: personId });
+  return json({ removed: personId });
+}

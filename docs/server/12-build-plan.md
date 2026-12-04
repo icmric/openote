@@ -207,3 +207,40 @@ reading and writing.
 **Done when**: every row of 04 §1 that step 2 covers and all of 04 §5 are tests; the signature, token
 and code vectors pass; a whole join (setup → admin device → staff code → teacher asks → admin approves
 → teacher signs in) runs on the test host and on Cloudflare's runtime.
+
+## 10. Step 3 in detail: spaces and who may use what
+
+Written before step 3's code, from 01 §4, 02 §3.3, §3.6, §4.2, 03 §13, 04 §2 to §5 and spec 15 §11.
+
+1. **The notebook directory and grants** (Org actor): `POST /api/v1/notebooks` (personal, or
+   material/shared/group in a space by its leads); `PATCH` (title; pause, resume, archive) and
+   `DELETE` (to the bin) for `manage`; `GET` and `PUT /api/v1/notebooks/<id>/grants` within the
+   kind's fixed rules (04 §3), which the server enforces whatever is asked.
+2. **Resolving access**: one function turns a notebook's grants into `{person: level}`: `person:`
+   subjects directly; `space:<id>:lead|member` through current memberships; `group:` subjects give
+   nothing yet (groups are a class feature, their own design round; failing closed is safe). Then
+   the state: `paused` caps everyone but `manage` at `read`; `archived` (or an archived space) is
+   `read` for all; `deleted` is nobody. Only `active` people, and only their unrevoked devices.
+3. **The access copy** (02 §4.2): after any change that can alter a notebook's access (grants, a
+   membership, a role, suspend or resume, a device added or revoked, a notebook's or space's state),
+   the Org actor raises that notebook's `access_version` and sends the whole copy to the Notebook
+   actor through an internal route, **before the request that changed it answers** (04 §5). A copy
+   that could not be sent is retried by the Org actor's alarm (`access_pushed` lags
+   `access_version`), and the notebook keeps its last copy meanwhile, never more open than the truth
+   was. The notebook applies only a higher version.
+4. **Spaces**: make (who may: `spaces.whoCreates`), list (admins all; others their own), one space,
+   rename, colour, options, join mode, archive, restore, delete (to the bin), hand over. Making a
+   space makes its lead membership, its `material` notebook and, for the `class` and `team` layouts,
+   one `shared` notebook, with the default grants of 01 §4, and its join code.
+5. **Members**: list (leads and admins; members only when `spaces.membersSeeEachOther`), add by
+   person or member ID, change role (never removing the last lead), nickname, remove, leave. A
+   member joining a `class` space gets their own `part` notebook at once (01 §4), its owner `write`
+   and the space's leads `manage` (fixed by 04 §3).
+6. **Session answer**: `spaces` and `notebooks` (each with the caller's level and state) from the
+   same resolution, so the app's sidebar and the server agree.
+7. **Notebook actor, first part**: its full schema (02 §4) and the internal access route; a notebook
+   is made on the first access copy it receives. The rest of it is step 4.
+
+**Done when**: 04 §2 and §3 are tests, row by row; a revoke, suspend or removal changes the
+notebook's copy before the answer; a lost push is retried; the session answer lists exactly what the
+copies allow.

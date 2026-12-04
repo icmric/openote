@@ -9,6 +9,7 @@ import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow } from './rows.js';
 import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
 import { showShortCode } from '../auth/codes.js';
+import { notebooksOfPerson, touch } from './access.js';
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
 const requireAdmin = (w: Who) => {
@@ -201,7 +202,10 @@ export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspende
   if (p.id === w.person.id) fail('forbidden', 'not yourself');
   if (status === 'suspended') lastAdminGuard(a, p);
   if (p.status === 'pending') fail('forbidden', 'pending');
-  a.env.sql.run(Q.personSetStatus, status, now(a), id);
+  a.env.sql.tx(() => {
+    a.env.sql.run(Q.personSetStatus, status, now(a), id);
+    touch(a, notebooksOfPerson(a, id));
+  });
   a.audit(w.person, w.device.id, status === 'suspended' ? 'person.suspend' : 'person.resume', `person:${id}`);
   return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
 }
@@ -219,7 +223,10 @@ export function revoke(a: OrgActor, call: Call, personId: string, deviceId: stri
     const owner = sql.one<PersonRow>(Q.personGet, personId)!;
     if (owner.role === 'admin') confirmed(call, owner.name);
   }
-  sql.run(Q.deviceRevoke, now(a), w.person.id, now(a), deviceId);
+  sql.tx(() => {
+    sql.run(Q.deviceRevoke, now(a), w.person.id, now(a), deviceId);
+    touch(a, notebooksOfPerson(a, personId));
+  });
   a.audit(w.person, w.device.id, 'device.revoke', `device:${deviceId}`, { person: personId });
   return json({ revoked: deviceId });
 }
