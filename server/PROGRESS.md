@@ -336,3 +336,21 @@ HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 D
   languages. Tests: the end-to-end test gains Eric's second device by Add a device, and Lou
   forgetting the server with her notebook kept; screenshots servers, add-device,
   server-setup-ready.
+
+## Set up on Cloudflare from the app (docs/server/16), 5 Dec
+
+- **Step 1** (1db9e9d): `app/lib/sync/cloudflare_setup.dart`, the Cloudflare API calls and a
+  resumable step runner; 7 tests against a fake Cloudflare on this machine (new account, wrong key,
+  a name taken by something else, a failure half way carried on, a re-run keeping the session key,
+  a server that never answers).
+- **Step 2** (4bceba5): `npm run bundle` builds the Worker into `app/assets/server/` with its
+  SHA-256; CI fails when the copy is stale; the app refuses a bundle whose hash is wrong.
+- **Step 3**: Set up a server opens on **where** (Cloudflare or A server I already have), then
+  **Connect your Cloudflare account** (Open Cloudflare with the permissions ticked; the key checked
+  as it is pasted; *Works with the account "…"*), then **Setting up your server** (five steps with
+  ticks, Try again from where it stopped), then the existing About, Recovery and Ready steps with
+  the address and setup code filled in by the app. The key link uses Cloudflare's documented
+  account-token template URL with `workers_scripts`/`edit` and `account_settings`/`read`; the
+  dashboard names any key it does not know, so a wrong name shows there on Eric's first try.
+  30 strings in seven languages; screenshots server-setup-where, -cf-key, -cf-working; style guide
+  §7j and the word list (*Access key*).

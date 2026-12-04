@@ -7369,4 +7369,112 @@ class LEs extends L {
 
   @override
   String get serverReadyOpen => 'Abrir cuadernos';
+
+  @override
+  String get serverWhereBody =>
+      '¿Dónde debe funcionar tu servidor? Lo configuras una vez y la gente se une con un código.';
+
+  @override
+  String get serverWhereCloudflareHint =>
+      'Lo más fácil. Gratis para una persona o una escuela pequeña. Necesitas una cuenta de Cloudflare';
+
+  @override
+  String get serverWhereOwn => 'Un servidor que ya tengo';
+
+  @override
+  String get serverWhereOwnHint =>
+      'Tienes su dirección y su código de configuración';
+
+  @override
+  String get serverWhereNote =>
+      'Openote no forma parte de Cloudflare. Quien gestiona el servidor puede leer lo que se guarda en él, como en cualquier unidad compartida.';
+
+  @override
+  String get cfConnectTitle => 'Conecta tu cuenta de Cloudflare';
+
+  @override
+  String get cfMakeKey => 'Crea una clave de acceso';
+
+  @override
+  String get cfMakeKeyBody =>
+      'Cloudflare se abre con los permisos correctos ya marcados. Elige Crear y luego copia la clave.';
+
+  @override
+  String get cfOpen => 'Abrir Cloudflare';
+
+  @override
+  String get cfPasteKey => 'Pégala aquí';
+
+  @override
+  String get cfKey => 'Clave de acceso';
+
+  @override
+  String cfKeyWorks(String name) {
+    return 'Funciona con la cuenta «$name»';
+  }
+
+  @override
+  String get cfAccount => 'Cuenta';
+
+  @override
+  String get cfKeyNote =>
+      'Openote usa la clave para configurar el servidor y se la da al servidor para sus propias actualizaciones. No se guarda en este dispositivo.';
+
+  @override
+  String get cfFree =>
+      'Solo usa las funciones gratuitas de Cloudflare. En el plan gratuito, si se supera un límite diario, el servidor se pausa hasta el día siguiente. Nunca cobra.';
+
+  @override
+  String get cfWorkingTitle => 'Configurando tu servidor';
+
+  @override
+  String get cfStepCheck => 'Clave y cuenta comprobadas';
+
+  @override
+  String get cfStepName => 'Comprobado que el nombre está libre';
+
+  @override
+  String cfStepUpload(String version) {
+    return 'Openote Server $version subido';
+  }
+
+  @override
+  String get cfStepAddress => 'Dirección web activada';
+
+  @override
+  String get cfStepReady => 'El servidor responde';
+
+  @override
+  String get cfWorkingNote => 'Alrededor de un minuto.';
+
+  @override
+  String get cfTryAgain => 'Reintentar';
+
+  @override
+  String get cfErrBadKey =>
+      'Esa clave no funciona. Crea una nueva con Abrir Cloudflare y vuelve a pegarla.';
+
+  @override
+  String get cfErrNoRights =>
+      'A esa clave le falta un permiso. Crea una nueva con Abrir Cloudflare, que los marca por ti.';
+
+  @override
+  String get cfErrNoAccount =>
+      'Esa clave no llega a ninguna cuenta de Cloudflare.';
+
+  @override
+  String get cfErrTaken =>
+      'Esta cuenta ya tiene algo llamado «openote» que no es un servidor de Openote. Openote no lo cambiará.';
+
+  @override
+  String get cfErrNotReady =>
+      'El servidor no respondió a tiempo. Vuelve a intentarlo en un minuto.';
+
+  @override
+  String get cfErrOffline =>
+      'Openote no pudo conectar con Cloudflare. Revisa tu conexión y vuelve a intentarlo.';
+
+  @override
+  String get cfErrRefused =>
+      'Cloudflare rechazó ese paso. Vuelve a intentarlo o revisa la cuenta en Cloudflare.';
 }

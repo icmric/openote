@@ -1,18 +1,24 @@
 /// **Set up a server**: a new Openote Server, set up from the app (style
 /// guide §7j; docs/server/14 §3.5).
 ///
-/// Three steps in one dialog, like Join with a code: the address and the
-/// setup code, then what the server is (Just me, School or Business), its
+/// First where the server runs: on Cloudflare, made from here with an access
+/// key (docs/server/16), or a server the person already has. Then, in one
+/// dialog like Join with a code: the address and the setup code (skipped on
+/// Cloudflare, where the app made both), then what the server is (Just me, School or Business), its
 /// name and the person's, then the recovery code, shown once. Then this
 /// device joins as the server's first admin, and a last step says what to do
 /// next (docs/server/15 B4).
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import '../sync/cloudflare_setup.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart';
 import '../theme/onote_theme.dart';
@@ -31,14 +37,17 @@ Future<void> showSetupServerDialog(BuildContext context, AppState app,
   );
 }
 
-enum _Step { code, about, recovery, ready }
+enum _Step { where, cfKey, cfWorking, code, about, recovery, ready }
+
+enum _Where { cloudflare, own }
 
 class SetupServerDialog extends StatefulWidget {
   const SetupServerDialog(
       {super.key, required this.app, this.debugStep, this.debugRecovery});
   final AppState app;
 
-  /// For the screenshots: open on this step (2, 3 or 4), with this code.
+  /// For the screenshots: open on this step (2, 3 or 4; 5 where, 6 the key
+  /// checked, 7 setting up), with this code.
   final int? debugStep;
   final String? debugRecovery;
 
@@ -60,6 +69,17 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   String? _error;
   String? _errorCode;
 
+  // Cloudflare (docs/server/16). The key lives only in this field and in the
+  // server's own secret: never saved on this device.
+  final _key = TextEditingController();
+  var _where = _Where.cloudflare;
+  ({Uint8List module, String version})? _built;
+  bool _builtLoaded = false;
+  CloudflareSetup? _cf;
+  Timer? _keyWait;
+  bool _checking = false;
+  CloudflareStep? _cfFailed;
+
   @override
   void initState() {
     super.initState();
@@ -67,13 +87,50 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       2 => _Step.about,
       3 => _Step.recovery,
       4 => _Step.ready,
-      _ => _Step.code,
+      5 || 6 || 7 => _Step.values[widget.debugStep! - 5],
+      _ => _Step.where,
     };
+    if (widget.debugStep != null && widget.debugStep! >= 5) {
+      // stays-english: a made-up version for the screenshots
+      _built = (module: Uint8List(0), version: '0.1.0');
+      _builtLoaded = true;
+      if (widget.debugStep! >= 6) _debugCloudflare();
+      return;
+    }
+    // A build without the server inside it offers only a server the person
+    // already has (plan 16 §4), said up front, not failing late.
+    builtInServer().then((b) {
+      if (!mounted) return;
+      setState(() {
+        _built = b;
+        _builtLoaded = true;
+        if (b == null) {
+          _where = _Where.own;
+          if (_step == _Step.where) _step = _Step.code;
+        }
+      });
+    });
+  }
+
+  void _debugCloudflare() {
+    _key.text = 'x' * 40;
+    // stays-english: a made-up account for the screenshots
+    const a = CloudflareAccount('0', 'Eric’s Account');
+    _cf = CloudflareSetup(api: CloudflareApi(''), module: _built!.module)
+      ..accounts = const [a]
+      ..account = a
+      ..done.add(CloudflareStep.check);
+    if (widget.debugStep == 7) {
+      _cf!
+        ..done.add(CloudflareStep.name)
+        ..running = CloudflareStep.upload;
+    }
   }
 
   @override
   void dispose() {
-    for (final c in [_address, _code, _name, _you]) {
+    _keyWait?.cancel();
+    for (final c in [_address, _code, _name, _you, _key]) {
       c.dispose();
     }
     super.dispose();
@@ -141,6 +198,158 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         if (mounted) setState(() => _step = _Step.ready);
       });
 
+  String _cfText(L l, CloudflareProblem e) => switch (e.code) {
+        'bad_key' => l.cfErrBadKey,
+        'no_rights' => l.cfErrNoRights,
+        'no_account' => l.cfErrNoAccount,
+        'taken' => l.cfErrTaken,
+        'not_ready' => l.cfErrNotReady,
+        'offline' => l.cfErrOffline,
+        _ => l.cfErrRefused,
+      };
+
+  /// Checks a pasted key a moment after the typing stops, so the person
+  /// sees straight away which account it works with, or what is wrong.
+  void _keyChanged(String _) {
+    _keyWait?.cancel();
+    setState(() {
+      _cf = null;
+      _error = null;
+    });
+    final key = _key.text.trim();
+    if (key.length < 20) return;
+    _keyWait = Timer(const Duration(milliseconds: 500), () => _checkKey(key));
+  }
+
+  Future<void> _checkKey(String key) async {
+    final cf = CloudflareSetup(api: CloudflareApi(key), module: _built!.module);
+    setState(() => _checking = true);
+    try {
+      await cf.checkKey();
+      if (mounted && _key.text.trim() == key) setState(() => _cf = cf);
+    } on CloudflareProblem catch (e) {
+      if (mounted && _key.text.trim() == key) {
+        setState(() => _error = _cfText(L.of(context), e));
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  /// Runs (or carries on) the setup on Cloudflare, then goes on to the
+  /// steps every server has, with the address and setup code filled in.
+  Future<void> _runCloudflare() async {
+    final cf = _cf!;
+    setState(() {
+      _step = _Step.cfWorking;
+      _cfFailed = null;
+      _error = null;
+    });
+    try {
+      await cf.run(onStep: (_) {
+        if (mounted) setState(() {});
+      });
+      if (!cf.waitingForSetup) {
+        // Set up already, on an earlier try: it is joined with a code.
+        throw ServerProblem('already_set_up');
+      }
+      final s = await ServerSetup.at(cf.origin!);
+      await s.checkCode(cf.setupCode!);
+      if (!mounted) return;
+      setState(() {
+        _address.text = cf.origin!;
+        _code.text = cf.setupCode!;
+        _setup = s;
+        _step = _Step.about;
+      });
+    } on CloudflareProblem catch (e) {
+      if (mounted) {
+        setState(() {
+          _cfFailed = cf.running ?? CloudflareStep.ready;
+          _error = _cfText(L.of(context), e);
+        });
+      }
+    } on ServerProblem catch (e) {
+      if (mounted) {
+        setState(() {
+          _cfFailed = CloudflareStep.ready;
+          _error = serverProblemText(L.of(context), e);
+        });
+      }
+    }
+  }
+
+  /// One numbered step of D2: a number in a circle, a heading, then its body.
+  Widget _numbered(int n, String heading, List<Widget> body) {
+    final s = context.surfaces;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 22,
+          height: 22,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              shape: BoxShape.circle, border: Border.all(color: s.border)),
+          child: Text('$n',
+              style: TextStyle(fontSize: 11, color: s.textSecondary)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(heading,
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            ...body,
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// One line of D3: a tick when done, a spinner while running, a warning
+  /// where it stopped, an empty circle when still to come.
+  Widget _cfLine(CloudflareStep step, String text) {
+    final s = context.surfaces;
+    final cf = _cf;
+    final done = cf?.done.contains(step) ?? false;
+    final failed = _cfFailed == step;
+    final running = !failed && cf?.running == step;
+    final Widget mark = done
+        ? const Icon(Icons.check_circle,
+            size: OnoteIcon.sm, color: OnoteColors.success)
+        : failed
+            ? const Icon(Icons.error_outline,
+                size: OnoteIcon.sm, color: OnoteColors.danger)
+            : running
+                ? SizedBox(
+                    width: 14,
+                    height: 14,
+                    // Still in the screenshots, which wait for stillness.
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        value: widget.debugStep == null ? null : .3))
+                : Icon(Icons.radio_button_unchecked,
+                    size: OnoteIcon.sm, color: s.textDisabled);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(children: [
+        SizedBox(width: 18, child: Center(child: mark)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(text,
+              style: TextStyle(
+                  fontSize: 13,
+                  color: done || running || failed
+                      ? s.textPrimary
+                      : s.textSecondary)),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -153,36 +362,174 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         ? const SizedBox.shrink()
         : Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_error!,
-                      style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: OnoteColors.danger)),
-                  if (old != null)
-                    TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                if (await forgetServer(
-                                        context, widget.app, old) &&
-                                    mounted) {
-                                  setState(() {
-                                    _error = null;
-                                    _errorCode = null;
-                                  });
-                                }
-                              },
-                        child: Text(l.serversForgetOld)),
-                ]),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_error!,
+                  style: const TextStyle(
+                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+              if (old != null)
+                TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            if (await forgetServer(context, widget.app, old) &&
+                                mounted) {
+                              setState(() {
+                                _error = null;
+                                _errorCode = null;
+                              });
+                            }
+                          },
+                    child: Text(l.serversForgetOld)),
+            ]),
           );
 
     final String title;
     final List<Widget> body;
     final List<Widget> actions;
+    final small = TextStyle(fontSize: 11, height: 1.45, color: s.textDisabled);
     switch (_step) {
+      case _Step.where:
+        title = l.serverSetupTitle;
+        body = [
+          Text(l.serverWhereBody, style: prose),
+          const SizedBox(height: 16),
+          RadioGroup<_Where>(
+            groupValue: _where,
+            onChanged: (v) {
+              if (v != null) setState(() => _where = v);
+            },
+            child: Column(children: [
+              if (_built != null)
+                ChoiceCard<_Where>(
+                    value: _Where.cloudflare,
+                    selected: _where == _Where.cloudflare,
+                    // stays-english: a company's name
+                    title: 'Cloudflare',
+                    line: l.serverWhereCloudflareHint),
+              ChoiceCard<_Where>(
+                  value: _Where.own,
+                  selected: _where == _Where.own,
+                  title: l.serverWhereOwn,
+                  line: l.serverWhereOwnHint),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          Text(l.serverWhereNote, style: small),
+        ];
+        actions = [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonCancel)),
+          FilledButton(
+              onPressed: !_builtLoaded
+                  ? null
+                  : () => setState(() => _step =
+                      _where == _Where.cloudflare ? _Step.cfKey : _Step.code),
+              child: Text(l.commonNext)),
+        ];
+      case _Step.cfKey:
+        final cf = _cf;
+        title = l.cfConnectTitle;
+        body = [
+          _numbered(1, l.cfMakeKey, [
+            Text(l.cfMakeKeyBody, style: prose),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+                onPressed: () =>
+                    PlatformOpen.url(cloudflareKeyLink().toString()),
+                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+                label: Text(l.cfOpen)),
+          ]),
+          _numbered(2, l.cfPasteKey, [
+            TextField(
+              controller: _key,
+              autofocus: true,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              style: OnoteType.mono.copyWith(fontSize: 13),
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.cfKey,
+                  suffixIcon: _checking
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2)))
+                      : null),
+              onChanged: _keyChanged,
+            ),
+            if (cf != null && cf.accounts.length > 1) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<CloudflareAccount>(
+                initialValue: cf.account,
+                isDense: true,
+                decoration:
+                    InputDecoration(isDense: true, labelText: l.cfAccount),
+                items: [
+                  for (final a in cf.accounts)
+                    DropdownMenuItem(value: a, child: Text(a.name)),
+                ],
+                onChanged: (a) => setState(() => cf.account = a),
+              ),
+            ],
+            if (cf?.account != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(children: [
+                  const Icon(Icons.check_circle,
+                      size: OnoteIcon.sm, color: OnoteColors.success),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(l.cfKeyWorks(cf!.account!.name),
+                        style: const TextStyle(
+                            fontSize: 12, color: OnoteColors.success)),
+                  ),
+                ]),
+              ),
+            error,
+          ]),
+          Text(l.cfFree, style: small),
+          const SizedBox(height: 6),
+          Text(l.cfKeyNote, style: small),
+        ];
+        actions = [
+          TextButton(
+              onPressed: () => setState(() {
+                    _step = _Step.where;
+                    _error = null;
+                  }),
+              child: Text(l.commonBack)),
+          FilledButton(
+              onPressed: cf?.account == null ? null : _runCloudflare,
+              child: Text(l.serverSetupFinish)),
+        ];
+      case _Step.cfWorking:
+        final failed = _cfFailed != null;
+        title = l.cfWorkingTitle;
+        body = [
+          _cfLine(CloudflareStep.check, l.cfStepCheck),
+          _cfLine(CloudflareStep.name, l.cfStepName),
+          _cfLine(CloudflareStep.upload, l.cfStepUpload(_built!.version)),
+          _cfLine(CloudflareStep.address, l.cfStepAddress),
+          _cfLine(CloudflareStep.ready, l.cfStepReady),
+          const SizedBox(height: 10),
+          if (!failed) Text(l.cfWorkingNote, style: prose),
+          error,
+        ];
+        // Nothing to close while it runs: a step half done is carried on by
+        // Try again, and nothing is deleted on failure (plan 16 §2).
+        actions = [
+          if (failed) ...[
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.commonCancel)),
+            FilledButton(onPressed: _runCloudflare, child: Text(l.cfTryAgain)),
+          ],
+        ];
       case _Step.code:
         title = l.serverSetupTitle;
         body = [
@@ -210,9 +557,19 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           error,
         ];
         actions = [
-          TextButton(
-              onPressed: _busy ? null : () => Navigator.pop(context),
-              child: Text(l.commonCancel)),
+          if (_built != null)
+            TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                          _step = _Step.where;
+                          _error = null;
+                        }),
+                child: Text(l.commonBack))
+          else
+            TextButton(
+                onPressed: _busy ? null : () => Navigator.pop(context),
+                child: Text(l.commonCancel)),
           FilledButton(
               onPressed: _busy ||
                       _address.text.trim().isEmpty ||
@@ -273,7 +630,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               onPressed: _busy
                   ? null
                   : () => setState(() {
-                        _step = _Step.code;
+                        // On Cloudflare the app made the address and code.
+                        _step = _cf != null ? _Step.cfKey : _Step.code;
                         _error = null;
                       }),
               child: Text(l.commonBack)),

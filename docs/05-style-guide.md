@@ -911,6 +911,31 @@ that this device is its first admin), with *Open notebooks* (Standard) and
 now belongs to another organisation* before setup starts, with **Forget the old
 server** (Quiet) under it.
 
+**Set up on Cloudflare** *(added 5 December, docs/server/16; mockups D1 to
+D3)*. Set up a server opens on a first step, *Set up a server*: one line of
+prose, then two choice cards (§7a), **Cloudflare** (*Easiest. Free for one
+person or a small school. You need a Cloudflare account*) and *A server I
+already have* (*You have its address and setup code*), then small print in
+`textSecondary` 11 px that Openote isn't part of Cloudflare and that whoever
+runs a server can read what is on it; *Cancel*, **Next**. A build without the
+server inside it leaves the Cloudflare card out and opens on the address step.
+*Connect your Cloudflare account* has two numbered steps (a 22 px circle with
+the number, a 13 px semibold heading, the body under it): *Make an access key*
+(prose, then *Open Cloudflare* (Standard, with the open-in-new icon), which
+opens Cloudflare's key page with the permissions ticked) and *Paste it here*
+(*Access key*, obscured, `mono`, checked half a second after typing stops,
+with a small spinner in the field). A good key shows a `success` tick and
+*Works with the account “…”*; a key that reaches several accounts adds an
+*Account* drop-down; a bad one says what is wrong in `danger`. Two lines of
+small print follow: only free features, and what happens to the key. *Back*,
+**Set up**, off until a key works. *Setting up your server* lists the five
+steps, each with a `success` tick, a 14 px spinner, an empty circle in
+`textDisabled`, or an `error_outline` in `danger` where it stopped, and *About
+a minute.* under them. It has no buttons while it runs; when a step fails, its
+reason in `danger` and *Cancel*, **Try again**, which carries on from that
+step. Then *About your server* as above: the address and setup code step is
+skipped, since the app made both.
+
 **Servers** *(added 4 December, docs/server/15)*. Settings ▸ Connections has a
 *Servers* row that opens a 520 px dialog listing each server this device has
 joined: a card (`chrome2`, `border`, `radius-md`) with `Icons.dns_outlined`,
@@ -1166,6 +1191,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Stop sharing** | Everyone but the owner loses the notebook | unshare |
 | **Move to my server** | A notebook on this device starts syncing through your "Just me" server, and stays here too | upload, migrate |
 | **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
+| **Access key** | The key made on Cloudflare that lets Openote set a server up there. Never kept on the device | API token, token |
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |
 | **Add a device** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
 | **Forget** (a server) | This device signs out of a server and keeps its notebooks as ordinary ones. Never deletes | remove, leave, disconnect |

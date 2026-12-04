@@ -6992,4 +6992,100 @@ class LZh extends L {
 
   @override
   String get serverReadyOpen => '打开笔记本';
+
+  @override
+  String get serverWhereBody => '你的服务器要在哪里运行？只需设置一次，其他人用代码加入。';
+
+  @override
+  String get serverWhereCloudflareHint => '最简单。个人或小型学校免费使用。需要一个 Cloudflare 账户';
+
+  @override
+  String get serverWhereOwn => '我已有的服务器';
+
+  @override
+  String get serverWhereOwnHint => '你有它的地址和设置代码';
+
+  @override
+  String get serverWhereNote =>
+      'Openote 不属于 Cloudflare。与任何共享盘一样，运行服务器的人可以读取其中存储的内容。';
+
+  @override
+  String get cfConnectTitle => '连接你的 Cloudflare 账户';
+
+  @override
+  String get cfMakeKey => '创建访问密钥';
+
+  @override
+  String get cfMakeKeyBody => 'Cloudflare 会打开并已勾选所需权限。选择“创建”，然后复制密钥。';
+
+  @override
+  String get cfOpen => '打开 Cloudflare';
+
+  @override
+  String get cfPasteKey => '粘贴到这里';
+
+  @override
+  String get cfKey => '访问密钥';
+
+  @override
+  String cfKeyWorks(String name) {
+    return '可用于账户“$name”';
+  }
+
+  @override
+  String get cfAccount => '账户';
+
+  @override
+  String get cfKeyNote => 'Openote 用此密钥设置服务器，并把它交给服务器用于自身更新。此设备不会保存它。';
+
+  @override
+  String get cfFree => '只使用 Cloudflare 的免费功能。在免费套餐中，超过每日限额时服务器会暂停到第二天。绝不会收费。';
+
+  @override
+  String get cfWorkingTitle => '正在设置你的服务器';
+
+  @override
+  String get cfStepCheck => '已检查密钥和账户';
+
+  @override
+  String get cfStepName => '已确认名称可用';
+
+  @override
+  String cfStepUpload(String version) {
+    return '已上传 Openote Server $version';
+  }
+
+  @override
+  String get cfStepAddress => '已开启网址';
+
+  @override
+  String get cfStepReady => '服务器已响应';
+
+  @override
+  String get cfWorkingNote => '大约一分钟。';
+
+  @override
+  String get cfTryAgain => '重试';
+
+  @override
+  String get cfErrBadKey => '该密钥无效。请用“打开 Cloudflare”新建一个并重新粘贴。';
+
+  @override
+  String get cfErrNoRights => '该密钥缺少权限。请用“打开 Cloudflare”新建一个，它会为你勾选所需权限。';
+
+  @override
+  String get cfErrNoAccount => '该密钥无法访问任何 Cloudflare 账户。';
+
+  @override
+  String get cfErrTaken =>
+      '此账户已有名为“openote”的项目，但它不是 Openote 服务器。Openote 不会更改它。';
+
+  @override
+  String get cfErrNotReady => '服务器未及时响应。请一分钟后再试。';
+
+  @override
+  String get cfErrOffline => 'Openote 无法连接 Cloudflare。请检查网络连接后重试。';
+
+  @override
+  String get cfErrRefused => 'Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。';
 }
