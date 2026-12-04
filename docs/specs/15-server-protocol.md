@@ -291,7 +291,7 @@ Server answer:
 | `epoch` | Changes only when the notebook's storage was restored or re-imported. See §7.7 |
 | `level` | `read`, `write`, `manage` for this person |
 | `state` | `active`, `paused`, `archived`, `deleted` |
-| `logs` | Every log with its highest seq. `retired: true` for a revoked device: a client counts it as retired for the format gate (ADR-0009 §5) |
+| `logs` | Every log with its highest seq. `retired: true` for a revoked device: a client counts it as retired for the format gate (ADR-0009 §5). `imported: true` for a log made by an import (§11), whose holes are permanent (§7.6); absent means false |
 | `people` | Only the devices this person may see named. A client MUST show any other device as an unnamed classmate |
 | `devices` | Positions of the latest device documents (§7.5) |
 
@@ -412,7 +412,7 @@ on them. A server MUST NOT interpret them.
 
 A client MUST, for every received batch: decompress within the 64 MiB limit; check every line's `dev`
 matches `device`; and hold back, without applying, any op whose earlier seqs from that device are not
-all present (except in `import` logs, whose holes are permanent). It MUST apply ops only through its
+all present (except in logs `welcome` marks `imported`, whose holes are permanent). It MUST apply ops only through its
 normal pull path (spec 10 ordering), never in arrival order.
 
 ### 7.7 Epochs
@@ -616,6 +616,8 @@ digest of the bytes as given.
 
 ## Changelog
 
+- **5 December 2026.** `welcome.logs` marks imported logs `imported: true` (§6.2), so a client knows
+  whose holes are permanent (§7.6). Optional, so older clients are unaffected.
 - **4 December 2026.** The `segment` message gives the file's length as `bytes`, not `size`: in a
   frame (§6.6), `size` is the length of the frame's own body.
 - **4 December 2026.** Batch frame headers carry `size` (§6.1), so frames can follow each other in a
