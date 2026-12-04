@@ -7244,4 +7244,69 @@ class LIt extends L {
   @override
   String get serverShareKeptOn =>
       'Il blocco note è conservato sul server del proprietario.';
+
+  @override
+  String get serverSetupTitle => 'Configura un server';
+
+  @override
+  String get serverSetupBody =>
+      'Scrivi l’indirizzo del tuo nuovo server e il codice di configurazione che ti ha dato.';
+
+  @override
+  String get serverSetupCode => 'Codice di configurazione';
+
+  @override
+  String get serverSetupAbout => 'Il tuo server';
+
+  @override
+  String get serverKindJustMe => 'Solo io';
+
+  @override
+  String get serverKindJustMeHint =>
+      'I tuoi blocchi note e le persone con cui li condividi';
+
+  @override
+  String get serverKindSchool => 'Scuola';
+
+  @override
+  String get serverKindSchoolHint => 'Classi, con i loro insegnanti e studenti';
+
+  @override
+  String get serverKindBusiness => 'Azienda';
+
+  @override
+  String get serverKindBusinessHint => 'Team e le persone che ne fanno parte';
+
+  @override
+  String get serverSetupName => 'Nome del server';
+
+  @override
+  String get serverSetupNameHelp =>
+      'Ciò che le persone vedono quando si uniscono';
+
+  @override
+  String get serverRecoveryTitle => 'Il tuo codice di recupero';
+
+  @override
+  String get serverRecoveryBody =>
+      'Se perdi tutti i dispositivi, questo codice è l’unico modo per rientrare. Conservalo in un posto sicuro, lontano da questo dispositivo.';
+
+  @override
+  String get serverRecoverySaved => 'L’ho salvato';
+
+  @override
+  String get serverSetupFinish => 'Configura';
+
+  @override
+  String serverSetupDone(String name) {
+    return '“$name” è pronto';
+  }
+
+  @override
+  String get serverErrSetupCode =>
+      'Quel codice di configurazione non è corretto. Controllalo e riprova.';
+
+  @override
+  String get serverErrAlreadySetUp =>
+      'Questo server è già configurato. Unisciti con un codice.';
 }

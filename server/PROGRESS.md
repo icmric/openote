@@ -299,3 +299,13 @@ HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 D
   membership stands whatever the answer. 32 strings in seven languages. Tests: dialog 3, the
   end-to-end test gains Lou, shared Can view through a code the owner answers, who cannot write
   and is removed; three new screenshots checked by eye.
+- **8e**: **Set up a server** from the app (Add notebook ▸ Server; `app/lib/ui/setup_server_dialog.dart`,
+  `app/lib/sync/server_setup.dart`, style guide §7j). The address and the setup code are checked
+  first; then Just me, School or Business, the server's name and the person's; then the recovery
+  code, made on the device and shown before anything is sent, with *I've saved it*. The device then
+  joins as the first admin with the sign-in code the server answers with. 19 strings in seven
+  languages. *Choice made without the owner:* the server's time zone is what the system says
+  outright (`TZ`, or where `/etc/localtime` points), else the current whole-hour offset as
+  `Etc/GMT±n`, else `UTC`; never a name guessed from an abbreviation (Windows gets the offset).
+  Tests: recovery code and time zone (2); the end-to-end test now sets its server up the app's way,
+  with no hand-made calls, including a wrong setup code and a second setup refused.

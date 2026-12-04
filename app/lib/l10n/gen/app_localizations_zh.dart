@@ -6864,4 +6864,64 @@ class LZh extends L {
 
   @override
   String get serverShareKeptOn => '笔记本保存在其所有者的服务器上。';
+
+  @override
+  String get serverSetupTitle => '设置服务器';
+
+  @override
+  String get serverSetupBody => '输入新服务器的地址和它给你的设置代码。';
+
+  @override
+  String get serverSetupCode => '设置代码';
+
+  @override
+  String get serverSetupAbout => '关于你的服务器';
+
+  @override
+  String get serverKindJustMe => '仅我自己';
+
+  @override
+  String get serverKindJustMeHint => '你自己的笔记本，以及你与之共享的人';
+
+  @override
+  String get serverKindSchool => '学校';
+
+  @override
+  String get serverKindSchoolHint => '班级，以及其中的老师和学生';
+
+  @override
+  String get serverKindBusiness => '企业';
+
+  @override
+  String get serverKindBusinessHint => '团队及其成员';
+
+  @override
+  String get serverSetupName => '服务器名称';
+
+  @override
+  String get serverSetupNameHelp => '他人加入时看到的名称';
+
+  @override
+  String get serverRecoveryTitle => '你的恢复代码';
+
+  @override
+  String get serverRecoveryBody =>
+      '如果你丢失了所有设备，这个代码是唯一的回来方式。请把它保存在安全的地方，不要放在此设备上。';
+
+  @override
+  String get serverRecoverySaved => '我已保存';
+
+  @override
+  String get serverSetupFinish => '设置';
+
+  @override
+  String serverSetupDone(String name) {
+    return '“$name”已就绪';
+  }
+
+  @override
+  String get serverErrSetupCode => '设置代码不正确。请检查后重试。';
+
+  @override
+  String get serverErrAlreadySetUp => '此服务器已设置好。请改用代码加入。';
 }

@@ -271,6 +271,30 @@ class ServerClient {
   Future<Map<String, dynamic>> discover() =>
       _json('GET', '/.well-known/openote', session: false);
 
+  /// Whether [code] is this new server's setup code: true, false, or a
+  /// [ServerProblem] (`not_found` once the server is set up).
+  Future<bool> setupCodeWorks(String code) async {
+    final r = await _send(
+        'GET', '/setup?code=${Uri.encodeQueryComponent(code)}',
+        // stays-english: an HTTP header, never shown
+        session: false, headers: {'Accept': 'application/json'});
+    if (r.status == 200) return true;
+    if (r.status == 403) return false;
+    return _answer(r.status, r.body).isEmpty;
+  }
+
+  /// Sets the server up (server design 07 §6); its first admin's sign-in
+  /// code and the address it gives for itself.
+  Future<Map<String, dynamic>> setup(Map<String, Object> form) async {
+    final r = await _send('POST', '/setup',
+        body: utf8.encode(jsonEncode(form)),
+        contentType: 'application/json',
+        session: false,
+        // stays-english: an HTTP header, never shown
+        headers: {'Accept': 'application/json'});
+    return _answer(r.status, r.body);
+  }
+
   Future<Map<String, dynamic>> lookup(String code) =>
       _json('POST', '/api/v1/join/lookup', body: {'code': code}, session: false);
 

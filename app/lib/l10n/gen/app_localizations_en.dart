@@ -7171,4 +7171,69 @@ class LEn extends L {
 
   @override
   String get serverShareKeptOn => 'The notebook is kept on its owner’s server.';
+
+  @override
+  String get serverSetupTitle => 'Set up a server';
+
+  @override
+  String get serverSetupBody =>
+      'Type the address of your new server and the setup code it gave you.';
+
+  @override
+  String get serverSetupCode => 'Setup code';
+
+  @override
+  String get serverSetupAbout => 'About your server';
+
+  @override
+  String get serverKindJustMe => 'Just me';
+
+  @override
+  String get serverKindJustMeHint =>
+      'Your own notebooks, and the people you share them with';
+
+  @override
+  String get serverKindSchool => 'School';
+
+  @override
+  String get serverKindSchoolHint =>
+      'Classes, with their teachers and students';
+
+  @override
+  String get serverKindBusiness => 'Business';
+
+  @override
+  String get serverKindBusinessHint => 'Teams, and the people in them';
+
+  @override
+  String get serverSetupName => 'Server name';
+
+  @override
+  String get serverSetupNameHelp => 'What people see when they join';
+
+  @override
+  String get serverRecoveryTitle => 'Your recovery code';
+
+  @override
+  String get serverRecoveryBody =>
+      'If you lose every device, this code is the only way back in. Keep it somewhere safe, away from this device.';
+
+  @override
+  String get serverRecoverySaved => 'I’ve saved it';
+
+  @override
+  String get serverSetupFinish => 'Set up';
+
+  @override
+  String serverSetupDone(String name) {
+    return '“$name” is ready';
+  }
+
+  @override
+  String get serverErrSetupCode =>
+      'That setup code isn’t right. Check it and try again.';
+
+  @override
+  String get serverErrAlreadySetUp =>
+      'This server is already set up. Join it with a code instead.';
 }

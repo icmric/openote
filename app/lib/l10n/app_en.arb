@@ -9379,5 +9379,84 @@
   "serverShareKeptOn": "The notebook is kept on its owner’s server.",
   "@serverShareKeptOn": {
     "description": "Note in the join dialog for a shared notebook anyone with the code can join."
+  },
+  "serverSetupTitle": "Set up a server",
+  "@serverSetupTitle": {
+    "description": "Menu item and dialog title: set up a new Openote Server from the app."
+  },
+  "serverSetupBody": "Type the address of your new server and the setup code it gave you.",
+  "@serverSetupBody": {
+    "description": "Prose at the top of the set up dialog."
+  },
+  "serverSetupCode": "Setup code",
+  "@serverSetupCode": {
+    "description": "Field label: the one-time setup code of a new server."
+  },
+  "serverSetupAbout": "About your server",
+  "@serverSetupAbout": {
+    "description": "Title of the second step of setting up a server."
+  },
+  "serverKindJustMe": "Just me",
+  "@serverKindJustMe": {
+    "description": "A kind of server: one person's own."
+  },
+  "serverKindJustMeHint": "Your own notebooks, and the people you share them with",
+  "@serverKindJustMeHint": {
+    "description": "Caption under the Just me choice."
+  },
+  "serverKindSchool": "School",
+  "@serverKindSchool": {
+    "description": "A kind of server: a school."
+  },
+  "serverKindSchoolHint": "Classes, with their teachers and students",
+  "@serverKindSchoolHint": {
+    "description": "Caption under the School choice."
+  },
+  "serverKindBusiness": "Business",
+  "@serverKindBusiness": {
+    "description": "A kind of server: a business."
+  },
+  "serverKindBusinessHint": "Teams, and the people in them",
+  "@serverKindBusinessHint": {
+    "description": "Caption under the Business choice."
+  },
+  "serverSetupName": "Server name",
+  "@serverSetupName": {
+    "description": "Field label: the name of the new server, which people see when they join."
+  },
+  "serverSetupNameHelp": "What people see when they join",
+  "@serverSetupNameHelp": {
+    "description": "Helper text under the server name field."
+  },
+  "serverRecoveryTitle": "Your recovery code",
+  "@serverRecoveryTitle": {
+    "description": "Title of the step that shows the recovery code once."
+  },
+  "serverRecoveryBody": "If you lose every device, this code is the only way back in. Keep it somewhere safe, away from this device.",
+  "@serverRecoveryBody": {
+    "description": "Prose above the recovery code."
+  },
+  "serverRecoverySaved": "I’ve saved it",
+  "@serverRecoverySaved": {
+    "description": "Check box under the recovery code."
+  },
+  "serverSetupFinish": "Set up",
+  "@serverSetupFinish": {
+    "description": "The Primary button that sets the server up."
+  },
+  "serverSetupDone": "“{name}” is ready",
+  "@serverSetupDone": {
+    "description": "Toast after a server was set up and this device joined it.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverErrSetupCode": "That setup code isn’t right. Check it and try again.",
+  "@serverErrSetupCode": {
+    "description": "The setup code was not right."
+  },
+  "serverErrAlreadySetUp": "This server is already set up. Join it with a code instead.",
+  "@serverErrAlreadySetUp": {
+    "description": "The server was set up already."
   }
 }
