@@ -1,0 +1,41 @@
+{
+  "about": "Spec 15 §5: 8 characters from the alphabet, any case, with or without one dash or space. Normalised to upper case without the separator.",
+  "alphabet": "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
+  "cases": [
+    {
+      "input": "K7MP-Q2XH",
+      "normal": "K7MPQ2XH",
+      "valid": true
+    },
+    {
+      "input": "k7mpq2xh",
+      "normal": "K7MPQ2XH",
+      "valid": true
+    },
+    {
+      "input": "k7mp q2xh",
+      "normal": "K7MPQ2XH",
+      "valid": true
+    },
+    {
+      "input": "K7MP-Q2X0",
+      "valid": false,
+      "why": "0 is not in the alphabet"
+    },
+    {
+      "input": "K7MP-Q2XI",
+      "valid": false,
+      "why": "I is not in the alphabet"
+    },
+    {
+      "input": "K7MPQ2X",
+      "valid": false,
+      "why": "seven characters"
+    },
+    {
+      "input": "K7M-PQ-2XH",
+      "valid": false,
+      "why": "two separators"
+    }
+  ]
+}

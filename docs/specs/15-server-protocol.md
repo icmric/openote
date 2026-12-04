@@ -251,11 +251,15 @@ Errors: `code_closed`, `member_id_invalid`, `member_id_taken`, `already_member`,
 Over a WebSocket, a **text message** is one JSON message. A **binary message** is a **frame**:
 
 ```
-uint32 big-endian H | H bytes: JSON header (UTF-8) | the rest: body bytes
+uint32 big-endian H | H bytes: JSON header (UTF-8) | body bytes (header `size` of them)
 ```
 
-The header's `t` says what it is. Only batch messages (`push`, `batch`) have a body. The same frame
-encoding is used for HTTP fallback streams (§6.6) and sealed segments (§8).
+The header's `t` says what it is. Only batch messages (`push`, `batch`) have a body, and their header
+MUST give its length in bytes as `size`; any other frame has `size` 0 or no `size`, and no body. The
+same frame encoding is used for HTTP fallback streams (§6.6) and sealed segments (§8), where frames
+follow each other with nothing between, so `size` is what says where one ends. A receiver MUST
+refuse a frame whose bytes do not match `H` and `size` (`bad_request`), and a header over 16 KiB
+(`too_large`).
 
 ### 6.2 Opening
 
@@ -367,7 +371,7 @@ A client SHOULD use `jsonl+deflate`.
 Header:
 
 ```json
-{"t": "push", "ref": 77, "log": "…", "firstSeq": 413, "lastSeq": 431, "codec": "jsonl+deflate",
+{"t": "push", "ref": 77, "log": "…", "firstSeq": 413, "lastSeq": 431, "size": 2087, "codec": "jsonl+deflate",
  "digest": "<sha256 of the body, base64url>", "refs": ["9f2c…"], "keyId": null, "nonce": null, "import": false}
 ```
 
@@ -389,7 +393,7 @@ Header:
 
 ### 7.3 `batch`
 
-Header: `{"t": "batch", "pos": 1913, "log": "…", "device": "…", "firstSeq": 413, "lastSeq": 431,
+Header: `{"t": "batch", "pos": 1913, "log": "…", "device": "…", "firstSeq": 413, "lastSeq": 431, "size": 2087,
 "codec": "jsonl+deflate", "keyId": null, "nonce": null}` and the same body as stored.
 
 ### 7.4 Grouping
@@ -496,8 +500,10 @@ All session + signed (§3.2). Lists are paged: `?after=<cursor>&limit=<1 to 100>
 `{"items": [...], "next": "<cursor>" | null}`. The roles each needs are
 [server design 04](../server/04-permissions.md). The endpoints are listed in
 [server design 03 §13](../server/03-protocol.md); their request and answer bodies are the JSON Schemas
-in `server/packages/protocol/schemas/` (to be written with phase 0 of the implementation plan), which
-are normative for them.
+in [`server/packages/protocol/schemas/`](../../server/packages/protocol/schemas/) (`management.schema.json`), which
+are normative for them. The schemas for every other message in this spec are beside it
+(`common`, `http`, `live`, `archive`); where a schema and this text differ, this text wins and the
+schema is fixed.
 
 **Confirmed actions.** These MUST carry `"confirm": "<the target's name as shown>"` in the body, or
 are refused with `confirm_required`: role changes to or from admin, erasing a person, revoking another
@@ -598,11 +604,20 @@ reader MUST refuse an archive with a higher `format` than it knows.
 ## 17. Conformance
 
 A server conforms if it passes the shared conformance suite (`server/packages/testkit`) and the test
-vectors in `docs/specs/vectors/15/` (to be written with phase 0): example frames, segments, tokens,
-signatures and their expected answers. A client conforms if it produces and accepts the same vectors.
+vectors in [`docs/specs/vectors/15/`](vectors/15/): signatures, tokens, batches, frames, segments, codes,
+times past 2038 and in 2100, and example messages, each with its expected answer (accept, or the error
+to refuse with). A client conforms if it produces and accepts the same vectors.
+
+The vectors are made by `server/tools/vectors/generate.mjs` from fixed test keys (the Ed25519 key is
+RFC 8032 test 1; nothing in them is secret) and checked by `check.mjs` (the rules, written separately
+from the generator) and `check_schemas.py` (every example against its schema). Compressed bytes can
+differ between DEFLATE libraries, so an implementation compares what a body inflates to, and the
+digest of the bytes as given.
 
 ## Changelog
 
+- **4 December 2026.** Batch frame headers carry `size` (§6.1), so frames can follow each other in a
+  stream or segment. JSON Schemas and test vectors written (§12, §17).
 - **4 December 2026.** Times and counters are 64-bit (§2.5). Server-to-server moves and the organisation archive (§16).
 - **4 December 2026.** First draft, from the server design (`docs/server/03-protocol.md`), with the
   owner's answers of 4 December: two devices per person, device codes, the server address in links.

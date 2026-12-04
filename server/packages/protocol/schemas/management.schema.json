@@ -1,0 +1,976 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openote.dev/schemas/15/management.schema.json",
+  "title": "Management API bodies (spec 15 §12)",
+  "$defs": {
+    "org": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "kind": {
+          "enum": [
+            "school",
+            "business"
+          ]
+        },
+        "timeZone": {
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "locale": {
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "state": {
+          "enum": [
+            "setup",
+            "active",
+            "moving",
+            "moved"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "timeZone",
+        "state"
+      ]
+    },
+    "orgPatch": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "kind": {
+          "enum": [
+            "school",
+            "business"
+          ]
+        },
+        "timeZone": {
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "locale": {
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "confirm": {
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      },
+      "required": []
+    },
+    "settings": {
+      "type": "object",
+      "description": "Setting key -> {value, default, changed}. Keys are server design 02 §2",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "value": {},
+          "default": {},
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "default",
+          "changed"
+        ]
+      }
+    },
+    "settingsPatch": {
+      "type": "object",
+      "maxProperties": 64,
+      "properties": {
+        "confirm": {
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "person": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "role": {
+          "$ref": "common.schema.json#/$defs/role"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "active",
+            "suspended",
+            "erased"
+          ]
+        },
+        "memberId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "email": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 254
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "storageLimit": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "used": {
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "lastSeen": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spaces": {
+          "$ref": "common.schema.json#/$defs/count"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "role",
+        "status"
+      ]
+    },
+    "people": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "name": {
+                "$ref": "common.schema.json#/$defs/name"
+              },
+              "role": {
+                "$ref": "common.schema.json#/$defs/role"
+              },
+              "status": {
+                "enum": [
+                  "pending",
+                  "active",
+                  "suspended",
+                  "erased"
+                ]
+              },
+              "memberId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "email": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 254
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "storageLimit": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/count"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "used": {
+                "$ref": "common.schema.json#/$defs/count"
+              },
+              "lastSeen": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "spaces": {
+                "$ref": "common.schema.json#/$defs/count"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "role",
+              "status"
+            ]
+          }
+        },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next"
+      ]
+    },
+    "personPatch": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "role": {
+          "$ref": "common.schema.json#/$defs/role"
+        },
+        "memberId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "email": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 254
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "storageLimit": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confirm": {
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      },
+      "required": []
+    },
+    "erase": {
+      "type": "object",
+      "properties": {
+        "what": {
+          "enum": [
+            "everything",
+            "nameOnly"
+          ]
+        },
+        "confirm": {
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      },
+      "required": [
+        "what",
+        "confirm"
+      ]
+    },
+    "signInCode": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "common.schema.json#/$defs/shortCode"
+        },
+        "link": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "expires": {
+          "$ref": "common.schema.json#/$defs/time"
+        },
+        "replaces": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "device": {
+                  "$ref": "common.schema.json#/$defs/deviceId"
+                },
+                "label": {
+                  "$ref": "common.schema.json#/$defs/name"
+                }
+              },
+              "required": [
+                "device",
+                "label"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "link",
+        "expires",
+        "replaces"
+      ]
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "scope": {
+          "enum": [
+            "staff",
+            "space"
+          ]
+        },
+        "space": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "memberId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "platform": {
+          "$ref": "common.schema.json#/$defs/platform"
+        },
+        "created": {
+          "$ref": "common.schema.json#/$defs/time"
+        },
+        "rosterMatch": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "memberId": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "name": {
+                  "$ref": "common.schema.json#/$defs/name"
+                },
+                "exact": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "memberId",
+                "name",
+                "exact"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "name",
+        "platform",
+        "created"
+      ]
+    },
+    "code": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "scope": {
+          "enum": [
+            "staff",
+            "space",
+            "device"
+          ]
+        },
+        "space": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "short": {
+          "$ref": "common.schema.json#/$defs/shortCode"
+        },
+        "link": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "state": {
+          "enum": [
+            "active",
+            "paused",
+            "replaced",
+            "used"
+          ]
+        },
+        "expires": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "short",
+        "state"
+      ]
+    },
+    "space": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "color": {
+          "$ref": "common.schema.json#/$defs/color"
+        },
+        "layout": {
+          "enum": [
+            "class",
+            "team",
+            "team-private"
+          ]
+        },
+        "joinMode": {
+          "enum": [
+            "approve",
+            "open"
+          ]
+        },
+        "joinClosesAt": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "joinLimit": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "options": {
+          "type": "object"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "archived",
+            "deleted"
+          ]
+        },
+        "leads": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        },
+        "members": {
+          "$ref": "common.schema.json#/$defs/count"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "color",
+        "layout",
+        "joinMode",
+        "state"
+      ]
+    },
+    "spaceCreate": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "color": {
+          "$ref": "common.schema.json#/$defs/color"
+        },
+        "layout": {
+          "enum": [
+            "class",
+            "team",
+            "team-private"
+          ]
+        },
+        "joinMode": {
+          "enum": [
+            "approve",
+            "open"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "color",
+        "layout"
+      ]
+    },
+    "member": {
+      "type": "object",
+      "properties": {
+        "person": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "spaceRole": {
+          "$ref": "common.schema.json#/$defs/spaceRole"
+        },
+        "nickname": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/name"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "memberId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "opened": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "person",
+        "name",
+        "spaceRole"
+      ]
+    },
+    "memberAdd": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "person": {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            "spaceRole": {
+              "$ref": "common.schema.json#/$defs/spaceRole"
+            }
+          },
+          "required": [
+            "person",
+            "spaceRole"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "memberId": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "spaceRole": {
+              "$ref": "common.schema.json#/$defs/spaceRole"
+            }
+          },
+          "required": [
+            "memberId",
+            "spaceRole"
+          ]
+        }
+      ]
+    },
+    "handover": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "confirm": {
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      },
+      "required": [
+        "to",
+        "confirm"
+      ]
+    },
+    "grant": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "pattern": "^(person:[0-9a-f-]{36}|space:[0-9a-f-]{36}:(lead|member)|group:[0-9a-f-]{36})$"
+        },
+        "level": {
+          "$ref": "common.schema.json#/$defs/level"
+        }
+      },
+      "required": [
+        "subject",
+        "level"
+      ]
+    },
+    "grants": {
+      "type": "object",
+      "properties": {
+        "grants": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/grant"
+          }
+        }
+      },
+      "required": [
+        "grants"
+      ]
+    },
+    "usage": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "byPerson": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "person": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "bytes": {
+                "$ref": "common.schema.json#/$defs/count"
+              }
+            },
+            "required": [
+              "person",
+              "bytes"
+            ]
+          }
+        },
+        "byNotebook": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "notebook": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "bytes": {
+                "$ref": "common.schema.json#/$defs/count"
+              }
+            },
+            "required": [
+              "notebook",
+              "bytes"
+            ]
+          }
+        }
+      },
+      "required": [
+        "total",
+        "byPerson",
+        "byNotebook"
+      ]
+    },
+    "auditEntry": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "$ref": "common.schema.json#/$defs/time"
+        },
+        "actor": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "type": "string",
+          "pattern": "^[a-z]+(\\.[a-z-]+)+$"
+        },
+        "target": {
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "detail": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "at",
+        "actor",
+        "action",
+        "target",
+        "detail"
+      ]
+    },
+    "updates": {
+      "type": "object",
+      "properties": {
+        "auto": {
+          "type": "boolean"
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/version"
+        },
+        "available": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "$ref": "common.schema.json#/$defs/version"
+                },
+                "urgent": {
+                  "type": "boolean"
+                },
+                "notes": {
+                  "$ref": "common.schema.json#/$defs/text"
+                }
+              },
+              "required": [
+                "version",
+                "urgent",
+                "notes"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "$ref": "common.schema.json#/$defs/time"
+              },
+              "kind": {
+                "enum": [
+                  "checked",
+                  "downloaded",
+                  "verified",
+                  "installed",
+                  "rolled-back",
+                  "failed",
+                  "skipped"
+                ]
+              },
+              "version": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/version"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "urgent": {
+                "type": "boolean"
+              },
+              "detail": {
+                "$ref": "common.schema.json#/$defs/text"
+              }
+            },
+            "required": [
+              "at",
+              "kind",
+              "version",
+              "urgent",
+              "detail"
+            ]
+          }
+        }
+      },
+      "required": [
+        "auto",
+        "time",
+        "version",
+        "available",
+        "history"
+      ]
+    },
+    "updatesPatch": {
+      "type": "object",
+      "properties": {
+        "auto": {
+          "type": "boolean"
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "confirm": {
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      },
+      "required": []
+    },
+    "pendingAction": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "action": {
+          "enum": [
+            "move",
+            "remove"
+          ]
+        },
+        "by": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "created": {
+          "$ref": "common.schema.json#/$defs/time"
+        },
+        "expires": {
+          "$ref": "common.schema.json#/$defs/time"
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "by",
+        "created",
+        "expires"
+      ]
+    }
+  }
+}

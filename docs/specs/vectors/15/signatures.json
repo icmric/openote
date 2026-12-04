@@ -1,0 +1,96 @@
+{
+  "about": "Spec 15 §3.2 signed requests and §4.3 the session challenge. Ed25519 (RFC 8032). Times are Unix milliseconds and must be handled past 2038.",
+  "seed": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+  "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "device": "0198f3c2-0000-7000-8000-00000000d001",
+  "origin": "https://notes.riverside.example",
+  "requests": [
+    {
+      "name": "post with body",
+      "method": "POST",
+      "path": "/api/v1/admin/people/0198f3c2-0000-7000-8000-0000000000a2/erase",
+      "time": 1796083200000,
+      "body": "{\"what\":\"everything\",\"confirm\":\"Sam Lee\"}",
+      "signedText": "openote-req-v1\nhttps://notes.riverside.example\nPOST\n/api/v1/admin/people/0198f3c2-0000-7000-8000-0000000000a2/erase\n1796083200000\n9586959a09da1c6a8c19c37f5106fd8b2c1f60216ac7655098117bc73c6a1cb8",
+      "header": "t=1796083200000,d=0198f3c2-0000-7000-8000-00000000d001,s=FCCpBQrQWsS-LbF2h75mtCZrUKKjvTwsNrVWxM-Oi55HtM7Bv36l6EZ4eAuy6VTFUOy2w4bm6UlqOe8VtcpoBQ",
+      "signature": "FCCpBQrQWsS-LbF2h75mtCZrUKKjvTwsNrVWxM-Oi55HtM7Bv36l6EZ4eAuy6VTFUOy2w4bm6UlqOe8VtcpoBQ",
+      "valid": true
+    },
+    {
+      "name": "get, no body",
+      "method": "GET",
+      "path": "/api/v1/admin/people?limit=50&after=abc",
+      "time": 1796083200000,
+      "body": "",
+      "signedText": "openote-req-v1\nhttps://notes.riverside.example\nGET\n/api/v1/admin/people?limit=50&after=abc\n1796083200000\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "header": "t=1796083200000,d=0198f3c2-0000-7000-8000-00000000d001,s=Oa7ZOnfs0oLTysi9Egrmi1uxb_pA_pBSMLy_3goszaKAi9uHsyj5SA94qf_iOng0m99ysChVyMb5KltHos4BAw",
+      "signature": "Oa7ZOnfs0oLTysi9Egrmi1uxb_pA_pBSMLy_3goszaKAi9uHsyj5SA94qf_iOng0m99ysChVyMb5KltHos4BAw",
+      "valid": true
+    },
+    {
+      "name": "time after 2038",
+      "method": "POST",
+      "path": "/api/v1/join",
+      "time": 2147483648000,
+      "body": "{\"code\":\"K7MP-Q2XH\"}",
+      "signedText": "openote-req-v1\nhttps://notes.riverside.example\nPOST\n/api/v1/join\n2147483648000\n8495f76a5b4b94bd64c1a2f2a416b4229818cf3eaeb34660cf7d8b6ae18473ab",
+      "header": "t=2147483648000,d=0198f3c2-0000-7000-8000-00000000d001,s=mndpwnsVBkiIchs79ohb7p7tPV7qM8-Z1yvUHTcFtImpraD7N1ij77qMDqsb75R1uq1FQqWIo7J0CzRxp0AxCg",
+      "signature": "mndpwnsVBkiIchs79ohb7p7tPV7qM8-Z1yvUHTcFtImpraD7N1ij77qMDqsb75R1uq1FQqWIo7J0CzRxp0AxCg",
+      "valid": true
+    },
+    {
+      "name": "time in 2100",
+      "method": "GET",
+      "path": "/api/v1/admin/org",
+      "time": 4102444800000,
+      "body": "",
+      "signedText": "openote-req-v1\nhttps://notes.riverside.example\nGET\n/api/v1/admin/org\n4102444800000\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "header": "t=4102444800000,d=0198f3c2-0000-7000-8000-00000000d001,s=cP67jygad5ODZsF6Y6R6aI_QQDGGdYHGfagO3y2VU9F5hjK6XpKLEb5U25LhBcjTmB6jQwCDMR_DBJJvsyarAA",
+      "signature": "cP67jygad5ODZsF6Y6R6aI_QQDGGdYHGfagO3y2VU9F5hjK6XpKLEb5U25LhBcjTmB6jQwCDMR_DBJJvsyarAA",
+      "valid": true
+    },
+    {
+      "name": "wrong origin (signed for another server)",
+      "method": "POST",
+      "path": "/api/v1/admin/people/0198f3c2-0000-7000-8000-0000000000a2/erase",
+      "time": 1796083200000,
+      "body": "{\"what\":\"everything\",\"confirm\":\"Sam Lee\"}",
+      "signedText": "openote-req-v1\nhttps://notes.riverside.example\nPOST\n/api/v1/admin/people/0198f3c2-0000-7000-8000-0000000000a2/erase\n1796083200000\n9586959a09da1c6a8c19c37f5106fd8b2c1f60216ac7655098117bc73c6a1cb8",
+      "header": "t=1796083200000,d=0198f3c2-0000-7000-8000-00000000d001,s=FCCpBQrQWsS-LbF2h75mtCZrUKKjvTwsNrVWxM-Oi55HtM7Bv36l6EZ4eAuy6VTFUOy2w4bm6UlqOe8VtcpoBQ",
+      "signature": "FCCpBQrQWsS-LbF2h75mtCZrUKKjvTwsNrVWxM-Oi55HtM7Bv36l6EZ4eAuy6VTFUOy2w4bm6UlqOe8VtcpoBQ",
+      "valid": false,
+      "checkOrigin": "https://evil.example",
+      "error": "bad_signature"
+    },
+    {
+      "name": "body changed after signing",
+      "method": "POST",
+      "path": "/api/v1/admin/people/0198f3c2-0000-7000-8000-0000000000a2/erase",
+      "time": 1796083200000,
+      "body": "{\"what\":\"nameOnly\",\"confirm\":\"Sam Lee\"}",
+      "signedText": "openote-req-v1\nhttps://notes.riverside.example\nPOST\n/api/v1/admin/people/0198f3c2-0000-7000-8000-0000000000a2/erase\n1796083200000\n9586959a09da1c6a8c19c37f5106fd8b2c1f60216ac7655098117bc73c6a1cb8",
+      "header": "t=1796083200000,d=0198f3c2-0000-7000-8000-00000000d001,s=FCCpBQrQWsS-LbF2h75mtCZrUKKjvTwsNrVWxM-Oi55HtM7Bv36l6EZ4eAuy6VTFUOy2w4bm6UlqOe8VtcpoBQ",
+      "signature": "FCCpBQrQWsS-LbF2h75mtCZrUKKjvTwsNrVWxM-Oi55HtM7Bv36l6EZ4eAuy6VTFUOy2w4bm6UlqOe8VtcpoBQ",
+      "valid": false,
+      "error": "bad_signature"
+    },
+    {
+      "name": "clock 61 seconds apart",
+      "method": "POST",
+      "path": "/api/v1/admin/people/0198f3c2-0000-7000-8000-0000000000a2/erase",
+      "time": 1796083200000,
+      "body": "{\"what\":\"everything\",\"confirm\":\"Sam Lee\"}",
+      "signedText": "openote-req-v1\nhttps://notes.riverside.example\nPOST\n/api/v1/admin/people/0198f3c2-0000-7000-8000-0000000000a2/erase\n1796083200000\n9586959a09da1c6a8c19c37f5106fd8b2c1f60216ac7655098117bc73c6a1cb8",
+      "header": "t=1796083200000,d=0198f3c2-0000-7000-8000-00000000d001,s=FCCpBQrQWsS-LbF2h75mtCZrUKKjvTwsNrVWxM-Oi55HtM7Bv36l6EZ4eAuy6VTFUOy2w4bm6UlqOe8VtcpoBQ",
+      "signature": "FCCpBQrQWsS-LbF2h75mtCZrUKKjvTwsNrVWxM-Oi55HtM7Bv36l6EZ4eAuy6VTFUOy2w4bm6UlqOe8VtcpoBQ",
+      "valid": false,
+      "serverTime": 1796083261000,
+      "error": "bad_signature"
+    }
+  ],
+  "session": {
+    "nonce": "v2IqcF1sdizXk1x5rCaHxbw6gUcYcyzRrUhftm98B3Q",
+    "signedText": "openote-session-v1\nhttps://notes.riverside.example\nv2IqcF1sdizXk1x5rCaHxbw6gUcYcyzRrUhftm98B3Q",
+    "signature": "JFdCU7G8dPol-LEFcSX8vLdNEd-v8NED6CRd9we3j88YEp7NfySxiZscfHBCMp4XF8X-WkNGm8P5dDpO8k_vDw"
+  }
+}

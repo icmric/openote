@@ -1,0 +1,726 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openote.dev/schemas/15/live.schema.json",
+  "title": "Live connection messages and frame headers (spec 15 §6, §7, §10)",
+  "$defs": {
+    "hello": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "hello"
+        },
+        "have": {
+          "$ref": "common.schema.json#/$defs/pos"
+        },
+        "epoch": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "live": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "t",
+        "have",
+        "epoch",
+        "live"
+      ]
+    },
+    "welcome": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "welcome"
+        },
+        "epoch": {
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "level": {
+          "$ref": "common.schema.json#/$defs/level"
+        },
+        "state": {
+          "$ref": "common.schema.json#/$defs/notebookState"
+        },
+        "lastPos": {
+          "$ref": "common.schema.json#/$defs/pos"
+        },
+        "sendEvery": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 10000
+        },
+        "logs": {
+          "type": "array",
+          "maxItems": 100000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "log": {
+                "$ref": "common.schema.json#/$defs/logId"
+              },
+              "device": {
+                "$ref": "common.schema.json#/$defs/deviceId"
+              },
+              "lastSeq": {
+                "$ref": "common.schema.json#/$defs/count"
+              },
+              "retired": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "log",
+              "device",
+              "lastSeq",
+              "retired"
+            ]
+          }
+        },
+        "people": {
+          "type": "array",
+          "maxItems": 100000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "device": {
+                "$ref": "common.schema.json#/$defs/deviceId"
+              },
+              "name": {
+                "$ref": "common.schema.json#/$defs/name"
+              },
+              "role": {
+                "$ref": "common.schema.json#/$defs/spaceRole"
+              }
+            },
+            "required": [
+              "device",
+              "name",
+              "role"
+            ]
+          }
+        },
+        "devices": {
+          "type": "array",
+          "maxItems": 100000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "device": {
+                "$ref": "common.schema.json#/$defs/deviceId"
+              },
+              "pos": {
+                "$ref": "common.schema.json#/$defs/pos"
+              }
+            },
+            "required": [
+              "device",
+              "pos"
+            ]
+          }
+        }
+      },
+      "required": [
+        "t",
+        "epoch",
+        "level",
+        "state",
+        "lastPos",
+        "sendEvery",
+        "logs",
+        "people",
+        "devices"
+      ]
+    },
+    "push": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "push"
+        },
+        "ref": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "log": {
+          "$ref": "common.schema.json#/$defs/logId"
+        },
+        "firstSeq": {
+          "$ref": "common.schema.json#/$defs/seq"
+        },
+        "lastSeq": {
+          "$ref": "common.schema.json#/$defs/seq"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "codec": {
+          "$ref": "common.schema.json#/$defs/codec"
+        },
+        "digest": {
+          "$ref": "common.schema.json#/$defs/digest"
+        },
+        "refs": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "common.schema.json#/$defs/fileId"
+          }
+        },
+        "keyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nonce": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/b64url"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "import": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "t",
+        "ref",
+        "log",
+        "firstSeq",
+        "lastSeq",
+        "size",
+        "codec",
+        "digest",
+        "refs"
+      ]
+    },
+    "ack": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "ack"
+        },
+        "ref": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pos": {
+          "$ref": "common.schema.json#/$defs/pos"
+        }
+      },
+      "required": [
+        "t",
+        "ref",
+        "pos"
+      ]
+    },
+    "nack": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "nack"
+        },
+        "ref": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": {
+          "$ref": "common.schema.json#/$defs/errorCode"
+        },
+        "lastSeq": {
+          "$ref": "common.schema.json#/$defs/count"
+        }
+      },
+      "required": [
+        "t",
+        "ref",
+        "error"
+      ]
+    },
+    "batch": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "batch"
+        },
+        "pos": {
+          "$ref": "common.schema.json#/$defs/pos"
+        },
+        "log": {
+          "$ref": "common.schema.json#/$defs/logId"
+        },
+        "device": {
+          "$ref": "common.schema.json#/$defs/deviceId"
+        },
+        "firstSeq": {
+          "$ref": "common.schema.json#/$defs/seq"
+        },
+        "lastSeq": {
+          "$ref": "common.schema.json#/$defs/seq"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "codec": {
+          "$ref": "common.schema.json#/$defs/codec"
+        },
+        "keyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nonce": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/b64url"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "t",
+        "pos",
+        "log",
+        "device",
+        "firstSeq",
+        "lastSeq",
+        "size",
+        "codec",
+        "keyId",
+        "nonce"
+      ]
+    },
+    "segment": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "segment"
+        },
+        "firstPos": {
+          "$ref": "common.schema.json#/$defs/pos"
+        },
+        "lastPos": {
+          "$ref": "common.schema.json#/$defs/pos"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^/api/v1/n/[0-9a-f-]{36}/seg/[0-9a-f]{64}$"
+        },
+        "size": {
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "digest": {
+          "$ref": "common.schema.json#/$defs/digest"
+        }
+      },
+      "required": [
+        "t",
+        "firstPos",
+        "lastPos",
+        "url",
+        "size",
+        "digest"
+      ]
+    },
+    "caughtUp": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "caughtUp"
+        },
+        "pos": {
+          "$ref": "common.schema.json#/$defs/pos"
+        }
+      },
+      "required": [
+        "t",
+        "pos"
+      ]
+    },
+    "devicePut": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "device.put"
+        },
+        "ref": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "doc": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "t",
+        "ref",
+        "doc"
+      ]
+    },
+    "device": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "device"
+        },
+        "device": {
+          "$ref": "common.schema.json#/$defs/deviceId"
+        },
+        "doc": {
+          "type": "object"
+        },
+        "pos": {
+          "$ref": "common.schema.json#/$defs/pos"
+        }
+      },
+      "required": [
+        "t",
+        "device",
+        "doc",
+        "pos"
+      ]
+    },
+    "access": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "access"
+        },
+        "level": {
+          "enum": [
+            "read",
+            "write",
+            "manage",
+            "none"
+          ]
+        }
+      },
+      "required": [
+        "t",
+        "level"
+      ]
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "state"
+        },
+        "state": {
+          "$ref": "common.schema.json#/$defs/notebookState"
+        }
+      },
+      "required": [
+        "t",
+        "state"
+      ]
+    },
+    "logWithdrawn": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "log.withdrawn"
+        },
+        "log": {
+          "$ref": "common.schema.json#/$defs/logId"
+        }
+      },
+      "required": [
+        "t",
+        "log"
+      ]
+    },
+    "pace": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "pace"
+        },
+        "sendEvery": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "t",
+        "sendEvery"
+      ]
+    },
+    "hereUp": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "here"
+        },
+        "page": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "box": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sharing": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "t",
+        "page",
+        "box",
+        "x",
+        "y",
+        "sharing"
+      ]
+    },
+    "hereDown": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "here"
+        },
+        "device": {
+          "$ref": "common.schema.json#/$defs/deviceId"
+        },
+        "page": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "box": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sharing": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "t",
+        "device",
+        "page",
+        "box",
+        "x",
+        "y",
+        "sharing"
+      ]
+    },
+    "gone": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "gone"
+        },
+        "device": {
+          "$ref": "common.schema.json#/$defs/deviceId"
+        }
+      },
+      "required": [
+        "t",
+        "device"
+      ]
+    },
+    "ping": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "ping"
+        }
+      },
+      "required": [
+        "t"
+      ]
+    },
+    "pong": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "pong"
+        }
+      },
+      "required": [
+        "t"
+      ]
+    },
+    "bye": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "bye"
+        },
+        "reason": {
+          "enum": [
+            "update",
+            "moved",
+            "revoked",
+            "idle",
+            "busy"
+          ]
+        },
+        "retryAfter": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        }
+      },
+      "required": [
+        "t",
+        "reason"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "error"
+        },
+        "error": {
+          "$ref": "common.schema.json#/$defs/errorCode"
+        },
+        "ref": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "t",
+        "error"
+      ]
+    },
+    "fromClient": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/hello"
+        },
+        {
+          "$ref": "#/$defs/push"
+        },
+        {
+          "$ref": "#/$defs/devicePut"
+        },
+        {
+          "$ref": "#/$defs/hereUp"
+        },
+        {
+          "$ref": "#/$defs/ping"
+        },
+        {
+          "$ref": "#/$defs/pong"
+        }
+      ]
+    },
+    "fromServer": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/welcome"
+        },
+        {
+          "$ref": "#/$defs/ack"
+        },
+        {
+          "$ref": "#/$defs/nack"
+        },
+        {
+          "$ref": "#/$defs/batch"
+        },
+        {
+          "$ref": "#/$defs/segment"
+        },
+        {
+          "$ref": "#/$defs/caughtUp"
+        },
+        {
+          "$ref": "#/$defs/device"
+        },
+        {
+          "$ref": "#/$defs/access"
+        },
+        {
+          "$ref": "#/$defs/state"
+        },
+        {
+          "$ref": "#/$defs/logWithdrawn"
+        },
+        {
+          "$ref": "#/$defs/pace"
+        },
+        {
+          "$ref": "#/$defs/hereDown"
+        },
+        {
+          "$ref": "#/$defs/gone"
+        },
+        {
+          "$ref": "#/$defs/ping"
+        },
+        {
+          "$ref": "#/$defs/pong"
+        },
+        {
+          "$ref": "#/$defs/bye"
+        },
+        {
+          "$ref": "#/$defs/error"
+        }
+      ]
+    }
+  }
+}

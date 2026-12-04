@@ -196,7 +196,7 @@ bytes.
 **App → server** (`push`):
 
 ```json
-{"t": "push", "ref": 77, "log": "0198…", "firstSeq": 413, "lastSeq": 431,
+{"t": "push", "ref": 77, "log": "0198…", "firstSeq": 413, "lastSeq": 431, "size": 2087,
  "codec": "jsonl+deflate", "digest": "<sha256 of bytes, base64url>",
  "refs": ["sha256:9f2c…"], "keyId": null, "nonce": null}
 ```

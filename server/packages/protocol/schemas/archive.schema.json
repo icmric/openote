@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openote.dev/schemas/15/archive.schema.json",
+  "title": "Server-to-server moves and the organisation archive (spec 15 §16)",
+  "$defs": {
+    "archive": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "org": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "server": {
+          "$ref": "common.schema.json#/$defs/version"
+        },
+        "createdAt": {
+          "$ref": "common.schema.json#/$defs/time"
+        }
+      },
+      "required": [
+        "format",
+        "org",
+        "server",
+        "createdAt"
+      ]
+    },
+    "notebookMeta": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "kind": {
+          "$ref": "common.schema.json#/$defs/notebookKind"
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "space": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "$ref": "common.schema.json#/$defs/notebookState"
+        },
+        "lastPos": {
+          "$ref": "common.schema.json#/$defs/pos"
+        },
+        "epoch": {
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "logs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "log": {
+                "$ref": "common.schema.json#/$defs/logId"
+              },
+              "device": {
+                "$ref": "common.schema.json#/$defs/deviceId"
+              },
+              "person": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "origin": {
+                "enum": [
+                  "live",
+                  "import",
+                  "import-copy"
+                ]
+              },
+              "lastSeq": {
+                "$ref": "common.schema.json#/$defs/count"
+              }
+            },
+            "required": [
+              "log",
+              "device",
+              "person",
+              "origin",
+              "lastSeq"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "space",
+        "state",
+        "lastPos",
+        "epoch",
+        "logs"
+      ]
+    },
+    "moveBegin": {
+      "type": "object",
+      "properties": {
+        "org": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "fromServer": {
+          "$ref": "common.schema.json#/$defs/version"
+        },
+        "protocol": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "org",
+        "fromServer",
+        "protocol"
+      ]
+    },
+    "moveCheck": {
+      "type": "object",
+      "properties": {
+        "notebooks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "lastPos": {
+                "$ref": "common.schema.json#/$defs/pos"
+              },
+              "digest": {
+                "$ref": "common.schema.json#/$defs/digest"
+              }
+            },
+            "required": [
+              "lastPos",
+              "digest"
+            ]
+          }
+        }
+      },
+      "required": [
+        "notebooks"
+      ]
+    }
+  }
+}
