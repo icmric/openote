@@ -1,0 +1,760 @@
+<title>Openote Server screens</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0,0&display=block" rel="stylesheet">
+<style>
+/* VOICE work: a design board of proposed screens, read by the owner before anything is built
+   IDEA Openote's own design board: artboards on a quiet ground, each a faithful window in the app's tokens
+   PICTURE the screens themselves, at real size, grouped by who meets them
+   COLOUR the app's tokens: paper and night surfaces, ink primary, brass never on a button
+   TYPE Inter (the app's face), JetBrains Mono for codes and addresses
+   LAYOUT a modest title, then bands per audience; artboards wrap in a grid, one column on a phone */
+:root{color-scheme:light dark;
+--ground:light-dark(#ECEAE4,#121116);
+--canvas:light-dark(#FFFFFF,#17161C);
+--chrome:light-dark(#FAF9F7,#1E1D24);
+--chrome2:light-dark(#F2F1ED,#26252E);
+--raised:light-dark(#FFFFFF,#26252E);
+--border:light-dark(#E7E5DF,#33313C);
+--strong:light-dark(#D6D3CA,#45424F);
+--text:light-dark(#211F1B,#F6F4FA);
+--body:light-dark(#403D38,#E6E3EC);
+--muted:light-dark(#6E6B63,#B8B4C2);
+--faint:light-dark(#9A968C,#8E8A99);
+--ink:light-dark(#4A45D6,#7B7FEE);
+--inkText:light-dark(#3D38B4,#9AA0F5);
+--onInk:light-dark(#FFFFFF,#17161C);
+--tint:light-dark(rgba(74,69,214,.13),rgba(123,127,238,.26));
+--tintSoft:light-dark(rgba(74,69,214,.07),rgba(123,127,238,.12));
+--brass:light-dark(#D9971F,#EBB24A);
+--danger:light-dark(#C63838,#F07373);
+--success:light-dark(#2E8B57,#5FCB8A);
+--warning:light-dark(#C67A12,#F0B03E);
+--teal:light-dark(#1F8A8A,#4CC2C2);
+--rose:light-dark(#C0407A,#E27BAA);
+--fern:light-dark(#4F8A3A,#86C26C);
+--shadow:light-dark(0 8px 32px rgba(20,18,30,.16),0 8px 32px rgba(0,0,0,.5));
+--shadow1:light-dark(0 2px 8px rgba(20,18,30,.08),0 2px 8px rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--body);font:13px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:28px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top h1{font-size:34px;line-height:1.08;letter-spacing:-.02em;color:var(--text);margin:0 0 8px;font-weight:700}
+.top p{font-size:15px;max-width:72ch;margin:0;color:var(--muted)}
+.top .meta{margin-top:12px;font-size:13px;color:var(--muted)}
+h2.group{font-size:20px;color:var(--text);margin:0 0 4px;letter-spacing:-.01em}
+p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:28px 24px;align-items:start}
+.boards.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,880px),1fr))}
+.board{display:flex;flex-direction:column;gap:10px}
+.cap{display:flex;gap:10px;align-items:baseline}
+.cap b{font-family:"JetBrains Mono",monospace;font-weight:400;font-size:12px;color:var(--inkText);background:var(--tintSoft);padding:1px 6px;border-radius:4px}
+.cap span{font-size:14px;color:var(--text);font-weight:600}
+.cap i{font-style:normal;color:var(--muted);font-size:12.5px;margin-left:auto;text-align:right}
+.stage{overflow-x:auto;padding:2px}
+.ms{font-family:"Material Symbols Outlined";font-weight:normal;font-style:normal;font-size:18px;line-height:1;display:inline-block;vertical-align:-4px;letter-spacing:normal;text-transform:none;white-space:nowrap;-webkit-font-feature-settings:"liga";font-feature-settings:"liga"}
+.ms.s16{font-size:16px;vertical-align:-3px}
+.ms.s20{font-size:20px}
+/* windows */
+.win{background:var(--raised);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;color:var(--body)}
+.win .title{font-size:17px;font-weight:600;color:var(--text);padding:20px 24px 4px}
+.win .body{padding:12px 24px 16px}
+.win .foot{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px 14px;align-items:center}
+.win .foot .left{margin-right:auto}
+.win p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:6px;font:500 13px Inter,sans-serif;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--ink);color:var(--onInk)}
+.btn.tonal{background:var(--tint);color:var(--inkText)}
+.btn.std{border-color:var(--strong)}
+.btn.quiet{color:var(--ink)}
+.btn.quiet.dim{color:var(--muted)}
+.btn.red{color:var(--danger);border-color:var(--strong)}
+.btn.redfill{background:var(--danger);color:#fff}
+.btn.full{width:100%;justify-content:center}
+.btn[disabled]{color:var(--faint);background:var(--chrome2)}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field label{font-size:12px;color:var(--muted)}
+.input{height:32px;border:1px solid var(--strong);border-radius:4px;padding:0 10px;display:flex;align-items:center;color:var(--text);background:var(--canvas);font-size:13px}
+.input.focus{border-color:var(--ink);box-shadow:0 0 0 2px var(--tint)}
+.input.code{font-family:"JetBrains Mono",monospace;font-size:20px;letter-spacing:.12em;height:46px;justify-content:center}
+.hint{font-size:12px;color:var(--muted)}
+.err{font-size:12px;color:var(--danger)}
+.sep{height:1px;background:var(--border);margin:12px 0}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1}
+.choice{border:1px solid var(--border);border-radius:8px;padding:10px 12px;display:flex;gap:10px;margin-bottom:8px}
+.choice.on{border-color:var(--ink);background:var(--tintSoft)}
+.radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--strong);margin-top:2px;flex:none}
+.choice.on .radio{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--raised);background:var(--ink)}
+.choice b{display:block;color:var(--text);font-weight:600}
+.choice span{color:var(--muted);font-size:12.5px}
+.tick{width:16px;height:16px;border-radius:4px;border:2px solid var(--strong);flex:none;display:inline-flex;align-items:center;justify-content:center}
+.tick.on{background:var(--ink);border-color:var(--ink);color:var(--onInk)}
+.tick.on::after{content:"";width:8px;height:4px;border:2px solid var(--onInk);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.switch{width:34px;height:20px;border-radius:999px;background:var(--strong);position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.switch.on{background:var(--ink)}
+.switch.on::after{left:17px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.badge{min-width:18px;height:18px;border-radius:999px;background:var(--ink);color:var(--onInk);font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.pill{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;background:var(--chrome2);color:var(--muted)}
+.pill.ok{color:var(--success)}
+.pill.warn{color:var(--warning)}
+.pill.ink{background:var(--tint);color:var(--inkText)}
+/* menu */
+.menu{background:var(--raised);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow1);padding:4px;width:300px}
+.mi{height:36px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:6px;color:var(--text)}
+.mi .ms{color:var(--muted)}
+.mi.hover{background:var(--tintSoft)}
+.mi.new{position:relative}
+.mhead{font-size:11px;color:var(--muted);padding:6px 12px 2px}
+.mdiv{height:1px;background:var(--border);margin:4px 0}
+/* two-pane management window */
+.mgr{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:520px}
+.rail{background:var(--chrome);border-right:1px solid var(--border);padding:14px 8px;display:flex;flex-direction:column;gap:2px}
+.rail .org{padding:2px 10px 12px}
+.rail .org b{display:block;color:var(--text);font-size:14px}
+.rail .org span{font-size:11.5px;color:var(--muted)}
+.ri{height:34px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:6px;color:var(--text)}
+.ri .ms{color:var(--muted)}
+.ri.on{background:var(--tint);color:var(--inkText);font-weight:600}
+.ri.on .ms{color:var(--inkText)}
+.ri .badge{margin-left:auto}
+.pane{padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.pane h3{margin:0;font-size:17px;color:var(--text)}
+.panehead{display:flex;align-items:center;gap:10px}
+.panehead h3{flex:1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--border);border-radius:8px;padding:12px;background:var(--canvas)}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-size:22px;font-weight:600;color:var(--text);margin-top:2px;letter-spacing:-.01em;white-space:nowrap}
+.tile .s{font-size:12px;color:var(--muted)}
+.bar{height:10px;border-radius:999px;background:var(--chrome2);display:flex;overflow:hidden}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.list{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-top:1px solid var(--border);background:var(--canvas)}
+.li:first-child{border-top:0}
+.li.sel{background:var(--tintSoft)}
+.li .name{color:var(--text);font-weight:600}
+.li .sub{font-size:12px;color:var(--muted)}
+.av{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;flex:none;color:#fff}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+.detail{border:1px solid var(--border);border-radius:8px;padding:14px;background:var(--canvas);display:flex;flex-direction:column;gap:10px}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;font-size:12.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;color:var(--text)}
+.search{height:30px;border:1px solid var(--strong);border-radius:6px;display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--faint);background:var(--canvas);min-width:180px}
+.seg{display:inline-flex;border:1px solid var(--strong);border-radius:6px;overflow:hidden}
+.seg span{padding:4px 10px;font-size:12px;color:var(--muted);border-left:1px solid var(--strong)}
+.seg span:first-child{border-left:0}
+.seg span.on{background:var(--tint);color:var(--inkText);font-weight:600}
+.setrow{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--border)}
+.setrow:first-of-type{border-top:0}
+.setrow .grow{flex:1}
+.setrow b{display:block;color:var(--text);font-weight:500}
+.setrow span.h{font-size:12px;color:var(--muted)}
+.subhead{font-size:12px;font-weight:600;color:var(--muted);margin:6px 0 -6px}
+.note{border-radius:8px;padding:10px 12px;display:flex;gap:10px;font-size:12.5px;background:var(--chrome2)}
+.note.warn{background:color-mix(in srgb,var(--warning) 12%,transparent);color:var(--text)}
+.note.warn .ms{color:var(--warning)}
+.note.danger{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--text)}
+.note.danger .ms{color:var(--danger)}
+.note .ms{color:var(--muted)}
+/* sidebar */
+.sb{width:260px;background:var(--chrome2);border:1px solid var(--border);border-radius:12px;padding:10px 6px;font-size:13px;color:var(--text);box-shadow:var(--shadow1)}
+.sbh{font-size:11px;color:var(--muted);padding:6px 10px 4px}
+.sbr{height:30px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:6px}
+.sbr.l1{padding-left:22px}
+.sbr.l2{padding-left:38px}
+.sbr.sel{background:var(--tint);color:var(--inkText);font-weight:600}
+.sbr .chev{color:var(--muted);font-size:16px;width:14px}
+.sbr .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbr .c{color:var(--muted);font-size:11.5px}
+.sbr .ms{color:var(--muted)}
+.spaceMark .ms{color:#fff!important}
+.spaceMark{width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.ring{width:12px;height:12px;border-radius:50%;border:2.5px solid currentColor;position:relative;flex:none}
+.ring::after{content:"";position:absolute;inset:2px;border-radius:50%;background:currentColor}
+.nbk{width:14px;height:16px;border-radius:2px 3px 3px 2px;border:2px solid currentColor;flex:none;position:relative}
+.status{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;background:var(--chrome);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--muted)}
+/* web pages */
+.web{background:var(--canvas);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow1)}
+.webbar{height:30px;background:var(--chrome2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 10px}
+.webbar .addr{flex:1;height:20px;border-radius:999px;background:var(--canvas);font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted);display:flex;align-items:center;padding:0 10px}
+.webbar i{width:9px;height:9px;border-radius:50%;background:var(--strong)}
+.webin{max-width:520px;margin:0 auto;padding:28px 20px 30px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);font-size:15px;margin-bottom:18px}
+.logo .nib{width:22px;height:22px;border-radius:6px;background:var(--ink);position:relative}
+.logo .nib::after{content:"";position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-radius:50%;background:var(--brass)}
+.webin h4{font-size:22px;letter-spacing:-.01em;color:var(--text);margin:0 0 6px}
+.step{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--border)}
+.step .n{width:24px;height:24px;border-radius:50%;background:var(--tint);color:var(--inkText);font-weight:600;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.step .c{flex:1}
+.step .c b{display:block;color:var(--text);margin-bottom:6px}
+.recovery{font-family:"JetBrains Mono",monospace;font-size:16px;letter-spacing:.06em;background:var(--chrome2);border:1px dashed var(--strong);border-radius:8px;padding:12px;text-align:center;color:var(--text)}
+.bigcode{font-family:"JetBrains Mono",monospace;font-size:44px;letter-spacing:.08em;color:var(--text);text-align:center;line-height:1.1}
+.qr{width:156px;height:156px;background:#fff;border-radius:8px;padding:8px;border:1px solid var(--border)}
+.prog{display:flex;flex-direction:column;gap:8px}
+.prog div{display:flex;align-items:center;gap:10px}
+.prog .ms{font-size:18px}
+.prog .done{color:var(--success)}
+.prog .now{color:var(--ink)}
+.prog .todo{color:var(--faint)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--tint);border-top-color:var(--ink);flex:none}
+@media(max-width:600px){.mgr{grid-template-columns:1fr}.rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border)}.rail .org{display:none}.split{grid-template-columns:1fr}.top h1{font-size:28px}}
+@media(prefers-reduced-motion:no-preference){.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}}
+</style>
+
+<div class="band top">
+  <h1>Openote Server screens</h1>
+  <p>Proposed screens for joining a server, running an organisation and setting a server up. Drawn in the app's own tokens (style guide §3, §5, §7a.2b) so they can be checked against the guide before anything is built. Each label matches a row in <span class="mono">docs/server/07-screens.md</span>.</p>
+  <p class="meta">Design draft, 4 December 2026. Names, numbers and the school are sample content. The QR code is a drawing, not a working code.</p>
+</div>
+
+<!-- ============ JOINING ============ -->
+<div class="band">
+<h2 class="group">Joining, for students and staff</h2>
+<p class="groupnote">Someone with a code, a link or a QR code gets from nothing to their class in the sidebar. No passwords: the device makes its own key and stays signed in.</p>
+<div class="boards">
+
+<div class="board" id="A1">
+  <div class="cap"><b>A1</b><span>Add notebook menu</span><i>Notebooks ▸ Add notebook</i></div>
+  <div class="stage"><div class="menu">
+    <div class="mi"><span class="ms">note_add</span>New notebook</div>
+    <div class="mi"><span class="ms">folder_open</span>Open from folder</div>
+    <div class="mi"><span class="ms">file_open</span>Open Openote file</div>
+    <div class="mi"><span class="ms">history</span>Restore from backup</div>
+    <div class="mdiv"></div>
+    <div class="mhead">Server</div>
+    <div class="mi hover"><span class="ms">group_add</span>Join with a code</div>
+    <div class="mi"><span class="ms">dns</span>Set up a server</div>
+    <div class="mdiv"></div>
+    <div class="mhead">Import from</div>
+    <div class="mi"><span class="ms">library_books</span>OneNote</div>
+    <div class="mi"><span class="ms">drive_folder_upload</span>Markdown</div>
+  </div></div>
+</div>
+
+<div class="board" id="A2">
+  <div class="cap"><b>A2</b><span>Join: the code</span><i>Opens with the code filled in from a link or QR</i></div>
+  <div class="stage"><div class="win" style="width:440px">
+    <div class="title">Join with a code</div>
+    <div class="body">
+      <p>Type the code your teacher or organisation gave you, or open their link.</p>
+      <div class="field"><div class="input code focus">KQ7M-2XHP</div></div>
+      <p class="hint">8 letters and numbers. Capitals don't matter.</p>
+    </div>
+    <div class="foot"><button class="btn quiet">Cancel</button><button class="btn primary">Next</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="A3">
+  <div class="cap"><b>A3</b><span>Join: who you are</span><i>The server says what this code joins</i></div>
+  <div class="stage"><div class="win" style="width:440px">
+    <div class="title">Join “Year 10 Physics”</div>
+    <div class="body">
+      <div class="row" style="margin-bottom:14px"><span class="spaceMark" style="background:var(--teal)"><span class="ms s16">school</span></span><div class="grow"><b style="color:var(--text)">Year 10 Physics</b><div class="small muted">Riverside High School · Ms Patel</div></div></div>
+      <div class="field"><label>Your name</label><div class="input focus">Sam Lee</div></div>
+      <div class="field"><label>Student ID</label><div class="input">1234567</div><span class="hint">7 digits, on your school card</span></div>
+      <div class="note"><span class="ms">verified_user</span><div>Ms Patel will be asked to let you in. Your notes in this class are kept on Riverside High School's server.</div></div>
+    </div>
+    <div class="foot"><button class="btn quiet">Back</button><button class="btn primary">Ask to join</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="A4">
+  <div class="cap"><b>A4</b><span>Join: waiting</span><i>Can be closed; Openote keeps asking</i></div>
+  <div class="stage"><div class="win" style="width:440px">
+    <div class="title">Waiting for Ms Patel</div>
+    <div class="body">
+      <div class="row" style="margin:6px 0 14px"><span class="spin"></span><span>Asked to join “Year 10 Physics” at 9:02 am.</span></div>
+      <p class="muted">You can close this and keep working. Openote will tell you when you're in, and the class will appear in the sidebar.</p>
+    </div>
+    <div class="foot"><button class="btn quiet dim left">Withdraw request</button><button class="btn primary">Close</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="A5">
+  <div class="cap"><b>A5</b><span>Join again as the same person</span><i>A device already signed in to this server</i></div>
+  <div class="stage"><div class="win" style="width:440px">
+    <div class="title">Join “Year 10 Chemistry” as Sam Lee?</div>
+    <div class="body">
+      <p>This device is already signed in to Riverside High School as Sam Lee. Mr Okafor will be asked to let you in.</p>
+      <div class="choice on"><div class="radio"></div><div><b>Join as Sam Lee</b><span>Your classes stay together under one name</span></div></div>
+      <div class="choice"><div class="radio"></div><div><b>Someone else</b><span>For a shared device. Their notes stay separate from Sam's</span></div></div>
+    </div>
+    <div class="foot"><button class="btn quiet">Cancel</button><button class="btn primary">Ask to join</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="A6">
+  <div class="cap"><b>A6</b><span>In the sidebar</span><i>A class is a heading above its notebooks</i></div>
+  <div class="stage"><div class="row" style="align-items:flex-start;gap:16px;flex-wrap:wrap">
+    <div class="sb">
+      <div class="sbh">Student</div>
+      <div class="sbr"><span class="ms chev">expand_more</span><span class="spaceMark" style="background:var(--teal)"><span class="ms s16">school</span></span><span class="t">Year 10 Physics</span><span class="ms s16" title="On Riverside High School">dns</span></div>
+      <div class="sbr l1"><span class="nbk" style="color:var(--teal)"></span><span class="t">Class material</span><span class="ms s16">lock</span></div>
+      <div class="sbr l1 sel"><span class="nbk" style="color:var(--ink)"></span><span class="t">My work</span></div>
+      <div class="sbr l2"><span class="ring" style="color:var(--rose)"></span><span class="t">Waves</span></div>
+      <div class="sbr l2"><span class="ring" style="color:var(--fern)"></span><span class="t">Electricity</span></div>
+      <div class="sbr l1"><span class="nbk" style="color:var(--brass)"></span><span class="t">Shared</span></div>
+      <div class="sbr l1"><span class="nbk" style="color:var(--rose)"></span><span class="t">Group 3, lesson 12</span></div>
+      <div class="sbr"><span class="ms chev">chevron_right</span><span class="nbk" style="color:var(--fern)"></span><span class="t">My own notes</span><span class="ms s16">cloud</span></div>
+    </div>
+    <div class="sb">
+      <div class="sbh">Teacher</div>
+      <div class="sbr"><span class="ms chev">expand_more</span><span class="spaceMark" style="background:var(--teal)"><span class="ms s16">school</span></span><span class="t">Year 10 Physics</span><span class="ms s16">dns</span></div>
+      <div class="sbr l1"><span class="nbk" style="color:var(--teal)"></span><span class="t">Class material</span></div>
+      <div class="sbr l1"><span class="nbk" style="color:var(--brass)"></span><span class="t">Shared</span></div>
+      <div class="sbr l1"><span class="ms chev">expand_more</span><span class="ms s16">groups</span><span class="t">Students</span><span class="c">28</span></div>
+      <div class="sbr l2"><span class="t">Aisha Rahman</span></div>
+      <div class="sbr l2 sel"><span class="t">Sam Lee</span></div>
+      <div class="sbr l2"><span class="t">Tom Nguyen</span></div>
+      <div class="sbr l1"><span class="ms chev">chevron_right</span><span class="ms s16">workspaces</span><span class="t">Groups</span><span class="c">7</span></div>
+      <div class="sbr"><span class="ms chev">chevron_right</span><span class="spaceMark" style="background:var(--rose)"><span class="ms s16">school</span></span><span class="t">Year 8 Science</span><span class="ms s16">dns</span></div>
+    </div>
+  </div></div>
+</div>
+
+<div class="board" id="A7">
+  <div class="cap"><b>A7</b><span>Status bar states</span><i>The sync dot, for a server notebook</i></div>
+  <div class="stage" style="display:flex;flex-direction:column;gap:8px;max-width:440px">
+    <div class="status"><span class="dot" style="background:var(--success)"></span>Connected to Riverside High School</div>
+    <div class="status"><span class="spin" style="width:12px;height:12px"></span>Connecting</div>
+    <div class="status"><span class="dot" style="background:var(--faint)"></span>Not connected. Your changes are saved on this device.</div>
+    <div class="status"><span class="ms s16">lock</span>Class material is read-only</div>
+    <div class="status"><span class="ms s16">pause_circle</span>Paused by your teacher</div>
+    <div class="status" style="color:var(--warning)"><span class="ms s16">system_update</span>Update Openote to keep syncing</div>
+  </div>
+</div>
+
+</div></div>
+
+<!-- ============ ORGANISATION WINDOW ============ -->
+<div class="band">
+<h2 class="group">The Organisation window, for admins</h2>
+<p class="groupnote">Its own window, built like Notebooks: a rail on the left and the work on the right. Opened from Settings ▸ Connections, and from the server's heading in the sidebar. Only admins see it.</p>
+<div class="boards wide">
+
+<div class="board" id="B1">
+  <div class="cap"><b>B1</b><span>Overview</span><i>Is everything well, and is anything waiting for me?</i></div>
+  <div class="stage"><div class="win" style="min-width:820px">
+    <div class="mgr">
+      <div class="rail">
+        <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
+        <div class="ri on"><span class="ms">dashboard</span>Overview</div>
+        <div class="ri"><span class="ms">group</span>People</div>
+        <div class="ri"><span class="ms">how_to_reg</span>Requests<span class="badge">4</span></div>
+        <div class="ri"><span class="ms">school</span>Classes</div>
+        <div class="ri"><span class="ms">pie_chart</span>Storage</div>
+        <div class="ri"><span class="ms">tune</span>Settings</div>
+        <div class="ri"><span class="ms">system_update</span>Updates</div>
+        <div class="ri"><span class="ms">receipt_long</span>Activity</div>
+      </div>
+      <div class="pane">
+        <div class="panehead"><h3>Overview</h3><span class="pill ok"><span class="dot" style="background:var(--success)"></span>Working</span></div>
+        <div class="note"><span class="ms" style="color:var(--ink)">how_to_reg</span><div class="grow"><b style="color:var(--text)">4 people are waiting to join.</b> 3 students and 1 teacher.</div><button class="btn tonal">Review</button></div>
+        <div class="tiles">
+          <div class="tile"><div class="k">People</div><div class="v">412</div><div class="s">31 teachers, 380 students, 1 admin</div></div>
+          <div class="tile"><div class="k">Classes</div><div class="v">23</div><div class="s">2 archived</div></div>
+          <div class="tile"><div class="k">Connected now</div><div class="v">186</div><div class="s">devices</div></div>
+          <div class="tile"><div class="k">Version</div><div class="v">1.0.3</div><div class="s">Updated last night at 12:00 am</div></div>
+        </div>
+        <div class="tile">
+          <div class="row"><div class="grow"><div class="k">Storage</div><div style="color:var(--text);font-weight:600;font-size:15px">38.2 GB used</div></div><button class="btn quiet">Storage</button></div>
+          <div class="bar" style="margin:10px 0 8px"><i style="width:22%;background:var(--ink)"></i><i style="width:31%;background:var(--fern)"></i><i style="width:9%;background:var(--brass)"></i></div>
+          <div class="legend"><span><span class="dot" style="background:var(--ink)"></span>Pages and history 13.6 GB</span><span><span class="dot" style="background:var(--fern)"></span>Pictures and files 19.4 GB</span><span><span class="dot" style="background:var(--brass)"></span>Videos 5.2 GB</span><span>of 61 GB on this disk</span></div>
+        </div>
+        <div class="split">
+          <div class="tile"><div class="k">Last backup</div><div style="color:var(--text);font-weight:600">Tonight at 2:00 am, 41 GB</div><div class="s">14 nights kept in /data/backups</div></div>
+          <div class="tile"><div class="k">Updates</div><div style="color:var(--text);font-weight:600">Automatic, at midnight</div><div class="s">Nothing waiting</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="foot" style="border-top:1px solid var(--border)"><button class="btn quiet">Close</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="B2">
+  <div class="cap"><b>B2</b><span>People</span><i>Find someone; change their role; revoke a device; erase</i></div>
+  <div class="stage"><div class="win" style="min-width:820px">
+    <div class="mgr">
+      <div class="rail">
+        <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
+        <div class="ri"><span class="ms">dashboard</span>Overview</div>
+        <div class="ri on"><span class="ms">group</span>People</div>
+        <div class="ri"><span class="ms">how_to_reg</span>Requests<span class="badge">4</span></div>
+        <div class="ri"><span class="ms">school</span>Classes</div>
+        <div class="ri"><span class="ms">pie_chart</span>Storage</div>
+        <div class="ri"><span class="ms">tune</span>Settings</div>
+        <div class="ri"><span class="ms">system_update</span>Updates</div>
+        <div class="ri"><span class="ms">receipt_long</span>Activity</div>
+      </div>
+      <div class="pane">
+        <div class="panehead"><h3>People</h3><div class="search"><span class="ms s16">search</span>Search names and IDs</div></div>
+        <div class="row"><div class="seg"><span class="on">Everyone</span><span>Admins</span><span>Teachers</span><span>Students</span><span>Suspended</span></div><span class="grow"></span><button class="btn std"><span class="ms s16">upload_file</span>Import student IDs</button></div>
+        <div class="split">
+          <div class="list">
+            <div class="li"><span class="av" style="background:var(--rose)">AR</span><div class="grow"><div class="name">Aisha Rahman</div><div class="sub">Student · 1234511 · 3 classes</div></div><span class="sub">Today</span></div>
+            <div class="li"><span class="av" style="background:var(--fern)">JO</span><div class="grow"><div class="name">Jo Okafor</div><div class="sub">Teacher · 4 classes</div></div><span class="sub">Today</span></div>
+            <div class="li"><span class="av" style="background:var(--teal)">MP</span><div class="grow"><div class="name">Mira Patel</div><div class="sub">Admin, teacher · 3 classes</div></div><span class="sub">Today</span></div>
+            <div class="li sel"><span class="av" style="background:var(--ink)">SL</span><div class="grow"><div class="name">Sam Lee</div><div class="sub">Student · 1234567 · 2 classes</div></div><span class="sub">Yesterday</span></div>
+            <div class="li"><span class="av" style="background:var(--brass)">TN</span><div class="grow"><div class="name">Tom Nguyen</div><div class="sub">Student · 1234590 · 3 classes</div></div><span class="sub">12 Nov</span></div>
+          </div>
+          <div class="detail">
+            <div class="row"><span class="av" style="background:var(--ink);width:36px;height:36px">SL</span><div class="grow"><div style="color:var(--text);font-weight:600;font-size:15px">Sam Lee</div><div class="small muted">Student since 3 February</div></div></div>
+            <dl class="kv">
+              <dt>Role</dt><dd><div class="seg"><span>Admin</span><span>Teacher</span><span class="on">Student</span></div></dd>
+              <dt>Student ID</dt><dd class="mono">1234567</dd>
+              <dt>Classes</dt><dd>Year 10 Physics, Year 10 Chemistry</dd>
+              <dt>Storage</dt><dd>212 MB of 1 GB</dd>
+            </dl>
+            <div class="subhead">Devices</div>
+            <div class="list">
+              <div class="li"><span class="ms">laptop_windows</span><div class="grow"><div class="name" style="font-weight:500">Windows device</div><div class="sub">Openote 1.1.0 · last used yesterday</div></div><button class="btn quiet dim">Revoke</button></div>
+            </div>
+            <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:4px"><button class="btn std">Suspend</button><button class="btn std">Export data</button><span class="grow"></span><button class="btn red">Erase person</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="foot" style="border-top:1px solid var(--border)"><button class="btn quiet">Close</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="B3">
+  <div class="cap"><b>B3</b><span>Requests</span><i>Staff requests come only here; class requests also reach the class's teachers</i></div>
+  <div class="stage"><div class="win" style="min-width:820px">
+    <div class="mgr">
+      <div class="rail">
+        <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
+        <div class="ri"><span class="ms">dashboard</span>Overview</div>
+        <div class="ri"><span class="ms">group</span>People</div>
+        <div class="ri on"><span class="ms">how_to_reg</span>Requests<span class="badge">4</span></div>
+        <div class="ri"><span class="ms">school</span>Classes</div>
+        <div class="ri"><span class="ms">pie_chart</span>Storage</div>
+        <div class="ri"><span class="ms">tune</span>Settings</div>
+        <div class="ri"><span class="ms">system_update</span>Updates</div>
+        <div class="ri"><span class="ms">receipt_long</span>Activity</div>
+      </div>
+      <div class="pane">
+        <div class="panehead"><h3>Requests</h3><button class="btn std">Show staff code</button></div>
+        <div class="subhead">Teachers</div>
+        <div class="list">
+          <div class="li"><span class="av" style="background:var(--fern)">DK</span><div class="grow"><div class="name">Dana Kim</div><div class="sub">With the staff code · Windows device · 8:41 am</div></div><button class="btn quiet dim">Decline</button><button class="btn tonal">Approve</button></div>
+        </div>
+        <div class="subhead">Students</div>
+        <div class="list">
+          <div class="li"><span class="av" style="background:var(--ink)">SL</span><div class="grow"><div class="name">Sam Lee <span class="mono muted">1234567</span></div><div class="sub">Year 10 Physics · 9:02 am</div></div><button class="btn quiet dim">Decline</button><button class="btn tonal">Approve</button></div>
+          <div class="li"><span class="av" style="background:var(--rose)">EB</span><div class="grow"><div class="name">Ellie Brown <span class="mono muted">1234528</span></div><div class="sub">Year 10 Physics · 9:03 am</div></div><button class="btn quiet dim">Decline</button><button class="btn tonal">Approve</button></div>
+          <div class="li"><span class="av" style="background:var(--brass)">MJ</span><div class="grow"><div class="name">Max Jones <span class="mono muted">1243567</span></div><div class="sub" style="color:var(--warning)"><span class="ms s16">help</span> Not on the student list. Closest: Max Jones, 1234576</div></div><button class="btn quiet dim">Decline</button><button class="btn tonal">Approve</button></div>
+        </div>
+        <div class="row"><span class="grow muted small">Requests not answered in 14 days are removed.</span><button class="btn std">Approve all students on the list</button></div>
+      </div>
+    </div>
+    <div class="foot" style="border-top:1px solid var(--border)"><button class="btn quiet">Close</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="B4">
+  <div class="cap"><b>B4</b><span>Settings</span><i>Defaults come from School or Business; anything can be changed</i></div>
+  <div class="stage"><div class="win" style="min-width:820px">
+    <div class="mgr">
+      <div class="rail">
+        <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
+        <div class="ri"><span class="ms">dashboard</span>Overview</div>
+        <div class="ri"><span class="ms">group</span>People</div>
+        <div class="ri"><span class="ms">how_to_reg</span>Requests<span class="badge">4</span></div>
+        <div class="ri"><span class="ms">school</span>Classes</div>
+        <div class="ri"><span class="ms">pie_chart</span>Storage</div>
+        <div class="ri on"><span class="ms">tune</span>Settings</div>
+        <div class="ri"><span class="ms">system_update</span>Updates</div>
+        <div class="ri"><span class="ms">receipt_long</span>Activity</div>
+      </div>
+      <div class="pane">
+        <h3>Settings</h3>
+        <div>
+          <div class="subhead">School</div>
+          <div class="setrow"><div class="grow"><b>Name</b></div><div class="input" style="width:240px">Riverside High School</div></div>
+          <div class="setrow"><div class="grow"><b>Time zone</b><span class="h">Due dates end at midnight here</span></div><div class="input" style="width:240px">Sydney (AEDT)</div></div>
+          <div class="setrow"><div class="grow"><b>Kind</b><span class="h">Sets the words people see and the defaults below</span></div><div class="seg"><span class="on">School</span><span>Business</span></div></div>
+        </div>
+        <div>
+          <div class="subhead">Joining</div>
+          <div class="setrow"><div class="grow"><b>Teachers need approval</b></div><span class="switch on"></span></div>
+          <div class="setrow"><div class="grow"><b>Ask for a student ID</b><span class="h">Pattern: exactly 7 digits</span></div><button class="btn quiet">Change</button><span class="switch on"></span></div>
+          <div class="setrow"><div class="grow"><b>Who can make classes</b></div><div class="seg"><span class="on">Teachers</span><span>Admins only</span></div></div>
+        </div>
+        <div>
+          <div class="subhead">Privacy</div>
+          <div class="setrow"><div class="grow"><b>Students see each other's work</b><span class="h">Off: a student's device never receives another student's name or work</span></div><span class="switch"></span></div>
+          <div class="setrow"><div class="grow"><b>Students keep their copy when a class is deleted</b></div><span class="switch on"></span></div>
+        </div>
+        <div>
+          <div class="subhead">Storage</div>
+          <div class="setrow"><div class="grow"><b>Each student</b></div><div class="input" style="width:110px">1 GB</div></div>
+          <div class="setrow"><div class="grow"><b>Each teacher</b></div><div class="input" style="width:110px">10 GB</div></div>
+          <div class="setrow"><div class="grow"><b>Largest file</b></div><div class="input" style="width:110px">200 MB</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="foot" style="border-top:1px solid var(--border)"><button class="btn quiet">Close</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="B5">
+  <div class="cap"><b>B5</b><span>Updates</span><i>Docker shown; Cloudflare has no backup section</i></div>
+  <div class="stage"><div class="win" style="min-width:820px">
+    <div class="mgr">
+      <div class="rail">
+        <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
+        <div class="ri"><span class="ms">dashboard</span>Overview</div>
+        <div class="ri"><span class="ms">group</span>People</div>
+        <div class="ri"><span class="ms">how_to_reg</span>Requests<span class="badge">4</span></div>
+        <div class="ri"><span class="ms">school</span>Classes</div>
+        <div class="ri"><span class="ms">pie_chart</span>Storage</div>
+        <div class="ri"><span class="ms">tune</span>Settings</div>
+        <div class="ri on"><span class="ms">system_update</span>Updates</div>
+        <div class="ri"><span class="ms">receipt_long</span>Activity</div>
+      </div>
+      <div class="pane">
+        <h3>Updates</h3>
+        <div>
+          <div class="subhead">Updates</div>
+          <div class="setrow"><div class="grow"><b>Update automatically</b><span class="h">Security fixes install as soon as they are checked</span></div><div class="input" style="width:110px">12:00 am</div><span class="switch on"></span></div>
+          <div class="setrow"><div class="grow"><b>Openote Server 1.0.3</b><span class="h">Installed last night at 12:00 am. Checked today at 6:10 am</span></div><button class="btn std">Check now</button></div>
+        </div>
+        <div class="list">
+          <div class="li"><span class="ms" style="color:var(--success)">check_circle</span><div class="grow"><div class="name" style="font-weight:500">Installed 1.0.3</div><div class="sub">3 Dec, 12:00 am</div></div></div>
+          <div class="li"><span class="ms" style="color:var(--warning)">shield</span><div class="grow"><div class="name" style="font-weight:500">Installed 1.0.2 early: a security fix</div><div class="sub">19 Nov, 2:14 pm</div></div></div>
+          <div class="li"><span class="ms" style="color:var(--muted)">undo</span><div class="grow"><div class="name" style="font-weight:500">1.0.1 did not start, so 1.0.0 was put back</div><div class="sub">2 Nov, 12:02 am. Tried again the next night and worked</div></div></div>
+        </div>
+        <div>
+          <div class="subhead">Backups</div>
+          <div class="setrow"><div class="grow"><b>Nightly backup</b><span class="h">Into <span class="mono">/data/backups</span>. Make sure your own backup copies this folder off this machine</span></div><div class="input" style="width:110px">2:00 am</div></div>
+          <div class="setrow"><div class="grow"><b>Last backup worked</b><span class="h">Tonight at 2:00 am, 41 GB. 14 nights kept</span></div><button class="btn std">Back up now</button></div>
+        </div>
+        <div class="row" style="gap:8px"><button class="btn std">Move server</button><button class="btn std">Sign everyone out</button><span class="grow"></span><button class="btn red">Remove this server</button></div>
+      </div>
+    </div>
+    <div class="foot" style="border-top:1px solid var(--border)"><button class="btn quiet">Close</button></div>
+  </div></div>
+</div>
+
+</div>
+<div class="boards" style="margin-top:28px">
+
+<div class="board" id="B6">
+  <div class="cap"><b>B6</b><span>Erase a person</span><i>The question before the one action that cannot be undone</i></div>
+  <div class="stage"><div class="win" style="width:460px">
+    <div class="title">Erase Sam Lee permanently?</div>
+    <div class="body">
+      <p>Everything of Sam's goes from the server: their name, student ID, devices, their own work in 2 classes, and the changes they made in shared pages.</p>
+      <div class="note danger"><span class="ms">warning</span><div>Boxes only Sam made in shared pages go too, with anything others wrote inside them. Copies already on other people's devices are removed when those devices next connect. Backups keep a copy until they expire.</div></div>
+      <div class="field" style="margin-top:12px"><label>Type “Sam Lee” to confirm</label><div class="input focus">Sam Le</div></div>
+      <p class="hint">To keep their work and remove only their name, use Delete student names on the class instead.</p>
+    </div>
+    <div class="foot"><button class="btn quiet">Cancel</button><button class="btn redfill" style="opacity:.45">Erase permanently</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="B7">
+  <div class="cap"><b>B7</b><span>Admin warnings</span><i>Shown at the top of Overview when they apply</i></div>
+  <div class="stage" style="display:flex;flex-direction:column;gap:8px;max-width:460px">
+    <div class="note warn"><span class="ms">cloud_off</span><div><b>Cloudflare's free daily limit is 82% used.</b> It resets at 11:00 am. Devices keep working and catch up after.</div></div>
+    <div class="note warn"><span class="ms">backup</span><div><b>Last night's backup didn't finish.</b> The disk is nearly full: 2.1 GB left.</div></div>
+    <div class="note warn"><span class="ms">system_update</span><div><b>A new version is waiting.</b> Automatic updates are off. <a href="#B5" style="color:var(--ink)">Updates</a></div></div>
+    <div class="note"><span class="ms" style="color:var(--ink)">key</span><div>Recovery was used on 3 March to add “Jo Smith” as an admin.</div></div>
+  </div>
+</div>
+
+</div></div>
+
+<!-- ============ CLASS CONTROLS ============ -->
+<div class="band">
+<h2 class="group">A class, for its teachers</h2>
+<p class="groupnote">From the class heading's ⋮ menu: Manage class, Show code. Teachers run their own classes without an admin.</p>
+<div class="boards">
+
+<div class="board" id="C1">
+  <div class="cap"><b>C1</b><span>Manage class</span><i>Members, code, approval and who teaches it</i></div>
+  <div class="stage"><div class="win" style="width:500px">
+    <div class="title">Year 10 Physics</div>
+    <div class="body">
+      <div class="row" style="margin-bottom:12px"><div class="seg"><span class="on">Students</span><span>Teachers</span><span>Joining</span><span>Class</span></div><span class="grow"></span><div class="search" style="min-width:140px"><span class="ms s16">search</span>Search</div></div>
+      <div class="note" style="margin-bottom:10px"><span class="ms" style="color:var(--ink)">how_to_reg</span><div class="grow">2 students are asking to join.</div><button class="btn tonal">Review</button></div>
+      <div class="list">
+        <div class="li"><span class="av" style="background:var(--rose)">AR</span><div class="grow"><div class="name">Aisha Rahman</div><div class="sub">1234511 · opened today</div></div><span class="ms" style="color:var(--muted)">more_vert</span></div>
+        <div class="li"><span class="av" style="background:var(--ink)">SL</span><div class="grow"><div class="name">Sam Lee</div><div class="sub">1234567 · opened yesterday</div></div><span class="ms" style="color:var(--muted)">more_vert</span></div>
+        <div class="li"><span class="av" style="background:var(--brass)">TN</span><div class="grow"><div class="name">Tom Nguyen <span class="muted">“Tommo”</span></div><div class="sub">1234590 · not opened yet</div></div><span class="ms" style="color:var(--muted)">more_vert</span></div>
+      </div>
+    </div>
+    <div class="foot"><button class="btn std left"><span class="ms s16">person_add</span>Add by student ID</button><button class="btn quiet">Close</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="C2">
+  <div class="cap"><b>C2</b><span>Manage class: joining</span><i>The Joining tab</i></div>
+  <div class="stage"><div class="win" style="width:500px">
+    <div class="title">Year 10 Physics</div>
+    <div class="body">
+      <div class="row" style="margin-bottom:12px"><div class="seg"><span>Students</span><span>Teachers</span><span class="on">Joining</span><span>Class</span></div></div>
+      <div class="row" style="gap:14px;align-items:center;margin-bottom:12px"><div class="grow"><div class="small muted">Class code</div><div class="mono" style="font-size:22px;color:var(--text);letter-spacing:.08em">KQ7M-2XHP</div></div><button class="btn std"><span class="ms s16">qr_code_2</span>Show code</button><button class="btn std"><span class="ms s16">content_copy</span>Copy link</button></div>
+      <div class="choice on"><div class="radio"></div><div><b>Ask me to approve</b><span>You see each request before they're in</span></div></div>
+      <div class="choice"><div class="radio"></div><div><b>Anyone with the code</b><span>For large classes. Can close on a date or after a number of students</span></div></div>
+      <div class="setrow" style="border-top:1px solid var(--border)"><div class="grow"><b>Code is on</b><span class="h">Pause it once everyone is in</span></div><span class="switch on"></span></div>
+    </div>
+    <div class="foot"><button class="btn quiet dim left">Make a new code</button><button class="btn quiet">Close</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="C3">
+  <div class="cap"><b>C3</b><span>Show code</span><i>Big enough for the back of the room</i></div>
+  <div class="stage"><div class="win" style="width:500px">
+    <div class="body" style="padding:28px 28px 8px;text-align:center">
+      <div class="small muted" style="margin-bottom:6px">Join Year 10 Physics</div>
+      <div class="bigcode">KQ7M-2XHP</div>
+      <div style="display:flex;justify-content:center;margin:16px 0 10px"><svg class="qr" id="qr" viewBox="0 0 29 29" shape-rendering="crispEdges"></svg></div>
+      <div class="mono muted">notes.riverside.example/j/…</div>
+      <p class="small muted" style="margin-top:10px">In Openote: Add notebook ▸ Join with a code. Or scan this with a phone camera.</p>
+    </div>
+    <div class="foot"><button class="btn std left">Pause code</button><button class="btn primary">Done</button></div>
+  </div></div>
+</div>
+
+</div></div>
+
+<!-- ============ SETTING UP ============ -->
+<div class="band">
+<h2 class="group">Setting up a server</h2>
+<p class="groupnote">Cloudflare is set up from the app, with no command line. Docker is one command, then the same setup page. The setup page is the server's own web page; everything after it is in the app.</p>
+<div class="boards">
+
+<div class="board" id="D1">
+  <div class="cap"><b>D1</b><span>Set up a server: where</span><i>Add notebook ▸ Set up a server</i></div>
+  <div class="stage"><div class="win" style="width:480px">
+    <div class="title">Set up a server</div>
+    <div class="body">
+      <p>A server lets a school or business share notebooks between its people. You set it up once; people join with a code.</p>
+      <div class="choice on"><div class="radio"></div><div><b>Cloudflare</b><span>Easiest. Free for a small school. You need a Cloudflare account made with your organisation's email</span></div></div>
+      <div class="choice"><div class="radio"></div><div><b>Your own machine (Docker)</b><span>For IT teams, or when notes must stay on your own equipment. Opens the guide</span></div></div>
+      <p class="small muted">Openote isn't part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.</p>
+    </div>
+    <div class="foot"><button class="btn quiet">Cancel</button><button class="btn primary">Next</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="D2">
+  <div class="cap"><b>D2</b><span>Set up a server: Cloudflare key</span><i>The key's permissions are ticked for you</i></div>
+  <div class="stage"><div class="win" style="width:480px">
+    <div class="title">Connect your Cloudflare account</div>
+    <div class="body">
+      <div class="step" style="border-top:0;padding-top:4px"><div class="n">1</div><div class="c"><b>Make an access key</b><span class="muted">Cloudflare opens with the right permissions already ticked. Choose Create, then copy the key.</span><div style="margin-top:8px"><button class="btn std"><span class="ms s16">open_in_new</span>Open Cloudflare</button></div></div></div>
+      <div class="step"><div class="n">2</div><div class="c"><b>Paste it here</b><div class="input focus mono">•••••••••••••••••••••••••••••••••Fh2Q</div><div class="row small" style="margin-top:6px;color:var(--success)"><span class="ms s16">check_circle</span>Works with the account “Riverside High IT”</div></div></div>
+      <p class="small muted">Openote uses the key to set the server up and gives it to the server for its own updates. It isn't kept on this device.</p>
+    </div>
+    <div class="foot"><button class="btn quiet">Back</button><button class="btn primary">Set up</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="D3">
+  <div class="cap"><b>D3</b><span>Set up a server: working</span><i>A step that fails can be tried again from where it stopped</i></div>
+  <div class="stage"><div class="win" style="width:480px">
+    <div class="title">Setting up your server</div>
+    <div class="body">
+      <div class="prog">
+        <div><span class="ms done">check_circle</span>Downloaded Openote Server 1.0.3 and checked its signature</div>
+        <div><span class="ms done">check_circle</span>Made storage for files</div>
+        <div><span class="spin"></span><span style="color:var(--text)">Starting the server</span></div>
+        <div><span class="ms todo">radio_button_unchecked</span><span class="muted">Turning on its web address</span></div>
+        <div><span class="ms todo">radio_button_unchecked</span><span class="muted">Opening the setup page</span></div>
+      </div>
+      <p class="small muted" style="margin-top:14px">About a minute. You can keep using Openote.</p>
+    </div>
+    <div class="foot"><button class="btn quiet">Hide</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="S1">
+  <div class="cap"><b>S1</b><span>Server setup page</span><i>The server's own page, once, with the setup code</i></div>
+  <div class="stage"><div class="web" style="min-width:420px">
+    <div class="webbar"><i></i><i></i><i></i><div class="addr">openote.riverside.workers.dev/setup</div></div>
+    <div class="webin">
+      <div class="logo"><span class="nib"></span>Openote Server</div>
+      <h4>Finish setting up</h4>
+      <p class="muted" style="margin:0 0 6px">This page is shown once. Whoever finishes it becomes the first admin.</p>
+      <div class="step"><div class="n">1</div><div class="c"><b>What kind of organisation?</b>
+        <div class="choice on" style="margin-bottom:6px"><div class="radio"></div><div><b>School</b><span>Classes, teachers and students</span></div></div>
+        <div class="choice" style="margin-bottom:0"><div class="radio"></div><div><b>Business</b><span>Teams, owners and members</span></div></div></div></div>
+      <div class="step"><div class="n">2</div><div class="c"><b>About it</b>
+        <div class="field"><label>Name</label><div class="input">Riverside High School</div></div>
+        <div class="field" style="margin-bottom:0"><label>Time zone</label><div class="input">Sydney (AEDT)</div></div></div></div>
+      <div class="step"><div class="n">3</div><div class="c"><b>Updates</b>
+        <div class="row"><span class="tick on"></span><span class="grow">Update automatically</span><div class="input" style="width:100px">12:00 am</div></div></div></div>
+      <div class="step"><div class="n">4</div><div class="c"><b>You</b><div class="field" style="margin-bottom:0"><label>Your name</label><div class="input">Mira Patel</div></div></div></div>
+      <div class="step"><div class="n">5</div><div class="c"><b>Recovery code</b><span class="muted small">If every admin's device is lost, this code makes a new admin. Keep it somewhere safe, away from the server.</span>
+        <div class="recovery" style="margin:8px 0">7KQM-X2HP-9WRT-4CVN-JB3S-YH8D</div>
+        <div class="row"><button class="btn std"><span class="ms s16">content_copy</span>Copy</button><button class="btn std"><span class="ms s16">download</span>Download</button></div>
+        <div class="row" style="margin-top:10px"><span class="tick on"></span>I've saved the recovery code</div></div></div>
+      <div style="padding-top:14px;border-top:1px solid var(--border)"><button class="btn primary full">Finish</button></div>
+    </div>
+  </div></div>
+</div>
+
+<div class="board" id="S2">
+  <div class="cap"><b>S2</b><span>A join link, opened in a browser</span><i>For someone without Openote yet</i></div>
+  <div class="stage"><div class="web" style="min-width:420px">
+    <div class="webbar"><i></i><i></i><i></i><div class="addr">notes.riverside.example/j/…</div></div>
+    <div class="webin" style="text-align:center">
+      <div class="logo" style="justify-content:center"><span class="nib"></span>Openote</div>
+      <h4>Join Year 10 Physics</h4>
+      <p class="muted">Riverside High School · Ms Patel</p>
+      <div style="display:flex;flex-direction:column;gap:8px;max-width:280px;margin:18px auto 10px"><button class="btn primary full">Open in Openote</button><button class="btn std full"><span class="ms s16">download</span>Get Openote</button></div>
+      <p class="small muted">Getting Openote first? This page remembers the code. Or type <span class="mono" style="color:var(--text)">KQ7M-2XHP</span> in Add notebook ▸ Join with a code.</p>
+    </div>
+  </div></div>
+</div>
+
+<div class="board" id="S3">
+  <div class="cap"><b>S3</b><span>Status and recovery pages</span><i>Open to anyone; nothing about people or notes</i></div>
+  <div class="stage" style="display:flex;flex-direction:column;gap:14px">
+    <div class="web"><div class="webbar"><i></i><i></i><i></i><div class="addr">notes.riverside.example/status</div></div>
+      <div class="webin" style="padding:20px">
+        <div class="logo" style="margin-bottom:10px"><span class="nib"></span>Riverside High School</div>
+        <div class="row" style="font-size:15px;color:var(--text)"><span class="dot" style="background:var(--success);width:10px;height:10px"></span>Working</div>
+        <p class="small muted" style="margin:6px 0 0">Openote Server 1.0.3 · updated 3 Dec at 12:00 am</p>
+      </div></div>
+    <div class="web"><div class="webbar"><i></i><i></i><i></i><div class="addr">notes.riverside.example/recover</div></div>
+      <div class="webin" style="padding:20px">
+        <h4 style="font-size:18px">Add an admin with the recovery code</h4>
+        <p class="small muted">Only if every admin's device is lost. Each use is recorded and shown to every admin.</p>
+        <div class="field"><div class="input mono">7KQM-X2HP-</div></div>
+        <button class="btn primary">Continue</button>
+      </div></div>
+  </div>
+</div>
+
+</div></div>
+
+<script>
+{
+  const svg=document.getElementById('qr');
+  if(svg){
+    let s=20261204;const r=()=>(s=s*16807%2147483647)/2147483647;
+    const N=29;const on=[];
+    const finder=(x,y)=>{for(let i=0;i<7;i++)for(let j=0;j<7;j++){const e=i===0||i===6||j===0||j===6||(i>1&&i<5&&j>1&&j<5);on.push([x+i,y+j,e])}};
+    const inF=(x,y)=>(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);
+    let out='<rect width="29" height="29" fill="#fff"/>';
+    finder(0,0);finder(N-7,0);finder(0,N-7);
+    on.forEach(([x,y,e])=>{if(e)out+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#211F1B"/>'});
+    for(let x=0;x<N;x++)for(let y=0;y<N;y++){if(inF(x,y))continue;if(r()<.47)out+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#211F1B"/>'}
+    svg.innerHTML=out;
+  }
+}
+</script>
