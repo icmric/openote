@@ -194,3 +194,11 @@ Only temp folders. No real notebooks, no cloud folders, no real Cloudflare accou
 | 7f | Style guide additions, then the join screen, sync dot and Details | The sidebar question (§10) |
 
 Each piece: tests first, the full app suite and guard tests before it is pushed, a PROGRESS line.
+
+## 13. Follow-ups noted (owner, 4 Dec, 6:52 PM)
+
+Personal sync with no school: the owner asked whether someone can sync only their own notebooks
+through their own server. The design already allows it (a one-person organisation, personal
+notebooks, import from 4e). Two small follow-ups after step 7: a **"Just me"** organisation kind
+(setup wording, no spaces or members shown), and a **Move to my server** action in the app that runs
+the import for an existing notebook.
