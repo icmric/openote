@@ -82,6 +82,11 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
   override fetch(request: Request): Promise<Response> {
     return this.actorFor(request.headers.get(ID_HEADER)).fetch(request);
   }
+
+  override async alarm(): Promise<void> {
+    const actor = this.actorFor(null) as unknown as { alarm?: () => Promise<void> };
+    await actor.alarm?.();
+  }
 }
 
 export class OrgObject extends ActorObject<OrgActor> {
@@ -98,6 +103,7 @@ export class NotebookObject extends ActorObject<NotebookActor> {
 
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
-    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env) }, request);
+    const ip = request.headers.get('CF-Connecting-IP') ?? undefined;
+    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env) }, request, ip ? { ip } : {});
   },
 } satisfies ExportedHandler<Env>;

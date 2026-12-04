@@ -1,16 +1,12 @@
-// The front: the stateless part every request passes first (build plan 12 §4). It checks what needs
-// no database (size, protocol headers, later a token's MAC), then sends the request to its actor.
-// It must never hold a rule that needs state.
+// The front: the stateless part every request passes first (build plan 12 §4). It removes headers a
+// client must not set, adds the client's address for rate limits, and sends the request to its actor.
+// It holds no rule that needs state: the actors decide who may do what.
 import type { FrontEnv } from './ports.js';
 import { Router, type Route } from './http/router.js';
-
-/** Headers the front sets for actors. Removed from every incoming request so a client cannot forge them. */
-export const INTERNAL_PREFIX = 'openote-internal-';
-
-const toOrg = (env: FrontEnv, req: Request) => env.actors.call('org', 'org', req);
+import { INTERNAL_PREFIX } from './internal.js';
+export { INTERNAL_PREFIX };
 
 const routes: Route<FrontEnv>[] = [
-  { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: (env, req) => toOrg(env, req) },
   {
     method: 'GET',
     path: '/.well-known/security.txt',
@@ -21,30 +17,37 @@ const routes: Route<FrontEnv>[] = [
         { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
       ),
   },
-  { method: 'GET', path: '/status', auth: 'open', handle: (env, req) => toOrg(env, req) },
 ];
 const router = new Router(routes);
 
-/** Strips internal headers a client might have sent. */
-export function cleanRequest(req: Request): Request {
-  let dirty = false;
-  req.headers.forEach((_v, k) => {
-    if (k.toLowerCase().startsWith(INTERNAL_PREFIX)) dirty = true;
-  });
-  if (!dirty) return req;
+/** Notebook paths go to that notebook's actor; everything else to the Org actor. */
+const NOTEBOOK_PATH = /^\/api\/v1\/n\/([0-9a-f-]{36})(\/|$)/;
+
+/** Strips internal headers a client might have sent, and adds the host's facts. */
+export function cleanRequest(req: Request, facts: Record<string, string> = {}): Request {
   const headers = new Headers();
   req.headers.forEach((v, k) => {
     if (!k.toLowerCase().startsWith(INTERNAL_PREFIX)) headers.set(k, v);
   });
+  for (const [k, v] of Object.entries(facts)) headers.set(INTERNAL_PREFIX + k, v);
   return new Request(req, { headers });
 }
 
-export async function handleFront(env: FrontEnv, req: Request): Promise<Response> {
+export interface FrontFacts {
+  /** The client's address as the host knows it (Cloudflare: CF-Connecting-IP). */
+  ip?: string;
+}
+
+export async function handleFront(env: FrontEnv, req: Request, facts: FrontFacts = {}): Promise<Response> {
   const url = new URL(req.url);
   // Plain HTTP only redirects (spec 15 §2.3). Hosts in front of us normally do this already.
   if (url.protocol === 'http:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
     url.protocol = 'https:';
     return Response.redirect(url.toString(), 308);
   }
-  return router.handle(env, cleanRequest(req), (e) => env.log.event('front.error', { error: String(e) }));
+  const clean = cleanRequest(req, facts.ip ? { ip: facts.ip } : {});
+  if (router.match(req.method, url.pathname)) return router.handle(env, clean);
+  const nb = NOTEBOOK_PATH.exec(url.pathname);
+  if (nb) return env.actors.call('notebook', nb[1]!, clean);
+  return env.actors.call('org', 'org', clean);
 }

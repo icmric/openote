@@ -1,0 +1,141 @@
+// The auth gate for the Org actor (spec 15 §2.4, §3.2, §4.3; 04 §5; build plan 12 §9 item 7).
+// One function decides `open`, `signed`, `session` and `session+signed`, so no route can forget a check.
+import type { Auth } from '../http/router.js';
+import { ApiError, fail } from '../http/errors.js';
+import { readBytes, JSON_LIMIT } from '../http/respond.js';
+import { fromB64url, fromUtf8 } from '../auth/bytes.js';
+import { checkSignedRequest, parseSignatureHeader, REPLAY_MEMORY_MS } from '../auth/sign.js';
+import { parseSessionKeys, readToken, type TokenPayload } from '../auth/token.js';
+import { INTERNAL_PREFIX } from '../internal.js';
+import type { OrgActor } from './actor.js';
+import { Q } from './queries.js';
+import type { DeviceRow, PersonRow } from './rows.js';
+
+export interface Who {
+  person: PersonRow;
+  device: DeviceRow;
+  token: TokenPayload;
+}
+
+/** Everything a handler gets besides the request. */
+export interface Call {
+  url: URL;
+  /** The server's origin as the client used it; part of every signature (spec §3.2). */
+  origin: string;
+  ip: string;
+  body: Uint8Array;
+  json<T = Record<string, unknown>>(): T;
+  /** Set for `session` and `session+signed`. */
+  who: Who | null;
+  /** Set for `signed` and `session+signed`: the device that signed, and the key that verified. */
+  signer: { device: string; publicKey: Uint8Array } | null;
+}
+
+export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<Call> {
+  const url = new URL(req.url);
+  const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, JSON_LIMIT);
+  let parsed: unknown;
+  const call: Call = {
+    url,
+    origin: url.origin,
+    ip: req.headers.get(`${INTERNAL_PREFIX}ip`) ?? 'unknown',
+    body,
+    json<T>() {
+      if (parsed === undefined) {
+        try {
+          parsed = JSON.parse(fromUtf8(body));
+        } catch {
+          throw new ApiError('bad_request', 'not JSON');
+        }
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new ApiError('bad_request', 'not an object');
+      }
+      return parsed as T;
+    },
+    who: null,
+    signer: null,
+  };
+
+  switch (auth) {
+    case 'open':
+    case 'setup':
+    case 'recovery':
+      return call; // setup and recovery check their own code in the handler, in constant time.
+    case 'internal':
+      if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail('forbidden', 'internal only');
+      return call;
+    case 'session':
+      call.who = await session(actor, req);
+      return call;
+    case 'signed':
+      call.signer = await signed(actor, req, call, null);
+      return call;
+    case 'session+signed':
+      call.who = await session(actor, req);
+      call.signer = await signed(actor, req, call, call.who.device);
+      return call;
+  }
+}
+
+async function session(actor: OrgActor, req: Request): Promise<Who> {
+  const h = req.headers.get('Authorization');
+  if (!h || !h.startsWith('Bearer ')) fail('unauthorised', 'no token');
+  const keys = parseSessionKeys(await actor.env.secrets.get('SESSION_KEY'));
+  if (!keys) throw new Error('SESSION_KEY is not set');
+  const now = actor.env.clock.now();
+  const token = await readToken(keys, h!.slice(7).trim(), now);
+  if (!token) fail('unauthorised', 'bad token');
+  const org = actor.org();
+  if (token!.g < org.generation) fail('unauthorised', 'signed out');
+  const sql = actor.env.sql;
+  const device = sql.one<DeviceRow>(Q.deviceGet, token!.d);
+  if (!device || device.person_id !== token!.p) fail('unauthorised', 'unknown device');
+  if (device!.revoked_at !== null) fail('device_revoked');
+  const person = sql.one<PersonRow>(Q.personGet, token!.p)!;
+  if (person.status === 'suspended') fail('person_suspended');
+  if (person.status === 'pending') fail('person_pending');
+  if (person.status !== 'active') fail('unauthorised', 'not active');
+  if (org.state === 'moved') fail('org_moved', 'moved', { to: org.moved_to });
+  return { person, device: device!, token: token! };
+}
+
+/**
+ * Finds the key to check a signature with: a registered device's; else the key of that device id's
+ * latest join request (waiting, withdrawing, confirming); else the `publicKey` in the body (asking to
+ * join). Handlers that act on a join request check the key matches it.
+ */
+async function signed(actor: OrgActor, req: Request, call: Call, mustBe: DeviceRow | null): Promise<Call['signer']> {
+  const header = parseSignatureHeader(req.headers.get('Openote-Signature'));
+  if (!header) fail('bad_signature', 'no signature');
+  const sql = actor.env.sql;
+  if (mustBe && header!.device !== mustBe.id) fail('bad_signature', 'signed by another device');
+  let publicKey: Uint8Array | null = null;
+  const device = sql.one<DeviceRow>(Q.deviceGet, header!.device);
+  if (device) {
+    if (device.revoked_at !== null) fail('device_revoked');
+    publicKey = device.public_key;
+  } else {
+    const pending = sql.one<{ public_key: Uint8Array; state: string }>(Q.joinLatestForDevice, header!.device);
+    const bodyKey = (() => {
+      if (call.body.length === 0) return null;
+      const k = call.json<{ publicKey?: unknown }>().publicKey;
+      return typeof k === 'string' ? fromB64url(k) : null;
+    })();
+    publicKey = bodyKey ?? pending?.public_key ?? null;
+  }
+  if (!publicKey) fail('bad_signature', 'no key');
+  const now = actor.env.clock.now();
+  const bad = await checkSignedRequest({
+    origin: call.origin,
+    method: req.method,
+    pathAndQuery: call.url.pathname + call.url.search,
+    body: call.body,
+    header: header!,
+    publicKey: publicKey!,
+    now,
+  });
+  if (bad) fail(bad);
+  // A signature is good once (spec §3.2 SHOULD): remember it for its window.
+  if (sql.run(Q.signatureSeen, header!.signature, now).changes === 0) fail('replayed');
+  sql.run(Q.signaturePrune, now - REPLAY_MEMORY_MS);
+  return { device: header!.device, publicKey: publicKey! };
+}

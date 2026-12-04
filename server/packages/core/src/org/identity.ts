@@ -1,0 +1,395 @@
+// Sessions and joining (spec 15 §4.2, §4.3, §5; 02 §3.4, §3.5; 05 §6).
+import { fail } from '../http/errors.js';
+import { json } from '../http/respond.js';
+import { validate } from '@openote/protocol';
+import { b64url, fromB64url, randomBytes, sameBytes, sha256, utf8 } from '../auth/bytes.js';
+import { sessionText, verifyEd25519 } from '../auth/sign.js';
+import { makeToken, parseSessionKeys, TOKEN_LIFETIME_MS } from '../auth/token.js';
+import { newLinkToken, newShortCode, normaliseShortCode, showShortCode } from '../auth/codes.js';
+import { PROTOCOL_MAX } from '../version.js';
+import type { OrgActor } from './actor.js';
+import { gate, type Call, type Who } from './gate.js';
+import { Q } from './queries.js';
+import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+export const DEVICE_CODE_MS = 15 * 60_000; // Add a device (05 §6)
+export const SIGN_IN_CODE_MS = DAY; // sign-in code, and the first admin's code from setup
+export const RECOVERY_CODE_MS = HOUR; // 05 §7
+const PENDING_MS = 14 * DAY;
+
+const roundHour = (t: number) => t - (t % HOUR);
+
+function body<T>(call: Call, schema: 'http' | 'management', def: string): T {
+  const value = call.json();
+  const errors = validate(schema, def, value);
+  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
+  return value as T;
+}
+
+// ---------------------------------------------------------------- codes
+
+export interface MadeCode {
+  row: CodeRow;
+  link: string;
+  shown: string;
+}
+
+/** Makes a code. The short code is kept (people are shown it); the link token only as a hash (02 §3.4). */
+export async function makeCode(
+  a: OrgActor,
+  origin: string,
+  opts: { scope: CodeRow['scope']; spaceId?: string | null; personId?: string | null; replacesDevice?: string | null; ttl?: number | null; by: string },
+): Promise<MadeCode> {
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const token = newLinkToken();
+  const tokenHash = await sha256(token);
+  for (let tries = 0; ; tries++) {
+    const short = newShortCode();
+    if (sql.one(Q.codeByShort, short)) {
+      if (tries > 10) throw new Error('could not make a unique code');
+      continue;
+    }
+    const id = crypto.randomUUID();
+    sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, short, tokenHash, opts.ttl ? now + opts.ttl : null, opts.by, now);
+    return { row: sql.one<CodeRow>(Q.codeGet, id)!, link: `${origin}/j/${token}`, shown: showShortCode(short) };
+  }
+}
+
+/** Why a code cannot be used now, or null when it can (spec §5.1 `reason`). */
+export function closedReason(a: OrgActor, code: CodeRow): 'paused' | 'replaced' | 'closed' | 'full' | 'expired' | null {
+  const now = a.env.clock.now();
+  if (code.state === 'paused') return 'paused';
+  if (code.state === 'replaced') return 'replaced';
+  if (code.state === 'used') return 'closed';
+  if (code.expires_at !== null && code.expires_at <= now) return 'expired';
+  if (code.scope === 'space') {
+    const space = a.env.sql.one<SpaceRow>(Q.spaceGet, code.space_id!);
+    if (!space || space.state !== 'active') return 'closed';
+    if (space.join_mode === 'open') {
+      if (space.join_closes_at !== null && space.join_closes_at <= now) return 'closed';
+      if (space.join_limit !== null && Number(a.env.sql.one<{ n: number }>(Q.spaceMemberCount, space.id)!.n) >= space.join_limit) return 'full';
+    }
+  }
+  if ((code.scope === 'device' || code.scope === 'admin') && code.person_id) {
+    const p = a.env.sql.one<PersonRow>(Q.personGet, code.person_id);
+    if (!p || p.status !== 'active') return 'closed';
+  }
+  return null;
+}
+
+async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: string }): Promise<CodeRow> {
+  a.rate('lookup', call.ip, 'check');
+  let code: CodeRow | undefined;
+  if (req.code !== undefined) {
+    const short = normaliseShortCode(req.code);
+    if (short) code = a.env.sql.one<CodeRow>(Q.codeByShort, short);
+  } else if (req.token !== undefined) {
+    const raw = fromB64url(req.token);
+    if (raw && raw.length === 32) code = a.env.sql.one<CodeRow>(Q.codeByTokenHash, await sha256(req.token));
+  }
+  if (!code) {
+    a.rate('lookup', call.ip, 'hit');
+    fail('not_found', 'no such code');
+  }
+  return code!;
+}
+
+// ---------------------------------------------------------------- sessions
+
+export function challenge(a: OrgActor, call: Call): Response {
+  a.requireActive();
+  const { device } = body<{ device: string }>(call, 'http', 'challengeRequest');
+  const now = a.env.clock.now();
+  const nonce = b64url(randomBytes(32));
+  // The same answer for an unknown device, so it does not reveal which devices exist (spec §4.2).
+  a.env.sql.run(Q.challengeInsert, nonce, device, now + 60_000);
+  return json({ nonce, expires: now + 60_000 });
+}
+
+export async function session(a: OrgActor, call: Call): Promise<Response> {
+  a.requireActive();
+  const req = body<{ device: string; nonce: string; signature: string }>(call, 'http', 'sessionRequest');
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const taken = sql.one(Q.challengeTake, req.nonce, req.device, now);
+  if (!taken) fail('bad_signature', 'no such challenge');
+  const device = sql.one<DeviceRow>(Q.deviceGet, req.device);
+  if (!device) fail('unknown_device');
+  if (!(await verifyEd25519(device!.public_key, utf8(sessionText(call.origin, req.nonce)), fromB64url(req.signature)!))) fail('bad_signature');
+  if (device!.revoked_at !== null) fail('device_revoked');
+  const person = sql.one<PersonRow>(Q.personGet, device!.person_id)!;
+  if (person.status === 'suspended') fail('person_suspended');
+  if (person.status === 'pending') fail('person_pending');
+  if (person.status !== 'active') fail('unknown_device');
+  sql.run(Q.deviceSeen, roundHour(now), device!.id, roundHour(now));
+  sql.run(Q.personSeen, roundHour(now), person.id, roundHour(now));
+  return json(await sessionAnswer(a, person, device!));
+}
+
+export async function sessionAnswer(a: OrgActor, person: PersonRow, device: DeviceRow) {
+  const keys = parseSessionKeys(await a.env.secrets.get('SESSION_KEY'));
+  if (!keys) throw new Error('SESSION_KEY is not set');
+  const now = a.env.clock.now();
+  const org = a.org();
+  const exp = now + TOKEN_LIFETIME_MS;
+  const token = await makeToken(keys, { d: device.id, p: person.id, r: person.role, iat: now, exp, g: org.generation });
+  const mine = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, person.id);
+  return {
+    token,
+    expires: exp,
+    person: { id: person.id, name: person.name, role: person.role },
+    org: { id: org.id, name: org.name, kind: org.kind, timeZone: org.time_zone },
+    devices: {
+      max: a.setting<number>('devices.max'),
+      mine: mine.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id })),
+    },
+    spaces: a.env.sql.all(Q.spacesOfPerson, person.id),
+    notebooks: [] as unknown[], // the notebook directory comes with step 3
+  };
+}
+
+/** A session on a request that may or may not have one (joining again as an existing person, spec §5.2). */
+async function optionalSession(a: OrgActor, req: Request): Promise<Who | null> {
+  if (!req.headers.has('Authorization')) return null;
+  const c = await gate(a, new Request(req.url, { method: 'GET', headers: req.headers }), 'session');
+  return c.who;
+}
+
+// ---------------------------------------------------------------- joining
+
+export async function lookup(a: OrgActor, call: Call): Promise<Response> {
+  a.requireActive();
+  const req = body<{ code?: string; token?: string }>(call, 'http', 'lookupRequest');
+  const code = await findCode(a, call, req);
+  const org = a.org();
+  const reason = closedReason(a, code);
+  const out: Record<string, unknown> = { scope: code.scope === 'admin' ? 'device' : code.scope, org: org.name, open: reason === null };
+  if (reason) out.reason = reason;
+  if (code.scope === 'space') {
+    const space = a.env.sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!;
+    out.space = { name: space.name, color: space.color, leads: a.env.sql.all<{ name: string }>(Q.spaceLeadNames, space.id).map((r) => r.name) };
+    out.mode = space.join_mode;
+  } else if (code.scope === 'staff') {
+    out.mode = a.setting<boolean>('join.staffApproval') ? 'approve' : 'open';
+  } else {
+    out.mode = 'open';
+  }
+  const needsId = code.scope === 'space' && a.setting<boolean>('join.requireMemberId');
+  const pattern = a.setting<string>('join.memberIdPattern');
+  out.needs = {
+    memberId: needsId ? { pattern: pattern || '^.{1,64}$', example: '' } : null,
+    email: code.scope === 'space' && a.setting<boolean>('join.requireEmail'),
+  };
+  return json(out);
+}
+
+interface JoinBody {
+  code?: string;
+  token?: string;
+  device: string;
+  publicKey: string;
+  boxKey?: string | null;
+  name: string;
+  memberId?: string | null;
+  email?: string | null;
+  platform: string;
+  appVersion: string;
+}
+
+export async function join(a: OrgActor, req: Request, call: Call): Promise<Response> {
+  a.requireActive();
+  const b = body<JoinBody>(call, 'http', 'joinRequest');
+  const publicKey = fromB64url(b.publicKey)!;
+  // The request is signed with the key it brings (spec §3.2); a known device must bring its own key.
+  if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, publicKey)) fail('bad_signature', 'signed with another key');
+  const who = await optionalSession(a, req);
+  if (who && who.device.id !== b.device) fail('bad_request', 'session is for another device', { field: 'device' });
+  const code = await findCode(a, call, b);
+  const reason = closedReason(a, code);
+  if (reason) fail('code_closed', reason, { reason });
+
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const existingDevice = sql.one<DeviceRow>(Q.deviceGet, b.device);
+  if (existingDevice && !who && !(code.scope === 'device' && existingDevice.person_id === code.person_id && existingDevice.revoked_at === null)) {
+    // A device already signed in joins again only with its session ("Join as the same person?", 07 A5).
+    fail('forbidden', 'device already signed in; sign in first');
+  }
+  const again = sql.one<JoinRow>(Q.joinPendingForDeviceAndCode, b.device, code.id);
+  if (again) return json(joinAnswer(a, again));
+
+  let asPerson: PersonRow | null = who?.person ?? null;
+  let replaces: DeviceRow | null = null;
+  let memberId = b.memberId ?? null;
+
+  if (code.scope === 'device' || code.scope === 'admin') {
+    if (code.scope === 'device') {
+      const target = sql.one<PersonRow>(Q.personGet, code.person_id!)!;
+      if (asPerson && asPerson.id !== target.id) fail('forbidden', 'code is for someone else');
+      asPerson = target;
+      if (existingDevice && existingDevice.person_id === target.id && existingDevice.revoked_at === null) {
+        // Already this person on this device: nothing to do.
+        sql.run(Q.codeSetState, 'used', code.id);
+        return json({ request: crypto.randomUUID(), state: 'approved', as: target.name });
+      }
+      const active = sql.all<DeviceRow>(Q.devicesOfPerson, target.id);
+      if (active.length >= a.setting<number>('devices.max')) {
+        replaces = (code.replaces_device ? active.find((d) => d.id === code.replaces_device) : undefined) ?? active[0]!;
+      }
+    }
+  } else if (code.scope === 'staff') {
+    if (asPerson && asPerson.role !== 'member') fail('already_member');
+  } else {
+    // space
+    if (asPerson && sql.one(Q.spaceMembership, code.space_id!, asPerson.id)) fail('already_member');
+    if (a.setting<boolean>('join.requireMemberId') && !asPerson) {
+      const pattern = a.setting<string>('join.memberIdPattern');
+      if (!memberId || (pattern && !safeTest(pattern, memberId))) fail('member_id_invalid', 'member id', { pattern });
+    }
+    if (a.setting<boolean>('join.requireEmail') && !asPerson && !b.email) fail('bad_request', 'email needed', { field: 'email' });
+  }
+  if (memberId !== null && !asPerson) {
+    const holder = sql.one<PersonRow>(Q.personByMemberId, memberId);
+    if (holder && holder.status !== 'erased') fail('member_id_taken');
+    if (sql.one(Q.memberIdInRequests, memberId, b.device)) fail('member_id_taken');
+  }
+  if (asPerson) memberId = null;
+
+  const id = crypto.randomUUID();
+  sql.run(
+    Q.joinInsert,
+    id,
+    code.id,
+    b.device,
+    publicKey,
+    b.boxKey ? fromB64url(b.boxKey) : null,
+    asPerson ? asPerson.name : b.name.trim(),
+    memberId,
+    asPerson ? null : (b.email ?? null),
+    asPerson?.id ?? null,
+    replaces?.id ?? null,
+    b.platform,
+    b.appVersion,
+    'pending',
+    now,
+  );
+  a.audit(asPerson, b.device, 'join.request', `request:${id}`, { scope: code.scope, code: code.id });
+
+  const autoApprove =
+    code.scope === 'admin' ||
+    (code.scope === 'device' && !replaces) ||
+    (code.scope === 'staff' && !a.setting<boolean>('join.staffApproval')) ||
+    (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open');
+  if (autoApprove) approve(a, id, null);
+  return json(joinAnswer(a, sql.one<JoinRow>(Q.joinGet, id)!));
+}
+
+function safeTest(pattern: string, value: string): boolean {
+  try {
+    return new RegExp(pattern, 'u').test(value);
+  } catch {
+    return false; // a broken pattern fails safe: nobody passes it until an admin fixes it
+  }
+}
+
+function joinAnswer(a: OrgActor, r: JoinRow) {
+  const out: Record<string, unknown> = { request: r.id, state: r.state === 'approved' ? 'approved' : 'pending' };
+  if (r.as_person) out.as = a.env.sql.one<PersonRow>(Q.personGet, r.as_person)?.name;
+  if (r.replaces_device && r.state === 'pending') {
+    const d = a.env.sql.one<DeviceRow>(Q.deviceGet, r.replaces_device);
+    if (d) out.replaces = { device: d.id, label: d.label };
+  }
+  return out;
+}
+
+/**
+ * Approves a pending request: makes or finds the person, registers the device, adds the space
+ * membership, uses up one-time codes, and wakes anyone waiting. All in one transaction.
+ */
+export function approve(a: OrgActor, requestId: string, by: Who | null): PersonRow {
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const person = sql.tx(() => {
+    const r = sql.one<JoinRow>(Q.joinGet, requestId);
+    if (!r || r.state !== 'pending') fail('not_found', 'no pending request');
+    const code = sql.one<CodeRow>(Q.codeGet, r!.code_id)!;
+    let person: PersonRow;
+    if (r!.as_person) {
+      person = sql.one<PersonRow>(Q.personGet, r!.as_person)!;
+      if (code.scope === 'staff' && person.role === 'member') sql.run(Q.personSetRole, 'lead', now, person.id);
+    } else {
+      const id = crypto.randomUUID();
+      const role = code.scope === 'admin' ? 'admin' : code.scope === 'staff' ? 'lead' : 'member';
+      sql.run(Q.personInsert, id, r!.name, role, 'active', r!.member_id, r!.email, now, by?.person.id ?? null, now, now);
+      person = sql.one<PersonRow>(Q.personGet, id)!;
+    }
+    if (r!.replaces_device) sql.run(Q.deviceRevoke, now, person.id, now, r!.replaces_device);
+    const existing = sql.one<DeviceRow>(Q.deviceGet, r!.device_id);
+    if (!existing) {
+      sql.run(Q.deviceInsert, r!.device_id, person.id, r!.public_key, r!.box_key, labelFor(r!.platform), r!.platform, r!.app_version, PROTOCOL_MAX, now, roundHour(now), now);
+    }
+    if (code.scope === 'space' && !sql.one(Q.spaceMembership, code.space_id!, person.id)) {
+      sql.run(Q.spaceMemberInsert, code.space_id!, person.id, 'member', by ? by.person.id : `code:${code.id}`, now);
+    }
+    if (code.scope === 'device' || code.scope === 'admin') sql.run(Q.codeSetState, 'used', code.id);
+    sql.run(Q.joinDecide, 'approved', by?.person.id ?? null, now, r!.id);
+    a.audit(by?.person ?? null, by?.device.id ?? null, 'join.approve', `person:${person.id}`, { request: r!.id, scope: code.scope, device: r!.device_id });
+    return person;
+  });
+  a.wake(requestId);
+  return person;
+}
+
+const labelFor = (platform: string): string =>
+  ({ windows: 'Windows device', macos: 'Mac', linux: 'Linux device', android: 'Android device', ios: 'iPhone or iPad', web: 'Browser' })[platform] ?? 'Device';
+
+function ownRequest(a: OrgActor, call: Call, id: string): JoinRow {
+  const r = a.env.sql.one<JoinRow>(Q.joinGet, id);
+  // Only the device that asked, with the key it asked with, may see or change its request.
+  if (!r || r.device_id !== call.signer!.device || !sameBytes(r.public_key, call.signer!.publicKey)) fail('not_found');
+  if (r!.state === 'pending' && r!.created_at <= a.env.clock.now() - PENDING_MS) {
+    a.env.sql.run(Q.joinDecide, 'expired', null, a.env.clock.now(), r!.id);
+    return a.env.sql.one<JoinRow>(Q.joinGet, id)!;
+  }
+  return r!;
+}
+
+export async function wait(a: OrgActor, call: Call, id: string): Promise<Response> {
+  let r = ownRequest(a, call, id);
+  const seconds = Math.min(25, Math.max(0, Number(call.url.searchParams.get('wait') ?? '0') || 0));
+  if (r.state === 'pending' && seconds > 0) {
+    await new Promise<void>((resolve) => {
+      const set = a.waiters.get(id) ?? new Set();
+      const done = () => {
+        clearTimeout(timer);
+        set.delete(done);
+        resolve();
+      };
+      const timer = setTimeout(done, seconds * 1000);
+      set.add(done);
+      a.waiters.set(id, set);
+    });
+    r = a.env.sql.one<JoinRow>(Q.joinGet, id)!;
+  }
+  return json({ state: r.state });
+}
+
+export function withdraw(a: OrgActor, call: Call, id: string): Response {
+  const r = ownRequest(a, call, id);
+  if (r.state === 'pending') {
+    a.env.sql.run(Q.joinDecide, 'withdrawn', null, a.env.clock.now(), id);
+    a.wake(id);
+  }
+  return json({ state: r.state === 'pending' ? 'withdrawn' : r.state });
+}
+
+export function confirm(a: OrgActor, call: Call, id: string): Response {
+  const r = ownRequest(a, call, id);
+  if (r.state !== 'pending' || !r.replaces_device) fail('not_found', 'nothing to confirm');
+  const person = approve(a, id, null);
+  return json({ request: id, state: 'approved', as: person.name });
+}
+

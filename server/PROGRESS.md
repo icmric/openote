@@ -24,6 +24,19 @@ Nothing.
 - **Columns added to 02's tables** (02 updated): `org.generation` (sign everyone out), `device.box_key`
   and `join_request.box_key` (reserved for E2E, spec §3.1), `code.replaces_device` (spec §5 device codes),
   `notebook.access_version` (02 §4.2 versioned access copies); `code.token_hash` is unique.
+- **Approval makes the person.** A join request holds the name, ID and key until it is approved; only
+  then are the person and device made (02 §3.5). Spec §5.2's "pending person" for staff is the request.
+- **Recovery makes an `admin` code** (a fourth code scope): one time, one hour, joining makes a new
+  admin with the name typed (05 §7). Lookups show it as `device`.
+- **The short code is kept in the clear** (teachers are shown it again on Show code); the link token
+  and the recovery code are kept only as hashes. 10 §3.4 said "all stored only as hashes"; the short
+  code cannot be, since it is shown again.
+- **Identical signed requests in the same millisecond are a replay** (the signature is the same).
+  Real clients never do this; tests advance the clock.
+- **Server pages are English only** for now; their words are in one table in `org/pages.ts` to be
+  translated into the seven languages before release (CLAUDE.md).
+- **Telling other admins** (10 §3.3) when an admin action happens needs the live channel; it comes
+  with step 5. The audit rows are written now.
 - **Branch**: this work is on `claude/project-thread-cthucd`, not the brief's `server-core`.
 
 ## Dependencies
@@ -47,3 +60,18 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
 - CI: `.github/workflows/server.yml`; the app's `ci.yml` now skips `server/**`.
 - Tests: 7 core tests on the test host; 3 on Cloudflare's runtime (workerd, local, no account);
   `wrangler deploy --dry-run` bundles (18 KB).
+
+### 4 Dec: step 2, identity
+
+- `auth/`: base64url, SHA-256, constant-time compare; signed requests (spec §3.2) with the 60-second
+  window and replay memory; tokens with key rotation (`SESSION_KEY` = `k1:…,k0:…`); codes (uniform
+  over the 31-letter alphabet), link tokens, recovery codes.
+- Org actor: one auth gate for `open`, `signed`, `session`, `session+signed`; setup page (HTML form
+  and JSON), recovery page, join-link page, status; challenge and session; join lookup, join (staff,
+  space, device and admin codes), long-poll wait, withdraw, confirm; the 2-device limit with
+  `replaces`; requests, approve, decline; staff and space codes with pause, resume, replace; people,
+  role changes (confirm for admin, never own, never the last admin), suspend, resume; revoke devices;
+  Add a device (15 min) and sign-in codes (24 h); sign everyone out; audit list; rate limits (lookups
+  20 an hour, recovery 10 an hour, per address); the daily clean-up alarm.
+- Tests: 67 on the test host (vectors for signatures, tokens and codes; every step-2 row of 04 §1 and
+  04 §5); the whole staff join on Cloudflare's runtime with a real long-poll across Durable Objects.

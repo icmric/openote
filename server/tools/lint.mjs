@@ -32,7 +32,7 @@ for (const f of files(coreSrc)) {
   for (const m of text.matchAll(routeRe)) {
     if (!/\bauth:\s*'[a-z+]+'/.test(m[1])) problems.push(`${rel}:${text.slice(0, m.index).split('\n').length}: route without auth`);
   }
-  const looseRoutes = (text.match(/\bmethod:\s*'(GET|POST|PUT|PATCH|DELETE)',/g) ?? []).length;
+  const looseRoutes = (text.match(/\bmethod:\s*'(GET|POST|PUT|PATCH|DELETE)',\s*path:/g) ?? []).length;
   const checkedRoutes = [...text.matchAll(routeRe)].length;
   if (looseRoutes !== checkedRoutes) problems.push(`${rel}: route not written as { method, path, auth, handle } (${looseRoutes} vs ${checkedRoutes})`);
 

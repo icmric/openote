@@ -1,0 +1,69 @@
+// Row shapes of the Org actor's tables (02 §2, §3), as the Sql port returns them.
+type R = Record<string, string | number | null | Uint8Array | bigint>;
+
+export interface PersonRow extends R {
+  id: string;
+  name: string;
+  role: 'admin' | 'lead' | 'member';
+  status: 'pending' | 'active' | 'suspended' | 'erased';
+  member_id: string | null;
+  email: string | null;
+  storage_limit: number | null;
+  created_at: number;
+  last_seen_at: number | null;
+}
+
+export interface DeviceRow extends R {
+  id: string;
+  person_id: string;
+  public_key: Uint8Array;
+  box_key: Uint8Array | null;
+  label: string;
+  platform: string;
+  app_version: string;
+  protocol: number;
+  created_at: number;
+  last_seen_at: number | null;
+  revoked_at: number | null;
+}
+
+export interface CodeRow extends R {
+  id: string;
+  scope: 'staff' | 'space' | 'device' | 'admin';
+  space_id: string | null;
+  person_id: string | null;
+  replaces_device: string | null;
+  short: string;
+  token_hash: Uint8Array;
+  state: 'active' | 'paused' | 'replaced' | 'used';
+  expires_at: number | null;
+  created_by: string;
+  created_at: number;
+}
+
+export interface JoinRow extends R {
+  id: string;
+  code_id: string;
+  device_id: string;
+  public_key: Uint8Array;
+  box_key: Uint8Array | null;
+  name: string;
+  member_id: string | null;
+  email: string | null;
+  as_person: string | null;
+  replaces_device: string | null;
+  platform: string;
+  app_version: string;
+  state: 'pending' | 'approved' | 'declined' | 'expired' | 'withdrawn';
+  created_at: number;
+}
+
+export interface SpaceRow extends R {
+  id: string;
+  name: string;
+  color: string;
+  join_mode: 'approve' | 'open';
+  join_closes_at: number | null;
+  join_limit: number | null;
+  state: 'active' | 'archived' | 'deleted';
+}
