@@ -173,6 +173,19 @@ class ServerBridge implements NotebookBridge {
       (state.state == 'active' ||
           (state.state == 'paused' && state.level == 'manage'));
 
+  /// Whether the app should treat the notebook as read-only: the person may
+  /// only read it, it is paused or archived, or what this device would write
+  /// could not be sent without two writers in one log. Over a limit is not
+  /// read-only: the writing stays on this device until there is room.
+  bool get readOnly =>
+      !(state.level == 'write' || state.level == 'manage') ||
+      state.state == 'archived' ||
+      state.state == 'deleted' ||
+      (state.state == 'paused' && state.level != 'manage') ||
+      _problem == ServerProblemKind.takenOver ||
+      _problem == ServerProblemKind.otherId ||
+      _problem == ServerProblemKind.noAccess;
+
   // ── The connection ────────────────────────────────────────────────────────
 
   LiveChannel? _ch;
@@ -184,19 +197,25 @@ class ServerBridge implements NotebookBridge {
   int _sendEvery = 2000;
   Completer<void>? _stopWait;
 
+  /// Which run of the connection loop is current: a stop and a quick start
+  /// must not leave two loops running.
+  int _gen = 0;
+
   /// Open the live connection and keep it open (reconnecting with waits)
   /// until [stop]. Safe to call again.
   void start() {
     if (_running || _link == ServerLinkState.stopped) return;
     _running = true;
-    unawaited(_run());
+    unawaited(_run(++_gen));
   }
 
   /// Close the connection. What was received is on disk; what was not sent
   /// is in this device's log, sent next time.
   Future<void> stop() async {
     _running = false;
-    _stopWait?.complete();
+    _gen++;
+    final w = _stopWait;
+    if (w != null && !w.isCompleted) w.complete();
     _offlineTimer?.cancel();
     _wakeTimer?.cancel();
     await _ch?.close();
@@ -217,19 +236,19 @@ class ServerBridge implements NotebookBridge {
     unawaited(_ch?.close());
   }
 
-  Future<void> _run() async {
+  Future<void> _run(int gen) async {
     var attempt = 0;
     _set(ServerLinkState.connecting);
     _offlineTimer = Timer(const Duration(seconds: 15), () {
       if (_link == ServerLinkState.connecting) _set(ServerLinkState.offline);
     });
     var signedInAgain = false;
-    while (_running) {
+    while (_running && gen == _gen) {
       int? retryAfter;
       try {
         await link.ensureSession();
         final ch = await link.live(notebook);
-        if (!_running) {
+        if (!_running || gen != _gen) {
           await ch.close();
           break;
         }
@@ -275,6 +294,7 @@ class ServerBridge implements NotebookBridge {
       } on Object catch (e) {
         debugPrint('[openote/server] connection: $e');
       }
+      if (gen != _gen) break;
       _ch = null;
       _failPending();
       if (!_running) break;
@@ -525,14 +545,19 @@ class ServerBridge implements NotebookBridge {
     return out;
   }
 
-  /// Pictures these ops name that the server lacks, sent before the ops, so
-  /// no other device reads an op whose picture is not there to fetch. Only
-  /// bytes that are what their name says leave this device.
+  /// **Every picture in this notebook's `blobs/` that the server lacks**,
+  /// sent before the ops that go with it, so no other device reads an op whose
+  /// picture is not there to fetch. All of them, as [FolderBridge.push] does,
+  /// and not only those a `blob.put` in [ops] names: a page names its pictures
+  /// in its blocks, and a picture whose op went up earlier (or never) must not
+  /// be left behind. Only bytes that are what their name says leave this
+  /// device. The server is asked once per picture per session.
   Future<int> _uploadPictures(List<Op> ops) async {
-    final named = _picturesIn(ops)..removeWhere((h, _) => _serverHas.contains(h));
-    if (named.isEmpty) return 0;
+    final mimes = _picturesIn(ops);
+    final local = store.blobHashes()..removeAll(_serverHas);
+    if (local.isEmpty) return 0;
+    final ids = local.toList()..sort();
     final missing = <String>{};
-    final ids = named.keys.toList();
     for (var i = 0; i < ids.length; i += WireLimits.missingIds) {
       missing.addAll(await link.missing(
           notebook, ids.sublist(i, min(i + WireLimits.missingIds, ids.length))));
@@ -545,13 +570,14 @@ class ServerBridge implements NotebookBridge {
       }
       final bytes = store.readBlob(h);
       if (bytes == null || sha256Hex(bytes) != h) {
-        // Not here, or not right: the op goes without it, and another device
-        // that has it sends it (the server takes a file once).
-        debugPrint('[openote/server] picture $h not here to send');
+        // Unreadable, or not what its name says: not sent, and asked about
+        // again next time (a picture still being written lands later).
+        debugPrint('[openote/server] picture $h not ready to send');
         continue;
       }
       try {
-        await link.putFile(notebook, h, bytes, mime: named[h]!);
+        await link.putFile(notebook, h, bytes,
+            mime: mimes[h] ?? 'application/octet-stream');
       } on ServerProblem catch (e) {
         if (e.code == 'over_limit' || e.code == 'file_too_large') {
           _stopSending(ServerProblemKind.overLimit);
@@ -646,8 +672,12 @@ class ServerBridge implements NotebookBridge {
 
   // ── Pictures ──────────────────────────────────────────────────────────────
 
-  late final BlobFetchQueue _pictures =
-      BlobFetchQueue(fetch: _fetch, has: store.hasBlob);
+  /// A picture the server does not have yet (its writer has not sent it)
+  /// is asked for again after ten seconds, not at every redraw.
+  late final BlobFetchQueue _pictures = BlobFetchQueue(
+      fetch: _fetch,
+      has: store.hasBlob,
+      retry: const Duration(seconds: 10));
 
   @override
   void want(String hash, void Function() arrived) =>
@@ -655,7 +685,7 @@ class ServerBridge implements NotebookBridge {
 
   Future<bool> _fetch(String hash) async {
     final bytes = await link.getFile(notebook, hash);
-    if (bytes == null) return false;
+    if (bytes == null) throw ServerProblem('not_found', status: 404);
     if (sha256Hex(bytes) != hash) {
       throw StateError('picture $hash did not match its name');
     }

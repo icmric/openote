@@ -325,6 +325,11 @@ class ServerClient {
     return session;
   }
 
+  /// A management call (spec 15 §11, §12): session and signed.
+  Future<Map<String, dynamic>> manage(
+          String method, String path, ServerIdentity as, {Object? body}) =>
+      _json(method, path, body: body, signAs: as);
+
   // ── A notebook (spec 15 §6.6, §9) ─────────────────────────────────────────
 
   String _n(String nb) => '/api/v1/n/$nb';

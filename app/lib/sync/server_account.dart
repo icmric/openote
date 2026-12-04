@@ -220,10 +220,15 @@ class ServerAccount {
   /// Sign in, unless the token has more than five minutes left. Throws
   /// [ServerProblem] (`no_key` when the key is gone from the credential store:
   /// this device must join again).
-  Future<ServerSession> ensureSession({int Function()? now}) async {
+  ///
+  /// [again] signs in even so: the session answer is the only list of the
+  /// person's notebooks (spec 15 §4.3), so asking for it is how new ones are
+  /// found.
+  Future<ServerSession> ensureSession(
+      {int Function()? now, bool again = false}) async {
     final s = session;
     final t = (now ?? () => DateTime.now().millisecondsSinceEpoch)();
-    if (s != null && s.expires - t > 5 * 60 * 1000) return s;
+    if (!again && s != null && s.expires - t > 5 * 60 * 1000) return s;
     final id = _identity;
     if (id == null) throw ServerProblem('no_key');
     final fresh = await client.signIn(id);
@@ -237,6 +242,15 @@ class ServerAccount {
     if (state != JoinState.approved) state = JoinState.approved;
     _save();
     return fresh;
+  }
+
+  /// A management call as this device (spec 15 §11, §12), signed in first.
+  Future<Map<String, dynamic>> manage(String method, String path,
+      {Object? body}) async {
+    await ensureSession();
+    final id = _identity;
+    if (id == null) throw ServerProblem('no_key');
+    return client.manage(method, path, id, body: body);
   }
 
   /// Where a server notebook's log folder lives on this device.
