@@ -360,3 +360,15 @@ HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 D
   moves a notebook to it; a second run finds it set up and makes no new code. Passed locally.
   `cloudflare_setup_test` now also checks that what the app uploads (compatibility date, Durable
   Objects, last migration) matches `wrangler.jsonc`, so the two cannot drift apart.
+
+## Website guides (docs/server/17), 5 Dec
+
+- Plan 17; nine short guides in `site/guides/` (index, Cloudflare, sync, add a device, share,
+  join, recovery code, stop using a server, cost and privacy), one stylesheet, pictures cut from
+  the app's own dialog screenshots. **Not live**: `site/.assetsignore` keeps `guides` out of any
+  upload until the server release removes it. `app/test/site_guides_test.dart` checks each page
+  (title, description, canonical, one h1, picture sizes and words, nothing from another site,
+  links that resolve, every bold app word really in `app_en.arb`). Style guide §7l; board
+  artboard WebsiteGuides.dc.html. Still to do: dark pictures and sharper (2x) pictures, the
+  Share and Servers pictures (need a joined server in the screenshot test), the home page link
+  and sitemap at release. English only for now (question to Eric).

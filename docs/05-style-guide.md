@@ -1028,6 +1028,26 @@ unchanged. The summary row shows the notebook mark in the default notebook
 colour, the notebook's title in `ui-strong`, and *Eric · Can view* in
 `caption`; the waiting step waits for the owner.
 
+## 7l. The website's guides *(added 5 December — normative; docs/server/17)*
+
+openote.org/guides/ holds short task guides. They use the home page's tokens and type from one
+shared file, `site/guides/guides.css`, and load nothing from another site.
+
+- **Bar**: 60 px, `surface`, a bottom border: the mark (28 px) and *Openote* linking home,
+  *Guides*, and **Download** (the one filled ink button).
+- **Column**: 760 px. A breadcrumb (*Openote › Guides*), the `h1` (32 px), then **the answer**:
+  one sentence in `text-2` at 19 px saying what the reader will do.
+- **Before you start**: a bordered `surface` box with at most three bullets.
+- **Steps**: numbered with a 28 px ink-tint circle; a bold lead of a few words, then one or two
+  sentences in `text-2`. A picture from the real app goes under the step that needs it: a dialog
+  cut out along its own rounded edge, never wider than it was taken, with its size set.
+- **App words** are in bold `text` (`.ui`), exactly as the app shows them; a test fails when one
+  is not in `app_en.arb`.
+- **If something goes wrong**: the app's own message as the term, the fix in one sentence.
+- **Warnings** use the brass left rule, as on the home page. **Next** links one or two guides.
+
+Writing follows §11.3, and a guide reads in under two minutes.
+
 ## 8. Canvas interaction guidelines
 
 The canvas is the product; its interaction model deserves explicit rules so it stays predictable across platforms and input methods.
