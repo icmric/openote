@@ -26,7 +26,7 @@ the word list (§11.2) with their seven translations at build time: *Server*, *O
 
 | Id | Screen | What it is for |
 |---|---|---|
-| A6 | **Sidebar** | A space is a heading (its colour, the class mark, a small server mark) above its notebooks. Students see *Class material* (locked), *My work*, *Shared*, their groups. Teachers see *Class material*, *Shared*, *Students* (folded, one row each), *Groups*. 01 §4 |
+| A6 | **Sidebar** | Notebooks under a space use the app's own notebook mark (`NotebookIconPainter`) and sections the open ring (`SectionRingPainter`), as everywhere else (owner, 4 Dec). A space is a heading (its colour, the class mark, a small server mark) above its notebooks. Students see *Class material* (locked), *My work*, *Shared*, their groups. Teachers see *Class material*, *Shared*, *Students* (folded, one row each), *Groups*. 01 §4 |
 | A7 | **Status bar** | The sync dot's server states, and why a notebook is read-only |
 | — | Heading ⋮ menu | Teachers: *Manage class*, *Show code*, *New group*, *Archive class*, *Move class to recycle bin* (red, last). Students: *Remove from this device* (plan §6.11) |
 | — | Notebook details | *Where it lives* says *On “Riverside High School”* and the person's level (*Can edit*, *Can view*) |
@@ -63,7 +63,7 @@ student ID controls (plan §1).
 | — | Manage class: Teachers | Co-teachers, *Add teacher*, *Hand over* |
 | C2 | **Manage class: Joining** | The code with *Show code* and *Copy link*; *Ask me to approve* or *Anyone with the code* (choice cards); the code on or paused; *Make a new code* |
 | — | Manage class: Class | Name, colour, *Students see each other's work* (if the school allows), archive |
-| C3 | **Show code** | The code large enough to read across a classroom, the QR code and link. *Pause code*, *Done* |
+| C3 | **Show code** | The server address and the code, large enough to read across a classroom (owner, 4 Dec: most devices cannot scan yet). The QR code is small beside a line saying what it is for, until phones are supported. *Pause code*, *Copy link*, *Done* |
 
 ## 5. Setting up a server
 
