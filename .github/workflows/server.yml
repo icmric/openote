@@ -51,3 +51,45 @@ jobs:
         run: |
           npm run bundle
           git diff --exit-code ../app/assets/server || { echo "Run npm run bundle in server/ and commit app/assets/server."; exit 1; }
+
+  docker:
+    # The Docker image builds, starts with a read-only file system as a user that is not root, says
+    # how to finish setting up, and reports healthy (docs/server/18 §3). Nothing is pushed anywhere.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -f server/packages/host-node/Dockerfile -t openote-server:ci server
+      - name: Start it as compose.yaml does
+        run: |
+          docker volume create openote-ci-data
+          docker run -d --name openote --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges:true -v openote-ci-data:/data \
+            -e OPENOTE_ADDRESS=https://notes.example.org -e OPENOTE_PROCESSES=3 \
+            -p 127.0.0.1:8080:8080 openote-server:ci
+      - name: It says how to finish setting up, and answers
+        run: |
+          for i in $(seq 1 60); do docker logs openote 2>&1 | grep -q 'to finish setting up' && break; sleep 1; done
+          docker logs openote 2>&1 | grep -E '^Open https://notes.example.org/setup\?code=[A-Za-z0-9_-]{20,} to finish setting up\.$'
+          curl -sf http://127.0.0.1:8080/.well-known/openote | grep -q '"state":"setup"'
+      - name: It runs as a user that is not root, with three processes
+        run: |
+          test "$(docker exec openote id -u)" != "0"
+          test "$(docker exec openote sh -c 'ls /data/run/*.sock | wc -l')" = "5"
+          ! docker exec openote touch /app/x 2>/dev/null
+      - name: It reports healthy
+        run: |
+          for i in $(seq 1 60); do
+            s=$(docker inspect -f '{{.State.Health.Status}}' openote)
+            [ "$s" = healthy ] && exit 0
+            sleep 2
+          done
+          docker inspect -f '{{json .State.Health}}' openote; exit 1
+      - name: It stops cleanly
+        run: |
+          docker stop -t 20 openote
+          test "$(docker inspect -f '{{.State.ExitCode}}' openote)" = "0"
+      - name: Its logs, if anything failed
+        if: failure()
+        run: docker logs openote || true
