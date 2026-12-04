@@ -131,11 +131,18 @@ export function copyOf(a: OrgActor, nb: NotebookRow) {
   const levels = resolve(a, nb);
   const devices: { id: string; person: string }[] = [];
   for (const p of levels.keys()) for (const d of a.env.sql.all<{ id: string }>(Q.devicesOfPersonIds, p)) devices.push({ id: d.id, person: p });
+  const sql = a.env.sql;
   return {
     aclVersion: nb.access_version,
     kind: nb.kind,
     state: nb.state,
-    people: [...levels].map(([id, level]) => ({ id, level })),
+    generation: a.org().generation,
+    seeEachOther: a.setting<boolean>('spaces.membersSeeEachOther'),
+    people: [...levels].map(([id, level]) => {
+      const p = sql.one<{ name: string }>(Q.personGet, id)!;
+      const role = nb.space_id ? (sql.one<{ space_role: string }>(Q.spaceMembership, nb.space_id, id)?.space_role ?? 'member') : id === nb.owner_id ? 'lead' : 'member';
+      return { id, level, name: p.name, role };
+    }),
     devices,
   };
 }

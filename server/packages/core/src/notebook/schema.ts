@@ -9,6 +9,8 @@ CREATE TABLE meta (
   acl_version INTEGER NOT NULL DEFAULT 0,
   state TEXT NOT NULL,
   importing INTEGER NOT NULL DEFAULT 0,
+  generation INTEGER NOT NULL DEFAULT 0,
+  see_each_other INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
 CREATE TABLE log (
@@ -23,7 +25,9 @@ CREATE TABLE log (
 );
 CREATE TABLE access (
   person_id TEXT PRIMARY KEY,
-  level TEXT NOT NULL CHECK (level IN ('read','write','manage'))
+  level TEXT NOT NULL CHECK (level IN ('read','write','manage')),
+  name TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT 'member'
 );
 CREATE TABLE access_device (
   device_id TEXT PRIMARY KEY,
@@ -47,7 +51,6 @@ CREATE TABLE batch (
 CREATE INDEX batch_log ON batch(log_id, first_seq);
 CREATE TABLE segment (
   id TEXT PRIMARY KEY,
-  log_id TEXT NOT NULL,
   first_pos INTEGER NOT NULL,
   last_pos INTEGER NOT NULL,
   size INTEGER NOT NULL,
