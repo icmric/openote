@@ -1,0 +1,34 @@
+{
+  "about": "Spec 15 §8: \"OSEG\" 00 00 00 01, then batch frames in position order. The id is the hex SHA-256 of the file; the segment message carries it base64url as digest.",
+  "cases": [
+    {
+      "name": "two batches",
+      "file": "T1NFRwAAAAEAAADPeyJ0IjoiYmF0Y2giLCJwb3MiOjEwNDIsImxvZyI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwZDAwMSIsImRldmljZSI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwZDAwMSIsImZpcnN0U2VxIjo0MTMsImxhc3RTZXEiOjQxNSwic2l6ZSI6MTg5LCJjb2RlYyI6Impzb25sK2RlZmxhdGUiLCJrZXlJZCI6bnVsbCwibm9uY2UiOm51bGx9pZDLDYJAFEX3VDG5K01GMj9hmDLsAHQwxigIY8QQqnBrA9RBJ1ZiRuMnrjTexV2d997Ja1HbHYziksLVMDxOIqalYD4URQmDrGjCdLEARZkuLQwYT3Qu52LioUnsS_tiz2Qc1M99Bc893MBwwSiOMJp1QfvwUp9eYvrwcrZx4Wpb28r9ei11MIzeNsBgNvT1fjP0pMjJwdo1keRyPuHNYnq3EFzFSstI6dd3_rTg-qlBRmnubEUEk3qMLrgCAAAAznsidCI6ImJhdGNoIiwicG9zIjoxMDQzLCJsb2ciOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJkZXZpY2UiOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJmaXJzdFNlcSI6NDE2LCJsYXN0U2VxIjo0MTYsInNpemUiOjg0LCJjb2RlYyI6Impzb25sK2RlZmxhdGUiLCJrZXlJZCI6bnVsbCwibm9uY2UiOm51bGx9JYtBCoAwDATvPmPPqaQatM1zLHqTKhWpiH-X6ByWWdi9UeYdKn4gHMWEOxEJbBDyBsWUa7vmcwaZQsE-hqVPnbORGy3s8NWf5EGoUC9MuKCRn-YF",
+      "id": "422e37de192c1d05d2cefd5eb58ab820d57b73b3ea0264fe2022ed6b88c42948",
+      "digest": "Qi433hksHQXSzv1etYq4INV7c7PqAmT-ICLta4jEKUg",
+      "firstPos": 1042,
+      "lastPos": 1043,
+      "frames": 2,
+      "message": {
+        "t": "segment",
+        "firstPos": 1042,
+        "lastPos": 1043,
+        "url": "/api/v1/n/0198f3c2-0000-7000-8000-0000000000e1/seg/422e37de192c1d05d2cefd5eb58ab820d57b73b3ea0264fe2022ed6b88c42948",
+        "size": 702,
+        "digest": "Qi433hksHQXSzv1etYq4INV7c7PqAmT-ICLta4jEKUg"
+      }
+    },
+    {
+      "name": "wrong magic",
+      "file": "T1NFRwAAAAIAAADPeyJ0IjoiYmF0Y2giLCJwb3MiOjEwNDIsImxvZyI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwZDAwMSIsImRldmljZSI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwZDAwMSIsImZpcnN0U2VxIjo0MTMsImxhc3RTZXEiOjQxNSwic2l6ZSI6MTg5LCJjb2RlYyI6Impzb25sK2RlZmxhdGUiLCJrZXlJZCI6bnVsbCwibm9uY2UiOm51bGx9pZDLDYJAFEX3VDG5K01GMj9hmDLsAHQwxigIY8QQqnBrA9RBJ1ZiRuMnrjTexV2d997Ja1HbHYziksLVMDxOIqalYD4URQmDrGjCdLEARZkuLQwYT3Qu52LioUnsS_tiz2Qc1M99Bc893MBwwSiOMJp1QfvwUp9eYvrwcrZx4Wpb28r9ei11MIzeNsBgNvT1fjP0pMjJwdo1keRyPuHNYnq3EFzFSstI6dd3_rTg-qlBRmnubEUEk3qMLrgCAAAAznsidCI6ImJhdGNoIiwicG9zIjoxMDQzLCJsb2ciOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJkZXZpY2UiOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJmaXJzdFNlcSI6NDE2LCJsYXN0U2VxIjo0MTYsInNpemUiOjg0LCJjb2RlYyI6Impzb25sK2RlZmxhdGUiLCJrZXlJZCI6bnVsbCwibm9uY2UiOm51bGx9JYtBCoAwDATvPmPPqaQatM1zLHqTKhWpiH-X6ByWWdi9UeYdKn4gHMWEOxEJbBDyBsWUa7vmcwaZQsE-hqVPnbORGy3s8NWf5EGoUC9MuKCRn-YF",
+      "valid": false,
+      "error": "bad_request"
+    },
+    {
+      "name": "positions out of order",
+      "file": "T1NFRwAAAAEAAADOeyJ0IjoiYmF0Y2giLCJwb3MiOjEwNDMsImxvZyI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwZDAwMSIsImRldmljZSI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwZDAwMSIsImZpcnN0U2VxIjo0MTYsImxhc3RTZXEiOjQxNiwic2l6ZSI6ODQsImNvZGVjIjoianNvbmwrZGVmbGF0ZSIsImtleUlkIjpudWxsLCJub25jZSI6bnVsbH0li0EKgDAMBO8-Y8-ppBq0zXMsepMqFamIf5foHJZZ2L1R5h0qfiAcxYQ7EQlsEPIGxZRru-ZzBplCwT6GpU-ds5EbLezw1Z_kQahQL0y4oJGf5gUAAADPeyJ0IjoiYmF0Y2giLCJwb3MiOjEwNDIsImxvZyI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwZDAwMSIsImRldmljZSI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwZDAwMSIsImZpcnN0U2VxIjo0MTMsImxhc3RTZXEiOjQxNSwic2l6ZSI6MTg5LCJjb2RlYyI6Impzb25sK2RlZmxhdGUiLCJrZXlJZCI6bnVsbCwibm9uY2UiOm51bGx9pZDLDYJAFEX3VDG5K01GMj9hmDLsAHQwxigIY8QQqnBrA9RBJ1ZiRuMnrjTexV2d997Ja1HbHYziksLVMDxOIqalYD4URQmDrGjCdLEARZkuLQwYT3Qu52LioUnsS_tiz2Qc1M99Bc893MBwwSiOMJp1QfvwUp9eYvrwcrZx4Wpb28r9ei11MIzeNsBgNvT1fjP0pMjJwdo1keRyPuHNYnq3EFzFSstI6dd3_rTg-qlBRmnubEUEk3qMLrgC",
+      "valid": false,
+      "error": "bad_request"
+    }
+  ]
+}

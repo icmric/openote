@@ -1,0 +1,734 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openote.dev/schemas/15/http.schema.json",
+  "title": "HTTP requests and answers (spec 15 §4, §5, §6.6, §9, §11)",
+  "$defs": {
+    "wellKnown": {
+      "type": "object",
+      "properties": {
+        "org": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "kind": {
+          "enum": [
+            "school",
+            "business"
+          ]
+        },
+        "server": {
+          "$ref": "common.schema.json#/$defs/version"
+        },
+        "protocol": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ]
+        },
+        "minApp": {
+          "$ref": "common.schema.json#/$defs/version"
+        },
+        "state": {
+          "enum": [
+            "setup",
+            "active",
+            "moved"
+          ]
+        },
+        "movedTo": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/origin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "features": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z]{1,32}$"
+          }
+        }
+      },
+      "required": [
+        "org",
+        "name",
+        "kind",
+        "server",
+        "protocol",
+        "minApp",
+        "state",
+        "movedTo",
+        "features"
+      ]
+    },
+    "challengeRequest": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "$ref": "common.schema.json#/$defs/deviceId"
+        }
+      },
+      "required": [
+        "device"
+      ]
+    },
+    "challenge": {
+      "type": "object",
+      "properties": {
+        "nonce": {
+          "$ref": "common.schema.json#/$defs/key32"
+        },
+        "expires": {
+          "$ref": "common.schema.json#/$defs/time"
+        }
+      },
+      "required": [
+        "nonce",
+        "expires"
+      ]
+    },
+    "sessionRequest": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "$ref": "common.schema.json#/$defs/deviceId"
+        },
+        "nonce": {
+          "$ref": "common.schema.json#/$defs/key32"
+        },
+        "signature": {
+          "$ref": "common.schema.json#/$defs/sig64"
+        }
+      },
+      "required": [
+        "device",
+        "nonce",
+        "signature"
+      ]
+    },
+    "session": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "pattern": "^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$",
+          "maxLength": 2048
+        },
+        "expires": {
+          "$ref": "common.schema.json#/$defs/time"
+        },
+        "person": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            "name": {
+              "$ref": "common.schema.json#/$defs/name"
+            },
+            "role": {
+              "$ref": "common.schema.json#/$defs/role"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "role"
+          ]
+        },
+        "org": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            "name": {
+              "$ref": "common.schema.json#/$defs/name"
+            },
+            "kind": {
+              "enum": [
+                "school",
+                "business"
+              ]
+            },
+            "timeZone": {
+              "$ref": "common.schema.json#/$defs/text"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "timeZone"
+          ]
+        },
+        "devices": {
+          "type": "object",
+          "properties": {
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "mine": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "common.schema.json#/$defs/deviceId"
+                  },
+                  "label": {
+                    "$ref": "common.schema.json#/$defs/name"
+                  },
+                  "lastSeen": {
+                    "anyOf": [
+                      {
+                        "$ref": "common.schema.json#/$defs/time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "this": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "lastSeen",
+                  "this"
+                ]
+              }
+            }
+          },
+          "required": [
+            "max",
+            "mine"
+          ]
+        },
+        "spaces": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "name": {
+                "$ref": "common.schema.json#/$defs/name"
+              },
+              "color": {
+                "$ref": "common.schema.json#/$defs/color"
+              },
+              "role": {
+                "$ref": "common.schema.json#/$defs/spaceRole"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "color",
+              "role"
+            ]
+          }
+        },
+        "notebooks": {
+          "type": "array",
+          "maxItems": 100000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/uuid"
+              },
+              "title": {
+                "$ref": "common.schema.json#/$defs/name"
+              },
+              "kind": {
+                "$ref": "common.schema.json#/$defs/notebookKind"
+              },
+              "space": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "level": {
+                "$ref": "common.schema.json#/$defs/level"
+              },
+              "state": {
+                "$ref": "common.schema.json#/$defs/notebookState"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "kind",
+              "level",
+              "state"
+            ]
+          }
+        }
+      },
+      "required": [
+        "token",
+        "expires",
+        "person",
+        "org",
+        "devices",
+        "spaces",
+        "notebooks"
+      ]
+    },
+    "tokenPayload": {
+      "type": "object",
+      "properties": {
+        "k": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,32}$"
+        },
+        "d": {
+          "$ref": "common.schema.json#/$defs/deviceId"
+        },
+        "p": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "r": {
+          "$ref": "common.schema.json#/$defs/role"
+        },
+        "iat": {
+          "$ref": "common.schema.json#/$defs/time"
+        },
+        "exp": {
+          "$ref": "common.schema.json#/$defs/time"
+        },
+        "g": {
+          "$ref": "common.schema.json#/$defs/count"
+        }
+      },
+      "required": [
+        "k",
+        "d",
+        "p",
+        "r",
+        "iat",
+        "exp",
+        "g"
+      ]
+    },
+    "lookupRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "$ref": "common.schema.json#/$defs/shortCode"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "token": {
+              "$ref": "common.schema.json#/$defs/linkToken"
+            }
+          },
+          "required": [
+            "token"
+          ]
+        }
+      ]
+    },
+    "lookup": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "enum": [
+            "staff",
+            "space",
+            "device"
+          ]
+        },
+        "org": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "space": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "common.schema.json#/$defs/name"
+            },
+            "color": {
+              "$ref": "common.schema.json#/$defs/color"
+            },
+            "leads": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "$ref": "common.schema.json#/$defs/name"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "color",
+            "leads"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "approve",
+            "open"
+          ]
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "reason": {
+          "enum": [
+            "paused",
+            "replaced",
+            "closed",
+            "full",
+            "expired"
+          ]
+        },
+        "needs": {
+          "type": "object",
+          "properties": {
+            "memberId": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "$ref": "common.schema.json#/$defs/text"
+                    },
+                    "example": {
+                      "$ref": "common.schema.json#/$defs/text"
+                    }
+                  },
+                  "required": [
+                    "pattern",
+                    "example"
+                  ]
+                }
+              ]
+            },
+            "email": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "memberId",
+            "email"
+          ]
+        }
+      },
+      "required": [
+        "scope",
+        "org",
+        "open"
+      ]
+    },
+    "joinRequest": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "$ref": "common.schema.json#/$defs/shortCode"
+            },
+            "token": {
+              "$ref": "common.schema.json#/$defs/linkToken"
+            },
+            "device": {
+              "$ref": "common.schema.json#/$defs/deviceId"
+            },
+            "publicKey": {
+              "$ref": "common.schema.json#/$defs/key32"
+            },
+            "boxKey": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/key32"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "name": {
+              "$ref": "common.schema.json#/$defs/name"
+            },
+            "memberId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "email": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 254
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "platform": {
+              "$ref": "common.schema.json#/$defs/platform"
+            },
+            "appVersion": {
+              "$ref": "common.schema.json#/$defs/version"
+            }
+          },
+          "required": [
+            "device",
+            "publicKey",
+            "name",
+            "platform",
+            "appVersion"
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "required": [
+                "code"
+              ]
+            },
+            {
+              "required": [
+                "token"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "join": {
+      "type": "object",
+      "properties": {
+        "request": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "approved"
+          ]
+        },
+        "as": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "replaces": {
+          "type": "object",
+          "properties": {
+            "device": {
+              "$ref": "common.schema.json#/$defs/deviceId"
+            },
+            "label": {
+              "$ref": "common.schema.json#/$defs/name"
+            }
+          },
+          "required": [
+            "device",
+            "label"
+          ]
+        }
+      },
+      "required": [
+        "request",
+        "state"
+      ]
+    },
+    "joinState": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "pending",
+            "approved",
+            "declined",
+            "expired",
+            "withdrawn"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ]
+    },
+    "filesMissingRequest": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "common.schema.json#/$defs/fileId"
+          }
+        }
+      },
+      "required": [
+        "ids"
+      ]
+    },
+    "filesMissing": {
+      "type": "object",
+      "properties": {
+        "missing": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "common.schema.json#/$defs/fileId"
+          }
+        }
+      },
+      "required": [
+        "missing"
+      ]
+    },
+    "uploadStart": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "mime": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "size",
+        "mime"
+      ]
+    },
+    "upload": {
+      "type": "object",
+      "properties": {
+        "upload": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "partSize": {
+          "const": 8388608
+        }
+      },
+      "required": [
+        "upload",
+        "partSize"
+      ]
+    },
+    "uploadParts": {
+      "type": "object",
+      "properties": {
+        "parts": {
+          "type": "array",
+          "maxItems": 100000,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "required": [
+        "parts"
+      ]
+    },
+    "notebookCreate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "kind": {
+          "enum": [
+            "personal",
+            "material",
+            "shared",
+            "group"
+          ]
+        },
+        "space": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind"
+      ]
+    },
+    "notebookPatch": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "state": {
+          "$ref": "common.schema.json#/$defs/notebookState"
+        },
+        "confirm": {
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      },
+      "required": []
+    },
+    "waitAnswer": {
+      "type": "object",
+      "properties": {
+        "pos": {
+          "$ref": "common.schema.json#/$defs/pos"
+        }
+      },
+      "required": [
+        "pos"
+      ]
+    }
+  }
+}

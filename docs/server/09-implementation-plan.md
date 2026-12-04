@@ -166,7 +166,7 @@ each unless said.
 
 | # | Phase | Builds | Done when |
 |---|---|---|---|
-| 0 | **Spec** | `docs/specs/15-server-protocol.md` from 03, JSON Schemas, test vectors | Every message has a schema, a vector and a named test |
+| 0 | **Spec** | `docs/specs/15-server-protocol.md` from 03, JSON Schemas, test vectors. **Done 4 Dec** (`server/packages/protocol/schemas/`, `docs/specs/vectors/15/`, `server/tools/vectors/`) | Every message has a schema, a vector and a named test |
 | 1 | **Skeleton** | Workspaces, the eight ports, both hosts, `testkit`, the lint rules (no host APIs in core; every route has a permission; no string-built SQL), CI | One request round-trips on both hosts in CI |
 | 2 | **Identity** | Setup page, keys, challenge and session tokens, codes, joining, approval, 2 devices, Add a device, sign-in codes, recovery | The 04 §1 and §5 tests pass; the 10 §3 checks pass |
 | 3 | **Spaces and grants** | Spaces, leads, members, notebook directory, grants, access copies pushed to notebooks, kinds' fixed rules, names and presence rules | The whole 04 table is generated into tests, one per row, and passes |
