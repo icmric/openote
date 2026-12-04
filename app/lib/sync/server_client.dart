@@ -1,0 +1,442 @@
+/// **Talking to an Openote Server** over HTTPS and one WebSocket per open
+/// notebook (spec 15; docs/server/13-app-sync-plan.md §3).
+///
+/// Only calls: no state about notebooks, no files on disk. [ServerAccount]
+/// keeps the sign-in; `ServerBridge` keeps a notebook. Every answer that is
+/// not a success becomes a [ServerProblem] carrying the spec's error code,
+/// never the server's `message` (spec 15 §13: the app says things in its own
+/// words).
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'server_wire.dart';
+
+/// A refusal or a failure to reach the server.
+class ServerProblem implements Exception {
+  ServerProblem(this.code, {this.status = 0, this.extra = const {}});
+
+  /// The spec's error code (spec 15 §13), or `offline` when the server could
+  /// not be reached, or `bad_answer` when it answered with something the app
+  /// cannot read.
+  final String code;
+  final int status;
+  final Map<String, dynamic> extra;
+
+  /// Seconds the server asked to wait, when it said.
+  int? get retryAfter {
+    final r = extra['retryAfter'];
+    return r is int ? r : null;
+  }
+
+  bool get offline => code == 'offline';
+
+  @override
+  // stays-english: a note for the log and Details, not a message
+  String toString() => 'ServerProblem($code, $status)';
+}
+
+/// The session answer (spec 15 §4.3).
+class ServerSession {
+  ServerSession(this.raw)
+      : token = raw['token'] as String,
+        expires = raw['expires'] as int? ?? 0;
+  final Map<String, dynamic> raw;
+  final String token;
+  final int expires;
+
+  Map<String, dynamic> get person =>
+      (raw['person'] as Map?)?.cast<String, dynamic>() ?? const {};
+  Map<String, dynamic> get org =>
+      (raw['org'] as Map?)?.cast<String, dynamic>() ?? const {};
+  List<Map<String, dynamic>> get notebooks => [
+        for (final n in (raw['notebooks'] as List? ?? const []))
+          if (n is Map) n.cast<String, dynamic>()
+      ];
+  List<Map<String, dynamic>> get spaces => [
+        for (final s in (raw['spaces'] as List? ?? const []))
+          if (s is Map) s.cast<String, dynamic>()
+      ];
+}
+
+/// One device's identity on one server, for signing.
+class ServerIdentity {
+  const ServerIdentity(this.device, this.key);
+  final String device;
+  final DeviceKey key;
+}
+
+/// The live connection's raw messages: JSON text messages as maps, binary
+/// frames as [Frame]s. Closed with the server's close code.
+class LiveSocket {
+  LiveSocket._(this._ws) {
+    _sub = _ws.listen((m) {
+      try {
+        if (m is String) {
+          final j = jsonDecode(m);
+          if (j is Map<String, dynamic>) _in.add(Frame(j));
+        } else if (m is List<int>) {
+          for (final f in decodeFrames(Uint8List.fromList(m))) {
+            _in.add(f);
+          }
+        }
+      } on Object catch (e) {
+        // A message the app cannot read: the connection is not trusted any
+        // more. Closing makes the bridge reconnect from what it has written.
+        _in.addError(e);
+        unawaited(close(4400));
+      }
+    }, onDone: () {
+      _closeCode = _ws.closeCode;
+      _in.close();
+    }, onError: (Object e) {
+      _in.addError(e);
+    });
+  }
+
+  final WebSocket _ws;
+  late final StreamSubscription<dynamic> _sub;
+  final StreamController<Frame> _in = StreamController<Frame>();
+  int? _closeCode;
+
+  /// Everything the server sends, in order: text messages as a [Frame] with
+  /// an empty body.
+  Stream<Frame> get messages => _in.stream;
+
+  /// The close code, once closed (4401 token, 4403 no access, 4404 no
+  /// notebook).
+  int? get closeCode => _closeCode;
+
+  void send(Map<String, dynamic> message) => _ws.add(jsonEncode(message));
+
+  void sendFrame(Map<String, dynamic> header, Uint8List body) =>
+      _ws.add(encodeFrame(header, body));
+
+  Future<void> close([int code = 1000]) async {
+    try {
+      await _ws.close(code);
+    } catch (_) {}
+    await _sub.cancel();
+    if (!_in.isClosed) {
+      _closeCode ??= code;
+      await _in.close();
+    }
+  }
+}
+
+class ServerClient {
+  ServerClient(this.origin,
+      {HttpClient? http,
+      int Function()? now,
+      this.appVersion = '1.1.0',
+      String? platform})
+      : _http = http ?? HttpClient(),
+        _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
+        platform = platform ?? _platform() {
+    _http.connectionTimeout = const Duration(seconds: 15);
+  }
+
+  /// `https://host[:port]` (or plain http for a private address), from
+  /// [serverOrigin]. Signatures are made for exactly this.
+  final String origin;
+  final HttpClient _http;
+  final int Function() _now;
+  final String appVersion;
+  final String platform;
+
+  /// The session token, when signed in. Sent on every call but the open ones.
+  String? token;
+
+  static String _platform() {
+    if (Platform.isWindows) return 'windows';
+    if (Platform.isMacOS) return 'macos';
+    if (Platform.isAndroid) return 'android';
+    if (Platform.isIOS) return 'ios';
+    return 'linux';
+  }
+
+  void close() => _http.close(force: true);
+
+  // ── The plumbing ──────────────────────────────────────────────────────────
+
+  Future<({int status, Map<String, String> headers, Uint8List body})> _send(
+    String method,
+    String path, {
+    List<int>? body,
+    String? contentType,
+    ServerIdentity? signAs,
+    bool session = true,
+    Map<String, String> headers = const {},
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    final bytes = body ?? const <int>[];
+    try {
+      final req = await _http
+          .openUrl(method, Uri.parse('$origin$path'))
+          .timeout(const Duration(seconds: 20));
+      req.followRedirects = false;
+      req.headers.set('Openote-Protocol', '1');
+      req.headers.set('Openote-App', '$appVersion $platform');
+      if (contentType != null) req.headers.set('Content-Type', contentType);
+      for (final h in headers.entries) {
+        req.headers.set(h.key, h.value);
+      }
+      if (signAs != null) {
+        req.headers.set(
+            'Openote-Signature',
+            signatureHeader(signAs.key, signAs.device, origin, method, path,
+                _now(), bytes));
+      }
+      final t = token;
+      if (session && t != null) req.headers.set('Authorization', 'Bearer $t');
+      req.contentLength = bytes.length;
+      if (bytes.isNotEmpty) req.add(bytes);
+      final res = await req.close().timeout(timeout);
+      final b = BytesBuilder(copy: false);
+      await for (final chunk in res.timeout(timeout)) {
+        b.add(chunk);
+      }
+      final hs = <String, String>{};
+      res.headers.forEach((k, v) => hs[k.toLowerCase()] = v.join(','));
+      return (status: res.statusCode, headers: hs, body: b.takeBytes());
+    } on ServerProblem {
+      rethrow;
+    } on Object {
+      // Not reached, cut off or timed out: all the same to the caller, who
+      // keeps everything and tries again later.
+      throw ServerProblem('offline');
+    }
+  }
+
+  /// The JSON answer of a call that succeeded, or the problem it reported.
+  Future<Map<String, dynamic>> _json(
+    String method,
+    String path, {
+    Object? body,
+    ServerIdentity? signAs,
+    bool session = true,
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    final r = await _send(method, path,
+        body: body == null ? null : utf8.encode(jsonEncode(body)),
+        contentType: body == null ? null : 'application/json',
+        signAs: signAs,
+        session: session,
+        timeout: timeout);
+    return _answer(r.status, r.body);
+  }
+
+  static Map<String, dynamic> _answer(int status, Uint8List body) {
+    Object? j;
+    try {
+      j = body.isEmpty ? <String, dynamic>{} : jsonDecode(utf8.decode(body));
+    } catch (_) {
+      j = null;
+    }
+    if (status >= 200 && status < 300) {
+      if (j is Map<String, dynamic>) return j;
+      throw ServerProblem('bad_answer', status: status);
+    }
+    throw _problem(status, j);
+  }
+
+  static ServerProblem _problem(int status, Object? j) {
+    if (j is Map<String, dynamic> && j['error'] is String) {
+      return ServerProblem(j['error'] as String, status: status, extra: j);
+    }
+    return ServerProblem(status >= 500 ? 'busy' : 'bad_answer', status: status);
+  }
+
+  // ── Discovery, joining and signing in (spec 15 §4, §5) ────────────────────
+
+  Future<Map<String, dynamic>> discover() =>
+      _json('GET', '/.well-known/openote', session: false);
+
+  Future<Map<String, dynamic>> lookup(String code) =>
+      _json('POST', '/api/v1/join/lookup', body: {'code': code}, session: false);
+
+  /// Ask to join with [code]. Signed with the new key, whose public half is
+  /// in the body (spec 15 §5.2).
+  Future<Map<String, dynamic>> join(
+          {required String code,
+          required ServerIdentity as,
+          required String name,
+          String? memberId,
+          bool withSession = false}) =>
+      _json('POST', '/api/v1/join',
+          body: {
+            'code': code,
+            'device': as.device,
+            'publicKey': b64url(as.key.publicKey),
+            'boxKey': null,
+            'name': name,
+            if (memberId != null) 'memberId': memberId,
+            'email': null,
+            'platform': platform,
+            'appVersion': appVersion,
+          },
+          signAs: as,
+          // Joining a space as someone already on this server (spec 15 §5.2).
+          session: withSession);
+
+  /// The state of a request, waiting up to [wait] seconds for it to change.
+  Future<String> joinState(String request, ServerIdentity as,
+      {int wait = 25}) async {
+    final j = await _json('GET', '/api/v1/join/$request?wait=$wait',
+        signAs: as, session: false, timeout: Duration(seconds: wait + 15));
+    return j['state'] as String? ?? 'pending';
+  }
+
+  Future<void> withdraw(String request, ServerIdentity as) =>
+      _json('DELETE', '/api/v1/join/$request', signAs: as, session: false);
+
+  /// Challenge, then session. Keeps the token on this client.
+  Future<ServerSession> signIn(ServerIdentity as) async {
+    final c = await _json('POST', '/api/v1/session/challenge',
+        body: {'device': as.device}, session: false);
+    final nonce = c['nonce'];
+    if (nonce is! String) throw ServerProblem('bad_answer');
+    final sig = as.key.sign(utf8.encode(sessionText(origin, nonce)));
+    final s = await _json('POST', '/api/v1/session',
+        body: {'device': as.device, 'nonce': nonce, 'signature': b64url(sig)},
+        session: false);
+    if (s['token'] is! String) throw ServerProblem('bad_answer');
+    final session = ServerSession(s);
+    token = session.token;
+    return session;
+  }
+
+  // ── A notebook (spec 15 §6.6, §9) ─────────────────────────────────────────
+
+  String _n(String nb) => '/api/v1/n/$nb';
+
+  Future<List<String>> missing(String nb, List<String> ids) async {
+    final j = await _json('POST', '${_n(nb)}/files/missing', body: {'ids': ids});
+    return [for (final x in (j['missing'] as List? ?? const [])) x as String];
+  }
+
+  /// One upload up to 50 MiB. A blob's id is its SHA-256, sent as
+  /// `Openote-Sha256` so the server checks it.
+  Future<void> putFile(String nb, String id, Uint8List bytes,
+      {required String mime, bool blob = true}) async {
+    final r = await _send('PUT', '${_n(nb)}/files/$id',
+        body: bytes,
+        contentType: mime,
+        headers: {if (blob) 'Openote-Sha256': id},
+        timeout: const Duration(minutes: 10));
+    _answer(r.status, r.body);
+  }
+
+  /// A resumable upload, in parts of [WireLimits.uploadPart]. [read] gives
+  /// the bytes of one part, so a large video is never all in memory.
+  Future<void> putLargeFile(String nb, String id, int size,
+      {required String mime,
+      required Future<Uint8List> Function(int offset, int length) read}) async {
+    final start = await _json('POST', '${_n(nb)}/files/$id/upload',
+        body: {'size': size, 'mime': mime});
+    final upload = start['upload'] as String;
+    final part = start['partSize'] as int? ?? WireLimits.uploadPart;
+    final have = await _json('GET', '${_n(nb)}/files/$id/upload/$upload');
+    final done = {for (final p in (have['parts'] as List? ?? const [])) p as int};
+    final parts = (size + part - 1) ~/ part;
+    for (var i = 1; i <= parts; i++) {
+      if (done.contains(i)) continue;
+      final off = (i - 1) * part;
+      final bytes = await read(off, min(part, size - off));
+      final r = await _send('PUT', '${_n(nb)}/files/$id/upload/$upload/$i',
+          body: bytes, timeout: const Duration(minutes: 10));
+      _answer(r.status, r.body);
+    }
+    await _json('POST', '${_n(nb)}/files/$id/upload/$upload/done', body: {});
+  }
+
+  /// A file's bytes, or null when the server does not have it.
+  Future<Uint8List?> getFile(String nb, String id) async {
+    final r = await _send('GET', '${_n(nb)}/files/$id',
+        timeout: const Duration(minutes: 10));
+    if (r.status == 404) return null;
+    if (r.status != 200) _answer(r.status, r.body);
+    return r.body;
+  }
+
+  /// A segment file by the `url` a `segment` message gave (spec 15 §8).
+  Future<Uint8List> segment(String url) async {
+    final path = url.startsWith(origin) ? url.substring(origin.length) : url;
+    if (!path.startsWith('/api/v1/n/')) throw ServerProblem('bad_answer');
+    final r = await _send('GET', path, timeout: const Duration(minutes: 5));
+    if (r.status != 200) _answer(r.status, r.body);
+    return r.body;
+  }
+
+  /// HTTP fallback: `welcome`, items, `caughtUp`, as frames (spec 15 §6.6).
+  Future<List<Frame>> since(String nb, int have, String? epoch,
+      {int limit = 500}) async {
+    final q = 'have=$have&limit=$limit'
+        '${epoch == null ? '' : '&epoch=${Uri.encodeQueryComponent(epoch)}'}';
+    final r = await _send('GET', '${_n(nb)}/since?$q',
+        timeout: const Duration(minutes: 2));
+    if (r.status != 200) _answer(r.status, r.body);
+    return decodeFrames(r.body);
+  }
+
+  /// HTTP fallback: wait for something after [pos]; the newest position.
+  Future<int> waitAfter(String nb, int pos, {int seconds = 25}) async {
+    final j = await _json('GET', '${_n(nb)}/wait?pos=$pos&wait=$seconds',
+        timeout: Duration(seconds: seconds + 15));
+    return j['pos'] as int? ?? pos;
+  }
+
+  /// HTTP fallback: one `push` frame; the `ack` or `nack` answer.
+  Future<Map<String, dynamic>> push(
+      String nb, Map<String, dynamic> header, Uint8List body) async {
+    final r = await _send('POST', '${_n(nb)}/push',
+        body: encodeFrame(header, body),
+        contentType: 'application/x-openote-frames');
+    try {
+      return _answer(r.status, r.body);
+    } on ServerProblem catch (e) {
+      // A refusal of the batch itself comes back as a nack, so the caller
+      // has one shape to handle on both paths.
+      return {'t': 'nack', 'ref': header['ref'], 'error': e.code, ...e.extra};
+    }
+  }
+
+  Future<Map<String, dynamic>> putDevice(String nb, Map<String, dynamic> doc) =>
+      _json('PUT', '${_n(nb)}/device', body: {'doc': doc});
+
+  /// The live connection (spec 15 §6.2). `hello` is the caller's to send.
+  Future<LiveSocket> live(String nb) async {
+    final t = token;
+    if (t == null) throw ServerProblem('unauthorised', status: 401);
+    final ws = origin.replaceFirst(RegExp('^http'), 'ws');
+    try {
+      final s = await WebSocket.connect('$ws${_n(nb)}/live',
+          protocols: ['openote.v1', 'bearer.$t'],
+          headers: {
+            'Openote-Protocol': '1',
+            'Openote-App': '$appVersion $platform',
+          }).timeout(const Duration(seconds: 20));
+      s.pingInterval = const Duration(seconds: 25);
+      return LiveSocket._(s);
+    } on Object {
+      throw ServerProblem('offline');
+    }
+  }
+}
+
+/// How long to wait before reconnect attempt [n] (from 0): 1, 2, 4, 8, 16,
+/// 30, 60 seconds, then every 60, each times a random 0.5 to 1.5 (spec 15
+/// §14). The server's `retryAfter` wins when it gave one.
+Duration reconnectWait(int n, {int? retryAfter, Random? random}) {
+  if (retryAfter != null && retryAfter > 0) {
+    return Duration(seconds: retryAfter);
+  }
+  const steps = [1, 2, 4, 8, 16, 30, 60];
+  final base = steps[min(n, steps.length - 1)];
+  final f = 0.5 + (random ?? Random()).nextDouble();
+  return Duration(milliseconds: (base * 1000 * f).round());
+}

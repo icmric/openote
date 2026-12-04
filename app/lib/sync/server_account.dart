@@ -1,0 +1,250 @@
+/// **This device on one Openote Server**: joining, the key, signing in
+/// (spec 15 §3 to §5; docs/server/13-app-sync-plan.md §3, §4).
+///
+/// Kept in `<workspace>/servers/<org id>/account.json`, which holds no
+/// secrets: the device's private key is in the operating system's credential
+/// store ([SecretStore]) and the session token is only ever in memory.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+
+import '../core/secret_store.dart';
+import '../store/atomic_write.dart';
+import 'server_client.dart';
+import 'server_wire.dart';
+
+/// Where a join stands.
+enum JoinState { pending, approved, declined, expired, withdrawn }
+
+JoinState _joinState(String s) => switch (s) {
+      'approved' => JoinState.approved,
+      'declined' => JoinState.declined,
+      'expired' => JoinState.expired,
+      'withdrawn' => JoinState.withdrawn,
+      _ => JoinState.pending,
+    };
+
+class ServerAccount {
+  ServerAccount._(this.dir, Map<String, dynamic> j, {ServerClient? client})
+      : origin = j['origin'] as String,
+        org = j['org'] as String,
+        orgName = j['orgName'] as String? ?? '',
+        kind = j['kind'] as String? ?? 'school',
+        device = j['device'] as String,
+        name = j['name'] as String? ?? '',
+        request = j['request'] as String?,
+        state = _joinState(j['state'] as String? ?? 'pending'),
+        person = j['person'] as String?,
+        client = client ?? ServerClient(j['origin'] as String);
+
+  /// `<workspace>/servers/<org id>`.
+  final Directory dir;
+  final String origin;
+  final String org;
+  String orgName;
+  final String kind;
+
+  /// The device id this device joined with. The log this device writes in a
+  /// server notebook must be under this id (plan §6.7).
+  final String device;
+  String name;
+  String? request;
+  JoinState state;
+  String? person;
+  final ServerClient client;
+
+  /// The last session answer: the person's notebooks and spaces.
+  ServerSession? session;
+
+  static String keyName(String org) => 'openote.server.$org';
+  static Directory serversDir(String workspace) =>
+      Directory(p.join(workspace, 'servers'));
+
+  File get _file => File(p.join(dir.path, 'account.json'));
+
+  Map<String, dynamic> toJson() => {
+        'origin': origin,
+        'org': org,
+        'orgName': orgName,
+        'kind': kind,
+        'device': device,
+        'name': name,
+        'request': request,
+        'state': state.name,
+        'person': person,
+      };
+
+  void _save() => atomicWriteStringSync(
+      _file.path, const JsonEncoder.withIndent('  ').convert(toJson()),
+      createParent: true);
+
+  ServerIdentity? get _identity {
+    final seed = SecretStore.read(keyName(org));
+    if (seed == null) return null;
+    try {
+      return ServerIdentity(device, DeviceKey.fromSeed(unb64url(seed)));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Every server this device has joined or asked to join. An unreadable
+  /// account is skipped (and left alone), never guessed at.
+  static List<ServerAccount> all(String workspace) {
+    final root = serversDir(workspace);
+    if (!root.existsSync()) return const [];
+    final out = <ServerAccount>[];
+    for (final d in root.listSync().whereType<Directory>()) {
+      final f = File(p.join(d.path, 'account.json'));
+      if (!f.existsSync()) continue;
+      try {
+        final j = jsonDecode(f.readAsStringSync());
+        if (j is Map<String, dynamic> &&
+            j['origin'] is String &&
+            j['org'] is String &&
+            j['device'] is String &&
+            p.basename(d.path) == j['org']) {
+          out.add(ServerAccount._(d, j));
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  /// **Ask to join** the server at [address] with [code].
+  ///
+  /// Finds the server, makes this device's key (once per server) and keeps it
+  /// in the credential store, then asks. Throws [ServerProblem]: `bad_address`
+  /// for an address the app will not use, `no_key_store` when the key cannot
+  /// be kept, `wrong_server` when a server already known here now gives
+  /// another organisation, `upgrade_required` when this app is too old, or
+  /// the server's own refusal.
+  static Future<ServerAccount> join({
+    required String workspace,
+    required String address,
+    required String code,
+    required String name,
+    required String device,
+    String? memberId,
+    ServerClient Function(String origin)? clientFor,
+  }) async {
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final c = normaliseCode(code);
+    if (c == null) throw ServerProblem('bad_code');
+    final client = (clientFor ?? ServerClient.new)(origin);
+    final about = await client.discover();
+    final org = about['org'];
+    if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
+      throw ServerProblem('bad_answer');
+    }
+    final proto = about['protocol'];
+    if (proto is Map && (proto['min'] as int? ?? 1) > 1) {
+      throw ServerProblem('upgrade_required');
+    }
+    final dir = Directory(p.join(serversDir(workspace).path, org));
+    ServerAccount? known;
+    for (final a in all(workspace)) {
+      if (a.org == org) known = a;
+      // The same address now answering as another organisation: refused
+      // (spec 15 §4.1), never merged into the first one's folder.
+      if (a.origin == origin && a.org != org) {
+        throw ServerProblem('wrong_server');
+      }
+    }
+
+    // One key per server, made the first time and kept.
+    var seed = SecretStore.read(keyName(org));
+    if (seed == null) {
+      final made = DeviceKey.generate();
+      if (!await SecretStore.write(keyName(org), b64url(made.seed))) {
+        throw ServerProblem('no_key_store');
+      }
+      seed = SecretStore.read(keyName(org));
+      if (seed == null) throw ServerProblem('no_key_store');
+    }
+    final account = known ??
+        ServerAccount._(
+            dir,
+            {
+              'origin': origin,
+              'org': org,
+              'orgName': about['name'] as String? ?? '',
+              'kind': about['kind'] as String? ?? 'school',
+              'device': device,
+              'name': name,
+            },
+            client: client);
+    final id = account._identity!;
+    // Already a member here: join the new space as that person.
+    final again = account.state == JoinState.approved;
+    if (again) await account.ensureSession();
+    final answer = await account.client.join(
+        code: c, as: id, name: name, memberId: memberId, withSession: again);
+    account
+      ..name = name
+      ..request = answer['request'] as String?
+      ..state = again && answer['state'] != 'approved'
+          ? JoinState.approved // still a member while the new space waits
+          : _joinState(answer['state'] as String? ?? 'pending');
+    account._save();
+    return account;
+  }
+
+  /// Wait (up to 25 seconds) for the join request to be answered.
+  Future<JoinState> waitForAnswer({int wait = 25}) async {
+    final r = request;
+    final id = _identity;
+    if (r == null || id == null || state == JoinState.approved) return state;
+    final s = _joinState(await client.joinState(r, id, wait: wait));
+    if (s != state) {
+      state = s;
+      _save();
+    }
+    return state;
+  }
+
+  /// Take back a request that has not been answered.
+  Future<void> withdraw() async {
+    final r = request;
+    final id = _identity;
+    if (r == null || id == null) return;
+    await client.withdraw(r, id);
+    state = JoinState.withdrawn;
+    _save();
+  }
+
+  /// Sign in, unless the token has more than five minutes left. Throws
+  /// [ServerProblem] (`no_key` when the key is gone from the credential store:
+  /// this device must join again).
+  Future<ServerSession> ensureSession({int Function()? now}) async {
+    final s = session;
+    final t = (now ?? () => DateTime.now().millisecondsSinceEpoch)();
+    if (s != null && s.expires - t > 5 * 60 * 1000) return s;
+    final id = _identity;
+    if (id == null) throw ServerProblem('no_key');
+    final fresh = await client.signIn(id);
+    // The organisation must still be the one this device joined.
+    final org = fresh.org['id'];
+    if (org is String && org != this.org) throw ServerProblem('wrong_server');
+    session = fresh;
+    person = fresh.person['id'] as String? ?? person;
+    final n = fresh.org['name'];
+    if (n is String && n.isNotEmpty) orgName = n;
+    if (state != JoinState.approved) state = JoinState.approved;
+    _save();
+    return fresh;
+  }
+
+  /// Where a server notebook's log folder lives on this device.
+  /// The id comes from the server, so it is checked before it names a folder.
+  String notebookDir(String notebook) {
+    if (!RegExp(r'^[0-9a-f-]{36}$').hasMatch(notebook)) {
+      throw ServerProblem('bad_answer');
+    }
+    return p.join(dir.path, '$notebook.onotebook');
+  }
+}

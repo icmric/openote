@@ -202,3 +202,11 @@ through their own server. The design already allows it (a one-person organisatio
 notebooks, import from 4e). Two small follow-ups after step 7: a **"Just me"** organisation kind
 (setup wording, no spaces or members shown), and a **Move to my server** action in the app that runs
 the import for an existing notebook.
+
+**Sharing (owner, 4 Dec, 6:54 PM).** With "Just me" the owner wants to share a notebook with other
+people and control their access, starting with whole-notebook *view only* or *can edit*: "the one
+major feature openote is missing compared to onenote". Agreed order: straight after step 7, ahead of
+the school management screens. Pieces: a share code for one notebook giving `read` or `write`; on a
+"Just me" server, invited people join without the class setup; in the app a Share action and a list
+of who has access with Remove. Share links and finer control later. Needs its own short plan
+(`14-sharing-plan.md`) and style guide additions before the screens.
