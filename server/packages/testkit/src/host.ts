@@ -38,6 +38,14 @@ export class MemoryLog implements Log {
 
 export class MemoryBlobs implements Blobs {
   readonly items = new Map<string, Uint8Array>();
+  /** Makes the next call of this kind fail, as an unreachable store would. */
+  failNext: 'put' | 'head' | 'get' | null = null;
+  private trip(kind: 'put' | 'head' | 'get'): void {
+    if (this.failNext === kind) {
+      this.failNext = null;
+      throw new Error(`file store unreachable (test, ${kind})`);
+    }
+  }
   private async bytes(body: Uint8Array | ReadableStream<Uint8Array>): Promise<Uint8Array> {
     if (body instanceof Uint8Array) return body;
     return new Uint8Array(await new Response(body).arrayBuffer());
@@ -46,17 +54,20 @@ export class MemoryBlobs implements Blobs {
     return crypto.subtle.digest('SHA-256', new Uint8Array(b)).then((d) => Buffer.from(d).toString('hex'));
   }
   async put(key: string, body: Uint8Array | ReadableStream<Uint8Array>, _size: number): Promise<BlobHead> {
+    this.trip('put');
     const b = await this.bytes(body);
     this.items.set(key, b);
     return { size: b.byteLength, etag: await MemoryBlobs.etag(b) };
   }
   async get(key: string, range?: { offset: number; length: number }): Promise<BlobBody | null> {
+    this.trip('get');
     const b = this.items.get(key);
     if (!b) return null;
     const part = range ? b.subarray(range.offset, range.offset + range.length) : b;
     return { size: b.byteLength, etag: await MemoryBlobs.etag(b), body: new Response(new Uint8Array(part)).body! };
   }
   async head(key: string): Promise<BlobHead | null> {
+    this.trip('head');
     const b = this.items.get(key);
     return b ? { size: b.byteLength, etag: await MemoryBlobs.etag(b) } : null;
   }
@@ -197,6 +208,11 @@ export class TestServer implements ActorHost {
         await (s.actor as { alarm?: () => Promise<void> }).alarm?.();
       }
     }
+  }
+
+  /** For tests that drive an actor directly (sealing at a chosen stopping point). */
+  actorOf(kind: ActorKind, id: string): OrgActor | NotebookActor {
+    return this.slot(kind, id).actor;
   }
 
   /** For tests that look inside an actor's database. */

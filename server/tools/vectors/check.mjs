@@ -115,7 +115,7 @@ for (const c of seg.cases) {
     expect(code === c.error, `segment refused: ${c.name}`);
     continue;
   }
-  expect(sha(buf).toString('hex') === c.id && sha(buf).toString('base64url') === c.digest && c.message.digest === c.digest && c.message.size === buf.length, `segment id and digest: ${c.name}`);
+  expect(sha(buf).toString('hex') === c.id && sha(buf).toString('base64url') === c.digest && c.message.digest === c.digest && c.message.bytes === buf.length, `segment id and digest: ${c.name}`);
   const b = readSegment(buf);
   expect(b.length === c.frames && b[0].header.pos === c.firstPos && b.at(-1).header.pos === c.lastPos, `segment frames: ${c.name}`);
   expect(b.every((f) => zlib.inflateRawSync(f.body).toString('utf8').endsWith('\n')), `segment bodies inflate: ${c.name}`);

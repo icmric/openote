@@ -353,9 +353,9 @@ plan §3.
 - *How, safely* (each step can stop and the next run is still right): build the file (magic, then
   `batch` frames) and its SHA-256, which is its id; write it to `seg/<notebook>/<id>`; read back its
   size; then in one transaction add the `segment` row and set those rows' `segment_id` and `bytes` to
-  null, only if every one of them is still unsealed. A file written by a run that stopped before the
-  transaction is an orphan: the daily clean-up deletes `seg/<notebook>/` files not in the table and
-  older than a day. Rows are never emptied before their segment is known to be stored.
+  null, only if every one of them is still unsealed. A run that stopped before the transaction is
+  simply repeated: the same rows always make the same file, so it lands on the same key and nothing
+  is left over. Rows are never emptied before their segment is known to be stored.
 - *Reading.* `since` and `hello` send a `segment` message (`firstPos`, `lastPos`, `url`, `size`,
   `digest`) for a sealed range instead of its batches; a `have` inside a segment gets the whole
   segment (the client skips what it has). `GET …/seg/<id>` serves it with read access, an `ETag`

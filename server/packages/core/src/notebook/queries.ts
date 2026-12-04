@@ -22,6 +22,13 @@ export const Q = {
   batchInsert: 'INSERT INTO batch (pos, log_id, first_seq, last_seq, codec, key_id, nonce, size, digest, refs, received_at, bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   batchSame: 'SELECT pos FROM batch WHERE log_id = ? AND first_seq = ? AND last_seq = ? AND digest = ?',
   batchesAfter: 'SELECT b.pos, b.log_id, l.device_id, b.first_seq, b.last_seq, b.codec, b.key_id, b.nonce, b.size, b.bytes, b.segment_id FROM batch b JOIN log l ON l.log_id = b.log_id WHERE b.pos > ? ORDER BY b.pos LIMIT ?',
+  batchesBetween: 'SELECT b.pos, b.log_id, l.device_id, b.first_seq, b.last_seq, b.codec, b.key_id, b.nonce, b.size, b.bytes, b.segment_id FROM batch b JOIN log l ON l.log_id = b.log_id WHERE b.pos BETWEEN ? AND ? ORDER BY b.pos',
+  unsealedBytes: 'SELECT COALESCE(SUM(size), 0) AS n FROM batch WHERE segment_id IS NULL',
+  unsealedRows: 'SELECT pos, log_id, size FROM batch WHERE segment_id IS NULL ORDER BY pos',
+  unsealedCountBetween: 'SELECT COUNT(*) AS n FROM batch WHERE pos BETWEEN ? AND ? AND segment_id IS NULL AND bytes IS NOT NULL',
+  batchesSeal: 'UPDATE batch SET segment_id = ?, bytes = NULL WHERE pos BETWEEN ? AND ? AND segment_id IS NULL',
+  segmentInsert: 'INSERT INTO segment (id, first_pos, last_pos, size, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING',
+  segmentGet: 'SELECT * FROM segment WHERE id = ?',
   fileRefInsert: 'INSERT INTO file_ref (file_id, log_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
 
   deviceDocGet: 'SELECT * FROM device_doc WHERE device_id = ?',

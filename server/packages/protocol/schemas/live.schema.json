@@ -334,7 +334,7 @@
           "type": "string",
           "pattern": "^/api/v1/n/[0-9a-f-]{36}/seg/[0-9a-f]{64}$"
         },
-        "size": {
+        "bytes": {
           "$ref": "common.schema.json#/$defs/count"
         },
         "digest": {
@@ -346,7 +346,7 @@
         "firstPos",
         "lastPos",
         "url",
-        "size",
+        "bytes",
         "digest"
       ]
     },

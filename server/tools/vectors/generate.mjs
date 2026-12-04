@@ -145,7 +145,7 @@ write('segments.json', {
   about: 'Spec 15 §8: "OSEG" 00 00 00 01, then batch frames in position order. The id is the hex SHA-256 of the file; the segment message carries it base64url as digest.',
   cases: [
     { name: 'two batches', file: b64u(segBytes), id: segId, digest: b64u(sha256(segBytes)), firstPos: 1042, lastPos: 1043, frames: 2,
-      message: { t: 'segment', firstPos: 1042, lastPos: 1043, url: `/api/v1/n/0198f3c2-0000-7000-8000-0000000000e1/seg/${segId}`, size: segBytes.length, digest: b64u(sha256(segBytes)) } },
+      message: { t: 'segment', firstPos: 1042, lastPos: 1043, url: `/api/v1/n/0198f3c2-0000-7000-8000-0000000000e1/seg/${segId}`, bytes: segBytes.length, digest: b64u(sha256(segBytes)) } },
     { name: 'wrong magic', file: b64u(Buffer.concat([Buffer.from('OSEG\0\0\0\x02', 'latin1'), segBytes.subarray(8)])), valid: false, error: 'bad_request' },
     { name: 'positions out of order', file: b64u(Buffer.concat([Buffer.from('OSEG\0\0\0\x01', 'latin1'), frame(batchHeader(1043, 416, 416, b2), b2), frame(batchHeader(1042, 413, 415, deflated), deflated)])), valid: false, error: 'bad_request' },
   ],

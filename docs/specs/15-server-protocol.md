@@ -308,7 +308,7 @@ then `{"t": "caughtUp", "pos": 1912}`, then new items as they are stored.
 | `ack` | server | `ref`, `pos` | Stored at `pos` |
 | `nack` | server | `ref`, `error`, `lastSeq`? | Refused (§13) |
 | `batch` (frame) | server | §7.3 | Another device's batch |
-| `segment` | server | `firstPos`, `lastPos`, `url`, `size`, `digest` | Fetch these positions as a file (§8) |
+| `segment` | server | `firstPos`, `lastPos`, `url`, `bytes`, `digest` | Fetch these positions as a file (§8) of `bytes` bytes |
 | `caughtUp` | server | `pos` | Everything up to `pos` has been sent |
 | `device.put` | client | `ref`, `doc` | This device's document changed (§7.5) |
 | `device` | server | `device`, `doc`, `pos` | Another device's document |
@@ -616,6 +616,8 @@ digest of the bytes as given.
 
 ## Changelog
 
+- **4 December 2026.** The `segment` message gives the file's length as `bytes`, not `size`: in a
+  frame (§6.6), `size` is the length of the frame's own body.
 - **4 December 2026.** Batch frame headers carry `size` (§6.1), so frames can follow each other in a
   stream or segment. JSON Schemas and test vectors written (§12, §17).
 - **4 December 2026.** Times and counters are 64-bit (§2.5). Server-to-server moves and the organisation archive (§16).

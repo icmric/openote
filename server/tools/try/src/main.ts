@@ -236,13 +236,11 @@ async function main(): Promise<void> {
     case 'read': {
       const s = load(profile);
       const { d, id, title } = await notebookId(s, a[0]);
-      const r = await d.since(id);
-      if (r.error) fail(`The server said: ${r.error}`);
-      const names = new Map(((r.frames[0]!.header.people ?? []) as { device: string; name: string }[]).map((p) => [p.device, p.name]));
+      const r = await d.readAll(id);
+      const names = new Map(((r.welcome.people ?? []) as { device: string; name: string }[]).map((p) => [p.device, p.name]));
       console.log(`${title}:`);
-      for (const f of r.frames.slice(1)) {
-        if (f.header.t !== 'batch') continue;
-        for (const l of await lines(String(f.header.codec), f.body)) console.log(`  ${names.get(String(f.header.device)) ?? 'someone'}: ${l}`);
+      for (const b of r.batches) {
+        for (const l of await lines(String(b.codec), b.body)) console.log(`  ${names.get(String(b.device)) ?? 'someone'}: ${l}`);
       }
       return;
     }
