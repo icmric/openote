@@ -42,6 +42,7 @@ CREATE TABLE org (                -- exactly one row
   state           TEXT NOT NULL DEFAULT 'active'
                   CHECK (state IN ('setup','active','moving','moved')),
   moved_to        TEXT,                   -- the new address once state = 'moved'
+  generation      INTEGER NOT NULL DEFAULT 1, -- raised by "Sign everyone out"; tokens below it are refused (spec 15 §4.3)
   created_at      INTEGER NOT NULL,
   updated_at      INTEGER NOT NULL
 );
@@ -120,6 +121,7 @@ CREATE TABLE device (
   id              TEXT PRIMARY KEY,       -- the app's device id
   person_id       TEXT NOT NULL REFERENCES person(id),
   public_key      BLOB NOT NULL,          -- Ed25519, 32 bytes
+  box_key         BLOB,                   -- X25519, reserved for end-to-end encryption (spec 15 §3.1)
   label           TEXT NOT NULL,          -- "Windows device", editable by its person
   platform        TEXT NOT NULL,          -- windows | macos | linux | android | ios | web
   app_version     TEXT NOT NULL,          -- as last reported in hello
@@ -179,8 +181,9 @@ CREATE TABLE code (
   scope           TEXT NOT NULL CHECK (scope IN ('staff','space','device')),
   space_id        TEXT,                   -- scope 'space'
   person_id       TEXT,                   -- scope 'device': a new device for this person (Add a device, or a sign-in code)
+  replaces_device TEXT,                   -- scope 'device': the device signed out when this one joins, if at the limit
   short           TEXT NOT NULL UNIQUE,   -- 8 characters, alphabet below
-  token_hash      BLOB NOT NULL,          -- SHA-256 of the 32-byte link token
+  token_hash      BLOB NOT NULL UNIQUE,   -- SHA-256 of the 32-byte link token
   state           TEXT NOT NULL CHECK (state IN ('active','paused','replaced','used')),
   expires_at      INTEGER,                -- device codes: 15 minutes from Add a device, 24 hours as a sign-in code
   created_by      TEXT NOT NULL,
@@ -204,6 +207,7 @@ CREATE TABLE join_request (
   code_id         TEXT NOT NULL REFERENCES code(id),
   device_id       TEXT NOT NULL,          -- the asking app's device id
   public_key      BLOB NOT NULL,
+  box_key         BLOB,                   -- reserved, as device.box_key
   name            TEXT NOT NULL,
   member_id       TEXT,
   email           TEXT,
@@ -236,6 +240,7 @@ CREATE TABLE notebook (
   state           TEXT NOT NULL CHECK (state IN ('active','paused','archived','deleted')),
   deleted_at      INTEGER,
   bytes           INTEGER NOT NULL DEFAULT 0, -- logs + files, from the notebook actor's report
+  access_version  INTEGER NOT NULL DEFAULT 0, -- raised on every change to who may use it; sent with the access copy (§4.2)
   created_by      TEXT NOT NULL,
   created_at      INTEGER NOT NULL,
   updated_at      INTEGER NOT NULL

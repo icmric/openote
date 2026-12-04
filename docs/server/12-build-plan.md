@@ -132,9 +132,17 @@ So the owner can try it on Cloudflare before the app can join a server:
   <notebook>`. It keeps its test key in a file in its own folder (it is a test tool, not the app, so
   the operating system's key store is not needed), and says so.
 - Free plan: Workers and SQLite Durable Objects are free within limits; R2 has a free amount but
-  Cloudflare asks for a payment card before turning R2 on. If the owner's account has no card, the
-  kit stores files in the Durable Object instead, for testing only (a small `Blobs` port
-  implementation, which also proves the port is generic).
+  Cloudflare asks for a payment card before turning R2 on. The owner has a card but asked (4 Dec) that
+  testing must not risk a charge, and that setting up **without a card** be possible if it can be.
+  So there are two ways to store files on Cloudflare, chosen at setup:
+  - **R2** (recommended for a real school): needs a card on file; free up to its free amount.
+  - **No card**: files are kept in Durable Objects' own storage, in 1 MB pieces, spread over 16 file
+    objects by the first hex digit of the file id (each object stays well under the free plan's
+    per-object cap). Cloudflare's free plan (checked 4 Dec, limits page updated 13 Nov 2026): 5 GB
+    in total, about 1 GB per object, 100,000 rows written and 100,000 requests a day; going over makes
+    those calls fail, it never bills. Fine for testing and a small team; the setup says so plainly.
+  The test kit uses **No card** and the Workers Free plan by default, so a test cannot cost money.
+  Writing grouping (§5) matters even more here: 100,000 rows a day is the free plan's tightest limit.
 
 ## 8. Working while the owner is away
 

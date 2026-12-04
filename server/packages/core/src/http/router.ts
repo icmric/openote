@@ -1,0 +1,69 @@
+// A small router where every route must say who may call it (security plan 10 §4: deny by default).
+// tools/lint.mjs fails the build if a route has no `auth`.
+import { ApiError } from './errors.js';
+import { errorResponse, finish } from './respond.js';
+
+/** Spec 15 §2.4, plus the server pages' own kinds (05 §3, §7). */
+export type Auth = 'open' | 'signed' | 'session' | 'session+signed' | 'setup' | 'recovery' | 'internal';
+
+export interface Route<C> {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  path: string; // "/api/v1/n/:id/live"
+  auth: Auth;
+  handle: (ctx: C, req: Request, params: Record<string, string>) => Promise<Response> | Response;
+}
+
+interface Compiled<C> extends Route<C> {
+  re: RegExp;
+  names: string[];
+}
+
+export class Router<C> {
+  private readonly routes: Compiled<C>[];
+  constructor(routes: Route<C>[]) {
+    this.routes = routes.map((r) => {
+      const names: string[] = [];
+      const re = new RegExp(
+        '^' +
+          r.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/:([a-zA-Z]+)/g, (_m, n: string) => {
+            names.push(n);
+            return '([^/]+)';
+          }) +
+          '$',
+      );
+      return { ...r, re, names };
+    });
+  }
+
+  match(method: string, pathname: string): { route: Compiled<C>; params: Record<string, string> } | 'method' | null {
+    let pathMatched = false;
+    for (const route of this.routes) {
+      const m = route.re.exec(pathname);
+      if (!m) continue;
+      pathMatched = true;
+      if (route.method !== method) continue;
+      const params: Record<string, string> = {};
+      route.names.forEach((n, i) => {
+        params[n] = decodeURIComponent(m[i + 1]!);
+      });
+      return { route, params };
+    }
+    return pathMatched ? 'method' : null;
+  }
+
+  /** Runs the matching route; turns thrown ApiErrors into answers, and anything else into a bare 500. */
+  async handle(ctx: C, req: Request, onError?: (e: unknown) => void): Promise<Response> {
+    const url = new URL(req.url);
+    try {
+      const m = this.match(req.method, url.pathname);
+      if (m === null) throw new ApiError('not_found', 'no route');
+      if (m === 'method') return finish(new Response(null, { status: 405 }));
+      return finish(await m.route.handle(ctx, req, m.params));
+    } catch (e) {
+      if (e instanceof ApiError) return finish(errorResponse(e));
+      onError?.(e);
+      // Never a stack trace to a client (12 §4).
+      return finish(new Response(JSON.stringify({ error: 'internal', message: 'internal' }), { status: 500, headers: { 'Content-Type': 'application/json' } }));
+    }
+  }
+}

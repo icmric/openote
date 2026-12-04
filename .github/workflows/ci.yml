@@ -16,13 +16,15 @@ on:
   # Markdown notes beside the code. No test reads any of them, and a full run
   # is three systems and about twenty minutes. `app/assets/` is code whatever
   # it is written in (the demo notebook's README is bundled and tested), so it
-  # is counted back in. Later patterns win.
+  # is counted back in. Later patterns win. The server (server/) has its own
+  # workflow, server.yml.
   push:
     paths:
       - '**'
       - '!docs/**'
       - '!site/**'
       - '!**.md'
+      - '!server/**'
       - 'app/assets/**'
   # Only for a pull request from someone else's copy of the repository. One
   # from a branch here was already run by its push, and running it twice
@@ -34,6 +36,7 @@ on:
       - '!docs/**'
       - '!site/**'
       - '!**.md'
+      - '!server/**'
       - 'app/assets/**'
   workflow_dispatch:
 

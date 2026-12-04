@@ -1,0 +1,19 @@
+// The Cloudflare build of the Openote server (server design 05 §2, build plan 12 §5).
+// Nothing here is secret. Secrets (SESSION_KEY, SETUP_TOKEN) are set with `wrangler secret put`.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "openote-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-15",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      { "name": "ORG", "class_name": "OrgObject" },
+      { "name": "NOTEBOOK", "class_name": "NotebookObject" }
+    ]
+  },
+  // SQLite-backed objects: these work on the Workers Free plan too.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OrgObject", "NotebookObject"] }],
+  "vars": { "FILE_STORE": "objects" },
+  "observability": { "enabled": true }
+}
