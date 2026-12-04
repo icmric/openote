@@ -6914,4 +6914,199 @@ class LPt extends L {
   String navBinItemKept(String kind) {
     return '$kind · mantido porque foi alterado depois de ser apagado';
   }
+
+  @override
+  String get serverHeading => 'Servidor';
+
+  @override
+  String get serverJoinTitle => 'Entrar com um código';
+
+  @override
+  String get serverJoinBody =>
+      'Escreva o que o seu professor ou a sua organização lhe deu.';
+
+  @override
+  String get serverAddress => 'Endereço do servidor';
+
+  @override
+  String get serverAddressHelp =>
+      'Só da primeira vez. Depois o Openote lembra-se dele';
+
+  @override
+  String get serverCode => 'Código de entrada';
+
+  @override
+  String get serverCodeHelp =>
+      '8 letras e números. Maiúsculas ou minúsculas tanto faz';
+
+  @override
+  String serverJoinNamed(String name) {
+    return 'Entrar em “$name”';
+  }
+
+  @override
+  String get serverYourName => 'O seu nome';
+
+  @override
+  String get serverStudentId => 'Número de aluno';
+
+  @override
+  String get serverEmail => 'E-mail';
+
+  @override
+  String serverAskNote(String who, String org) {
+    return 'Será pedido a $who que o deixe entrar. As notas daqui ficam no servidor de $org.';
+  }
+
+  @override
+  String serverAskNoteAdmin(String org) {
+    return 'Será pedido a alguém de $org que o deixe entrar. As notas daqui ficam no servidor deles.';
+  }
+
+  @override
+  String serverKeptOn(String org) {
+    return 'As notas daqui ficam no servidor de $org.';
+  }
+
+  @override
+  String get serverAsk => 'Pedir para entrar';
+
+  @override
+  String get serverJoinButton => 'Entrar';
+
+  @override
+  String serverWaitingFor(String who) {
+    return 'À espera de $who';
+  }
+
+  @override
+  String get serverWaiting => 'À espera de resposta';
+
+  @override
+  String serverAskedAt(String what, String time) {
+    return 'Pediu para entrar em “$what” às $time.';
+  }
+
+  @override
+  String get serverWaitingBody =>
+      'Pode fechar isto e continuar a trabalhar. O Openote avisa quando estiver dentro, e os blocos de notas aparecem na barra lateral.';
+
+  @override
+  String get serverWithdraw => 'Retirar pedido';
+
+  @override
+  String serverJoined(String name) {
+    return 'Entrou em “$name”';
+  }
+
+  @override
+  String serverDeclined(String name) {
+    return 'O seu pedido para entrar em “$name” foi recusado.';
+  }
+
+  @override
+  String serverExpired(String name) {
+    return 'O seu pedido para entrar em “$name” expirou. Peça outra vez com o código.';
+  }
+
+  @override
+  String get serverErrAddress =>
+      'Isso não é um endereço de servidor. Verifique-o e tente de novo.';
+
+  @override
+  String get serverErrCode =>
+      'Um código tem 8 letras e números. Verifique-o e tente de novo.';
+
+  @override
+  String get serverErrOffline =>
+      'O Openote não conseguiu chegar ao servidor. Verifique o endereço e a ligação.';
+
+  @override
+  String get serverErrUnknownCode =>
+      'Este servidor não conhece esse código. Confirme-o com quem lho deu.';
+
+  @override
+  String get serverErrClosed =>
+      'Esse código não pode ser usado agora. Peça um novo.';
+
+  @override
+  String get serverErrMemberId =>
+      'Esse número de aluno não parece correto. Verifique-o e tente de novo.';
+
+  @override
+  String get serverErrTaken =>
+      'Alguém já entrou com esse número de aluno. Pergunte ao seu professor.';
+
+  @override
+  String get serverErrAlready =>
+      'Este dispositivo já entrou. Os blocos de notas estão na barra lateral.';
+
+  @override
+  String get serverErrNoKeyStore =>
+      'Este dispositivo não conseguiu guardar a chave de acesso em segurança, por isso não pode entrar.';
+
+  @override
+  String get serverErrUpdate =>
+      'Atualize o Openote para entrar neste servidor.';
+
+  @override
+  String get serverErrWrongServer =>
+      'Este endereço pertence agora a outra organização, por isso o Openote não o vai usar.';
+
+  @override
+  String get serverErrBusy =>
+      'O servidor está ocupado. Tente de novo daqui a um minuto.';
+
+  @override
+  String get serverErrGeneric => 'Algo correu mal no servidor. Tente de novo.';
+
+  @override
+  String serverOn(String org) {
+    return 'Em “$org”';
+  }
+
+  @override
+  String get serverCanView => 'Pode ver';
+
+  @override
+  String get serverCanEdit => 'Pode editar';
+
+  @override
+  String get serverConnecting => 'A ligar';
+
+  @override
+  String get serverNotConnected =>
+      'Sem ligação. As alterações ficam aqui e são enviadas depois.';
+
+  @override
+  String get serverUpdate => 'Atualize o Openote para continuar a sincronizar';
+
+  @override
+  String serverNotSending(String why) {
+    return 'Não está a enviar. $why';
+  }
+
+  @override
+  String get serverWhyTakenOver =>
+      'Outra cópia do Openote está a usar o lugar deste dispositivo no servidor. As alterações ficam aqui.';
+
+  @override
+  String get serverWhyOtherId =>
+      'Este dispositivo mudou desde que entrou. As alterações ficam aqui.';
+
+  @override
+  String get serverWhyFull =>
+      'O limite de armazenamento do servidor foi atingido. As alterações ficam aqui.';
+
+  @override
+  String get serverWhyNoAccess =>
+      'Já não tem acesso a este bloco de notas. O que está neste dispositivo fica aqui.';
+
+  @override
+  String get serverWhyMoved =>
+      'O servidor mudou. Entre de novo com um código novo.';
+
+  @override
+  String get serverWhyNoKey =>
+      'Falta a chave de acesso neste dispositivo. Entre de novo com um código.';
 }

@@ -239,4 +239,64 @@ void main() {
     expect(waits.last, inInclusiveRange(30000, 90000));
     expect(reconnectWait(3, retryAfter: 42), const Duration(seconds: 42));
   });
+
+  test('a code is looked up before joining: what it joins, who is asked, '
+      'what the server needs', () async {
+    stand.override['/api/v1/join/lookup'] = (
+      status: 200,
+      body: {
+        'scope': 'space',
+        'org': 'Riverside High School',
+        'space': {'name': 'Year 10 Physics', 'color': 'fern', 'leads': ['Ms Patel']},
+        'mode': 'approve',
+        'needs': {
+          'memberId': {'pattern': r'^[0-9]{7}$', 'example': '1234567'},
+          'email': false
+        },
+        'open': true,
+      }
+    );
+    final f = await ServerAccount.lookup(address: stand.origin, code: 'kq7m 2xhp');
+    expect(f.origin, stand.origin);
+    expect(f.title, 'Year 10 Physics');
+    expect(f.orgName, 'Riverside High School');
+    expect(f.isSpace, isTrue);
+    expect(f.needsApproval, isTrue);
+    expect(f.approver, 'Ms Patel');
+    expect(f.needsMemberId, isTrue);
+    expect(f.memberIdExample, '1234567');
+    expect(f.needsEmail, isFalse);
+    // Nothing was sent that names this device.
+    expect(stand.seen, ['POST /api/v1/join/lookup']);
+    expect(stand.publicKey, isNull);
+  });
+
+  test('a staff code joins the organisation; a closed code is refused before '
+      'anything else is asked', () async {
+    stand.override['/api/v1/join/lookup'] = (
+      status: 200,
+      body: {'scope': 'staff', 'org': 'Riverside', 'mode': 'open',
+        'needs': {'memberId': null, 'email': true}, 'open': true}
+    );
+    final f = await ServerAccount.lookup(address: stand.origin, code: 'KQ7M2XHP');
+    expect(f.title, 'Riverside');
+    expect(f.isSpace, isFalse);
+    expect(f.needsApproval, isFalse);
+    expect(f.approver, isNull);
+    expect(f.needsMemberId, isFalse);
+    expect(f.needsEmail, isTrue);
+
+    stand.override['/api/v1/join/lookup'] = (
+      status: 200,
+      body: {'scope': 'space', 'org': 'Riverside', 'open': false, 'reason': 'paused'}
+    );
+    await expectLater(
+        ServerAccount.lookup(address: stand.origin, code: 'KQ7M2XHP'),
+        throwsA(isA<ServerProblem>().having((e) => e.code, 'code', 'code_closed')));
+    // A typo never reaches the server.
+    await expectLater(ServerAccount.lookup(address: stand.origin, code: 'KQ7'),
+        throwsA(isA<ServerProblem>().having((e) => e.code, 'code', 'bad_code')));
+    await expectLater(ServerAccount.lookup(address: 'http://example.com', code: 'KQ7M2XHP'),
+        throwsA(isA<ServerProblem>().having((e) => e.code, 'code', 'bad_address')));
+  });
 }

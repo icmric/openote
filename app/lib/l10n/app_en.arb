@@ -8987,5 +8987,240 @@
     "placeholders": {
       "kind": {"type": "String"}
     }
+  },
+  "serverHeading": "Server",
+  "@serverHeading": {
+    "description": "Small heading in the Add notebook menu above Join with a code."
+  },
+  "serverJoinTitle": "Join with a code",
+  "@serverJoinTitle": {
+    "description": "Menu item and dialog title: join an Openote Server with a code."
+  },
+  "serverJoinBody": "Type what your teacher or organisation gave you.",
+  "@serverJoinBody": {
+    "description": "One line of prose at the top of the join dialog."
+  },
+  "serverAddress": "Server address",
+  "@serverAddress": {
+    "description": "Field label: the server address."
+  },
+  "serverAddressHelp": "Only the first time. After that Openote remembers it",
+  "@serverAddressHelp": {
+    "description": "Helper text under the server address field."
+  },
+  "serverCode": "Join code",
+  "@serverCode": {
+    "description": "Field label: the join code."
+  },
+  "serverCodeHelp": "8 letters and numbers. Capitals don’t matter",
+  "@serverCodeHelp": {
+    "description": "Helper text under the join code field."
+  },
+  "serverJoinNamed": "Join “{name}”",
+  "@serverJoinNamed": {
+    "description": "Title of the second step: join the class or organisation named.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverYourName": "Your name",
+  "@serverYourName": {
+    "description": "Field label: the person’s name as others will see it."
+  },
+  "serverStudentId": "Student ID",
+  "@serverStudentId": {
+    "description": "Field label: the student ID the school asks for."
+  },
+  "serverEmail": "Email",
+  "@serverEmail": {
+    "description": "Field label: an email address the organisation asks for."
+  },
+  "serverAskNote": "{who} will be asked to let you in. Notes here are kept on the {org} server.",
+  "@serverAskNote": {
+    "description": "Note before asking to join: who is asked and where notes are kept.",
+    "placeholders": {
+      "who": {"type": "String"},
+      "org": {"type": "String"}
+    }
+  },
+  "serverAskNoteAdmin": "Someone at {org} will be asked to let you in. Notes here are kept on their server.",
+  "@serverAskNoteAdmin": {
+    "description": "Note before asking to join when no teacher is named.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverKeptOn": "Notes here are kept on the {org} server.",
+  "@serverKeptOn": {
+    "description": "Note before joining when no one has to approve.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverAsk": "Ask to join",
+  "@serverAsk": {
+    "description": "Primary button: ask to join (someone approves)."
+  },
+  "serverJoinButton": "Join",
+  "@serverJoinButton": {
+    "description": "Primary button: join (no one has to approve)."
+  },
+  "serverWaitingFor": "Waiting for {who}",
+  "@serverWaitingFor": {
+    "description": "Title while a join request waits for the named person.",
+    "placeholders": {
+      "who": {"type": "String"}
+    }
+  },
+  "serverWaiting": "Waiting for an answer",
+  "@serverWaiting": {
+    "description": "Title while a join request waits and no one is named."
+  },
+  "serverAskedAt": "Asked to join “{what}” at {time}.",
+  "@serverAskedAt": {
+    "description": "Line beside the spinner: when the request was sent.",
+    "placeholders": {
+      "what": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "serverWaitingBody": "You can close this and keep working. Openote will tell you when you’re in, and the notebooks will appear in the sidebar.",
+  "@serverWaitingBody": {
+    "description": "Prose under the waiting line."
+  },
+  "serverWithdraw": "Withdraw request",
+  "@serverWithdraw": {
+    "description": "Quiet button: take back a join request."
+  },
+  "serverJoined": "Joined “{name}”",
+  "@serverJoined": {
+    "description": "Toast after joining.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverDeclined": "Your request to join “{name}” was declined.",
+  "@serverDeclined": {
+    "description": "Toast when a join request was declined.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverExpired": "Your request to join “{name}” ran out. Ask again with the code.",
+  "@serverExpired": {
+    "description": "Toast when a join request ran out unanswered.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverErrAddress": "That isn’t a server address. Check it and try again.",
+  "@serverErrAddress": {
+    "description": "Error under the address field."
+  },
+  "serverErrCode": "A join code is 8 letters and numbers. Check it and try again.",
+  "@serverErrCode": {
+    "description": "Error under the code field."
+  },
+  "serverErrOffline": "Openote couldn’t reach the server. Check the address and your connection.",
+  "@serverErrOffline": {
+    "description": "Error: the server could not be reached."
+  },
+  "serverErrUnknownCode": "This server doesn’t know that code. Check it with whoever gave it to you.",
+  "@serverErrUnknownCode": {
+    "description": "Error: the server does not know the code."
+  },
+  "serverErrClosed": "That code can’t be used now. Ask for a new one.",
+  "@serverErrClosed": {
+    "description": "Error: the code is paused, replaced or full."
+  },
+  "serverErrMemberId": "That student ID doesn’t look right. Check it and try again.",
+  "@serverErrMemberId": {
+    "description": "Error under the student ID field."
+  },
+  "serverErrTaken": "Someone has already joined with that student ID. Ask your teacher.",
+  "@serverErrTaken": {
+    "description": "Error: someone already joined with that student ID."
+  },
+  "serverErrAlready": "This device has already joined. Its notebooks are in the sidebar.",
+  "@serverErrAlready": {
+    "description": "Error: this device has already joined that."
+  },
+  "serverErrNoKeyStore": "This device couldn’t keep the sign-in key safely, so it can’t join.",
+  "@serverErrNoKeyStore": {
+    "description": "Error: the device could not keep its sign-in key safely."
+  },
+  "serverErrUpdate": "Update Openote to join this server.",
+  "@serverErrUpdate": {
+    "description": "Error: this version of Openote is too old for the server."
+  },
+  "serverErrWrongServer": "This address now belongs to another organisation, so Openote won’t use it.",
+  "@serverErrWrongServer": {
+    "description": "Error: a known address now answers as another organisation."
+  },
+  "serverErrBusy": "The server is busy. Try again in a minute.",
+  "@serverErrBusy": {
+    "description": "Error: the server is busy or limiting requests."
+  },
+  "serverErrGeneric": "Something went wrong on the server. Try again.",
+  "@serverErrGeneric": {
+    "description": "Error: anything else."
+  },
+  "serverOn": "On “{org}”",
+  "@serverOn": {
+    "description": "Notebook details: where a server notebook lives.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverCanView": "Can view",
+  "@serverCanView": {
+    "description": "Notebook details: the person may only read this notebook."
+  },
+  "serverCanEdit": "Can edit",
+  "@serverCanEdit": {
+    "description": "Notebook details: the person may change this notebook."
+  },
+  "serverConnecting": "Connecting",
+  "@serverConnecting": {
+    "description": "Sync dot tooltip: connecting to the server."
+  },
+  "serverNotConnected": "Not connected. Changes are kept here and sent later.",
+  "@serverNotConnected": {
+    "description": "Sync dot tooltip: the server has not been reached for a while; changes are kept and sent later."
+  },
+  "serverUpdate": "Update Openote to keep syncing",
+  "@serverUpdate": {
+    "description": "Sync dot tooltip: the app is too old for the server."
+  },
+  "serverNotSending": "Not sending. {why}",
+  "@serverNotSending": {
+    "description": "Sync dot tooltip: changes are not being sent; {why} says why.",
+    "placeholders": {
+      "why": {"type": "String"}
+    }
+  },
+  "serverWhyTakenOver": "Another copy of Openote is using this device’s place on the server. Changes are kept here.",
+  "@serverWhyTakenOver": {
+    "description": "Reason: another install is sending as this device."
+  },
+  "serverWhyOtherId": "This device has changed since it joined. Changes are kept here.",
+  "@serverWhyOtherId": {
+    "description": "Reason: this device’s identity changed since it joined."
+  },
+  "serverWhyFull": "The storage limit on the server is reached. Changes are kept here.",
+  "@serverWhyFull": {
+    "description": "Reason: a storage limit on the server is reached."
+  },
+  "serverWhyNoAccess": "You no longer have access to this notebook. What is on this device stays here.",
+  "@serverWhyNoAccess": {
+    "description": "Reason: access to the notebook was taken away."
+  },
+  "serverWhyMoved": "The server has moved. Join again with a new code.",
+  "@serverWhyMoved": {
+    "description": "Reason: the server moved to another address."
+  },
+  "serverWhyNoKey": "The sign-in key is missing from this device. Join again with a code.",
+  "@serverWhyNoKey": {
+    "description": "Reason: the sign-in key is gone from this device."
   }
 }

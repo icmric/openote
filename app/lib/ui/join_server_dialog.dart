@@ -1,0 +1,393 @@
+/// **Join with a code**: getting onto an Openote Server (style guide §7j;
+/// docs/server/07 A2 to A4).
+///
+/// Three steps in one dialog: the address and the join code, then what the
+/// code joins and the person's name, then (when someone has to approve) the
+/// wait. Done is not a step: the dialog closes and a toast says so. Every
+/// word comes from the app's own strings; the server's English never reaches
+/// the screen.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
+import '../state/app_state.dart';
+import '../sync/server_account.dart';
+import '../sync/server_client.dart' show ServerProblem;
+import '../theme/onote_theme.dart';
+import '../theme/section_palette.dart';
+import '../theme/tokens.dart';
+import 'onote_dialog.dart';
+import 'toast.dart';
+
+Future<void> showJoinServerDialog(BuildContext context, AppState app,
+    {ScaffoldMessengerState? messenger}) async {
+  final m = messenger ?? ScaffoldMessenger.of(context);
+  final l = L.of(context);
+  final r = await showOnoteDialog<JoinServerResult>(
+    context: context,
+    builder: (_) => JoinServerDialog(app: app),
+  );
+  if (r == null) return;
+  void say(JoinState s) {
+    final text = switch (s) {
+      JoinState.approved => l.serverJoined(r.title),
+      JoinState.declined => l.serverDeclined(r.title),
+      JoinState.expired => l.serverExpired(r.title),
+      _ => null,
+    };
+    if (text != null) m.showToast(SnackBar(content: Text(text)));
+  }
+
+  final waiting = r.waiting;
+  if (waiting == null) {
+    say(JoinState.approved);
+  } else {
+    // Closed while waiting: the app keeps asking, and says so when answered.
+    say(await app.watchServerJoin(waiting));
+  }
+}
+
+/// How the dialog closed: joined, or still waiting on [waiting]'s request.
+typedef JoinServerResult = ({String title, ServerAccount? waiting});
+
+/// The words for a refusal or failure, by the spec's code (spec 15 §13).
+String serverProblemText(L l, ServerProblem e) => switch (e.code) {
+      'bad_address' => l.serverErrAddress,
+      'bad_code' => l.serverErrCode,
+      'offline' || 'bad_answer' => l.serverErrOffline,
+      'not_found' => l.serverErrUnknownCode,
+      'code_closed' => l.serverErrClosed,
+      'member_id_invalid' => l.serverErrMemberId,
+      'member_id_taken' => l.serverErrTaken,
+      'already_member' => l.serverErrAlready,
+      'no_key_store' => l.serverErrNoKeyStore,
+      'upgrade_required' => l.serverErrUpdate,
+      'wrong_server' => l.serverErrWrongServer,
+      'rate_limited' || 'busy' => l.serverErrBusy,
+      _ => l.serverErrGeneric,
+    };
+
+enum _Step { code, details, waiting }
+
+@visibleForTesting
+class JoinServerDialog extends StatefulWidget {
+  const JoinServerDialog(
+      {super.key,
+      required this.app,
+      this.debugFound,
+      this.debugWaiting = false});
+  final AppState app;
+
+  /// For the screenshots: open on the second step with this answer, or on
+  /// the third when [debugWaiting].
+  final ServerLookup? debugFound;
+  final bool debugWaiting;
+
+  @override
+  State<JoinServerDialog> createState() => _JoinServerDialogState();
+}
+
+class _JoinServerDialogState extends State<JoinServerDialog> {
+  final _address = TextEditingController();
+  final _code = TextEditingController();
+  final _name = TextEditingController();
+  final _member = TextEditingController();
+  final _email = TextEditingController();
+  _Step _step = _Step.code;
+  bool _busy = false;
+  String? _error;
+  ServerLookup? _found;
+  ServerAccount? _account;
+  DateTime? _askedAt;
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A server already joined is offered, so the address is typed once.
+    final known = widget.app.serverAccounts();
+    if (known.isNotEmpty) _address.text = known.last.origin;
+    final found = widget.debugFound;
+    if (found != null) {
+      _found = found;
+      _step = widget.debugWaiting ? _Step.waiting : _Step.details;
+      _askedAt = DateTime(2026, 12, 5, 9, 2);
+    }
+  }
+
+  @override
+  void dispose() {
+    _closed = true;
+    for (final c in [_address, _code, _name, _member, _email]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() work) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await work();
+    } on ServerProblem catch (e) {
+      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _next() => _run(() async {
+        final found = await ServerAccount.lookup(
+            address: _address.text, code: _code.text);
+        if (!mounted) return;
+        setState(() {
+          _found = found;
+          _step = _Step.details;
+        });
+      });
+
+  Future<void> _ask() => _run(() async {
+        final found = _found!;
+        final a = await widget.app.joinServer(
+            address: found.origin,
+            code: _code.text,
+            name: _name.text.trim(),
+            memberId: found.needsMemberId ? _member.text.trim() : null,
+            email: found.needsEmail ? _email.text.trim() : null);
+        if (!mounted) return;
+        _account = a;
+        if (a.state == JoinState.approved) {
+          await widget.app.addServerNotebooks(a);
+          if (mounted) {
+            Navigator.pop(context, (title: found.title, waiting: null));
+          }
+          return;
+        }
+        setState(() {
+          _askedAt = DateTime.now();
+          _step = _Step.waiting;
+        });
+        // The app keeps asking after this closes; here it only listens so the
+        // dialog can close itself when the answer comes while it is open.
+        unawaited(widget.app.watchServerJoin(a).then((s) {
+          if (_closed || !mounted || _account?.state != s) return;
+          if (s == JoinState.approved) {
+            Navigator.pop(context, (title: found.title, waiting: null));
+          }
+        }));
+      });
+
+  Future<void> _withdraw() => _run(() async {
+        await _account?.withdraw();
+        if (mounted) Navigator.pop(context);
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final help = TextStyle(fontSize: 11, height: 1.4, color: s.textSecondary);
+    final found = _found;
+
+    Widget error() => _error == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(_error!,
+                style: const TextStyle(
+                    fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+          );
+
+    final List<Widget> body;
+    final List<Widget> actions;
+    final String title;
+    switch (_step) {
+      case _Step.code:
+        title = l.serverJoinTitle;
+        body = [
+          Text(l.serverJoinBody, style: prose),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _address,
+            enabled: !_busy,
+            autofocus: _address.text.isEmpty,
+            style: OnoteType.mono.copyWith(fontSize: 13),
+            decoration: InputDecoration(
+                isDense: true,
+                labelText: l.serverAddress,
+                helperText: l.serverAddressHelp,
+                // stays-english: an example address
+                hintText: 'notes.school.example'),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _code,
+            enabled: !_busy,
+            autofocus: _address.text.isNotEmpty,
+            textAlign: TextAlign.center,
+            textCapitalization: TextCapitalization.characters,
+            style: OnoteType.mono.copyWith(fontSize: 20, letterSpacing: 3),
+            decoration: InputDecoration(
+                isDense: true,
+                labelText: l.serverCode,
+                helperText: l.serverCodeHelp),
+            onSubmitted: (_) => _busy ? null : _next(),
+          ),
+          error(),
+        ];
+        actions = [
+          TextButton(
+              onPressed: _busy ? null : () => Navigator.pop(context),
+              child: Text(l.commonCancel)),
+          FilledButton(
+              onPressed: _busy ? null : _next, child: Text(l.commonNext)),
+        ];
+      case _Step.details:
+        title = l.serverJoinNamed(found!.title);
+        final who = found.approver;
+        body = [
+          Row(children: [
+            // The class's own colour (never grey), so the right class is
+            // recognisable; the organisation's mark otherwise.
+            if (found.isSpace)
+              NotebookIcon(
+                  color: sectionColorIn(context, found.color), size: 28)
+            else
+              Icon(Icons.domain_outlined, size: 28, color: s.textSecondary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(found.title,
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text([found.orgName, if (who != null) who].join(' · '),
+                        style: help),
+                  ]),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _name,
+            enabled: !_busy,
+            autofocus: true,
+            decoration:
+                InputDecoration(isDense: true, labelText: l.serverYourName),
+            onChanged: (_) => setState(() {}),
+          ),
+          if (found.needsMemberId) ...[
+            const SizedBox(height: 16),
+            TextField(
+              controller: _member,
+              enabled: !_busy,
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.serverStudentId,
+                  helperText: found.memberIdExample),
+            ),
+          ],
+          if (found.needsEmail) ...[
+            const SizedBox(height: 16),
+            TextField(
+              controller: _email,
+              enabled: !_busy,
+              keyboardType: TextInputType.emailAddress,
+              decoration:
+                  InputDecoration(isDense: true, labelText: l.serverEmail),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+                color: s.chrome2, borderRadius: OnoteRadius.mdAll),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.shield_outlined,
+                  size: OnoteIcon.sm, color: s.textSecondary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                    !found.needsApproval
+                        ? l.serverKeptOn(found.orgName)
+                        : who != null
+                            ? l.serverAskNote(who, found.orgName)
+                            : l.serverAskNoteAdmin(found.orgName),
+                    style: prose),
+              ),
+            ]),
+          ),
+          error(),
+        ];
+        actions = [
+          TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                        _step = _Step.code;
+                        _error = null;
+                      }),
+              child: Text(l.commonBack)),
+          FilledButton(
+              onPressed: _busy || _name.text.trim().isEmpty ? null : _ask,
+              child:
+                  Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
+        ];
+      case _Step.waiting:
+        final who = found!.approver;
+        title = who != null ? l.serverWaitingFor(who) : l.serverWaiting;
+        final at = TimeOfDay.fromDateTime(_askedAt!).format(context);
+        body = [
+          Row(children: [
+            SizedBox(
+                width: 14,
+                height: 14,
+                // Still for the screenshot, which waits for the screen to
+                // settle.
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, value: widget.debugWaiting ? 0.7 : null)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(l.serverAskedAt(found.title, at),
+                    style: const TextStyle(fontSize: 13))),
+          ]),
+          const SizedBox(height: 12),
+          Text(l.serverWaitingBody, style: prose),
+          error(),
+        ];
+        actions = [
+          TextButton(
+              onPressed: _busy ? null : _withdraw,
+              child: Text(l.serverWithdraw)),
+          const Spacer(),
+          FilledButton(
+              onPressed: () => Navigator.pop(
+                  context, (title: found.title, waiting: _account)),
+              child: Text(l.commonClose)),
+        ];
+    }
+
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: body,
+          ),
+        ),
+      ),
+      actions: [
+        if (_step == _Step.waiting) Row(children: actions) else ...actions,
+      ],
+    );
+  }
+}
