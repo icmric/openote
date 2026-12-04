@@ -15,6 +15,8 @@ Each row becomes at least one shared test (build brief, "Tests first").
 | Suspend, resume, erase a person | ✓ (not themselves) | | |
 | Revoke any device | ✓ | | |
 | Revoke their own device | ✓ | ✓ | ✓ |
+| Add a device of their own (code from a device already signed in) | ✓ | ✓ | ✓ |
+| Make a sign-in code for someone with no device to hand | ✓ (anyone, including another admin) | Students in their classes | |
 | See people list, use, last seen | ✓ | Their spaces' members only | |
 | See member IDs and emails | ✓ | Their spaces' members | Their own |
 | Import a member ID list | ✓ | | |
@@ -26,7 +28,7 @@ Each row becomes at least one shared test (build brief, "Tests first").
 | Export one person's data | ✓ | | Their own |
 
 **The last admin** cannot be removed, demoted, suspended or erased. If every admin's device is lost,
-the recovery code on the server's own page makes a new admin (05 §6).
+the recovery code on the server's own page makes a new admin (05 §7).
 
 ## 2. Spaces
 

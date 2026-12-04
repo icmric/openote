@@ -41,6 +41,24 @@ an app newer than its server hides what the server cannot do (plan §2, "App and
 
 ## 3. Joining
 
+### 3.0 Knowing which server
+
+There is no central Openote server, so the app must be told the server's address once:
+
+- **A link or QR code** carries it: `https://notes.riverside.example/j/<token>`. Opening it fills in
+  both the address and the code.
+- **Typing:** *Join with a code* asks for the **server address** and the **code** (07 A2). The
+  address is needed only the first time: once a device knows a server, the field offers it, and a code
+  is checked against each server the device already knows.
+- **Show code** (07 C3) and **Add a device** (07 A8) always show the address with the code, so a class
+  can copy both from the board.
+- The address is what the school chose (`notes.riverside.example`), or the `workers.dev` one. The app
+  adds `https://` and checks `/.well-known/openote` (§2) before anything else, so a mistyped address
+  says *No Openote server at this address* rather than failing later.
+
+A central directory that turned short codes into addresses was considered and rejected: it would be a
+service the project must run for ever, and it would learn which schools use Openote.
+
 ### 3.1 Look up a code (*open*, rate-limited)
 
 `POST /api/v1/join/lookup` `{"code": "KQ7M2XHP"}` or `{"token": "<link token>"}`
@@ -79,6 +97,11 @@ now. A staff code returns `"scope": "staff"` and no space.
 *Signed* means the request carries `Openote-Signature: <base64url Ed25519 signature>` over
 `"openote-join-v1\n" + origin + "\n" + sha256(body)`, made with the private half of `publicKey`. It
 proves the app holds the key it is registering, so nobody can register someone else's key.
+
+**A device code** (`scope: 'device'`, from *Add a device* or an admin's *sign-in code*) joins the
+person it was made for: no new person, no approval, and no class needed. The new device is
+registered and signs in (§4). If the person is at `devices.max`, the reply says which device will be
+signed out, and the app asks before going on.
 
 Reply: `{"request": "<id>", "state": "pending"}`, or `"approved"` at once for an open code, or an error
 (`member_id_invalid`, `member_id_taken`, `code_closed`, `already_member`).
@@ -334,7 +357,7 @@ uploads 4 at once per device.
 
 ## 12. Moving
 
-When an organisation has moved (05 §7), the old server answers every request with `moved` and the
+When an organisation has moved (05 §8), the old server answers every request with `moved` and the
 new address. The app checks `/.well-known/openote` at the new address, confirms the organisation id
 matches the one it knows, signs in there with the same device key (the move carries public keys),
 rewrites `server.json` for each notebook, and carries on from its `have` positions, which the move
@@ -367,7 +390,7 @@ role each needs is in 04. Lists are paged with `?after=<cursor>&limit=100`.
 | `/api/v1/org/updates` | GET; POST `/check`, `/install`; PATCH (auto, time) | Updates (05 §4) |
 | `/api/v1/org/backups` | GET; POST `/run` | Docker backups (05 §5) |
 | `/api/v1/org/sessions` | POST `/end-all` | Sign everyone out (raises `generation`) |
-| `/api/v1/org/move` | POST `/export`, `/import`, `/finish` | Moving the organisation (05 §7) |
+| `/api/v1/org/move` | POST `/export`, `/import`, `/finish` | Moving the organisation (05 §8) |
 | `/api/v1/me/devices` | GET, POST (*Add a device* code), DELETE | A person's own devices |
 | `/api/v1/me/export` | POST | A person's own copy of their data |
 

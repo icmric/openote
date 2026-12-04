@@ -155,7 +155,7 @@ not hold a separate copy.
   that matters.
 
 **Restoring is safe because every device has its own copy.** A restored server is behind the devices.
-Each restore (and each fresh import, §7) gives the server a new **epoch** id; an app that meets a new
+Each restore (and each fresh import, §8) gives the server a new **epoch** id; an app that meets a new
 epoch (03 §5.1 `welcome.epoch`) whose `lastPos` is below its own `have`:
 
 1. sends again every op of its own that the server's `logs[].lastSeq` shows is missing (it has them
@@ -173,7 +173,23 @@ epoch is unchanged.
 So a restore loses nothing that any device still holds. What only the lost part of the server held
 (a device that has since been wiped) is what a backup can't bring back, and the guide says so.
 
-## 6. Recovery
+## 6. New devices, and lost ones
+
+Each person can use 2 devices at once (`devices.max`, 02 §2), with no new approval:
+
+| Situation | What they do |
+|---|---|
+| **New device, old one still to hand** | On the old one: Settings ▸ Connections ▸ Devices ▸ **Add a device**. It shows the server address and a one-time code (15 minutes, 07 A8). On the new one: Add notebook ▸ Join with a code. The new device is that person at once, with their classes and notebooks |
+| **Old device lost, broken or wiped** (a teacher) | An admin opens People, chooses the teacher, **Sign-in code** (07 A9): one time, 24 hours, given in person. Optionally revokes the lost device in the same place |
+| **A student's device is lost** | Their teacher, or an admin, makes a sign-in code the same way |
+| **An admin's device is lost** | Another admin makes a sign-in code. Every school is advised to have two admins, and the Overview says so while there is only one |
+| **The only admin's only device is lost** | The recovery code (below) |
+
+A sign-in code is as good as the person's identity for a day, so it is shown only to admins (or the
+student's teacher), never sent anywhere, and its use is audited and shown to the person on their other
+device: *A new device signed in as you on 4 December.*
+
+## 7. Recovery
 
 For the one case the app cannot handle: every admin's device lost (plan §4).
 
@@ -185,7 +201,7 @@ For the one case the app cannot handle: every admin's device lost (plan §4).
 - Every use is audited, and the next time any admin opens the Organisation window it says *Recovery
   was used on 3 March to add “Jo Smith” as an admin.*
 
-## 7. Moving to another host or address
+## 8. Moving to another host or address
 
 From the Organisation window, **Move server** (07 A5):
 
@@ -198,12 +214,12 @@ From the Organisation window, **Move server** (07 A5):
    with the new address (03 §12). The new server keeps the organisation's id, people, public keys and
    positions, so devices stay signed in and only fetch what changed.
 4. The Organisation window on the new server lists devices still pointed at the old one. Keep the old
-   one running until that list is empty (plan §4), then remove it (§8).
+   one running until that list is empty (plan §4), then remove it (§9).
 
 Changing only the address (a school moving from `workers.dev` to its own domain) is simpler: add the
 new address, and the server tells apps to use it from then on. The old address keeps working.
 
-## 8. Removing a server
+## 9. Removing a server
 
 **Remove this server** in the Organisation window (admins), after typing the organisation's name:
 
@@ -217,7 +233,7 @@ An app whose server is simply gone (nobody removed it properly) keeps working of
 reach “Riverside High School”* after 15 seconds, and after 30 days offers to keep the notebooks as
 ordinary ones on the device.
 
-## 9. Watching it run
+## 10. Watching it run
 
 | Where | Shows |
 |---|---|
@@ -226,12 +242,12 @@ ordinary ones on the device.
 | `/healthz` (open, JSON) | `{"ok": true, "version": "…", "db": "ok", "files": "ok"}`, for IT monitoring tools |
 | Logs | Docker: `docker compose logs`, one line per event, never content, never names (ids only). Cloudflare: Workers logs, the same lines |
 
-## 10. Costs
+## 11. Costs
 
 Plan §9 has the Cloudflare figures. The Organisation window shows this month's use beside the free
 plan's limits, so an admin sees a limit coming. On Docker the cost is the machine.
 
-## 11. The guides
+## 12. The guides
 
 One per path (plan §2): *Set up on Cloudflare*, *Set up with Docker*, *Your first class*, *Restoring
 from a backup*, *Moving the server*. Each with what you need before you start, a time estimate,

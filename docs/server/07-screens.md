@@ -15,7 +15,7 @@ the word list (§11.2) with their seven translations at build time: *Server*, *O
 | Id | Screen | What it is for | Notes |
 |---|---|---|---|
 | A1 | **Add notebook** menu | Two new items under a *Server* heading: **Join with a code**, **Set up a server** | Notebooks ▸ Add notebook (style guide §7i). Joining is adding notebooks, so it lives where notebooks are added |
-| A2 | **Join with a code** | Type the 8-character code | Opens with the code filled in when started from a link or QR code. Accepts any case, with or without the dash |
+| A2 | **Join with a code** | Type the server address and the 8-character code | The address only the first time; after that it is offered, and a code is tried against each known server (03 §3.0). A link or QR code fills in both. Accepts any case, with or without the dash |
 | A3 | **Join “class”** | The server says what the code joins; the person gives their name (and student ID if the school asks) | Shows the school, the class and its teacher, so nobody joins the wrong thing. Says where the notes are kept |
 | A4 | **Waiting for teacher** | After *Ask to join*, when approval is needed | Can be closed; the app keeps asking and tells them when they're in. *Withdraw request* is Quiet |
 | A5 | **Join as the same person?** | A device already signed in to this server joins another class | *Someone else* is for shared lab devices |
@@ -31,6 +31,8 @@ the word list (§11.2) with their seven translations at build time: *Server*, *O
 | — | Heading ⋮ menu | Teachers: *Manage class*, *Show code*, *New group*, *Archive class*, *Move class to recycle bin* (red, last). Students: *Remove from this device* (plan §6.11) |
 | — | Notebook details | *Where it lives* says *On “Riverside High School”* and the person's level (*Can edit*, *Can view*) |
 | — | Settings ▸ Connections | One row per server account: name, server, role. *Organisation* (admins), *Devices*, *Sign out* |
+| A8 | **Add a device** | On a device already signed in: the address and a one-time code (15 minutes) to type on the new device. No approval. Says how many of the 2 devices are used |
+| A9 | **Sign-in code** | Made by an admin (or a student's teacher) for someone with no device to hand: one time, 24 hours. Warns which device will be signed out if they are at 2 |
 
 ## 3. The Organisation window (admins)
 
@@ -40,14 +42,14 @@ at the foot. Width 880, height up to 60% of the window, with the content scrolli
 | Id | Pane | Holds |
 |---|---|---|
 | B1 | **Overview** | Working or not; anything waiting (requests, warnings, B7); people, classes, devices connected, version; storage as one bar with a legend (§3.8: pages ink, files fern, videos brass, the track grey); last backup; update state |
-| B2 | **People** | Search and filter by role; a list and a details pane: role (segmented), student ID, classes, storage, devices with *Revoke*, then *Suspend*, *Export data*, and *Erase person* (Standard red, right). *Import student IDs* |
+| B2 | **People** | Search and filter by role; a list and a details pane: role (segmented), student ID, classes, storage, devices with *Revoke*, then *Suspend*, *Sign-in code*, *Export data*, and *Erase person* (Standard red, right). *Import student IDs* |
 | B3 | **Requests** | Staff requests and class requests, each with *Approve* (Secondary) and *Decline* (Quiet). A request not on the student list is flagged with the closest match. *Approve all students on the list* |
 | — | **Classes** | Every space: name, teachers, members, last used, state. Details: *Hand over*, *Add teacher*, *Archive*, *Move to recycle bin*. An admin sees settings and members, not pages (04 §2) |
 | — | **Storage** | Use by person, class and notebook, sorted largest first, against limits |
 | B4 | **Settings** | Name, time zone, kind; joining; privacy; storage limits. Switch rows (§7a.2) |
 | B5 | **Updates** | Automatic updates and the time; the version and its history; backups (Docker); *Move server*, *Sign everyone out*, *Remove this server* (red) |
 | — | **Activity** | The audit list: who did what, when. No content |
-| B6 | Erase a person | The one action that cannot be undone: says what goes, what others lose (boxes only that person made), what stays in backups; type the name to confirm; points to *Delete student names* as the gentler choice |
+| B6 | Erase a person | Two choices (owner, 4 Dec): **Everything** (chosen first, what most requests need) or **Name only** (the account and name go, their work stays as *Former student*). Says what others lose under Everything (boxes only that person made) and what stays in backups; type the name to confirm |
 | B7 | Warnings | At the top of Overview when they apply: free-plan limit, a failed backup, a waiting update, recovery used |
 
 A **business** server shows the same window with its words (*Teams*, *Owners*, *Members*) and no
@@ -82,7 +84,7 @@ except where said.
 | S1 | `/setup` | Above. Only during setup, only with the setup token or code |
 | S2 | `/j/<token>` | A join link opened in a browser: *Open in Openote*, *Get Openote*, and the code to type |
 | S3 | `/status` | Working or not, version, last update. Nothing else |
-| S3 | `/recover` | The recovery code, then a one-time admin join code (05 §6) |
+| S3 | `/recover` | The recovery code, then a one-time admin join code (05 §7) |
 | — | Moved | Any page of a moved server: *This server has moved to …* with the link |
 
 ## 7. Not drawn yet

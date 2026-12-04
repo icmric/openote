@@ -85,6 +85,9 @@ What a **teacher** sees:
 A **team** in a business server is usually one `shared` notebook (everyone edits), plus a `part` per
 member only when the team turns private pages on.
 
+**Agreed 4 December**: a heading with several notebooks. How it looks and is managed in the sidebar
+gets its own design round before it is built.
+
 **Why not one notebook drawn from several underneath?** It would look neater, but the app's canvas,
 search, planner and study all read "the current notebook" (several-notebooks.md: about 620 places).
 Showing several notebooks under a heading uses what the sidebar already does. This is question 1 in

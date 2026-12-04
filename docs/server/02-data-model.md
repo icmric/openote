@@ -67,7 +67,9 @@ later release for everyone who never touched it.
 | `join.requireMemberId` | bool | false | false |
 | `join.memberIdPattern` | regex text | `""` | `""` |
 | `join.requireEmail` | bool | false | false |
-| `personal.allowed` | bool | true | true |
+| `devices.max` | int | 2 | 2 |
+| `personal.allowed` | bool, an admin can switch personal notebooks off entirely | true | true |
+| `storage.limit.personal` | bytes \| null, a cap on personal notebooks within the person's limit | null | null |
 | `personal.membersMayShare` | bool | false | true |
 | `links.allowed` (reserved) | bool | false | true |
 | `ai.allowedByDefault` | bool | true | true |
@@ -130,8 +132,10 @@ CREATE TABLE device (
 CREATE INDEX device_person ON device(person_id);
 ```
 
-A revoked device is never un-revoked; signing in again makes a new device. One device per person is
-the first version's limit for members (plan §4), enforced as a setting, not by the schema.
+A revoked device is never un-revoked; signing in again makes a new device. Each person may have
+`devices.max` (2) devices at once, for everyone (owner, 4 Dec), enforced as a setting so it can grow
+when phones are supported. Adding one past the limit signs out the one used least recently, and says
+so first.
 
 ### 3.3 Space and membership
 
@@ -173,11 +177,11 @@ CREATE TABLE code (
   id              TEXT PRIMARY KEY,
   scope           TEXT NOT NULL CHECK (scope IN ('staff','space','device')),
   space_id        TEXT,                   -- scope 'space'
-  person_id       TEXT,                   -- scope 'device': "Add a device" for this person
+  person_id       TEXT,                   -- scope 'device': a new device for this person (Add a device, or a sign-in code)
   short           TEXT NOT NULL UNIQUE,   -- 8 characters, alphabet below
   token_hash      BLOB NOT NULL,          -- SHA-256 of the 32-byte link token
   state           TEXT NOT NULL CHECK (state IN ('active','paused','replaced','used')),
-  expires_at      INTEGER,                -- device codes: 15 minutes
+  expires_at      INTEGER,                -- device codes: 15 minutes from Add a device, 24 hours as a sign-in code
   created_by      TEXT NOT NULL,
   created_at      INTEGER NOT NULL
 );
@@ -473,7 +477,11 @@ empty the bin early, which asks first and is audited.
 
 ### 6.2 Erasing a person (plan §7)
 
-One job, in this order, each step safe to repeat after a crash:
+The admin chooses **Everything** (below) or **Name only** (owner, 4 Dec). *Name only* is steps 1, 5
+and 6: the person and devices go, name, member ID and email are blanked, and their logs and notebooks
+stay, shown to others as *Former student* (or *Former member*).
+
+**Everything** is one job, in this order, each step safe to repeat after a crash:
 
 1. Mark the person `erased` so every session is refused at once.
 2. For each notebook where they have a log: delete those logs' batches and segments; set
