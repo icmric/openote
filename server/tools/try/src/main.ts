@@ -70,7 +70,9 @@ function save(profile: string, s: State): void {
 
 /** The address as an origin: https unless it is this computer. */
 function origin(address: string): string {
-  const withScheme = /^https?:\/\//.test(address) ? address : /^(localhost|127\.0\.0\.1)(:|$)/.test(address) ? `http://${address}` : `https://${address}`;
+  // This computer, or a private network address (a LAN test, `npm run local -- --lan`): plain http.
+  const plain = /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:|$)/.test(address);
+  const withScheme = /^https?:\/\//.test(address) ? address : plain ? `http://${address}` : `https://${address}`;
   return new URL(withScheme).origin;
 }
 

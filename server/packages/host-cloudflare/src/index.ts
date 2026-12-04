@@ -25,6 +25,8 @@ export interface Env {
   FILE_STORE?: string;
   SESSION_KEY?: string;
   SETUP_TOKEN?: string;
+  /** "1" only in `npm run local -- --lan`: plain http from private network addresses. */
+  LAN_TEST?: string;
 }
 
 const ID_HEADER = `${INTERNAL_PREFIX}actor-id`;
@@ -165,6 +167,6 @@ export class NotebookObject extends ActorObject<NotebookActor> {
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
     const ip = request.headers.get('CF-Connecting-IP') ?? undefined;
-    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env) }, request, ip ? { ip } : {});
+    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env) }, request, { ...(ip ? { ip } : {}), lanTest: env.LAN_TEST === '1' });
   },
 } satisfies ExportedHandler<Env>;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TestServer } from '@openote/testkit';
+import { handleFront } from '@openote/core';
 import { validate } from '@openote/protocol';
 
 describe('step 1: discovery and status', () => {
@@ -60,5 +61,27 @@ describe('step 1: discovery and status', () => {
     const r = cleanRequest(new Request('https://x/a', { headers: { 'Openote-Internal-Person': 'admin', Accept: 'x' } }));
     expect(r.headers.get('Openote-Internal-Person')).toBeNull();
     expect(r.headers.get('Accept')).toBe('x');
+  });
+});
+
+describe('plain http (spec §2.3)', () => {
+  const env = {
+    clock: { now: () => 0 },
+    log: { event: () => {} },
+    secrets: { get: async () => undefined },
+    blobs: null as never,
+    actors: { call: async () => new Response('ok') },
+  };
+  const status = async (url: string, lanTest: boolean) => (await handleFront(env, new Request(url), { lanTest })).status;
+
+  it('is redirected to https, except on this computer', async () => {
+    expect(await status('http://notes.example.org/status', false)).toBe(308);
+    expect(await status('http://localhost:8787/status', false)).toBe(200);
+    expect(await status('http://192.168.1.20:8787/status', false)).toBe(308);
+  });
+
+  it('is allowed from private network addresses only in a LAN test', async () => {
+    for (const host of ['192.168.1.20', '10.1.2.3', '172.16.0.9', 'laptop.local']) expect(await status(`http://${host}:8787/status`, true)).toBe(200);
+    for (const host of ['notes.example.org', '172.32.0.1', '8.8.8.8']) expect(await status(`http://${host}:8787/status`, true)).toBe(308);
   });
 });
