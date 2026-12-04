@@ -861,6 +861,55 @@ The **export dialog** is one dialog for a page, section, group or notebook: scop
 across the top, three formats (PDF first and chosen), a size line for Markdown
 and Openote files, and **Export** as the Primary with *Cancel* Quiet.
 
+## 7j. Joining a server *(added 5 December — normative)*
+
+The way into an Openote Server (docs/server/07 A1 to A4, drawn in the server
+mockups the owner agreed on 4 December). Joining is adding notebooks, so it
+starts where notebooks are added: the **Add notebook** menu (§7i) gains a
+*Server* heading (the same small `caption` heading as *Import from*) with one
+item, **Join with a code** (`Icons.vpn_key_outlined`). *Set up a server* joins
+it later.
+
+**One dialog, three steps, 440 px wide**, each a normal dialog (§7h): title,
+`ui` prose at 1.45, fields, then the actions. Done is not a step: the dialog
+closes and a toast says *Joined “Year 10 Physics”*.
+
+1. **Join with a code.** One line of prose (*Type what your teacher or
+   organisation gave you.*), then *Server address* (in `mono`, with the helper
+   line *Only the first time. After that Openote remembers it*), then *Join
+   code*: `mono`, 20 px, letter-spaced, centred, with the helper *8 letters and
+   numbers. Capitals don't matter*. Actions: *Cancel* (Quiet), **Next**
+   (Primary). A known server is filled in for you.
+2. **Join “name”.** A summary row says what the code joins, so nobody joins the
+   wrong thing: the class mark in the class's colour (§3.8 data colours, never
+   grey) or the organisation mark, the name in `ui-strong`, and *School ·
+   teacher* in `caption`. Then *Your name* and, only when the server asks,
+   *Student ID* with the server's example as helper text. Then one tinted note
+   (`surfaceMuted`, `radius-md`, a shield icon) saying who will be asked and
+   where the notes are kept. Actions: *Back* (Quiet), **Ask to join**
+   (Primary), or **Join** when no one has to approve.
+3. **Waiting for “teacher”.** A small spinner and *Asked to join “Year 10
+   Physics” at 9:02 am.*, then prose: *You can close this and keep working.
+   Openote will tell you when you're in, and the class will appear in the
+   sidebar.* Actions: *Withdraw request* (Quiet, on the left), **Close**
+   (Primary).
+
+**Errors** sit under the field they are about, in `danger`, in the words of
+§11.3 rule 10; the server's own English never reaches the screen. While a step
+is talking to the server its Primary shows the busy state of §7a.6 and the
+fields are disabled.
+
+**Until the class sidebar has its design round**, a server's notebooks are
+ordinary notebooks in the sidebar (owner, 4 December). Where one lives is said
+in Notebook details: *On “Riverside High School”*, and *Can view* when the
+person may only read it.
+
+**The sync dot** (§7e) gains the server's states, each with the existing
+dot colours and no new ones: *Connected* (success), *Connecting* (the
+in-progress look), *Not connected* (after 15 seconds; warning), *Update
+Openote to keep syncing* (warning), *Not sending* with the reason in its
+tooltip (warning).
+
 ## 8. Canvas interaction guidelines
 
 The canvas is the product; its interaction model deserves explicit rules so it stays predictable across platforms and input methods.
@@ -1013,6 +1062,11 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Two versions** | A box that two devices changed at the same time in ways that can’t be put together. The status bar says **Choose a version** (warning colour) and the dialog **Choose what to keep** offers **Keep both** (the default: the other version goes beside it as a second box), **This version** and **The other version**, each with a preview. Buttons: **Keep**, **Later** | conflict, conflict copy, duplicate |
 | **Kept a box deleted on another device** | Status bar note (secondary text, the housekeeping note’s look) while the person is still in a box another device deleted; the box stays and is saved back. Goes when they leave the box. Not a warning and nothing to click | conflict, restored, undeleted |
 | **kept because it changed after it was deleted** | The recycle bin row’s second line (in place of *Page · 2 days ago*, same look) for something another device deleted for good while this or another device was still changing it: the late work was put in the bin instead of being lost (S6). Restore and *Delete permanently* work as on any row; deleted for good again, it stays gone | conflict, resurrected, undeleted, purged |
+| **Server** | An Openote Server: a computer a school, team or person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
+| **Organisation** | Whoever a server belongs to: a school, a business, or one person | org, tenant |
+| **Class** | A group of people and notebooks on a school's server, with its teachers. A business says **Team** | space, course |
+| **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code) | sign up, enrol |
+| **Ask to join** | Sending a join request that a teacher or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
 
 **Study and planner**

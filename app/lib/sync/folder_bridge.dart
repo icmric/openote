@@ -93,9 +93,15 @@ abstract interface class NotebookBridge {
 /// picture into the log folder (checked against its hash) and says whether it
 /// did; [has] says whether it is here already.
 class BlobFetchQueue {
-  BlobFetchQueue({required this.fetch, required this.has});
+  BlobFetchQueue(
+      {required this.fetch,
+      required this.has,
+      this.retry = const Duration(seconds: 30)});
   final Future<bool> Function(String hash) fetch;
   final bool Function(String hash) has;
+
+  /// How long a picture whose fetch failed waits before it is asked again.
+  final Duration retry;
 
   final Set<String> _queued = {};
   final List<String> _queue = [];
@@ -133,7 +139,7 @@ class BlobFetchQueue {
         } catch (_) {
           // Try again later, not in a loop: a failing provider is not made
           // better by being asked again at once.
-          _retryAfter[h] = DateTime.now().add(const Duration(seconds: 30));
+          _retryAfter[h] = DateTime.now().add(retry);
         } finally {
           _queued.remove(h);
           _active--;

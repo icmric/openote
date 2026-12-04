@@ -226,3 +226,34 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
 - Tests: 153 on the test host (4 new).
 - **Step 4 is complete** (4a to 4e). Next is step 7, connecting the app, as the owner chose (files
   first, then the app).
+
+### 5 Dec: step 7a to 7e, the app talks to the server
+
+Plan first: `docs/server/13-app-sync-plan.md`. In the app (`app/lib/sync/`), no new packages:
+
+- `server_wire.dart`: frames, batches (raw deflate, 64 MiB inflate cap), segments, keys and signed
+  requests. Tested against the same spec 15 vectors the server passes.
+- `server_client.dart` and `server_account.dart`: discovery, joining, waiting for approval, signing
+  in, files, segments, the live socket. The device key lives only in the operating system's
+  credential store; `account.json` holds no secrets. Plain http only for this device or a private
+  network, the same rule as the server's LAN test.
+- `server_inbox.dart`: other devices' batches go into the notebook's log folder byte for byte, never
+  with a hole, never into this device's own log, every line checked, `have` only after the lines
+  are on disk. Server change for it: `welcome.logs` marks `imported` logs (whose holes are
+  permanent); spec changelog updated.
+- `server_bridge.dart`: one live connection per open notebook, reconnect waits, pictures uploaded
+  before the batch that goes with them, pictures fetched on demand and checked against their hash.
+  Stops sending with a reason (another install under this id, over a limit, access gone) and
+  never deletes anything. `FolderBridge` and `ServerBridge` now share one interface and one picture
+  queue.
+- `app_state.dart`: `_bridgeFor`, `scheduleFolderPush`, `notebookIsReadOnly`, `notebookIsShared`,
+  `selectNotebook`, `dispose` gained a server branch; new `joinServer`, `addServerNotebooks`,
+  `serverAccounts`, `serverLinkState`, `serverProblem`. Folder and git notebooks unchanged.
+- Tests: wire 17, account 9, inbox 9, bridge 10; the sync harness runs 1,300 more seeds through the
+  server path; `server_e2e_test.dart` runs two app devices against a real local server (Cloudflare's
+  runtime): setup, join, approval, a page with words and a picture live from A to B, and an edit
+  back. Found and fixed by it: server notebooks must count as shared (or pictures never reach
+  `blobs/`), pictures are named by blocks and not always by a `blob.put`, and a fresh sign-in is
+  how new notebooks are found.
+- Next: 7f, the screens (style guide first): join, sync status and Details. Then "Just me" and
+  sharing (owner, 4 Dec).

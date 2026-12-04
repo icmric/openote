@@ -104,9 +104,10 @@ is refused, never tried.
 
 1. After each save (the moment `scheduleFolderPush` already fires), read this device's log from the
    last seq the server holds (`sent`, set from `welcome.logs` on connect).
-2. Pictures first: collect `blob.put` hashes in those ops, ask `files/missing`, upload what is missing
+2. Pictures first: every picture in `blobs/` the server is not known to have (pages name pictures
+   in blocks, not always with a `blob.put`), ask `files/missing`, upload what is missing
    (single up to 50 MiB, resumable in 8 MiB parts above), each checked against its hash before it
-   leaves. Videos in `media/` the same way by file name.
+   leaves. Videos in `media/` are not sent in step 7, as Drive folders do not send them either; a later piece.
 3. Send `push` frames: at most 1 MiB deflated and 10,000 ops each, `refs` for the files, one per
    `sendEvery`, the next only after the `ack`. `sent` moves on `ack`.
 4. `nack seq_conflict`: the server holds more of this log than this device wrote. Another install uses
@@ -149,6 +150,7 @@ Drive one.
 | `_pullFolder` | For a server notebook: make sure the connection is open (no forced pull) |
 | `pushFolderNow`, `scheduleFolderPush`, `_startFolderTicker` | Also for server notebooks (shorter delay: the server paces) |
 | `isFolderNotebook` | Unchanged. New `isServerNotebook` beside it |
+| `notebookIsShared` | True for a server notebook, so the recorder puts pictures in `blobs/` for sending (found by the end-to-end test) |
 | `notebookIsReadOnly` | Also true for a server notebook at `read`, paused, or stopped by §6.4/§6.5, with the reason |
 | `syncStatus` | `SyncStatus` gains a server field (name and state) |
 | `selectNotebook` / closing | Open and close the live connection |
