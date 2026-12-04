@@ -6,20 +6,22 @@
     "packages/protocol",
     "packages/core",
     "packages/testkit",
+    "packages/host-node",
     "packages/host-cloudflare"
   ],
   "scripts": {
     "build": "npm run build -w packages/protocol",
-    "typecheck": "tsc -p packages/core && tsc -p packages/testkit && tsc -p packages/host-cloudflare && tsc -p tools/try",
+    "typecheck": "tsc -p packages/core && tsc -p packages/testkit && tsc -p packages/host-node && tsc -p packages/host-cloudflare && tsc -p tools/try",
     "lint": "node tools/lint.mjs",
     "vectors": "node tools/vectors/check.mjs",
     "test:core": "vitest run --root packages/core",
     "test:cf": "vitest run --root packages/host-cloudflare",
-    "test": "npm run build && npm run lint && npm run vectors && npm run test:core && npm run test:cf",
+    "test": "npm run build && npm run lint && npm run vectors && npm run test:core && npm run test:node && npm run test:cf",
     "try": "node tools/try/build.mjs && node tools/try/dist/openote-try.mjs",
     "local": "node packages/host-cloudflare/scripts/local.mjs",
     "deploy": "node packages/host-cloudflare/scripts/deploy.mjs",
-    "bundle": "node packages/host-cloudflare/scripts/bundle.mjs"
+    "bundle": "node packages/host-cloudflare/scripts/bundle.mjs",
+    "test:node": "vitest run --root packages/host-node"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.8.5",

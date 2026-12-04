@@ -15,7 +15,7 @@ import {
   type Scheduler,
   type Secrets,
 } from '@openote/core';
-import { NodeSql } from './sqlite.js';
+import { NodeSql } from '../../host-node/src/sql.js';
 import { TestDevice } from './client.js';
 import { MemoryLive, type WsLike } from './live.js';
 

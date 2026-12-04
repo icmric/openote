@@ -1,4 +1,4 @@
-// The Sql port on node:sqlite (Node 22.5+). Used by the test host, and later by the Docker host.
+// The Sql port on node:sqlite (Node 22.5+). Used by the Node (Docker) host, and in memory by the test host.
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { Row, Sql, SqlValue } from '@openote/core';
 
@@ -9,7 +9,9 @@ export class NodeSql implements Sql {
 
   constructor(path = ':memory:') {
     this.db = new DatabaseSync(path);
-    this.db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
+    // WAL with synchronous=NORMAL (09 §2.3); a short wait rather than an error if another process
+    // holds the shared alarms index for a moment.
+    this.db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
   }
   private stmt(q: string): StatementSync {
     let s = this.cache.get(q);

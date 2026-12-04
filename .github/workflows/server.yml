@@ -42,6 +42,7 @@ jobs:
       - run: npm run lint
       - run: npm run vectors && python3 tools/vectors/check_schemas.py
       - run: npm run test:core
+      - run: npm run test:node
       - run: npm run test:cf
       - name: The Cloudflare build bundles (no account, no deploy)
         run: npx wrangler deploy --dry-run --outdir dist

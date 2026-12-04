@@ -1,0 +1,13 @@
+{
+  "name": "@openote/host-node",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "ws": "8.22.2"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.1"
+  }
+}
