@@ -297,6 +297,23 @@ void main() {
     expect(third.waitingForSetup, isFalse);
   });
 
+  test('the server built into the app matches its recorded hash', () async {
+    Future<ByteData> load(String key) async =>
+        ByteData.sublistView(File(key).readAsBytesSync());
+    final built = await builtInServer(load: load);
+    expect(built, isNotNull);
+    expect(built!.module.length, greaterThan(100000));
+    expect(built.version, isNotEmpty);
+    // A changed file is refused, not uploaded.
+    Future<ByteData> tampered(String key) async {
+      final b = File(key).readAsBytesSync();
+      if (key.endsWith('.js')) b[0] ^= 1;
+      return ByteData.sublistView(b);
+    }
+
+    expect(await builtInServer(load: tampered), isNull);
+  });
+
   test('a server that never answers is said to be not ready', () async {
     final api = _Api('good-key', base: cf.base)..state = null;
     final s = setupWith(api);

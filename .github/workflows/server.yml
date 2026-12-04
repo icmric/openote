@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - 'server/**'
+      - 'app/assets/server/**'
       - 'docs/specs/vectors/**'
       - '.github/workflows/server.yml'
   workflow_dispatch:
@@ -45,3 +46,7 @@ jobs:
       - name: The Cloudflare build bundles (no account, no deploy)
         run: npx wrangler deploy --dry-run --outdir dist
         working-directory: server/packages/host-cloudflare
+      - name: The server built into the app is what this source builds (docs/server/16 §4)
+        run: |
+          npm run bundle
+          git diff --exit-code ../app/assets/server || { echo "Run npm run bundle in server/ and commit app/assets/server."; exit 1; }
