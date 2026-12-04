@@ -9,7 +9,8 @@ the actual server is pushed to prod … Nothing too crazy fancy, short clear sim
 - **Not live before the server.** `site.yml` deploys openote.org on every push to `master` that
   touches `site/**`. The guides are written on this branch and reach `master` only with the server
   release. Nothing in this plan runs a deploy, and the guides are not linked from the live home
-  page until then.
+  page until then. As a second lock, `site/.assetsignore` lists `guides`, so even a merge to
+  `master` does not upload them; the server release removes that line.
 - **Same site, same way.** Static HTML in `site/`, no build step, no third-party requests (no
   fonts, analytics or CDN), light and dark from `prefers-color-scheme`, the home page's tokens.
   Guides share one small stylesheet, `site/guides/guides.css`, rather than copying it into every
@@ -90,8 +91,8 @@ guide (*The website's guides*).
    then `/guides/sync`, then the rest.
 3. Screenshots from the real app for each step.
 4. The checks in §5.
-5. With the server release: the home page section, footer link and sitemap entries, merged to
-   `master` together.
+5. With the server release: remove `guides` from `site/.assetsignore`; add the home page
+   section, footer link and sitemap entries, merged to `master` together.
 
 ## 7. Questions for Eric
 

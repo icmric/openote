@@ -115,7 +115,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   void _debugCloudflare() {
     _key.text = 'x' * 40;
     // stays-english: a made-up account for the screenshots
-    const a = CloudflareAccount('0', 'Eric’s Account');
+    const a = CloudflareAccount('0', 'Alex’s Account');
     _cf = CloudflareSetup(api: CloudflareApi(''), module: _built!.module)
       ..accounts = const [a]
       ..account = a
@@ -444,7 +444,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           _numbered(2, l.cfPasteKey, [
             TextField(
               controller: _key,
-              autofocus: true,
+              autofocus: widget.debugStep == null,
               obscureText: true,
               enableSuggestions: false,
               autocorrect: false,

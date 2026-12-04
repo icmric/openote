@@ -1,0 +1,7 @@
+# Files in site/ that are not uploaded to openote.org.
+#
+# The guides (docs/server/17) are about Openote Server and must not be live
+# before the server is released (Eric, 4 Dec). Remove this line in the same
+# change that releases the server; until then a merge to master cannot
+# publish them.
+guides

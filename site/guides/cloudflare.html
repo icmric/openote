@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up a free Openote server on Cloudflare · Openote</title>
+<meta name="description" content="Make your own Openote server on Cloudflare’s free plan, from inside the app. No card, no command line, about five minutes. Then sync and share your notebooks.">
+<link rel="canonical" href="https://openote.org/guides/cloudflare">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Set up a free Openote server on Cloudflare">
+<meta property="og:description" content="Make your own Openote server on Cloudflare’s free plan, from inside the app. No card, no command line, about five minutes. Then sync and share your notebooks.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://openote.org/guides/cloudflare">
+<meta property="og:image" content="https://openote.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Set up a free Openote server on Cloudflare", "item": "https://openote.org/guides/cloudflare"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Set up a free Openote server on Cloudflare", "description": "Make your own Openote server on Cloudflare’s free plan, from inside the app. No card, no command line, about five minutes. Then sync and share your notebooks.", "inLanguage": "en-AU", "url": "https://openote.org/guides/cloudflare", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
+  <nav><a href="/guides/">Guides</a></nav>
+  <a class="btn" href="/#download">Download</a>
+</div></div>
+<main><div class="wrap">
+<p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
+<h1>Set up a free Openote server on Cloudflare</h1>
+<p class="answer">Openote sets the server up for you. You only make a key on Cloudflare and paste it in.</p>
+<div class="before"><h2>Before you start</h2><ul>
+<li>The latest Openote on Windows, macOS or Linux.</li>
+<li>A Cloudflare account. It’s free, and you don’t need a card: <a href="https://dash.cloudflare.com/sign-up">sign up here</a>.</li>
+<li>About five minutes.</li>
+</ul></div>
+<h2>Steps</h2>
+<ol class="steps">
+<li><b>Open Set up a server</b><p>In Openote, choose <span class="ui">Manage</span> at the bottom of the sidebar, then <span class="ui">Add notebook</span>, then <span class="ui">Set up a server</span>.</p></li>
+<li><b>Choose Cloudflare</b><p>Leave <span class="ui">Cloudflare</span> chosen and choose <span class="ui">Next</span>.</p><img class="shot" src="/guides/img/server-setup-where-light.webp" width="486" height="370" loading="lazy" decoding="async" alt="Set up a server, with Cloudflare chosen"></li>
+<li><b>Make an access key</b><p>Choose <span class="ui">Open Cloudflare</span>. Cloudflare opens with the two permissions Openote needs already ticked: <i>Workers Scripts: Edit</i> and <i>Account Settings: Read</i>. Choose your account if asked, then <i>Create</i>, and copy the key.</p></li>
+<li><b>Paste the key</b><p>Paste it into <span class="ui">Access key</span>. Openote checks it straight away and says which account it works with. Then choose <span class="ui">Set up</span>.</p><img class="shot" src="/guides/img/server-setup-cf-key-light.webp" width="486" height="444" loading="lazy" decoding="async" alt="Connect your Cloudflare account, with a key that works"></li>
+<li><b>Wait about a minute</b><p>Openote uploads the server, turns on its web address and waits for it to answer. If a step stops, <span class="ui">Try again</span> carries on from there.</p><img class="shot" src="/guides/img/server-setup-cf-working-light.webp" width="486" height="270" loading="lazy" decoding="async" alt="Setting up your server, part way through"></li>
+<li><b>Say what it is for</b><p>Choose <span class="ui">Just me</span> for your own notebooks and the people you share them with. Give the server a name, and type your name.</p><img class="shot" src="/guides/img/server-setup-about-light.webp" width="486" height="446" loading="lazy" decoding="async" alt="About your server, with Just me chosen"></li>
+<li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick <span class="ui">I’ve saved it</span>, then choose <span class="ui">Set up</span>.</p><img class="shot" src="/guides/img/server-setup-recovery-light.webp" width="486" height="300" loading="lazy" decoding="async" alt="Your recovery code"></li>
+</ol>
+<p>That’s it. This device is now on your server. Next, move a notebook to it.</p>
+<h2>Is it really free?</h2>
+<p>Yes. Openote uses only Cloudflare’s free features. On the free plan, if a daily limit is reached the server pauses until the next day. It never bills, even if your account has a card on it.</p>
+<p>The key is sent only to Cloudflare. It’s kept as one of the server’s own settings so the server can update itself, and it isn’t saved on your device.</p>
+<h2>If something goes wrong</h2>
+<dl class="fixes">
+<dt>That key doesn’t work.</dt><dd>Make a new key with <span class="ui">Open Cloudflare</span> and paste it again. Copy the whole key.</dd>
+<dt>That key is missing a permission.</dt><dd>Make a new key with <span class="ui">Open Cloudflare</span>, which ticks both permissions for you.</dd>
+<dt>This account already has something called “openote”.</dt><dd>Something else in your account uses that name, so Openote leaves it alone. Rename or remove it in the Cloudflare dashboard, then try again.</dd>
+<dt>The server didn’t answer in time.</dt><dd>A new address can take a few minutes to start. Wait a minute and choose <span class="ui">Try again</span>.</dd>
+<dt>Openote couldn’t reach Cloudflare.</dt><dd>Check your internet connection and choose <span class="ui">Try again</span>.</dd>
+</dl>
+<div class="next"><h2>Next</h2><ul><li><a href="/guides/sync">Sync your notes between your devices</a></li><li><a href="/guides/share">Share a notebook to view or edit</a></li></ul></div>
+</div></main>
+<footer><div class="wrap">
+  <a href="/">Openote</a>
+  <a href="/guides/">Guides</a>
+  <a href="https://github.com/icmric/openote">Source on GitHub</a>
+  <a href="https://github.com/icmric/openote/issues">Report a problem</a>
+  <a href="/privacy">Privacy</a>
+</div></footer>
+</body>
+</html>
