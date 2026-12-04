@@ -21,7 +21,8 @@
     "local": "node packages/host-cloudflare/scripts/local.mjs",
     "deploy": "node packages/host-cloudflare/scripts/deploy.mjs",
     "bundle": "node packages/host-cloudflare/scripts/bundle.mjs",
-    "test:node": "vitest run --root packages/host-node"
+    "test:node": "vitest run --root packages/host-node",
+    "bundle:node": "node packages/host-node/scripts/bundle.mjs"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.8.5",

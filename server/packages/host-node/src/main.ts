@@ -1,0 +1,149 @@
+// The Openote Server on Node: what the Docker image runs (docs/server/18). Settings come from the
+// environment; anything not given has a safe default, and anything given wrong stops it with a clear
+// line rather than a guess.
+//
+//   OPENOTE_ADDRESS             the address people use, e.g. https://notes.example.org (required)
+//   OPENOTE_PORT                where to listen, default 8080
+//   OPENOTE_DATA                the data folder, default /data
+//   OPENOTE_PROCESSES           how many processes, default one per core
+//   OPENOTE_MAX_OPEN_NOTEBOOKS  notebooks held open at once, default from memory
+//   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default true
+//   OPENOTE_TIME_ZONE (or TZ)   the server's time zone, offered at setup
+import { fork, type ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import { roleOf } from './cluster.js';
+import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
+
+export class SettingError extends Error {}
+
+function whole(name: string, v: string | undefined, fallback: number, min: number, max: number): number {
+  if (v === undefined || v === '') return fallback;
+  if (!/^\d+$/.test(v) || Number(v) < min || Number(v) > max) throw new SettingError(`${name} must be a whole number from ${min} to ${max}, not "${v}".`);
+  return Number(v);
+}
+
+/** Memory this container may use: its limit when it has one, else the machine's. */
+function memoryLimit(): number {
+  try {
+    const v = fs.readFileSync('/sys/fs/cgroup/memory.max', 'utf8').trim();
+    if (/^\d+$/.test(v)) return Math.min(Number(v), os.totalmem());
+  } catch {
+    /* not in a cgroup v2 container */
+  }
+  return os.totalmem();
+}
+
+export interface Settings {
+  base: Omit<NodeOptions, 'role'>;
+  processes: number;
+}
+
+export function settingsFrom(env: Record<string, string | undefined>): Settings {
+  const raw = env.OPENOTE_ADDRESS;
+  if (!raw) throw new SettingError('Set OPENOTE_ADDRESS to the address people will use, e.g. https://notes.example.org.');
+  let address: URL;
+  try {
+    address = new URL(raw);
+  } catch {
+    throw new SettingError(`OPENOTE_ADDRESS "${raw}" is not an address.`);
+  }
+  if (address.protocol !== 'https:' && address.protocol !== 'http:') throw new SettingError('OPENOTE_ADDRESS must start with https://.');
+  if (address.pathname !== '/' || address.search || address.hash) throw new SettingError('OPENOTE_ADDRESS must be only the address, with nothing after the name.');
+  const trust = (env.OPENOTE_TRUST_PROXY ?? 'true').toLowerCase();
+  if (!['true', 'false', '1', '0', 'yes', 'no'].includes(trust)) throw new SettingError('OPENOTE_TRUST_PROXY must be true or false.');
+  const timeZone = env.OPENOTE_TIME_ZONE || env.TZ || undefined;
+  if (timeZone) {
+    try {
+      new Intl.DateTimeFormat('en', { timeZone });
+    } catch {
+      throw new SettingError(`OPENOTE_TIME_ZONE "${timeZone}" is not a time zone, e.g. Australia/Sydney.`);
+    }
+  }
+  const processes = whole('OPENOTE_PROCESSES', env.OPENOTE_PROCESSES, os.availableParallelism(), 1, 256);
+  const open = whole('OPENOTE_MAX_OPEN_NOTEBOOKS', env.OPENOTE_MAX_OPEN_NOTEBOOKS, defaultMaxOpen(memoryLimit()), 1, 1_000_000);
+  return {
+    processes,
+    base: {
+      data: env.OPENOTE_DATA || '/data',
+      address: address.origin,
+      listen: { port: whole('OPENOTE_PORT', env.OPENOTE_PORT, 8080, 1, 65535) },
+      trustProxy: ['true', '1', 'yes'].includes(trust),
+      ...(timeZone ? { timeZone } : {}),
+      // Shared between the notebook processes; the router holds only the organisation.
+      maxOpenNotebooks: Math.max(1, Math.floor(open / Math.max(1, processes - 1))),
+      env,
+    },
+  };
+}
+
+async function runWorker(s: Settings, i: number): Promise<void> {
+  const node = await startNode({ ...s.base, role: roleOf(s.base.data, i, s.processes) });
+  const stop = () => void node.stop().finally(() => process.exit(0));
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+  // The router went away: so does this process.
+  process.on('disconnect', stop);
+}
+
+async function runRouter(s: Settings): Promise<void> {
+  loadSecrets(s.base.data, s.base.env); // made once, before the other processes read it
+  let stopping = false;
+  const workers = new Map<number, ChildProcess>();
+  const spawn = (i: number) => {
+    const child = fork(process.argv[1]!, process.argv.slice(2), {
+      env: { ...process.env, OPENOTE_PROCESS: String(i) },
+      execArgv: process.execArgv,
+      stdio: 'inherit',
+    });
+    workers.set(i, child);
+    child.on('exit', (code, signal) => {
+      if (stopping) return;
+      stdoutLog.event('host.restart', { process: i, code, signal });
+      setTimeout(() => {
+        if (!stopping) spawn(i);
+      }, 1000).unref();
+    });
+  };
+  for (let i = 1; i < s.processes; i++) spawn(i);
+  let node: RunningNode;
+  try {
+    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes) });
+  } catch (e) {
+    stopping = true;
+    for (const w of workers.values()) w.kill('SIGTERM');
+    throw e;
+  }
+  stdoutLog.event('host.start', { address: s.base.address, port: node.port, processes: s.processes });
+  const line = await setupLine(node, s.base.address).catch(() => null);
+  if (line) process.stdout.write(line + '\n');
+  const stop = () => {
+    if (stopping) return;
+    stopping = true;
+    const gone = [...workers.values()].map(
+      (w) =>
+        new Promise<void>((resolve) => {
+          if (w.exitCode !== null || w.signalCode !== null) return resolve();
+          w.once('exit', () => resolve());
+          w.kill('SIGTERM');
+        }),
+    );
+    void Promise.all([node.stop(), ...gone]).finally(() => process.exit(0));
+  };
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+}
+
+export async function main(env = process.env): Promise<void> {
+  let s: Settings;
+  try {
+    s = settingsFrom(env);
+  } catch (e) {
+    if (!(e instanceof SettingError)) throw e;
+    process.stderr.write(e.message + '\n');
+    process.exit(2);
+  }
+  const i = env.OPENOTE_PROCESS ? Number(env.OPENOTE_PROCESS) : 0;
+  if (i > 0) await runWorker(s, i);
+  else await runRouter(s);
+}

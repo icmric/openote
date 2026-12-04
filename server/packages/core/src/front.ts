@@ -23,6 +23,11 @@ const router = new Router(routes);
 /** Notebook paths go to that notebook's actor; everything else to the Org actor. */
 const NOTEBOOK_PATH = /^\/api\/v1\/n\/([0-9a-f-]{36})(\/|$)/;
 
+/** The notebook a path belongs to, or null for the organisation's own paths. */
+export function notebookOf(pathname: string): string | null {
+  return NOTEBOOK_PATH.exec(pathname)?.[1] ?? null;
+}
+
 /** Strips internal headers a client might have sent, and adds the host's facts. */
 export function cleanRequest(req: Request, facts: Record<string, string> = {}): Request {
   const headers = new Headers();
@@ -61,7 +66,7 @@ export async function handleFront(env: FrontEnv, req: Request, facts: FrontFacts
   }
   const clean = cleanRequest(req, { ...(facts.ip ? { ip: facts.ip } : {}), ...(facts.timeZone ? { tz: facts.timeZone } : {}) });
   if (router.match(req.method, url.pathname)) return router.handle(env, clean);
-  const nb = NOTEBOOK_PATH.exec(url.pathname);
-  if (nb) return env.actors.call('notebook', nb[1]!, clean);
+  const nb = notebookOf(url.pathname);
+  if (nb) return env.actors.call('notebook', nb, clean);
   return env.actors.call('org', 'org', clean);
 }
