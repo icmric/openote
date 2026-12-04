@@ -22,7 +22,7 @@ export interface OrgRow {
   [k: string]: string | number | null;
   id: string;
   name: string;
-  kind: 'school' | 'business';
+  kind: 'school' | 'business' | 'personal';
   time_zone: string;
   locale: string;
   state: 'setup' | 'active' | 'moving' | 'moved';

@@ -23,6 +23,7 @@ const WORDS = {
   kind: 'What kind of organisation?',
   school: 'School',
   business: 'Business',
+  personal: 'Just me',
   name: 'Name of the organisation',
   timeZone: 'Time zone',
   language: 'Language',
@@ -95,7 +96,7 @@ export async function setupForm(a: OrgActor, call: Call): Promise<Response> {
     WORDS.setupTitle,
     `<h1>${esc(WORDS.setupTitle)}</h1><form method="post" action="/setup">
 <input type="hidden" name="code" value="${esc(code!)}"><input type="hidden" name="recoveryCode" value="${esc(recovery)}">
-<label>${esc(WORDS.kind)}</label><label class="check"><input type="radio" name="kind" value="school" checked> ${esc(WORDS.school)}</label><label class="check"><input type="radio" name="kind" value="business"> ${esc(WORDS.business)}</label>
+<label>${esc(WORDS.kind)}</label><label class="check"><input type="radio" name="kind" value="school" checked> ${esc(WORDS.school)}</label><label class="check"><input type="radio" name="kind" value="business"> ${esc(WORDS.business)}</label><label class="check"><input type="radio" name="kind" value="personal"> ${esc(WORDS.personal)}</label>
 <label for="name">${esc(WORDS.name)}</label><input id="name" name="name" required maxlength="120">
 <label for="tz">${esc(WORDS.timeZone)}</label><input id="tz" name="timeZone" value="Australia/Sydney" required maxlength="64">
 <label for="lang">${esc(WORDS.language)}</label><select id="lang" name="locale"><option value="en-AU">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="pt">Português</option><option value="zh">中文</option></select>
@@ -122,7 +123,7 @@ const NAME = /^[^\u0000-\u001f\u007f]{1,120}$/;
 export async function setupFinish(a: OrgActor, req: Request, call: Call): Promise<Response> {
   const f = await formOrJson(req, call);
   await setupAllowed(a, f.code ?? null);
-  const kind = f.kind === 'business' ? 'business' : 'school';
+  const kind = f.kind === 'business' || f.kind === 'personal' ? f.kind : 'school';
   const name = (f.name ?? '').trim();
   const adminName = (f.adminName ?? '').trim();
   const timeZone = (f.timeZone ?? '').trim();

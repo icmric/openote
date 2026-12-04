@@ -44,10 +44,10 @@ The server was designed with this in mind, and most of it is already built and t
   `devices.max` 5, and no classes or teams (the app shows no space screens for this kind).
 - The person who sets it up is its admin, as now. Everyone they share with joins as a **member**
   with no space: they see only what was shared with them (04 §3 already holds for this).
-- **Schema:** the `org.kind` CHECK widens. The org database is created from `schema.ts` and has no
-  migrations yet; a server set up before this change (only the owner's local test so far) is
-  started fresh. A schema version and a migration step are added now anyway (`PRAGMA user_version`),
-  because the next change will need them and a real server must never be started fresh.
+- **Schema:** migration 4 rebuilds `org` (the kind CHECK) and `code` (§3.2), keeping every row.
+  `code` is a parent of `join_request`, and SQLite counts a dropped parent's children as broken
+  even when the table comes straight back, so `join_request` is set aside and put back in the same
+  step. Tested on a database at version 3 with rows in all three tables.
 
 ### 3.2 A notebook code
 

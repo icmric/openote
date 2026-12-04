@@ -197,4 +197,72 @@ CREATE TABLE secret_hash (
 ALTER TABLE notebook ADD COLUMN access_pushed INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX access_grant_subject ON access_grant(subject);
 `,
+  /* 4: "Just me" organisations and notebook share codes (docs/server/14 §3.1, §3.2). A CHECK can
+     only change by rebuilding its table. The code table is a parent of join_request, and SQLite counts a
+     dropped parent's children as broken even when the table comes straight back, so the child is
+     set aside first and put back after. */ `
+CREATE TABLE org_v4 (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('school','business','personal')),
+  time_zone TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  region TEXT,
+  state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('setup','active','moving','moved')),
+  moved_to TEXT,
+  generation INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO org_v4 SELECT id, name, kind, time_zone, locale, region, state, moved_to, generation, created_at, updated_at FROM org;
+DROP TABLE org;
+ALTER TABLE org_v4 RENAME TO org;
+
+CREATE TABLE join_request_v4_aside AS SELECT * FROM join_request;
+DROP TABLE join_request;
+
+CREATE TABLE code_v4 (
+  id TEXT PRIMARY KEY,
+  scope TEXT NOT NULL CHECK (scope IN ('staff','space','device','admin','notebook')),
+  space_id TEXT,
+  person_id TEXT,
+  replaces_device TEXT,
+  notebook_id TEXT,
+  level TEXT CHECK (level IS NULL OR level IN ('read','write')),
+  mode TEXT CHECK (mode IS NULL OR mode IN ('approve','open')),
+  short TEXT NOT NULL UNIQUE,
+  token_hash BLOB NOT NULL UNIQUE,
+  state TEXT NOT NULL CHECK (state IN ('active','paused','replaced','used')),
+  expires_at INTEGER,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+INSERT INTO code_v4 (id, scope, space_id, person_id, replaces_device, short, token_hash, state, expires_at, created_by, created_at)
+  SELECT id, scope, space_id, person_id, replaces_device, short, token_hash, state, expires_at, created_by, created_at FROM code;
+DROP TABLE code;
+ALTER TABLE code_v4 RENAME TO code;
+CREATE INDEX code_notebook ON code(notebook_id);
+
+CREATE TABLE join_request (
+  id TEXT PRIMARY KEY,
+  code_id TEXT NOT NULL REFERENCES code(id),
+  device_id TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  box_key BLOB,
+  name TEXT NOT NULL,
+  member_id TEXT,
+  email TEXT,
+  as_person TEXT,
+  replaces_device TEXT,
+  platform TEXT NOT NULL,
+  app_version TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('pending','approved','declined','expired','withdrawn')),
+  decided_by TEXT,
+  decided_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+INSERT INTO join_request SELECT * FROM join_request_v4_aside;
+DROP TABLE join_request_v4_aside;
+CREATE INDEX join_request_device ON join_request(device_id);
+`,
 ];

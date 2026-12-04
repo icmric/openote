@@ -15,7 +15,8 @@
         "kind": {
           "enum": [
             "school",
-            "business"
+            "business",
+            "personal"
           ]
         },
         "timeZone": {
@@ -50,7 +51,8 @@
         "kind": {
           "enum": [
             "school",
-            "business"
+            "business",
+            "personal"
           ]
         },
         "timeZone": {
