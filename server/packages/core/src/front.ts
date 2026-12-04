@@ -36,12 +36,24 @@ export function cleanRequest(req: Request, facts: Record<string, string> = {}): 
 export interface FrontFacts {
   /** The client's address as the host knows it (Cloudflare: CF-Connecting-IP). */
   ip?: string;
+  /**
+   * Test on a home or school network: plain http is allowed for private network addresses too. Only
+   * the local test run (`npm run local -- --lan`) sets this; a deployed server never does.
+   */
+  lanTest?: boolean;
+}
+
+/** This computer, or (for a LAN test) a private network address. */
+function plainHttpAllowed(host: string, lanTest: boolean): boolean {
+  if (host === 'localhost' || host === '127.0.0.1') return true;
+  if (!lanTest) return false;
+  return /^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2[0-9]|3[01])\./.test(host) || host.endsWith('.local');
 }
 
 export async function handleFront(env: FrontEnv, req: Request, facts: FrontFacts = {}): Promise<Response> {
   const url = new URL(req.url);
   // Plain HTTP only redirects (spec 15 §2.3). Hosts in front of us normally do this already.
-  if (url.protocol === 'http:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+  if (url.protocol === 'http:' && !plainHttpAllowed(url.hostname, facts.lanTest === true)) {
     url.protocol = 'https:';
     return Response.redirect(url.toString(), 308);
   }

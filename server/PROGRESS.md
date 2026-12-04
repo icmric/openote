@@ -162,3 +162,6 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
   approved, the student writes, the admin's `watch` shows it live, `read` shows both people's lines
   with names.
 - Guide: `packages/host-cloudflare/README.md`.
+- 4 Dec, owner asked: `npm run local -- --lan` lets other computers on the network join the local
+  test server. Plain http is allowed only for private network addresses, only when the local script
+  sets `LAN_TEST` (a deployed server never has it); tested with front tests and on the local runtime.
