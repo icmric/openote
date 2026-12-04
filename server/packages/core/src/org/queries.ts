@@ -78,6 +78,7 @@ export const Q = {
   notebookPushed: 'UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?',
   notebookUnpushed: 'SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100',
   notebooksOfSpace: 'SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at',
+  notebooksAll: "SELECT id FROM notebook WHERE state != 'deleted'",
   partOf: "SELECT * FROM notebook WHERE space_id = ? AND kind = 'part' AND owner_id = ?",
   notebooksOfPerson:
     "SELECT DISTINCT notebook_id AS id FROM access_grant WHERE subject = ? OR subject IN (SELECT 'space:' || space_id || ':' || space_role FROM space_member WHERE person_id = ? AND ended_at IS NULL)",

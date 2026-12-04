@@ -1,5 +1,7 @@
 // A test client: an app's device with its own Ed25519 key, speaking spec 15 over a fetch function.
 // Used by the tests on every host (and the basis of `openote-try`, build plan 12 §7).
+import { decodeFrames, encodeFrame, type Frame } from '@openote/core';
+
 export type Fetch = (path: string, init?: RequestInit) => Promise<Response>;
 
 // No Node APIs here: this client also runs inside Cloudflare's runtime in the host tests.
@@ -63,5 +65,32 @@ export class TestDevice {
       this.person = body.person;
     }
     return res;
+  }
+
+  /** Pushes one batch over HTTP (spec §6.6, §7.2); `seq` is where this device's log stands. */
+  async push(notebook: string, body: Uint8Array, opts: { firstSeq: number; lastSeq?: number; ref?: number; codec?: string; refs?: string[]; log?: string; digest?: string } ): Promise<Response> {
+    const digest = opts.digest ?? b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', body as Uint8Array<ArrayBuffer>)));
+    const header = {
+      t: 'push', ref: opts.ref ?? 1, log: opts.log ?? this.id, firstSeq: opts.firstSeq, lastSeq: opts.lastSeq ?? opts.firstSeq,
+      size: body.length, codec: opts.codec ?? 'jsonl', digest, refs: opts.refs ?? [], keyId: null, nonce: null, import: false,
+    };
+    const frame = encodeFrame(header, body);
+    const headers: Record<string, string> = { 'Openote-Protocol': '1', 'Content-Type': 'application/x-openote-frames' };
+    if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
+    return this.fetchFn(`/api/v1/n/${notebook}/push`, { method: 'POST', headers, body: frame as Uint8Array<ArrayBuffer> });
+  }
+
+  /** `GET …/since`, decoded into frames (spec §6.6). */
+  async since(notebook: string, have = 0, extra = ''): Promise<{ status: number; frames: Frame[]; error?: string }> {
+    const headers: Record<string, string> = { 'Openote-Protocol': '1' };
+    if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
+    const res = await this.fetchFn(`/api/v1/n/${notebook}/since?have=${have}${extra}`, { headers });
+    if (!res.ok) return { status: res.status, frames: [], error: ((await res.json()) as { error: string }).error };
+    return { status: res.status, frames: decodeFrames(new Uint8Array(await res.arrayBuffer())) };
+  }
+
+  /** A notebook request with the session token only (notebook routes are not signed). */
+  async nb(method: string, path: string, body?: unknown): Promise<Response> {
+    return this.req(method, path, body, { sign: false });
   }
 }

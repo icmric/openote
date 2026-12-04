@@ -44,6 +44,16 @@ Nothing.
   class features (failing closed).
 - **The session answer resolves every notebook a person can use** on each sign-in. Fine for a class
   or a school; for a university-sized teacher list this may need a cached index (load tests, phase 11).
+- **Notebook routes take the session token only, not a signature** (spec §6.6 lists them under the
+  token). A device missing from the notebook's copy is told `not_found`, so ids reveal nothing.
+- **Any level may write its own device document**, readers too: the format gate must count every
+  device that reads (ADR-0009 §5).
+- **The HTTP `wait` keeps the Durable Object awake** while it waits (up to 25 s). On the free plan that
+  counts toward the daily duration allowance, so the app should use it only as a fallback; the live
+  WebSocket (step 5) hibernates and costs nothing while idle.
+- **Who a notebook names** (welcome `people`): a lead sees everyone; anyone sees themselves and the
+  leads; in Shared or a group notebook, also those who have written there; everyone if
+  `spaces.membersSeeEachOther` is on, and in a personal notebook (04 §4).
 - **Branch**: this work is on `claude/project-thread-cthucd`, not the brief's `server-core`.
 
 ## Dependencies
@@ -100,3 +110,15 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
 - The session answer now lists each notebook with the caller's level and state.
 - Notebook actor: its whole schema (02 §4) and the access copy.
 - Tests: 87 on the test host (20 new, row by row from 04 §2, §3, §5).
+
+### 4 Dec: step 4a, notebooks store and send changes
+
+- Notebook actor: session gate (token, sign-out generation, device in the copy, level), `push` over
+  HTTP with the four rules of spec §7.2 (compare-and-append, resend is not a conflict, level and state,
+  size), `since` (welcome, batches and device documents in position order, caughtUp; limit and an
+  8 MB cap; another epoch starts at 0), `wait` (woken by a push), and device documents.
+- The access copy now carries the sign-out generation, `membersSeeEachOther` and each person's name
+  and role, so the notebook decides everything alone. Ending all sessions reaches every notebook.
+- Frames (spec §6.1) encoded and decoded with the limits; checked against `frames.json`.
+- Segments are notebook-wide (02 updated), so sealing (4b) needs no per-log files.
+- Tests: 109 on the test host (22 new), 5 on Cloudflare (push, wait across Durable Objects, catch-up).

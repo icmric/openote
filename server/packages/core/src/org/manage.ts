@@ -278,7 +278,11 @@ export function endAll(a: OrgActor, call: Call): Response {
   const w = call.who!;
   requireAdmin(w);
   confirmed(call, a.org().name);
-  a.env.sql.run(Q.orgBumpGeneration, now(a));
+  a.env.sql.tx(() => {
+    a.env.sql.run(Q.orgBumpGeneration, now(a));
+    // Every notebook checks tokens itself, so each learns the new generation (12 §11).
+    touch(a, a.env.sql.all<{ id: string }>(Q.notebooksAll).map((r) => r.id));
+  });
   a.audit(w.person, w.device.id, 'org.sessions-end-all', `org:${a.org().id}`);
   return json({ generation: a.org().generation });
 }
