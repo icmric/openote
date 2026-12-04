@@ -7139,4 +7139,123 @@ class LDe extends L {
   @override
   String get serverWhyNoKey =>
       'Der Anmeldeschlüssel fehlt auf diesem Gerät. Tritt mit einem Code erneut bei.';
+
+  @override
+  String get serverMoveButton => 'Auf meinen Server verschieben';
+
+  @override
+  String serverMoveTitle(String name) {
+    return '„$name“ auf deinen Server verschieben?';
+  }
+
+  @override
+  String serverMoveBody(String org) {
+    return 'Es wird über „$org“ synchronisiert. Es bleibt auch auf diesem Gerät, und nichts wird gelöscht.';
+  }
+
+  @override
+  String get serverMoveConfirm => 'Verschieben';
+
+  @override
+  String serverMoved(String name) {
+    return '„$name“ ist jetzt auf deinem Server';
+  }
+
+  @override
+  String get serverMoveFailed =>
+      'Das Notizbuch wurde nicht verschoben, und auf diesem Gerät hat sich nichts geändert.';
+
+  @override
+  String get serverErrNotWhole =>
+      'Der Verlauf des Notizbuchs auf diesem Gerät hat eine Lücke, daher kann es nicht verschoben werden.';
+
+  @override
+  String get shareButton => 'Teilen';
+
+  @override
+  String shareTitle(String name) {
+    return '„$name“ teilen';
+  }
+
+  @override
+  String get shareWithCode => 'Mit einem Code teilen';
+
+  @override
+  String get shareAskEach => 'Du lässt jede Person einzeln herein';
+
+  @override
+  String get shareOpen => 'Wer den Code hat, kommt herein';
+
+  @override
+  String get shareMakeCode => 'Code erstellen';
+
+  @override
+  String get shareNewCode => 'Neuer Code';
+
+  @override
+  String get shareLetInWithoutAsking => 'Ohne Nachfrage hereinlassen';
+
+  @override
+  String get shareNewCodeTip =>
+      'Erstellt einen neuen Code. Der alte funktioniert dann nicht mehr';
+
+  @override
+  String get shareMore => 'Mehr';
+
+  @override
+  String shareCopyText(String name, String address, String code) {
+    return 'Tritt „$name“ in Openote bei. Serveradresse: $address Beitrittscode: $code';
+  }
+
+  @override
+  String get shareCopied => 'Code und Serveradresse kopiert';
+
+  @override
+  String get shareWaiting => 'Wartet';
+
+  @override
+  String shareAskedView(String time) {
+    return 'Möchte ansehen · $time';
+  }
+
+  @override
+  String shareAskedEdit(String time) {
+    return 'Möchte bearbeiten · $time';
+  }
+
+  @override
+  String get shareLetIn => 'Hereinlassen';
+
+  @override
+  String get shareDecline => 'Ablehnen';
+
+  @override
+  String get sharePeople => 'Personen';
+
+  @override
+  String get shareOwner => 'Eigentümer';
+
+  @override
+  String get shareRemove => 'Entfernen';
+
+  @override
+  String get shareStop => 'Nicht mehr teilen';
+
+  @override
+  String shareStopTitle(String name) {
+    return '„$name“ nicht mehr teilen?';
+  }
+
+  @override
+  String get shareStopBody =>
+      'Alle außer dir verlieren es sofort, und beide Codes funktionieren nicht mehr. Was auf ihren Geräten ist, bleibt dort.';
+
+  @override
+  String serverShareAskNote(String who) {
+    return '$who wird gefragt, ob du hereinkommst. Das Notizbuch liegt auf deren Server.';
+  }
+
+  @override
+  String get serverShareKeptOn =>
+      'Das Notizbuch liegt auf dem Server der Person, der es gehört.';
 }

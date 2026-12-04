@@ -1,0 +1,121 @@
+// The Share dialog (style guide §7k): what it shows comes from the server's
+// answer, each button sends one change and then shows the answer to it, and
+// Stop sharing asks first. A fake server; no network.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/sync/server_account.dart';
+import 'package:openote/sync/server_sharing.dart';
+import 'package:openote/ui/share_dialog.dart';
+
+import 'support/app.dart';
+
+Map<String, dynamic> _state(
+        {bool codes = true, bool kim = true, bool lou = true}) =>
+    {
+      'codes': [
+        if (codes)
+          {
+            'id': 'c1',
+            'short': 'ABCD-EFGH',
+            'level': 'read',
+            'mode': 'approve'
+          },
+      ],
+      'people': [
+        {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+        if (kim)
+          {'person': 'p1', 'name': 'Kim', 'level': 'write', 'owner': false},
+      ],
+      'requests': [
+        if (lou) {'id': 'r1', 'name': 'Lou', 'level': 'read', 'created': 0},
+      ],
+    };
+
+class _Fake implements ShareActions {
+  final calls = <String>[];
+  Map<String, dynamic> next = _state();
+  Future<ShareState> _say(String c) async {
+    calls.add(c);
+    return ShareState.fromJson(next);
+  }
+
+  @override
+  String get address => 'https://notes.example';
+  @override
+  Future<ShareState> load() => _say('load');
+  @override
+  Future<ShareState> makeCode(String level, {bool open = false}) =>
+      _say('code $level${open ? ' open' : ''}');
+  @override
+  Future<ShareState> setLevel(String person, String level) =>
+      _say('level $person $level');
+  @override
+  Future<ShareState> remove(String person) => _say('remove $person');
+  @override
+  Future<ShareState> answer(String request, bool yes) =>
+      _say('${yes ? 'let in' : 'decline'} $request');
+  @override
+  Future<ShareState> stop() => _say('stop');
+}
+
+void main() {
+  testWidgets('shows the codes, who is waiting and who has it, from the server',
+      (t) async {
+    final f = _Fake();
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    expect(f.calls, ['load']);
+    expect(find.text('Share “Recipes”'), findsOneWidget);
+    expect(find.text('ABCD-EFGH'), findsOneWidget);
+    // No Can edit code yet: a button to make one.
+    expect(find.text('Make code'), findsOneWidget);
+    expect(find.text('Lou'), findsOneWidget);
+    expect(find.text('Owner'), findsOneWidget);
+    expect(find.text('Kim'), findsOneWidget);
+
+    await t.tap(find.text('Let in'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Make code'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Remove'));
+    await t.pumpAndSettle();
+    expect(f.calls, ['load', 'let in r1', 'code write', 'remove p1']);
+  });
+
+  testWidgets('Stop sharing asks first, and is off when nothing is shared',
+      (t) async {
+    final f = _Fake();
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Stop sharing'));
+    await t.pumpAndSettle();
+    expect(find.text('Stop sharing “Recipes”?'), findsOneWidget);
+    f.next = _state(codes: false, kim: false, lou: false);
+    await t.tap(find.text('Stop sharing').last);
+    await t.pumpAndSettle();
+    expect(f.calls, ['load', 'stop']);
+    final stop =
+        t.widget<TextButton>(find.widgetWithText(TextButton, 'Stop sharing'));
+    expect(stop.onPressed, isNull);
+  });
+
+  test('a notebook code says whose notebook it is and what it gives', () {
+    final f = ServerLookup.fromAnswer('https://x.example', {
+      'scope': 'notebook',
+      'org': "Eric's notebooks",
+      'notebook': {'title': 'Recipes', 'owner': 'Eric'},
+      'level': 'write',
+      'mode': 'approve',
+      'open': true,
+    });
+    expect(f.isNotebook, isTrue);
+    expect(f.isSpace, isFalse);
+    expect(f.title, 'Recipes');
+    expect(f.approver, 'Eric');
+    expect(f.level, 'write');
+    expect(f.needsApproval, isTrue);
+  });
+}

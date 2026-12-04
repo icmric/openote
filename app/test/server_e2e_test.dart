@@ -263,5 +263,28 @@ void main() {
     });
     expect(a.serverProblem(nb), isNull);
     expect(b.serverProblem(nbB), isNull);
+
+    // Lou is shared Can view with a code the owner answers, cannot write,
+    // and is removed.
+    final sharing = a.sharingFor(nb)!;
+    expect(b.sharingFor(nbB), isNull); // only the owner shares
+    final view = (await sharing.makeCode('read')).codeFor('read')!;
+    expect(view.open, isFalse);
+    final c = await device('C');
+    final accC = await c.joinServer(address: _server!, code: view.short, name: 'Lou');
+    expect(accC.state, JoinState.pending);
+    final asked = await sharing.load();
+    expect(asked.requests.map((r) => r.name), ['Lou']);
+    await sharing.answer(asked.requests.single.id, true);
+    expect(await c.watchServerJoin(accC), JoinState.approved);
+    final nbC = repos['C']!.notebooks.firstWhere((n) => c.isServerNotebook(n.id)).id;
+    await c.selectNotebook(nbC);
+    expect(c.notebookIsReadOnly(nbC), isTrue);
+    await _until(() => c.serverLinkState(nbC) == ServerLinkState.connected);
+    final lou = (await sharing.load()).people.firstWhere((p) => p.name == 'Lou');
+    expect(lou.level, 'read');
+    await sharing.remove(lou.id);
+    await _until(() => c.serverProblem(nbC) == ServerProblemKind.noAccess);
+    expect((await sharing.load()).people.map((p) => p.name), ['Eric', 'Kim']);
   }, skip: skip);
 }

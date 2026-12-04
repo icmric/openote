@@ -7114,4 +7114,123 @@ class LEs extends L {
   @override
   String get serverWhyNoKey =>
       'Falta la clave de acceso en este dispositivo. Vuelve a unirte con un código.';
+
+  @override
+  String get serverMoveButton => 'Mover a mi servidor';
+
+  @override
+  String serverMoveTitle(String name) {
+    return '¿Mover «$name» a tu servidor?';
+  }
+
+  @override
+  String serverMoveBody(String org) {
+    return 'Se sincronizará a través de «$org». También se queda en este dispositivo y no se borra nada.';
+  }
+
+  @override
+  String get serverMoveConfirm => 'Mover';
+
+  @override
+  String serverMoved(String name) {
+    return '«$name» se movió a tu servidor';
+  }
+
+  @override
+  String get serverMoveFailed =>
+      'El cuaderno no se movió y nada cambió en este dispositivo.';
+
+  @override
+  String get serverErrNotWhole =>
+      'El historial del cuaderno en este dispositivo tiene un hueco, así que no se puede mover.';
+
+  @override
+  String get shareButton => 'Compartir';
+
+  @override
+  String shareTitle(String name) {
+    return 'Compartir «$name»';
+  }
+
+  @override
+  String get shareWithCode => 'Compartir con un código';
+
+  @override
+  String get shareAskEach => 'Tú dejas entrar a cada persona';
+
+  @override
+  String get shareOpen => 'Entra quien tenga el código';
+
+  @override
+  String get shareMakeCode => 'Crear código';
+
+  @override
+  String get shareNewCode => 'Código nuevo';
+
+  @override
+  String get shareLetInWithoutAsking => 'Dejar entrar sin preguntar';
+
+  @override
+  String get shareNewCodeTip =>
+      'Crea un código nuevo. El anterior deja de funcionar';
+
+  @override
+  String get shareMore => 'Más';
+
+  @override
+  String shareCopyText(String name, String address, String code) {
+    return 'Únete a «$name» en Openote. Dirección del servidor: $address Código para unirse: $code';
+  }
+
+  @override
+  String get shareCopied => 'Se copiaron el código y la dirección del servidor';
+
+  @override
+  String get shareWaiting => 'En espera';
+
+  @override
+  String shareAskedView(String time) {
+    return 'Pidió ver · $time';
+  }
+
+  @override
+  String shareAskedEdit(String time) {
+    return 'Pidió editar · $time';
+  }
+
+  @override
+  String get shareLetIn => 'Dejar entrar';
+
+  @override
+  String get shareDecline => 'Rechazar';
+
+  @override
+  String get sharePeople => 'Personas';
+
+  @override
+  String get shareOwner => 'Propietario';
+
+  @override
+  String get shareRemove => 'Quitar';
+
+  @override
+  String get shareStop => 'Dejar de compartir';
+
+  @override
+  String shareStopTitle(String name) {
+    return '¿Dejar de compartir «$name»?';
+  }
+
+  @override
+  String get shareStopBody =>
+      'Todos menos tú lo pierden ahora y los dos códigos dejan de funcionar. Lo que hay en sus dispositivos se queda allí.';
+
+  @override
+  String serverShareAskNote(String who) {
+    return 'Se le preguntará a $who si puedes entrar. El cuaderno se guarda en su servidor.';
+  }
+
+  @override
+  String get serverShareKeptOn =>
+      'El cuaderno se guarda en el servidor de su propietario.';
 }

@@ -60,6 +60,9 @@ import 'package:openote/ui/notebook_manager.dart';
 import 'package:openote/ui/onboarding.dart';
 import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/join_server_dialog.dart';
+import 'package:openote/ui/move_to_server_dialog.dart';
+import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/sync/server_sharing.dart';
 import 'package:openote/sync/server_account.dart' show ServerLookup;
 import 'package:openote/ui/open_notebook.dart';
 import 'package:openote/ui/open_notice_dialog.dart';
@@ -952,6 +955,36 @@ void main() {
         context: c,
         builder: (_) => JoinServerDialog(
             app: app, debugFound: _physicsLookup(), debugWaiting: true))),
+    'server-join-notebook': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) =>
+            JoinServerDialog(app: app, debugFound: _recipesLookup()))),
+    'share': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ShareDialog(
+            sharing: _NoServer(),
+            title: 'Recipes',
+            debugState: ShareState.fromJson({
+              'codes': [
+                {'id': 'c1', 'short': 'K7QM-2XPA', 'level': 'read', 'mode': 'approve'},
+              ],
+              'people': [
+                {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+                {'person': 'p1', 'name': 'Kim Nguyen', 'level': 'write', 'owner': false},
+                {'person': 'p2', 'name': 'Sam', 'level': 'read', 'owner': false},
+              ],
+              'requests': [
+                {'id': 'r1', 'name': 'Lou', 'level': 'read',
+                  'created': DateTime.now().millisecondsSinceEpoch},
+              ],
+            })))),
+    'move-to-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => MoveToServerDialog(
+            title: 'Kitchen',
+            orgName: "Eric's notebooks",
+            move: (_) async => null,
+            debugProgress: 0.4))),
     'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
         messenger: ScaffoldMessenger.of(c))),
     'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(
@@ -1167,6 +1200,24 @@ void main() {
 }
 
 /// What a class code answers with, as spec 15 §5.1 draws it.
+ServerLookup _recipesLookup() =>
+    ServerLookup.fromAnswer('https://notes.example', {
+      'scope': 'notebook',
+      'org': "Eric's notebooks",
+      'notebook': {'title': 'Recipes', 'owner': 'Eric'},
+      'level': 'read',
+      'mode': 'approve',
+      'open': true,
+    });
+
+/// The Share dialog's screenshot is drawn from a fixed answer; nothing is sent.
+class _NoServer implements ShareActions {
+  @override
+  String get address => 'https://notes.example';
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnsupportedError('no server');
+}
+
 ServerLookup _physicsLookup() =>
     ServerLookup.fromAnswer('https://notes.school.example', {
       'scope': 'space',

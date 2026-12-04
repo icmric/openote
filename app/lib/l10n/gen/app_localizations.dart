@@ -10768,6 +10768,198 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The sign-in key is missing from this device. Join again with a code.'**
   String get serverWhyNoKey;
+
+  /// Button in Notebook details: move this notebook onto your own "Just me" server.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to my server'**
+  String get serverMoveButton;
+
+  /// Confirm title before moving a notebook to your server.
+  ///
+  /// In en, this message translates to:
+  /// **'Move “{name}” to your server?'**
+  String serverMoveTitle(String name);
+
+  /// Prose in the move confirm. org is the server's name.
+  ///
+  /// In en, this message translates to:
+  /// **'It will sync through “{org}”. It stays on this device too, and nothing is deleted.'**
+  String serverMoveBody(String org);
+
+  /// The Primary button of the move confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get serverMoveConfirm;
+
+  /// Toast after a notebook moved to your server.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved “{name}” to your server'**
+  String serverMoved(String name);
+
+  /// Shown when a move failed; the reason follows.
+  ///
+  /// In en, this message translates to:
+  /// **'The notebook wasn’t moved, and nothing changed on this device.'**
+  String get serverMoveFailed;
+
+  /// Why a move failed: this device's own history of the notebook has a gap.
+  ///
+  /// In en, this message translates to:
+  /// **'This device’s history of the notebook has a gap, so it can’t be moved.'**
+  String get serverErrNotWhole;
+
+  /// Button in Notebook details: share this notebook with other people.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareButton;
+
+  /// Title of the Share dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Share “{name}”'**
+  String shareTitle(String name);
+
+  /// Small heading above the two share codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with a code'**
+  String get shareWithCode;
+
+  /// Caption under a share code that needs the owner to let each person in.
+  ///
+  /// In en, this message translates to:
+  /// **'You let each person in'**
+  String get shareAskEach;
+
+  /// Caption under a share code that lets anyone with it straight in.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the code gets in'**
+  String get shareOpen;
+
+  /// Button: make a share code for this level.
+  ///
+  /// In en, this message translates to:
+  /// **'Make code'**
+  String get shareMakeCode;
+
+  /// Menu item: replace a share code with a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get shareNewCode;
+
+  /// Check item in a share code's menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Let people in without asking'**
+  String get shareLetInWithoutAsking;
+
+  /// Tooltip on the share code menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes a new code. The old one stops working'**
+  String get shareNewCodeTip;
+
+  /// Tooltip on a share code's menu button.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get shareMore;
+
+  /// What Copy puts on the clipboard for a share code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join “{name}” in Openote. Server address: {address} Join code: {code}'**
+  String shareCopyText(String name, String address, String code);
+
+  /// Toast after copying a share code.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the code and the server address'**
+  String get shareCopied;
+
+  /// Small heading above the requests waiting to be let in.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get shareWaiting;
+
+  /// Caption under a request: asked to view, and when.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked to view · {time}'**
+  String shareAskedView(String time);
+
+  /// Caption under a request: asked to edit, and when.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked to edit · {time}'**
+  String shareAskedEdit(String time);
+
+  /// Button: let a person who asked into the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Let in'**
+  String get shareLetIn;
+
+  /// Button: turn down a person who asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get shareDecline;
+
+  /// Small heading above who has the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get sharePeople;
+
+  /// Caption beside the notebook's owner in the people list.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get shareOwner;
+
+  /// Button: take the notebook away from one person.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get shareRemove;
+
+  /// Button and confirm action: everyone but the owner loses the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get shareStop;
+
+  /// Confirm title before stopping sharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing “{name}”?'**
+  String shareStopTitle(String name);
+
+  /// Prose in the stop sharing confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone but you loses it now, and both codes stop working. What is on their devices stays there.'**
+  String get shareStopBody;
+
+  /// Note in the join dialog for a shared notebook: who is asked.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} will be asked to let you in. The notebook is kept on their server.'**
+  String serverShareAskNote(String who);
+
+  /// Note in the join dialog for a shared notebook anyone with the code can join.
+  ///
+  /// In en, this message translates to:
+  /// **'The notebook is kept on its owner’s server.'**
+  String get serverShareKeptOn;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -9222,5 +9222,162 @@
   "serverWhyNoKey": "The sign-in key is missing from this device. Join again with a code.",
   "@serverWhyNoKey": {
     "description": "Reason: the sign-in key is gone from this device."
+  },
+  "serverMoveButton": "Move to my server",
+  "@serverMoveButton": {
+    "description": "Button in Notebook details: move this notebook onto your own \"Just me\" server."
+  },
+  "serverMoveTitle": "Move “{name}” to your server?",
+  "@serverMoveTitle": {
+    "description": "Confirm title before moving a notebook to your server.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverMoveBody": "It will sync through “{org}”. It stays on this device too, and nothing is deleted.",
+  "@serverMoveBody": {
+    "description": "Prose in the move confirm. org is the server's name.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverMoveConfirm": "Move",
+  "@serverMoveConfirm": {
+    "description": "The Primary button of the move confirm."
+  },
+  "serverMoved": "Moved “{name}” to your server",
+  "@serverMoved": {
+    "description": "Toast after a notebook moved to your server.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverMoveFailed": "The notebook wasn’t moved, and nothing changed on this device.",
+  "@serverMoveFailed": {
+    "description": "Shown when a move failed; the reason follows."
+  },
+  "serverErrNotWhole": "This device’s history of the notebook has a gap, so it can’t be moved.",
+  "@serverErrNotWhole": {
+    "description": "Why a move failed: this device's own history of the notebook has a gap."
+  },
+  "shareButton": "Share",
+  "@shareButton": {
+    "description": "Button in Notebook details: share this notebook with other people."
+  },
+  "shareTitle": "Share “{name}”",
+  "@shareTitle": {
+    "description": "Title of the Share dialog.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "shareWithCode": "Share with a code",
+  "@shareWithCode": {
+    "description": "Small heading above the two share codes."
+  },
+  "shareAskEach": "You let each person in",
+  "@shareAskEach": {
+    "description": "Caption under a share code that needs the owner to let each person in."
+  },
+  "shareOpen": "Anyone with the code gets in",
+  "@shareOpen": {
+    "description": "Caption under a share code that lets anyone with it straight in."
+  },
+  "shareMakeCode": "Make code",
+  "@shareMakeCode": {
+    "description": "Button: make a share code for this level."
+  },
+  "shareNewCode": "New code",
+  "@shareNewCode": {
+    "description": "Menu item: replace a share code with a new one."
+  },
+  "shareLetInWithoutAsking": "Let people in without asking",
+  "@shareLetInWithoutAsking": {
+    "description": "Check item in a share code's menu."
+  },
+  "shareNewCodeTip": "Makes a new code. The old one stops working",
+  "@shareNewCodeTip": {
+    "description": "Tooltip on the share code menu."
+  },
+  "shareMore": "More",
+  "@shareMore": {
+    "description": "Tooltip on a share code's menu button."
+  },
+  "shareCopyText": "Join “{name}” in Openote. Server address: {address} Join code: {code}",
+  "@shareCopyText": {
+    "description": "What Copy puts on the clipboard for a share code.",
+    "placeholders": {
+      "name": {"type": "String"},
+      "address": {"type": "String"},
+      "code": {"type": "String"}
+    }
+  },
+  "shareCopied": "Copied the code and the server address",
+  "@shareCopied": {
+    "description": "Toast after copying a share code."
+  },
+  "shareWaiting": "Waiting",
+  "@shareWaiting": {
+    "description": "Small heading above the requests waiting to be let in."
+  },
+  "shareAskedView": "Asked to view · {time}",
+  "@shareAskedView": {
+    "description": "Caption under a request: asked to view, and when.",
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "shareAskedEdit": "Asked to edit · {time}",
+  "@shareAskedEdit": {
+    "description": "Caption under a request: asked to edit, and when.",
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "shareLetIn": "Let in",
+  "@shareLetIn": {
+    "description": "Button: let a person who asked into the notebook."
+  },
+  "shareDecline": "Decline",
+  "@shareDecline": {
+    "description": "Button: turn down a person who asked."
+  },
+  "sharePeople": "People",
+  "@sharePeople": {
+    "description": "Small heading above who has the notebook."
+  },
+  "shareOwner": "Owner",
+  "@shareOwner": {
+    "description": "Caption beside the notebook's owner in the people list."
+  },
+  "shareRemove": "Remove",
+  "@shareRemove": {
+    "description": "Button: take the notebook away from one person."
+  },
+  "shareStop": "Stop sharing",
+  "@shareStop": {
+    "description": "Button and confirm action: everyone but the owner loses the notebook."
+  },
+  "shareStopTitle": "Stop sharing “{name}”?",
+  "@shareStopTitle": {
+    "description": "Confirm title before stopping sharing.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "shareStopBody": "Everyone but you loses it now, and both codes stop working. What is on their devices stays there.",
+  "@shareStopBody": {
+    "description": "Prose in the stop sharing confirm."
+  },
+  "serverShareAskNote": "{who} will be asked to let you in. The notebook is kept on their server.",
+  "@serverShareAskNote": {
+    "description": "Note in the join dialog for a shared notebook: who is asked.",
+    "placeholders": {
+      "who": {"type": "String"}
+    }
+  },
+  "serverShareKeptOn": "The notebook is kept on its owner’s server.",
+  "@serverShareKeptOn": {
+    "description": "Note in the join dialog for a shared notebook anyone with the code can join."
   }
 }

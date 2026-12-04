@@ -289,3 +289,13 @@ HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 D
   sending and batch grouping are now shared with the bridge (`sendPictures`, `groupOps`).
   Tests: 4 on a fake server, and the end-to-end test moves a notebook, shares it with an open code
   and has the other person's change come back.
+- **8d**: the **Share** dialog (`app/lib/ui/share_dialog.dart`, style guide §7k): the two codes
+  with Copy, New code and Let people in without asking; who is waiting (Let in, Decline); the
+  people with Can view or Can edit and Remove; Stop sharing behind a confirm. Only the owner on a
+  "Just me" server sees Share (`AppState.sharingFor`). **Move to my server** is a button on the
+  *Only on this device* card with its own confirm and progress bar. Join with a code now reads a
+  notebook code (the notebook, its owner, Can view or Can edit). Someone already on the server who
+  asks for one more notebook waits on that request alone (`ServerAccount.moreRequest`), and their
+  membership stands whatever the answer. 32 strings in seven languages. Tests: dialog 3, the
+  end-to-end test gains Lou, shared Can view through a code the owner answers, who cannot write
+  and is removed; three new screenshots checked by eye.

@@ -34,8 +34,12 @@ class ServerLookup {
   ServerLookup.fromAnswer(this.origin, Map<String, dynamic> j)
       : orgName = j['org'] as String? ?? '',
         isSpace = j['scope'] == 'space',
+        isNotebook = j['scope'] == 'notebook',
         needsApproval = j['mode'] == 'approve',
+        level = j['level'] == 'write' ? 'write' : 'read',
         title = (j['space'] is Map ? (j['space'] as Map)['name'] : null)
+                as String? ??
+            (j['notebook'] is Map ? (j['notebook'] as Map)['title'] : null)
                 as String? ??
             j['org'] as String? ??
             '',
@@ -43,7 +47,9 @@ class ServerLookup {
         approver = j['space'] is Map &&
                 ((j['space'] as Map)['leads'] as List?)?.isNotEmpty == true
             ? ((j['space'] as Map)['leads'] as List).first as String?
-            : null,
+            : j['notebook'] is Map
+                ? (j['notebook'] as Map)['owner'] as String?
+                : null,
         memberId = j['needs'] is Map && (j['needs'] as Map)['memberId'] is Map
             ? (j['needs'] as Map)['memberId'] as Map
             : null,
@@ -55,9 +61,17 @@ class ServerLookup {
 
   /// A class or team (a space), rather than the whole organisation.
   final bool isSpace;
+
+  /// One notebook someone shared (docs/server/14 §3.2): [title] is the
+  /// notebook's, [approver] its owner, [level] what the code gives.
+  final bool isNotebook;
+
+  /// `read` or `write`, for a notebook code.
+  final String level;
   final bool needsApproval;
 
-  /// The class's name, or the organisation's for a staff or device code.
+  /// The class's or notebook's name, or the organisation's for a staff or
+  /// device code.
   final String title;
   final String? color;
 
@@ -85,6 +99,7 @@ class ServerAccount {
         request = j['request'] as String?,
         state = _joinState(j['state'] as String? ?? 'pending'),
         person = j['person'] as String?,
+        moreRequest = j['moreRequest'] as String?,
         client = client ?? ServerClient(j['origin'] as String);
 
   /// `<workspace>/servers/<org id>`.
@@ -101,6 +116,13 @@ class ServerAccount {
   String? request;
   JoinState state;
   String? person;
+
+  /// A request for one more class or notebook, made while already a member.
+  /// It is answered on its own, and the membership stands whatever the answer.
+  String? moreRequest;
+
+  /// Something asked here is not answered yet.
+  bool get waiting => state == JoinState.pending || moreRequest != null;
   final ServerClient client;
 
   /// The last session answer: the person's notebooks and spaces.
@@ -122,6 +144,7 @@ class ServerAccount {
         'request': request,
         'state': state.name,
         'person': person,
+        if (moreRequest != null) 'moreRequest': moreRequest,
       };
 
   void _save() => atomicWriteStringSync(
@@ -257,13 +280,28 @@ class ServerAccount {
       ..request = answer['request'] as String?
       ..state = again && answer['state'] != 'approved'
           ? JoinState.approved // still a member while the new space waits
-          : _joinState(answer['state'] as String? ?? 'pending');
+          : _joinState(answer['state'] as String? ?? 'pending')
+      ..moreRequest = again && answer['state'] == 'pending'
+          ? answer['request'] as String?
+          : null;
     account._save();
     return account;
   }
 
   /// Wait (up to 25 seconds) for the join request to be answered.
   Future<JoinState> waitForAnswer({int wait = 25}) async {
+    final more = moreRequest;
+    if (state == JoinState.approved && more != null) {
+      // One more class or notebook: its answer, never the membership's.
+      final id = _identity;
+      if (id == null) return JoinState.pending;
+      final s = _joinState(await client.joinState(more, id, wait: wait));
+      if (s != JoinState.pending) {
+        moreRequest = null;
+        _save();
+      }
+      return s;
+    }
     final r = request;
     final id = _identity;
     if (r == null || id == null || state == JoinState.approved) return state;
@@ -277,6 +315,15 @@ class ServerAccount {
 
   /// Take back a request that has not been answered.
   Future<void> withdraw() async {
+    final more = moreRequest;
+    if (state == JoinState.approved && more != null) {
+      final id = _identity;
+      if (id == null) return;
+      await client.withdraw(more, id);
+      moreRequest = null;
+      _save();
+      return;
+    }
     final r = request;
     final id = _identity;
     if (r == null || id == null) return;

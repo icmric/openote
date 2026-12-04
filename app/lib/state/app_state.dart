@@ -92,6 +92,7 @@ import '../sync/server_bridge.dart';
 import '../sync/server_client.dart' show ServerProblem, reconnectWait;
 import '../sync/server_import.dart';
 import '../sync/server_inbox.dart' show ServerNotebookState;
+import '../sync/server_sharing.dart';
 import '../sync/folder_publish.dart';
 import '../sync/folder_watch.dart';
 import '../sync/saf_folder.dart';
@@ -1655,17 +1656,20 @@ class AppState extends ChangeNotifier
       _serverJoinWatches[a.org] ??= () async {
         try {
           var wait = 0;
-          while (!_disposed && a.state == JoinState.pending) {
+          var answer = a.state;
+          while (!_disposed && a.waiting) {
             try {
-              await a.waitForAnswer();
+              answer = await a.waitForAnswer();
               wait = 0;
             } on ServerProblem catch (e) {
-              if (e.code == 'no_key') return a.state;
+              if (e.code == 'no_key') return answer;
               await Future<void>.delayed(
                   reconnectWait(++wait, retryAfter: e.retryAfter)); // sleep-ok: the server is away
             }
           }
-          if (!_disposed && a.state == JoinState.approved) {
+          if (!_disposed &&
+              a.state == JoinState.approved &&
+              answer == JoinState.approved) {
             try {
               await addServerNotebooks(a);
             } on ServerProblem catch (e) {
@@ -1674,7 +1678,7 @@ class AppState extends ChangeNotifier
             }
             if (!_disposed) notifyListeners();
           }
-          return a.state;
+          return answer;
         } finally {
           _serverJoinWatches.remove(a.org);
         }
@@ -1683,7 +1687,7 @@ class AppState extends ChangeNotifier
   /// Requests asked before the app last closed are waited on again.
   void _resumeServerJoins() {
     for (final a in serverAccounts()) {
-      if (a.state == JoinState.pending) unawaited(watchServerJoin(a));
+      if (a.waiting) unawaited(watchServerJoin(a));
     }
   }
 
@@ -1768,6 +1772,22 @@ class AppState extends ChangeNotifier
     final dir = notebookLogDir(nb);
     if (dir == null) return false;
     return cloudFolderContaining(dir, also: _syncRoots) == null;
+  }
+
+  /// The sharing of server notebook [nb], when this person may share it: its
+  /// owner, on a "Just me" server (docs/server/14 §3.2). Null otherwise.
+  NotebookSharing? sharingFor(String nb) {
+    final raw = _repo.getSetting(_serverKey(nb));
+    if (raw is! Map) return null;
+    final org = raw['org'], notebook = raw['notebook'];
+    if (org is! String || notebook is! String) return null;
+    final account = _serverAccount(org);
+    if (account == null || account.kind != 'personal') return null;
+    final dir = notebookLogDir(nb);
+    if (dir == null || ServerNotebookState.load(dir).level != 'manage') {
+      return null;
+    }
+    return NotebookSharing(account, notebook);
   }
 
   /// **Move notebook [nb] to [account]'s server** (docs/server/14 §3.4): a

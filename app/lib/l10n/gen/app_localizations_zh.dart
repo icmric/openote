@@ -6750,4 +6750,118 @@ class LZh extends L {
 
   @override
   String get serverWhyNoKey => '此设备上缺少登录密钥。请用代码重新加入。';
+
+  @override
+  String get serverMoveButton => '移到我的服务器';
+
+  @override
+  String serverMoveTitle(String name) {
+    return '将“$name”移到你的服务器？';
+  }
+
+  @override
+  String serverMoveBody(String org) {
+    return '它将通过“$org”同步。它也会留在此设备上，不会删除任何内容。';
+  }
+
+  @override
+  String get serverMoveConfirm => '移动';
+
+  @override
+  String serverMoved(String name) {
+    return '已将“$name”移到你的服务器';
+  }
+
+  @override
+  String get serverMoveFailed => '笔记本没有移动，此设备上没有任何更改。';
+
+  @override
+  String get serverErrNotWhole => '此设备上的笔记本历史有缺口，因此无法移动。';
+
+  @override
+  String get shareButton => '共享';
+
+  @override
+  String shareTitle(String name) {
+    return '共享“$name”';
+  }
+
+  @override
+  String get shareWithCode => '用代码共享';
+
+  @override
+  String get shareAskEach => '由你逐一放行';
+
+  @override
+  String get shareOpen => '有代码的人都能进入';
+
+  @override
+  String get shareMakeCode => '生成代码';
+
+  @override
+  String get shareNewCode => '新代码';
+
+  @override
+  String get shareLetInWithoutAsking => '无需询问即可进入';
+
+  @override
+  String get shareNewCodeTip => '生成新代码。旧代码将失效';
+
+  @override
+  String get shareMore => '更多';
+
+  @override
+  String shareCopyText(String name, String address, String code) {
+    return '在 Openote 中加入“$name”。服务器地址：$address 加入代码：$code';
+  }
+
+  @override
+  String get shareCopied => '已复制代码和服务器地址';
+
+  @override
+  String get shareWaiting => '等待中';
+
+  @override
+  String shareAskedView(String time) {
+    return '请求查看 · $time';
+  }
+
+  @override
+  String shareAskedEdit(String time) {
+    return '请求编辑 · $time';
+  }
+
+  @override
+  String get shareLetIn => '放行';
+
+  @override
+  String get shareDecline => '拒绝';
+
+  @override
+  String get sharePeople => '成员';
+
+  @override
+  String get shareOwner => '所有者';
+
+  @override
+  String get shareRemove => '移除';
+
+  @override
+  String get shareStop => '停止共享';
+
+  @override
+  String shareStopTitle(String name) {
+    return '停止共享“$name”？';
+  }
+
+  @override
+  String get shareStopBody => '除你之外的所有人将立即失去它，两个代码都会失效。他们设备上已有的内容会保留。';
+
+  @override
+  String serverShareAskNote(String who) {
+    return '将请求 $who 让你加入。笔记本保存在对方的服务器上。';
+  }
+
+  @override
+  String get serverShareKeptOn => '笔记本保存在其所有者的服务器上。';
 }

@@ -67,6 +67,7 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'upgrade_required' => l.serverErrUpdate,
       'wrong_server' => l.serverErrWrongServer,
       'rate_limited' || 'busy' => l.serverErrBusy,
+      'not_whole' => l.serverErrNotWhole,
       _ => l.serverErrGeneric,
     };
 
@@ -161,7 +162,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             email: found.needsEmail ? _email.text.trim() : null);
         if (!mounted) return;
         _account = a;
-        if (a.state == JoinState.approved) {
+        if (a.state == JoinState.approved && a.moreRequest == null) {
           await widget.app.addServerNotebooks(a);
           if (mounted) {
             Navigator.pop(context, (title: found.title, waiting: null));
@@ -175,7 +176,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         // The app keeps asking after this closes; here it only listens so the
         // dialog can close itself when the answer comes while it is open.
         unawaited(widget.app.watchServerJoin(a).then((s) {
-          if (_closed || !mounted || _account?.state != s) return;
+          if (_closed || !mounted) return;
           if (s == JoinState.approved) {
             Navigator.pop(context, (title: found.title, waiting: null));
           }
@@ -254,8 +255,9 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         body = [
           Row(children: [
             // The class's own colour (never grey), so the right class is
-            // recognisable; the organisation's mark otherwise.
-            if (found.isSpace)
+            // recognisable; a shared notebook in the default notebook colour;
+            // the organisation's mark otherwise.
+            if (found.isSpace || found.isNotebook)
               NotebookIcon(
                   color: sectionColorIn(context, found.color), size: 28)
             else
@@ -268,7 +270,15 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                     Text(found.title,
                         style: const TextStyle(
                             fontSize: 13, fontWeight: FontWeight.w600)),
-                    Text([found.orgName, if (who != null) who].join(' · '),
+                    Text(
+                        found.isNotebook
+                            ? [
+                                if (who != null) who,
+                                found.level == 'write'
+                                    ? l.serverCanEdit
+                                    : l.serverCanView
+                              ].join(' · ')
+                            : [found.orgName, if (who != null) who].join(' · '),
                         style: help),
                   ]),
             ),
@@ -314,11 +324,15 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                    !found.needsApproval
-                        ? l.serverKeptOn(found.orgName)
-                        : who != null
-                            ? l.serverAskNote(who, found.orgName)
-                            : l.serverAskNoteAdmin(found.orgName),
+                    found.isNotebook
+                        ? (found.needsApproval && who != null
+                            ? l.serverShareAskNote(who)
+                            : l.serverShareKeptOn)
+                        : !found.needsApproval
+                            ? l.serverKeptOn(found.orgName)
+                            : who != null
+                                ? l.serverAskNote(who, found.orgName)
+                                : l.serverAskNoteAdmin(found.orgName),
                     style: prose),
               ),
             ]),
