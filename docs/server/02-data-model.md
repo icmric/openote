@@ -382,9 +382,8 @@ CREATE TABLE batch (
 );
 CREATE INDEX batch_log ON batch(log_id, first_seq);
 
-CREATE TABLE segment (
+CREATE TABLE segment (            -- notebook-wide: every log's batches in a range of positions (spec 15 §8)
   id              TEXT PRIMARY KEY,       -- SHA-256 of the segment file, hex
-  log_id          TEXT NOT NULL,
   first_pos       INTEGER NOT NULL,
   last_pos        INTEGER NOT NULL,
   size            INTEGER NOT NULL,
@@ -412,8 +411,8 @@ cost money, consecutive batches from one log arriving within 5 seconds are **mer
 (their bytes concatenated, the seq range widened) before being written, and acknowledged only once
 written. Positions are assigned at write, so they stay gapless in a row's lifetime.
 
-**Sealing.** Once a log has more than 1 MB in rows, its oldest rows (never the newest 64 KB) are
-written as one segment file in the format of spec 15 §8 (a magic header, then the batches as frames;
+**Sealing.** Once a notebook has more than 1 MB in unsealed rows, its oldest rows, up to the first
+row that is within the newest 64 KB of its own log, are written as one segment file in the format of spec 15 §8 (a magic header, then the batches as frames;
 the bodies are already compressed by the app). Then, in one transaction, the rows are marked with `segment_id` and their
 `bytes` set to null. The five safe-move rules of plan §3 apply as written; a reader asking for a
 position range gets rows, a segment, or both, never a gap. Sealing runs on both hosts (one code path,

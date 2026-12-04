@@ -244,3 +244,45 @@ Written before step 3's code, from 01 §4, 02 §3.3, §3.6, §4.2, 03 §13, 04 �
 **Done when**: 04 §2 and §3 are tests, row by row; a revoke, suspend or removal changes the
 notebook's copy before the answer; a lost push is retried; the session answer lists exactly what the
 copies allow.
+
+## 11. Step 4 in detail: notebooks, and a change of order
+
+Written before step 4's code, from 02 §4, spec 15 §6 to §9 and §11.
+
+**Order changed (4 Dec), so the owner can try syncing sooner:** step 4 is split. **4a** (the core of
+syncing over HTTP) comes first, then step 5 (live WebSockets) and step 6 (the test kit), and then
+**4b to 4e**. Nothing in 4b to 4e changes what 4a, 5 and 6 build; they add to it.
+
+| Part | Builds |
+|---|---|
+| **4a** | The notebook's session gate; push (compare-and-append, resends, levels and state); positions and epochs; `since` (welcome, frames, `caughtUp`) and `wait`; device documents |
+| **4b** | Sealing into segment files, and segments in `since` |
+| **4c** | Files: missing, single upload, resumable upload, download with ranges, the serving headers; the **No card** store on Cloudflare (12 §7) |
+| **4d** | Storage limits: largest file, each person's limit, usage reported to the Org actor |
+| **4e** | Import of an existing notebook (spec §11), with a new epoch when done |
+
+**4a detail:**
+
+- **Gate.** A notebook checks a token itself (the MAC and expiry, with `SESSION_KEY`), then the device
+  in its access copy, then the level. The copy now also carries the organisation's `generation`, so
+  "sign everyone out" reaches every notebook (it touches all of them).
+- **Push** (`POST /api/v1/n/<id>/push`, one `push` frame): the frame and header checked against the
+  spec (sizes, `size` matches, digest matches the body); `log` must be the device's own id; spec §7.2
+  rules 1 to 4; stored with the next position in one transaction (batch row, log row, `last_pos`);
+  `ack` only after. `refs` go to `file_ref`.
+- **Since** (`GET …/since?have&epoch&limit`): `welcome` (logs, people this person may see, device
+  document positions), then batches and device documents after `have` in position order, then
+  `caughtUp` at the last position sent. At most `limit` (≤ 500) items and about 8 MB per answer; the
+  client asks again from there. An `epoch` that differs from the notebook's is answered from 0, as
+  spec §7.7 says.
+- **Wait** (`GET …/wait?pos&wait`): held until the notebook has a position above `pos`, or 25 s.
+- **Device documents** (`PUT …/device`): only the device's own, at most 64 KiB, each write the next
+  position.
+- **People in `welcome`** follow 04 §4: a lead sees everyone; a member sees the leads, and in a
+  `shared` or `group` notebook those who wrote in it. Names come in the access copy.
+
+**A correction found while planning:** 02 §4.3 put a `log_id` on each segment, but spec 15 §8 says a
+segment covers a range of positions with no gaps, which means a segment holds every log's batches in
+that range. The spec is right (one file per range is what makes catching up a single download); 02 is
+corrected: a segment is notebook-wide, and positions taken by device documents are the other
+allowed gap.

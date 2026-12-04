@@ -435,7 +435,7 @@ Older batches MAY be sealed into **segment files**. A segment is:
 ```
 8 bytes: "OSEG" 0x00 0x00 0x00 0x01
 then frames (§6.1), each a `batch` frame, in position order with no gaps in the range it covers
-except positions of withdrawn logs
+except positions of withdrawn logs and of device documents (which `since` sends on their own)
 ```
 
 `GET /api/v1/n/<id>/seg/<segment id>` (session, read access) returns it with an `ETag` of its SHA-256
