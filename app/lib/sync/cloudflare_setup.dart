@@ -1,0 +1,423 @@
+/// **Setting up an Openote Server on Cloudflare from the app**
+/// (docs/server/16-cloudflare-from-the-app-plan.md; mockups D1 to D3).
+///
+/// The person pastes a Cloudflare access key; this uploads the server built
+/// into the app, turns on its workers.dev address and waits until it answers
+/// as a server waiting to be set up. Only free features: one Worker and SQLite
+/// Durable Objects, files kept in them (no R2). Never deletes anything in the
+/// account. The key goes only to Cloudflare and into the Worker's own secret.
+///
+/// Every step can be run again: a run carries on from the first step not done,
+/// and a second run of the whole thing finds its own Worker and keeps its
+/// session key, so nobody is signed out.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+/// A refusal or failure from Cloudflare, or a check that did not pass.
+class CloudflareProblem implements Exception {
+  CloudflareProblem(this.code, {this.status = 0, this.cfCode});
+
+  /// `offline`, `bad_key` (not a working key), `no_rights` (the key lacks a
+  /// permission), `no_account`, `taken` (the name belongs to something else
+  /// in the account), `not_ready` (the server did not answer in time),
+  /// `refused` (anything else Cloudflare said no to), `bad_answer`.
+  final String code;
+  final int status;
+
+  /// Cloudflare's own error number, for the log only.
+  final int? cfCode;
+
+  @override
+  // stays-english: a note for the log, not a message
+  String toString() => 'CloudflareProblem($code, $status, $cfCode)';
+}
+
+/// One Cloudflare account the key can use.
+class CloudflareAccount {
+  const CloudflareAccount(this.id, this.name);
+  final String id;
+  final String name;
+}
+
+/// Calls to Cloudflare's API with one key.
+class CloudflareApi {
+  CloudflareApi(this.key,
+      {HttpClient? http, this.base = 'https://api.cloudflare.com/client/v4'})
+      : _http = http ?? HttpClient() {
+    _http.connectionTimeout = const Duration(seconds: 15);
+  }
+
+  final String key;
+  final String base;
+  final HttpClient _http;
+
+  void close() => _http.close(force: true);
+
+  Future<({int status, Object? json})> _raw(String method, String url,
+      {List<int>? body,
+      String? contentType,
+      bool auth = true,
+      Duration timeout = const Duration(seconds: 60)}) async {
+    try {
+      final req = await _http.openUrl(method, Uri.parse(url)).timeout(timeout);
+      // stays-english: an HTTP header
+      if (auth) req.headers.set('Authorization', 'Bearer $key');
+      // stays-english: an HTTP header
+      if (contentType != null) req.headers.set('Content-Type', contentType);
+      final bytes = body ?? const <int>[];
+      req.contentLength = bytes.length;
+      if (bytes.isNotEmpty) req.add(bytes);
+      final res = await req.close().timeout(timeout);
+      final text = await res.transform(utf8.decoder).join().timeout(timeout);
+      Object? j;
+      try {
+        j = text.isEmpty ? null : jsonDecode(text);
+      } catch (_) {
+        j = null;
+      }
+      return (status: res.statusCode, json: j);
+    } on Object {
+      throw CloudflareProblem('offline');
+    }
+  }
+
+  /// The `result` of a call Cloudflare says succeeded; otherwise a problem.
+  Future<Object?> _call(String method, String path,
+      {Object? json, List<int>? body, String? contentType}) async {
+    final r = await _raw(method, '$base$path',
+        body: json == null ? body : utf8.encode(jsonEncode(json)),
+        contentType: json == null ? contentType : 'application/json');
+    final j = r.json;
+    if (j is Map && j['success'] == true) return j['result'];
+    final errors = j is Map && j['errors'] is List ? j['errors'] as List : [];
+    final first = errors.isNotEmpty && errors.first is Map
+        ? errors.first as Map
+        : const {};
+    final cf = first['code'] is int ? first['code'] as int : null;
+    throw CloudflareProblem(
+        switch (r.status) {
+          401 => 'bad_key',
+          403 => 'no_rights',
+          404 => 'not_found',
+          _ => r.status >= 500 ? 'offline' : 'refused',
+        },
+        status: r.status,
+        cfCode: cf);
+  }
+
+  /// The accounts this key can use.
+  Future<List<CloudflareAccount>> accounts() async {
+    final r = await _call('GET', '/accounts?per_page=50');
+    if (r is! List) throw CloudflareProblem('bad_answer');
+    return [
+      for (final a in r)
+        if (a is Map && a['id'] is String)
+          CloudflareAccount(a['id'] as String, a['name'] as String? ?? '')
+    ];
+  }
+
+  /// Whether the key is active: an account key is checked against its
+  /// account, a user key against the user.
+  Future<bool> keyIsActive(String account) async {
+    for (final path in [
+      '/accounts/$account/tokens/verify',
+      '/user/tokens/verify'
+    ]) {
+      try {
+        final r = await _call('GET', path);
+        return r is Map && r['status'] == 'active';
+      } on CloudflareProblem catch (e) {
+        if (e.code == 'offline') rethrow;
+      }
+    }
+    return false;
+  }
+
+  /// The Worker called [name], with its bindings and migration tag, or null
+  /// when there is none.
+  Future<({List<Map> bindings, String? migrationTag})?> worker(
+      String account, String name) async {
+    try {
+      final s = await _call(
+          'GET', '/accounts/$account/workers/scripts/$name/settings');
+      final svc =
+          await _call('GET', '/accounts/$account/workers/services/$name');
+      final script = svc is Map && svc['default_environment'] is Map
+          ? (svc['default_environment'] as Map)['script']
+          : null;
+      return (
+        bindings: [
+          if (s is Map && s['bindings'] is List)
+            for (final b in s['bindings'] as List)
+              if (b is Map) b
+        ],
+        migrationTag: script is Map ? script['migration_tag'] as String? : null,
+      );
+    } on CloudflareProblem catch (e) {
+      if (e.code == 'not_found') return null;
+      rethrow;
+    }
+  }
+
+  /// Uploads the Worker: one ES module and its settings.
+  Future<void> upload(String account, String name, Uint8List module,
+      Map<String, Object?> metadata) async {
+    final boundary = 'openote${Random.secure().nextInt(1 << 32)}';
+    final b = BytesBuilder(copy: false);
+    void part(String field, String file, String type, List<int> bytes) {
+      // stays-english: multipart headers
+      b.add(utf8.encode('--$boundary\r\n'
+          'Content-Disposition: form-data; name="$field"; filename="$file"\r\n'
+          'Content-Type: $type\r\n\r\n'));
+      b.add(bytes);
+      b.add(utf8.encode('\r\n'));
+    }
+
+    part('metadata', 'metadata.json', 'application/json',
+        utf8.encode(jsonEncode(metadata)));
+    part(metadata['main_module'] as String, metadata['main_module'] as String,
+        'application/javascript+module', module);
+    b.add(utf8.encode('--$boundary--\r\n'));
+    await _call('PUT', '/accounts/$account/workers/scripts/$name',
+        body: b.takeBytes(),
+        contentType: 'multipart/form-data; boundary=$boundary');
+  }
+
+  /// The account's workers.dev subdomain, or null when it has none yet.
+  Future<String?> subdomain(String account) async {
+    try {
+      final r = await _call('GET', '/accounts/$account/workers/subdomain');
+      return r is Map ? r['subdomain'] as String? : null;
+    } on CloudflareProblem catch (e) {
+      if (e.code == 'not_found') return null;
+      rethrow;
+    }
+  }
+
+  Future<String> makeSubdomain(String account, String wanted) async {
+    final r = await _call('PUT', '/accounts/$account/workers/subdomain',
+        json: {'subdomain': wanted});
+    final s = r is Map ? r['subdomain'] : null;
+    if (s is! String) throw CloudflareProblem('bad_answer');
+    return s;
+  }
+
+  /// Sets one secret on the Worker (a new deployment with it).
+  Future<void> putSecret(
+          String account, String name, String secret, String value) =>
+      _call('PUT', '/accounts/$account/workers/scripts/$name/secrets',
+          json: {'name': secret, 'text': value, 'type': 'secret_text'});
+
+  Future<void> turnOnAddress(String account, String name) =>
+      _call('POST', '/accounts/$account/workers/scripts/$name/subdomain',
+          json: {'enabled': true, 'previews_enabled': false});
+
+  /// What `/.well-known/openote` at [origin] says, or null when it does not
+  /// answer yet.
+  Future<Map?> discover(String origin) async {
+    try {
+      final r = await _raw('GET', '$origin/.well-known/openote',
+          auth: false, timeout: const Duration(seconds: 15));
+      return r.status == 200 && r.json is Map ? r.json as Map : null;
+    } on CloudflareProblem {
+      return null;
+    }
+  }
+}
+
+/// The steps of a setup, in order (D3).
+enum CloudflareStep { check, name, upload, address, ready }
+
+/// The marker every Openote Worker carries, so a re-run knows its own.
+const openoteMarker = {
+  'type': 'plain_text',
+  // stays-english: a binding name the Worker reads
+  'name': 'OPENOTE',
+  'text': 'server'
+};
+
+/// Letters a workers.dev subdomain may hold.
+String subdomainFrom(String accountName, Random r) {
+  var s = accountName
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  if (s.length > 40) s = s.substring(0, 40).replaceAll(RegExp(r'-+$'), '');
+  if (s.isEmpty) s = 'openote';
+  return '$s-${r.nextInt(9000) + 1000}';
+}
+
+/// The settings uploaded with the server (plan 16 §3). [secrets] are only
+/// sent when the Worker is new; a re-run keeps the ones it has.
+Map<String, Object?> workerMetadata(
+        {required String? oldTag, Map<String, String>? secrets}) =>
+    {
+      'main_module': 'index.js',
+      'compatibility_date': '2026-11-15',
+      'bindings': [
+        for (final (n, c) in const [
+          ('ORG', 'OrgObject'),
+          // stays-english: binding names the Worker reads
+          ('NOTEBOOK', 'NotebookObject'),
+          // stays-english: binding names the Worker reads
+          ('FILESTORE', 'FileObject'),
+        ])
+          {'type': 'durable_object_namespace', 'name': n, 'class_name': c},
+        // Files in Durable Objects: the "No card" store (build plan 12 §7).
+        {'type': 'plain_text', 'name': 'FILE_STORE', 'text': 'objects'},
+        openoteMarker,
+        if (secrets != null)
+          for (final e in secrets.entries)
+            {'type': 'secret_text', 'name': e.key, 'text': e.value},
+      ],
+      if (secrets == null) 'keep_bindings': ['secret_text'],
+      // The same migrations as wrangler.jsonc, from where the Worker is.
+      if (oldTag != 'v2')
+        'migrations': {
+          if (oldTag != null) 'old_tag': oldTag,
+          'new_tag': 'v2',
+          'steps': [
+            if (oldTag == null)
+              {
+                'new_sqlite_classes': ['OrgObject', 'NotebookObject']
+              },
+            {
+              'new_sqlite_classes': ['FileObject']
+            },
+          ],
+        },
+      'observability': {'enabled': true},
+    };
+
+String _b64url(List<int> b) => base64Url.encode(b).replaceAll('=', '');
+
+/// One setup on Cloudflare, step by step. Keep the object to try again: each
+/// run starts at the first step not done.
+class CloudflareSetup {
+  CloudflareSetup(
+      {required this.api,
+      required this.module,
+      this.name = 'openote',
+      Random? random,
+      this.readyWait = const Duration(minutes: 2),
+      this.readyEvery = const Duration(seconds: 3)})
+      : _random = random ?? Random.secure();
+
+  final CloudflareApi api;
+
+  /// The server built into the app (plan 16 §4).
+  final Uint8List module;
+
+  /// The Worker's name; also the first part of its address.
+  final String name;
+  final Random _random;
+  final Duration readyWait, readyEvery;
+
+  final done = <CloudflareStep>{};
+  List<CloudflareAccount> accounts = const [];
+  CloudflareAccount? account;
+  String? _migrationTag;
+  bool _ours = false;
+
+  /// The server's address once known, and the setup code it was given (null
+  /// on a re-run, which keeps the code it has).
+  String? origin;
+  String? setupCode;
+
+  /// Whether the server answered as waiting to be set up. False on a re-run
+  /// of one already set up: then it is joined with a code instead.
+  bool waitingForSetup = false;
+
+  /// The step being run, or null between runs.
+  CloudflareStep? running;
+
+  /// Check the key: it must be active and reach at least one account. Sets
+  /// [accounts]; when there is one, [account] too.
+  Future<void> checkKey() async {
+    running = CloudflareStep.check;
+    final list = await api.accounts();
+    if (list.isEmpty) throw CloudflareProblem('no_account');
+    if (!await api.keyIsActive(list.first.id)) {
+      throw CloudflareProblem('bad_key');
+    }
+    accounts = list;
+    if (list.length == 1) account = list.single;
+    done.add(CloudflareStep.check);
+    running = null;
+  }
+
+  /// Run every step not done yet, telling [onStep] as each starts.
+  Future<void> run({void Function(CloudflareStep step)? onStep}) async {
+    final a = account;
+    if (a == null) throw CloudflareProblem('no_account');
+    for (final step in CloudflareStep.values) {
+      if (done.contains(step)) continue;
+      running = step;
+      onStep?.call(step);
+      switch (step) {
+        case CloudflareStep.check:
+          if (!await api.keyIsActive(a.id)) throw CloudflareProblem('bad_key');
+        case CloudflareStep.name:
+          final w = await api.worker(a.id, name);
+          if (w != null) {
+            // Ours from an earlier run carries on; anything else is never
+            // touched.
+            _ours = w.bindings.any((b) =>
+                b['name'] == openoteMarker['name'] &&
+                b['type'] == openoteMarker['type']);
+            if (!_ours) throw CloudflareProblem('taken');
+            _migrationTag = w.migrationTag;
+          }
+        case CloudflareStep.upload:
+          final Map<String, String>? secrets;
+          if (_ours) {
+            secrets = null; // keeps the session key: nobody is signed out
+          } else {
+            final key = List<int>.generate(32, (_) => _random.nextInt(256));
+            final setup = List<int>.generate(24, (_) => _random.nextInt(256));
+            setupCode = _b64url(setup);
+            secrets = {
+              'SESSION_KEY': 'k1:${_b64url(key)}',
+              'SETUP_TOKEN': setupCode!,
+              'CF_TOKEN': api.key,
+            };
+          }
+          await api.upload(a.id, name, module,
+              workerMetadata(oldTag: _migrationTag, secrets: secrets));
+          _ours = true;
+        case CloudflareStep.address:
+          final sub = await api.subdomain(a.id) ??
+              await api.makeSubdomain(a.id, subdomainFrom(a.name, _random));
+          await api.turnOnAddress(a.id, name);
+          origin = 'https://$name.$sub.workers.dev';
+        case CloudflareStep.ready:
+          final end = DateTime.now().add(readyWait);
+          Map? about;
+          while ((about = await api.discover(origin!)) == null) {
+            if (DateTime.now().isAfter(end)) {
+              throw CloudflareProblem('not_ready');
+            }
+            await Future<void>.delayed(
+                readyEvery); // sleep-ok: a new address takes a moment
+          }
+          final state = about!['state'];
+          if (state is! String) throw CloudflareProblem('bad_answer');
+          // A re-run of a server still waiting to be set up, whose code this
+          // device no longer has: a new one, as `--new-setup-code` does.
+          if (state == 'setup' && setupCode == null) {
+            setupCode =
+                _b64url(List<int>.generate(24, (_) => _random.nextInt(256)));
+            await api.putSecret(a.id, name, 'SETUP_TOKEN', setupCode!);
+          }
+          waitingForSetup = state == 'setup';
+      }
+      done.add(step);
+    }
+    running = null;
+  }
+}
