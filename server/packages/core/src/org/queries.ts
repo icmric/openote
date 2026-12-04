@@ -105,4 +105,8 @@ export const Q = {
   auditInsert: 'INSERT INTO audit (at, actor, device, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)',
   auditList: 'SELECT * FROM audit WHERE id < ? ORDER BY id DESC LIMIT ?',
   auditPrune: 'DELETE FROM audit WHERE at < ?',
+  usageOfPerson: 'SELECT COALESCE(SUM(log_bytes + file_bytes), 0) AS n FROM usage WHERE person_id = ?',
+  usagePersonalOfPerson: "SELECT COALESCE(SUM(u.log_bytes + u.file_bytes), 0) AS n FROM usage u JOIN notebook n ON n.id = u.notebook_id WHERE u.person_id = ? AND n.kind = 'personal'",
+  usageClearNotebook: 'DELETE FROM usage WHERE notebook_id = ?',
+  usagePut: 'INSERT INTO usage (person_id, notebook_id, log_bytes, file_bytes) VALUES (?, ?, ?, ?) ON CONFLICT (person_id, notebook_id) DO UPDATE SET log_bytes = excluded.log_bytes, file_bytes = excluded.file_bytes',
 } as const;

@@ -52,7 +52,8 @@ describe('the No card store (FileObject)', () => {
 });
 
 describe('files through the server, on the No card store', () => {
-  it('a single upload and a resumable one, downloaded whole and in ranges', async () => {
+  // About 20 MB through the runtime and a hash in JavaScript: slower than the 5 second default.
+  it('a single upload and a resumable one, downloaded whole and in ranges', { timeout: 30_000 }, async () => {
     const { a, shared } = await admin();
     const one = bytes(3 * 1024 * 1024 + 5, 3);
     const oneId = await hex(one);

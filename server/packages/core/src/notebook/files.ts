@@ -4,7 +4,7 @@
 import { ApiError, fail } from '../http/errors.js';
 import { json, readJson } from '../http/respond.js';
 import { hex } from '../auth/bytes.js';
-import { hashingStream } from '../util/sha256.js';
+import { passThrough } from '../util/sha256.js';
 import { validate } from '@openote/protocol';
 import type { Caller, NotebookActor } from './actor.js';
 import { Q } from './queries.js';
@@ -70,17 +70,17 @@ function atMost(size: number): TransformStream<Uint8Array, Uint8Array> {
  * stored copy is deleted and the upload refused, so a wrong file is never kept under a blob's id.
  */
 async function store(a: NotebookActor, id: string, body: ReadableStream<Uint8Array>, size: number, blob: boolean): Promise<void> {
-  const h = hashingStream();
+  const h = passThrough(body.pipeThrough(atMost(size)), blob);
   const key = fileKey(a.env.id, id);
   try {
-    await a.env.blobs.put(key, body.pipeThrough(atMost(size)).pipeThrough(h.stream), size);
+    await a.env.blobs.put(key, h.stream, size);
   } catch (e) {
     if (e instanceof ApiError) throw e;
     a.env.log.event('notebook.file-store-failed', { notebook: a.env.id, file: id, error: String(e) });
     fail('busy', 'file store unreachable', { retryAfter: 60 });
   }
-  const got = h.result();
-  const wrong = got.size !== size ? 'size' : blob && hex(got.digest) !== id ? 'digest' : null;
+  const got = await h.result();
+  const wrong = got.size !== size ? 'size' : blob && hex(got.digest!) !== id ? 'digest' : null;
   if (wrong) {
     await a.env.blobs.delete([key]);
     if (wrong === 'size') fail('bad_request', 'fewer bytes than Content-Length');
@@ -89,8 +89,9 @@ async function store(a: NotebookActor, id: string, body: ReadableStream<Uint8Arr
 }
 
 /** Records a stored file, unless another upload of the same id finished first. */
-function record(a: NotebookActor, c: Caller, id: string, kind: 'blob' | 'media', mime: string, size: number): void {
+async function record(a: NotebookActor, c: Caller, id: string, kind: 'blob' | 'media', mime: string, size: number): Promise<void> {
   a.env.sql.run(Q.fileReady, id, kind, mime, size, c.person, a.env.clock.now());
+  await a.usageChanged();
 }
 
 /** `PUT …/files/<id>`: one upload up to 50 MiB. */
@@ -108,7 +109,7 @@ export async function putFile(a: NotebookActor, req: Request, c: Caller, id: str
   if (!MIME.test(mime)) fail('bad_request', 'Content-Type', { field: 'Content-Type' });
   await a.checkUpload(c, size);
   await store(a, id, req.body ?? new Response(new Uint8Array(0)).body!, size, blob);
-  record(a, c, id, blob ? 'blob' : 'media', mime, size);
+  await record(a, c, id, blob ? 'blob' : 'media', mime, size);
   return json({ id, stored: true }, 201);
 }
 
@@ -153,14 +154,14 @@ export async function putPart(a: NotebookActor, req: Request, c: Caller, id: str
   if (!Number.isSafeInteger(n) || n < 1 || n > count) fail('bad_request', 'part', { field: 'part' });
   const want = n < count ? PART_SIZE : u.size - PART_SIZE * (count - 1);
   if (Number(req.headers.get('Content-Length')) !== want) fail('bad_request', `part ${n} is ${want} bytes`, { field: 'Content-Length' });
-  const h = hashingStream();
+  const h = passThrough((req.body ?? new Response(new Uint8Array(0)).body!).pipeThrough(atMost(want)), false);
   try {
-    await a.env.blobs.put(partKey(a.env.id, upload, n), (req.body ?? new Response(new Uint8Array(0)).body!).pipeThrough(atMost(want)).pipeThrough(h.stream), want);
+    await a.env.blobs.put(partKey(a.env.id, upload, n), h.stream, want);
   } catch (e) {
     if (e instanceof ApiError) throw e;
     fail('busy', 'file store unreachable', { retryAfter: 60 });
   }
-  if (h.result().size !== want) fail('bad_request', 'part size');
+  if ((await h.result()).size !== want) fail('bad_request', 'part size');
   a.env.sql.run(Q.uploadPartPut, upload, n, want);
   return json({ part: n });
 }
@@ -204,7 +205,7 @@ export async function finish(a: NotebookActor, c: Caller, id: string, upload: st
       },
     });
     await store(a, id, joined, u.size, BLOB_ID.test(id));
-    record(a, c, id, BLOB_ID.test(id) ? 'blob' : 'media', u.mime, u.size);
+    await record(a, c, id, BLOB_ID.test(id) ? 'blob' : 'media', u.mime, u.size);
   }
   await a.env.blobs.delete([...Array(count).keys()].map((i) => partKey(a.env.id, upload, i + 1)));
   a.env.sql.run(Q.uploadDelete, upload);

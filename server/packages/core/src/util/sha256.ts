@@ -111,3 +111,33 @@ export function hashingStream(): { stream: TransformStream<Uint8Array, Uint8Arra
     },
   };
 }
+
+/** Cloudflare's native hashing stream, where there is one (not a web standard, so feature-tested). */
+type DigestStreamClass = new (algorithm: string) => WritableStream<Uint8Array> & { digest: Promise<ArrayBuffer> };
+const NativeDigest = (crypto as unknown as { DigestStream?: DigestStreamClass }).DigestStream;
+
+/**
+ * Passes `body` through, counting its bytes and (if `hash`) hashing them. On Cloudflare the hash is
+ * native: the Workers Free plan allows about 10 ms of CPU a request, which a hash in JavaScript would
+ * use up on a 1 MB file. Read `result()` after the stream has been read to the end.
+ */
+export function passThrough(body: ReadableStream<Uint8Array>, hash: boolean): { stream: ReadableStream<Uint8Array>; result: () => Promise<{ digest: Uint8Array | null; size: number }> } {
+  let size = 0;
+  const counted = body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, ctl) {
+        size += chunk.length;
+        ctl.enqueue(chunk);
+      },
+    }),
+  );
+  if (!hash) return { stream: counted, result: async () => ({ digest: null, size }) };
+  if (NativeDigest) {
+    const [forStore, forHash] = counted.tee();
+    const ds = new NativeDigest('SHA-256');
+    const done = forHash.pipeTo(ds).then(() => ds.digest);
+    return { stream: forStore, result: async () => ({ digest: new Uint8Array(await done), size }) };
+  }
+  const h = hashingStream();
+  return { stream: counted.pipeThrough(h.stream), result: async () => ({ digest: h.result().digest, size }) };
+}

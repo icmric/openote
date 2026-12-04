@@ -102,6 +102,10 @@ Then use `openote-try` as in step 2, with your server's address instead of `loca
 
 Deploying again later keeps everything: the same address, the same people and notebooks.
 
+**If something fails on Cloudflare but worked locally:** the Free plan gives each request about 10 ms
+of processing time, which your computer does not enforce. In the Cloudflare dashboard, open
+`openote-server`, then **Logs**, and look for "Exceeded CPU". Send me what you find.
+
 ## Taking it down
 
 In the Cloudflare dashboard, open **Workers & Pages**, then `openote-server`, then **Settings**, then

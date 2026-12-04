@@ -15,6 +15,7 @@ import * as identity from './identity.js';
 import * as manage from './manage.js';
 import * as pages from './pages.js';
 import * as spaces from './spaces.js';
+import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
 
 export interface OrgRow {
@@ -82,6 +83,8 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/spaces/:id/members', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberAdd(a, c, p.id!) },
   { method: 'PATCH', path: '/api/v1/spaces/:id/members/:person', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberPatch(a, c, p.id!, p.person!) },
   { method: 'DELETE', path: '/api/v1/spaces/:id/members/:person', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberRemove(a, c, p.id!, p.person!) },
+  { method: 'GET', path: '/api/v1/org/_quota', auth: 'internal', handle: (a, _r, _p, c) => usage.quota(a, c) },
+  { method: 'PUT', path: '/api/v1/org/_usage', auth: 'internal', handle: (a, _r, _p, c) => usage.report(a, c) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
   { method: 'DELETE', path: '/api/v1/me/devices/:device', auth: 'session+signed', handle: (a, _r, p, c) => manage.revoke(a, c, c.who!.person.id, p.device!) },
