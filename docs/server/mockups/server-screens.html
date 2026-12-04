@@ -48,7 +48,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 .boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:28px 24px;align-items:start}
 .boards.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,880px),1fr))}
 .board{display:flex;flex-direction:column;gap:10px}
-.cap{display:flex;gap:10px;align-items:baseline}
+.cap{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .cap b{font-family:"JetBrains Mono",monospace;font-weight:400;font-size:12px;color:var(--inkText);background:var(--tintSoft);padding:1px 6px;border-radius:4px}
 .cap span{font-size:14px;color:var(--text);font-weight:600}
 .cap i{font-style:normal;color:var(--muted);font-size:12.5px;margin-left:auto;text-align:right}
@@ -57,7 +57,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 .ms.s16{font-size:16px;vertical-align:-3px}
 .ms.s20{font-size:20px}
 /* windows */
-.win{background:var(--raised);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;color:var(--body)}
+.win{max-width:100%;container-type:inline-size;background:var(--raised);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;color:var(--body)}
 .win .title{font-size:17px;font-weight:600;color:var(--text);padding:20px 24px 4px}
 .win .body{padding:12px 24px 16px}
 .win .foot{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px 14px;align-items:center}
@@ -66,7 +66,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .mono{font-family:"JetBrains Mono",monospace;font-size:12px}
-.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:6px;font:500 13px Inter,sans-serif;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:6px;font:500 13px Inter,sans-serif;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer;white-space:nowrap}
 .btn.primary{background:var(--ink);color:var(--onInk)}
 .btn.tonal{background:var(--tint);color:var(--inkText)}
 .btn.std{border-color:var(--strong)}
@@ -126,7 +126,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 .ri .badge{margin-left:auto}
 .pane{padding:18px 22px;display:flex;flex-direction:column;gap:14px}
 .pane h3{margin:0;font-size:17px;color:var(--text)}
-.panehead{display:flex;align-items:center;gap:10px}
+.panehead{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .panehead h3{flex:1}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .tile{border:1px solid var(--border);border-radius:8px;padding:12px;background:var(--canvas)}
@@ -150,7 +150,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 .kv dt{color:var(--muted)}
 .kv dd{margin:0;color:var(--text)}
 .search{height:30px;border:1px solid var(--strong);border-radius:6px;display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--faint);background:var(--canvas);min-width:180px}
-.seg{display:inline-flex;border:1px solid var(--strong);border-radius:6px;overflow:hidden}
+.seg{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--strong);border-radius:6px;overflow:hidden}
 .seg span{padding:4px 10px;font-size:12px;color:var(--muted);border-left:1px solid var(--strong)}
 .seg span:first-child{border-left:0}
 .seg span.on{background:var(--tint);color:var(--inkText);font-weight:600}
@@ -184,7 +184,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 .nbk{width:14px;height:16px;border-radius:2px 3px 3px 2px;border:2px solid currentColor;flex:none;position:relative}
 .status{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;background:var(--chrome);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--muted)}
 /* web pages */
-.web{background:var(--canvas);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow1)}
+.web{max-width:100%;background:var(--canvas);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow1)}
 .webbar{height:30px;background:var(--chrome2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 10px}
 .webbar .addr{flex:1;height:20px;border-radius:999px;background:var(--canvas);font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted);display:flex;align-items:center;padding:0 10px}
 .webbar i{width:9px;height:9px;border-radius:50%;background:var(--strong)}
@@ -207,7 +207,9 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 .prog .now{color:var(--ink)}
 .prog .todo{color:var(--faint)}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--tint);border-top-color:var(--ink);flex:none}
-@media(max-width:600px){.mgr{grid-template-columns:1fr}.rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border)}.rail .org{display:none}.split{grid-template-columns:1fr}.top h1{font-size:28px}}
+@container (max-width:780px){.split{grid-template-columns:1fr}}
+@container (max-width:620px){.mgr{grid-template-columns:1fr}.rail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--border)}.rail .org{width:100%;padding-bottom:6px}.ri{height:30px}.setrow{flex-wrap:wrap}.kv{grid-template-columns:1fr}.li{flex-wrap:wrap}}
+@media(max-width:600px){.top h1{font-size:28px}.bigcode{font-size:32px}}
 @media(prefers-reduced-motion:no-preference){.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}}
 </style>
 
@@ -344,7 +346,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 
 <div class="board" id="B1">
   <div class="cap"><b>B1</b><span>Overview</span><i>Is everything well, and is anything waiting for me?</i></div>
-  <div class="stage"><div class="win" style="min-width:820px">
+  <div class="stage"><div class="win" >
     <div class="mgr">
       <div class="rail">
         <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
@@ -383,7 +385,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 
 <div class="board" id="B2">
   <div class="cap"><b>B2</b><span>People</span><i>Find someone; change their role; revoke a device; erase</i></div>
-  <div class="stage"><div class="win" style="min-width:820px">
+  <div class="stage"><div class="win" >
     <div class="mgr">
       <div class="rail">
         <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
@@ -398,7 +400,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
       </div>
       <div class="pane">
         <div class="panehead"><h3>People</h3><div class="search"><span class="ms s16">search</span>Search names and IDs</div></div>
-        <div class="row"><div class="seg"><span class="on">Everyone</span><span>Admins</span><span>Teachers</span><span>Students</span><span>Suspended</span></div><span class="grow"></span><button class="btn std"><span class="ms s16">upload_file</span>Import student IDs</button></div>
+        <div class="row" style="flex-wrap:wrap"><div class="seg"><span class="on">Everyone</span><span>Admins</span><span>Teachers</span><span>Students</span><span>Suspended</span></div><span class="grow"></span><button class="btn std"><span class="ms s16">upload_file</span>Import student IDs</button></div>
         <div class="split">
           <div class="list">
             <div class="li"><span class="av" style="background:var(--rose)">AR</span><div class="grow"><div class="name">Aisha Rahman</div><div class="sub">Student · 1234511 · 3 classes</div></div><span class="sub">Today</span></div>
@@ -430,7 +432,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 
 <div class="board" id="B3">
   <div class="cap"><b>B3</b><span>Requests</span><i>Staff requests come only here; class requests also reach the class's teachers</i></div>
-  <div class="stage"><div class="win" style="min-width:820px">
+  <div class="stage"><div class="win" >
     <div class="mgr">
       <div class="rail">
         <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
@@ -464,7 +466,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 
 <div class="board" id="B4">
   <div class="cap"><b>B4</b><span>Settings</span><i>Defaults come from School or Business; anything can be changed</i></div>
-  <div class="stage"><div class="win" style="min-width:820px">
+  <div class="stage"><div class="win" >
     <div class="mgr">
       <div class="rail">
         <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
@@ -510,7 +512,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 
 <div class="board" id="B5">
   <div class="cap"><b>B5</b><span>Updates</span><i>Docker shown; Cloudflare has no backup section</i></div>
-  <div class="stage"><div class="win" style="min-width:820px">
+  <div class="stage"><div class="win" >
     <div class="mgr">
       <div class="rail">
         <div class="org"><b>Riverside High School</b><span class="mono">notes.riverside.example</span></div>
@@ -540,7 +542,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
           <div class="setrow"><div class="grow"><b>Nightly backup</b><span class="h">Into <span class="mono">/data/backups</span>. Make sure your own backup copies this folder off this machine</span></div><div class="input" style="width:110px">2:00 am</div></div>
           <div class="setrow"><div class="grow"><b>Last backup worked</b><span class="h">Tonight at 2:00 am, 41 GB. 14 nights kept</span></div><button class="btn std">Back up now</button></div>
         </div>
-        <div class="row" style="gap:8px"><button class="btn std">Move server</button><button class="btn std">Sign everyone out</button><span class="grow"></span><button class="btn red">Remove this server</button></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn std">Move server</button><button class="btn std">Sign everyone out</button><span class="grow"></span><button class="btn red">Remove this server</button></div>
       </div>
     </div>
     <div class="foot" style="border-top:1px solid var(--border)"><button class="btn quiet">Close</button></div>
@@ -683,7 +685,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 
 <div class="board" id="S1">
   <div class="cap"><b>S1</b><span>Server setup page</span><i>The server's own page, once, with the setup code</i></div>
-  <div class="stage"><div class="web" style="min-width:420px">
+  <div class="stage"><div class="web">
     <div class="webbar"><i></i><i></i><i></i><div class="addr">openote.riverside.workers.dev/setup</div></div>
     <div class="webin">
       <div class="logo"><span class="nib"></span>Openote Server</div>
@@ -709,7 +711,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 
 <div class="board" id="S2">
   <div class="cap"><b>S2</b><span>A join link, opened in a browser</span><i>For someone without Openote yet</i></div>
-  <div class="stage"><div class="web" style="min-width:420px">
+  <div class="stage"><div class="web">
     <div class="webbar"><i></i><i></i><i></i><div class="addr">notes.riverside.example/j/…</div></div>
     <div class="webin" style="text-align:center">
       <div class="logo" style="justify-content:center"><span class="nib"></span>Openote</div>
