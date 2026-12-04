@@ -44,7 +44,7 @@ import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'move_to_server_dialog.dart';
 import 'share_dialog.dart';
-import 'sync_dot.dart' show serverTooltip;
+import 'sync_dot.dart' show SyncDot, serverTooltip;
 import 'toast.dart';
 import 'advanced_details.dart';
 import 'backups_dialog.dart' show showBackupsOf;
@@ -860,14 +860,26 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               Text(l.serverOn(app.serverOrgName(nb) ?? l.serverHeading),
                   style: const TextStyle(
                       fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              // Where it stands, with the sync dot's colour beside the words
+              // (mockup A7), so "is it working?" has an answer at a glance.
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: SyncDot(app: app, notebookId: nb),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(serverTooltip(app, nb, l),
+                      style: TextStyle(
+                          fontSize: 12, height: 1.35, color: s.textPrimary)),
+                ),
+              ]),
               const SizedBox(height: 2),
               Text(
-                  [
-                    app.notebookIsReadOnly(nb)
-                        ? l.serverCanView
-                        : l.serverCanEdit,
-                    serverTooltip(app, nb, l),
-                  ].join(' · '),
+                  app.notebookIsReadOnly(nb)
+                      ? l.serverCanView
+                      : l.serverCanEdit,
                   style: TextStyle(
                       fontSize: 12, height: 1.35, color: s.textSecondary)),
               if (sharing != null) ...[

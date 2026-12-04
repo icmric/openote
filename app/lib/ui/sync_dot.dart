@@ -94,10 +94,13 @@ String serverTooltip(AppState app, String nb, L l) {
       ServerProblemKind.update => l.serverUpdate,
     });
   }
+  final org = app.serverOrgName(nb) ?? l.serverHeading;
   return switch (app.serverLinkState(nb)) {
     ServerLinkState.connecting => l.serverConnecting,
     ServerLinkState.offline || ServerLinkState.stopped => l.serverNotConnected,
-    _ => l.syncTipSyncedWith(app.serverOrgName(nb) ?? l.serverHeading),
+    // Said plainly (mockup A7): connected now, or it catches up when opened.
+    ServerLinkState.connected => l.serverConnectedTo(org),
+    _ => l.serverSyncsWhenOpen(org),
   };
 }
 

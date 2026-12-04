@@ -324,3 +324,15 @@ HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 D
   follow S2 and S3. Every word in seven languages: the organisation's once set up, before that the
   browser's (Accept-Language), else English. The join link page names what the code joins and who
   asked. No "Open in Openote" button: the app has no link handler yet (noted for later).
+- **Part B, the app**: **Servers** in Settings ▸ Connections (`app/lib/ui/servers_dialog.dart`):
+  each joined server with **Add a device** (mockup A8; `ServerAccount.addDeviceCode`, the
+  15-minute code from `POST /api/v1/me/devices`) and **Forget** (`AppState.forgetServer`: signs
+  this device out when the server answers, turns its notebooks into ordinary notebooks in the
+  folders they are in, moves `account.json` aside and drops the key; deletes nothing). The
+  *another organisation* error in Join and Set up offers **Forget the old server**, and Set up
+  checks it before the setup code is spent. The server card in Details says *Connected to
+  “Org”* (or *Syncs with “Org” when open*, *Connecting*, *Not connected*) beside the sync dot.
+  Set up a server ends on a **ready** step saying what to do next. 18 strings in seven
+  languages. Tests: the end-to-end test gains Eric's second device by Add a device, and Lou
+  forgetting the server with her notebook kept; screenshots servers, add-device,
+  server-setup-ready.

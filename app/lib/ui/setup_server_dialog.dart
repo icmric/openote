@@ -3,9 +3,9 @@
 ///
 /// Three steps in one dialog, like Join with a code: the address and the
 /// setup code, then what the server is (Just me, School or Business), its
-/// name and the person's, then the recovery code, shown once. Done is not a
-/// step: the dialog closes, this device has joined as the server's first
-/// admin, and a toast says the server is ready.
+/// name and the person's, then the recovery code, shown once. Then this
+/// device joins as the server's first admin, and a last step says what to do
+/// next (docs/server/15 B4).
 library;
 
 import 'package:flutter/material.dart';
@@ -19,29 +19,26 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
-import 'toast.dart';
+import 'servers_dialog.dart' show forgetServer;
 
 Future<void> showSetupServerDialog(BuildContext context, AppState app,
     {ScaffoldMessengerState? messenger}) async {
-  final m = messenger ?? ScaffoldMessenger.of(context);
-  final l = L.of(context);
-  final name = await showOnoteDialog<String>(
+  await showOnoteDialog<void>(
     context: context,
     builder: (_) => SetupServerDialog(app: app),
   );
-  if (name != null)
-    m.showToast(SnackBar(content: Text(l.serverSetupDone(name))));
 }
 
-enum _Step { code, about, recovery }
+enum _Step { code, about, recovery, ready }
 
 class SetupServerDialog extends StatefulWidget {
   const SetupServerDialog(
       {super.key, required this.app, this.debugStep, this.debugRecovery});
   final AppState app;
 
-  /// For the screenshots: open on this step (2 or 3), with this code.
+  /// For the screenshots: open on this step (2, 3 or 4), with this code.
   final int? debugStep;
   final String? debugRecovery;
 
@@ -61,6 +58,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   bool _saved = false;
   bool _busy = false;
   String? _error;
+  String? _errorCode;
 
   @override
   void initState() {
@@ -68,6 +66,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     _step = switch (widget.debugStep) {
       2 => _Step.about,
       3 => _Step.recovery,
+      4 => _Step.ready,
       _ => _Step.code,
     };
   }
@@ -84,11 +83,17 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     setState(() {
       _busy = true;
       _error = null;
+      _errorCode = null;
     });
     try {
       await f();
     } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+      if (mounted) {
+        setState(() {
+          _error = serverProblemText(L.of(context), e);
+          _errorCode = e.code;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -96,6 +101,13 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
 
   Future<void> _check() => _run(() async {
         final s = await ServerSetup.at(_address.text);
+        // A server waiting to be set up is never one this device joined: an
+        // account at this address is an older server there, and joining the
+        // new one would be refused after setup, with its code lost. Said now,
+        // with Forget beside it (docs/server/15 B1).
+        if (widget.app.serverAccountAt(_address.text) != null) {
+          throw ServerProblem('wrong_server');
+        }
         await s.checkCode(_code.text);
         if (!mounted) return;
         setState(() {
@@ -126,7 +138,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         final a = await widget.app.joinServer(
             address: done.address, code: done.code, name: _you.text.trim());
         await widget.app.addServerNotebooks(a);
-        if (mounted) Navigator.pop(context, _name.text.trim());
+        if (mounted) setState(() => _step = _Step.ready);
       });
 
   @override
@@ -134,13 +146,37 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final l = L.of(context);
     final s = context.surfaces;
     final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final old = _errorCode == 'wrong_server'
+        ? widget.app.serverAccountAt(_address.text)
+        : null;
     final error = _error == null
         ? const SizedBox.shrink()
         : Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(_error!,
-                style: const TextStyle(
-                    fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_error!,
+                      style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: OnoteColors.danger)),
+                  if (old != null)
+                    TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                if (await forgetServer(
+                                        context, widget.app, old) &&
+                                    mounted) {
+                                  setState(() {
+                                    _error = null;
+                                    _errorCode = null;
+                                  });
+                                }
+                              },
+                        child: Text(l.serversForgetOld)),
+                ]),
           );
 
     final String title;
@@ -292,6 +328,30 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           FilledButton(
               onPressed: _busy || !_saved ? null : _finish,
               child: Text(l.serverSetupFinish)),
+        ];
+      case _Step.ready:
+        // Not only a toast: what to do next, said once (docs/server/15 B4).
+        final name = _name.text.trim();
+        title = l.serverSetupDone(name.isEmpty ? l.serverHeading : name);
+        body = [
+          Text(
+              _kind == ServerKind.personal
+                  ? l.serverReadyPersonal
+                  : l.serverReadyOrg,
+              style: prose),
+        ];
+        actions = [
+          OutlinedButton(
+              onPressed: () {
+                final app = widget.app;
+                final nav = Navigator.of(context);
+                nav.pop();
+                showNotebookManager(nav.context, app, focusId: app.notebookId);
+              },
+              child: Text(l.serverReadyOpen)),
+          FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonDone)),
         ];
     }
 

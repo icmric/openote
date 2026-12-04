@@ -7309,4 +7309,76 @@ class LIt extends L {
   @override
   String get serverErrAlreadySetUp =>
       'Questo server è già configurato. Unisciti con un codice.';
+
+  @override
+  String get settingsServers => 'Server';
+
+  @override
+  String get settingsServersHint =>
+      'I server a cui si è unito questo dispositivo';
+
+  @override
+  String get serversNone =>
+      'Questo dispositivo non si è unito a nessun server. Per unirti a uno, scegli Aggiungi quaderno, poi Unisciti con un codice.';
+
+  @override
+  String serversJoinedAs(String name) {
+    return 'Ti sei unito come $name';
+  }
+
+  @override
+  String get serversAddDevice => 'Aggiungi un dispositivo';
+
+  @override
+  String get serversForget => 'Dimentica';
+
+  @override
+  String serversForgetTitle(String name) {
+    return 'Dimenticare “$name” su questo dispositivo?';
+  }
+
+  @override
+  String get serversForgetBody =>
+      'Questo dispositivo esce dal server. I suoi quaderni restano su questo dispositivo come quaderni normali, e non viene eliminato nulla. Per sincronizzarli di nuovo, unisciti con un nuovo codice.';
+
+  @override
+  String serversForgotten(String name) {
+    return '“$name” dimenticato. I suoi quaderni sono ancora qui.';
+  }
+
+  @override
+  String get serversForgetOld => 'Dimentica il vecchio server';
+
+  @override
+  String get addDeviceBody =>
+      'Sull’altro dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questi dati. Non serve approvazione.';
+
+  @override
+  String get addDeviceExpiry => 'Funziona una volta, per 15 minuti.';
+
+  @override
+  String addDeviceReplaces(String device) {
+    return 'Hai raggiunto il limite di dispositivi, quindi “$device” uscirà quando si unirà quello nuovo.';
+  }
+
+  @override
+  String serverConnectedTo(String org) {
+    return 'Connesso a “$org”';
+  }
+
+  @override
+  String serverSyncsWhenOpen(String org) {
+    return 'Si sincronizza con “$org” quando è aperto';
+  }
+
+  @override
+  String get serverReadyPersonal =>
+      'Questo dispositivo si è unito. Ora apri i dettagli di un quaderno e scegli Sposta sul mio server. Per sincronizzare anche un altro dispositivo, usa Aggiungi un dispositivo in Impostazioni, Connessioni, Server.';
+
+  @override
+  String get serverReadyOrg =>
+      'Questo dispositivo si è unito come primo amministratore.';
+
+  @override
+  String get serverReadyOpen => 'Apri quaderni';
 }

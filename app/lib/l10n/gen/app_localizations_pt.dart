@@ -7292,4 +7292,76 @@ class LPt extends L {
   @override
   String get serverErrAlreadySetUp =>
       'Este servidor já está configurado. Entre nele com um código.';
+
+  @override
+  String get settingsServers => 'Servidores';
+
+  @override
+  String get settingsServersHint =>
+      'Os servidores em que este dispositivo entrou';
+
+  @override
+  String get serversNone =>
+      'Este dispositivo não entrou em nenhum servidor. Para entrar num, escolha Adicionar caderno e depois Entrar com um código.';
+
+  @override
+  String serversJoinedAs(String name) {
+    return 'Entrou como $name';
+  }
+
+  @override
+  String get serversAddDevice => 'Adicionar um dispositivo';
+
+  @override
+  String get serversForget => 'Esquecer';
+
+  @override
+  String serversForgetTitle(String name) {
+    return 'Esquecer “$name” neste dispositivo?';
+  }
+
+  @override
+  String get serversForgetBody =>
+      'Este dispositivo termina a sessão. Os seus cadernos ficam neste dispositivo como cadernos normais, e nada é apagado. Para os sincronizar de novo, entre com um código novo.';
+
+  @override
+  String serversForgotten(String name) {
+    return '“$name” esquecido. Os seus cadernos continuam aqui.';
+  }
+
+  @override
+  String get serversForgetOld => 'Esquecer o servidor antigo';
+
+  @override
+  String get addDeviceBody =>
+      'No seu outro dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Não é preciso aprovação.';
+
+  @override
+  String get addDeviceExpiry => 'Funciona uma vez, durante 15 minutos.';
+
+  @override
+  String addDeviceReplaces(String device) {
+    return 'Atingiu o limite de dispositivos, por isso “$device” terminará a sessão quando o novo entrar.';
+  }
+
+  @override
+  String serverConnectedTo(String org) {
+    return 'Ligado a “$org”';
+  }
+
+  @override
+  String serverSyncsWhenOpen(String org) {
+    return 'Sincroniza com “$org” quando está aberto';
+  }
+
+  @override
+  String get serverReadyPersonal =>
+      'Este dispositivo já entrou. A seguir, abra os detalhes de um caderno e escolha Mover para o meu servidor. Para sincronizar outro dispositivo, use Adicionar um dispositivo em Configurações, Conexões, Servidores.';
+
+  @override
+  String get serverReadyOrg =>
+      'Este dispositivo entrou como primeiro administrador.';
+
+  @override
+  String get serverReadyOpen => 'Abrir cadernos';
 }
