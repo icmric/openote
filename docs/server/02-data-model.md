@@ -191,7 +191,7 @@ CREATE TABLE code (
   is 31⁸ ≈ 8.5 × 10¹¹; with the rate limits in 03 §9 a guess succeeds about once in 10⁸ years.
   Shown as `KQ7M-2XHP`; typed with or without the dash, any case.
 - **Link token:** 32 random bytes, base64url, in `https://<server>/j/<token>`; only its hash is stored.
-  The QR code is the link.
+  A QR code of the link comes with mobile support; not in the first release.
 - **Replacing** a code makes a new row and sets the old one `replaced`; old links then say "This code
   has been replaced. Ask for the new one."
 
@@ -406,8 +406,8 @@ cost money, consecutive batches from one log arriving within 5 seconds are **mer
 written. Positions are assigned at write, so they stay gapless in a row's lifetime.
 
 **Sealing.** Once a log has more than 1 MB in rows, its oldest rows (never the newest 64 KB) are
-written as one segment file: the rows' bytes, each prefixed with its 40-byte header (`pos`, seqs,
-codec, size), compressed. Then, in one transaction, the rows are marked with `segment_id` and their
+written as one segment file in the format of spec 15 §8 (a magic header, then the batches as frames;
+the bodies are already compressed by the app). Then, in one transaction, the rows are marked with `segment_id` and their
 `bytes` set to null. The five safe-move rules of plan §3 apply as written; a reader asking for a
 position range gets rows, a segment, or both, never a gap. Sealing runs on both hosts (one code path,
 one test), with files in R2 on Cloudflare and on disk on Docker.

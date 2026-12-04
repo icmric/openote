@@ -78,10 +78,11 @@ services:
 
 | Variable | Default | Means |
 |---|---|---|
-| `OPENOTE_ADDRESS` | required | The public address, used in links and QR codes |
+| `OPENOTE_ADDRESS` | required | The public address, used in links |
 | `OPENOTE_PORT` | `8080` | Port inside the container |
 | `OPENOTE_DATA` | `/data` | Data folder |
-| `OPENOTE_MAX_OPEN_NOTEBOOKS` | `2000` | Notebooks held open at once (plan §3) |
+| `OPENOTE_PROCESSES` | the number of cores | Processes to run, one per core (09 §2.2) |
+| `OPENOTE_MAX_OPEN_NOTEBOOKS` | from the memory it has | Notebooks held open at once; sized from the machine unless set (09 §2) |
 | `OPENOTE_TRUST_PROXY` | `true` | Read the client address from the proxy, for rate limits |
 
 ### 3.1 The setup page
@@ -96,7 +97,7 @@ One page, top to bottom (07 S1):
 5. **Recovery code.** 24 characters, shown once, with *Copy* and *Download*. The page will not finish
    until the person ticks *I've saved the recovery code*. Stored only as a hash.
 6. **Finish.** The page then shows *Open in Openote* (the link carries a one-time admin join code) and
-   a QR code for setting up from another device.
+   the address and code for setting up from another device.
 
 ## 4. Updates
 
@@ -196,7 +197,7 @@ device: *A new device signed in as you on 4 December.*
 For the one case the app cannot handle: every admin's device lost (plan §4).
 
 - **On the server's page** `/recover`: enter the recovery code. The page gives a one-time admin join
-  code (and its link and QR code), valid 1 hour. Joining with it makes a new admin. The recovery code
+  code (and its link), valid 1 hour. Joining with it makes a new admin. The recovery code
   is then replaced, and the new one shown once.
 - **On Docker** also: `docker compose exec openote openote-server recover` prints the same one-time
   code, for an IT person who has the machine but not the recovery code.

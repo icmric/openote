@@ -1,5 +1,8 @@
 # 03. Protocol
 
+> **The normative version is now [spec 15](../specs/15-server-protocol.md)** (draft, 4 Dec 2026). Where
+> they differ, spec 15 wins; this page keeps the explanations.
+
 Every message between the Openote app and an Openote Server. Once agreed, this becomes
 `docs/specs/15-server-protocol.md` (plan §11 step 1), describing behaviour, not storage. Record names
 refer to [02-data-model.md](02-data-model.md).
@@ -20,8 +23,8 @@ refer to [02-data-model.md](02-data-model.md).
 
 ## 2. Finding a server
 
-`GET /.well-known/openote` (*open*). What the app reads before anything else, and what a link or QR
-code leads it to.
+`GET /.well-known/openote` (*open*). What the app reads before anything else, and what a link
+leads it to.
 
 ```json
 {
@@ -45,7 +48,7 @@ an app newer than its server hides what the server cannot do (plan §2, "App and
 
 There is no central Openote server, so the app must be told the server's address once:
 
-- **A link or QR code** carries it: `https://notes.riverside.example/j/<token>`. Opening it fills in
+- **A link** carries it: `https://notes.riverside.example/j/<token>`. Opening it fills in
   both the address and the code.
 - **Typing:** *Join with a code* asks for the **server address** and the **code** (07 A2). The
   address is needed only the first time: once a device knows a server, the field offers it, and a code
