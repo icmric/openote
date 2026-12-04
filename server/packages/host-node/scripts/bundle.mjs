@@ -19,7 +19,6 @@ export async function bundle() {
     external: ['bufferutil', 'utf-8-validate'],
     // ws is CommonJS: give it the require it expects.
     banner: { js: "import { createRequire as __openoteRequire } from 'node:module'; const require = __openoteRequire(import.meta.url);" },
-    legalComments: 'external',
     logLevel: 'warning',
   });
   return OUT;
