@@ -26,6 +26,16 @@ void main() {
             'invariant:\n${failures.take(10).join('\n')}');
   }, timeout: const Timeout(Duration(minutes: 3)));
 
+  test('through an Openote Server: 1,000 seeds, and 300 with cold starts '
+      'and two people in one box (docs/server/13 §11)', () async {
+    var failures = await runSeeds(seeds, server: true);
+    failures += await runSeeds(one != null ? seeds : seeds.take(300),
+        devices: 2, coldStarts: true, steps: 60, tokens: true, server: true);
+    expect(failures, isEmpty,
+        reason: '${failures.length} seeds broke an '
+            'invariant:\n${failures.take(10).join('\n')}');
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
   test('500 longer runs with frequent cold starts, which reach the three-way '
       'merge', () async {
     final mergesBefore = SyncRecorder.debugMerges;

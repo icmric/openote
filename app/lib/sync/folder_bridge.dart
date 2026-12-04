@@ -75,7 +75,76 @@ class PushReport {
       '${logSent ? 'log sent' : 'log unchanged'}, $blobs picture(s), $milliseconds ms';
 }
 
-class FolderBridge {
+/// A transport that fills a notebook's log folder from somewhere else and
+/// sends this device's own log there: a Drive folder ([FolderBridge]) or an
+/// Openote Server (`ServerBridge`). `AppState` talks to either through this.
+abstract interface class NotebookBridge {
+  /// Bring other devices' work into the log folder.
+  Future<PullReport> pull({bool includeOwn = false});
+
+  /// Send this device's own work. Throws on a failure the caller should show.
+  Future<PushReport> push();
+
+  /// Fetch picture [hash] in the background, and call [arrived] when it lands.
+  void want(String hash, void Function() arrived);
+}
+
+/// **Pictures, on demand**: the queue both bridges use. [fetch] brings one
+/// picture into the log folder (checked against its hash) and says whether it
+/// did; [has] says whether it is here already.
+class BlobFetchQueue {
+  BlobFetchQueue({required this.fetch, required this.has});
+  final Future<bool> Function(String hash) fetch;
+  final bool Function(String hash) has;
+
+  final Set<String> _queued = {};
+  final List<String> _queue = [];
+  final Map<String, DateTime> _retryAfter = {};
+  int _active = 0;
+
+  /// How many pictures are being fetched at once. A few, so a page of pictures
+  /// does not wait for them one at a time, and not so many that the provider
+  /// is hammered.
+  static const int concurrency = 3;
+
+  /// Pictures asked for and not yet here. For the "loading" state.
+  int get pending => _queue.length + _active;
+
+  /// Fetch [hash] in the background if it is not here, and call [arrived] when
+  /// it lands. Cheap to call again and again from a build: it asks once.
+  void want(String hash, void Function() arrived) {
+    final bare = hash.replaceFirst('sha256:', '');
+    if (!blobHashPattern.hasMatch(bare)) return;
+    if (_queued.contains(bare) || has(bare)) return;
+    final wait = _retryAfter[bare];
+    if (wait != null && DateTime.now().isBefore(wait)) return;
+    _queued.add(bare);
+    _queue.add(bare);
+    _pump(arrived);
+  }
+
+  void _pump(void Function() arrived) {
+    while (_active < concurrency && _queue.isNotEmpty) {
+      final h = _queue.removeAt(0);
+      _active++;
+      () async {
+        try {
+          if (await fetch(h)) arrived();
+        } catch (_) {
+          // Try again later, not in a loop: a failing provider is not made
+          // better by being asked again at once.
+          _retryAfter[h] = DateTime.now().add(const Duration(seconds: 30));
+        } finally {
+          _queued.remove(h);
+          _active--;
+          _pump(arrived);
+        }
+      }();
+    }
+  }
+}
+
+class FolderBridge implements NotebookBridge {
   FolderBridge(
       {required this.folder, required String logDirPath, this.ownDevice})
       : logDir = Directory(logDirPath);
@@ -98,6 +167,7 @@ class FolderBridge {
 
   static bool _isDir(SafEntry e, String name) => e.dir && e.name == name;
 
+  @override
   Future<PullReport> pull({bool includeOwn = false}) async {
     final sw = Stopwatch()..start();
     final report = PullReport();
@@ -219,6 +289,7 @@ class FolderBridge {
   /// returns at once. Throws on a failure the caller should show; whatever did
   /// get sent stays sent (each file is whole or absent from the other side's
   /// point of view, and a torn log costs its last line and is replaced next time).
+  @override
   Future<PushReport> push() async {
     final report = PushReport();
     final own = ownDevice;
@@ -330,51 +401,15 @@ class FolderBridge {
 
   // ── Pictures, on demand ──────────────────────────────────────────────────
 
-  final Set<String> _queued = {};
-  final List<String> _queue = [];
-  final Map<String, DateTime> _retryAfter = {};
-  int _active = 0;
-
-  /// How many pictures are being fetched at once. A few, so a page of pictures
-  /// does not wait for them one at a time, and not so many that the provider
-  /// is hammered.
-  static const int concurrency = 3;
+  late final BlobFetchQueue _pictures =
+      BlobFetchQueue(fetch: _fetch, has: store.hasBlob);
 
   /// Pictures asked for and not yet here. For the "loading" state.
-  int get pending => _queue.length + _active;
+  int get pending => _pictures.pending;
 
-  /// Fetch [hash] in the background if it is not here, and call [arrived] when
-  /// it lands. Cheap to call again and again from a build: it asks once.
-  void want(String hash, void Function() arrived) {
-    final bare = hash.replaceFirst('sha256:', '');
-    if (!_hex64.hasMatch(bare)) return;
-    if (_queued.contains(bare) || store.hasBlob(bare)) return;
-    final wait = _retryAfter[bare];
-    if (wait != null && DateTime.now().isBefore(wait)) return;
-    _queued.add(bare);
-    _queue.add(bare);
-    _pump(arrived);
-  }
-
-  void _pump(void Function() arrived) {
-    while (_active < concurrency && _queue.isNotEmpty) {
-      final h = _queue.removeAt(0);
-      _active++;
-      () async {
-        try {
-          if (await _fetch(h)) arrived();
-        } catch (_) {
-          // Try again later, not in a loop: a failing provider is not made
-          // better by being asked again at once.
-          _retryAfter[h] = DateTime.now().add(const Duration(seconds: 30));
-        } finally {
-          _queued.remove(h);
-          _active--;
-          _pump(arrived);
-        }
-      }();
-    }
-  }
+  @override
+  void want(String hash, void Function() arrived) =>
+      _pictures.want(hash, arrived);
 
   Future<bool> _fetch(String hash) async {
     var index = _blobIndex;

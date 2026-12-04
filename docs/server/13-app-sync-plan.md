@@ -210,3 +210,6 @@ the school management screens. Pieces: a share code for one notebook giving `rea
 "Just me" server, invited people join without the class setup; in the app a Share action and a list
 of who has access with Remove. Share links and finer control later. Needs its own short plan
 (`14-sharing-plan.md`) and style guide additions before the screens.
+
+**Later (owner, 4 Dec, 6:56 PM):** viewing a shared notebook on the web from a link, once servers
+work. Share links are already reserved in the protocol (`links` feature).

@@ -70,9 +70,23 @@ class ServerIdentity {
   final DeviceKey key;
 }
 
+/// One live connection, as the bridge uses it (a fake in tests).
+abstract interface class LiveChannel {
+  /// Everything the server sends, in order: text messages as a [Frame] with
+  /// an empty body. Ends when the connection closes.
+  Stream<Frame> get messages;
+
+  /// The close code, once closed (4401 token, 4403 no access, 4404 no
+  /// notebook).
+  int? get closeCode;
+  void send(Map<String, dynamic> message);
+  void sendFrame(Map<String, dynamic> header, Uint8List body);
+  Future<void> close([int code = 1000]);
+}
+
 /// The live connection's raw messages: JSON text messages as maps, binary
 /// frames as [Frame]s. Closed with the server's close code.
-class LiveSocket {
+class LiveSocket implements LiveChannel {
   LiveSocket._(this._ws) {
     _sub = _ws.listen((m) {
       try {
@@ -103,19 +117,20 @@ class LiveSocket {
   final StreamController<Frame> _in = StreamController<Frame>();
   int? _closeCode;
 
-  /// Everything the server sends, in order: text messages as a [Frame] with
-  /// an empty body.
+  @override
   Stream<Frame> get messages => _in.stream;
 
-  /// The close code, once closed (4401 token, 4403 no access, 4404 no
-  /// notebook).
+  @override
   int? get closeCode => _closeCode;
 
+  @override
   void send(Map<String, dynamic> message) => _ws.add(jsonEncode(message));
 
+  @override
   void sendFrame(Map<String, dynamic> header, Uint8List body) =>
       _ws.add(encodeFrame(header, body));
 
+  @override
   Future<void> close([int code = 1000]) async {
     try {
       await _ws.close(code);
@@ -409,7 +424,7 @@ class ServerClient {
       _json('PUT', '${_n(nb)}/device', body: {'doc': doc});
 
   /// The live connection (spec 15 §6.2). `hello` is the caller's to send.
-  Future<LiveSocket> live(String nb) async {
+  Future<LiveChannel> live(String nb) async {
     final t = token;
     if (t == null) throw ServerProblem('unauthorised', status: 401);
     final ws = origin.replaceFirst(RegExp('^http'), 'ws');
