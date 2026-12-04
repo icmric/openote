@@ -255,5 +255,18 @@ Plan first: `docs/server/13-app-sync-plan.md`. In the app (`app/lib/sync/`), no 
   back. Found and fixed by it: server notebooks must count as shared (or pictures never reach
   `blobs/`), pictures are named by blocks and not always by a `blob.put`, and a fresh sign-in is
   how new notebooks are found.
-- Next: 7f, the screens (style guide first): join, sync status and Details. Then "Just me" and
-  sharing (owner, 4 Dec).
+
+### 5 Dec: step 7f, the screens
+
+Style guide §7j first, then the app: **Add notebook ▸ Server ▸ Join with a code**, a three-step
+dialog (`app/lib/ui/join_server_dialog.dart`). The code is looked up before anything that names the
+device is sent, so the person sees the class's name, teacher and colour before giving theirs.
+Closing while waiting keeps the request alive (`AppState.watchServerJoin`, resumed at start) and a
+toast says joined, declined or ran out. The sync dot, the status bar chip and Notebook details know
+server notebooks (connecting ring, warning with the reason; *On “Org”*, *Can view* or *Can edit*;
+no folder move or git). 50 strings in seven languages. Tests: lookup 2, dialog words 2, screenshots
+of the three steps checked by eye; guard tests and the 59 UI test files that build these screens
+pass; the end-to-end test still passes.
+
+Not yet: an *imported* log's withdrawal (`log.withdrawn` is only logged), video and audio files,
+HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 Dec), plan first.

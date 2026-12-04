@@ -901,14 +901,27 @@ fields are disabled.
 
 **Until the class sidebar has its design round**, a server's notebooks are
 ordinary notebooks in the sidebar (owner, 4 December). Where one lives is said
-in Notebook details: *On “Riverside High School”*, and *Can view* when the
-person may only read it.
+in Notebook details: a card in the place of the folder card, *On “Riverside
+High School”*, then *Can view* or *Can edit* and the sync dot's words. A server
+notebook offers no folder move and no git: it lives on its server. The status
+bar's sync chip names the organisation with `Icons.dns_outlined`, in the dot's
+colour, and has no *check now* (sending is live).
+
+The class mark is the notebook mark (`NotebookIcon`, 28 px) in the class's
+section colour token; a token the app does not know falls back as any section
+colour does. A staff or whole-organisation code shows `Icons.domain_outlined`
+in `textSecondary`. The student ID's helper is the server's example, or nothing.
+Closing the dialog while waiting keeps the request alive: the app asks again
+until it is answered (also after a restart) and says so in a toast: *Joined*,
+*declined*, or *ran out. Ask again with the code*.
 
 **The sync dot** (§7e) gains the server's states, each with the existing
-dot colours and no new ones: *Connected* (success), *Connecting* (the
-in-progress look), *Not connected* (after 15 seconds; warning), *Update
-Openote to keep syncing* (warning), *Not sending* with the reason in its
-tooltip (warning).
+dot colours and no new ones: *Connected* (success; the tooltip is the
+existing *Synced with “Org”*), *Connecting* (a hollow `success` ring, the
+in-progress look), *Not connected* (after 15 seconds; warning; *Changes are
+kept here and sent later*), *Update Openote to keep syncing* (warning), *Not
+sending* with the reason in its tooltip (warning). A server notebook that is
+not open reads as Connected: it catches up when opened.
 
 ## 8. Canvas interaction guidelines
 
