@@ -95,3 +95,28 @@ A device not named to a viewer appears to them as *Classmate* (or *Team member*)
 - Approving, suspending, revoking or changing a grant updates the affected notebooks' copies before
   the admin's request returns, so the change is in force by the time the screen says it is done.
 - A revoked device's open connections close within a second; what it already sent stays (plan §12).
+
+## 6. What someone gets from the server's address alone
+
+Students will find the address; it is in every join link. That gives them nothing, because **all
+setup after the first page, and all management, happens in the app**, and every action there is
+checked against the person the device belongs to (§1 to §3). The server's own web pages are few and
+each is closed by something a student does not have:
+
+| Page or request | Without being signed in | Closed by |
+|---|---|---|
+| `/setup` | Nothing | Exists only until setup is finished, and only with the one-time setup token (Cloudflare, held by the app that set it up) or code (Docker, printed in the machine's log) |
+| `/recover` | Nothing | The recovery code (24 characters, stored only as a hash, rate-limited). Each use is shown to every admin |
+| `/status`, `/healthz` | Working or not, and the version | Says nothing about people or notes |
+| `/j/<token>`, code lookup | The class name and teacher for a valid code | Needs a code; 8 characters, rate-limited (03 §9). A guessed code still only *asks* to join, and most classes need approval |
+| `/api/...` | Nothing | Every request needs a session token, which needs a device key the server approved (03 §4) |
+| Organisation and class management | Nothing | The session's person must be an admin (or that class's teacher) on the server's own records, checked on every request (§1, §2). A student's device is a member, so its requests are refused with `forbidden` |
+
+**How a teacher or admin proves who they are.** Not with a password: with their device. A teacher's
+device joins with the staff code and an admin approves it; an admin is made at setup or by another
+admin. From then on the device signs in with its own key (03 §4), so knowing a teacher's name or the
+staff code is not enough: the staff code only puts in a request that an admin must approve, and the
+request shows the name and device. A student who tries the staff code is seen and declined.
+
+**If a teacher's or admin's device is lost or stolen**, an admin revokes it (B2) and it is cut off at
+once (§5). An admin who loses their only device uses another admin, or the recovery code.
