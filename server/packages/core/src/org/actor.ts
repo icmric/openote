@@ -15,6 +15,7 @@ import * as identity from './identity.js';
 import * as manage from './manage.js';
 import * as pages from './pages.js';
 import * as spaces from './spaces.js';
+import * as sharing from './sharing.js';
 import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
 
@@ -71,6 +72,11 @@ const routes: R[] = [
   { method: 'DELETE', path: '/api/v1/notebooks/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.notebookDelete(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsGet(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsPut(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/notebooks/:id/sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.sharing(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/codes', auth: 'session+signed', handle: (a, _r, p, c) => sharing.shareCode(a, c, p.id!) },
+  { method: 'PATCH', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personPatch(a, c, p.id!, p.person!) },
+  { method: 'DELETE', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personRemove(a, c, p.id!, p.person!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/stop-sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.stopSharing(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spacesList(a, c) },
   { method: 'POST', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spaceCreate(a, c) },
   { method: 'GET', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceGet(a, c, p.id!) },

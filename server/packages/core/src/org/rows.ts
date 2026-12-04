@@ -29,10 +29,13 @@ export interface DeviceRow extends R {
 
 export interface CodeRow extends R {
   id: string;
-  scope: 'staff' | 'space' | 'device' | 'admin';
+  scope: 'staff' | 'space' | 'device' | 'admin' | 'notebook';
   space_id: string | null;
   person_id: string | null;
   replaces_device: string | null;
+  notebook_id: string | null;
+  level: 'read' | 'write' | null;
+  mode: 'approve' | 'open' | null;
   short: string;
   token_hash: Uint8Array;
   state: 'active' | 'paused' | 'replaced' | 'used';

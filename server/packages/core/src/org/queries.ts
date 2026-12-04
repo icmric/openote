@@ -39,7 +39,10 @@ export const Q = {
   secretHashPut: 'INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at',
 
   // Codes
-  codeInsert: "INSERT INTO code (id, scope, space_id, person_id, replaces_device, short, token_hash, state, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
+  codeInsert: "INSERT INTO code (id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
+  codeActiveForNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND notebook_id = ? AND level = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
+  codesOfNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND notebook_id = ? AND state IN ('active','paused') ORDER BY level",
+  codesOfNotebookEnd: "UPDATE code SET state = 'replaced' WHERE scope = 'notebook' AND notebook_id = ? AND state IN ('active','paused')",
   codeByShort: 'SELECT * FROM code WHERE short = ?',
   codeByTokenHash: 'SELECT * FROM code WHERE token_hash = ?',
   codeGet: 'SELECT * FROM code WHERE id = ?',
@@ -56,7 +59,8 @@ export const Q = {
   joinLatestForDevice: 'SELECT * FROM join_request WHERE device_id = ? ORDER BY created_at DESC LIMIT 1',
   joinPendingForDeviceAndCode: "SELECT * FROM join_request WHERE device_id = ? AND code_id = ? AND state = 'pending'",
   joinDecide: "UPDATE join_request SET state = ?, decided_by = ?, decided_at = ? WHERE id = ? AND state = 'pending'",
-  joinPendingList: "SELECT j.*, c.scope AS code_scope, c.space_id AS code_space FROM join_request j JOIN code c ON c.id = j.code_id WHERE j.state = 'pending' AND j.created_at > ? AND c.scope IN ('staff','space') ORDER BY j.created_at",
+  joinPendingList: "SELECT j.*, c.scope AS code_scope, c.space_id AS code_space, c.notebook_id AS code_notebook, c.level AS code_level FROM join_request j JOIN code c ON c.id = j.code_id WHERE j.state = 'pending' AND j.created_at > ? AND c.scope IN ('staff','space','notebook') ORDER BY j.created_at",
+  joinPendingForNotebook: "SELECT j.*, c.scope AS code_scope, c.space_id AS code_space, c.notebook_id AS code_notebook, c.level AS code_level FROM join_request j JOIN code c ON c.id = j.code_id WHERE j.state = 'pending' AND j.created_at > ? AND c.scope = 'notebook' AND c.notebook_id = ? ORDER BY j.created_at",
   joinExpire: "UPDATE join_request SET state = 'expired', decided_at = ? WHERE state = 'pending' AND created_at <= ?",
   memberIdInRequests: "SELECT id FROM join_request WHERE member_id = ? AND state = 'pending' AND device_id != ?",
 
@@ -85,6 +89,9 @@ export const Q = {
   grantsOf: 'SELECT subject, level FROM access_grant WHERE notebook_id = ? ORDER BY subject',
   grantPut: 'INSERT INTO access_grant (notebook_id, subject, level, granted_by, granted_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (notebook_id, subject) DO UPDATE SET level = excluded.level, granted_by = excluded.granted_by, granted_at = excluded.granted_at',
   grantsClear: 'DELETE FROM access_grant WHERE notebook_id = ?',
+  grantGet: 'SELECT subject, level FROM access_grant WHERE notebook_id = ? AND subject = ?',
+  grantDelete: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?',
+  grantsKeepOnly: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?',
   spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
   devicesOfPersonIds: 'SELECT id, public_key FROM device WHERE person_id = ? AND revoked_at IS NULL',

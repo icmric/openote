@@ -61,6 +61,7 @@ which is audited and shown to the other leads.
 | Rename, pause, resume | | | ✓ |
 | Change grants | | | ✓, within the kind's limits below |
 | Move to the bin | | | ✓ |
+| Share codes, who has it, let in, remove, stop sharing (14 §3.2) | | | ✓, `personal` notebooks on a `personal` server; never the owner's own access |
 
 **Limits by kind**, which even `manage` cannot pass, because they are what makes privacy hold:
 
