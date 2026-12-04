@@ -70,10 +70,10 @@ change, and is already tested.
 
 ## 5. Keys, tokens and accounts on one device
 
-- **The device's private key** is kept in the operating system's key store (Windows Credential
-  Manager, macOS and iOS Keychain, Linux Secret Service, Android Keystore), through one well-known
-  package (`flutter_secure_storage`), chosen when the app side is built. Never in a notebook folder,
-  never in settings, never in a backup.
+- **The device's private key** is kept in the operating system's credential store through the app's
+  existing `SecretStore` (`core/secret_store.dart`: Windows Credential Manager, macOS Keychain, Linux
+  Secret Service; Android Keystore added with the Android app). No new package. Never in a notebook
+  folder, never in settings, never in a backup.
 - **The session token** lives in memory only and is made again at each start (03 §4).
 - **The device id** for a server is the app's own device id for the first person who signs in on
   this install. A second person signing in on the same install (a shared lab device) gets a new device

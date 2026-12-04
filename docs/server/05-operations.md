@@ -149,6 +149,8 @@ not hold a separate copy.
   database through SQLite's backup call (safe while running), plus new segments and files (they never
   change, so each night copies only what is new, by hard link when the disk allows).
 - It keeps `backup.keep` nights (14) and deletes older ones.
+- **Backups are encrypted** with a key the admin is shown once at the first backup (10 §9), so a
+  copied backup folder is unreadable on its own. Restoring asks for it.
 - The Organisation window shows when it last worked and how big it is, and warns if a night failed
   or the disk is nearly full.
 - The school's own backup copies `/data/backups/` off the machine. The guide says this is the step
