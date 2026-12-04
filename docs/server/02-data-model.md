@@ -8,7 +8,8 @@ Conventions:
 
 - **Ids** are UUID v7, lowercase, as the app already makes (`core/ids.dart`), except device ids, which
   are the app's own device ids (01 §5), and file ids, which the app gives (01 §7).
-- **Times** are integer Unix milliseconds, UTC, from the server's clock. The organisation's time zone
+- **Times** are integer Unix milliseconds, UTC, from the server's clock, always held in 64 bits (spec 15
+  §2.5: safe past 2038). The organisation's time zone
   is used only to show them and to place due dates (plan §6.2).
 - **Sizes** are bytes. **Booleans** are `0`/`1`.
 - Every table that people change has `updated_at`, and every change an admin or lead makes is also an
