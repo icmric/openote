@@ -372,3 +372,18 @@ HTTP polling when the socket is blocked. Next: "Just me" and sharing (owner, 4 D
   artboard WebsiteGuides.dc.html. Still to do: dark pictures and sharper (2x) pictures, the
   Share and Servers pictures (need a joined server in the screenshot test), the home page link
   and sitemap at release. English only for now (question to Eric).
+
+## Docker host (docs/server/18), 5 Dec
+
+- `packages/host-node`: the core on Node 22 (`node:http`, `ws`, `node:sqlite`) with a data folder:
+  one SQLite file per actor, files written whole or not at all, alarms that survive a restart, idle
+  notebooks closed. Several processes: the router owns the organisation, notebooks spread over the
+  rest by a hash of their id, local sockets between them, a stopped process started again.
+- The conformance scenarios moved to `testkit/src/conformance.ts` and run on Cloudflare (one file
+  per scenario), on Node, and on Node with three processes. `notebookOf` is now exported by the
+  core, so the router and the front share the one rule.
+- `Dockerfile` (Node pinned by digest, one bundled file, user `node`, read-only) and `compose.yaml`
+  (Caddy in front). New CI job `docker` in server.yml builds and checks it; nothing is published.
+- The app's `server_e2e_test` (*set up, join*, *moves to*) passes against it. README, guide
+  `site/guides/docker.html`, style guide §7l (command blocks).
+

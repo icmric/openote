@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run your own Openote server with Docker · Openote</title>
+<meta name="description" content="Run an Openote server on your own Linux machine, a school server or a university one with Docker. One file to fill in, one command, then set it up from the app.">
+<link rel="canonical" href="https://openote.org/guides/docker">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Run your own Openote server with Docker">
+<meta property="og:description" content="Run an Openote server on your own Linux machine, a school server or a university one with Docker. One file to fill in, one command, then set it up from the app.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://openote.org/guides/docker">
+<meta property="og:image" content="https://openote.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Run your own Openote server with Docker", "item": "https://openote.org/guides/docker"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Run your own Openote server with Docker", "description": "Run an Openote server on your own Linux machine, a school server or a university one with Docker. One file to fill in, one command, then set it up from the app.", "inLanguage": "en-AU", "url": "https://openote.org/guides/docker", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
+  <nav><a href="/guides/">Guides</a></nav>
+  <a class="btn" href="/#download">Download</a>
+</div></div>
+<main><div class="wrap">
+<p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
+<h1>Run your own Openote server with Docker</h1>
+<p class="answer">You start the server with one command, then finish setting it up from Openote.</p>
+<div class="before"><h2>Before you start</h2><ul>
+<li>A Linux machine with <a href="https://docs.docker.com/engine/install/">Docker</a>, open to the internet on ports 80 and 443.</li>
+<li>A web address for it, such as <code>notes.example.org</code>, pointing at that machine.</li>
+<li>The latest Openote on Windows, macOS or Linux.</li>
+</ul></div>
+<h2>Steps</h2>
+<ol class="steps">
+<li><b>Get the server</b><p>On the machine, download Openote and go to the server’s folder.</p>
+<pre><code>git clone https://github.com/icmric/openote.git
+cd openote/server/packages/host-node</code></pre></li>
+<li><b>Say its address</b><p>Make a file called <code>.env</code> in that folder with your address in it.</p>
+<pre><code>echo "OPENOTE_ADDRESS=https://notes.example.org" &gt; .env</code></pre></li>
+<li><b>Start it</b><p>This builds the server and starts it, with Caddy in front to get the HTTPS certificate. The first time takes a few minutes.</p>
+<pre><code>docker compose up -d</code></pre></li>
+<li><b>Find the setup code</b><p>The server prints one line while it waits to be set up. The setup code is the part after <code>code=</code>.</p>
+<pre><code>docker compose logs openote | grep setup</code></pre></li>
+<li><b>Open Set up a server</b><p>In Openote, choose <span class="ui">Manage</span> at the bottom of the sidebar, then <span class="ui">Add notebook</span>, then <span class="ui">Set up a server</span>. Choose <span class="ui">A server I already have</span>, then <span class="ui">Next</span>.</p></li>
+<li><b>Type the address and code</b><p>Put your address in <span class="ui">Server address</span> and the code in <span class="ui">Setup code</span>, then choose <span class="ui">Next</span>.</p></li>
+<li><b>Say what it is for</b><p>Choose <span class="ui">Just me</span>, <span class="ui">School</span> or <span class="ui">Business</span>. Give the server a name, and type your name.</p><img class="shot" src="/guides/img/server-setup-about-light.webp" width="486" height="446" loading="lazy" decoding="async" alt="About your server, with Just me chosen"></li>
+<li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick <span class="ui">I’ve saved it</span>, then choose <span class="ui">Set up</span>.</p><img class="shot" src="/guides/img/server-setup-recovery-light.webp" width="486" height="300" loading="lazy" decoding="async" alt="Your recovery code"></li>
+</ol>
+<p>That’s it. This device is now on your server. Next, move a notebook to it.</p>
+<h2>A bigger server</h2>
+<p>The server uses every core the machine has, so a school or university server can hold many people at once. To give it fewer, add <code>OPENOTE_PROCESSES=4</code> to <code>.env</code>. Everything is kept in one Docker volume, <code>openote-data</code>.</p>
+<h2>Updating</h2>
+<pre><code>git pull
+docker compose up -d --build</code></pre>
+<div class="note">To back up, stop the server with <code>docker compose stop openote</code> and copy the <code>openote-data</code> volume. Start it again with <code>docker compose start openote</code>.</div>
+<h2>If something goes wrong</h2>
+<dl class="fixes">
+<dt>Put OPENOTE_ADDRESS in .env</dt><dd>The <code>.env</code> file is missing or in another folder. Make it in the same folder as <code>compose.yaml</code>.</dd>
+<dt>OPENOTE_ADDRESS must start with https://.</dt><dd>Write the whole address, starting with <code>https://</code>, with nothing after the name.</dd>
+<dt>The page doesn’t open, or says the certificate isn’t valid.</dt><dd>Check that the address points at this machine and that ports 80 and 443 are open. Caddy tries again on its own.</dd>
+<dt>There is no setup line.</dt><dd>The server is set up already. Join it from another device with a code instead.</dd>
+</dl>
+<div class="next"><h2>Next</h2><ul><li><a href="/guides/sync">Sync your notes between your devices</a></li><li><a href="/guides/share">Share a notebook to view or edit</a></li></ul></div>
+</div></main>
+<footer><div class="wrap">
+  <a href="/">Openote</a>
+  <a href="/guides/">Guides</a>
+  <a href="https://github.com/icmric/openote">Source on GitHub</a>
+  <a href="https://github.com/icmric/openote/issues">Report a problem</a>
+  <a href="/privacy">Privacy</a>
+</div></footer>
+</body>
+</html>

@@ -34,6 +34,12 @@ code {
   font-size:.87em; background:var(--raised); border:1px solid var(--border);
   border-radius:4px; padding:.12em .4em;
 }
+/* A command to copy: one per line, scrolling sideways rather than wrapping. */
+pre {
+  background:var(--raised); border:1px solid var(--border); border-radius:8px;
+  padding:12px 16px; margin:10px 0 0; overflow-x:auto; font-size:14px; line-height:1.5;
+}
+pre code { background:none; border:0; padding:0; font-size:inherit; }
 .wrap { max-width:760px; margin:0 auto; padding:0 16px; }
 @media (min-width:600px) { .wrap { padding:0 24px; } }
 
