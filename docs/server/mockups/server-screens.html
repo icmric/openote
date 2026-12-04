@@ -244,13 +244,13 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 </div>
 
 <div class="board" id="A2">
-  <div class="cap"><b>A2</b><span>Join: the code</span><i>Opens with the code filled in from a link or QR</i></div>
+  <div class="cap"><b>A2</b><span>Join: the code</span><i>A link or QR fills in both; the address is remembered after the first time</i></div>
   <div class="stage"><div class="win" style="width:440px">
     <div class="title">Join with a code</div>
     <div class="body">
-      <p>Type the code your teacher or organisation gave you, or open their link.</p>
-      <div class="field"><div class="input code focus">KQ7M-2XHP</div></div>
-      <p class="hint">8 letters and numbers. Capitals don't matter.</p>
+      <p>Type what your teacher or organisation gave you, or open their link.</p>
+      <div class="field"><label>Server address</label><div class="input mono">notes.riverside.example</div><span class="hint">Only the first time. After that Openote remembers it</span></div>
+      <div class="field"><label>Code</label><div class="input code focus">KQ7M-2XHP</div><span class="hint">8 letters and numbers. Capitals don't matter</span></div>
     </div>
     <div class="foot"><button class="btn quiet">Cancel</button><button class="btn primary">Next</button></div>
   </div></div>
@@ -321,6 +321,34 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
       <div class="sbr l1"><span class="ms chev">chevron_right</span><span class="ms s16">workspaces</span><span class="t">Groups</span><span class="c">7</span></div>
       <div class="sbr"><span class="ms chev">chevron_right</span><span class="spaceMark" style="background:var(--rose)"><span class="ms s16">school</span></span><span class="t">Year 8 Science</span><span class="ms s16">dns</span></div>
     </div>
+  </div></div>
+</div>
+
+<div class="board" id="A8">
+  <div class="cap"><b>A8</b><span>Add a device</span><i>On a device already signed in. Settings ▸ Connections ▸ Devices</i></div>
+  <div class="stage"><div class="win" style="width:440px">
+    <div class="title">Add a device</div>
+    <div class="body" style="text-align:center">
+      <p style="text-align:left">On your new device: Add notebook ▸ Join with a code, then type these. No approval needed.</p>
+      <div class="mono" style="font-size:15px;color:var(--text)">notes.riverside.example</div>
+      <div class="bigcode" style="font-size:34px;margin:6px 0">7HMV-Q2KD</div>
+      <p class="small muted">Works once, for 15 minutes. You can use 2 devices; this is your second.</p>
+    </div>
+    <div class="foot"><button class="btn primary">Done</button></div>
+  </div></div>
+</div>
+
+<div class="board" id="A9">
+  <div class="cap"><b>A9</b><span>New device with no old one to hand</span><i>An admin makes a sign-in code from People (B2)</i></div>
+  <div class="stage"><div class="win" style="width:440px">
+    <div class="title">Sign-in code for Jo Okafor</div>
+    <div class="body" style="text-align:center">
+      <p style="text-align:left">Give this to Jo in person. It signs in one new device as Jo, with their classes and notebooks.</p>
+      <div class="mono" style="font-size:15px;color:var(--text)">notes.riverside.example</div>
+      <div class="bigcode" style="font-size:34px;margin:6px 0">P4XW-9KRT</div>
+      <p class="small muted">Works once, for 24 hours. Jo already uses 2 devices, so the oldest, “Windows device”, will be signed out.</p>
+    </div>
+    <div class="foot"><button class="btn quiet">Cancel</button><button class="btn primary">Done</button></div>
   </div></div>
 </div>
 
@@ -421,7 +449,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
             <div class="list">
               <div class="li"><span class="ms">laptop_windows</span><div class="grow"><div class="name" style="font-weight:500">Windows device</div><div class="sub">Openote 1.1.0 · last used yesterday</div></div><button class="btn quiet dim">Revoke</button></div>
             </div>
-            <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:4px"><button class="btn std">Suspend</button><button class="btn std">Export data</button><span class="grow"></span><button class="btn red">Erase person</button></div>
+            <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:4px"><button class="btn std">Suspend</button><button class="btn std">Sign-in code</button><button class="btn std">Export data</button><span class="grow"></span><button class="btn red">Erase person</button></div>
           </div>
         </div>
       </div>
@@ -555,12 +583,12 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
 <div class="board" id="B6">
   <div class="cap"><b>B6</b><span>Erase a person</span><i>The question before the one action that cannot be undone</i></div>
   <div class="stage"><div class="win" style="width:460px">
-    <div class="title">Erase Sam Lee permanently?</div>
+    <div class="title">Erase Sam Lee?</div>
     <div class="body">
-      <p>Everything of Sam's goes from the server: their name, student ID, devices, their own work in 2 classes, and the changes they made in shared pages.</p>
-      <div class="note danger"><span class="ms">warning</span><div>Boxes only Sam made in shared pages go too, with anything others wrote inside them. Copies already on other people's devices are removed when those devices next connect. Backups keep a copy until they expire.</div></div>
+      <div class="choice on"><div class="radio"></div><div><b>Everything</b><span>Their name, student ID, devices, their own work in 2 classes, and what they wrote in shared pages</span></div></div>
+      <div class="choice"><div class="radio"></div><div><b>Name only</b><span>Their account and name go. Their work stays, shown as “Former student”</span></div></div>
+      <div class="note danger"><span class="ms">warning</span><div>Boxes only Sam made in shared pages go too, with anything others wrote inside them. Other people's devices remove their copies when they next connect. Backups keep a copy until they expire.</div></div>
       <div class="field" style="margin-top:12px"><label>Type “Sam Lee” to confirm</label><div class="input focus">Sam Le</div></div>
-      <p class="hint">To keep their work and remove only their name, use Delete student names on the class instead.</p>
     </div>
     <div class="foot"><button class="btn quiet">Cancel</button><button class="btn redfill" style="opacity:.45">Erase permanently</button></div>
   </div></div>
@@ -623,8 +651,8 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
       <div class="small muted" style="margin-bottom:6px">Join Year 10 Physics</div>
       <div class="bigcode">KQ7M-2XHP</div>
       <div style="display:flex;justify-content:center;margin:16px 0 10px"><svg class="qr" id="qr" viewBox="0 0 29 29" shape-rendering="crispEdges"></svg></div>
-      <div class="mono muted">notes.riverside.example/j/…</div>
-      <p class="small muted" style="margin-top:10px">In Openote: Add notebook ▸ Join with a code. Or scan this with a phone camera.</p>
+      <div class="mono" style="font-size:18px;color:var(--text)">notes.riverside.example</div>
+      <p class="small muted" style="margin-top:10px">In Openote: Add notebook ▸ Join with a code, then type the address and the code. Or scan this with a phone camera.</p>
     </div>
     <div class="foot"><button class="btn std left">Pause code</button><button class="btn primary">Done</button></div>
   </div></div>
@@ -718,7 +746,7 @@ p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:80ch}
       <h4>Join Year 10 Physics</h4>
       <p class="muted">Riverside High School · Ms Patel</p>
       <div style="display:flex;flex-direction:column;gap:8px;max-width:280px;margin:18px auto 10px"><button class="btn primary full">Open in Openote</button><button class="btn std full"><span class="ms s16">download</span>Get Openote</button></div>
-      <p class="small muted">Getting Openote first? This page remembers the code. Or type <span class="mono" style="color:var(--text)">KQ7M-2XHP</span> in Add notebook ▸ Join with a code.</p>
+      <p class="small muted">Getting Openote first? Come back to this page afterwards and choose Open in Openote.</p>
     </div>
   </div></div>
 </div>

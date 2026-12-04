@@ -1,7 +1,18 @@
 # 08. Questions for the owner
 
-Asked 4 December 2026. Each has a recommendation; the design is written on the recommended answer, so
-a different answer changes the places named.
+Asked and answered 4 December 2026.
+
+**Answers (Eric, 4 Dec):**
+1. A heading with several notebooks under it. **The sidebar for a class gets its own design round before
+   it is built**, since a class holds several notebooks and must be easy to manage.
+2. Yes, private notebooks sync with their history, **within limits the school sets**
+   (`storage.limit.personal`), and an admin can **switch personal notebooks off entirely**
+   (`personal.allowed`).
+3. **Everyone can use 2 devices at once** for now (`devices.max`), to grow when phones are supported.
+4. **Erasing offers both:** *Everything* (the usual case) or *Name only*, which may be enough for some
+   requests (07 B6, 02 §6.2).
+
+The questions as asked:
 
 1. **How should a class show in the sidebar?**
    - *A heading with a few notebooks under it* (Class material, My work, Shared, groups). Uses what

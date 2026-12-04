@@ -20,7 +20,7 @@ for the owner are in [08-open-questions.md](08-open-questions.md).
 | Setup, running, updates | Installing on Cloudflare and Docker, the first-run page, updates, backups, monitoring, recovery, moving, removing | [05-operations.md](05-operations.md) | Draft |
 | The app's side | How the app talks to a server without changing how it stores notebooks; what it keeps locally; offline | [06-app-integration.md](06-app-integration.md) | Draft |
 | Screens | Every screen, on the server and in the app, with its words and its states | [07-screens.md](07-screens.md) + [mockups](mockups/) | Draft |
-| Open questions | What only the owner can decide | [08-open-questions.md](08-open-questions.md) | Waiting |
+| Open questions | What only the owner can decide | [08-open-questions.md](08-open-questions.md) | Answered 4 Dec |
 
 **Out of scope here, on purpose:** the class features (To do, hand-in, marking, groups, follow me,
 scaffolds, writing history) and share links. Their data and messages are reserved in 02 and 03 so
@@ -66,5 +66,8 @@ Made while designing, each for a reason given where it is made. To be agreed:
    needs on Cloudflare. A class is four or five connections, not one.
 4. **Batches are compressed by the app before sending** (`codec`, 03 §5), so compression keeps
    working once batches are encrypted (compress first, then encrypt).
-5. **A person's own private notebooks can sync through the server**, if the owner agrees
-   (08 question 2). The plan only covered notebooks shared with others.
+5. **A person's own private notebooks can sync through the server**, with history, within limits the
+   school sets, and can be switched off (agreed 4 Dec). The plan only covered shared notebooks.
+6. **Everyone can use 2 devices** (agreed 4 Dec); the plan had one per student.
+7. **Joining needs the server address the first time** (03 §3.0): there is no central server to look a
+   code up in. Links and QR codes carry it.
