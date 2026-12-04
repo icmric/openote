@@ -1,0 +1,47 @@
+name: Server
+
+# The Openote server (server/, docs/server/12-build-plan.md §3). Its own workflow, so a server change
+# does not run the app's three-system build, and an app change does not run this.
+on:
+  push:
+    paths:
+      - 'server/**'
+      - 'docs/specs/vectors/**'
+      - '.github/workflows/server.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: pip install jsonschema==4.26.0
+      - name: Generated validators are up to date
+        run: npm run build && git diff --exit-code packages/protocol/src
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run vectors && python3 tools/vectors/check_schemas.py
+      - run: npm run test:core
+      - run: npm run test:cf
+      - name: The Cloudflare build bundles (no account, no deploy)
+        run: npx wrangler deploy --dry-run --outdir dist
+        working-directory: server/packages/host-cloudflare

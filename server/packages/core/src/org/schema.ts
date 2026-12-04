@@ -1,0 +1,173 @@
+// The Org actor's tables (server design 02 §2, §3). Migrations are additive only; never edit a
+// shipped step, add a new one.
+export const ORG_MIGRATIONS: readonly string[] = [
+  /* 1 */ `
+CREATE TABLE org (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('school','business')),
+  time_zone TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  region TEXT,
+  state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('setup','active','moving','moved')),
+  moved_to TEXT,
+  generation INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE setting (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE person (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('admin','lead','member')),
+  status TEXT NOT NULL CHECK (status IN ('pending','active','suspended','erased')),
+  member_id TEXT UNIQUE,
+  email TEXT,
+  storage_limit INTEGER,
+  created_at INTEGER NOT NULL,
+  approved_by TEXT,
+  approved_at INTEGER,
+  last_seen_at INTEGER,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE device (
+  id TEXT PRIMARY KEY,
+  person_id TEXT NOT NULL REFERENCES person(id),
+  public_key BLOB NOT NULL,
+  box_key BLOB,
+  label TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  app_version TEXT NOT NULL,
+  protocol INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  last_seen_at INTEGER,
+  revoked_at INTEGER,
+  revoked_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX device_person ON device(person_id);
+CREATE TABLE space (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  color TEXT NOT NULL,
+  layout TEXT NOT NULL,
+  join_mode TEXT NOT NULL CHECK (join_mode IN ('approve','open')),
+  join_closes_at INTEGER,
+  join_limit INTEGER,
+  options TEXT NOT NULL DEFAULT '{}',
+  state TEXT NOT NULL CHECK (state IN ('active','archived','deleted')),
+  deleted_at INTEGER,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE space_member (
+  space_id TEXT NOT NULL REFERENCES space(id),
+  person_id TEXT NOT NULL REFERENCES person(id),
+  space_role TEXT NOT NULL CHECK (space_role IN ('lead','member')),
+  nickname TEXT,
+  added_by TEXT NOT NULL,
+  added_at INTEGER NOT NULL,
+  ended_at INTEGER,
+  PRIMARY KEY (space_id, person_id, added_at)
+);
+CREATE INDEX space_member_person ON space_member(person_id);
+CREATE TABLE code (
+  id TEXT PRIMARY KEY,
+  scope TEXT NOT NULL CHECK (scope IN ('staff','space','device')),
+  space_id TEXT,
+  person_id TEXT,
+  replaces_device TEXT,
+  short TEXT NOT NULL UNIQUE,
+  token_hash BLOB NOT NULL UNIQUE,
+  state TEXT NOT NULL CHECK (state IN ('active','paused','replaced','used')),
+  expires_at INTEGER,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE join_request (
+  id TEXT PRIMARY KEY,
+  code_id TEXT NOT NULL REFERENCES code(id),
+  device_id TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  box_key BLOB,
+  name TEXT NOT NULL,
+  member_id TEXT,
+  email TEXT,
+  as_person TEXT,
+  platform TEXT NOT NULL,
+  app_version TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('pending','approved','declined','expired','withdrawn')),
+  decided_by TEXT,
+  decided_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX join_request_device ON join_request(device_id);
+CREATE TABLE roster (
+  member_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  imported_at INTEGER NOT NULL
+);
+CREATE TABLE notebook (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('material','shared','part','group','personal')),
+  space_id TEXT,
+  owner_id TEXT,
+  state TEXT NOT NULL CHECK (state IN ('active','paused','archived','deleted')),
+  deleted_at INTEGER,
+  bytes INTEGER NOT NULL DEFAULT 0,
+  access_version INTEGER NOT NULL DEFAULT 0,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX notebook_space ON notebook(space_id);
+CREATE TABLE access_grant (
+  notebook_id TEXT NOT NULL REFERENCES notebook(id),
+  subject TEXT NOT NULL,
+  level TEXT NOT NULL CHECK (level IN ('read','write','manage')),
+  granted_by TEXT NOT NULL,
+  granted_at INTEGER NOT NULL,
+  PRIMARY KEY (notebook_id, subject)
+);
+CREATE TABLE usage (
+  person_id TEXT NOT NULL,
+  notebook_id TEXT NOT NULL,
+  log_bytes INTEGER NOT NULL,
+  file_bytes INTEGER NOT NULL,
+  PRIMARY KEY (person_id, notebook_id)
+);
+CREATE TABLE release_event (
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  version TEXT,
+  urgent INTEGER NOT NULL DEFAULT 0,
+  detail TEXT
+);
+CREATE TABLE backup_event (
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  ok INTEGER NOT NULL,
+  path TEXT,
+  bytes INTEGER,
+  detail TEXT
+);
+CREATE TABLE audit (
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  actor TEXT,
+  device TEXT,
+  action TEXT NOT NULL,
+  target TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX audit_at ON audit(at);
+`,
+];

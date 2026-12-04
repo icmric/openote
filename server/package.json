@@ -1,0 +1,32 @@
+{
+  "name": "openote-server",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/protocol",
+    "packages/core",
+    "packages/testkit",
+    "packages/host-cloudflare"
+  ],
+  "scripts": {
+    "build": "npm run build -w packages/protocol",
+    "typecheck": "tsc -p packages/core && tsc -p packages/testkit && tsc -p packages/host-cloudflare",
+    "lint": "node tools/lint.mjs",
+    "vectors": "node tools/vectors/check.mjs",
+    "test:core": "vitest run --root packages/core",
+    "test:cf": "vitest run --root packages/host-cloudflare",
+    "test": "npm run build && npm run lint && npm run vectors && npm run test:core && npm run test:cf"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.8.5",
+    "@cloudflare/workers-types": "5.20261119.1",
+    "@types/node": "22.19.1",
+    "ajv": "8.20.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.165.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
