@@ -35,7 +35,7 @@ step 7. That keeps Cloudflare first without letting the core lean on it.
 
 | Piece | Plan | Status |
 |---|---|---|
-| Steps 1 to 5 | This file §3 to §6, with 02, 03, 04 and spec 15 | Ready |
+| Steps 1 to 5 | This file §3 to §6 and §9 to §12, with 02, 03, 04 and spec 15 | Ready |
 | Step 6 (owner test kit) | §7 | Ready |
 | Step 7 (app sync) | 06, plus a short plan written at the start of step 7 against the app as it is then (it moves often), saved as `docs/server/13-app-sync-plan.md` before any app code | Written at step 7 |
 | Updates, backups, moves | 05 §4, §5, §8; spec §16 | Ready |
@@ -105,7 +105,7 @@ host's tests. It needs no secrets.
 | Live | Hibernating WebSockets (`acceptWebSocket`), so an idle class costs nothing; each socket's session goes in its attachment |
 | Timers | DO alarms for write grouping and sealing; a daily Cron Trigger for clean-up (expired codes, pending requests after 14 days) |
 | Write grouping | At most one row per log every 5 seconds or 64 KB (09 §2.3), held in the actor's memory and flushed by an alarm, with an `ack` only once written |
-| Limits | Request bodies, frame sizes and connections per person as spec §2.2; Cloudflare's own limits (128 MB per object, 1 MB per WebSocket message) are under them |
+| Limits | Request bodies, frame sizes and connections per person as spec §2.2; Cloudflare's own limits are above them (32 MiB per WebSocket message since October 2025, Cloudflare changelog 2025-10-31) |
 
 The Cloudflare host's tests run in `@cloudflare/vitest-pool-workers`, which uses Cloudflare's real
 runtime (`workerd`) with local Durable Objects and R2, so they test the real thing without an account.
@@ -286,3 +286,54 @@ segment covers a range of positions with no gaps, which means a segment holds ev
 that range. The spec is right (one file per range is what makes catching up a single download); 02 is
 corrected: a segment is notebook-wide, and positions taken by device documents are the other
 allowed gap.
+
+## 12. Step 5 in detail: live connections
+
+Written before step 5's code, from spec 15 §6, §10 and §14, and 02 §4.
+
+**The port.** `Live.accept(request, attachment)` upgrades and hands back a `LiveSocket`; the actor gets
+three entry points the host calls: `liveMessage(socket, data)`, `liveClose(socket)` and the usual
+`fetch` for the upgrade (`GET …/live`). Everything a socket needs to survive the actor sleeping
+(device, person, level, the generation of its token, whether it has said `hello`, whether it asked for
+presence) is in its **attachment**, never in actor memory. On Cloudflare this is `acceptWebSocket`
+with `serializeAttachment`, so an idle class costs nothing; `ping` is answered by
+`setWebSocketAutoResponse` without waking the object. The test host has an in-memory socket pair.
+
+**Opening.** The token comes in `Sec-WebSocket-Protocol: openote.v1, bearer.<token>`, and `Origin`
+must be absent or the server's own. The socket is accepted and then closed with `4401`, `4403` or
+`4404` when the check fails, as the spec says (a refusal before the upgrade cannot carry a code).
+
+**`hello`.** Answered in one synchronous turn, with no await, so nothing can be stored between the
+catch-up and going live: `welcome`, then every item after `have` (batches as binary frames, device
+documents as text), then `caughtUp`, and the socket is marked live. Large catch-ups move to segment
+files in 4b; until then a catch-up over 32 MB closes with `bye busy` and the client uses `since`
+(spec §6.5 allows closing; it never drops in the middle).
+
+**`push` and `device.put`.** The same code as HTTP (4a). After an `ack` that stored something new, the
+`batch` (or `device`) goes to every other live socket. A resend relays nothing.
+
+**Pace.** `sendEvery` stays 2,000 (spec §6.4). A client that sends more than 5 pushes in 2 seconds gets
+`nack rate_limited` with `retryAfter`, without closing.
+
+**Access.** When a new access copy arrives, every socket is checked against it: a device no longer
+listed gets `access none` and is closed `4403`; a changed level gets `access`; a changed state gets
+`state`; a token from before "sign everyone out" gets `bye revoked` and `4401`.
+
+**Presence** (spec §10). Only on sockets that asked with `live: true`. A `here` goes to the sockets
+whose person may see this person named (the same rule as `welcome.people`), at most 10 a second from
+each device (extra ones are dropped, the latest wins on the next). `gone` on close, or after 30
+seconds without anything, found by an alarm that runs only while someone is present.
+
+**Write grouping is left out of this step** (spec §7.4 makes it optional). Each push writes about four
+rows; the free plan allows 100,000 a day, which is about 25,000 pushes: hours of steady writing for
+the owner's tests. It is measured with the test kit before it is built, because holding answers back
+adds a way to lose work if done wrong.
+
+**Telling other admins** (10 §3.3) needs a socket on the Org actor too. It is not in spec 15 yet and no
+app screen uses it, so it waits for the app's admin screens; audit rows are already written.
+
+**Tests:** hello and catch-up; two devices see each other's pushes live; resends relay nothing; a
+revoked device is closed at once; sign everyone out closes sockets; level and state changes are told;
+presence goes only to those allowed; pace; a socket survives the actor being rebuilt (the test host
+can drop an actor's memory, like a Durable Object waking from hibernation); the same main case on
+Cloudflare's runtime.

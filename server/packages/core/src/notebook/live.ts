@@ -1,0 +1,297 @@
+// Live connections on a notebook (spec 15 §6, §10, §14; build plan 12 §12).
+// Everything a socket needs is in its attachment, so the actor may sleep and wake with sockets open.
+import type { LiveSocket } from '../ports.js';
+import { ApiError } from '../http/errors.js';
+import { decodeFrames, encodeFrame } from '../util/frames.js';
+import { validate } from '@openote/protocol';
+import { Q } from './queries.js';
+import type { Caller, Item, Level, NotebookActor } from './actor.js';
+
+/** What each socket carries across the actor sleeping. */
+export interface Attachment {
+  /** This socket's own id. */
+  s: string;
+  d: string;
+  p: string;
+  /** The sign-out generation of the token it opened with. */
+  g: number;
+  level: Level;
+  state: string;
+  /** Said hello and was caught up: it now gets new items as they are stored. */
+  ready: boolean;
+  /** Asked for presence (hello `live`). */
+  live: boolean;
+  /** Its latest `here`, and when anything last came from it. */
+  here: Record<string, unknown> | null;
+  seen: number;
+}
+
+const CATCH_UP_BYTES = 32 * 1024 * 1024;
+const SEND_EVERY = 2000;
+const PUSH_BURST = 5;
+const HERE_PER_SECOND = 10;
+const GONE_AFTER = 30_000;
+
+/** In memory only; losing them when the actor sleeps just resets the counts. */
+const pushTimes = new WeakMap<NotebookActor, Map<string, number[]>>();
+const hereTimes = new WeakMap<NotebookActor, Map<string, number[]>>();
+
+function recent(store: WeakMap<NotebookActor, Map<string, number[]>>, a: NotebookActor, key: string, windowMs: number, max: number): boolean {
+  let m = store.get(a);
+  if (!m) store.set(a, (m = new Map()));
+  const now = a.env.clock.now();
+  const list = (m.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (list.length >= max) {
+    m.set(key, list);
+    return false;
+  }
+  list.push(now);
+  m.set(key, list);
+  return true;
+}
+
+const att = (s: LiveSocket) => s.attachment<Attachment>();
+const sendJson = (s: LiveSocket, m: Record<string, unknown>) => s.send(JSON.stringify(m));
+
+function sendItem(s: LiveSocket, item: Item): void {
+  if (item.body) s.send(encodeFrame(item.header, item.body));
+  else sendJson(s, item.header);
+}
+
+/** `GET …/live` (spec §6.2): check, then accept; a failed check is a close code. */
+export async function open(a: NotebookActor, req: Request): Promise<Response> {
+  if (!a.env.live || req.headers.get('Upgrade')?.toLowerCase() !== 'websocket') throw new ApiError('bad_request', 'WebSocket upgrade expected');
+  const protocols = (req.headers.get('Sec-WebSocket-Protocol') ?? '').split(',').map((p) => p.trim());
+  if (!protocols.includes('openote.v1')) throw new ApiError('bad_request', 'protocol openote.v1 expected');
+  const token = protocols.find((p) => p.startsWith('bearer.'))?.slice(7) ?? null;
+  const origin = req.headers.get('Origin');
+  let code = 0;
+  let caller: Caller | null = null;
+  if (origin !== null && origin !== new URL(req.url).origin) code = 4403;
+  else {
+    try {
+      caller = await a.callerFromToken(token);
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e;
+      code = e.code === 'not_found' ? 4404 : e.code === 'unauthorised' ? 4401 : 4403;
+    }
+  }
+  const meta = a.meta();
+  const attachment: Attachment | null = caller
+    ? { s: crypto.randomUUID(), d: caller.device, p: caller.person, g: caller.gen, level: caller.level, state: meta!.state, ready: false, live: false, here: null, seen: a.env.clock.now() }
+    : null;
+  const { response, socket } = a.env.live.accept(req, attachment);
+  if (code) socket.close(code, code === 4401 ? 'token' : code === 4404 ? 'no such notebook' : 'no access');
+  return response;
+}
+
+/** The caller behind a socket, as the notebook's copy says now; or null after closing it. */
+function callerOf(a: NotebookActor, s: LiveSocket): Caller | null {
+  const at = att(s);
+  if (!at) {
+    s.close(4401, 'token');
+    return null;
+  }
+  const row = a.env.sql.one<{ level: Level; person_id: string; role: 'lead' | 'member' }>(Q.accessOfDevice, at.d);
+  if (!row || row.person_id !== at.p) {
+    drop(a, s, 4403, { t: 'access', level: 'none' });
+    return null;
+  }
+  if (at.g < a.meta()!.generation) {
+    drop(a, s, 4401, { t: 'bye', reason: 'revoked' });
+    return null;
+  }
+  return { device: at.d, person: at.p, level: row.level, role: row.role, gen: at.g };
+}
+
+/** Closes a socket with a last message, and tells others it has gone. */
+function drop(a: NotebookActor, s: LiveSocket, code: number, last: Record<string, unknown>): void {
+  const at = att(s);
+  try {
+    sendJson(s, last);
+  } catch {
+    /* already closing */
+  }
+  s.close(code, String(last.reason ?? last.t));
+  if (at) {
+    if (at.here) tellGone(a, at);
+    s.attach({ ...at, ready: false, here: null });
+  }
+}
+
+export async function message(a: NotebookActor, s: LiveSocket, data: string | Uint8Array): Promise<void> {
+  const c = callerOf(a, s);
+  if (!c) return;
+  const at = { ...att(s)!, seen: a.env.clock.now() };
+  s.attach(at);
+  if (typeof data !== 'string') {
+    if (!at.ready) return sendJson(s, { t: 'error', error: 'bad_request' });
+    let frames;
+    try {
+      frames = decodeFrames(data, 1);
+    } catch (e) {
+      return sendJson(s, { t: 'error', error: e instanceof ApiError ? e.code : 'bad_request' });
+    }
+    const f = frames[0];
+    if (!f || f.header.t !== 'push') return sendJson(s, { t: 'error', error: 'bad_request' });
+    if (!recent(pushTimes, a, c.device, SEND_EVERY, PUSH_BURST)) {
+      return sendJson(s, { t: 'nack', ref: typeof f.header.ref === 'number' ? f.header.ref : 0, error: 'rate_limited', retryAfter: SEND_EVERY / 1000 });
+    }
+    sendJson(s, await a.push(c, f.header, f.body));
+    return;
+  }
+  let m: Record<string, unknown>;
+  try {
+    m = JSON.parse(data);
+  } catch {
+    return sendJson(s, { t: 'error', error: 'bad_request' });
+  }
+  if (typeof m !== 'object' || m === null || typeof m.t !== 'string') return sendJson(s, { t: 'error', error: 'bad_request' });
+  switch (m.t) {
+    case 'ping':
+      return sendJson(s, { t: 'pong' });
+    case 'pong':
+      return;
+    case 'hello':
+      if (validate('live', 'hello', m).length) return sendJson(s, { t: 'error', error: 'bad_request' });
+      return hello(a, s, c, at, m as { have: number; epoch: string | null; live: boolean });
+    case 'device.put': {
+      const ref = typeof m.ref === 'number' ? m.ref : 0;
+      if (!at.ready || validate('live', 'devicePut', m).length) return sendJson(s, { t: 'nack', ref, error: 'bad_request' });
+      try {
+        sendJson(s, a.putDeviceDoc(c, ref, m.doc));
+      } catch (e) {
+        if (!(e instanceof ApiError)) throw e;
+        sendJson(s, { t: 'nack', ref, error: e.code });
+      }
+      return;
+    }
+    case 'here':
+      if (!at.ready || !at.live || validate('live', 'hereUp', m).length) return;
+      if (!recent(hereTimes, a, c.device, 1000, HERE_PER_SECOND)) return;
+      return here(a, s, c, at, m);
+    default:
+    // Unknown types are ignored (spec §6.3).
+  }
+}
+
+/** `hello`: welcome, catch-up and going live in one turn with no await, so nothing slips between. */
+function hello(a: NotebookActor, s: LiveSocket, c: Caller, at: Attachment, m: { have: number; epoch: string | null; live: boolean }): void {
+  if (at.ready) return sendJson(s, { t: 'error', error: 'bad_request' });
+  sendJson(s, a.welcome(c));
+  let from = a.startFrom(m.have, m.epoch);
+  const last = a.meta()!.last_pos;
+  let bytes = 0;
+  while (from < last) {
+    const { items, upTo } = a.itemsAfter(from, 500);
+    for (const item of items) {
+      bytes += (item.body?.length ?? 0) + 256;
+      if (bytes > CATCH_UP_BYTES) {
+        // Segments (4b) will carry large catch-ups; until then, the client uses `since`.
+        return drop(a, s, 1000, { t: 'bye', reason: 'busy', retryAfter: 0 });
+      }
+      sendItem(s, item);
+    }
+    if (upTo <= from) break;
+    from = upTo;
+  }
+  sendJson(s, { t: 'caughtUp', pos: Math.max(from, last) });
+  const ready: Attachment = { ...at, ready: true, live: m.live, level: c.level };
+  s.attach(ready);
+  if (m.live) {
+    // Who is already here, that this person may see.
+    const sees = a.visibleTo(c);
+    for (const o of a.env.live!.sockets()) {
+      const oa = att(o);
+      if (oa && oa.s !== at.s && oa.here && sees(oa.p)) sendJson(s, { ...oa.here, device: oa.d });
+    }
+  }
+}
+
+function here(a: NotebookActor, s: LiveSocket, c: Caller, at: Attachment, m: Record<string, unknown>): void {
+  const mine = { t: 'here', page: m.page, box: m.box, x: m.x, y: m.y, sharing: m.sharing };
+  const first = at.here === null;
+  s.attach({ ...at, here: mine });
+  for (const o of a.env.live!.sockets()) {
+    const oa = att(o);
+    if (!oa || oa.s === at.s || !oa.ready || !oa.live) continue;
+    const row = a.env.sql.one<{ role: 'lead' | 'member' }>(Q.accessOfDevice, oa.d);
+    if (row && a.visibleTo({ person: oa.p, role: row.role })(c.person)) sendJson(o, { ...mine, device: c.device });
+  }
+  if (first) void ensureSweep(a);
+}
+
+function tellGone(a: NotebookActor, gone: Attachment): void {
+  for (const o of a.env.live!.sockets()) {
+    const oa = att(o);
+    if (!oa || oa.s === gone.s || !oa.ready || !oa.live) continue;
+    const row = a.env.sql.one<{ role: 'lead' | 'member' }>(Q.accessOfDevice, oa.d);
+    if (row && a.visibleTo({ person: oa.p, role: row.role })(gone.p)) sendJson(o, { t: 'gone', device: gone.d });
+  }
+}
+
+async function ensureSweep(a: NotebookActor): Promise<void> {
+  const at = await a.env.scheduler.getAlarm();
+  const soon = a.env.clock.now() + GONE_AFTER / 2;
+  if (at === null || at > soon) await a.env.scheduler.setAlarm(soon);
+}
+
+/** The alarm: anyone silent for 30 seconds is gone (spec §10). Runs only while someone is present. */
+export async function presenceSweep(a: NotebookActor): Promise<void> {
+  if (!a.env.live) return;
+  const now = a.env.clock.now();
+  let still = false;
+  for (const s of a.env.live.sockets()) {
+    const at = att(s);
+    if (!at?.here) continue;
+    if (now - at.seen >= GONE_AFTER) {
+      s.attach({ ...at, here: null });
+      tellGone(a, at);
+    } else still = true;
+  }
+  if (still) await a.env.scheduler.setAlarm(now + GONE_AFTER / 2);
+}
+
+/** The host says a socket closed. */
+export function closed(a: NotebookActor, s: LiveSocket): void {
+  const at = att(s);
+  if (!at) return;
+  if (at.here && a.meta()) tellGone(a, at);
+  s.attach({ ...at, ready: false, here: null });
+}
+
+/** A newly stored item goes to every other socket that is caught up. */
+export function relay(a: NotebookActor, item: Item, fromDevice: string): void {
+  if (!a.env.live) return;
+  for (const s of a.env.live.sockets()) {
+    const at = att(s);
+    if (!at?.ready || at.d === fromDevice) continue;
+    try {
+      sendItem(s, item);
+    } catch {
+      /* closing; it catches up with `have` when it comes back */
+    }
+  }
+}
+
+/** A new access copy arrived: tell or close each socket as it now stands (build plan 12 §12). */
+export function checkSockets(a: NotebookActor): void {
+  if (!a.env.live) return;
+  const meta = a.meta()!;
+  for (const s of a.env.live.sockets()) {
+    const at = att(s);
+    if (!at) continue;
+    const c = callerOf(a, s);
+    if (!c) continue;
+    let next = at;
+    if (c.level !== at.level) {
+      sendJson(s, { t: 'access', level: c.level });
+      next = { ...next, level: c.level };
+    }
+    if (meta.state !== at.state) {
+      sendJson(s, { t: 'state', state: meta.state });
+      next = { ...next, state: meta.state };
+    }
+    if (next !== at) s.attach(next);
+  }
+}

@@ -17,6 +17,7 @@ import {
 } from '@openote/core';
 import { NodeSql } from './sqlite.js';
 import { TestDevice } from './client.js';
+import { MemoryLive, type WsLike } from './live.js';
 
 export class FakeClock implements Clock {
   constructor(public t = 1796083200000) {} // 2026-12-01T00:00:00Z
@@ -84,6 +85,7 @@ interface Slot {
   actor: OrgActor | NotebookActor;
   sql: NodeSql;
   scheduler: MemoryScheduler;
+  env: ActorEnv;
 }
 
 export const TEST_SECRETS = {
@@ -106,9 +108,10 @@ export class TestServer implements ActorHost {
     if (!s) {
       const sql = new NodeSql();
       const scheduler = new MemoryScheduler();
-      const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live: null };
+      const live = kind === 'notebook' ? new MemoryLive(() => this.slots.get(key)!.actor as NotebookActor, (c) => this.handOver(c)) : null;
+      const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live };
       const actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);
-      s = { actor, sql, scheduler };
+      s = { actor, sql, scheduler, env };
       this.slots.set(key, s);
     }
     return s;
@@ -121,6 +124,26 @@ export class TestServer implements ActorHost {
   call(kind: ActorKind, id: string, request: Request): Promise<Response> {
     if (kind === 'notebook' && this.notebooksDown) return Promise.reject(new Error('notebook unreachable (test)'));
     return this.slot(kind, id).actor.fetch(request);
+  }
+
+  private readonly tickets = new Map<string, WsLike>();
+  private handOver(client: WsLike): string {
+    const id = crypto.randomUUID();
+    this.tickets.set(id, client);
+    return id;
+  }
+  /** The client end of a socket the test host accepted (see MemoryLive). */
+  takeSocket(res: Response): WsLike | null {
+    const id = res.headers.get('openote-test-socket');
+    const ws = id ? this.tickets.get(id) : undefined;
+    if (id) this.tickets.delete(id);
+    return ws ?? null;
+  }
+
+  /** Drops an actor's memory and builds it again from its database, like a Durable Object waking. */
+  sleep(kind: ActorKind, id: string): void {
+    const s = this.slot(kind, id);
+    s.actor = kind === 'org' ? new OrgActor(s.env) : new NotebookActor(s.env);
   }
 
   /** Makes every notebook actor unreachable, to test retries. */
@@ -145,7 +168,7 @@ export class TestServer implements ActorHost {
 
   /** A new device for this server, on its fake clock. */
   device(id?: string): Promise<TestDevice> {
-    return TestDevice.make((path, init) => this.fetch(path, init), this.origin, { now: () => this.clock.now(), ...(id ? { id } : {}) });
+    return TestDevice.make((path, init) => this.fetch(path, init), this.origin, { now: () => this.clock.now(), socketOf: (r) => this.takeSocket(r), ...(id ? { id } : {}) });
   }
 
   /** Finishes setup and joins the first admin's device. */

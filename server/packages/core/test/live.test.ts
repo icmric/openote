@@ -1,0 +1,215 @@
+// Step 5: live connections (spec 15 §6, §10; build plan 12 §12).
+import { describe, expect, it } from 'vitest';
+import { validate } from '@openote/protocol';
+import type { LiveClient, TestDevice } from '@openote/testkit';
+import { aClass, notebooks } from './fixtures.js';
+
+const P1 = '0198f3c2-0000-7000-8000-0000000000a1';
+const P9 = '0198f3c2-0000-7000-8000-0000000000a9';
+const lines = (...ops: string[]) => new TextEncoder().encode(ops.map((o) => `{"op":"${o}"}\n`).join(''));
+const idOf = async (d: TestDevice, kind: string) => (await notebooks(d)).find((n) => n.kind === kind)!.id;
+
+async function digest(body: Uint8Array): Promise<string> {
+  return Buffer.from(await crypto.subtle.digest('SHA-256', body)).toString('base64url');
+}
+async function push(c: LiveClient, d: TestDevice, body: Uint8Array, firstSeq: number, ref = firstSeq, lastSeq = firstSeq) {
+  c.frame({ t: 'push', ref, log: d.id, firstSeq, lastSeq, size: body.length, codec: 'jsonl', digest: await digest(body), refs: [], keyId: null, nonce: null, import: false }, body);
+}
+async function joined(d: TestDevice, nb: string, have = 0, live = false) {
+  const c = await d.live(nb);
+  c.json({ t: 'hello', have, epoch: null, live });
+  const got = await c.until('caughtUp');
+  return { c, got };
+}
+
+describe('opening (spec §6.2)', () => {
+  it('welcome, catch-up, caughtUp; every message matches the schema', async () => {
+    const { student, teacher } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    await sam.push(part, lines('a'), { firstSeq: 1 });
+    await sam.nb('PUT', `/api/v1/n/${part}/device`, { doc: { formats: [3] } });
+    const { got } = await joined(teacher, part);
+    expect(got.map((m) => m.t)).toEqual(['welcome', 'batch', 'device', 'caughtUp']);
+    expect(validate('live', 'welcome', got[0])).toEqual([]);
+    const { body, ...batch } = got[1]!;
+    expect(validate('live', 'batch', batch)).toEqual([]);
+    expect(new TextDecoder().decode(body)).toBe('{"op":"a"}\n');
+    expect(validate('live', 'device', got[2])).toEqual([]);
+    expect(got[3]).toEqual({ t: 'caughtUp', pos: 2 });
+  });
+
+  it('refuses a bad token (4401), no access (4404), a foreign origin (4403)', async () => {
+    const { student } = await aClass();
+    const sam = await student('Sam Lee');
+    const kim = await student('Kim Ng');
+    const kimPart = await idOf(kim, 'part');
+    expect(await (await sam.live(kimPart, { token: 'v1.nope.nope' })).closedWith()).toMatchObject({ code: 4401 });
+    expect(await (await sam.live(kimPart)).closedWith()).toMatchObject({ code: 4404 });
+    expect(await (await kim.live(kimPart, { origin: 'https://evil.example' })).closedWith()).toMatchObject({ code: 4403 });
+  });
+
+  it('answers ping, ignores unknown types, refuses a push before hello', async () => {
+    const { student } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const c = await sam.live(part);
+    c.json({ t: 'nonsense' });
+    c.json({ t: 'ping' });
+    expect(await c.next()).toEqual({ t: 'pong' });
+    await push(c, sam, lines('a'), 1);
+    expect(await c.next()).toEqual({ t: 'error', error: 'bad_request' });
+  });
+});
+
+describe('pushing live (spec §7.2, §7.3)', () => {
+  it('two devices see each other’s batches; a resend relays nothing; HTTP pushes reach sockets too', async () => {
+    const { student, teacher } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const s = (await joined(sam, part)).c;
+    const t = (await joined(teacher, part)).c;
+    await push(s, sam, lines('a'), 1, 9);
+    expect(await s.next()).toEqual({ t: 'ack', ref: 9, pos: 1 });
+    const seen = await t.next();
+    expect(seen).toMatchObject({ t: 'batch', pos: 1, device: sam.id, firstSeq: 1 });
+    await push(s, sam, lines('a'), 1, 10);
+    expect(await s.next()).toEqual({ t: 'ack', ref: 10, pos: 1 });
+    expect(await t.quiet()).toBe(true);
+    // Over HTTP, from the teacher's other route: still relayed to the student's socket.
+    await teacher.nb('PUT', `/api/v1/n/${part}/device`, { doc: { v: 1 } });
+    expect(await s.next()).toMatchObject({ t: 'device', device: teacher.id, doc: { v: 1 }, pos: 2 });
+  });
+
+  it('a conflict is a nack with the stored last seq', async () => {
+    const { student } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const { c } = await joined(sam, part);
+    await push(c, sam, lines('a'), 4);
+    const m = await c.next();
+    expect(m).toEqual({ t: 'nack', ref: 4, error: 'seq_conflict', lastSeq: 0 });
+    expect(validate('live', 'nack', m)).toEqual([]);
+  });
+
+  it('pace: more than 5 pushes in 2 seconds is rate_limited, without closing', async () => {
+    const { student, s: server } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const { c } = await joined(sam, part);
+    for (let i = 1; i <= 6; i++) await push(c, sam, lines(`x${i}`), i);
+    const answers = [];
+    for (let i = 0; i < 6; i++) answers.push(await c.next());
+    expect(answers.slice(0, 5).every((m) => m.t === 'ack')).toBe(true);
+    expect(answers[5]).toMatchObject({ t: 'nack', error: 'rate_limited', retryAfter: 2 });
+    server.clock.advance(2000);
+    await push(c, sam, lines('x6'), 6);
+    expect(await c.next()).toMatchObject({ t: 'ack', pos: 6 });
+  });
+
+  it('device.put live is acked and relayed', async () => {
+    const { student, teacher } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const s = (await joined(sam, part)).c;
+    const t = (await joined(teacher, part)).c;
+    s.json({ t: 'device.put', ref: 3, doc: { formats: [3] } });
+    expect(await s.next()).toEqual({ t: 'ack', ref: 3, pos: 1 });
+    expect(await t.next()).toEqual({ t: 'device', device: sam.id, doc: { formats: [3] }, pos: 1 });
+  });
+
+  it('a socket keeps working after the actor sleeps and wakes', async () => {
+    const { student, teacher, s: server } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const s = (await joined(sam, part)).c;
+    const t = (await joined(teacher, part)).c;
+    server.sleep('notebook', part);
+    await push(s, sam, lines('a'), 1);
+    expect(await s.next()).toMatchObject({ t: 'ack', pos: 1 });
+    expect(await t.next()).toMatchObject({ t: 'batch', pos: 1 });
+  });
+});
+
+describe('access changes reach sockets (build plan 12 §12)', () => {
+  it('a revoked device is closed at once with access none', async () => {
+    const { student, admin } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const { c } = await joined(sam, part);
+    expect((await admin.req('DELETE', `/api/v1/org/people/${sam.person!.id}/devices/${sam.id}`, {})).status).toBe(200);
+    expect(await c.next()).toEqual({ t: 'access', level: 'none' });
+    expect((await c.closedWith()).code).toBe(4403);
+  });
+
+  it('sign everyone out closes sockets with bye revoked', async () => {
+    const { student, admin, s: server } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const { c } = await joined(sam, part);
+    server.clock.advance(1);
+    expect((await admin.req('POST', '/api/v1/org/sessions/end-all', { confirm: 'Riverside High School' })).status).toBe(200);
+    expect(await c.next()).toEqual({ t: 'bye', reason: 'revoked' });
+    expect((await c.closedWith()).code).toBe(4401);
+  });
+
+  it('archiving the space tells sockets the new level', async () => {
+    const { student, teacher, space, s: server } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const { c } = await joined(sam, part);
+    server.clock.advance(1);
+    expect((await teacher.req('POST', `/api/v1/spaces/${space.id}/archive`, { confirm: space.name })).status).toBe(200);
+    expect(await c.next()).toEqual({ t: 'access', level: 'read' });
+  });
+});
+
+describe('presence (spec §10)', () => {
+  it('goes to those allowed to see it, and gone follows a close', async () => {
+    const { student, teacher } = await aClass();
+    const sam = await student('Sam Lee');
+    const kim = await student('Kim Ng');
+    const shared = await idOf(sam, 'shared');
+    const s = (await joined(sam, shared, 0, true)).c;
+    const k = (await joined(kim, shared, 0, true)).c;
+    const t = (await joined(teacher, shared, 0, true)).c;
+    const here = { t: 'here', page: P1, box: null, x: 0.5, y: 0.25, sharing: true };
+    s.json(here);
+    const atTeacher = await t.next();
+    expect(atTeacher).toEqual({ ...here, device: sam.id });
+    expect(validate('live', 'hereDown', atTeacher)).toEqual([]);
+    // Kim has not written in Shared, nor has Sam: classmates do not see each other (04 §4).
+    expect(await k.quiet()).toBe(true);
+    s.close();
+    expect(await t.next()).toEqual({ t: 'gone', device: sam.id });
+  });
+
+  it('gone after 30 seconds of silence', async () => {
+    const { student, teacher, s: server } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const s = (await joined(sam, part, 0, true)).c;
+    const t = (await joined(teacher, part, 0, true)).c;
+    s.json({ t: 'here', page: P1, box: null, x: 0.1, y: 0.1, sharing: true });
+    await t.next();
+    server.clock.advance(15_000);
+    await server.runAlarms();
+    expect(await t.quiet()).toBe(true);
+    server.clock.advance(15_000);
+    await server.runAlarms();
+    expect(await t.next()).toEqual({ t: 'gone', device: sam.id });
+  });
+
+  it('someone joining sees who is already here', async () => {
+    const { student, teacher } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const t = (await joined(teacher, part, 0, true)).c;
+    t.json({ t: 'here', page: P9, box: null, x: 0, y: 0, sharing: true });
+    await new Promise((r) => setTimeout(r, 20));
+    const s = await sam.live(part);
+    s.json({ t: 'hello', have: 0, epoch: null, live: true });
+    await s.until('caughtUp');
+    expect(await s.next()).toMatchObject({ t: 'here', page: P9, device: teacher.id });
+  });
+});

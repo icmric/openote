@@ -9,6 +9,8 @@ import {
   type ActorHost,
   type ActorKind,
   type Blobs,
+  type Live,
+  type LiveSocket,
   type Log,
   type Secrets,
 } from '@openote/core';
@@ -47,12 +49,50 @@ function actorsOf(env: Env): ActorHost {
   };
 }
 
+/** A hibernating WebSocket as the core sees it: its state lives in its attachment (12 §12). */
+function socketOf(ws: WebSocket): LiveSocket {
+  return {
+    send(data) {
+      try {
+        ws.send(data);
+      } catch {
+        /* closed; the client catches up with `have` */
+      }
+    },
+    close(code, reason) {
+      try {
+        ws.close(code, reason);
+      } catch {
+        /* already closed */
+      }
+    },
+    attachment: <T>() => (ws.deserializeAttachment() as T | null) ?? null,
+    attach: (value) => ws.serializeAttachment(value),
+    buffered: () => 0,
+  };
+}
+
+function liveOf(ctx: DurableObjectState): Live {
+  return {
+    accept(_request, attachment) {
+      const pair = new WebSocketPair();
+      const [client, server] = [pair[0], pair[1]];
+      ctx.acceptWebSocket(server);
+      server.serializeAttachment(attachment);
+      return { response: new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'openote.v1' } }), socket: socketOf(server) };
+    },
+    sockets: () => ctx.getWebSockets().map(socketOf),
+  };
+}
+
 /** Shared by both object classes: builds the core actor once, remembering its id for alarms. */
 abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> extends DurableObject<Env> {
   private actor: A | null = null;
   protected abstract make(env: ActorEnv): A;
+  /** Notebooks take live sockets; the Org actor does not (yet). */
+  protected readonly hasLive: boolean = false;
 
-  private actorFor(id: string | null): A {
+  protected actorFor(id: string | null): A {
     if (this.actor) return this.actor;
     const sql = new DurableSql(this.ctx.storage);
     sql.script('CREATE TABLE IF NOT EXISTS _host (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
@@ -74,7 +114,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
         deleteAlarm: () => storage.deleteAlarm(),
       },
       actors: actorsOf(this.env),
-      live: null,
+      live: this.hasLive ? liveOf(this.ctx) : null,
     });
     return this.actor;
   }
@@ -96,8 +136,29 @@ export class OrgObject extends ActorObject<OrgActor> {
 }
 
 export class NotebookObject extends ActorObject<NotebookActor> {
+  protected override readonly hasLive = true;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // Answered by Cloudflare without waking the object, so idle sockets cost nothing (spec §6.3).
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
+  }
+
   protected make(env: ActorEnv) {
     return new NotebookActor(env);
+  }
+
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const actor = this.actorFor(null);
+    await actor.liveMessage(socketOf(ws), typeof message === 'string' ? message : new Uint8Array(message));
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    this.actorFor(null).liveClose(socketOf(ws));
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    this.actorFor(null).liveClose(socketOf(ws));
   }
 }
 
