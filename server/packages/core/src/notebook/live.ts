@@ -83,6 +83,8 @@ export async function open(a: NotebookActor, req: Request): Promise<Response> {
     : null;
   const { response, socket } = a.env.live.accept(req, attachment);
   if (code) socket.close(code, code === 4401 ? 'token' : code === 4404 ? 'no such notebook' : 'no access');
+  // While an import is open, nobody else is let in (spec §11).
+  else if (meta!.importing && caller!.device !== meta!.import_device) drop(a, socket, 1000, { t: 'bye', reason: 'busy', retryAfter: 60 });
   return response;
 }
 
@@ -293,4 +295,10 @@ export function checkSockets(a: NotebookActor): void {
     }
     if (next !== at) s.attach(next);
   }
+}
+
+/** Closes every socket with one last message (an import opening or closing). */
+export function closeAll(a: NotebookActor, last: Record<string, unknown>): void {
+  if (!a.env.live) return;
+  for (const s of a.env.live.sockets()) drop(a, s, 1000, last);
 }

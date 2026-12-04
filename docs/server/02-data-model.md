@@ -352,9 +352,14 @@ CREATE TABLE access (             -- resolved from grants by the Org actor; repl
 );
 CREATE TABLE access_device (      -- devices allowed, so a session check is one lookup
   device_id       TEXT PRIMARY KEY,
-  person_id       TEXT NOT NULL
+  person_id       TEXT NOT NULL,
+  public_key      TEXT                    -- base64url Ed25519, so the notebook checks signed requests itself
 );
 ```
+
+While an import is open (spec 15 §11), `meta.importing` is 1 and `meta.import_device` names the one
+device that may use the notebook; closing it sets a new `epoch`. The notebook keeps its own
+`seen_signature` table for its signed requests, like the Org actor's.
 
 The Org actor sends `{aclVersion, people: [{id, level}], devices: [{id, person}]}` whenever a grant,
 membership, role, suspension or revocation changes anything about this notebook. The notebook applies

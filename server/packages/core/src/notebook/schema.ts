@@ -95,4 +95,13 @@ CREATE TABLE upload_part (
   PRIMARY KEY (upload_id, n)
 );
 `,
+  /* 3: import and signed requests (build plan 12 §13, 4e) */ `
+ALTER TABLE access_device ADD COLUMN public_key TEXT;
+ALTER TABLE meta ADD COLUMN import_device TEXT;
+CREATE TABLE seen_signature (
+  signature TEXT PRIMARY KEY,
+  at INTEGER NOT NULL
+);
+CREATE INDEX seen_signature_at ON seen_signature(at);
+`,
 ];

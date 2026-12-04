@@ -95,11 +95,11 @@ export class TestDevice {
   }
 
   /** Pushes one batch over HTTP (spec §6.6, §7.2); `seq` is where this device's log stands. */
-  async push(notebook: string, body: Uint8Array, opts: { firstSeq: number; lastSeq?: number; ref?: number; codec?: string; refs?: string[]; log?: string; digest?: string } ): Promise<Response> {
+  async push(notebook: string, body: Uint8Array, opts: { firstSeq: number; lastSeq?: number; ref?: number; codec?: string; refs?: string[]; log?: string; digest?: string; import?: boolean }): Promise<Response> {
     const digest = opts.digest ?? b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', body as Uint8Array<ArrayBuffer>)));
     const header = {
       t: 'push', ref: opts.ref ?? 1, log: opts.log ?? this.id, firstSeq: opts.firstSeq, lastSeq: opts.lastSeq ?? opts.firstSeq,
-      size: body.length, codec: opts.codec ?? 'jsonl', digest, refs: opts.refs ?? [], keyId: null, nonce: null, import: false,
+      size: body.length, codec: opts.codec ?? 'jsonl', digest, refs: opts.refs ?? [], keyId: null, nonce: null, import: opts.import ?? false,
     };
     const frame = encodeFrame(header, body);
     const headers: Record<string, string> = { 'Openote-Protocol': '1', 'Content-Type': 'application/x-openote-frames' };

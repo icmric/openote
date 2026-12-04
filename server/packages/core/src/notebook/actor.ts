@@ -4,9 +4,10 @@
 import type { ActorEnv } from '../ports.js';
 import { Router, type Route } from '../http/router.js';
 import { ApiError, fail, type ErrorCode } from '../http/errors.js';
-import { json, readBytes, readJson } from '../http/respond.js';
+import { json, JSON_LIMIT, readBytes, readJson } from '../http/respond.js';
+import { checkSignedRequest, parseSignatureHeader, REPLAY_MEMORY_MS } from '../auth/sign.js';
 import { INTERNAL_PREFIX } from '../internal.js';
-import { b64url, sha256 } from '../auth/bytes.js';
+import { b64url, fromB64url, sha256 } from '../auth/bytes.js';
 import { parseSessionKeys, readToken } from '../auth/token.js';
 import { decodeFrames, encodeFrame, FRAME_BODY_LIMIT, FRAME_HEADER_LIMIT } from '../util/frames.js';
 import { migrate } from '../util/migrate.js';
@@ -28,7 +29,7 @@ export interface AccessCopy {
   generation: number;
   seeEachOther: boolean;
   people: { id: string; level: Level; name: string; role: 'lead' | 'member' }[];
-  devices: { id: string; person: string }[];
+  devices: { id: string; person: string; key?: string }[];
 }
 
 export interface MetaRow {
@@ -40,6 +41,7 @@ export interface MetaRow {
   acl_version: number;
   state: 'active' | 'paused' | 'archived' | 'deleted';
   importing: number;
+  import_device: string | null;
   generation: number;
   see_each_other: number;
 }
@@ -100,6 +102,8 @@ const routes: R[] = [
   // The token comes in the WebSocket protocol header and a refusal is a close code (spec §6.2), so
   // the check is in live.open, which accepts nothing it has not checked.
   { method: 'GET', path: '/api/v1/n/:id/live', auth: 'open', handle: (a, req) => live.open(a, req) },
+  { method: 'POST', path: '/api/v1/n/:id/import', auth: 'session+signed', handle: (a, _req, _p, c) => a.importOpen(c!) },
+  { method: 'POST', path: '/api/v1/n/:id/import/done', auth: 'session+signed', handle: (a, _req, _p, c) => a.importDone(c!) },
 ];
 
 const router = new Router<NotebookActor, Caller | null>(routes, (a, req, auth) => a.gate(req, auth));
@@ -128,10 +132,57 @@ export class NotebookActor {
       return null;
     }
     if (auth === 'open') return null;
-    if (auth !== 'session') fail('unauthorised');
+    if (auth !== 'session' && auth !== 'session+signed') fail('unauthorised');
     const h = req.headers.get('Authorization');
     const token = h?.startsWith('Bearer ') ? h.slice(7).trim() : null;
-    return this.callerFromToken(token);
+    const c = await this.callerFromToken(token);
+    if (auth === 'session+signed') await this.checkSigned(req, c);
+    // While an import is open, nobody else may use the notebook (spec §11).
+    const meta = this.meta()!;
+    if (meta.importing && c.device !== meta.import_device) fail('busy', 'being imported', { retryAfter: 60 });
+    return c;
+  }
+
+  /** A signed request (spec §3.2), by the caller's own device, with the key from the access copy. */
+  private async checkSigned(req: Request, c: Caller): Promise<void> {
+    const header = parseSignatureHeader(req.headers.get('Openote-Signature'));
+    if (!header || header.device !== c.device) fail('bad_signature');
+    const key = this.env.sql.one<{ public_key: string | null }>(Q.accessDeviceKey, c.device)?.public_key;
+    const publicKey = key ? fromB64url(key) : null;
+    if (!publicKey) fail('bad_signature', 'no key');
+    const url = new URL(req.url);
+    const now = this.env.clock.now();
+    const bad = await checkSignedRequest({ origin: url.origin, method: req.method, pathAndQuery: url.pathname + url.search, body: await readBytes(req, JSON_LIMIT), header: header!, publicKey: publicKey!, now });
+    if (bad) fail(bad);
+    if (this.env.sql.run(Q.signatureSeen, header!.signature, now).changes === 0) fail('replayed');
+    this.env.sql.run(Q.signaturePrune, now - REPLAY_MEMORY_MS);
+  }
+
+  // ------------------------------------------------------------ import (spec §11)
+
+  /** `POST …/import`: only an empty personal notebook, by someone who manages it. */
+  importOpen(c: Caller): Response {
+    const meta = this.meta()!;
+    if (c.level !== 'manage' || meta.kind !== 'personal') fail('forbidden');
+    if (meta.importing) {
+      if (meta.import_device === c.device) return json({ importing: true });
+      fail('busy', 'being imported', { retryAfter: 60 });
+    }
+    if (meta.last_pos !== 0) fail('forbidden', 'not empty');
+    this.env.sql.run(Q.importOpen, c.device);
+    live.closeAll(this, { t: 'bye', reason: 'busy', retryAfter: 60 });
+    return json({ importing: true });
+  }
+
+  /** `POST …/import/done`: closes the import with a new epoch, so every device starts from 0. */
+  importDone(c: Caller): Response {
+    const meta = this.meta()!;
+    if (c.level !== 'manage') fail('forbidden');
+    if (!meta.importing) fail('bad_request', 'no import open');
+    const epoch = crypto.randomUUID();
+    this.env.sql.run(Q.importClose, epoch);
+    live.closeAll(this, { t: 'bye', reason: 'busy', retryAfter: 0 });
+    return json({ epoch, lastPos: this.meta()!.last_pos });
   }
 
   /** The token, then the device in this notebook's copy, then its level (spec §6.2, 04 §5). */
@@ -163,7 +214,7 @@ export class NotebookActor {
       sql.run(Q.accessClear);
       sql.run(Q.accessDeviceClear);
       for (const p of copy.people) sql.run(Q.accessInsert, p.id, p.level, p.name ?? '', p.role ?? 'member');
-      for (const d of copy.devices) sql.run(Q.accessDeviceInsert, d.id, d.person);
+      for (const d of copy.devices) sql.run(Q.accessDeviceInsert, d.id, d.person, d.key ?? null);
       sql.run(Q.metaSetAccess, copy.aclVersion, copy.state, copy.generation ?? 0, copy.seeEachOther ? 1 : 0);
       return true;
     });
@@ -319,8 +370,11 @@ export class NotebookActor {
     const h = header as unknown as { log: string; firstSeq: number; lastSeq: number; size: number; codec: string; digest: string; refs: string[]; keyId: string | null; nonce: string | null; import?: boolean };
     if (h.size !== body.length) return nack('bad_request');
     if (h.codec === 'jsonl+deflate+xchacha20poly1305') return nack('bad_request'); // reserved (spec §7.1)
-    if (h.import) return nack('forbidden'); // import is step 4e
-    if (h.log !== c.device) return nack('forbidden');
+    const meta0 = this.meta()!;
+    const importing = h.import === true;
+    if (importing && !(meta0.importing && meta0.import_device === c.device)) return nack('forbidden');
+    // A non-import log is the device's own (spec §7.2); an import may name any log (§11).
+    if (!importing && h.log !== c.device) return nack('forbidden');
     const meta = this.meta()!;
     // Spec §7.2 rule 3: level and state.
     if (RANK[c.level] < RANK.write) return nack('forbidden');
@@ -343,13 +397,15 @@ export class NotebookActor {
       // Rule 2: a resend is not a conflict.
       const same = sql.one<{ pos: number }>(Q.batchSame, h.log, h.firstSeq, h.lastSeq, digest);
       if (same) return { t: 'ack', ref, pos: same.pos };
-      let log = sql.one<{ last_seq: number; person_id: string }>(Q.logGet, h.log);
+      let log = sql.one<{ last_seq: number; person_id: string; origin: string }>(Q.logGet, h.log);
       if (!log) {
-        sql.run(Q.logInsert, h.log, c.device, c.person, 'live', now);
-        log = { last_seq: 0, person_id: c.person };
+        // An imported log's device is its id without a conflict copy's " (n)" (spec §2.1).
+        sql.run(Q.logInsert, h.log, importing ? h.log.replace(/ \(\d{1,3}\)$/, '') : c.device, c.person, importing ? 'import' : 'live', now);
+        log = { last_seq: 0, person_id: c.person, origin: importing ? 'import' : 'live' };
       }
-      // Rule 1: compare-and-append.
-      if (h.firstSeq !== log.last_seq + 1) return nack('seq_conflict', { lastSeq: log.last_seq });
+      if (importing !== (log.origin === 'import')) return nack('forbidden');
+      // Rule 1: compare-and-append. An import may leave holes, but never goes back (spec §11).
+      if (importing ? h.firstSeq <= log.last_seq : h.firstSeq !== log.last_seq + 1) return nack('seq_conflict', { lastSeq: log.last_seq });
       const pos = sql.one<{ last_pos: number }>(Q.metaNextPos)!.last_pos;
       sql.run(Q.batchInsert, pos, h.log, h.firstSeq, h.lastSeq, h.codec, h.keyId, null, body.length, digest, JSON.stringify(h.refs), now, body);
       sql.run(Q.logAdvance, h.lastSeq, body.length, h.log);
