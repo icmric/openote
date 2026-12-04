@@ -165,3 +165,18 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
 - 4 Dec, owner asked: `npm run local -- --lan` lets other computers on the network join the local
   test server. Plain http is allowed only for private network addresses, only when the local script
   sets `LAN_TEST` (a deployed server never has it); tested with front tests and on the local runtime.
+
+### 4 Dec: step 4b, sealing
+
+- Plan in 12 §13. Sealing runs from the actor's alarm 30 seconds after a push takes a notebook over
+  1 MB unsealed; oldest rows first, never the newest 64 KiB of a log, at most 8 MB a segment. The file
+  is stored and read back before the rows are emptied in one checked transaction; a run that stops
+  anywhere is repeated and makes the same file. A file store that cannot be reached is tried again in
+  10 minutes; serving a segment then answers `busy`, never a gap.
+- `since` and live catch-up send `segment` messages; `GET …/seg/<id>` serves them immutable. The
+  test client's `readAll` (and `openote-try read`) fetches segments and checks their digest.
+- **Spec fix:** the `segment` message's file length is now `bytes`, not `size`, because in a frame
+  (the HTTP fallback) `size` is the frame's own body length. Schemas, vectors and changelog updated.
+- Tests: 133 on the test host (8 new), including stopping before and after the file, an unreachable
+  store, and **1,000 random interleavings** of pushes, resends and seals from three devices, read back
+  exactly in order four times along the way (step 4's "ends when" test).

@@ -127,6 +127,41 @@ export class TestDevice {
     return new LiveClient(ws);
   }
 
+  /**
+   * Everything in a notebook, as a client would apply it: `since` page by page, segments fetched and
+   * checked against their digest (spec §8). Batches in position order, each once.
+   */
+  async readAll(notebook: string): Promise<{ welcome: Record<string, unknown>; batches: (Record<string, unknown> & { pos: number; body: Uint8Array })[] }> {
+    const batches: (Record<string, unknown> & { pos: number; body: Uint8Array })[] = [];
+    let have = 0;
+    let welcome: Record<string, unknown> = {};
+    for (;;) {
+      const r = await this.since(notebook, have);
+      if (r.error) throw new Error(r.error);
+      welcome = r.frames[0]!.header;
+      let upTo = have;
+      for (const f of r.frames.slice(1)) {
+        const h = f.header as Record<string, unknown> & { t: string; pos?: number };
+        if (h.t === 'batch' && h.pos! > have) batches.push({ ...h, pos: h.pos!, body: f.body });
+        else if (h.t === 'segment') {
+          const res = await this.nb('GET', String(h.url));
+          if (!res.ok) throw new Error(`segment ${res.status}`);
+          const bytes = new Uint8Array(await res.arrayBuffer());
+          const digest = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+          if (digest !== h.digest || bytes.length !== h.bytes) throw new Error('segment digest');
+          if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'OSEG') throw new Error('segment magic');
+          for (const sf of decodeFrames(bytes.subarray(8))) {
+            const sh = sf.header as unknown as Record<string, unknown> & { pos: number };
+            if (sh.pos > have) batches.push({ ...sh, body: sf.body });
+          }
+        } else if (h.t === 'caughtUp') upTo = h.pos!;
+      }
+      if (upTo <= have || upTo >= Number(welcome.lastPos)) break;
+      have = upTo;
+    }
+    return { welcome, batches };
+  }
+
   /** A notebook request with the session token only (notebook routes are not signed). */
   async nb(method: string, path: string, body?: unknown): Promise<Response> {
     return this.req(method, path, body, { sign: false });

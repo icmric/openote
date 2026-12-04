@@ -103,7 +103,7 @@ live={
  "ack":msg("ack",{"ref":{"type":"integer","minimum":0},"pos":c("pos")}),
  "nack":msg("nack",{"ref":{"type":"integer","minimum":0},"error":c("errorCode"),"lastSeq":c("count")},["ref","error"]),
  "batch":msg("batch",{"pos":c("pos"),"log":c("logId"),"device":c("deviceId"),"firstSeq":c("seq"),"lastSeq":c("seq"),"size":{"type":"integer","minimum":1,"maximum":1048576},"codec":c("codec"),"keyId":{"anyOf":[c("text"),{"type":"null"}]},"nonce":nb}),
- "segment":msg("segment",{"firstPos":c("pos"),"lastPos":c("pos"),"url":{"type":"string","pattern":"^/api/v1/n/[0-9a-f-]{36}/seg/[0-9a-f]{64}$"},"size":c("count"),"digest":c("digest")}),
+ "segment":msg("segment",{"firstPos":c("pos"),"lastPos":c("pos"),"url":{"type":"string","pattern":"^/api/v1/n/[0-9a-f-]{36}/seg/[0-9a-f]{64}$"},"bytes":c("count"),"digest":c("digest")}),
  "caughtUp":msg("caughtUp",{"pos":c("pos")}),
  "devicePut":msg("device.put",{"ref":{"type":"integer","minimum":0},"doc":{"type":"object"}}),
  "device":msg("device",{"device":c("deviceId"),"doc":{"type":"object"},"pos":c("pos")}),

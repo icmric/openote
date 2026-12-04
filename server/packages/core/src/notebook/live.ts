@@ -5,6 +5,7 @@ import { ApiError } from '../http/errors.js';
 import { decodeFrames, encodeFrame } from '../util/frames.js';
 import { validate } from '@openote/protocol';
 import { Q } from './queries.js';
+import { wantAlarm } from './seal.js';
 import type { Caller, Item, Level, NotebookActor } from './actor.js';
 
 /** What each socket carries across the actor sleeping. */
@@ -231,9 +232,7 @@ function tellGone(a: NotebookActor, gone: Attachment): void {
 }
 
 async function ensureSweep(a: NotebookActor): Promise<void> {
-  const at = await a.env.scheduler.getAlarm();
-  const soon = a.env.clock.now() + GONE_AFTER / 2;
-  if (at === null || at > soon) await a.env.scheduler.setAlarm(soon);
+  await wantAlarm(a, a.env.clock.now() + GONE_AFTER / 2);
 }
 
 /** The alarm: anyone silent for 30 seconds is gone (spec §10). Runs only while someone is present. */
@@ -249,7 +248,7 @@ export async function presenceSweep(a: NotebookActor): Promise<void> {
       tellGone(a, at);
     } else still = true;
   }
-  if (still) await a.env.scheduler.setAlarm(now + GONE_AFTER / 2);
+  if (still) await wantAlarm(a, now + GONE_AFTER / 2);
 }
 
 /** The host says a socket closed. */

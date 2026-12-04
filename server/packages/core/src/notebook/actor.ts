@@ -13,6 +13,7 @@ import { migrate } from '../util/migrate.js';
 import { validate } from '@openote/protocol';
 import { NOTEBOOK_MIGRATIONS } from './schema.js';
 import * as live from './live.js';
+import * as seal from './seal.js';
 import type { LiveSocket } from '../ports.js';
 import { Q } from './queries.js';
 
@@ -54,6 +55,8 @@ export interface Caller {
 /** One item after a position: a batch (with its body) or a device document. */
 export interface Item {
   pos: number;
+  /** For a segment: the last position it covers. */
+  last?: number;
   header: Record<string, unknown>;
   body: Uint8Array | null;
 }
@@ -83,6 +86,7 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/n/:id/since', auth: 'session', handle: (a, req, _p, c) => a.since(req, c!) },
   { method: 'GET', path: '/api/v1/n/:id/wait', auth: 'session', handle: (a, req, _p, c) => a.waitFor(req, c!) },
   { method: 'POST', path: '/api/v1/n/:id/push', auth: 'session', handle: (a, req, _p, c) => a.pushHttp(req, c!) },
+  { method: 'GET', path: '/api/v1/n/:id/seg/:seg', auth: 'session', handle: (a, _req, p) => a.segmentFile(p.seg!) },
   { method: 'PUT', path: '/api/v1/n/:id/device', auth: 'session', handle: (a, req, _p, c) => a.deviceHttp(req, c!) },
   // The token comes in the WebSocket protocol header and a refusal is a close code (spec §6.2), so
   // the check is in live.open, which accepts nothing it has not checked.
@@ -207,8 +211,19 @@ export class NotebookActor {
     const sql = this.env.sql;
     const batches = sql.all<BatchRow>(Q.batchesAfter, have, limit);
     const docs = sql.all<{ device_id: string; doc: string; pos: number }>(Q.deviceDocsAfter, have, limit);
+    const segs = new Map<string, Item>();
+    const batchItems: Item[] = [];
+    for (const b of batches) {
+      if (b.segment_id === null) batchItems.push({ pos: b.pos, header: batchHeader(b), body: b.bytes! });
+      else if (!segs.has(b.segment_id)) {
+        // A sealed range goes as one segment message; a `have` inside it gets the whole segment.
+        const s = sql.one<{ id: string; first_pos: number; last_pos: number; size: number }>(Q.segmentGet, b.segment_id)!;
+        segs.set(b.segment_id, { pos: b.pos, last: s.last_pos, header: seal.segmentMessage(this.env.id, s), body: null });
+      }
+    }
     const all: Item[] = [
-      ...batches.map((b) => ({ pos: b.pos, header: batchHeader(b), body: b.bytes! })),
+      ...batchItems,
+      ...segs.values(),
       ...docs.map((d) => ({ pos: d.pos, header: { t: 'device', device: d.device_id, doc: JSON.parse(d.doc), pos: d.pos }, body: null })),
     ].sort((x, y) => x.pos - y.pos);
     // Both lists were cut at `limit`; only positions up to the first cut are complete.
@@ -222,7 +237,7 @@ export class NotebookActor {
       if (items.length > 0 && bytes + size > maxBytes) break;
       items.push(item);
       bytes += size;
-      upTo = item.pos;
+      upTo = Math.max(upTo, item.last ?? item.pos);
     }
     if (items.length === all.length && cut === Infinity) upTo = Math.max(upTo, this.meta()!.last_pos);
     return { items, upTo };
@@ -330,6 +345,7 @@ export class NotebookActor {
     // Stored and committed: now relay it (a resend relays nothing).
     if (stored) {
       this.wakeWaiters();
+      await seal.afterPush(this);
       const b = sql.all<BatchRow>(Q.batchesAfter, stored - 1, 1)[0]!;
       live.relay(this, { pos: stored, header: batchHeader(b), body: b.bytes! }, c.device);
     }
@@ -348,6 +364,31 @@ export class NotebookActor {
 
   async alarm(): Promise<void> {
     await live.presenceSweep(this);
+    await seal.sealDue(this);
+  }
+
+  /** `GET …/seg/<id>` (spec §8): a sealed segment, immutable. */
+  async segmentFile(id: string): Promise<Response> {
+    if (!/^[0-9a-f]{64}$/.test(id) || !this.env.sql.one(Q.segmentGet, id)) fail('not_found');
+    let got: Awaited<ReturnType<typeof this.env.blobs.get>> = null;
+    try {
+      got = await this.env.blobs.get(seal.segmentKey(this.env.id, id));
+    } catch (e) {
+      this.env.log.event('notebook.segment-unreadable', { notebook: this.env.id, segment: id, error: String(e) });
+      fail('busy', 'file store unreachable', { retryAfter: 60 });
+    }
+    if (!got) {
+      this.env.log.event('notebook.segment-missing', { notebook: this.env.id, segment: id });
+      fail('busy', 'segment unavailable', { retryAfter: 60 });
+    }
+    return new Response(got!.body, {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(got!.size),
+        ETag: `"${id}"`,
+        'Cache-Control': 'private, max-age=31536000, immutable',
+      },
+    });
   }
 
   // ------------------------------------------------------------ device documents
