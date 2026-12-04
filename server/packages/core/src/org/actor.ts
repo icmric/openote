@@ -14,6 +14,8 @@ import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '.
 import * as identity from './identity.js';
 import * as manage from './manage.js';
 import * as pages from './pages.js';
+import * as spaces from './spaces.js';
+import { flush, retryUnpushed } from './access.js';
 
 export interface OrgRow {
   [k: string]: string | number | null;
@@ -63,6 +65,23 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/org/people/:id/sign-in-code', auth: 'session+signed', handle: (a, _r, p, c) => manage.signInCode(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/org/sessions/end-all', auth: 'session+signed', handle: (a, _r, _p, c) => manage.endAll(a, c) },
   { method: 'GET', path: '/api/v1/org/audit', auth: 'session+signed', handle: (a, _r, _p, c) => manage.audit(a, c) },
+  { method: 'POST', path: '/api/v1/notebooks', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.notebookCreate(a, c) },
+  { method: 'PATCH', path: '/api/v1/notebooks/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.notebookPatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/notebooks/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.notebookDelete(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsGet(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsPut(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spacesList(a, c) },
+  { method: 'POST', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spaceCreate(a, c) },
+  { method: 'GET', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceGet(a, c, p.id!) },
+  { method: 'PATCH', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spacePatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'deleted') },
+  { method: 'POST', path: '/api/v1/spaces/:id/archive', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'archived') },
+  { method: 'POST', path: '/api/v1/spaces/:id/restore', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'active') },
+  { method: 'POST', path: '/api/v1/spaces/:id/handover', auth: 'session+signed', handle: (a, _r, p, c) => spaces.handover(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces/:id/members', auth: 'session+signed', handle: (a, _r, p, c) => spaces.members(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/spaces/:id/members', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberAdd(a, c, p.id!) },
+  { method: 'PATCH', path: '/api/v1/spaces/:id/members/:person', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberPatch(a, c, p.id!, p.person!) },
+  { method: 'DELETE', path: '/api/v1/spaces/:id/members/:person', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberRemove(a, c, p.id!, p.person!) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
   { method: 'DELETE', path: '/api/v1/me/devices/:device', auth: 'session+signed', handle: (a, _r, p, c) => manage.revoke(a, c, c.who!.person.id, p.device!) },
@@ -72,6 +91,8 @@ const router = new Router<OrgActor, Call>(routes, gate);
 const DAY = 86_400_000;
 
 export class OrgActor {
+  /** Notebooks whose access copy must be sent before this request answers (04 §5). */
+  readonly dirty = new Set<string>();
   /** Join requests being waited on (spec §5.3): woken when decided. */
   readonly waiters = new Map<string, Set<() => void>>();
 
@@ -98,13 +119,23 @@ export class OrgActor {
 
   async fetch(req: Request): Promise<Response> {
     await this.ensureAlarm();
-    return router.handle(this, req, (e) => this.env.log.event('org.error', { error: String(e), stack: e instanceof Error ? e.stack : undefined }));
+    const res = await router.handle(this, req, (e) => this.env.log.event('org.error', { error: String(e), stack: e instanceof Error ? e.stack : undefined }));
+    // Changes to who may use a notebook are in force before the answer (04 §5).
+    if (this.dirty.size) await flush(this);
+    return res;
   }
 
   /** The daily clean-up (build plan 12 §5): expired codes, challenges, requests, rate counters, old audit. */
   async alarm(): Promise<void> {
     const now = this.env.clock.now();
     const sql = this.env.sql;
+    // A retry of unsent access copies can wake this before the daily run; it then only retries.
+    if (!(await retryUnpushed(this))) return;
+    if (this.lastDaily !== null && now - this.lastDaily < DAY - 60_000) {
+      await this.env.scheduler.setAlarm(this.lastDaily + DAY);
+      return;
+    }
+    this.lastDaily = now;
     sql.tx(() => {
       sql.run(Q.codePrune, now);
       sql.run(Q.challengePrune, now);
@@ -115,6 +146,7 @@ export class OrgActor {
     });
     await this.env.scheduler.setAlarm(now + DAY);
   }
+  private lastDaily: number | null = null;
 
   private alarmChecked = false;
   private async ensureAlarm(): Promise<void> {

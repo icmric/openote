@@ -37,6 +37,13 @@ Nothing.
   translated into the seven languages before release (CLAUDE.md).
 - **Telling other admins** (10 §3.3) when an admin action happens needs the live channel; it comes
   with step 5. The audit rows are written now.
+- **A student removed from a class keeps read of their own `part` notebook**, nothing more. Their
+  work is never lost to them, and nobody else gains anything. Easy to change (one line in
+  `org/access.ts`).
+- **Groups give no access yet**: `group:` grants resolve to nobody until groups are designed with the
+  class features (failing closed).
+- **The session answer resolves every notebook a person can use** on each sign-in. Fine for a class
+  or a school; for a university-sized teacher list this may need a cached index (load tests, phase 11).
 - **Branch**: this work is on `claude/project-thread-cthucd`, not the brief's `server-core`.
 
 ## Dependencies
@@ -75,3 +82,21 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
   20 an hour, recovery 10 an hour, per address); the daily clean-up alarm.
 - Tests: 67 on the test host (vectors for signatures, tokens and codes; every step-2 row of 04 §1 and
   04 §5); the whole staff join on Cloudflare's runtime with a real long-poll across Durable Objects.
+
+### 4 Dec: step 3, spaces and access
+
+- Notebook directory: make (personal; material, shared, group in a space by its leads), rename, pause,
+  resume, archive, to the bin; grants read and replaced within each kind's fixed rules (04 §3), which
+  are also applied again when resolving, so a bad row can never open more.
+- Resolution of grants into levels (people active only; paused, archived, deleted; members who left
+  keep read of their own work), and the access copy sent to each Notebook actor **before the answer**
+  of any change (grants, membership, role, suspend, resume, device added or revoked, space or notebook
+  state); a copy that could not be sent is retried in 10 seconds by the alarm; a notebook applies only
+  a newer version; the internal route cannot be reached by a client.
+- Spaces: make (with lead, Class material, Shared, and a join code), list, get, update (join mode,
+  limit, closing time), archive, restore, delete, hand over (confirm with the name); members: list
+  (privacy between students, 04 §4), add by person or member ID, role, nickname, remove, leave (never
+  the last lead). A student joining a class gets their own `part` notebook at once.
+- The session answer now lists each notebook with the caller's level and state.
+- Notebook actor: its whole schema (02 §4) and the access copy.
+- Tests: 87 on the test host (20 new, row by row from 04 §2, §3, §5).

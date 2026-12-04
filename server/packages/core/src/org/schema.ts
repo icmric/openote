@@ -193,4 +193,8 @@ CREATE TABLE secret_hash (
   updated_at INTEGER NOT NULL
 );
 `,
+  /* 3: access copies sent (build plan 12 §10) */ `
+ALTER TABLE notebook ADD COLUMN access_pushed INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX access_grant_subject ON access_grant(subject);
+`,
 ];

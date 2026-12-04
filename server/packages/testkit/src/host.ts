@@ -119,7 +119,22 @@ export class TestServer implements ActorHost {
    * runs one thing at a time), and a request that awaits lets others run (build plan 12 §9).
    */
   call(kind: ActorKind, id: string, request: Request): Promise<Response> {
+    if (kind === 'notebook' && this.notebooksDown) return Promise.reject(new Error('notebook unreachable (test)'));
     return this.slot(kind, id).actor.fetch(request);
+  }
+
+  /** Makes every notebook actor unreachable, to test retries. */
+  notebooksDown = false;
+
+  /** A notebook's access copy as it stands: person -> level, and its devices. */
+  accessCopy(notebookId: string): { version: number; people: Record<string, string>; devices: string[] } {
+    const sql = this.sqlOf('notebook', notebookId);
+    const meta = sql.one<{ acl_version: number }>('SELECT acl_version FROM meta');
+    return {
+      version: meta ? Number(meta.acl_version) : 0,
+      people: Object.fromEntries(sql.all<{ person_id: string; level: string }>('SELECT person_id, level FROM access').map((r) => [r.person_id, r.level])),
+      devices: sql.all<{ device_id: string }>('SELECT device_id FROM access_device ORDER BY device_id').map((r) => r.device_id),
+    };
   }
 
   /** A client's request. `ip` is the address the host would report. */
