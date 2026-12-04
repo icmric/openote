@@ -11182,6 +11182,186 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Open notebooks'**
   String get serverReadyOpen;
+
+  /// First step of Set up a server: choosing where the server runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should your server run? You set it up once, and people join it with a code.'**
+  String get serverWhereBody;
+
+  /// Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Easiest. Free for one person or a small school. You need a Cloudflare account'**
+  String get serverWhereCloudflareHint;
+
+  /// A choice in Set up a server: a server that is already running and waiting to be set up.
+  ///
+  /// In en, this message translates to:
+  /// **'A server I already have'**
+  String get serverWhereOwn;
+
+  /// Caption under the choice of a server that is already running.
+  ///
+  /// In en, this message translates to:
+  /// **'You have its address and setup code'**
+  String get serverWhereOwnHint;
+
+  /// Small print under the choices in Set up a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.'**
+  String get serverWhereNote;
+
+  /// Title of the step where the person connects their Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Cloudflare account'**
+  String get cfConnectTitle;
+
+  /// Numbered step: make an access key on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Make an access key'**
+  String get cfMakeKey;
+
+  /// How to make the access key on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare opens with the right permissions already ticked. Choose Create, then copy the key.'**
+  String get cfMakeKeyBody;
+
+  /// Button: open Cloudflare in the browser to make the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Cloudflare'**
+  String get cfOpen;
+
+  /// Numbered step: paste the key into Openote.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste it here'**
+  String get cfPasteKey;
+
+  /// Field label: the Cloudflare access key.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key'**
+  String get cfKey;
+
+  /// Under the key field once the key is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Works with the account “{name}”'**
+  String cfKeyWorks(String name);
+
+  /// Field label: which Cloudflare account, when the key reaches more than one.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get cfAccount;
+
+  /// Small print about what happens to the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote uses the key to set the server up and gives it to the server for its own updates. It isn’t kept on this device.'**
+  String get cfKeyNote;
+
+  /// Small print about cost before setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.'**
+  String get cfFree;
+
+  /// Title while the server is being set up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up your server'**
+  String get cfWorkingTitle;
+
+  /// A step of setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked the key and the account'**
+  String get cfStepCheck;
+
+  /// A step of setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Made sure the name is free'**
+  String get cfStepName;
+
+  /// A step of setting up on Cloudflare: the server program is uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded Openote Server {version}'**
+  String cfStepUpload(String version);
+
+  /// A step of setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned on its web address'**
+  String get cfStepAddress;
+
+  /// A step of setting up on Cloudflare: the new server answers.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answers'**
+  String get cfStepReady;
+
+  /// Under the steps while setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'About a minute.'**
+  String get cfWorkingNote;
+
+  /// Button: run the failed step again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get cfTryAgain;
+
+  /// Error: the Cloudflare key does not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That key doesn’t work. Make a new one with Open Cloudflare and paste it again.'**
+  String get cfErrBadKey;
+
+  /// Error: the key lacks a permission.
+  ///
+  /// In en, this message translates to:
+  /// **'That key is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.'**
+  String get cfErrNoRights;
+
+  /// Error: the key reaches no Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'That key can’t reach a Cloudflare account.'**
+  String get cfErrNoAccount;
+
+  /// Error: the account already has a Worker with the name Openote uses.
+  ///
+  /// In en, this message translates to:
+  /// **'This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.'**
+  String get cfErrTaken;
+
+  /// Error: the new server did not answer in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn’t answer in time. Try again in a minute.'**
+  String get cfErrNotReady;
+
+  /// Error: Cloudflare could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t reach Cloudflare. Check your connection and try again.'**
+  String get cfErrOffline;
+
+  /// Error: Cloudflare refused a step.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare refused that step. Try again, or check the account in Cloudflare.'**
+  String get cfErrRefused;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

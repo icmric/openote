@@ -9548,5 +9548,131 @@
   "serverReadyOpen": "Open notebooks",
   "@serverReadyOpen": {
     "description": "Button on the last step of setting up a server: open the notebook list."
+  },
+  "serverWhereBody": "Where should your server run? You set it up once, and people join it with a code.",
+  "@serverWhereBody": {
+    "description": "First step of Set up a server: choosing where the server runs."
+  },
+  "serverWhereCloudflareHint": "Easiest. Free for one person or a small school. You need a Cloudflare account",
+  "@serverWhereCloudflareHint": {
+    "description": "Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is."
+  },
+  "serverWhereOwn": "A server I already have",
+  "@serverWhereOwn": {
+    "description": "A choice in Set up a server: a server that is already running and waiting to be set up."
+  },
+  "serverWhereOwnHint": "You have its address and setup code",
+  "@serverWhereOwnHint": {
+    "description": "Caption under the choice of a server that is already running."
+  },
+  "serverWhereNote": "Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.",
+  "@serverWhereNote": {
+    "description": "Small print under the choices in Set up a server."
+  },
+  "cfConnectTitle": "Connect your Cloudflare account",
+  "@cfConnectTitle": {
+    "description": "Title of the step where the person connects their Cloudflare account."
+  },
+  "cfMakeKey": "Make an access key",
+  "@cfMakeKey": {
+    "description": "Numbered step: make an access key on Cloudflare."
+  },
+  "cfMakeKeyBody": "Cloudflare opens with the right permissions already ticked. Choose Create, then copy the key.",
+  "@cfMakeKeyBody": {
+    "description": "How to make the access key on Cloudflare."
+  },
+  "cfOpen": "Open Cloudflare",
+  "@cfOpen": {
+    "description": "Button: open Cloudflare in the browser to make the key."
+  },
+  "cfPasteKey": "Paste it here",
+  "@cfPasteKey": {
+    "description": "Numbered step: paste the key into Openote."
+  },
+  "cfKey": "Access key",
+  "@cfKey": {
+    "description": "Field label: the Cloudflare access key."
+  },
+  "cfKeyWorks": "Works with the account “{name}”",
+  "@cfKeyWorks": {
+    "description": "Under the key field once the key is checked.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "cfAccount": "Account",
+  "@cfAccount": {
+    "description": "Field label: which Cloudflare account, when the key reaches more than one."
+  },
+  "cfKeyNote": "Openote uses the key to set the server up and gives it to the server for its own updates. It isn’t kept on this device.",
+  "@cfKeyNote": {
+    "description": "Small print about what happens to the key."
+  },
+  "cfFree": "Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.",
+  "@cfFree": {
+    "description": "Small print about cost before setting up on Cloudflare."
+  },
+  "cfWorkingTitle": "Setting up your server",
+  "@cfWorkingTitle": {
+    "description": "Title while the server is being set up on Cloudflare."
+  },
+  "cfStepCheck": "Checked the key and the account",
+  "@cfStepCheck": {
+    "description": "A step of setting up on Cloudflare."
+  },
+  "cfStepName": "Made sure the name is free",
+  "@cfStepName": {
+    "description": "A step of setting up on Cloudflare."
+  },
+  "cfStepUpload": "Uploaded Openote Server {version}",
+  "@cfStepUpload": {
+    "description": "A step of setting up on Cloudflare: the server program is uploaded.",
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "cfStepAddress": "Turned on its web address",
+  "@cfStepAddress": {
+    "description": "A step of setting up on Cloudflare."
+  },
+  "cfStepReady": "The server answers",
+  "@cfStepReady": {
+    "description": "A step of setting up on Cloudflare: the new server answers."
+  },
+  "cfWorkingNote": "About a minute.",
+  "@cfWorkingNote": {
+    "description": "Under the steps while setting up on Cloudflare."
+  },
+  "cfTryAgain": "Try again",
+  "@cfTryAgain": {
+    "description": "Button: run the failed step again."
+  },
+  "cfErrBadKey": "That key doesn’t work. Make a new one with Open Cloudflare and paste it again.",
+  "@cfErrBadKey": {
+    "description": "Error: the Cloudflare key does not work."
+  },
+  "cfErrNoRights": "That key is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.",
+  "@cfErrNoRights": {
+    "description": "Error: the key lacks a permission."
+  },
+  "cfErrNoAccount": "That key can’t reach a Cloudflare account.",
+  "@cfErrNoAccount": {
+    "description": "Error: the key reaches no Cloudflare account."
+  },
+  "cfErrTaken": "This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.",
+  "@cfErrTaken": {
+    "description": "Error: the account already has a Worker with the name Openote uses."
+  },
+  "cfErrNotReady": "The server didn’t answer in time. Try again in a minute.",
+  "@cfErrNotReady": {
+    "description": "Error: the new server did not answer in time."
+  },
+  "cfErrOffline": "Openote couldn’t reach Cloudflare. Check your connection and try again.",
+  "@cfErrOffline": {
+    "description": "Error: Cloudflare could not be reached."
+  },
+  "cfErrRefused": "Cloudflare refused that step. Try again, or check the account in Cloudflare.",
+  "@cfErrRefused": {
+    "description": "Error: Cloudflare refused a step."
   }
 }

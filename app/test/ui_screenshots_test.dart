@@ -982,6 +982,15 @@ void main() {
             })))),
     'server-setup': (t, app, c) async =>
         unawaited(showSetupServerDialog(c, app)),
+    'server-setup-where': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 5))),
+    'server-setup-cf-key': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 6))),
+    'server-setup-cf-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 7))),
     'server-setup-about': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 2))),

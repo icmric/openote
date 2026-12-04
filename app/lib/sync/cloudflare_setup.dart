@@ -256,6 +256,26 @@ Future<({Uint8List module, String version})?> builtInServer(
   }
 }
 
+/// Cloudflare's page for making an account key, with the two permissions the
+/// setup needs already ticked (plan 16 §2; Cloudflare's "account-owned token
+/// template" URLs). An account key cannot name the account in the link: the
+/// dashboard asks which one when there are several, and names any key it
+/// does not know, so a wrong key is seen there and not guessed past.
+Uri cloudflareKeyLink() => Uri.parse('https://dash.cloudflare.com/').replace(
+      queryParameters: {
+        // stays-english: the dashboard's own path and permission names
+        'to': '/:account/api-tokens',
+        'permissionGroupKeys': jsonEncode([
+          // stays-english: Cloudflare's permission key
+          {'key': 'workers_scripts', 'type': 'edit'},
+          // stays-english: Cloudflare's permission key
+          {'key': 'account_settings', 'type': 'read'},
+        ]),
+        // stays-english: the key's name in the person's Cloudflare account
+        'name': 'Openote server',
+      },
+    );
+
 /// The steps of a setup, in order (D3).
 enum CloudflareStep { check, name, upload, address, ready }
 

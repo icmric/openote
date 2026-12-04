@@ -7306,4 +7306,110 @@ class LEn extends L {
 
   @override
   String get serverReadyOpen => 'Open notebooks';
+
+  @override
+  String get serverWhereBody =>
+      'Where should your server run? You set it up once, and people join it with a code.';
+
+  @override
+  String get serverWhereCloudflareHint =>
+      'Easiest. Free for one person or a small school. You need a Cloudflare account';
+
+  @override
+  String get serverWhereOwn => 'A server I already have';
+
+  @override
+  String get serverWhereOwnHint => 'You have its address and setup code';
+
+  @override
+  String get serverWhereNote =>
+      'Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.';
+
+  @override
+  String get cfConnectTitle => 'Connect your Cloudflare account';
+
+  @override
+  String get cfMakeKey => 'Make an access key';
+
+  @override
+  String get cfMakeKeyBody =>
+      'Cloudflare opens with the right permissions already ticked. Choose Create, then copy the key.';
+
+  @override
+  String get cfOpen => 'Open Cloudflare';
+
+  @override
+  String get cfPasteKey => 'Paste it here';
+
+  @override
+  String get cfKey => 'Access key';
+
+  @override
+  String cfKeyWorks(String name) {
+    return 'Works with the account “$name”';
+  }
+
+  @override
+  String get cfAccount => 'Account';
+
+  @override
+  String get cfKeyNote =>
+      'Openote uses the key to set the server up and gives it to the server for its own updates. It isn’t kept on this device.';
+
+  @override
+  String get cfFree =>
+      'Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.';
+
+  @override
+  String get cfWorkingTitle => 'Setting up your server';
+
+  @override
+  String get cfStepCheck => 'Checked the key and the account';
+
+  @override
+  String get cfStepName => 'Made sure the name is free';
+
+  @override
+  String cfStepUpload(String version) {
+    return 'Uploaded Openote Server $version';
+  }
+
+  @override
+  String get cfStepAddress => 'Turned on its web address';
+
+  @override
+  String get cfStepReady => 'The server answers';
+
+  @override
+  String get cfWorkingNote => 'About a minute.';
+
+  @override
+  String get cfTryAgain => 'Try again';
+
+  @override
+  String get cfErrBadKey =>
+      'That key doesn’t work. Make a new one with Open Cloudflare and paste it again.';
+
+  @override
+  String get cfErrNoRights =>
+      'That key is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.';
+
+  @override
+  String get cfErrNoAccount => 'That key can’t reach a Cloudflare account.';
+
+  @override
+  String get cfErrTaken =>
+      'This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.';
+
+  @override
+  String get cfErrNotReady =>
+      'The server didn’t answer in time. Try again in a minute.';
+
+  @override
+  String get cfErrOffline =>
+      'Openote couldn’t reach Cloudflare. Check your connection and try again.';
+
+  @override
+  String get cfErrRefused =>
+      'Cloudflare refused that step. Try again, or check the account in Cloudflare.';
 }
