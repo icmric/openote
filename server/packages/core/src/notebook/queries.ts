@@ -37,6 +37,8 @@ export const Q = {
   uploadPartPut: 'INSERT INTO upload_part (upload_id, n, size) VALUES (?, ?, ?) ON CONFLICT (upload_id, n) DO UPDATE SET size = excluded.size',
   uploadParts: 'SELECT n FROM upload_part WHERE upload_id = ? ORDER BY n',
   uploadPartsDelete: 'DELETE FROM upload_part WHERE upload_id = ?',
+  usageLogsByPerson: 'SELECT person_id, COALESCE(SUM(bytes), 0) AS n FROM log GROUP BY person_id',
+  usageFilesByPerson: "SELECT uploaded_by, COALESCE(SUM(size), 0) AS n FROM file WHERE state = 'ready' GROUP BY uploaded_by",
   fileRefInsert: 'INSERT INTO file_ref (file_id, log_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
 
   deviceDocGet: 'SELECT * FROM device_doc WHERE device_id = ?',

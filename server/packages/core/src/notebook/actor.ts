@@ -15,6 +15,7 @@ import { NOTEBOOK_MIGRATIONS } from './schema.js';
 import * as live from './live.js';
 import * as seal from './seal.js';
 import * as files from './files.js';
+import * as quota from './quota.js';
 import type { LiveSocket } from '../ports.js';
 import { Q } from './queries.js';
 
@@ -327,6 +328,12 @@ export class NotebookActor {
     if (meta.state === 'paused' && c.level !== 'manage') return nack('forbidden');
     const digest = await sha256(body);
     if (b64url(digest) !== h.digest) return nack('digest_mismatch');
+    // Rule 4: the person's storage limit, on a known answer only. A resend is answered first (rule 2),
+    // so a person at their limit can always have work they already sent acknowledged.
+    const resent = this.env.sql.one<{ pos: number }>(Q.batchSame, h.log, h.firstSeq, h.lastSeq, digest);
+    if (resent) return { t: 'ack', ref, pos: resent.pos };
+    const over = await quota.pushRefusal(this, c, body.length);
+    if (over) return nack(over.code, over.extra);
     if (h.lastSeq < h.firstSeq) return nack('bad_request');
 
     const sql = this.env.sql;
@@ -354,14 +361,22 @@ export class NotebookActor {
     if (stored) {
       this.wakeWaiters();
       await seal.afterPush(this);
+      await this.usageChanged();
       const b = sql.all<BatchRow>(Q.batchesAfter, stored - 1, 1)[0]!;
       live.relay(this, { pos: stored, header: batchHeader(b), body: b.bytes! }, c.device);
     }
     return out;
   }
 
-  /** Limits before an upload (4d fills this in): the spec's own limits are checked by the caller. */
-  async checkUpload(_c: Caller, _size: number): Promise<void> {}
+  /** Limits before an upload (spec §9.3); the spec's own size limits are checked by the caller. */
+  checkUpload(c: Caller, size: number): Promise<void> {
+    return quota.checkUpload(this, c, size);
+  }
+
+  /** Use changed: reported to the Org actor within a minute. */
+  usageChanged(): Promise<void> {
+    return quota.changed(this);
+  }
 
   // ------------------------------------------------------------ live connections (step 5)
 
@@ -376,6 +391,7 @@ export class NotebookActor {
   async alarm(): Promise<void> {
     await live.presenceSweep(this);
     await seal.sealDue(this);
+    await quota.reportDue(this);
   }
 
   /** `GET …/seg/<id>` (spec §8): a sealed segment, immutable. */

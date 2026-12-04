@@ -197,3 +197,20 @@ ajv 8.20.0 (build time only), @types/node 22.19.1. Nothing at run time in `core`
 - `checkUpload` is the hook 4d fills in.
 - Tests: 143 on the test host (10 new), 10 on Cloudflare's runtime (files over several rows, ranges
   across rows, a resumable 8 MB+ upload, sealing into the No card store, R2 with a stream).
+
+### 4 Dec: step 4d, limits and use
+
+- Notebooks report use per person (log bytes, and files they uploaded first) to the Org actor within a
+  minute of a change (internal `PUT /api/v1/org/_usage`), retried if it cannot be sent.
+- Before an upload, the notebook asks the Org actor (internal `GET /api/v1/org/_quota`, kept a
+  minute): `file_too_large` over `storage.maxFile`, `over_limit` over the person's limit (their own,
+  or their role's) or, in a personal notebook, `storage.limit.personal`; `busy` when it cannot ask.
+  Pushes are refused `over_limit` only on a known answer, and a resend is always acknowledged first.
+- **Found while checking the Free plan (4 Dec):** Cloudflare's Workers Free plan allows about 10 ms
+  of CPU per request, and its Durable Objects FAQ says they share the Workers per-request limits.
+  A SHA-256 in JavaScript would use that up on a 1 MB upload, so on Cloudflare uploads are hashed by
+  its native `crypto.DigestStream` (feature-tested; the JavaScript one stays for other hosts), and
+  parts are only counted. Everything else a request does is small (a few SQLite queries, native
+  Ed25519 and WebCrypto hashing), but the owner's first deploy is where this is really measured:
+  watch for "Exceeded CPU" (error 1102) in the Cloudflare logs.
+- Tests: 149 on the test host (6 new), 10 on Cloudflare's runtime.
