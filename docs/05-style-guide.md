@@ -606,6 +606,49 @@ group · Sync and storage · Export · Hide from sidebar · Move to recycle bin*
 (red, last, after a divider). Under the tree, one row opens the notebook
 manager: **Manage** (longer is cut off at the usual width).
 
+### 7b-3. Classes in the navigator *(added 5 December — normative; docs/server/19)*
+
+A class (a server's space; a business says team) is a **heading** in the
+notebooks column, drawn like the column's own *Notebooks* heading: 11 px,
+bold, letter-spaced capitals in `textSecondary`, a fold caret on the left, a
+`border` rule above it, the full name in a tooltip. Its notebooks sit under it
+as ordinary notebook rows **at the same indent as the person's own**: a class
+adds no level. The person's own notebooks come first; classes follow.
+
+- **Names** come from the app, never the server: *Class material*, *My
+  work*, *Shared*; groups and students by their own names.
+- **Colour:** a class's notebooks wear the class's section colour token on
+  their mark. The heading has no colour.
+- **Marks** (14 px, right): `Icons.lock_outline` in `textSecondary` when the
+  person can only view (tooltip *You can view this. Only the teacher can
+  change it.*); `Icons.sync_problem` in `warning` when the server can't be
+  reached, on the notebook and on its heading, with the sync dot's words as
+  its tooltip (§7j). No cloud: the status bar names the server.
+- **Teachers:** *Students* (`Icons.group_outlined`) and *Groups*
+  (`Icons.workspaces_outlined`) are folding rows with a count in 11 px
+  `textSecondary`, folded at first. A student is one row, caret and name, no
+  mark. *Find* (a 28 px field) shows above the students when there are more
+  than ten.
+- **The next-student strip:** while a teacher has a student's work open, a
+  36 px strip above the page (`chrome`, `border` under it): ink
+  `chevron_left`, the name in 12.5 px semibold, *3 of 28* in `textSecondary`,
+  ink `chevron_right`. The arrows open that student at the page with the same
+  title, or their first page.
+- **States:** an ended class (archived, or the person removed) shows one
+  `caption` line, *Ended. You can still read it.*, and locks; nothing is
+  removed. A class waiting for its teacher is a heading with one line and an
+  11 px spinner: *Waiting for Ms Patel*.
+- **Menus:** the heading's ⋮ (on hover; right-click and long-press always)
+  holds *Fold all* and *Hide from sidebar*. A class notebook's menu has no
+  *Rename*, *Merge* or *Move to recycle bin*; a view-only one has no *New
+  section* either. Class notebooks are not dragged, sections are not dragged
+  out of them, and nothing is dropped into a view-only one.
+- **⋮ on notebook rows** (all of them, not only classes) shows on hover, on
+  the open notebook, or with the keyboard on the row, so names keep their
+  room. The right-click and long-press menus are unchanged.
+- **Width:** the notebooks column widens to 168 px the first time a class
+  appears, unless the person has set their own width.
+
 ## 7c. Side panels *(added 2026-08-05 — normative)*
 
 The app grew five right-hand panels (study, planner, find-tags, links/backlinks,
@@ -1206,6 +1249,8 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Server** | An Openote Server: a computer a school, team or person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
 | **Organisation** | Whoever a server belongs to: a school, a business, or one person | org, tenant |
 | **Class** | A group of people and notebooks on a school's server, with its teachers. A business says **Team** | space, course |
+| **Class material** | A class's notebook of the teacher's material (§7b-3) | Content library |
+| **My work** | A student's own notebook in a class (§7b-3) | Student notebook |
 | **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code) | sign up, enrol |
 | **Just me** | A server that is one person's own, for their notebooks and the people they share them with | personal org |
 | **Share** | Letting other people have a whole notebook, to view or to edit. Its people are **People** | invite, collaborate |

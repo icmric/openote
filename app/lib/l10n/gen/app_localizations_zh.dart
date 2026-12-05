@@ -7088,4 +7088,53 @@ class LZh extends L {
 
   @override
   String get cfErrRefused => 'Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。';
+
+  @override
+  String get classMaterial => '课堂资料';
+
+  @override
+  String get classMyWork => '我的作业';
+
+  @override
+  String get classShared => '共享';
+
+  @override
+  String get classStudents => '学生';
+
+  @override
+  String get classGroups => '小组';
+
+  @override
+  String get classFind => '查找';
+
+  @override
+  String classWaitingFor(String name) {
+    return '等待$name';
+  }
+
+  @override
+  String get classWaiting => '等待加入';
+
+  @override
+  String get classEnded => '已结束。你仍可以阅读。';
+
+  @override
+  String get classViewOnly => '你可以查看，只有老师可以修改。';
+
+  @override
+  String get classMenu => '班级菜单';
+
+  @override
+  String get classFoldAll => '全部折叠';
+
+  @override
+  String get classPrevStudent => '上一位学生，同一页';
+
+  @override
+  String get classNextStudent => '下一位学生，同一页';
+
+  @override
+  String classStudentOf(int n, int total) {
+    return '第$n位，共$total位';
+  }
 }

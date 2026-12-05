@@ -7502,4 +7502,54 @@ class LDe extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare.';
+
+  @override
+  String get classMaterial => 'Unterrichtsmaterial';
+
+  @override
+  String get classMyWork => 'Meine Arbeit';
+
+  @override
+  String get classShared => 'Gemeinsam';
+
+  @override
+  String get classStudents => 'Schüler';
+
+  @override
+  String get classGroups => 'Gruppen';
+
+  @override
+  String get classFind => 'Suchen';
+
+  @override
+  String classWaitingFor(String name) {
+    return 'Warten auf $name';
+  }
+
+  @override
+  String get classWaiting => 'Warten auf Beitritt';
+
+  @override
+  String get classEnded => 'Beendet. Du kannst es weiterhin lesen.';
+
+  @override
+  String get classViewOnly =>
+      'Du kannst es ansehen. Nur die Lehrkraft kann es ändern.';
+
+  @override
+  String get classMenu => 'Klassenmenü';
+
+  @override
+  String get classFoldAll => 'Alle einklappen';
+
+  @override
+  String get classPrevStudent => 'Vorheriger Schüler, gleiche Seite';
+
+  @override
+  String get classNextStudent => 'Nächster Schüler, gleiche Seite';
+
+  @override
+  String classStudentOf(int n, int total) {
+    return '$n von $total';
+  }
 }

@@ -43,6 +43,7 @@ import '../onenote/graph_import.dart';
 import '../onenote/unfinished_import.dart';
 import '../onenote/graph_links.dart';
 import '../model/models.dart';
+import 'class_sidebar.dart';
 import '../model/table_conversion.dart';
 import '../store/database.dart'
     show NotebookFileMissing, NotebookFileProblem, notebookFileProblem;
@@ -89,7 +90,8 @@ import '../sync/device_seq.dart';
 import '../sync/folder_bridge.dart';
 import '../sync/server_account.dart';
 import '../sync/server_bridge.dart';
-import '../sync/server_client.dart' show ServerProblem, reconnectWait;
+import '../sync/server_client.dart'
+    show ServerProblem, ServerSession, reconnectWait;
 import '../sync/server_import.dart';
 import '../sync/server_inbox.dart' show ServerNotebookState;
 import '../sync/server_sharing.dart';
@@ -1634,7 +1636,8 @@ class AppState extends ChangeNotifier
       required String code,
       required String name,
       String? memberId,
-      String? email}) async {
+      String? email,
+      Map<String, dynamic>? waitingFor}) async {
     final a = await ServerAccount.join(
         workspace: _repo.workspaceDir.path,
         address: address,
@@ -1642,6 +1645,7 @@ class AppState extends ChangeNotifier
         name: name,
         memberId: memberId,
         email: email,
+        waitingFor: waitingFor,
         device: localDeviceId());
     _serverAccounts[a.org] = a;
     return a;
@@ -1689,6 +1693,17 @@ class AppState extends ChangeNotifier
   void _resumeServerJoins() {
     for (final a in serverAccounts()) {
       if (a.waiting) unawaited(watchServerJoin(a));
+      // Classes and notebooks made since the app last ran, and classes that
+      // ended, so the sidebar's headings are up to date (docs/server/19).
+      if (a.state == JoinState.approved) {
+        unawaited(() async {
+          try {
+            await addServerNotebooks(a);
+          } catch (e) {
+            debugPrint('[openote/server] class refresh: $e');
+          }
+        }());
+      }
     }
   }
 
@@ -1697,6 +1712,177 @@ class AppState extends ChangeNotifier
     final raw = _repo.getSetting(_serverKey(nb));
     if (raw is! Map || raw['org'] is! String) return null;
     return _serverAccount(raw['org'] as String)?.orgName;
+  }
+
+  // ── Classes in the sidebar (docs/server/19, owner 5 December) ─────────
+
+  final Map<String, ClassNotebookInfo?> _classInfo = {};
+
+  /// Where server notebook [nb] sits in a class, or null when it is not in
+  /// one (or not on a server). Read from its own `server.json`, which the
+  /// bridge keeps, and kept until the next sync change.
+  ClassNotebookInfo? classInfoOf(String nb) => _classInfo.putIfAbsent(nb, () {
+        if (debugClassInfo != null) return debugClassInfo!(nb);
+        final raw = _repo.getSetting(_serverKey(nb));
+        if (raw is! Map || raw['space'] is! String || raw['org'] is! String) {
+          return null;
+        }
+        final dir = notebookLogDir(nb);
+        final st = dir == null ? null : ServerNotebookState.load(dir);
+        return ClassNotebookInfo(
+          spaceKey: '${raw['org']}/${raw['space']}',
+          kind: st?.kind,
+          level: st?.level ?? 'read',
+          ended: raw['ended'] == true || st?.state == 'archived',
+        );
+      });
+
+  /// The class [key] (`<org>/<space>`) as this device last heard of it. A
+  /// class no longer in the server's list still has a name here, from the
+  /// `spacesSeen` setting, and is marked ended.
+  ClassSpace? classSpace(String key) {
+    if (debugClassSpace != null) return debugClassSpace!(key);
+    final slash = key.indexOf('/');
+    if (slash < 0) return null;
+    final org = key.substring(0, slash), id = key.substring(slash + 1);
+    final a = _serverAccount(org);
+    final live = a?.spaces.where((s) => s['id'] == id).firstOrNull;
+    final seen = (_repo.getSetting(_spacesSeenKey) as Map?)?[key];
+    final s = live ?? (seen is Map ? seen : null);
+    if (s == null || s['name'] is! String) return null;
+    return ClassSpace(
+      key: key,
+      name: s['name'] as String,
+      color: s['color'] as String?,
+      lead: s['role'] == 'lead',
+      ended: live == null,
+    );
+  }
+
+  /// For screenshots and tests: classes without a server.
+  @visibleForTesting
+  ClassNotebookInfo? Function(String nb)? debugClassInfo;
+  @visibleForTesting
+  ClassSpace? Function(String key)? debugClassSpace;
+
+  static const _spacesSeenKey = 'serverSpacesSeen';
+  static const _classFoldKey = 'classFolded';
+
+  /// The notebooks column sorted into the person's own and each class.
+  SidebarLayout get sidebarLayout => layoutSidebar(shownNotebooks,
+      infoOf: classInfoOf, spaceOf: classSpace);
+
+  /// Classes this device asked to join and is still waiting on: the title
+  /// and who decides, for the sidebar's waiting line.
+  List<({String title, String? approver})> get waitingClasses => [
+        for (final a in serverAccounts())
+          if (a.waiting && a.waitingFor?['title'] is String)
+            (
+              title: a.waitingFor!['title'] as String,
+              approver: a.waitingFor!['approver'] as String?
+            )
+      ];
+
+  bool isClassFolded(String key) =>
+      ((_repo.getSetting(_classFoldKey) as List?) ?? const []).contains(key);
+
+  void setClassFolded(String key, bool folded) {
+    final list = [
+      ...((_repo.getSetting(_classFoldKey) as List?) ?? const [])
+          .whereType<String>()
+          .where((k) => k != key),
+      if (folded) key,
+    ];
+    _repo.setSetting(_classFoldKey, list.isEmpty ? null : list);
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// Fold every notebook in [block], and the class with them.
+  void foldClass(ClassBlock block) {
+    for (final n in [...block.notebooks, ...block.students, ...block.groups]) {
+      if (isNotebookUnfolded(n.id)) setNotebookUnfolded(n.id, false);
+    }
+  }
+
+  /// Hide all of [block]'s notebooks from the sidebar (Manage shows them).
+  void hideClass(ClassBlock block) {
+    for (final n in [...block.notebooks, ...block.students, ...block.groups]) {
+      if (n.id != notebookId) setNotebookHidden(n.id, true);
+    }
+  }
+
+  /// The class block the open notebook is a student's work in, for the
+  /// teacher's next-student strip; null otherwise.
+  ClassBlock? get openStudentClass {
+    final nb = notebookId;
+    if (nb == null) return null;
+    final info = classInfoOf(nb);
+    if (info == null || info.kind != 'part') return null;
+    for (final b in sidebarLayout.classes) {
+      if (b.students.any((n) => n.id == nb)) return b;
+    }
+    return null;
+  }
+
+  /// Open [student]'s work at the page with the same title as the one open
+  /// now, or at their first page (docs/server/19 §3).
+  Future<void> openStudentAtSamePage(NotebookRef student) async {
+    final open = pageId == null ? null : node(pageId!);
+    final title = open?.title.trim().toLowerCase();
+    await selectNotebook(student.id);
+    setNotebookUnfolded(student.id, true);
+    if (title == null || title.isEmpty) return;
+    final match = nodes
+        .where((n) =>
+            n.kind == NodeKind.page && n.title.trim().toLowerCase() == title)
+        .firstOrNull;
+    if (match != null) await selectPage(match.id);
+  }
+
+  /// The notebooks column widens once, the first time a class appears, when
+  /// the person has never set its width themselves (docs/server/19 §1).
+  void _widenForClasses() {
+    if (_repo.getSetting('navSectionsW') != null) return;
+    if (navSectionsW >= kClassColumnWidth) return;
+    navSectionsW = kClassColumnWidth;
+    _repo.setSetting('navSectionsW', navSectionsW);
+  }
+
+  /// Keep [session]'s classes, and mark this server's class notebooks that are
+  /// no longer listed as ended. Nothing on the device is removed (owner,
+  /// 5 December): an ended class stays, read-only, until the person leaves.
+  void _keepClasses(ServerAccount account, ServerSession session) {
+    account.keepSpaces(session.spaces);
+    final seen = Map<String, dynamic>.from(
+        (_repo.getSetting(_spacesSeenKey) as Map?) ?? const {});
+    for (final s in session.spaces) {
+      if (s['id'] is String) seen['${account.org}/${s['id']}'] = s;
+    }
+    _repo.setSetting(_spacesSeenKey, seen);
+    final listed = <String, Map<String, dynamic>>{
+      for (final n in session.notebooks)
+        if (n['id'] is String) n['id'] as String: n
+    };
+    for (final n in [..._repo.notebooks]) {
+      final raw = _repo.getSetting(_serverKey(n.id));
+      if (raw is! Map || raw['org'] != account.org) continue;
+      final serverId = raw['notebook'];
+      final now = listed[serverId];
+      final next = Map<String, dynamic>.from(raw);
+      if (now != null) {
+        if (now['space'] is String) next['space'] = now['space'];
+        next.remove('ended');
+      } else if (next['space'] is String) {
+        next['ended'] = true;
+      }
+      if (next.toString() != raw.toString()) {
+        _repo.setSetting(_serverKey(n.id), next);
+      }
+    }
+    if (session.spaces.isNotEmpty) _widenForClasses();
+    _classInfo.clear();
+    navRevision++;
   }
 
   /// **Bring [account]'s notebooks onto this device**: each one the person may
@@ -1713,6 +1899,7 @@ class AppState extends ChangeNotifier
             when o == account.org)
           id
     };
+    _keepClasses(account, session);
     var added = 0;
     for (final n in session.notebooks) {
       final id = n['id'];
@@ -1738,7 +1925,11 @@ class AppState extends ChangeNotifier
         ..state = n['state'] as String? ?? 'active';
       st.save();
       final ref = await _repo.adoptLogDirectory(dir, title: title);
-      _repo.setSetting(_serverKey(ref.id), {'org': account.org, 'notebook': id});
+      _repo.setSetting(_serverKey(ref.id), {
+        'org': account.org,
+        'notebook': id,
+        if (n['space'] is String) 'space': n['space'],
+      });
       // **Read in all the way before it is listed or opened**, for the reason
       // joinNotebookFromFolder gives: a page opened half-folded is an old page.
       final bridge = _serverBridgeFor(ref.id);
@@ -4562,6 +4753,7 @@ class AppState extends ChangeNotifier
   void _invalidateSyncStatus() {
     _deviceCountCache.clear();
     _syncStatusCache.clear();
+    _classInfo.clear();
   }
 
   final Map<String, ({SyncStatus status, int at})> _syncStatusCache = {};

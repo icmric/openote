@@ -11362,6 +11362,96 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Cloudflare refused that step. Try again, or check the account in Cloudflare.'**
   String get cfErrRefused;
+
+  /// Sidebar: a class's notebook of the teacher's material.
+  ///
+  /// In en, this message translates to:
+  /// **'Class material'**
+  String get classMaterial;
+
+  /// Sidebar: a student's own notebook in a class.
+  ///
+  /// In en, this message translates to:
+  /// **'My work'**
+  String get classMyWork;
+
+  /// Sidebar: the notebook everyone in a class can edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get classShared;
+
+  /// Sidebar: the folding row that holds every student's work (teachers).
+  ///
+  /// In en, this message translates to:
+  /// **'Students'**
+  String get classStudents;
+
+  /// Sidebar: the folding row that holds a class's groups (teachers).
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get classGroups;
+
+  /// Sidebar: field that filters the students by name.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get classFind;
+
+  /// Sidebar: under a class the person asked to join; name is the teacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}'**
+  String classWaitingFor(String name);
+
+  /// Sidebar: under a class the person asked to join, when the teacher is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to join'**
+  String get classWaiting;
+
+  /// Sidebar: under a class that ended or that the person was removed from. Nothing is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended. You can still read it.'**
+  String get classEnded;
+
+  /// Tooltip on the lock: this class notebook can be read but not changed.
+  ///
+  /// In en, this message translates to:
+  /// **'You can view this. Only the teacher can change it.'**
+  String get classViewOnly;
+
+  /// Tooltip on the ⋮ of a class heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Class menu'**
+  String get classMenu;
+
+  /// Class heading menu: fold every notebook in the class.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold all'**
+  String get classFoldAll;
+
+  /// Tooltip: open the previous student's work at the same page (teachers).
+  ///
+  /// In en, this message translates to:
+  /// **'Previous student, same page'**
+  String get classPrevStudent;
+
+  /// Tooltip: open the next student's work at the same page (teachers).
+  ///
+  /// In en, this message translates to:
+  /// **'Next student, same page'**
+  String get classNextStudent;
+
+  /// Strip above a student's work: which student of how many, e.g. '14 of 28'.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String classStudentOf(int n, int total);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

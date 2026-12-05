@@ -1875,5 +1875,20 @@
   "cfErrTaken": "此账户已有名为“openote”的项目，但它不是 Openote 服务器。Openote 不会更改它。",
   "cfErrNotReady": "服务器未及时响应。请一分钟后再试。",
   "cfErrOffline": "Openote 无法连接 Cloudflare。请检查网络连接后重试。",
-  "cfErrRefused": "Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。"
+  "cfErrRefused": "Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。",
+  "classMaterial": "课堂资料",
+  "classMyWork": "我的作业",
+  "classShared": "共享",
+  "classStudents": "学生",
+  "classGroups": "小组",
+  "classFind": "查找",
+  "classWaitingFor": "等待{name}",
+  "classWaiting": "等待加入",
+  "classEnded": "已结束。你仍可以阅读。",
+  "classViewOnly": "你可以查看，只有老师可以修改。",
+  "classMenu": "班级菜单",
+  "classFoldAll": "全部折叠",
+  "classPrevStudent": "上一位学生，同一页",
+  "classNextStudent": "下一位学生，同一页",
+  "classStudentOf": "第{n}位，共{total}位"
 }

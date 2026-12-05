@@ -1875,5 +1875,20 @@
   "cfErrTaken": "Esta conta já tem algo chamado “openote” que não é um servidor Openote. O Openote não o vai alterar.",
   "cfErrNotReady": "O servidor não respondeu a tempo. Tente de novo daqui a um minuto.",
   "cfErrOffline": "O Openote não conseguiu contactar a Cloudflare. Verifique a ligação e tente de novo.",
-  "cfErrRefused": "A Cloudflare recusou esse passo. Tente de novo ou verifique a conta na Cloudflare."
+  "cfErrRefused": "A Cloudflare recusou esse passo. Tente de novo ou verifique a conta na Cloudflare.",
+  "classMaterial": "Material da turma",
+  "classMyWork": "O meu trabalho",
+  "classShared": "Partilhado",
+  "classStudents": "Alunos",
+  "classGroups": "Grupos",
+  "classFind": "Procurar",
+  "classWaitingFor": "À espera de {name}",
+  "classWaiting": "À espera de entrar",
+  "classEnded": "Terminada. Ainda a podes ler.",
+  "classViewOnly": "Podes vê-lo. Só o professor o pode alterar.",
+  "classMenu": "Menu da turma",
+  "classFoldAll": "Recolher tudo",
+  "classPrevStudent": "Aluno anterior, mesma página",
+  "classNextStudent": "Aluno seguinte, mesma página",
+  "classStudentOf": "{n} de {total}"
 }

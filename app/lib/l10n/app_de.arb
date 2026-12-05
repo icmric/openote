@@ -1875,5 +1875,20 @@
   "cfErrTaken": "Dieses Konto hat bereits etwas namens „openote“, das kein Openote-Server ist. Openote ändert es nicht.",
   "cfErrNotReady": "Der Server hat nicht rechtzeitig geantwortet. Versuche es in einer Minute erneut.",
   "cfErrOffline": "Openote konnte Cloudflare nicht erreichen. Prüfe deine Verbindung und versuche es erneut.",
-  "cfErrRefused": "Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare."
+  "cfErrRefused": "Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare.",
+  "classMaterial": "Unterrichtsmaterial",
+  "classMyWork": "Meine Arbeit",
+  "classShared": "Gemeinsam",
+  "classStudents": "Schüler",
+  "classGroups": "Gruppen",
+  "classFind": "Suchen",
+  "classWaitingFor": "Warten auf {name}",
+  "classWaiting": "Warten auf Beitritt",
+  "classEnded": "Beendet. Du kannst es weiterhin lesen.",
+  "classViewOnly": "Du kannst es ansehen. Nur die Lehrkraft kann es ändern.",
+  "classMenu": "Klassenmenü",
+  "classFoldAll": "Alle einklappen",
+  "classPrevStudent": "Vorheriger Schüler, gleiche Seite",
+  "classNextStudent": "Nächster Schüler, gleiche Seite",
+  "classStudentOf": "{n} von {total}"
 }

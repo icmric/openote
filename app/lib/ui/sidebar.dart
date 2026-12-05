@@ -11,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../l10n/study_words.dart';
 import '../state/app_state.dart';
+import '../state/class_sidebar.dart';
 import '../study/study_stats.dart';
 import '../theme/festive.dart';
 import '../theme/onote_theme.dart';
@@ -26,6 +27,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'open_notebook.dart';
+import 'sync_dot.dart';
 import 'toast.dart';
 
 Color _sectionColor(String? token, bool dark) => sectionColorFor(token, dark);
@@ -702,44 +704,111 @@ class _SidebarState extends State<Sidebar> {
     ];
 
     // Every shown notebook, in the person's order; the hat goes on the first.
-    final notebooks = app.shownNotebooks;
+    // Classes come after the person's own, each under its heading
+    // (docs/server/19).
+    final layout = app.sidebarLayout;
+    final first = layout.own.firstOrNull ??
+        layout.classes.firstOrNull?.notebooks.firstOrNull;
+    Widget block(NotebookRef nb,
+            {String? label, bool noIcon = false, bool classRow = false}) =>
+        // The row and its fold are ONE drop target: a notebook dragged
+        // over either is placed above or below the whole block, and a
+        // section dragged over either moves into this notebook.
+        _NotebookBlock(
+          key: ValueKey('nb-block-${nb.id}'),
+          app: app,
+          notebook: nb,
+          classRow: classRow,
+          row: _NotebookRow(
+              key: ValueKey('nb-row-${nb.id}'),
+              app: app,
+              notebook: nb,
+              label: label,
+              noIcon: noIcon,
+              classRow: classRow,
+              festive: nb.id == first?.id && app.festiveDecorations),
+          fold: _Reveal(
+            key: ValueKey('nb-fold-${nb.id}'),
+            open: app.isNotebookUnfolded(nb.id),
+            builder: (_) => Padding(
+              padding: EdgeInsets.only(left: noIcon ? 30 : 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children:
+                    nb.id == app.notebookId ? mine : _otherTree(nb.id, dark),
+              ),
+            ),
+          ),
+        );
     return _DropAtEnd(
       app: app,
       kind: NodeKind.section,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 8),
         children: [
-          for (final (i, nb) in notebooks.indexed)
-            // The row and its fold are ONE drop target: a notebook dragged
-            // over either is placed above or below the whole block, and a
-            // section dragged over either moves into this notebook.
-            _NotebookBlock(
-              key: ValueKey('nb-block-${nb.id}'),
-              app: app,
-              notebook: nb,
-              row: _NotebookRow(
-                  key: ValueKey('nb-row-${nb.id}'),
-                  app: app,
-                  notebook: nb,
-                  festive: i == 0 && app.festiveDecorations),
-              fold: _Reveal(
-                key: ValueKey('nb-fold-${nb.id}'),
-                open: app.isNotebookUnfolded(nb.id),
-                builder: (_) => Padding(
-                  padding: const EdgeInsets.only(left: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children:
-                        nb.id == app.notebookId
-                            ? mine
-                            : _otherTree(nb.id, dark),
-                  ),
-                ),
-              ),
-            ),
+          for (final nb in layout.own) block(nb),
+          for (final c in layout.classes)
+            ..._classBlock(context, c, block),
+          for (final w in app.waitingClasses) ...[
+            _ClassHeading(app: app, title: w.title),
+            _ClassNote(
+                text: w.approver == null
+                    ? l.classWaiting
+                    : l.classWaitingFor(w.approver!),
+                busy: true),
+          ],
         ],
       ),
     );
+  }
+
+  /// One class: its heading, then (unless folded) its notebooks, a teacher's
+  /// Students and Groups folds (docs/server/19 §2, §3).
+  List<Widget> _classBlock(BuildContext context, ClassBlock c,
+      Widget Function(NotebookRef, {String? label, bool noIcon, bool classRow})
+          block) {
+    final l = L.of(context);
+    final key = c.space.key;
+    final open = !app.isClassFolded(key);
+    String? labelOf(NotebookRef n) => switch (app.classInfoOf(n.id)?.kind) {
+          'material' => l.classMaterial,
+          'shared' => l.classShared,
+          'part' => l.classMyWork,
+          _ => null,
+        };
+    // Students and Groups start folded: the key records them OPEN.
+    final studentsKey = '$key#students-open', groupsKey = '$key#groups-open';
+    return [
+      _ClassHeading(app: app, title: c.space.name, block: c),
+      if (open) ...[
+        if (c.ended) _ClassNote(text: l.classEnded),
+        for (final n in c.notebooks)
+          block(n, label: labelOf(n), classRow: true),
+        if (c.students.isNotEmpty) ...[
+          _FoldRow(
+              app: app,
+              foldKey: studentsKey,
+              icon: Icons.group_outlined,
+              label: l.classStudents,
+              count: c.students.length),
+          if (app.isClassFolded(studentsKey))
+            _StudentList(
+                key: ValueKey('students-$key'),
+                students: c.students,
+                row: (n) => block(n, noIcon: true, classRow: true)),
+        ],
+        if (c.groups.isNotEmpty) ...[
+          _FoldRow(
+              app: app,
+              foldKey: groupsKey,
+              icon: Icons.workspaces_outlined,
+              label: l.classGroups,
+              count: c.groups.length),
+          if (app.isClassFolded(groupsKey))
+            for (final n in c.groups) block(n, noIcon: true, classRow: true),
+        ],
+      ],
+    ];
   }
 
   /// Another notebook's groups and sections, from its own file. A click on a
@@ -3535,6 +3604,11 @@ Future<void> _onPage(AppState app, String pageId, Future<void> Function() body)
 bool _movableInto(AppState app, String id, String notebookId) {
   final from = app.notebookOfNode(id);
   if (from == null || from == notebookId) return false;
+  // A class's notebooks keep what is in them: nothing is dragged out of one
+  // (copy and paste instead), and nothing into one this person can only view
+  // (docs/server/19 §6).
+  if (app.classInfoOf(from) != null) return false;
+  if (app.classInfoOf(notebookId)?.readOnly ?? false) return false;
   final k = app.treeOf(from).firstWhere((n) => n.id == id).kind;
   return k == NodeKind.section || k == NodeKind.sectionGroup;
 }
@@ -3591,18 +3665,26 @@ class _NotebookBlock extends StatelessWidget {
     required this.notebook,
     required this.row,
     required this.fold,
+    this.classRow = false,
   });
   final AppState app;
   final NotebookRef notebook;
   final Widget row;
   final Widget fold;
 
+  /// A class's notebook: its place comes from the class, so notebooks are not
+  /// reordered onto or around it.
+  final bool classRow;
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
     int indexOf(String id) =>
         app.orderedNotebooks.indexWhere((n) => n.id == id);
-    bool isNotebook(String id) => app.notebooks.any((n) => n.id == id);
+    bool isNotebook(String id) =>
+        app.notebooks.any((n) => n.id == id) &&
+        !classRow &&
+        app.classInfoOf(id) == null;
     final scheme = Theme.of(context).colorScheme;
     // A section of THIS notebook, when this is the open one: dropping it on
     // the notebook's own row takes it out of its group to the end.
@@ -3613,7 +3695,7 @@ class _NotebookBlock extends StatelessWidget {
       onWillAcceptWithDetails: (d) =>
           (d.data != notebook.id && isNotebook(d.data)) ||
           _movableInto(app, d.data, notebook.id) ||
-          ownSection(d.data),
+          (ownSection(d.data) && !classRow),
       onMove: (d) {
         if (isNotebook(d.data)) return;
         _DropPill.show(
@@ -3748,10 +3830,25 @@ class _NotebookRow extends StatefulWidget {
     required this.app,
     required this.notebook,
     required this.festive,
+    this.label,
+    this.noIcon = false,
+    this.classRow = false,
   });
   final AppState app;
   final NotebookRef notebook;
   final bool festive;
+
+  /// The name shown in place of the notebook's own: a class's notebooks are
+  /// named in the app's words (*Class material*, *My work*, *Shared*), never
+  /// in the server's.
+  final String? label;
+
+  /// A student's row under Students: the name, no mark, so names have room.
+  final bool noIcon;
+
+  /// In a class (docs/server/19): not dragged, and its menu has nothing that
+  /// belongs to the class (rename, merge, recycle bin).
+  final bool classRow;
 
   @override
   State<_NotebookRow> createState() => _NotebookRowState();
@@ -3761,6 +3858,7 @@ class _NotebookRowState extends State<_NotebookRow> {
   AppState get app => widget.app;
   NotebookRef get notebook => widget.notebook;
   bool get festive => widget.festive;
+  bool _hover = false;
 
   /// The row's place in the keyboard, so a click on a notebook and a press of
   /// Delete is aimed at THE NOTEBOOK, as it is for a section or a page. Without
@@ -3774,6 +3872,8 @@ class _NotebookRowState extends State<_NotebookRow> {
           return KeyEventResult.ignored;
         }
         if (_textFieldHasKeyboard()) return KeyEventResult.ignored;
+        // A class's notebook belongs to the class (docs/server/19 §5).
+        if (widget.classRow) return KeyEventResult.ignored;
         moveNotebookToBin(context, app, notebook);
         return KeyEventResult.handled;
       });
@@ -3787,6 +3887,7 @@ class _NotebookRowState extends State<_NotebookRow> {
   Future<void> _menu(BuildContext context, Offset at) async {
     final l = L.of(context);
     final hidden = app.isNotebookHidden(notebook.id);
+    final viewOnly = app.classInfoOf(notebook.id)?.readOnly ?? false;
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
     PopupMenuItem<String> item(String v, IconData icon, String label) =>
         PopupMenuItem<String>(
@@ -3802,22 +3903,28 @@ class _NotebookRowState extends State<_NotebookRow> {
       context: context,
       position: RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
       items: [
-        item('rename', Icons.edit_outlined, l.nbRename),
-        item('section', Icons.add, l.navNewSection),
-        item('group', Icons.create_new_folder_outlined, l.navNewSectionGroup),
-        const PopupMenuDivider(),
+        if (!widget.classRow) item('rename', Icons.edit_outlined, l.nbRename),
+        if (!viewOnly) ...[
+          item('section', Icons.add, l.navNewSection),
+          item('group', Icons.create_new_folder_outlined,
+              l.navNewSectionGroup),
+        ],
+        if (!widget.classRow || !viewOnly) const PopupMenuDivider(),
         item('details', Icons.sync, l.navNotebookDetails),
         item('export', Icons.ios_share_outlined, l.navMenuExport),
-        // Only when there is somewhere else for it to go.
-        if (app.notebooks.length >= 2)
+        // Only when there is somewhere else for it to go. A class's notebook
+        // belongs to the class (docs/server/19 §5).
+        if (app.notebooks.length >= 2 && !widget.classRow)
           item('merge', Icons.merge_type, l.mergeMenu),
         const PopupMenuDivider(),
         item('hide', hidden ? Icons.visibility_outlined
             : Icons.visibility_off_outlined,
             hidden ? l.nbdShow : l.nbdHide),
-        const PopupMenuDivider(),
-        _nodeItem('delete', Icons.delete_outline, l.nbMoveToBin,
-            danger: true),
+        if (!widget.classRow) ...[
+          const PopupMenuDivider(),
+          _nodeItem('delete', Icons.delete_outline, l.nbMoveToBin,
+              danger: true),
+        ],
       ],
     );
     if (!context.mounted) return;
@@ -3849,7 +3956,9 @@ class _NotebookRowState extends State<_NotebookRow> {
   }
 
   @override
-  Widget build(BuildContext context) => Draggable<String>(
+  Widget build(BuildContext context) => widget.classRow
+      ? _row(context)
+      : Draggable<String>(
         data: notebook.id,
         dragAnchorStrategy: pointerDragAnchorStrategy,
         feedback: dragChip(context, notebook.title, Icons.menu_book_outlined),
@@ -3864,11 +3973,23 @@ class _NotebookRowState extends State<_NotebookRow> {
     final open = app.isNotebookUnfolded(notebook.id);
     final hidden = app.isNotebookHidden(notebook.id);
     final synced = app.syncStatus(notebook.id).isSynced;
-    final colour = sectionColorIn(context, app.notebookColour(notebook.id));
+    final info = widget.classRow ? app.classInfoOf(notebook.id) : null;
+    // A class's notebooks wear the class's colour (docs/server/19 §1).
+    final classColour = info == null ? null : app.classSpace(info.spaceKey)?.color;
+    final colour = sectionColorIn(
+        context, classColour ?? app.notebookColour(notebook.id));
+    final trouble = info != null &&
+        syncStateOf(app, notebook.id) == SyncState.serverTrouble;
+    // ⋮ on hover, on the open notebook, or with the keyboard on the row; the
+    // right-click and long-press menus are always there (docs/server/19 §1).
+    final showMore = _hover || current || _rowFocus.hasFocus;
     Offset down = Offset.zero;
     return Opacity(
       opacity: hidden ? .55 : 1,
-      child: InkWell(
+      child: MouseRegion(
+       onEnter: (_) => setState(() => _hover = true),
+       onExit: (_) => setState(() => _hover = false),
+       child: InkWell(
         focusNode: _rowFocus,
         mouseCursor: WidgetStateMouseCursor.clickable,
         hoverColor: Theme.of(context).hoverColor,
@@ -3902,11 +4023,14 @@ class _NotebookRowState extends State<_NotebookRow> {
               color: s.textSecondary,
               onPressed: () => app.setNotebookUnfolded(notebook.id, !open),
             ),
-            festiveDecorated(
-                enabled: festive, child: NotebookIcon(color: colour, size: 16)),
-            const SizedBox(width: 7),
+            if (!widget.noIcon) ...[
+              festiveDecorated(
+                  enabled: festive,
+                  child: NotebookIcon(color: colour, size: 16)),
+              const SizedBox(width: 7),
+            ],
             Expanded(
-              child: Text(notebook.title,
+              child: Text(widget.label ?? notebook.title,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       fontSize: 12,
@@ -3919,6 +4043,22 @@ class _NotebookRowState extends State<_NotebookRow> {
                   size: 13, color: OnoteColors.success,
                   semanticLabel: l.navNotebookSynced),
             ],
+            if (info != null && info.readOnly && !trouble) ...[
+              const SizedBox(width: 4),
+              Tooltip(
+                message: l.classViewOnly,
+                child: Icon(Icons.lock_outline,
+                    size: 14, color: s.textSecondary),
+              ),
+            ],
+            if (trouble) ...[
+              const SizedBox(width: 4),
+              Tooltip(
+                message: serverTooltip(app, notebook.id, l),
+                child: Icon(Icons.sync_problem,
+                    size: 14, color: s.warning),
+              ),
+            ],
             if (hidden)
               IconTap(
                 icon: Icons.visibility_off_outlined,
@@ -3929,7 +4069,7 @@ class _NotebookRowState extends State<_NotebookRow> {
                 color: s.textSecondary,
                 onPressed: () => app.setNotebookHidden(notebook.id, false),
               ),
-            Builder(
+            if (showMore) Builder(
               builder: (b) => IconTap(
                 icon: Icons.more_vert,
                 label: l.navNotebookMenu,
@@ -3946,6 +4086,7 @@ class _NotebookRowState extends State<_NotebookRow> {
             const SizedBox(width: 2),
           ]),
         ),
+       ),
       ),
     );
   }
@@ -4095,6 +4236,288 @@ class _NotebooksPlace extends StatelessWidget {
             size: 15,
             onPressed: () => app.setRevealHidden(!app.revealHidden),
           ),
+      ]),
+    );
+  }
+}
+
+// ── Classes (docs/server/19, owner 5 December) ───────────────────────────
+
+/// A class's heading: drawn like the column's own Notebooks heading (11 px,
+/// bold, letter-spaced capitals, `textSecondary`) with a fold caret, the sync
+/// warning when its server can't be reached, and ⋮ on hover. A heading with
+/// no [block] is a class still waiting for its teacher.
+class _ClassHeading extends StatefulWidget {
+  const _ClassHeading({required this.app, required this.title, this.block});
+  final AppState app;
+  final String title;
+  final ClassBlock? block;
+
+  @override
+  State<_ClassHeading> createState() => _ClassHeadingState();
+}
+
+class _ClassHeadingState extends State<_ClassHeading> {
+  bool _hover = false;
+
+  Future<void> _menu(BuildContext context, Offset at) async {
+    final b = widget.block;
+    if (b == null) return;
+    final l = L.of(context);
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final chosen = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
+      items: [
+        _nodeItem('fold', Icons.unfold_less, l.classFoldAll),
+        _nodeItem('hide', Icons.visibility_off_outlined, l.nbdHide),
+      ],
+    );
+    switch (chosen) {
+      case 'fold':
+        widget.app.foldClass(b);
+      case 'hide':
+        widget.app.hideClass(b);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final app = widget.app;
+    final b = widget.block;
+    final key = b?.space.key;
+    final open = key == null || !app.isClassFolded(key);
+    final troubled = b == null
+        ? null
+        : [...b.notebooks, ...b.students, ...b.groups]
+            .where((n) => syncStateOf(app, n.id) == SyncState.serverTrouble)
+            .firstOrNull;
+    Offset down = Offset.zero;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+      decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: s.border))),
+      padding: const EdgeInsets.only(top: 6),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          borderRadius: BorderRadius.circular(6),
+          hoverColor: Theme.of(context).hoverColor,
+          onTapDown: (d) => down = d.globalPosition,
+          onTap: key == null ? null : () => app.setClassFolded(key, open),
+          onSecondaryTapUp: (d) => _menu(context, d.globalPosition),
+          onLongPress: () => _menu(context, down),
+          child: SizedBox(
+            height: 30,
+            child: Row(children: [
+              IconTap(
+                icon: Icons.chevron_right,
+                turns: open ? .25 : 0,
+                turnDuration: _Reveal.duration,
+                label: open
+                    ? l.navFoldNotebook(widget.title)
+                    : l.navUnfoldNotebook(widget.title),
+                size: 15,
+                width: 22,
+                height: 28,
+                color: s.textSecondary,
+                onPressed: key == null
+                    ? null
+                    : () => app.setClassFolded(key, open),
+              ),
+              Expanded(
+                child: Tooltip(
+                  message: widget.title,
+                  waitDuration: const Duration(milliseconds: 600),
+                  child: Text(widget.title.toUpperCase(),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: .6,
+                          color: s.textSecondary)),
+                ),
+              ),
+              if (troubled != null) ...[
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: serverTooltip(app, troubled.id, l),
+                  child: Icon(Icons.sync_problem, size: 14, color: s.warning),
+                ),
+              ],
+              if (b != null && _hover)
+                Builder(
+                  builder: (bc) => IconTap(
+                    icon: Icons.more_vert,
+                    label: l.classMenu,
+                    size: 15,
+                    width: 24,
+                    height: 26,
+                    color: s.textSecondary,
+                    onPressed: () {
+                      final box = bc.findRenderObject() as RenderBox;
+                      _menu(bc,
+                          box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+                    },
+                  ),
+                ),
+              const SizedBox(width: 2),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One `caption` line under a class heading: *Ended…*, or *Waiting for…*
+/// with a small spinner.
+class _ClassNote extends StatelessWidget {
+  const _ClassNote({required this.text, this.busy = false});
+  final String text;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 2, 10, 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (busy) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: SizedBox(
+                width: 11,
+                height: 11,
+                child: CircularProgressIndicator(
+                    strokeWidth: 1.6,
+                    color: Theme.of(context).colorScheme.primary)),
+          ),
+          const SizedBox(width: 7),
+        ],
+        Expanded(
+          child: Text(text,
+              style: TextStyle(
+                  fontSize: 11, height: 1.35, color: s.textSecondary)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// A teacher's *Students* or *Groups* row: a fold with an icon and a count.
+/// Starts folded; [foldKey] records it open.
+class _FoldRow extends StatelessWidget {
+  const _FoldRow({
+    required this.app,
+    required this.foldKey,
+    required this.icon,
+    required this.label,
+    required this.count,
+  });
+  final AppState app;
+  final String foldKey;
+  final IconData icon;
+  final String label;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final open = app.isClassFolded(foldKey);
+    void toggle() => app.setClassFolded(foldKey, !open);
+    return InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
+      hoverColor: Theme.of(context).hoverColor,
+      onTap: toggle,
+      child: SizedBox(
+        height: 32,
+        child: Row(children: [
+          IconTap(
+            icon: Icons.chevron_right,
+            turns: open ? .25 : 0,
+            turnDuration: _Reveal.duration,
+            label: open ? l.navFoldNotebook(label) : l.navUnfoldNotebook(label),
+            size: 15,
+            width: 22,
+            height: 28,
+            color: s.textSecondary,
+            onPressed: toggle,
+          ),
+          Icon(icon, size: 16, color: s.textSecondary),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(label,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: s.textSecondary)),
+          ),
+          Text('$count',
+              style: TextStyle(fontSize: 11, color: s.textSecondary)),
+          const SizedBox(width: 8),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A teacher's students, one row each, with *Find* above them once there are
+/// more than ten (docs/server/19 §3).
+class _StudentList extends StatefulWidget {
+  const _StudentList({super.key, required this.students, required this.row});
+  final List<NotebookRef> students;
+  final Widget Function(NotebookRef) row;
+
+  @override
+  State<_StudentList> createState() => _StudentListState();
+}
+
+class _StudentListState extends State<_StudentList> {
+  final _find = TextEditingController();
+
+  @override
+  void dispose() {
+    _find.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final shown = filterStudents(widget.students, _find.text);
+    return Padding(
+      padding: const EdgeInsets.only(left: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (widget.students.length > kStudentsFindAbove)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+            child: SizedBox(
+              height: 28,
+              child: TextField(
+                controller: _find,
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(fontSize: 12, color: s.textPrimary),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: l.classFind,
+                  prefixIcon: Icon(Icons.search, size: 15, color: s.textSecondary),
+                  prefixIconConstraints:
+                      const BoxConstraints(minWidth: 28, minHeight: 20),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                ),
+              ),
+            ),
+          ),
+        for (final n in shown) widget.row(n),
       ]),
     );
   }
