@@ -7337,10 +7337,6 @@ class LFr extends L {
   String get settingsServersHint => 'Les serveurs que cet appareil a rejoints';
 
   @override
-  String get serversNone =>
-      'Cet appareil n’a rejoint aucun serveur. Pour en rejoindre un, choisissez Ajouter un carnet, puis Rejoindre avec un code.';
-
-  @override
   String serversJoinedAs(String name) {
     return 'Rejoint en tant que $name';
   }
@@ -7389,10 +7385,6 @@ class LFr extends L {
   String serverSyncsWhenOpen(String org) {
     return 'Se synchronise avec « $org » quand il est ouvert';
   }
-
-  @override
-  String get serverReadyPersonal =>
-      'Cet appareil l’a rejoint. Ensuite, ouvrez les détails d’un carnet et choisissez Déplacer vers mon serveur. Pour synchroniser un autre appareil, utilisez Ajouter un appareil dans Réglages, Connexions, Serveurs.';
 
   @override
   String get serverReadyOrg =>
@@ -7507,4 +7499,35 @@ class LFr extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare a refusé cette étape. Réessayez, ou vérifiez le compte sur Cloudflare.';
+
+  @override
+  String get serversEmptyTitle => 'Aucun serveur pour l’instant';
+
+  @override
+  String get serversEmptyBody =>
+      'Rejoignez-en un avec un code de la personne qui le gère, ou configurez le vôtre.';
+
+  @override
+  String get serversConnected => 'Connecté';
+
+  @override
+  String get serversWhenOpen =>
+      'Se synchronise quand l’un de ses carnets est ouvert';
+
+  @override
+  String get serverReadyJoined => 'Cet appareil l’a rejoint.';
+
+  @override
+  String get serverReadyMoveTitle => 'Y déplacer un carnet';
+
+  @override
+  String get serverReadyMoveBody =>
+      'Ouvrez les détails d’un carnet et choisissez Déplacer vers mon serveur.';
+
+  @override
+  String get serverReadyDeviceTitle => 'L’utiliser sur un autre appareil';
+
+  @override
+  String get serverReadyDeviceBody =>
+      'L’autre appareil reçoit un code qui ne fonctionne qu’une fois. Aucune approbation n’est nécessaire.';
 }

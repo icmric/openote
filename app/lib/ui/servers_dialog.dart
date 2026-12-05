@@ -13,11 +13,14 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
+import '../sync/server_bridge.dart' show ServerLinkState;
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show serverProblemText;
+import 'join_server_dialog.dart' show serverProblemText, showJoinServerDialog;
 import 'onote_dialog.dart';
+import 'setup_server_dialog.dart' show showSetupServerDialog;
+import 'sync_dot.dart';
 import 'toast.dart';
 
 Future<void> showServersDialog(BuildContext context, AppState app) =>
@@ -70,11 +73,26 @@ class _ServersDialogState extends State<ServersDialog> {
     final line = [
       shownAddress(a.origin),
       _kindName(l, a.kind),
-      if (a.state == JoinState.pending)
-        l.serverWaiting
-      else if (joined && a.name.isNotEmpty)
-        l.serversJoinedAs(a.name),
+      if (joined && a.name.isNotEmpty) l.serversJoinedAs(a.name),
     ].join(' · ');
+    // Said plainly, with the same dot as the notebook list (mockup A7). Only
+    // the open notebook keeps a connection, so a server none of whose
+    // notebooks is open says when it syncs instead of guessing.
+    final link = widget.app.serverAccountLinkState(a);
+    final (SyncState dot, String status) = a.state == JoinState.pending
+        ? (SyncState.connecting, l.serverWaiting)
+        : switch (link) {
+            ServerLinkState.connected => (SyncState.synced, l.serversConnected),
+            ServerLinkState.connecting => (
+                SyncState.connecting,
+                l.serverConnecting
+              ),
+            ServerLinkState.offline || ServerLinkState.stopped => (
+                SyncState.serverTrouble,
+                l.serverNotConnected
+              ),
+            _ => (SyncState.local, l.serversWhenOpen),
+          };
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
@@ -84,7 +102,7 @@ class _ServersDialogState extends State<ServersDialog> {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(children: [
-        Icon(Icons.dns_outlined, size: 18, color: s.textSecondary),
+        Icon(Icons.dns_outlined, size: OnoteIcon.md, color: s.textSecondary),
         const SizedBox(width: 10),
         Expanded(
           child:
@@ -96,6 +114,16 @@ class _ServersDialogState extends State<ServersDialog> {
             Text(line,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11, color: s.textSecondary)),
+            const SizedBox(height: 4),
+            Row(children: [
+              SyncStateDot(state: dot),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(status,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: s.textSecondary)),
+              ),
+            ]),
           ]),
         ),
         if (joined) ...[
@@ -119,6 +147,53 @@ class _ServersDialogState extends State<ServersDialog> {
     );
   }
 
+  /// No server yet: say so, and offer the two ways to get one right here
+  /// rather than naming a menu to find them in.
+  Widget _empty(L l) {
+    final s = context.surfaces;
+    final app = widget.app;
+    void then(Future<void> Function(BuildContext) open) {
+      final nav = Navigator.of(context);
+      nav.pop();
+      open(nav.context);
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
+      decoration: BoxDecoration(
+        color: s.chrome2,
+        border: Border.all(color: s.border),
+        borderRadius: OnoteRadius.mdAll,
+      ),
+      child: Column(children: [
+        Icon(Icons.dns_outlined, size: 28, color: s.textSecondary),
+        const SizedBox(height: 10),
+        Text(l.serversEmptyTitle,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(l.serversEmptyBody,
+            textAlign: TextAlign.center,
+            style:
+                TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary)),
+        const SizedBox(height: 16),
+        Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                  onPressed: () => then((c) => showJoinServerDialog(c, app)),
+                  icon: const Icon(Icons.vpn_key_outlined, size: OnoteIcon.sm),
+                  label: Text(l.serverJoinTitle)),
+              OutlinedButton.icon(
+                  onPressed: () => then((c) => showSetupServerDialog(c, app)),
+                  icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
+                  label: Text(l.serverSetupTitle)),
+            ]),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -132,15 +207,8 @@ class _ServersDialogState extends State<ServersDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: servers.isEmpty
-                ? [
-                    Text(l.serversNone,
-                        style: TextStyle(
-                            fontSize: 13,
-                            height: 1.45,
-                            color: context.surfaces.textSecondary))
-                  ]
-                : servers.map(_server).toList(),
+            children:
+                servers.isEmpty ? [_empty(l)] : servers.map(_server).toList(),
           ),
         ),
       ),

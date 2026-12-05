@@ -158,6 +158,16 @@ class SyncDot extends StatelessWidget {
   }
 }
 
+/// The dot alone, for a [SyncState] worked out elsewhere (the Servers list).
+class SyncStateDot extends StatelessWidget {
+  const SyncStateDot({super.key, required this.state});
+  final SyncState state;
+
+  @override
+  Widget build(BuildContext context) =>
+      _Dot(state: state, surfaces: context.surfaces);
+}
+
 class _Dot extends StatelessWidget {
   const _Dot({required this.state, required this.surfaces});
 

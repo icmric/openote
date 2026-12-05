@@ -21,6 +21,7 @@
 // box because they come from the *OS* fallback chain (`onoteFontFallback`),
 // which no test environment has. That one is a known artifact, not an app bug.
 import 'dart:async' show unawaited;
+import 'dart:convert' show jsonEncode;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -1004,6 +1005,35 @@ void main() {
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 4))),
     'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
+    // Two servers joined: one approved, one still waiting for an answer.
+    'servers-joined': (t, app, c) async {
+      final accounts = [
+        {
+          'origin': 'https://notes.example.workers.dev',
+          'org': 'org-a',
+          'orgName': "Eric's notebooks",
+          'kind': 'personal',
+          'device': 'dev-a',
+          'name': 'Eric',
+          'state': 'approved',
+        },
+        {
+          'origin': 'https://notes.riverside.example',
+          'org': 'org-b',
+          'orgName': 'Riverside High School',
+          'kind': 'school',
+          'device': 'dev-b',
+          'name': 'Eric',
+          'state': 'pending',
+        },
+      ];
+      for (final a in accounts) {
+        File('${app.workspacePath}/servers/${a['org']}/account.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode(a));
+      }
+      unawaited(showServersDialog(c, app));
+    },
     'add-device': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => AddDeviceDialog(

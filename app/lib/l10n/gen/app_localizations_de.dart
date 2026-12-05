@@ -7332,10 +7332,6 @@ class LDe extends L {
       'Die Server, denen dieses Gerät beigetreten ist';
 
   @override
-  String get serversNone =>
-      'Dieses Gerät ist keinem Server beigetreten. Wähle zum Beitreten Notizbuch hinzufügen, dann Mit Code beitreten.';
-
-  @override
   String serversJoinedAs(String name) {
     return 'Beigetreten als $name';
   }
@@ -7384,10 +7380,6 @@ class LDe extends L {
   String serverSyncsWhenOpen(String org) {
     return 'Synchronisiert mit „$org“, wenn geöffnet';
   }
-
-  @override
-  String get serverReadyPersonal =>
-      'Dieses Gerät ist beigetreten. Öffne als Nächstes die Details eines Notizbuchs und wähle Auf meinen Server verschieben. Um ein weiteres Gerät zu synchronisieren, nutze Gerät hinzufügen unter Einstellungen, Verbindungen, Server.';
 
   @override
   String get serverReadyOrg => 'Dieses Gerät ist als erster Admin beigetreten.';
@@ -7502,4 +7494,35 @@ class LDe extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare.';
+
+  @override
+  String get serversEmptyTitle => 'Noch keine Server';
+
+  @override
+  String get serversEmptyBody =>
+      'Tritt mit einem Code von der Person bei, die ihn betreibt, oder richte deinen eigenen ein.';
+
+  @override
+  String get serversConnected => 'Verbunden';
+
+  @override
+  String get serversWhenOpen =>
+      'Synchronisiert, wenn eines seiner Notizbücher offen ist';
+
+  @override
+  String get serverReadyJoined => 'Dieses Gerät ist beigetreten.';
+
+  @override
+  String get serverReadyMoveTitle => 'Ein Notizbuch dorthin verschieben';
+
+  @override
+  String get serverReadyMoveBody =>
+      'Öffne die Details eines Notizbuchs und wähle Auf meinen Server verschieben.';
+
+  @override
+  String get serverReadyDeviceTitle => 'Auf einem anderen Gerät nutzen';
+
+  @override
+  String get serverReadyDeviceBody =>
+      'Das andere Gerät bekommt einen Code, der einmal funktioniert. Keine Bestätigung nötig.';
 }

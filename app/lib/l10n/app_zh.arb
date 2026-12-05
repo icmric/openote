@@ -1830,7 +1830,6 @@
   "serverErrAlreadySetUp": "此服务器已设置好。请改用代码加入。",
   "settingsServers": "服务器",
   "settingsServersHint": "此设备已加入的服务器",
-  "serversNone": "此设备尚未加入任何服务器。要加入，请选择“添加笔记本”，然后选择“用代码加入”。",
   "serversJoinedAs": "以 {name} 的身份加入",
   "serversAddDevice": "添加设备",
   "serversForget": "忘记",
@@ -1843,7 +1842,6 @@
   "addDeviceReplaces": "你的设备数量已达上限，新设备加入时“{device}”将被退出。",
   "serverConnectedTo": "已连接到“{org}”",
   "serverSyncsWhenOpen": "打开时与“{org}”同步",
-  "serverReadyPersonal": "此设备已加入。接下来，打开某个笔记本的详细信息并选择“移到我的服务器”。要同步另一台设备，请在“设置”>“连接”>“服务器”中使用“添加设备”。",
   "serverReadyOrg": "此设备已作为第一位管理员加入。",
   "serverReadyOpen": "打开笔记本",
   "serverWhereBody": "你的服务器要在哪里运行？只需设置一次，其他人用代码加入。",
@@ -1875,5 +1873,14 @@
   "cfErrTaken": "此账户已有名为“openote”的项目，但它不是 Openote 服务器。Openote 不会更改它。",
   "cfErrNotReady": "服务器未及时响应。请一分钟后再试。",
   "cfErrOffline": "Openote 无法连接 Cloudflare。请检查网络连接后重试。",
-  "cfErrRefused": "Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。"
+  "cfErrRefused": "Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。",
+  "serversEmptyTitle": "还没有服务器",
+  "serversEmptyBody": "用管理员给你的代码加入一个，或设置你自己的服务器。",
+  "serversConnected": "已连接",
+  "serversWhenOpen": "当它的某个笔记本打开时同步",
+  "serverReadyJoined": "此设备已加入。",
+  "serverReadyMoveTitle": "把笔记本移到这里",
+  "serverReadyMoveBody": "打开某个笔记本的详细信息，然后选择“移到我的服务器”。",
+  "serverReadyDeviceTitle": "在另一台设备上使用",
+  "serverReadyDeviceBody": "另一台设备会得到一个只能用一次的代码。无需批准。"
 }

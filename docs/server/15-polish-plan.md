@@ -87,3 +87,26 @@ Planned and designed after Parts A to C. Nothing goes live until the server itse
 
 A1 to A7 and B1 to B5 first (one commit each part, pushed to the branch), then before and after
 screenshots for Eric, then plan 16 for Part C, then Part D's plan.
+
+## Polish pass 2 (5 December)
+
+Eric, 5 Dec: make every built screen match or exceed the mockups. Each built screen was rendered and
+checked against its mockup (A1 to A8, D1 to D3, S1 to S3); the gaps closed:
+
+- **Server pages.** The address and code to type sit in a panel with the steps above them (done
+  page, join link page, the recovery done page); *Leave this page open until your device has
+  joined* on the done page; the recovery code has **Download** (mockup S1), a plain text file made
+  in the page as a data link, so still no script; `color-scheme: light dark`, so radio buttons and
+  check boxes are dark in dark mode (they were white).
+- **Servers list.** Each server says how it is connected, with the sync dot (B1's "Connected,
+  Waiting or Not connected", which pass 1 left out). The empty list offers *Join with a code* and
+  *Set up a server* as buttons instead of naming the menu.
+- **Ready step.** A tick, the address, then one card per next step with its own button (*Open
+  notebooks*, *Add a device*) instead of a paragraph naming menus.
+- **Recovery code step.** The code in its own panel, centred, as on S1.
+
+Left as they are, on purpose: *Open in Openote* on the server's pages (S1, S2) needs the app to
+register a link handler on each system, which it does not yet; *Hide* while setting up on
+Cloudflare (D3), because the setup runs in the dialog and a half-done step is carried on by *Try
+again* (plan 16 §2); *Your own machine (Docker)* in D1 waits for the Docker guide to go live with
+the server release.

@@ -7318,10 +7318,6 @@ class LIt extends L {
       'I server a cui si è unito questo dispositivo';
 
   @override
-  String get serversNone =>
-      'Questo dispositivo non si è unito a nessun server. Per unirti a uno, scegli Aggiungi quaderno, poi Unisciti con un codice.';
-
-  @override
   String serversJoinedAs(String name) {
     return 'Ti sei unito come $name';
   }
@@ -7370,10 +7366,6 @@ class LIt extends L {
   String serverSyncsWhenOpen(String org) {
     return 'Si sincronizza con “$org” quando è aperto';
   }
-
-  @override
-  String get serverReadyPersonal =>
-      'Questo dispositivo si è unito. Ora apri i dettagli di un quaderno e scegli Sposta sul mio server. Per sincronizzare anche un altro dispositivo, usa Aggiungi un dispositivo in Impostazioni, Connessioni, Server.';
 
   @override
   String get serverReadyOrg =>
@@ -7489,4 +7481,35 @@ class LIt extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare ha rifiutato quel passaggio. Riprova o controlla l’account su Cloudflare.';
+
+  @override
+  String get serversEmptyTitle => 'Ancora nessun server';
+
+  @override
+  String get serversEmptyBody =>
+      'Unisciti a uno con un codice di chi lo gestisce, oppure configura il tuo.';
+
+  @override
+  String get serversConnected => 'Connesso';
+
+  @override
+  String get serversWhenOpen =>
+      'Si sincronizza quando uno dei suoi quaderni è aperto';
+
+  @override
+  String get serverReadyJoined => 'Questo dispositivo si è unito.';
+
+  @override
+  String get serverReadyMoveTitle => 'Spostare un quaderno lì';
+
+  @override
+  String get serverReadyMoveBody =>
+      'Apri i dettagli di un quaderno e scegli Sposta sul mio server.';
+
+  @override
+  String get serverReadyDeviceTitle => 'Usarlo su un altro dispositivo';
+
+  @override
+  String get serverReadyDeviceBody =>
+      'L’altro dispositivo riceve un codice che funziona una volta. Non serve approvazione.';
 }

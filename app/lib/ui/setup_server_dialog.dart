@@ -27,7 +27,8 @@ import 'choice_card.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
-import 'servers_dialog.dart' show forgetServer;
+import 'servers_dialog.dart'
+    show AddDeviceDialog, DeviceCode, forgetServer, shownAddress;
 
 Future<void> showSetupServerDialog(BuildContext context, AppState app,
     {ScaffoldMessengerState? messenger}) async {
@@ -64,6 +65,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   var _kind = ServerKind.personal;
   late final String _recovery = widget.debugRecovery ?? newRecoveryCode();
   ServerSetup? _setup;
+
+  /// The new server's address, and how to ask it for an Add a device code,
+  /// once this device has joined it.
+  ({String origin, Future<DeviceCode> Function() ask})? _joined;
   bool _saved = false;
   bool _busy = false;
   String? _error;
@@ -90,6 +95,15 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       5 || 6 || 7 => _Step.values[widget.debugStep! - 5],
       _ => _Step.where,
     };
+    if (widget.debugStep == 4) {
+      // stays-english: a made-up name for the screenshots
+      _name.text = 'Eric’s notebooks';
+      _joined = (
+        // stays-english: a made-up address for the screenshots
+        origin: 'https://notes.example.workers.dev',
+        ask: () async => (code: '7HMV-Q2KD', expires: null, replaces: null),
+      );
+    }
     if (widget.debugStep != null && widget.debugStep! >= 5) {
       // stays-english: a made-up version for the screenshots
       _built = (module: Uint8List(0), version: '0.1.0');
@@ -195,7 +209,12 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         final a = await widget.app.joinServer(
             address: done.address, code: done.code, name: _you.text.trim());
         await widget.app.addServerNotebooks(a);
-        if (mounted) setState(() => _step = _Step.ready);
+        if (mounted) {
+          setState(() {
+            _joined = (origin: a.origin, ask: a.addDeviceCode);
+            _step = _Step.ready;
+          });
+        }
       });
 
   String _cfText(L l, CloudflareProblem e) => switch (e.code) {
@@ -277,6 +296,37 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         });
       }
     }
+  }
+
+  /// One next step on the ready screen: what, why, and its button.
+  Widget _next(IconData icon, String title, String body, String button,
+      VoidCallback onPressed) {
+    final s = context.surfaces;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: BoxDecoration(
+          color: s.chrome2,
+          border: Border.all(color: s.border),
+          borderRadius: OnoteRadius.mdAll),
+      child: Row(children: [
+        Icon(icon, size: OnoteIcon.md, color: s.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title,
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(body,
+                style: TextStyle(
+                    fontSize: 12, height: 1.4, color: s.textSecondary)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton(onPressed: onPressed, child: Text(button)),
+      ]),
+    );
   }
 
   /// One numbered step of D2: a number in a circle, a heading, then its body.
@@ -650,18 +700,30 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         body = [
           Text(l.serverRecoveryBody, style: prose),
           const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-              child: SelectableText(_recovery,
-                  style:
-                      OnoteType.mono.copyWith(fontSize: 16, letterSpacing: 1)),
-            ),
-            TextButton.icon(
+          // In its own panel, as on the server's page (mockup S1): the one
+          // thing on this step that must not be missed.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            decoration: BoxDecoration(
+                color: context.surfaces.chrome2,
+                border: Border.all(color: context.surfaces.border),
+                borderRadius: OnoteRadius.mdAll),
+            child: SelectableText(_recovery,
+                textAlign: TextAlign.center,
+                style: OnoteType.mono.copyWith(
+                    fontSize: 17,
+                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w600)),
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: OutlinedButton.icon(
                 onPressed: () =>
                     Clipboard.setData(ClipboardData(text: _recovery)),
                 icon: const Icon(Icons.copy, size: OnoteIcon.sm),
                 label: Text(l.commonCopy)),
-          ]),
+          ),
           const SizedBox(height: 8),
           CheckboxListTile(
             value: _saved,
@@ -691,22 +753,49 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         // Not only a toast: what to do next, said once (docs/server/15 B4).
         final name = _name.text.trim();
         title = l.serverSetupDone(name.isEmpty ? l.serverHeading : name);
+        final joined = _joined;
         body = [
-          Text(
-              _kind == ServerKind.personal
-                  ? l.serverReadyPersonal
-                  : l.serverReadyOrg,
-              style: prose),
+          Row(children: [
+            const Icon(Icons.check_circle,
+                size: OnoteIcon.md, color: OnoteColors.success),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                  _kind == ServerKind.personal
+                      ? l.serverReadyJoined
+                      : l.serverReadyOrg,
+                  style: const TextStyle(fontSize: 13)),
+            ),
+          ]),
+          if (joined != null) ...[
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
+              child: SelectableText(shownAddress(joined.origin),
+                  style: OnoteType.mono.copyWith(
+                      fontSize: 12, color: context.surfaces.textSecondary)),
+            ),
+          ],
+          const SizedBox(height: 16),
+          // What to do next, each with the button that does it (B4).
+          if (_kind == ServerKind.personal)
+            _next(Icons.drive_file_move_outline, l.serverReadyMoveTitle,
+                l.serverReadyMoveBody, l.serverReadyOpen, () {
+              final app = widget.app;
+              final nav = Navigator.of(context);
+              nav.pop();
+              showNotebookManager(nav.context, app, focusId: app.notebookId);
+            }),
+          if (joined != null)
+            _next(Icons.devices_outlined, l.serverReadyDeviceTitle,
+                l.serverReadyDeviceBody, l.serversAddDevice, () {
+              showOnoteDialog<void>(
+                  context: context,
+                  builder: (_) =>
+                      AddDeviceDialog(origin: joined.origin, ask: joined.ask));
+            }),
         ];
         actions = [
-          OutlinedButton(
-              onPressed: () {
-                final app = widget.app;
-                final nav = Navigator.of(context);
-                nav.pop();
-                showNotebookManager(nav.context, app, focusId: app.notebookId);
-              },
-              child: Text(l.serverReadyOpen)),
           FilledButton(
               onPressed: () => Navigator.pop(context),
               child: Text(l.commonDone)),

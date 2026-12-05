@@ -1830,7 +1830,6 @@
   "serverErrAlreadySetUp": "Este servidor já está configurado. Entre nele com um código.",
   "settingsServers": "Servidores",
   "settingsServersHint": "Os servidores em que este dispositivo entrou",
-  "serversNone": "Este dispositivo não entrou em nenhum servidor. Para entrar num, escolha Adicionar caderno e depois Entrar com um código.",
   "serversJoinedAs": "Entrou como {name}",
   "serversAddDevice": "Adicionar um dispositivo",
   "serversForget": "Esquecer",
@@ -1843,7 +1842,6 @@
   "addDeviceReplaces": "Atingiu o limite de dispositivos, por isso “{device}” terminará a sessão quando o novo entrar.",
   "serverConnectedTo": "Ligado a “{org}”",
   "serverSyncsWhenOpen": "Sincroniza com “{org}” quando está aberto",
-  "serverReadyPersonal": "Este dispositivo já entrou. A seguir, abra os detalhes de um caderno e escolha Mover para o meu servidor. Para sincronizar outro dispositivo, use Adicionar um dispositivo em Configurações, Conexões, Servidores.",
   "serverReadyOrg": "Este dispositivo entrou como primeiro administrador.",
   "serverReadyOpen": "Abrir cadernos",
   "serverWhereBody": "Onde deve funcionar o seu servidor? Configura-o uma vez e as pessoas entram com um código.",
@@ -1875,5 +1873,14 @@
   "cfErrTaken": "Esta conta já tem algo chamado “openote” que não é um servidor Openote. O Openote não o vai alterar.",
   "cfErrNotReady": "O servidor não respondeu a tempo. Tente de novo daqui a um minuto.",
   "cfErrOffline": "O Openote não conseguiu contactar a Cloudflare. Verifique a ligação e tente de novo.",
-  "cfErrRefused": "A Cloudflare recusou esse passo. Tente de novo ou verifique a conta na Cloudflare."
+  "cfErrRefused": "A Cloudflare recusou esse passo. Tente de novo ou verifique a conta na Cloudflare.",
+  "serversEmptyTitle": "Ainda não há servidores",
+  "serversEmptyBody": "Entre num com um código de quem o gere, ou configure o seu.",
+  "serversConnected": "Ligado",
+  "serversWhenOpen": "Sincroniza quando um dos seus cadernos está aberto",
+  "serverReadyJoined": "Este dispositivo já entrou.",
+  "serverReadyMoveTitle": "Mover um caderno para ele",
+  "serverReadyMoveBody": "Abra os detalhes de um caderno e escolha Mover para o meu servidor.",
+  "serverReadyDeviceTitle": "Usá-lo noutro dispositivo",
+  "serverReadyDeviceBody": "O outro dispositivo recebe um código que funciona uma vez. Não é preciso aprovação."
 }

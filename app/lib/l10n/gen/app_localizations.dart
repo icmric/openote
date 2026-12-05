@@ -11087,12 +11087,6 @@ abstract class L {
   /// **'The servers this device has joined'**
   String get settingsServersHint;
 
-  /// The Servers list when this device has joined none.
-  ///
-  /// In en, this message translates to:
-  /// **'This device hasn’t joined a server. To join one, choose Add notebook, then Join with a code.'**
-  String get serversNone;
-
   /// Under a server in the Servers list: the name this person joined with.
   ///
   /// In en, this message translates to:
@@ -11164,12 +11158,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Syncs with “{org}” when open'**
   String serverSyncsWhenOpen(String org);
-
-  /// Last step of setting up a Just me server.
-  ///
-  /// In en, this message translates to:
-  /// **'This device has joined it. Next, open a notebook’s details and choose Move to my server. To sync another device too, use Add a device in Settings, Connections, Servers.'**
-  String get serverReadyPersonal;
 
   /// Last step of setting up a school or business server.
   ///
@@ -11362,6 +11350,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Cloudflare refused that step. Try again, or check the account in Cloudflare.'**
   String get cfErrRefused;
+
+  /// The Servers list when this device has joined none: its heading.
+  ///
+  /// In en, this message translates to:
+  /// **'No servers yet'**
+  String get serversEmptyTitle;
+
+  /// Under serversEmptyTitle, above the Join with a code and Set up a server buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Join one with a code from whoever runs it, or set up your own.'**
+  String get serversEmptyBody;
+
+  /// A server in the Servers list whose open notebook is connected now.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get serversConnected;
+
+  /// A server in the Servers list none of whose notebooks is open, so none is connected now.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncs when one of its notebooks is open'**
+  String get serversWhenOpen;
+
+  /// Set up a server, last step: this device has joined the new server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has joined it.'**
+  String get serverReadyJoined;
+
+  /// Set up a server, last step: first next step, moving a notebook to the new server.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a notebook to it'**
+  String get serverReadyMoveTitle;
+
+  /// Under serverReadyMoveTitle: how to move a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a notebook’s details and choose Move to my server.'**
+  String get serverReadyMoveBody;
+
+  /// Set up a server, last step: second next step, using the server on another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it on another device'**
+  String get serverReadyDeviceTitle;
+
+  /// Under serverReadyDeviceTitle, beside the Add a device button.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device gets a code that works once. No approval is needed.'**
+  String get serverReadyDeviceBody;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -1830,7 +1830,6 @@
   "serverErrAlreadySetUp": "Dieser Server ist bereits eingerichtet. Tritt ihm stattdessen mit einem Code bei.",
   "settingsServers": "Server",
   "settingsServersHint": "Die Server, denen dieses Gerät beigetreten ist",
-  "serversNone": "Dieses Gerät ist keinem Server beigetreten. Wähle zum Beitreten Notizbuch hinzufügen, dann Mit Code beitreten.",
   "serversJoinedAs": "Beigetreten als {name}",
   "serversAddDevice": "Gerät hinzufügen",
   "serversForget": "Vergessen",
@@ -1843,7 +1842,6 @@
   "addDeviceReplaces": "Du hast deine Gerätegrenze erreicht, daher wird „{device}“ abgemeldet, wenn das neue beitritt.",
   "serverConnectedTo": "Verbunden mit „{org}“",
   "serverSyncsWhenOpen": "Synchronisiert mit „{org}“, wenn geöffnet",
-  "serverReadyPersonal": "Dieses Gerät ist beigetreten. Öffne als Nächstes die Details eines Notizbuchs und wähle Auf meinen Server verschieben. Um ein weiteres Gerät zu synchronisieren, nutze Gerät hinzufügen unter Einstellungen, Verbindungen, Server.",
   "serverReadyOrg": "Dieses Gerät ist als erster Admin beigetreten.",
   "serverReadyOpen": "Notizbücher öffnen",
   "serverWhereBody": "Wo soll dein Server laufen? Du richtest ihn einmal ein, und andere treten mit einem Code bei.",
@@ -1875,5 +1873,14 @@
   "cfErrTaken": "Dieses Konto hat bereits etwas namens „openote“, das kein Openote-Server ist. Openote ändert es nicht.",
   "cfErrNotReady": "Der Server hat nicht rechtzeitig geantwortet. Versuche es in einer Minute erneut.",
   "cfErrOffline": "Openote konnte Cloudflare nicht erreichen. Prüfe deine Verbindung und versuche es erneut.",
-  "cfErrRefused": "Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare."
+  "cfErrRefused": "Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare.",
+  "serversEmptyTitle": "Noch keine Server",
+  "serversEmptyBody": "Tritt mit einem Code von der Person bei, die ihn betreibt, oder richte deinen eigenen ein.",
+  "serversConnected": "Verbunden",
+  "serversWhenOpen": "Synchronisiert, wenn eines seiner Notizbücher offen ist",
+  "serverReadyJoined": "Dieses Gerät ist beigetreten.",
+  "serverReadyMoveTitle": "Ein Notizbuch dorthin verschieben",
+  "serverReadyMoveBody": "Öffne die Details eines Notizbuchs und wähle Auf meinen Server verschieben.",
+  "serverReadyDeviceTitle": "Auf einem anderen Gerät nutzen",
+  "serverReadyDeviceBody": "Das andere Gerät bekommt einen Code, der einmal funktioniert. Keine Bestätigung nötig."
 }
