@@ -290,6 +290,22 @@ pub struct BoxTag {
     pub shape: u32,
 }
 
+/// Removes a box byte-for-byte identical to an earlier one at the exact same
+/// position; the same content at another position is kept (#109). Boxes with
+/// no content are never compared.
+fn drop_identical_boxes(boxes: &mut Vec<PageBox>) {
+    let mut seen: HashSet<String> = HashSet::new();
+    boxes.retain(|b| {
+        if b.markdown.is_empty() && b.latex.is_empty() && b.cells.is_empty() {
+            return true;
+        }
+        match serde_json::to_string(b) {
+            Ok(key) => seen.insert(key),
+            Err(_) => true,
+        }
+    });
+}
+
 /// One positioned content box on the page. `kind` is `"text"` (markdown set)
 /// or `"math"` (latex set) — equations become their own box so Openote mounts
 /// a real math block instead of burying `$$…$$` mid-paragraph.
@@ -1032,21 +1048,14 @@ pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
             stack_y = stack_y.max(end_y) + 24.0;
         }
 
-        // Drop boxes whose content we already emitted. Reaching a paragraph
-        // through two container paths can yield two CompactIDs that don't
-        // canonicalise to the same id, so `seen_box` alone can't always tell —
-        // but identical rendered content is unambiguous. Only substantial boxes
-        // are compared, so two genuinely repeated short labels survive.
-        {
-            let mut seen_content: HashSet<String> = HashSet::new();
-            boxes.retain(|b| {
-                let key = format!("{}|{}|{:?}", b.markdown, b.latex, b.cells);
-                if key.chars().filter(|c| !c.is_whitespace()).count() < 20 {
-                    return true;
-                }
-                seen_content.insert(key)
-            });
-        }
+        // Drop a box that is byte-for-byte identical to one already emitted at
+        // the exact same position. Reaching a paragraph through two container
+        // paths can yield two CompactIDs that don't canonicalise to the same id
+        // (`seen_box` can't tell), and the copy lands exactly on the original.
+        // Position is part of the key on purpose (#109): the same content at a
+        // different position is a real second box and is kept. Boxes with no
+        // content are never compared.
+        drop_identical_boxes(&mut boxes);
 
         // Tables that no outline reached. A table can hang off a container the
         // outline walk never visits, in which case its whole grid — often the
@@ -5941,6 +5950,23 @@ fn fmt_pval(v: &PVal) -> String {
 
 #[cfg(test)]
 mod tests {
+    fn text_box(x: f32, y: f32, md: &str) -> PageBox {
+        PageBox { kind: "text".into(), x, y, markdown: md.into(), ..Default::default() }
+    }
+
+    #[test]
+    fn identical_boxes_dedupe_only_at_the_same_position() {
+        let mut v = vec![
+            text_box(10.0, 20.0, "Hi"),
+            text_box(10.0, 20.0, "Hi"),
+            text_box(10.0, 90.0, "Hi"),
+            text_box(10.0, 20.0, "Hello"),
+        ];
+        drop_identical_boxes(&mut v);
+        assert_eq!(v.len(), 3);
+        assert_eq!(v[1].y, 90.0);
+    }
+
     use super::*;
 
     /// A table inside a table cell comes out as lines in that cell.
