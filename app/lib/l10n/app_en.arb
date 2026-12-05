@@ -9467,10 +9467,6 @@
   "@settingsServersHint": {
     "description": "Caption under the Servers row in Settings."
   },
-  "serversNone": "This device hasn’t joined a server. To join one, choose Add notebook, then Join with a code.",
-  "@serversNone": {
-    "description": "The Servers list when this device has joined none."
-  },
   "serversJoinedAs": "Joined as {name}",
   "@serversJoinedAs": {
     "description": "Under a server in the Servers list: the name this person joined with.",
@@ -9536,10 +9532,6 @@
     "placeholders": {
       "org": {"type": "String"}
     }
-  },
-  "serverReadyPersonal": "This device has joined it. Next, open a notebook’s details and choose Move to my server. To sync another device too, use Add a device in Settings, Connections, Servers.",
-  "@serverReadyPersonal": {
-    "description": "Last step of setting up a Just me server."
   },
   "serverReadyOrg": "This device has joined it as its first admin.",
   "@serverReadyOrg": {
@@ -9674,5 +9666,41 @@
   "cfErrRefused": "Cloudflare refused that step. Try again, or check the account in Cloudflare.",
   "@cfErrRefused": {
     "description": "Error: Cloudflare refused a step."
+  },
+  "serversEmptyTitle": "No servers yet",
+  "@serversEmptyTitle": {
+    "description": "The Servers list when this device has joined none: its heading."
+  },
+  "serversEmptyBody": "Join one with a code from whoever runs it, or set up your own.",
+  "@serversEmptyBody": {
+    "description": "Under serversEmptyTitle, above the Join with a code and Set up a server buttons."
+  },
+  "serversConnected": "Connected",
+  "@serversConnected": {
+    "description": "A server in the Servers list whose open notebook is connected now."
+  },
+  "serversWhenOpen": "Syncs when one of its notebooks is open",
+  "@serversWhenOpen": {
+    "description": "A server in the Servers list none of whose notebooks is open, so none is connected now."
+  },
+  "serverReadyJoined": "This device has joined it.",
+  "@serverReadyJoined": {
+    "description": "Set up a server, last step: this device has joined the new server."
+  },
+  "serverReadyMoveTitle": "Move a notebook to it",
+  "@serverReadyMoveTitle": {
+    "description": "Set up a server, last step: first next step, moving a notebook to the new server."
+  },
+  "serverReadyMoveBody": "Open a notebook’s details and choose Move to my server.",
+  "@serverReadyMoveBody": {
+    "description": "Under serverReadyMoveTitle: how to move a notebook."
+  },
+  "serverReadyDeviceTitle": "Use it on another device",
+  "@serverReadyDeviceTitle": {
+    "description": "Set up a server, last step: second next step, using the server on another device."
+  },
+  "serverReadyDeviceBody": "The other device gets a code that works once. No approval is needed.",
+  "@serverReadyDeviceBody": {
+    "description": "Under serverReadyDeviceTitle, beside the Add a device button."
   }
 }

@@ -7306,10 +7306,6 @@ class LEs extends L {
       'Los servidores a los que se ha unido este dispositivo';
 
   @override
-  String get serversNone =>
-      'Este dispositivo no se ha unido a ningún servidor. Para unirte a uno, elige Añadir cuaderno y luego Unirse con un código.';
-
-  @override
   String serversJoinedAs(String name) {
     return 'Te uniste como $name';
   }
@@ -7358,10 +7354,6 @@ class LEs extends L {
   String serverSyncsWhenOpen(String org) {
     return 'Se sincroniza con «$org» cuando está abierto';
   }
-
-  @override
-  String get serverReadyPersonal =>
-      'Este dispositivo ya se ha unido. Ahora, abre los detalles de un cuaderno y elige Mover a mi servidor. Para sincronizar otro dispositivo, usa Añadir un dispositivo en Ajustes, Conexiones, Servidores.';
 
   @override
   String get serverReadyOrg =>
@@ -7477,4 +7469,35 @@ class LEs extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare rechazó ese paso. Vuelve a intentarlo o revisa la cuenta en Cloudflare.';
+
+  @override
+  String get serversEmptyTitle => 'Aún no hay servidores';
+
+  @override
+  String get serversEmptyBody =>
+      'Únete a uno con un código de quien lo gestiona, o configura el tuyo.';
+
+  @override
+  String get serversConnected => 'Conectado';
+
+  @override
+  String get serversWhenOpen =>
+      'Se sincroniza cuando uno de sus cuadernos está abierto';
+
+  @override
+  String get serverReadyJoined => 'Este dispositivo ya se ha unido.';
+
+  @override
+  String get serverReadyMoveTitle => 'Mover un cuaderno a él';
+
+  @override
+  String get serverReadyMoveBody =>
+      'Abre los detalles de un cuaderno y elige Mover a mi servidor.';
+
+  @override
+  String get serverReadyDeviceTitle => 'Usarlo en otro dispositivo';
+
+  @override
+  String get serverReadyDeviceBody =>
+      'El otro dispositivo recibe un código que funciona una vez. No hace falta aprobación.';
 }

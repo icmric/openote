@@ -7301,10 +7301,6 @@ class LPt extends L {
       'Os servidores em que este dispositivo entrou';
 
   @override
-  String get serversNone =>
-      'Este dispositivo não entrou em nenhum servidor. Para entrar num, escolha Adicionar caderno e depois Entrar com um código.';
-
-  @override
   String serversJoinedAs(String name) {
     return 'Entrou como $name';
   }
@@ -7353,10 +7349,6 @@ class LPt extends L {
   String serverSyncsWhenOpen(String org) {
     return 'Sincroniza com “$org” quando está aberto';
   }
-
-  @override
-  String get serverReadyPersonal =>
-      'Este dispositivo já entrou. A seguir, abra os detalhes de um caderno e escolha Mover para o meu servidor. Para sincronizar outro dispositivo, use Adicionar um dispositivo em Configurações, Conexões, Servidores.';
 
   @override
   String get serverReadyOrg =>
@@ -7471,4 +7463,35 @@ class LPt extends L {
   @override
   String get cfErrRefused =>
       'A Cloudflare recusou esse passo. Tente de novo ou verifique a conta na Cloudflare.';
+
+  @override
+  String get serversEmptyTitle => 'Ainda não há servidores';
+
+  @override
+  String get serversEmptyBody =>
+      'Entre num com um código de quem o gere, ou configure o seu.';
+
+  @override
+  String get serversConnected => 'Ligado';
+
+  @override
+  String get serversWhenOpen =>
+      'Sincroniza quando um dos seus cadernos está aberto';
+
+  @override
+  String get serverReadyJoined => 'Este dispositivo já entrou.';
+
+  @override
+  String get serverReadyMoveTitle => 'Mover um caderno para ele';
+
+  @override
+  String get serverReadyMoveBody =>
+      'Abra os detalhes de um caderno e escolha Mover para o meu servidor.';
+
+  @override
+  String get serverReadyDeviceTitle => 'Usá-lo noutro dispositivo';
+
+  @override
+  String get serverReadyDeviceBody =>
+      'O outro dispositivo recebe um código que funciona uma vez. Não é preciso aprovação.';
 }

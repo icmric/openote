@@ -1830,7 +1830,6 @@
   "serverErrAlreadySetUp": "Ce serveur est déjà configuré. Rejoignez-le plutôt avec un code.",
   "settingsServers": "Serveurs",
   "settingsServersHint": "Les serveurs que cet appareil a rejoints",
-  "serversNone": "Cet appareil n’a rejoint aucun serveur. Pour en rejoindre un, choisissez Ajouter un carnet, puis Rejoindre avec un code.",
   "serversJoinedAs": "Rejoint en tant que {name}",
   "serversAddDevice": "Ajouter un appareil",
   "serversForget": "Oublier",
@@ -1843,7 +1842,6 @@
   "addDeviceReplaces": "Vous avez atteint votre limite d’appareils : « {device} » sera déconnecté quand le nouveau rejoindra.",
   "serverConnectedTo": "Connecté à « {org} »",
   "serverSyncsWhenOpen": "Se synchronise avec « {org} » quand il est ouvert",
-  "serverReadyPersonal": "Cet appareil l’a rejoint. Ensuite, ouvrez les détails d’un carnet et choisissez Déplacer vers mon serveur. Pour synchroniser un autre appareil, utilisez Ajouter un appareil dans Réglages, Connexions, Serveurs.",
   "serverReadyOrg": "Cet appareil l’a rejoint en tant que premier admin.",
   "serverReadyOpen": "Ouvrir les carnets",
   "serverWhereBody": "Où votre serveur doit-il fonctionner ? Vous le configurez une fois, et les autres le rejoignent avec un code.",
@@ -1875,5 +1873,14 @@
   "cfErrTaken": "Ce compte contient déjà quelque chose nommé « openote » qui n’est pas un serveur Openote. Openote ne le modifiera pas.",
   "cfErrNotReady": "Le serveur n’a pas répondu à temps. Réessayez dans une minute.",
   "cfErrOffline": "Openote n’a pas pu joindre Cloudflare. Vérifiez votre connexion et réessayez.",
-  "cfErrRefused": "Cloudflare a refusé cette étape. Réessayez, ou vérifiez le compte sur Cloudflare."
+  "cfErrRefused": "Cloudflare a refusé cette étape. Réessayez, ou vérifiez le compte sur Cloudflare.",
+  "serversEmptyTitle": "Aucun serveur pour l’instant",
+  "serversEmptyBody": "Rejoignez-en un avec un code de la personne qui le gère, ou configurez le vôtre.",
+  "serversConnected": "Connecté",
+  "serversWhenOpen": "Se synchronise quand l’un de ses carnets est ouvert",
+  "serverReadyJoined": "Cet appareil l’a rejoint.",
+  "serverReadyMoveTitle": "Y déplacer un carnet",
+  "serverReadyMoveBody": "Ouvrez les détails d’un carnet et choisissez Déplacer vers mon serveur.",
+  "serverReadyDeviceTitle": "L’utiliser sur un autre appareil",
+  "serverReadyDeviceBody": "L’autre appareil reçoit un code qui ne fonctionne qu’une fois. Aucune approbation n’est nécessaire."
 }

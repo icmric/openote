@@ -900,14 +900,20 @@ closes and a toast says *Joined “Year 10 Physics”*.
 *School*, *Business*, each with its one line, then *Server name* with the
 helper *What people see when they join*, and *Your name*; *Back*, **Next**);
 *Your recovery code* (prose saying it is the only way back in and to keep it
-away from this device, the code in `mono` 16 px with **Copy** (Quiet), and a
-check box *I've saved it*; *Back*, **Set up**, which stays off until the box
+away from this device, the code centred in `mono` 17 px semibold in its own
+panel (`chrome2`, `border`, `radius-md`, as on the server's page, S1), *Copy*
+(Standard, with the copy icon) centred under it, and a check box *I've saved
+it*; *Back*, **Set up**, which stays off until the box
 is ticked). The recovery code is made on the device and shown before
 anything is sent. Then the device joins as the server's first admin and a
-fourth step, *“Eric's notebooks” is ready*, says what to do next in one
-paragraph (for Just me: Move to my server, and Add a device; otherwise only
-that this device is its first admin), with *Open notebooks* (Standard) and
-**Done** (Primary). An address this device already knows answers *This address
+fourth step, *“Eric's notebooks” is ready*, opens with a `success` tick and
+*This device has joined it.* (otherwise *…as its first admin*), the address in
+`mono` 12 px under it, then one card per next step, each with an icon, a
+`ui-strong` title, a `caption` line and its own button (Standard): *Move a
+notebook to it* with *Open notebooks* (Just me only), and *Use it on another
+device* with *Add a device*, which opens Add a device for the new server.
+**Done** (Primary) is the only action at the foot. *(Polish pass 2, 5
+December: the steps were one paragraph naming menus.)* An address this device already knows answers *This address
 now belongs to another organisation* before setup starts, with **Forget the old
 server** (Quiet) under it.
 
@@ -940,7 +946,14 @@ skipped, since the app made both.
 *Servers* row that opens a 520 px dialog listing each server this device has
 joined: a card (`chrome2`, `border`, `radius-md`) with `Icons.dns_outlined`,
 the server's name in `ui-strong` and *address · Just me · Joined as Eric* in
-`caption`, then **Add a device** (Standard) and **Forget** (Quiet). Forget asks
+`caption`, a third line with the sync dot of §7e and its words (*Connected*,
+*Connecting*, *Not connected…*, *Waiting for an answer*, or *Syncs when one of
+its notebooks is open* with the hollow dot, since only the open notebook keeps
+a connection), then **Add a device** (Standard) and **Forget** (Quiet). With no
+server yet the list is one card, centred: the server icon at 28 px, *No servers
+yet* in `ui-strong`, one line, then *Join with a code* and *Set up a server*
+(Standard, with the icons the Add notebook menu uses), which close the list
+and open those dialogs. Forget asks
 first (danger confirm): *This device signs out of it. Its notebooks stay on
 this device as ordinary notebooks, and nothing is deleted.* **Add a device**
 (mockup A8) is a 420 px dialog: one line of prose, then the address in `mono`

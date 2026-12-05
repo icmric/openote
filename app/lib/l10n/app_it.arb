@@ -1830,7 +1830,6 @@
   "serverErrAlreadySetUp": "Questo server è già configurato. Unisciti con un codice.",
   "settingsServers": "Server",
   "settingsServersHint": "I server a cui si è unito questo dispositivo",
-  "serversNone": "Questo dispositivo non si è unito a nessun server. Per unirti a uno, scegli Aggiungi quaderno, poi Unisciti con un codice.",
   "serversJoinedAs": "Ti sei unito come {name}",
   "serversAddDevice": "Aggiungi un dispositivo",
   "serversForget": "Dimentica",
@@ -1843,7 +1842,6 @@
   "addDeviceReplaces": "Hai raggiunto il limite di dispositivi, quindi “{device}” uscirà quando si unirà quello nuovo.",
   "serverConnectedTo": "Connesso a “{org}”",
   "serverSyncsWhenOpen": "Si sincronizza con “{org}” quando è aperto",
-  "serverReadyPersonal": "Questo dispositivo si è unito. Ora apri i dettagli di un quaderno e scegli Sposta sul mio server. Per sincronizzare anche un altro dispositivo, usa Aggiungi un dispositivo in Impostazioni, Connessioni, Server.",
   "serverReadyOrg": "Questo dispositivo si è unito come primo amministratore.",
   "serverReadyOpen": "Apri quaderni",
   "serverWhereBody": "Dove deve funzionare il tuo server? Lo configuri una volta e le persone si uniscono con un codice.",
@@ -1875,5 +1873,14 @@
   "cfErrTaken": "Questo account ha già qualcosa chiamato “openote” che non è un server Openote. Openote non lo modificherà.",
   "cfErrNotReady": "Il server non ha risposto in tempo. Riprova tra un minuto.",
   "cfErrOffline": "Openote non è riuscito a raggiungere Cloudflare. Controlla la connessione e riprova.",
-  "cfErrRefused": "Cloudflare ha rifiutato quel passaggio. Riprova o controlla l’account su Cloudflare."
+  "cfErrRefused": "Cloudflare ha rifiutato quel passaggio. Riprova o controlla l’account su Cloudflare.",
+  "serversEmptyTitle": "Ancora nessun server",
+  "serversEmptyBody": "Unisciti a uno con un codice di chi lo gestisce, oppure configura il tuo.",
+  "serversConnected": "Connesso",
+  "serversWhenOpen": "Si sincronizza quando uno dei suoi quaderni è aperto",
+  "serverReadyJoined": "Questo dispositivo si è unito.",
+  "serverReadyMoveTitle": "Spostare un quaderno lì",
+  "serverReadyMoveBody": "Apri i dettagli di un quaderno e scegli Sposta sul mio server.",
+  "serverReadyDeviceTitle": "Usarlo su un altro dispositivo",
+  "serverReadyDeviceBody": "L’altro dispositivo riceve un codice che funziona una volta. Non serve approvazione."
 }

@@ -7244,10 +7244,6 @@ class LEn extends L {
   String get settingsServersHint => 'The servers this device has joined';
 
   @override
-  String get serversNone =>
-      'This device hasn’t joined a server. To join one, choose Add notebook, then Join with a code.';
-
-  @override
   String serversJoinedAs(String name) {
     return 'Joined as $name';
   }
@@ -7296,10 +7292,6 @@ class LEn extends L {
   String serverSyncsWhenOpen(String org) {
     return 'Syncs with “$org” when open';
   }
-
-  @override
-  String get serverReadyPersonal =>
-      'This device has joined it. Next, open a notebook’s details and choose Move to my server. To sync another device too, use Add a device in Settings, Connections, Servers.';
 
   @override
   String get serverReadyOrg => 'This device has joined it as its first admin.';
@@ -7412,4 +7404,34 @@ class LEn extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare refused that step. Try again, or check the account in Cloudflare.';
+
+  @override
+  String get serversEmptyTitle => 'No servers yet';
+
+  @override
+  String get serversEmptyBody =>
+      'Join one with a code from whoever runs it, or set up your own.';
+
+  @override
+  String get serversConnected => 'Connected';
+
+  @override
+  String get serversWhenOpen => 'Syncs when one of its notebooks is open';
+
+  @override
+  String get serverReadyJoined => 'This device has joined it.';
+
+  @override
+  String get serverReadyMoveTitle => 'Move a notebook to it';
+
+  @override
+  String get serverReadyMoveBody =>
+      'Open a notebook’s details and choose Move to my server.';
+
+  @override
+  String get serverReadyDeviceTitle => 'Use it on another device';
+
+  @override
+  String get serverReadyDeviceBody =>
+      'The other device gets a code that works once. No approval is needed.';
 }

@@ -6932,9 +6932,6 @@ class LZh extends L {
   String get settingsServersHint => '此设备已加入的服务器';
 
   @override
-  String get serversNone => '此设备尚未加入任何服务器。要加入，请选择“添加笔记本”，然后选择“用代码加入”。';
-
-  @override
   String serversJoinedAs(String name) {
     return '以 $name 的身份加入';
   }
@@ -6982,10 +6979,6 @@ class LZh extends L {
   String serverSyncsWhenOpen(String org) {
     return '打开时与“$org”同步';
   }
-
-  @override
-  String get serverReadyPersonal =>
-      '此设备已加入。接下来，打开某个笔记本的详细信息并选择“移到我的服务器”。要同步另一台设备，请在“设置”>“连接”>“服务器”中使用“添加设备”。';
 
   @override
   String get serverReadyOrg => '此设备已作为第一位管理员加入。';
@@ -7088,4 +7081,31 @@ class LZh extends L {
 
   @override
   String get cfErrRefused => 'Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。';
+
+  @override
+  String get serversEmptyTitle => '还没有服务器';
+
+  @override
+  String get serversEmptyBody => '用管理员给你的代码加入一个，或设置你自己的服务器。';
+
+  @override
+  String get serversConnected => '已连接';
+
+  @override
+  String get serversWhenOpen => '当它的某个笔记本打开时同步';
+
+  @override
+  String get serverReadyJoined => '此设备已加入。';
+
+  @override
+  String get serverReadyMoveTitle => '把笔记本移到这里';
+
+  @override
+  String get serverReadyMoveBody => '打开某个笔记本的详细信息，然后选择“移到我的服务器”。';
+
+  @override
+  String get serverReadyDeviceTitle => '在另一台设备上使用';
+
+  @override
+  String get serverReadyDeviceBody => '另一台设备会得到一个只能用一次的代码。无需批准。';
 }

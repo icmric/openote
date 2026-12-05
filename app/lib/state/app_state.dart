@@ -1692,6 +1692,18 @@ class AppState extends ChangeNotifier
     }
   }
 
+  /// How the connection to [account] stands, for the Servers list: that of
+  /// the open notebook, when it is on that server; null when none of its
+  /// notebooks is open (only the open notebook keeps a connection,
+  /// docs/server/06 §4).
+  ServerLinkState? serverAccountLinkState(ServerAccount account) {
+    final open = notebookId;
+    if (open == null) return null;
+    final raw = _repo.getSetting(_serverKey(open));
+    if (raw is! Map || raw['org'] != account.org) return null;
+    return serverLinkState(open);
+  }
+
   /// The organisation server notebook [nb] is on, or null.
   String? serverOrgName(String nb) {
     final raw = _repo.getSetting(_serverKey(nb));
