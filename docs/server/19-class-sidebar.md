@@ -101,7 +101,7 @@ class keeps it. Into a class notebook they can edit, it is moved as today, with 
 
 ## 8. Questions for the owner
 
-1. Class as its own heading (this design) or as a folding row with its notebooks one step in (A6)?
+1. ~~Class as its own heading or a folding row?~~ **Its own heading** (owner, 5 December).
 2. Teachers: is the *‹ Sam Lee 14 of 28 ›* strip for marking wanted in the first build, or only the
    list of students?
 3. When a class ends or a student is removed, does what is on their device stay (read-only, until
