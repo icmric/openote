@@ -7471,4 +7471,53 @@ class LPt extends L {
   @override
   String get cfErrRefused =>
       'A Cloudflare recusou esse passo. Tente de novo ou verifique a conta na Cloudflare.';
+
+  @override
+  String get classMaterial => 'Material da turma';
+
+  @override
+  String get classMyWork => 'O meu trabalho';
+
+  @override
+  String get classShared => 'Partilhado';
+
+  @override
+  String get classStudents => 'Alunos';
+
+  @override
+  String get classGroups => 'Grupos';
+
+  @override
+  String get classFind => 'Procurar';
+
+  @override
+  String classWaitingFor(String name) {
+    return 'À espera de $name';
+  }
+
+  @override
+  String get classWaiting => 'À espera de entrar';
+
+  @override
+  String get classEnded => 'Terminada. Ainda a podes ler.';
+
+  @override
+  String get classViewOnly => 'Podes vê-lo. Só o professor o pode alterar.';
+
+  @override
+  String get classMenu => 'Menu da turma';
+
+  @override
+  String get classFoldAll => 'Recolher tudo';
+
+  @override
+  String get classPrevStudent => 'Aluno anterior, mesma página';
+
+  @override
+  String get classNextStudent => 'Aluno seguinte, mesma página';
+
+  @override
+  String classStudentOf(int n, int total) {
+    return '$n de $total';
+  }
 }

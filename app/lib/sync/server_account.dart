@@ -100,6 +100,11 @@ class ServerAccount {
         state = _joinState(j['state'] as String? ?? 'pending'),
         person = j['person'] as String?,
         moreRequest = j['moreRequest'] as String?,
+        spaces = [
+          for (final x in (j['spaces'] as List? ?? const []))
+            if (x is Map) x.cast<String, dynamic>()
+        ],
+        waitingFor = (j['waitingFor'] as Map?)?.cast<String, dynamic>(),
         client = client ?? ServerClient(j['origin'] as String);
 
   /// `<workspace>/servers/<org id>`.
@@ -120,6 +125,14 @@ class ServerAccount {
   /// A request for one more class or notebook, made while already a member.
   /// It is answered on its own, and the membership stands whatever the answer.
   String? moreRequest;
+
+  /// The person's classes as the last session listed them (`id`, `name`,
+  /// `color`, `role`), kept so the sidebar can name them while offline.
+  List<Map<String, dynamic>> spaces;
+
+  /// What a waiting request asked to join (`title`, `approver`), for the
+  /// sidebar's *Waiting for …* line (docs/server/19 §4). Only for a class.
+  Map<String, dynamic>? waitingFor;
 
   /// Something asked here is not answered yet.
   bool get waiting => state == JoinState.pending || moreRequest != null;
@@ -145,7 +158,15 @@ class ServerAccount {
         'state': state.name,
         'person': person,
         if (moreRequest != null) 'moreRequest': moreRequest,
+        if (spaces.isNotEmpty) 'spaces': spaces,
+        if (waitingFor != null) 'waitingFor': waitingFor,
       };
+
+  /// Keep the classes the last session listed.
+  void keepSpaces(List<Map<String, dynamic>> list) {
+    spaces = list;
+    _save();
+  }
 
   void _save() => atomicWriteStringSync(
       _file.path, const JsonEncoder.withIndent('  ').convert(toJson()),
@@ -217,6 +238,7 @@ class ServerAccount {
     required String device,
     String? memberId,
     String? email,
+    Map<String, dynamic>? waitingFor,
     ServerClient Function(String origin)? clientFor,
   }) async {
     final origin = serverOrigin(address);
@@ -284,6 +306,7 @@ class ServerAccount {
       ..moreRequest = again && answer['state'] == 'pending'
           ? answer['request'] as String?
           : null;
+    account.waitingFor = account.waiting ? waitingFor : null;
     account._save();
     return account;
   }

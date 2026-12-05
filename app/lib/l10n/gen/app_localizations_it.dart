@@ -7489,4 +7489,54 @@ class LIt extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare ha rifiutato quel passaggio. Riprova o controlla l’account su Cloudflare.';
+
+  @override
+  String get classMaterial => 'Materiale della classe';
+
+  @override
+  String get classMyWork => 'Il mio lavoro';
+
+  @override
+  String get classShared => 'Condiviso';
+
+  @override
+  String get classStudents => 'Studenti';
+
+  @override
+  String get classGroups => 'Gruppi';
+
+  @override
+  String get classFind => 'Cerca';
+
+  @override
+  String classWaitingFor(String name) {
+    return 'In attesa di $name';
+  }
+
+  @override
+  String get classWaiting => 'In attesa di entrare';
+
+  @override
+  String get classEnded => 'Terminata. Puoi ancora leggerla.';
+
+  @override
+  String get classViewOnly =>
+      'Puoi vederlo. Solo l\'insegnante può modificarlo.';
+
+  @override
+  String get classMenu => 'Menu della classe';
+
+  @override
+  String get classFoldAll => 'Comprimi tutto';
+
+  @override
+  String get classPrevStudent => 'Studente precedente, stessa pagina';
+
+  @override
+  String get classNextStudent => 'Studente successivo, stessa pagina';
+
+  @override
+  String classStudentOf(int n, int total) {
+    return '$n di $total';
+  }
 }

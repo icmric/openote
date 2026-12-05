@@ -46,6 +46,7 @@ import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/export/import_job.dart';
 import 'package:openote/export/import_status.dart';
 import 'package:openote/state/app_state.dart';
+import 'package:openote/state/class_sidebar.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/earlier_versions.dart';
 import 'package:openote/sync/mirrors.dart';
@@ -248,6 +249,51 @@ void main() {
     final app = await seed(tester);
     arrange?.call(app);
     await shot(tester, app, brightness, name, appearance: appearance);
+  }
+
+  // **Classes in the sidebar** (docs/server/19, owner 5 December): a student
+  // with a class, and a teacher with a student's work open.
+  for (final b in Brightness.values) {
+    for (final teacher in [false, true]) {
+      final who = teacher ? 'teacher' : 'student';
+      testWidgets('class sidebar $who ${b.name}', (t) async {
+        if (!_enabled) {
+          return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        }
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final names = teacher
+            ? ['Planning', 'Material', 'Shared', 'Aisha Rahman', 'Ben Carter',
+               'Tom Nguyen', 'Group 2']
+            : ['Recipes', 'Material', 'Shared', 'Group 3'];
+        final app = await seed(t, more: names);
+        await t.runAsync(() async {
+          final open = app.notebooks.firstWhere((n) => n.id == app.notebookId);
+          if (teacher) await app.renameNotebook(open.id, 'Sam Lee');
+          String? kind(NotebookRef n) => switch (n.title) {
+                'Material' => 'material',
+                'Shared' => 'shared',
+                'Group 2' || 'Group 3' => 'group',
+                'Planning' || 'Recipes' => null,
+                _ => 'part',
+              };
+          final byId = {for (final n in app.notebooks) n.id: n};
+          app.debugClassInfo = (id) {
+            final n = byId[id];
+            final k = n == null ? null : kind(n);
+            if (k == null) return null;
+            return ClassNotebookInfo(
+                spaceKey: 'o/physics',
+                kind: k,
+                level: teacher ? 'manage' : (k == 'material' ? 'read' : 'write'));
+          };
+          app.debugClassSpace = (key) => ClassSpace(
+              key: key, name: 'Year 10 Physics', color: 'sky', lead: teacher);
+          if (teacher) app.setClassFolded('o/physics#students-open', true);
+          app.navSectionsW = kClassColumnWidth;
+        });
+        await shot(t, app, b, 'class_sidebar_${who}_${b.name}');
+      });
+    }
   }
 
   // **The box and its bar, chosen** (owner, 1 Dec 2026: the bar "isnt formed

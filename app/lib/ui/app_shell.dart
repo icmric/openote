@@ -21,6 +21,7 @@ import '../store/workspace_fs.dart';
 import '../theme/onote_theme.dart';
 import 'alert_popup.dart';
 import 'import_progress.dart';
+import 'student_strip.dart';
 import 'unfinished_import_bar.dart';
 import 'command_bar.dart';
 import 'context_menus.dart';
@@ -1664,6 +1665,9 @@ class _AppShellState extends State<AppShell> {
                     // covered. It renders nothing at all unless there is
                     // something unfinished.
                     UnfinishedImportBar(app: app),
+                    // A teacher looking at one student's work: whose, and the
+                    // arrows to the next (docs/server/19 §3).
+                    StudentStrip(app: app),
                     Expanded(
                       child: Row(
                         children: [

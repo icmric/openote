@@ -7412,4 +7412,54 @@ class LEn extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare refused that step. Try again, or check the account in Cloudflare.';
+
+  @override
+  String get classMaterial => 'Class material';
+
+  @override
+  String get classMyWork => 'My work';
+
+  @override
+  String get classShared => 'Shared';
+
+  @override
+  String get classStudents => 'Students';
+
+  @override
+  String get classGroups => 'Groups';
+
+  @override
+  String get classFind => 'Find';
+
+  @override
+  String classWaitingFor(String name) {
+    return 'Waiting for $name';
+  }
+
+  @override
+  String get classWaiting => 'Waiting to join';
+
+  @override
+  String get classEnded => 'Ended. You can still read it.';
+
+  @override
+  String get classViewOnly =>
+      'You can view this. Only the teacher can change it.';
+
+  @override
+  String get classMenu => 'Class menu';
+
+  @override
+  String get classFoldAll => 'Fold all';
+
+  @override
+  String get classPrevStudent => 'Previous student, same page';
+
+  @override
+  String get classNextStudent => 'Next student, same page';
+
+  @override
+  String classStudentOf(int n, int total) {
+    return '$n of $total';
+  }
 }

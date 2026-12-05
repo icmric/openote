@@ -9674,5 +9674,78 @@
   "cfErrRefused": "Cloudflare refused that step. Try again, or check the account in Cloudflare.",
   "@cfErrRefused": {
     "description": "Error: Cloudflare refused a step."
+  },
+  "classMaterial": "Class material",
+  "@classMaterial": {
+    "description": "Sidebar: a class's notebook of the teacher's material."
+  },
+  "classMyWork": "My work",
+  "@classMyWork": {
+    "description": "Sidebar: a student's own notebook in a class."
+  },
+  "classShared": "Shared",
+  "@classShared": {
+    "description": "Sidebar: the notebook everyone in a class can edit."
+  },
+  "classStudents": "Students",
+  "@classStudents": {
+    "description": "Sidebar: the folding row that holds every student's work (teachers)."
+  },
+  "classGroups": "Groups",
+  "@classGroups": {
+    "description": "Sidebar: the folding row that holds a class's groups (teachers)."
+  },
+  "classFind": "Find",
+  "@classFind": {
+    "description": "Sidebar: field that filters the students by name."
+  },
+  "classWaitingFor": "Waiting for {name}",
+  "@classWaitingFor": {
+    "description": "Sidebar: under a class the person asked to join; name is the teacher.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "classWaiting": "Waiting to join",
+  "@classWaiting": {
+    "description": "Sidebar: under a class the person asked to join, when the teacher is not known."
+  },
+  "classEnded": "Ended. You can still read it.",
+  "@classEnded": {
+    "description": "Sidebar: under a class that ended or that the person was removed from. Nothing is deleted."
+  },
+  "classViewOnly": "You can view this. Only the teacher can change it.",
+  "@classViewOnly": {
+    "description": "Tooltip on the lock: this class notebook can be read but not changed."
+  },
+  "classMenu": "Class menu",
+  "@classMenu": {
+    "description": "Tooltip on the ⋮ of a class heading."
+  },
+  "classFoldAll": "Fold all",
+  "@classFoldAll": {
+    "description": "Class heading menu: fold every notebook in the class."
+  },
+  "classPrevStudent": "Previous student, same page",
+  "@classPrevStudent": {
+    "description": "Tooltip: open the previous student's work at the same page (teachers)."
+  },
+  "classNextStudent": "Next student, same page",
+  "@classNextStudent": {
+    "description": "Tooltip: open the next student's work at the same page (teachers)."
+  },
+  "classStudentOf": "{n} of {total}",
+  "@classStudentOf": {
+    "description": "Strip above a student's work: which student of how many, e.g. '14 of 28'.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

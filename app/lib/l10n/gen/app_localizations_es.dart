@@ -7477,4 +7477,53 @@ class LEs extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare rechazó ese paso. Vuelve a intentarlo o revisa la cuenta en Cloudflare.';
+
+  @override
+  String get classMaterial => 'Material de clase';
+
+  @override
+  String get classMyWork => 'Mi trabajo';
+
+  @override
+  String get classShared => 'Compartido';
+
+  @override
+  String get classStudents => 'Alumnos';
+
+  @override
+  String get classGroups => 'Grupos';
+
+  @override
+  String get classFind => 'Buscar';
+
+  @override
+  String classWaitingFor(String name) {
+    return 'Esperando a $name';
+  }
+
+  @override
+  String get classWaiting => 'Esperando para unirse';
+
+  @override
+  String get classEnded => 'Terminada. Aún puedes leerla.';
+
+  @override
+  String get classViewOnly => 'Puedes verlo. Solo el profesor puede cambiarlo.';
+
+  @override
+  String get classMenu => 'Menú de la clase';
+
+  @override
+  String get classFoldAll => 'Contraer todo';
+
+  @override
+  String get classPrevStudent => 'Alumno anterior, misma página';
+
+  @override
+  String get classNextStudent => 'Siguiente alumno, misma página';
+
+  @override
+  String classStudentOf(int n, int total) {
+    return '$n de $total';
+  }
 }

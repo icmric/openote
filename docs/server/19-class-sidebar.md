@@ -1,8 +1,7 @@
 # 19. Classes in the sidebar
 
 The design round that 01 §4 and 07 §2 (A6) left open: how a class (a *space*: a class, or a team on a
-business server) shows in the app's notebooks column, for a student and a teacher. **Agreed by the owner, 5 December; not
-built yet.** Drawn in [mockups/class-sidebar.html](mockups/class-sidebar.html), pictures in
+business server) shows in the app's notebooks column, for a student and a teacher. **Agreed by the owner, 5 December; built 5 December** (see §10). Drawn in [mockups/class-sidebar.html](mockups/class-sidebar.html), pictures in
 [mockups/class-sidebar/](mockups/class-sidebar/) (`CS1-light.png` and so on, light and dark).
 
 Until this is agreed and built, server notebooks stay ordinary notebooks in the sidebar (owner,
@@ -112,3 +111,23 @@ All three answered: the design is agreed and ready to build when the owner says 
 Style guide §7b-2 gains the class heading, and §11.2 the words *Class material*, *My work*, *Shared*,
 *Students*, *Groups*, *Leave class*, *Class details*, *Find*, in seven languages. The design board
 (“Openote desktop UI”) gains an artboard from these mockups. The guard tests in CLAUDE.md run after.
+
+## 10. Built (5 December)
+
+Built as above, with the style guide's §7b-3. What the app does now:
+
+- Classes come from the session answer (`spaces`, each notebook's `space`), kept in the account and
+  in a `serverSpacesSeen` setting so an ended class keeps its name. They are refreshed when the
+  app starts and whenever notebooks are brought in. A class notebook no longer listed is marked
+  ended and becomes read-only; nothing is removed.
+- Headings, *Students* and *Groups* folds, *Find*, locks, warnings, *Ended* and *Waiting for* lines,
+  the heading menu (*Fold all*, *Hide from sidebar*), class notebook menus, the 168 px widening,
+  ⋮ on hover, and the next-student strip.
+- Sections are not dragged out of a class notebook at all (copy and paste instead), rather than
+  copied as §6 first said: the fail-safe choice until copying across is built.
+
+Not yet, because they need the class management screens (07 §4) or more from the server:
+*Manage class*, *Show code*, *New group*, *Archive class*, *Move class to recycle bin*, *Class
+details*, *Leave class*, the requests badge on the heading, the *Shared is paused* line, and
+downloading a student's work only when it is opened (today a teacher's device brings in every
+student's notebook when it joins, as before).

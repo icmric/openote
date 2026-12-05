@@ -7507,4 +7507,54 @@ class LFr extends L {
   @override
   String get cfErrRefused =>
       'Cloudflare a refusé cette étape. Réessayez, ou vérifiez le compte sur Cloudflare.';
+
+  @override
+  String get classMaterial => 'Supports de cours';
+
+  @override
+  String get classMyWork => 'Mon travail';
+
+  @override
+  String get classShared => 'Partagé';
+
+  @override
+  String get classStudents => 'Élèves';
+
+  @override
+  String get classGroups => 'Groupes';
+
+  @override
+  String get classFind => 'Rechercher';
+
+  @override
+  String classWaitingFor(String name) {
+    return 'En attente de $name';
+  }
+
+  @override
+  String get classWaiting => 'En attente d\'admission';
+
+  @override
+  String get classEnded => 'Terminée. Vous pouvez encore la lire.';
+
+  @override
+  String get classViewOnly =>
+      'Vous pouvez le consulter. Seul l\'enseignant peut le modifier.';
+
+  @override
+  String get classMenu => 'Menu de la classe';
+
+  @override
+  String get classFoldAll => 'Tout replier';
+
+  @override
+  String get classPrevStudent => 'Élève précédent, même page';
+
+  @override
+  String get classNextStudent => 'Élève suivant, même page';
+
+  @override
+  String classStudentOf(int n, int total) {
+    return '$n sur $total';
+  }
 }
