@@ -38,6 +38,10 @@ describe('setup (05 §3.1)', () => {
     expect(html.indexOf('value="personal"')).toBeLessThan(html.indexOf('value="school"'));
     // No time zone is guessed: empty unless the host knows the visitor's.
     expect(html).toContain('name="timeZone" value=""');
+    // The recovery code can be saved as a file without any script: the same code as the form sends.
+    const shown = /name="recoveryCode" value="([A-Z0-9-]+)"/.exec(html)![1]!;
+    const link = /download="Openote recovery code\.txt" href="data:text\/plain;charset=utf-8,([^"]+)"/.exec(html);
+    expect(decodeURIComponent(link![1]!)).toContain(`Recovery code: ${shown}`);
     await s.setUp();
     expect((await s.fetch(`/setup?code=${TEST_SECRETS.SETUP_TOKEN}`)).status).toBe(404);
     const wk = await j(await s.fetch('/.well-known/openote'));
