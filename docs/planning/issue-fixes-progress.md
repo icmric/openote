@@ -352,3 +352,7 @@ Not sync. Commit `8cb6bc7` (already in v1.0.4): the bulk save of a page that is 
 **Decision.** No behaviour change. The dedupe still only compares boxes of 20 or more non-space characters, so short repeated labels already survive.
 
 **To finish it.** Run the converter on copies of the reference notebook with the dedupe's drop count logged, per page, with the drop's position and its twin's. If every drop is a same-position twin from the double path, the current rule is right. If some drops are at different positions, key on position. Needs the owner's device (copies only).
+
+# #109 `.one` import dedupe (done, owner decision 5 Dec)
+
+Boxes byte-for-byte identical and at the exact same position are one bug: the first is kept, the rest dropped (`drop_identical_boxes` in `onenote.rs`). The same content at a different position is kept. The old 20-character floor is gone because position now guards short labels. Boxes with no content are never compared. Not measured on the real notebook (the owner can no longer test from the laptop); covered by `identical_boxes_dedupe_only_at_the_same_position`, and `cargo test onenote` passes (70).
