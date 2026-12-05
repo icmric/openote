@@ -1,8 +1,8 @@
 # 19. Classes in the sidebar
 
 The design round that 01 §4 and 07 §2 (A6) left open: how a class (a *space*: a class, or a team on a
-business server) shows in the app's notebooks column, for a student and a teacher. **Design only; not
-built.** Drawn in [mockups/class-sidebar.html](mockups/class-sidebar.html), pictures in
+business server) shows in the app's notebooks column, for a student and a teacher. **Agreed by the owner, 5 December; not
+built yet.** Drawn in [mockups/class-sidebar.html](mockups/class-sidebar.html), pictures in
 [mockups/class-sidebar/](mockups/class-sidebar/) (`CS1-light.png` and so on, light and dark).
 
 Until this is agreed and built, server notebooks stay ordinary notebooks in the sidebar (owner,
@@ -75,7 +75,7 @@ NOTEBOOKS                     +
 | Shared paused by the teacher | A lock on *Shared* and one `caption` line under it: *Shared is paused by Ms Patel.* |
 | Can't reach the server | The warning mark on the heading and on each notebook; tooltip *Can't reach “School”. Changes are kept here and sent later.* |
 | Waiting to join | The heading and one line with a small spinner: *Waiting for Mr Okafor*. Becomes the class when let in |
-| Ended (archived, or removed from the class) | One `caption` line, *Ended. You can still read it.*, and a lock on what is left. Stays until the person chooses *Leave class* (question 3) |
+| Ended (archived, or removed from the class) | One `caption` line, *Ended. You can still read it.*, and a lock on what is left. Stays until the person chooses *Leave class* (owner, 5 December) |
 | Hidden | As a hidden notebook: gone from the sidebar, back from Manage |
 
 ## 5. Menus (CS5)
@@ -103,8 +103,9 @@ class keeps it. Into a class notebook they can edit, it is moved as today, with 
 
 1. ~~Class as its own heading or a folding row?~~ **Its own heading** (owner, 5 December).
 2. ~~Next-student strip in the first build?~~ **Yes, include the arrows** (owner, 5 December).
-3. When a class ends or a student is removed, does what is on their device stay (read-only, until
-   they choose *Leave class*) or go at once?
+3. ~~Ended class: keep or remove?~~ **Keep it, read-only**, until they choose *Leave class* (owner, 5 December).
+
+All three answered: the design is agreed and ready to build when the owner says go.
 
 ## 9. When it is built
 
