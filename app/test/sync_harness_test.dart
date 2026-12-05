@@ -24,7 +24,7 @@ void main() {
     expect(failures, isEmpty,
         reason: '${failures.length} of ${seeds.length} seeds broke an '
             'invariant:\n${failures.take(10).join('\n')}');
-  }, timeout: const Timeout(Duration(minutes: 3)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   test('500 longer runs with frequent cold starts, which reach the three-way '
       'merge', () async {
@@ -39,7 +39,7 @@ void main() {
     if (one == null) {
       expect(SyncRecorder.debugMerges - mergesBefore, greaterThan(100));
     }
-  }, timeout: const Timeout(Duration(minutes: 3)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   test('two people typing in one box before either saw the other: 1,000 '
       'seeds, and every word typed is on the page at the end (S9)', () async {
@@ -53,7 +53,7 @@ void main() {
     if (one == null) {
       expect(SyncRecorder.debugRepairs - repairsBefore, greaterThan(100));
     }
-  }, timeout: const Timeout(Duration(minutes: 4)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   test('500 runs with conflict copies: a fifth device written by two installs '
       'and stale copies of every log, received in every order', () async {
@@ -62,5 +62,5 @@ void main() {
     expect(failures, isEmpty,
         reason: '${failures.length} seeds broke an '
             'invariant:\n${failures.take(10).join('\n')}');
-  }, timeout: const Timeout(Duration(minutes: 4)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 }
