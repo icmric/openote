@@ -148,6 +148,26 @@ void main() {
     });
   }
 
+  testWidgets('a click inside the rename field keeps it open (#50)',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    sizeWindow(t);
+    await t.pumpWidget(host(app));
+    await t.pumpAndSettle();
+    await openMenuOn(t, 'Chapter 3');
+    await t.tap(find.text('Rename'));
+    await t.pumpAndSettle();
+    final f = fieldWith('Chapter 3');
+    expect(f, findsOneWidget);
+    await t.tap(f);
+    await t.pumpAndSettle();
+    expect(fieldWith('Chapter 3'), findsOneWidget,
+        reason: 'a click in the field is editing, not leaving it');
+    await t.pumpAndSettle();
+    expect(fieldWith('Chapter 3'), findsOneWidget);
+    await escape(t);
+  });
+
   testWidgets('Rename is the first item, above the move actions', (t) async {
     // Placement is the point of the request: it is the thing most often
     // wanted from this menu, so it should not be hunted for below six

@@ -1,6 +1,8 @@
 import 'opening_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart' show HitTestResult;
+import 'package:flutter/rendering.dart' show RenderEditable;
 
 import '../core/focus_claim.dart';
 import '../export/notebook_move.dart';
@@ -2903,10 +2905,22 @@ class _NavPaneKeysState extends State<_NavPaneKeys> {
     showDeletedSnackBar(messenger, l, app, page);
   }
 
+  bool _insideEditable(PointerDownEvent e) {
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(result, e.position, e.viewId);
+    return result.path.any((h) => h.target is RenderEditable);
+  }
+
   @override
   Widget build(BuildContext context) => Listener(
         behavior: HitTestBehavior.translucent,
-        onPointerDown: (_) => _pane.requestFocus(),
+        onPointerDown: (e) {
+          // A click inside a field being typed in (the inline rename) is
+          // editing, not leaving: taking focus here closed it (#50). A click
+          // anywhere else still takes focus, which is what ends a rename.
+          if (_insideEditable(e)) return;
+          _pane.requestFocus();
+        },
         child: Focus(focusNode: _pane, child: widget.child),
       );
 }

@@ -654,7 +654,9 @@ class _BlockViewState extends State<BlockView> {
                     right: 3,
                     top: 0,
                     bottom: 0,
-                    child: Row(children: [
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                       _barButton(context, Icons.copy_all_outlined,
                           L.of(context).canvasDuplicate(keysIn(L.of(context), 'Ctrl+D')),
                           () => app.duplicateBlock(b.id), ink),
@@ -683,9 +685,11 @@ class _BlockViewState extends State<BlockView> {
           mouseCursor: WidgetStateMouseCursor.clickable,
           borderRadius: BorderRadius.circular(4),
           onTap: onTap,
+          // Wide, and as tall as the bar: the small icon was a target of
+          // 18 by 14 points, too hard to hit (#48).
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-            child: Icon(icon, size: 12, color: ink),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Center(child: Icon(icon, size: 12, color: ink)),
           ),
         ),
       );
