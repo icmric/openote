@@ -28,7 +28,7 @@ function wordsOf(a: OrgActor, req: Request): { w: Words; lang: Lang } {
  * Openote's look as plain CSS (style guide tokens): paper and ink in light, night and moon in dark;
  * one filled ink button per page, outlined for the rest; 8 px rounded rectangles; brass only in the mark.
  */
-const CSS = `:root{--bg:#faf9f7;--card:#fff;--text:#211f1b;--muted:#6e6b63;--line:#e7e5df;--ink:#4a45d6;--on-ink:#fff;--tint:#eef0ff;--ok:#2e8b57;--wait:#9a968c;--panel:#f2f1ed}
+const CSS = `:root{color-scheme:light dark;--bg:#faf9f7;--card:#fff;--text:#211f1b;--muted:#6e6b63;--line:#e7e5df;--ink:#4a45d6;--on-ink:#fff;--tint:#eef0ff;--ok:#2e8b57;--wait:#9a968c;--panel:#f2f1ed}
 @media (prefers-color-scheme:dark){:root{--bg:#17161c;--card:#1e1d24;--text:#f6f4fa;--muted:#a8a4b3;--line:#33313c;--ink:#9aa0f5;--on-ink:#17161c;--tint:#26252e;--panel:#26252e}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:560px;margin:0 auto;padding:40px 16px 56px}
@@ -50,7 +50,29 @@ ol{padding-left:20px;margin:0 0 20px}li{margin:4px 0}
 .button,button{font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--on-ink);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
 .wide{width:100%;margin-top:20px}.outlined{background:transparent;color:var(--ink);border-color:var(--line)}
 .status{display:flex;align-items:center;gap:10px;font-size:18px;margin:4px 0}.dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}.dot.wait{background:var(--wait)}
-.centre{text-align:center}.centre .brand{justify-content:center}.stack{display:grid;gap:10px;margin-top:20px}`;
+.centre{text-align:center}.centre .brand{justify-content:center}.stack{display:grid;gap:10px;margin-top:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:0 0 16px;text-align:left}.panel ol{margin:0}.panel label:first-of-type{margin-top:0}
+h1+.panel{margin-top:16px}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.actions{display:flex;gap:8px;justify-content:center;margin-top:10px}.small{padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.small svg{flex:none}`;
+
+/** A download arrow, in the button's own colour. */
+const DOWNLOAD = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.5 6.8 8 10.2l3.5-3.4M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/**
+ * The recovery code in its panel, with Download: a plain text file made in the page itself (a
+ * data link), so it needs no script and nothing leaves the browser.
+ */
+function recoveryPanel(w: Words, origin: string, code: string): string {
+  const text = `${w.recovery}: ${code}\r\n${w.address}: ${origin}\r\n`;
+  const href = `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`;
+  return `<p class="code">${esc(code)}</p><div class="actions"><a class="button outlined small" download="${esc(w.fileName)}.txt" href="${esc(href)}">${DOWNLOAD}${esc(w.download)}</a></div>`;
+}
+
+/** The address and code to type, in a panel under the steps that say where. */
+function codePanel(steps: string[], w: Words, origin: string, code: string): string {
+  return `<div class="panel"><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><hr><label>${esc(w.address)}</label><p class="addr">${esc(origin)}</p><label>${esc(w.code)}</label><p class="big">${esc(code)}</p></div>`;
+}
 
 /** The Openote mark: an open white ring with a brass dot, on ink. */
 const MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
@@ -121,7 +143,7 @@ ${sec(
 )}
 ${sec(3, w.updates, `<div class="row"><label class="check"><input type="checkbox" name="updatesAuto" value="true" checked> ${esc(w.updatesAuto)}</label><input name="updatesTime" value="03:00" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" required aria-label="${esc(w.updatesTime)}"></div>`)}
 ${sec(4, w.you, `<label for="admin">${esc(w.adminName)}</label><input id="admin" name="adminName" required maxlength="120"><p class="hint">${esc(w.adminHint)}</p>`)}
-${sec(5, w.recovery, `<p class="hint" style="margin:0 0 10px">${esc(w.recoveryHint)}</p><p class="code">${esc(recovery)}</p><label class="check"><input type="checkbox" name="saved" value="true" required> ${esc(w.saved)}</label>`)}
+${sec(5, w.recovery, `<p class="hint" style="margin:0 0 10px">${esc(w.recoveryHint)}</p>${recoveryPanel(w, call.origin, recovery)}<label class="check"><input type="checkbox" name="saved" value="true" required> ${esc(w.saved)}</label>`)}
 <button type="submit" class="wide">${esc(w.finish)}</button></form>`,
   );
 }
@@ -179,9 +201,8 @@ function done(req: Request, lang: Lang, brand: string, origin: string, code: str
     lang,
     title,
     brand,
-    `<h1>${esc(title)}</h1><ol class="lead"><li>${esc(w.step1)}</li><li>${esc(w.step2)}</li><li>${esc(step3)}</li></ol>
-<label>${esc(w.address)}</label><p class="addr">${esc(origin)}</p><label>${esc(w.code)}</label><p class="big">${esc(code)}</p>${
-      newRecovery ? `<section style="margin-top:20px"><div></div><div><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p><p class="code">${esc(newRecovery)}</p></div></section>` : ''
+    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${codePanel([w.step1, w.step2, step3], w, origin, code)}${
+      newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ''
     }`,
     201,
   );
@@ -245,8 +266,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     w.joinTitle.replace('{what}', what),
     'Openote',
     `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
-<ol class="lead" style="text-align:left">${[w.step1, w.step2, w.step3].map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
-<label>${esc(w.address)}</label><p class="addr">${esc(call.origin)}</p><label>${esc(w.code)}</label><p class="big">${esc(shown)}</p>
+${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
 <div class="stack"><a class="button outlined" href="https://openote.org/">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
     200,
     true,
