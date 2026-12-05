@@ -7,7 +7,9 @@ import 'dart:io' show exit;
 import 'store/fs.dart';
 import 'dart:ui' show AppExitResponse;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show BrowserContextMenu;
 
 import 'package:pdfrx/pdfrx.dart';
 
@@ -111,6 +113,10 @@ Future<void> main(List<String> args) async {
   // present, and a page that renders its video cards before that answer is
   // known shows "needs the video player" to somebody who already has it.
   if (Capabilities.has(Capability.video)) await VideoPlayback.probe();
+  // In a browser the page's own right-click menu opened on top of Openote's
+  // (and a long press with a pen did the same), so the menu and the hold to
+  // erase could not be reached (#47).
+  if (kIsWeb) BrowserContextMenu.disableContextMenu();
   // Paint a window IMMEDIATELY; open the workspace behind it. Blocking runApp
   // on Repository.open + init left the window invisible until SQLite and the
   // restored page were fully loaded ("the app takes ages to appear").
