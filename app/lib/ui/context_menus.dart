@@ -530,8 +530,8 @@ Future<void> showCanvasMenu(BuildContext context, AppState app,
     ],
   );
   if (action == null) return;
-  if (action.startsWith('bg-')) {
-    app.setBackground(action.substring(3));
+  if (action == 'bg-menu') {
+    if (context.mounted) await _pickBackground(context, app, globalPos);
     return;
   }
   if (action == 'paste') {
@@ -553,53 +553,52 @@ Future<void> showCanvasMenu(BuildContext context, AppState app,
   }
 }
 
-/// The page's own backgrounds, with a tick on the one that is on.
+/// The row that opens the page's backgrounds. An ordinary row like every
+/// other in the menu: it had a menu button inside a menu row, so one row had
+/// two click targets (#54). The choice is made by [_pickBackground].
 PopupMenuEntry<String> _bgSubmenu(BuildContext context, AppState app) {
   final l = L.of(context);
-  // The same four names as the Page tab.
+  return PopupMenuItem<String>(
+    value: 'bg-menu',
+    height: 36,
+    child: Row(children: [
+      const Icon(Icons.wallpaper_outlined, size: 16),
+      const SizedBox(width: 10),
+      Expanded(
+          child: Text(l.pageBackground, style: const TextStyle(fontSize: 13))),
+      Icon(Icons.chevron_right,
+          size: 16, color: context.surfaces.textSecondary),
+    ]),
+  );
+}
+
+/// The page's own backgrounds, with a tick on the one that is on.
+Future<void> _pickBackground(
+    BuildContext context, AppState app, Offset at) async {
+  final l = L.of(context);
   final kinds = [
     ('blank', Icons.crop_din, l.pageSheetBlank),
     ('grid', Icons.grid_4x4, l.pageSheetGrid),
     ('dotted', Icons.apps, l.pageSheetDots),
     ('ruled', Icons.notes, l.pageSheetRuled),
   ];
-  return PopupMenuItem<String>(
-    height: 36,
-    padding: EdgeInsets.zero,
-    child: PopupMenuButton<String>(
-      tooltip: '',
-      position: PopupMenuPosition.under,
-      onSelected: (v) {
-        Navigator.of(context).pop('bg-$v');
-      },
-      itemBuilder: (_) => [
-        for (final (id, icon, label) in kinds)
-          CheckedPopupMenuItem<String>(
-            value: id,
-            checked: app.pageProps.background == id,
-            child: Row(children: [
-              Icon(icon, size: 16),
-              const SizedBox(width: 10),
-              Text(label, style: const TextStyle(fontSize: 13)),
-            ]),
-          ),
-      ],
-      child: ClickCursor(
-       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(children: [
-          const Icon(Icons.wallpaper_outlined, size: 16),
-          const SizedBox(width: 10),
-          Expanded(
-              child: Text(l.pageBackground,
-                  style: const TextStyle(fontSize: 13))),
-          Icon(Icons.chevron_right,
-              size: 16, color: context.surfaces.textSecondary),
-        ]),
-       ),
-      ),
-    ),
+  final v = await showMenu<String>(
+    context: context,
+    position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+    items: [
+      for (final (id, icon, label) in kinds)
+        CheckedPopupMenuItem<String>(
+          value: id,
+          checked: app.pageProps.background == id,
+          child: Row(children: [
+            Icon(icon, size: 16),
+            const SizedBox(width: 10),
+            Text(label, style: const TextStyle(fontSize: 13)),
+          ]),
+        ),
+    ],
   );
+  if (v != null) app.setBackground(v);
 }
 
 /// The catalog, as three columns of tiles.
