@@ -110,6 +110,54 @@ void main() {
     return (stack.widget as Stack).children.length;
   }
 
+  group('one underline slides to the chosen tab', () {
+    Finder underline() => find.descendant(
+        of: find.byType(CommandBar), matching: find.byType(AnimatedPositioned));
+    double leftOf(WidgetTester t) =>
+        t.getTopLeft(find.descendant(
+            of: underline(), matching: find.byType(ColoredBox))).dx;
+
+    testWidgets('it is under the tab, and moves through the gap', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await pumpBar(t);
+      final home = t.getTopLeft(find.text('Home')).dx;
+      final insert = t.getTopLeft(find.text('Insert')).dx;
+      expect(leftOf(t), lessThan(home), reason: 'under Home to begin with');
+      final bar = t.getRect(find.descendant(
+          of: underline(), matching: find.byType(ColoredBox)));
+      final tab = t.getRect(find.ancestor(
+              of: find.text('Home'), matching: find.byType(InkWell))
+          .first);
+      expect(bar.bottom, closeTo(tab.bottom, 0.5),
+          reason: 'on the foot of the tab, as the old border was');
+      expect(bar.height, 2);
+
+      await t.tap(find.text('Insert'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 60));
+      final mid = leftOf(t);
+      await t.pumpAndSettle();
+      final end = leftOf(t);
+      expect(end, lessThan(insert), reason: 'ends under Insert');
+      expect(end, greaterThan(home), reason: 'and no longer under Home');
+      expect(mid, lessThan(end), reason: 'it was still on its way at 60 ms');
+    });
+
+    testWidgets('with reduced motion it is there at once', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await pumpBar(t);
+      await t.tap(find.text('Insert'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 1));
+      final first = leftOf(t);
+      await t.pumpAndSettle();
+      expect(leftOf(t), first);
+    });
+  });
+
   group('every tab switch animates', () {
     // The exact pairs named in the report, plus the ones that already worked
     // so a fix cannot trade one for another.

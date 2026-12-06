@@ -1066,7 +1066,7 @@ class _StudyPanelState extends State<StudyPanel> {
             _front(c, kind, dark),
             const SizedBox(height: 12),
             AnimatedSize(
-              duration: const Duration(milliseconds: 130),
+              duration: OnoteMotion.of(context, OnoteMotion.standard),
               curve: Curves.easeOut,
               alignment: Alignment.topCenter,
               child: _revealed

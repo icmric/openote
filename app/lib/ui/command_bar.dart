@@ -57,6 +57,12 @@ class _CommandBarState extends State<CommandBar>
     with MemoBuild<CommandBar>, WidgetsBindingObserver {
   /// The tab the user last chose among the permanent ones.
   int _tab = 0;
+  late final List<GlobalKey> _tabKeys =
+      List.generate(_tabCount, (_) => GlobalKey());
+
+  /// Which way the last tab change went (+1 to the right), so the row
+  /// underneath drifts the same way the underline slides.
+  int _tabDir = 1;
 
   /// Whether the on-screen keyboard is up. Asked of the window, not of
   /// `MediaQuery`: the phone's Scaffold gives its body the room above the
@@ -374,11 +380,15 @@ class _CommandBarState extends State<CommandBar>
                 // On a phone the four tabs share the row equally (each is a
                 // thumb-sized target), and the buttons that used to follow them
                 // live in the top bar's menu instead.
-                for (var i = 0; i < _tabCount; i++)
-                  if (isPhoneWidth(context))
-                    Expanded(child: _tabButton(scheme, i, tabs[i]))
-                  else
-                    _tabButton(scheme, i, tabs[i]),
+                _SlidingTabs(
+                  keys: _tabKeys,
+                  selected: _tab,
+                  color: scheme.primary,
+                  tabs: [
+                    for (var i = 0; i < _tabCount; i++)
+                      _tabButton(scheme, i, tabs[i]),
+                  ],
+                ),
                 // **A badge that is also the way back.**
                 //
                 // It was deliberately unpressable — "there is nothing here to
@@ -586,32 +596,41 @@ class _CommandBarState extends State<CommandBar>
           // when the tab does.
           LayoutBuilder(builder: (context, cons) {
             final names = _namesFit(context, cons.maxWidth - 8);
+            final face = _face(context, names: names);
+            final faceKey = face.key;
             return Container(
               key: const ValueKey('command-row'),
               height: names ? kRibbonNamedHeight : kRibbonSlimHeight,
               padding: const EdgeInsets.symmetric(horizontal: 4),
               alignment: Alignment.centerLeft,
               // Tab switches animate: the outgoing row fades as the new one
-              // fades in with a small upward drift — the same 150ms register
+              // fades in with a small upward drift — the standard motion register
               // as the dialog transition, so the app has ONE sense of motion.
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 150),
+                duration: OnoteMotion.of(context, OnoteMotion.standard),
                 switchInCurve: Curves.easeOut,
                 switchOutCurve: Curves.easeIn,
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
-                  child: SlideTransition(
-                    position: Tween<Offset>(
-                            begin: const Offset(0, 0.15), end: Offset.zero)
-                        .animate(anim),
-                    child: child,
-                  ),
-                ),
+                // The row drifts a few points the way the underline slides:
+                // in from that side, and the old one out the other. Small on
+                // purpose (the row's items do not move one by one).
+                transitionBuilder: (child, anim) {
+                  final incoming = child.key == faceKey;
+                  final dx = 0.015 * _tabDir * (incoming ? 1 : -1);
+                  return FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                              begin: Offset(dx, 0), end: Offset.zero)
+                          .animate(anim),
+                      child: child,
+                    ),
+                  );
+                },
                 layoutBuilder: (current, previous) => Stack(
                   alignment: Alignment.centerLeft,
                   children: [...previous, if (current != null) current],
                 ),
-                child: _face(context, names: names),
+                child: face,
               ),
             );
           }),
@@ -705,7 +724,7 @@ class _CommandBarState extends State<CommandBar>
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 150),
+                  duration: OnoteMotion.of(context, OnoteMotion.standard),
                   layoutBuilder: (current, previous) => Stack(
                     alignment: Alignment.centerLeft,
                     children: [...previous, if (current != null) current],
@@ -1340,11 +1359,13 @@ class _CommandBarState extends State<CommandBar>
   Widget _tabButton(ColorScheme scheme, int i, String label) {
     final on = _tab == i;
     return InkWell(
+      key: _tabKeys[i],
       mouseCursor: WidgetStateMouseCursor.clickable,
       borderRadius: BorderRadius.circular(6),
       // **The one thing that writes `_tab`.** Nothing else in the app may,
       // which is the whole of the answer to "don't force any navigation".
       onTap: () => setState(() {
+        if (i != _tab) _tabDir = i > _tab ? 1 : -1;
         _tab = i;
         // Chosen deliberately, so it beats the equation's loan of the row —
         // for THIS equation, and no other.
@@ -1354,14 +1375,6 @@ class _CommandBarState extends State<CommandBar>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              width: 2,
-              color: on ? scheme.primary : Colors.transparent,
-            ),
-          ),
-        ),
         child: Text(
           label,
           style: TextStyle(
@@ -2882,5 +2895,71 @@ class _SheetTile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+
+/// The tab row with ONE underline that slides to the chosen tab, in the same
+/// duration and curve as every other standard motion. The tabs are measured
+/// after layout (they are as wide as their words), so it follows a language
+/// or font change too. With reduced motion it moves at once.
+class _SlidingTabs extends StatefulWidget {
+  const _SlidingTabs({
+    required this.keys,
+    required this.selected,
+    required this.color,
+    required this.tabs,
+  });
+
+  final List<GlobalKey> keys;
+  final int selected;
+  final Color color;
+  final List<Widget> tabs;
+
+  @override
+  State<_SlidingTabs> createState() => _SlidingTabsState();
+}
+
+class _SlidingTabsState extends State<_SlidingTabs> {
+  ({double left, double width})? _at;
+  bool _placed = false;
+
+  void _measure() {
+    if (!mounted) return;
+    final mine = context.findRenderObject() as RenderBox?;
+    final tab =
+        widget.keys[widget.selected].currentContext?.findRenderObject();
+    if (mine == null || !mine.attached || tab is! RenderBox || !tab.attached) {
+      return;
+    }
+    final left = tab.localToGlobal(Offset.zero, ancestor: mine).dx;
+    final next = (left: left, width: tab.size.width);
+    if (_at == null || _at!.left != next.left || _at!.width != next.width) {
+      setState(() => _at = next);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final at = _at;
+    // The first placement is not animated: the line is simply there.
+    final d = _placed
+        ? OnoteMotion.of(context, OnoteMotion.standard)
+        : Duration.zero;
+    if (at != null) _placed = true;
+    return Stack(children: [
+      Row(mainAxisSize: MainAxisSize.min, children: widget.tabs),
+      if (at != null)
+        AnimatedPositioned(
+          duration: d,
+          curve: OnoteMotion.curve,
+          left: at.left,
+          width: at.width,
+          bottom: 0,
+          height: 2,
+          child: IgnorePointer(child: ColoredBox(color: widget.color)),
+        ),
+    ]);
   }
 }

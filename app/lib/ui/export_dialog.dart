@@ -471,7 +471,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                     onPressed: busy ? null : () => setState(() => _more = !_more),
                     icon: AnimatedRotation(
                       turns: _more ? .25 : 0,
-                      duration: const Duration(milliseconds: 220),
+                      duration: OnoteMotion.of(context, OnoteMotion.standard),
                       child: const Icon(Icons.chevron_right, size: 18),
                     ),
                     label: Text(l.expMore),
