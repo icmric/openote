@@ -15,7 +15,6 @@ import 'insert_catalog.dart';
 import 'pdf_viewer_dialog.dart';
 import 'save_picture.dart';
 import 'toast.dart';
-import 'click_cursor.dart';
 
 /// Right-click menus (style guide: most actions within ≤2 clicks).
 

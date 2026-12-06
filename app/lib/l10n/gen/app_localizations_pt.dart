@@ -1316,6 +1316,13 @@ class LPt extends L {
   String get settingsHoldToEraseHint => 'Apaga até você levantar a caneta.';
 
   @override
+  String get settingsScribbleToErase => 'Rabiscar para apagar';
+
+  @override
+  String get settingsScribbleToEraseHint =>
+      'Rabisque sobre a escrita para apagá-la.';
+
+  @override
   String get settingsPenTest => 'Teste de caneta e toque';
 
   @override

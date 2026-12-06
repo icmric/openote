@@ -466,6 +466,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             _row(l.settingsHoldToErase,
                 _toggle(app.holdToErase, app.setHoldToErase),
                 hint: l.settingsHoldToEraseHint),
+            _row(l.settingsScribbleToErase,
+                _toggle(app.scribbleToErase, app.setScribbleToErase),
+                hint: l.settingsScribbleToEraseHint),
             _row(
                 l.settingsTouchDrawing,
                 _choice<TouchDrawing>(

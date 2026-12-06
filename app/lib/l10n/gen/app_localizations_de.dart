@@ -1322,6 +1322,13 @@ class LDe extends L {
   String get settingsHoldToEraseHint => 'Er radiert, bis du den Stift anhebst.';
 
   @override
+  String get settingsScribbleToErase => 'Kritzeln zum Radieren';
+
+  @override
+  String get settingsScribbleToEraseHint =>
+      'Kritzle über Geschriebenes, um es zu radieren.';
+
+  @override
   String get settingsPenTest => 'Stift- und Berührungstest';
 
   @override
