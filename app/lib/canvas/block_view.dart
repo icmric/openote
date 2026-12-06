@@ -81,7 +81,7 @@ const double _kChromePad = 8;
 /// a drag moves the container. OneNote's model, and the reason for it is that
 /// a click-drag inside a text box means "select this text" to everyone who has
 /// ever used a text box.
-const double _kBarH = 16;
+const double _kBarH = 22;
 
 /// The box's corner radius (`xl`), which the bar's top corners share.
 const double _kBoxRadius = 12;
@@ -685,11 +685,12 @@ class _BlockViewState extends State<BlockView> {
           mouseCursor: WidgetStateMouseCursor.clickable,
           borderRadius: BorderRadius.circular(4),
           onTap: onTap,
-          // Wide, and as tall as the bar: the small icon was a target of
-          // 18 by 14 points, too hard to hit (#48).
+          // 30 points wide and as tall as the bar (22): the icon was 12 and
+          // its target 18 by 14, too hard to hit (#48). Not taller, because
+          // the bar sits on the space above the box.
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Center(child: Icon(icon, size: 12, color: ink)),
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            child: Center(child: Icon(icon, size: 16, color: ink)),
           ),
         ),
       );
