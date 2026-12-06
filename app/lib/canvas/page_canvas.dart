@@ -19,6 +19,7 @@ import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
+import 'scribble.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'block_view.dart';
 import 'align_guides.dart';
@@ -950,6 +951,19 @@ class _PageCanvasState extends State<PageCanvas> {
         return;
       }
     }
+    // **Scribble to erase** (#53): a zigzag over existing writing rubs out
+    // the strokes it crosses and is not kept. A scribble over nothing stays
+    // as ink, so shading in an empty place still works.
+    if (!wasShape && app.scribbleToErase && app.tool == Tool.pen) {
+      final sc = controller.scale;
+      final screen = [
+        for (var i = 0; i < w.x.length; i++) Offset(w.x[i] * sc, w.y[i] * sc)
+      ];
+      if (isScribble(screen) && _scribbleErase(w)) {
+        setState(() => _wet = null);
+        return;
+      }
+    }
     // **A stroke is its own object.** Nothing guesses which marks belong
     // together. The test was time alone, so two corners of a slide annotated
     // within two seconds became one block the size of the slide; then it was
@@ -976,7 +990,7 @@ class _PageCanvasState extends State<PageCanvas> {
 
   /// True area-erase (INK-6, Ink Spec §2): remove points within the eraser
   /// radius and split surviving runs into fresh strokes.
-  void _eraseAt(Offset pt) {
+  void _eraseAt(Offset pt, {bool forceWhole = false}) {
     if (!_eraseUndoPushed) {
       app.pushUndo();
       _eraseUndoPushed = true;
@@ -987,7 +1001,7 @@ class _PageCanvasState extends State<PageCanvas> {
     // removes any stroke the eraser touches whole — OneNote's default, and the
     // mode that makes cleaning up a scratched-out word one swipe instead of
     // twenty.
-    final wholeStroke = app.eraserMode == EraserMode.stroke;
+    final wholeStroke = forceWhole || app.eraserMode == EraserMode.stroke;
     var changed = false;
     // The blocks THIS erase left with no strokes, and only those (#65). The
     // clean-up used to remove every stroke-less ink block, which includes one
@@ -1055,6 +1069,55 @@ class _PageCanvasState extends State<PageCanvas> {
       app.markDirty();
       setState(() {});
     }
+  }
+
+  /// Erase the strokes the scribble [w] crosses. False (and nothing done)
+  /// when it crosses none.
+  bool _scribbleErase(Stroke w) {
+    final radius = kEraserRadius / controller.scale;
+    final step = radius / 2;
+    final samples = <Offset>[];
+    for (var i = 0; i < w.x.length; i++) {
+      final a = Offset(w.x[i], w.y[i]);
+      samples.add(a);
+      if (i + 1 < w.x.length) {
+        final b = Offset(w.x[i + 1], w.y[i + 1]);
+        final n = ((b - a).distance / step).floor();
+        for (var k = 1; k <= n; k++) {
+          samples.add(Offset.lerp(a, b, k / (n + 1))!);
+        }
+      }
+    }
+    // Thin to at most about 600 samples so a long scribble stays cheap.
+    final every = (samples.length / 600).ceil().clamp(1, 1000);
+    final use = [
+      for (var i = 0; i < samples.length; i += every) samples[i]
+    ];
+    final r2 = radius * radius;
+    var hits = false;
+    for (final b in app.blocks.where((b) => b.type == BlockType.ink)) {
+      final rect = _blockRect(b).inflate(radius);
+      if (!use.any(rect.contains)) continue;
+      for (final s in _strokesOf(b)) {
+        for (var i = 0; i < s.x.length && !hits; i++) {
+          for (final q in use) {
+            final dx = s.x[i] - q.dx, dy = s.y[i] - q.dy;
+            if (dx * dx + dy * dy < r2) {
+              hits = true;
+              break;
+            }
+          }
+        }
+        if (hits) break;
+      }
+      if (hits) break;
+    }
+    if (!hits) return false;
+    for (final q in use) {
+      _eraseAt(q, forceWhole: true);
+    }
+    _eraseUndoPushed = false;
+    return true;
   }
 
   void _refitInkBounds(Block b) {

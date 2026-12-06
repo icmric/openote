@@ -339,6 +339,8 @@
   "settingsPenButtonHint": "L’outil obtenu tant que vous le maintenez.",
   "settingsHoldToErase": "Maintenir immobile pour effacer",
   "settingsHoldToEraseHint": "Il efface jusqu’à ce que vous leviez le stylet.",
+  "settingsScribbleToErase": "Gribouiller pour effacer",
+  "settingsScribbleToEraseHint": "Gribouillez sur l’écriture pour l’effacer.",
   "settingsPenTest": "Test du stylet et du tactile",
   "settingsPenTestHint": "Ce que votre stylet et ses boutons signalent.",
   "settingsShortcuts": "Raccourcis clavier",

@@ -1321,6 +1321,13 @@ class LFr extends L {
       'Il efface jusqu’à ce que vous leviez le stylet.';
 
   @override
+  String get settingsScribbleToErase => 'Gribouiller pour effacer';
+
+  @override
+  String get settingsScribbleToEraseHint =>
+      'Gribouillez sur l’écriture pour l’effacer.';
+
+  @override
   String get settingsPenTest => 'Test du stylet et du tactile';
 
   @override

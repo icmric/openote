@@ -1255,6 +1255,12 @@ class LZh extends L {
   String get settingsHoldToEraseHint => '抬起触控笔前一直擦除。';
 
   @override
+  String get settingsScribbleToErase => '涂抹即擦除';
+
+  @override
+  String get settingsScribbleToEraseHint => '在笔迹上来回涂抹即可擦除。';
+
+  @override
   String get settingsPenTest => '触控笔与触摸测试';
 
   @override
