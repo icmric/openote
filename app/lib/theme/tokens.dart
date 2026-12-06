@@ -235,6 +235,11 @@ abstract final class OnoteMotion {
 
   /// Decelerate-in — the standard curve.
   static const curve = Cubic(0.2, 0, 0, 1);
+
+  /// [d], or no time at all when the system asks for reduced motion (style
+  /// guide §10). Every animation takes its duration through this.
+  static Duration of(BuildContext context, Duration d) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : d;
 }
 
 /// Fixed chrome dimensions, so the shell's regions agree with each other.

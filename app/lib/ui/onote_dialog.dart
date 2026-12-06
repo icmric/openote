@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 
 /// Every Openote dialog opens through here (PLANNING "Consistency/UX":
 /// "simple unobtrusive animations consistently … a little bounce when a
@@ -32,7 +33,7 @@ Future<T?> showOnoteDialog<T>({
     barrierDismissible: barrierDismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54,
-    transitionDuration: const Duration(milliseconds: 150),
+    transitionDuration: OnoteMotion.of(context, OnoteMotion.standard),
     pageBuilder: (ctx, _, __) => builder(ctx),
     transitionBuilder: (ctx, anim, _, child) {
       // easeOutBack overshoots ~1% past full size — the "little bounce".
