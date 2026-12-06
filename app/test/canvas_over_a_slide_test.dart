@@ -260,6 +260,25 @@ void main() {
       app.cancelPendingSave();
     });
 
+    testWidgets('a right click on handwriting opens the box menu (#55)',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      app.removeBlock(slide.id); // a plain page: the slide would claim it
+      final note = noteAt(200, 200);
+      await pump(t);
+      final at = app.canvas.pageToScreen(
+          Offset(note.x + 30, note.y + 10));
+      final g = await t.startGesture(at,
+          kind: PointerDeviceKind.mouse, buttons: kSecondaryMouseButton);
+      await g.up();
+      await t.pumpAndSettle();
+      expect(find.text('Duplicate'), findsOneWidget,
+          reason: 'the menu of a box, not of the empty page');
+      expect(find.text('Page background'), findsNothing);
+      expect(app.selectedIds, contains(note.id));
+      app.cancelPendingSave();
+    });
+
     testWidgets('and it puts down what was being held', (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final note = noteAt(200, 200);

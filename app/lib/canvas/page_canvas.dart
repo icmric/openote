@@ -1434,7 +1434,15 @@ class _PageCanvasState extends State<PageCanvas> {
       // long way round, and the student has said what that button is for.
       // See [PenButtons.suppressesMenu].
       if (!_downOnLocked && !PenButtons.suppressesMenu(app.penButton)) {
-        showCanvasMenu(context, app, e.position, pagePt);
+        // Over handwriting it is the block's menu, as for any other box
+        // (#55); it used to be the empty page's.
+        final ink = _hitInk(pagePt);
+        final inkBlock = ink == null ? null : app.blockById(ink);
+        if (inkBlock != null) {
+          showBlockMenu(context, app, inkBlock, e.position);
+        } else {
+          showCanvasMenu(context, app, e.position, pagePt);
+        }
       }
       return;
     }
