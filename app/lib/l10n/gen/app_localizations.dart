@@ -2141,6 +2141,18 @@ abstract class L {
   /// **'It erases until you lift the pen.'**
   String get settingsHoldToEraseHint;
 
+  /// Settings, Pen and touch: a switch. Scribbling over writing erases it.
+  ///
+  /// In en, this message translates to:
+  /// **'Scribble to erase'**
+  String get settingsScribbleToErase;
+
+  /// Under the switch: what a scribble does.
+  ///
+  /// In en, this message translates to:
+  /// **'Scribble back and forth over writing to erase it.'**
+  String get settingsScribbleToEraseHint;
+
   /// Settings row: opens a dialog showing what the pen and touchscreen report.
   ///
   /// In en, this message translates to:

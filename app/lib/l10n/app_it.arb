@@ -339,6 +339,8 @@
   "settingsPenButtonHint": "Lo strumento che ottieni mentre lo tieni premuto.",
   "settingsHoldToErase": "Tieni ferma per cancellare",
   "settingsHoldToEraseHint": "Cancella finché non sollevi la penna.",
+  "settingsScribbleToErase": "Scarabocchia per cancellare",
+  "settingsScribbleToEraseHint": "Scarabocchia sulla scrittura per cancellarla.",
   "settingsPenTest": "Test di penna e tocco",
   "settingsPenTestHint": "Che cosa riportano la penna e i suoi pulsanti.",
   "settingsShortcuts": "Scorciatoie da tastiera",

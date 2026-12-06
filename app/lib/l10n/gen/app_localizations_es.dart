@@ -1317,6 +1317,13 @@ class LEs extends L {
   String get settingsHoldToEraseHint => 'Borra hasta que levantes el lápiz.';
 
   @override
+  String get settingsScribbleToErase => 'Garabatear para borrar';
+
+  @override
+  String get settingsScribbleToEraseHint =>
+      'Garabatea sobre lo escrito para borrarlo.';
+
+  @override
   String get settingsPenTest => 'Prueba de lápiz y táctil';
 
   @override

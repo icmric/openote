@@ -339,6 +339,8 @@
   "settingsPenButtonHint": "Das Werkzeug, solange du sie gedrückt hältst.",
   "settingsHoldToErase": "Zum Radieren stillhalten",
   "settingsHoldToEraseHint": "Er radiert, bis du den Stift anhebst.",
+  "settingsScribbleToErase": "Kritzeln zum Radieren",
+  "settingsScribbleToEraseHint": "Kritzle über Geschriebenes, um es zu radieren.",
   "settingsPenTest": "Stift- und Berührungstest",
   "settingsPenTestHint": "Was dein Stift und seine Tasten melden.",
   "settingsShortcuts": "Tastenkürzel",

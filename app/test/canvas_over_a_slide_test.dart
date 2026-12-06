@@ -279,6 +279,55 @@ void main() {
       app.cancelPendingSave();
     });
 
+    testWidgets('a scribble over writing erases it, if the setting is on (#53)',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      app.removeBlock(slide.id);
+      final note = noteAt(200, 200);
+      final before = app.blocks.length;
+      app.setScribbleToErase(true);
+      app.setTool(Tool.pen);
+      await pump(t);
+      final c = app.canvas.pageToScreen(const Offset(230, 210));
+      final g = await t.startGesture(c, kind: PointerDeviceKind.mouse);
+      for (var i = 0; i < 12; i++) {
+        for (var k = 1; k <= 10; k++) {
+          final x = (i.isEven ? -30 : 30) + (i.isEven ? 6.0 : -6.0) * k;
+          await g.moveTo(c + Offset(x, i * 1.5));
+        }
+      }
+      await g.up();
+      await t.pump();
+      expect(app.blocks.contains(note), isFalse, reason: 'the writing went');
+      expect(app.blocks.length, before - 1,
+          reason: 'and the scribble itself was not kept');
+      app.cancelPendingSave();
+    });
+
+    testWidgets('with the setting off a scribble is just ink (#53)',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      app.removeBlock(slide.id);
+      final note = noteAt(200, 200);
+      final before = app.blocks.length;
+      app.setScribbleToErase(false);
+      app.setTool(Tool.pen);
+      await pump(t);
+      final c = app.canvas.pageToScreen(const Offset(230, 210));
+      final g = await t.startGesture(c, kind: PointerDeviceKind.mouse);
+      for (var i = 0; i < 12; i++) {
+        for (var k = 1; k <= 10; k++) {
+          final x = (i.isEven ? -30 : 30) + (i.isEven ? 6.0 : -6.0) * k;
+          await g.moveTo(c + Offset(x, i * 1.5));
+        }
+      }
+      await g.up();
+      await t.pump();
+      expect(app.blocks.contains(note), isTrue);
+      expect(app.blocks.length, before + 1);
+      app.cancelPendingSave();
+    });
+
     testWidgets('and it puts down what was being held', (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final note = noteAt(200, 200);

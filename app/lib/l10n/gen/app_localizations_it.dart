@@ -1321,6 +1321,13 @@ class LIt extends L {
   String get settingsHoldToEraseHint => 'Cancella finché non sollevi la penna.';
 
   @override
+  String get settingsScribbleToErase => 'Scarabocchia per cancellare';
+
+  @override
+  String get settingsScribbleToEraseHint =>
+      'Scarabocchia sulla scrittura per cancellarla.';
+
+  @override
   String get settingsPenTest => 'Test di penna e tocco';
 
   @override

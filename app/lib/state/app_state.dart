@@ -7439,6 +7439,16 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// **Scribble to erase** (issue #53): a quick back-and-forth scribble over
+  /// existing writing erases the strokes it crosses. Off by default, because
+  /// shading and hatching look like a scribble too.
+  bool scribbleToErase = false;
+  void setScribbleToErase(bool v) {
+    scribbleToErase = v;
+    _repo.setSetting('scribbleToErase', v);
+    notifyListeners();
+  }
+
   TouchDrawing touchDrawing = TouchDrawing.auto;
 
   void setTouchDrawing(TouchDrawing v) {
@@ -10161,6 +10171,8 @@ class AppState extends ChangeNotifier
     }
     final hte = _repo.getSetting('holdToErase');
     if (hte is bool) holdToErase = hte;
+    final ste = _repo.getSetting('scribbleToErase');
+    if (ste is bool) scribbleToErase = ste;
     final td = _repo.getSetting('touchDrawing') as String?;
     if (td != null) {
       touchDrawing = TouchDrawing.values.asNameMap()[td] ?? touchDrawing;
