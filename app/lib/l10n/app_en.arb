@@ -1802,6 +1802,14 @@
   "@settingsHoldToEraseHint": {
     "description": "Under the switch: what holding still does, and how it ends."
   },
+  "settingsScribbleToErase": "Scribble to erase",
+  "@settingsScribbleToErase": {
+    "description": "Settings, Pen and touch: a switch. Scribbling over writing erases it."
+  },
+  "settingsScribbleToEraseHint": "Scribble back and forth over writing to erase it.",
+  "@settingsScribbleToEraseHint": {
+    "description": "Under the switch: what a scribble does."
+  },
   "settingsPenTest": "Pen and touch test",
   "@settingsPenTest": {
     "description": "Settings row: opens a dialog showing what the pen and touchscreen report."

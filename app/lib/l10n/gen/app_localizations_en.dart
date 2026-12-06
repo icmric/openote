@@ -1311,6 +1311,13 @@ class LEn extends L {
   String get settingsHoldToEraseHint => 'It erases until you lift the pen.';
 
   @override
+  String get settingsScribbleToErase => 'Scribble to erase';
+
+  @override
+  String get settingsScribbleToEraseHint =>
+      'Scribble back and forth over writing to erase it.';
+
+  @override
   String get settingsPenTest => 'Pen and touch test';
 
   @override
