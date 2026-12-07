@@ -177,7 +177,7 @@ class _Reveal extends StatefulWidget {
   final WidgetBuilder? builder;
 
   /// One register for every fold in the navigator.
-  static const duration = Duration(milliseconds: 220);
+  static const duration = OnoteMotion.standard;
 
   @override
   State<_Reveal> createState() => _RevealState();
