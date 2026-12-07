@@ -113,7 +113,7 @@ Future<String?> showOnoteColorPicker(BuildContext context, AppState app,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 90),
+    transitionDuration: OnoteMotion.of(context, OnoteMotion.micro),
     pageBuilder: (ctx, _, __) => CustomSingleChildLayout(
       delegate: _HangUnder(anchor),
       child: Material(
@@ -270,7 +270,7 @@ class _ColourPanelState extends State<ColourPanel>
     _hsv = HSVColor.fromColor(c.withValues(alpha: 1));
     _from = _hsv;
     _glide = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 150), value: 1);
+        vsync: this, duration: OnoteMotion.standard, value: 1);
     _alpha = c.a;
     _hex = TextEditingController(text: onoteHexOf(c));
   }

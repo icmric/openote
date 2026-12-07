@@ -391,7 +391,7 @@ class MathBar extends StatefulWidget {
 
 /// How long a panel takes to appear. Short on purpose — a menu you are about
 /// to read should not be animating while you read it.
-const Duration kMathMenuFade = Duration(milliseconds: 90);
+const Duration kMathMenuFade = OnoteMotion.micro;
 
 class _MathBarState extends State<MathBar> {
   /// One key per door, so the barrier can work out which door a click landed

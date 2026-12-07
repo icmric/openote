@@ -23,7 +23,7 @@ class IconTap extends StatefulWidget {
     this.color,
     this.selected = false,
     this.turns = 0,
-    this.turnDuration = const Duration(milliseconds: 220),
+    this.turnDuration = OnoteMotion.standard,
   });
 
   /// How far the glyph is turned, animated when it changes: a fold caret is
@@ -90,7 +90,7 @@ class _IconTapState extends State<IconTap> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onPressed,
           child: AnimatedContainer(
-            duration: OnoteMotion.micro,
+            duration: OnoteMotion.of(context, OnoteMotion.micro),
             width: widget.width,
             height: widget.height,
             alignment: Alignment.center,
@@ -110,7 +110,7 @@ class _IconTapState extends State<IconTap> {
             ),
             child: AnimatedRotation(
               turns: widget.turns,
-              duration: widget.turnDuration,
+              duration: OnoteMotion.of(context, widget.turnDuration),
               curve: Curves.easeInOutCubic,
               child: Icon(widget.icon,
                   size: widget.size,
