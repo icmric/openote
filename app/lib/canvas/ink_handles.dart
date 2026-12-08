@@ -10,7 +10,6 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart' show DragStartDetails, DragUpdateDetails;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 

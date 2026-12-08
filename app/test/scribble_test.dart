@@ -1,13 +1,12 @@
 // Scribble to erase (#53): what counts as a scribble.
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/canvas/scribble.dart';
 
 List<Offset> zigzag(int turns, {double w = 80, double h = 20, double step = 4}) {
   final out = <Offset>[];
-  var x = 0.0, dir = 1.0, y = 0.0, row = 0;
+  var x = 0.0, dir = 1.0, y = 0.0;
   for (var t = 0; t <= turns; t++) {
     final end = dir > 0 ? w : 0.0;
     while ((dir > 0 && x < end) || (dir < 0 && x > end)) {
@@ -16,7 +15,6 @@ List<Offset> zigzag(int turns, {double w = 80, double h = 20, double step = 4}) 
     }
     dir = -dir;
     y += h / turns;
-    row++;
   }
   return out;
 }
