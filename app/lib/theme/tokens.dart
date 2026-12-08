@@ -233,6 +233,10 @@ abstract final class OnoteMotion {
   /// Page and notebook transitions.
   static const large = Duration(milliseconds: 260);
 
+  /// The colour wheel's glide to a chosen swatch: the owner asked for about
+  /// 150 ms, and a test pins it.
+  static const glide = Duration(milliseconds: 150);
+
   /// Decelerate-in — the standard curve.
   static const curve = Cubic(0.2, 0, 0, 1);
 

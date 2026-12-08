@@ -270,7 +270,7 @@ class _ColourPanelState extends State<ColourPanel>
     _hsv = HSVColor.fromColor(c.withValues(alpha: 1));
     _from = _hsv;
     _glide = AnimationController(
-        vsync: this, duration: OnoteMotion.standard, value: 1);
+        vsync: this, duration: OnoteMotion.glide, value: 1);
     _alpha = c.a;
     _hex = TextEditingController(text: onoteHexOf(c));
   }
