@@ -26,6 +26,7 @@ import '../ui/context_menus.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'canvas_controller.dart';
 import 'portal_view.dart';
+import 'resize_handle.dart';
 import '../ui/keyboard_map.dart' show keysIn;
 
 /// Selection chrome + move/resize for one block; dispatches content by type.
@@ -1112,34 +1113,15 @@ class _BlockViewState extends State<BlockView> {
                   top: _kBarH,
                   bottom: _kChromePad,
                   width: 2 * _kChromePad + frameWidth,
-                  child: MouseRegion(
+                  child: ResizeHandle(
+                    shape: HandleShape.pillTall,
+                    color: handleColor,
                     cursor: SystemMouseCursors.resizeLeftRight,
-                    onEnter: (_) => _setHover(handle: true),
-                    onExit: (_) => _setHover(handle: false),
-                    child: GestureDetector(
-                      // Opaque, or the strip is grabbable only over the pill:
-                      // the default deferToChild hit-tests only where a child
-                      // painted, so the cursor changed across the whole edge
-                      // (MouseRegion is the full strip) while the drag worked
-                      // on the 10×28 handle alone — "I cannot resize it
-                      // unless I'm directly over the grab bar".
-                      behavior: HitTestBehavior.opaque,
-                      supportedDevices: devices,
-                      onPanStart: _resizeStart,
-                      onPanUpdate: _resize,
-                      onPanEnd: _resizeEnd,
-                      onPanCancel: _resizeEnd,
-                      child: Center(
-                        child: Container(
-                          width: 10,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: handleColor,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                      ),
-                    ),
+                    onEnter: () => _setHover(handle: true),
+                    onExit: () => _setHover(handle: false),
+                    onPanStart: _resizeStart,
+                    onPanUpdate: _resize,
+                    onPanEnd: _resizeEnd,
                   ),
                 ),
                 // Bottom edge and corner (CANVAS-4). Only offered when the
@@ -1154,55 +1136,32 @@ class _BlockViewState extends State<BlockView> {
                     right: _kChromePad + 12,
                     bottom: 0,
                     height: 2 * _kChromePad + frameWidth,
-                    child: MouseRegion(
+                    child: ResizeHandle(
+                      shape: HandleShape.pillWide,
+                      color: handleColor,
                       cursor: SystemMouseCursors.resizeUpDown,
-                      onEnter: (_) => _setHover(handle: true),
-                      onExit: (_) => _setHover(handle: false),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque, // whole strip, as above
-                        supportedDevices: devices,
-                        onPanStart: _resizeStart,
-                        onPanUpdate: (d) =>
-                            _resizeBy(d, width: false, height: true),
-                        onPanEnd: _resizeEnd,
-                        onPanCancel: _resizeEnd,
-                        child: Center(
-                          child: Container(
-                            width: 28,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: handleColor,
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                          ),
-                        ),
-                      ),
+                      onEnter: () => _setHover(handle: true),
+                      onExit: () => _setHover(handle: false),
+                      onPanStart: _resizeStart,
+                      onPanUpdate: (d) =>
+                          _resizeBy(d, width: false, height: true),
+                      onPanEnd: _resizeEnd,
                     ),
                   ),
                   Positioned(
                     // Its middle on the corner of the frame's line.
                     right: _kChromePad + frameWidth / 2 - 7,
                     bottom: _kChromePad + frameWidth / 2 - 7,
-                    child: MouseRegion(
+                    child: ResizeHandle(
+                      shape: HandleShape.corner,
+                      color: handleColor,
                       cursor: SystemMouseCursors.resizeDownRight,
-                      onEnter: (_) => _setHover(handle: true),
-                      onExit: (_) => _setHover(handle: false),
-                      child: GestureDetector(
-                        supportedDevices: devices,
-                        onPanStart: _resizeStart,
-                        onPanUpdate: (d) =>
-                            _resizeBy(d, width: true, height: true),
-                        onPanEnd: _resizeEnd,
-                        onPanCancel: _resizeEnd,
-                        child: Container(
-                          width: 14,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            color: handleColor,
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                      ),
+                      onEnter: () => _setHover(handle: true),
+                      onExit: () => _setHover(handle: false),
+                      onPanStart: _resizeStart,
+                      onPanUpdate: (d) =>
+                          _resizeBy(d, width: true, height: true),
+                      onPanEnd: _resizeEnd,
                     ),
                   ),
                 ],

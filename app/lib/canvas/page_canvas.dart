@@ -7,7 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +19,7 @@ import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
+import 'ink_handles.dart';
 import 'scribble.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'block_view.dart';
@@ -192,7 +193,7 @@ const int _kLassoGrid = 7;
 /// Shared so that what grabs is exactly what is drawn; a grab region that
 /// disagreed with its own outline by a few pixels would be a thing nobody
 /// could learn. See `_PageCanvasState._selectionTakes`.
-const double kSelectionOutline = 4;
+const double kSelectionOutline = kInkFrameOutline;
 
 class _PageCanvasState extends State<PageCanvas> {
   Stroke? _wet;
@@ -983,7 +984,7 @@ class _PageCanvasState extends State<PageCanvas> {
         Block(type: BlockType.ink, x: 0, y: 0, content: {'strokes': []}),
         recordUndo: false);
     (target.content[kStrokesKey] as List).add(w.toJson());
-    _refitInkBounds(target);
+    refitInkBounds(target);
     app.updateBlock(target);
     setState(() => _wet = null);
   }
@@ -1060,7 +1061,7 @@ class _PageCanvasState extends State<PageCanvas> {
         changed = true;
         b.content['strokes'] = out;
         if (out.isEmpty) emptied.add(b);
-        if (out.isNotEmpty) _refitInkBounds(b);
+        if (out.isNotEmpty) refitInkBounds(b);
         app.updateBlock(b);
       }
     }
@@ -1118,25 +1119,6 @@ class _PageCanvasState extends State<PageCanvas> {
     }
     _eraseUndoPushed = false;
     return true;
-  }
-
-  void _refitInkBounds(Block b) {
-    var mnx = double.infinity, mny = double.infinity, mxx = -1e18, mxy = -1e18;
-    for (final sj in InkStorage.strokesOf(b.content)) {
-      final s = Stroke.fromJson((sj as Map).cast<String, dynamic>());
-      final bb = s.bounds();
-      mnx = math.min(mnx, bb.minX);
-      mny = math.min(mny, bb.minY);
-      mxx = math.max(mxx, bb.maxX);
-      mxy = math.max(mxy, bb.maxY);
-    }
-    if (mnx.isFinite) {
-      b
-        ..x = mnx
-        ..y = mny
-        ..w = mxx - mnx
-        ..h = mxy - mny;
-    }
   }
 
   // ── Lasso-select ink (INK-7) ────────────────────────────────────────────
@@ -1745,7 +1727,7 @@ class _PageCanvasState extends State<PageCanvas> {
     final vp = controller.viewport;
     if (vp == Size.zero) return const [];
     final at = controller.pageToScreen(rect.topLeft);
-    const bw = 36.0, h = 30.0, gap = 6.0;
+    const bw = 36.0, h = 30.0, gap = 12.0; // clear of the corner handle
     final l = L.of(context);
     // **Group lives here for the same reason Delete does.** Joining strokes is
     // what the lasso is for, and Ctrl+G is not on a tablet held in one hand
@@ -2219,6 +2201,16 @@ class _PageCanvasState extends State<PageCanvas> {
                 // and cover all of it in one drag.
                 ..._scrollBar(context, dark),
                 ..._selectionActions(context),
+                // Handles on a selection of drawings (#52): shown while the
+                // lasso or the select tool is in hand, never over the pen.
+                if (!_inkTool && _mode == _DragMode.none && !app.draggingBlock)
+                  Positioned.fill(
+                    child: InkSelectionHandles(
+                      app: app,
+                      controller: controller,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -2917,7 +2909,7 @@ class OverlayPainter extends CustomPainter {
   bool shouldRepaint(covariant OverlayPainter old) =>
       old.eraserAt != eraserAt ||
       old.marquee != marquee ||
-      old.inkSelections.length != inkSelections.length ||
+      !listEquals(old.inkSelections, inkSelections) ||
       old.lasso != lasso ||
       (lasso?.length ?? 0) != (old.lasso?.length ?? 0) ||
       old.controller.offset != controller.offset ||
