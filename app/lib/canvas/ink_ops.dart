@@ -7,7 +7,10 @@ library;
 
 import 'package:flutter/gestures.dart';
 
+import 'dart:math' as math;
+
 import '../core/pen_buttons.dart';
+import '../ink/ink_storage.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 
@@ -160,3 +163,24 @@ Stroke strokeRun(Stroke s, int from, int to) => Stroke(
 
 List<T> _cut<T>(List<T> channel, int from, int to) =>
     to <= channel.length ? channel.sublist(from, to) : <T>[];
+
+
+/// Set a drawing block's box to the bounds of its strokes.
+void refitInkBounds(Block b) {
+  var mnx = double.infinity, mny = double.infinity, mxx = -1e18, mxy = -1e18;
+  for (final sj in InkStorage.strokesOf(b.content)) {
+    final s = Stroke.fromJson((sj as Map).cast<String, dynamic>());
+    final bb = s.bounds();
+    mnx = math.min(mnx, bb.minX);
+    mny = math.min(mny, bb.minY);
+    mxx = math.max(mxx, bb.maxX);
+    mxy = math.max(mxy, bb.maxY);
+  }
+  if (mnx.isFinite) {
+    b
+      ..x = mnx
+      ..y = mny
+      ..w = mxx - mnx
+      ..h = mxy - mny;
+  }
+}
