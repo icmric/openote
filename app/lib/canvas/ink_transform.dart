@@ -166,7 +166,11 @@ class InkTransformSession {
       }
       b.content['strokes'] = out;
       refitInkBounds(b);
+      final was = b.updatedAt;
       app.updateBlock(b);
+      // Two updates inside one millisecond must still count as two, or the
+      // painter keeps the earlier strokes.
+      if (b.updatedAt <= was) b.updatedAt = was + 1;
     }
   }
 }
