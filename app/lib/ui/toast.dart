@@ -15,6 +15,39 @@ import 'package:flutter/material.dart';
 /// The longest any notice stays up.
 const Duration kToastMax = Duration(seconds: 5);
 
+/// Counts the menus and dialogs open on the app's navigator. A snackbar lives in
+/// the page's scaffold, which a menu's or dialog's dark scrim covers, so while
+/// any is open a notice is drawn in the navigator's own overlay instead, above
+/// the scrim, where it can be read.
+class ToastRoutes extends NavigatorObserver {
+  int _popups = 0;
+  bool get popupOpen => _popups > 0;
+
+  void _add(Route<dynamic> r) {
+    if (r is PopupRoute) _popups++;
+  }
+
+  void _drop(Route<dynamic> r) {
+    if (r is PopupRoute && _popups > 0) _popups--;
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _add(route);
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _drop(route);
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _drop(route);
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (oldRoute != null) _drop(oldRoute);
+    if (newRoute != null) _add(newRoute);
+  }
+}
+
+/// The one observer; the app's navigator is given it (main.dart).
+final ToastRoutes toastRoutes = ToastRoutes();
+
 extension OnoteToast on ScaffoldMessengerState {
   /// [showSnackBar] with a ceiling on how long it stays.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showToast(
@@ -52,6 +85,70 @@ extension OnoteToast on ScaffoldMessengerState {
         timer.cancel();
       });
     }
+    // While a menu or dialog is open its scrim darkens the snackbar under it,
+    // so the same notice is also drawn above the scrim, and goes with it.
+    final overlay = toastRoutes.popupOpen ? toastRoutes.navigator?.overlay : null;
+    if (overlay != null) {
+      final close = _toastOnTop(overlay, bar, duration);
+      controller.closed.whenComplete(close);
+    }
     return controller;
   }
+}
+
+VoidCallback _toastOnTop(
+    OverlayState overlay, SnackBar bar, Duration duration) {
+  late final OverlayEntry entry;
+  var gone = false;
+  void close() {
+    if (gone) return;
+    gone = true;
+    entry.remove();
+  }
+
+  entry = OverlayEntry(
+    builder: (context) {
+      final theme = Theme.of(context);
+      final fg = theme.colorScheme.onInverseSurface;
+      return Positioned(
+        left: 0,
+        right: 0,
+        bottom: 24,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Material(
+              key: const ValueKey('toast-on-top'),
+              elevation: 8,
+              color: bar.backgroundColor ?? theme.colorScheme.inverseSurface,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(
+                    child: DefaultTextStyle(
+                      style: TextStyle(color: fg, fontSize: 13),
+                      child: bar.content,
+                    ),
+                  ),
+                  if (bar.action != null)
+                    TextButton(
+                      onPressed: () {
+                        bar.action!.onPressed();
+                        close();
+                      },
+                      child: Text(bar.action!.label,
+                          style: TextStyle(color: theme.colorScheme.inversePrimary)),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  overlay.insert(entry);
+  Timer(duration, close);
+  return close;
 }
