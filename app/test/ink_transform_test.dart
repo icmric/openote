@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/canvas/ink_painter.dart';
 import 'package:openote/canvas/ink_transform.dart';
 import 'package:openote/canvas/page_canvas.dart';
 import 'package:openote/canvas/resize_handle.dart';
@@ -216,6 +217,52 @@ void main() {
       expect(find.textContaining('°'), findsNothing);
       expect(ink.w, isNot(closeTo(wasW, 0.5)),
           reason: 'the drawing is now turned, so its bounds changed');
+      app.cancelPendingSave();
+    });
+
+    testWidgets('a tall narrow selection turns on the first drag', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await open(t, 40, 200); // wide enough for corners only until it turns
+      final grab = find.byWidgetPredicate(
+          (w) => w is MouseRegion && w.cursor == SystemMouseCursors.grab);
+      final at = t.getCenter(grab);
+      final g = await t.startGesture(at, kind: PointerDeviceKind.mouse);
+      for (var i = 1; i <= 10; i++) {
+        await g.moveTo(at + Offset(i * 12.0, i * 6.0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.textContaining('°'), findsOneWidget);
+      final shown = t.widget<Text>(find.textContaining('°')).data!;
+      await g.up();
+      await t.pump();
+      expect(shown, isNot('0°'), reason: 'it turned, not just said 0');
+      expect(ink.w, isNot(closeTo(40, 0.5)));
+      app.cancelPendingSave();
+    });
+
+    testWidgets('what is painted follows the turn, drag by drag (Eric: it only '
+        'showed after leaving the page)', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await open(t, 300, 200);
+      final grab = find.byWidgetPredicate(
+          (w) => w is MouseRegion && w.cursor == SystemMouseCursors.grab);
+      final at = t.getCenter(grab);
+      List<Stroke> painted() {
+        final cp = t.widgetList<CustomPaint>(find.byType(CustomPaint)).where(
+            (c) => c.painter is InkPainter);
+        return (cp.first.painter as InkPainter).strokes;
+      }
+
+      final before = painted().first.x.last;
+      final g = await t.startGesture(at, kind: PointerDeviceKind.mouse);
+      for (var i = 1; i <= 12; i++) {
+        await g.moveTo(at + Offset(i * 10.0, i * 4.0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.pump();
+      expect(painted().first.x.last, isNot(closeTo(before, 0.5)),
+          reason: 'the painter was handed the turned strokes');
       app.cancelPendingSave();
     });
 

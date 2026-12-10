@@ -54,6 +54,12 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
   double _turn = 0;
   bool _turning = false;
 
+  /// Which handles are on show, fixed for as long as a drag lasts. A turn or a
+  /// resize changes the frame's size under the pointer, and a handle that
+  /// appeared or vanished mid-drag shifted its neighbours, which dropped the
+  /// drag in progress (Eric: it took two or three tries to turn).
+  ({bool sideW, bool sideH, bool rotate})? _shown;
+
   AppState get app => widget.app;
   CanvasController get c => widget.controller;
 
@@ -82,11 +88,18 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
     app.setResizing(blocks.first.id);
     _session = InkTransformSession(app, blocks);
     _grabbed = Offset.zero;
+    final f = _frame(blocks);
+    _shown = (
+      sideW: f.width >= kInkRoomForMore,
+      sideH: f.height >= kInkRoomForMore,
+      rotate: f.width >= kInkRoomForMore || f.height >= kInkRoomForMore,
+    );
   }
 
   void _finish() {
     if (_session == null) return;
     _session = null;
+    _shown = null;
     app.setResizing(null);
     app.markDirty();
     setState(() {
@@ -142,7 +155,7 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
     setState(() => _turn = t);
   }
 
-  Widget _handle(HandleShape shape, MouseCursor cursor, Offset at,
+  Widget _handle(String id, HandleShape shape, MouseCursor cursor, Offset at,
       {required List<Block> blocks,
       required int hx,
       required int hy,
@@ -152,6 +165,7 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
     // in the middle of the line, as a box's does.
     final size = strip ?? const Size(14, 14);
     return Positioned(
+      key: ValueKey('ink-handle-$id'),
       left: at.dx - size.width / 2,
       top: at.dy - size.height / 2,
       width: size.width,
@@ -185,8 +199,12 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
       return const SizedBox.shrink();
     }
     final f = _frame(blocks);
-    final active = _session != null;
-    final roomW = f.width >= kInkRoomForMore, roomH = f.height >= kInkRoomForMore;
+    final shown = _shown ??
+        (
+          sideW: f.width >= kInkRoomForMore,
+          sideH: f.height >= kInkRoomForMore,
+          rotate: f.width >= kInkRoomForMore || f.height >= kInkRoomForMore,
+        );
     // A tiny selection still gets handles that can be told apart.
     final g = Rect.fromCenter(
         center: f.center,
@@ -196,10 +214,11 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
     final children = <Widget>[];
 
     // Sides first, so a corner is on top where they meet.
-    if (roomW || active) {
+    if (shown.sideW) {
       for (final top in [true, false]) {
         final y = top ? g.top : g.bottom;
         children.add(_handle(
+            top ? 'top' : 'bottom',
             HandleShape.pillWide,
             SystemMouseCursors.resizeUpDown,
             Offset(g.center.dx, y),
@@ -210,10 +229,11 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
             strip: Size(math.max(g.width - 28, 28), _kGrab)));
       }
     }
-    if (roomH || active) {
+    if (shown.sideH) {
       for (final left in [true, false]) {
         final x = left ? g.left : g.right;
         children.add(_handle(
+            left ? 'left' : 'right',
             HandleShape.pillTall,
             SystemMouseCursors.resizeLeftRight,
             Offset(x, g.center.dy),
@@ -227,6 +247,7 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
     for (final left in [true, false]) {
       for (final top in [true, false]) {
         children.add(_handle(
+            '${top ? 't' : 'b'}${left ? 'l' : 'r'}',
             HandleShape.corner,
             left == top
                 ? SystemMouseCursors.resizeUpLeftDownRight
@@ -239,12 +260,13 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
       }
     }
 
-    if (roomW || roomH || active) {
+    if (shown.rotate) {
       // Above the frame, or below it when there is no room above.
       final above = g.top - _kRotateGap >= 4;
       final cy = above ? g.top - _kRotateGap : g.bottom + _kRotateGap;
       final cx = g.center.dx;
       children.add(Positioned(
+        key: const ValueKey('ink-handle-stem'),
         left: cx - 1,
         top: above ? cy : g.bottom,
         width: 2,
@@ -252,6 +274,7 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
         child: IgnorePointer(child: ColoredBox(color: primary)),
       ));
       children.add(Positioned(
+        key: const ValueKey('ink-handle-rotate'),
         left: cx - 15,
         top: cy - 15,
         width: 30,
@@ -285,6 +308,7 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
         // The angle, as it happens: digits only.
         final deg = (_turn * 180 / math.pi).round();
         children.add(Positioned(
+          key: const ValueKey('ink-handle-angle'),
           left: cx + 14,
           top: cy - 10,
           child: IgnorePointer(
