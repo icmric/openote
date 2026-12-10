@@ -26,6 +26,7 @@ import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../core/capabilities.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
@@ -317,6 +318,9 @@ class _ExportDialogState extends State<_ExportDialog> {
     final l = L.of(context);
     final s = context.surfaces;
     final plan = _plan;
+    // A browser has no files to write to (#49): the dialog stays, so it is
+    // learnt, and its buttons are greyed until a download route exists.
+    final canSave = Capabilities.has(Capability.localFiles);
     final busy = _progress != null;
     final page = _of(NodeKind.page);
     final group = page == null ? null : pageGroupOf(app, page.id);
@@ -484,18 +488,18 @@ class _ExportDialogState extends State<_ExportDialog> {
                       OutlinedButton.icon(
                         icon: const Icon(Icons.image_outlined, size: 16),
                         label: Text(l.barExportPdfPicture),
-                        onPressed: busy ? null : () => _single(exportPagePdf),
+                        onPressed: busy || !canSave ? null : () => _single(exportPagePdf),
                       ),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.hub_outlined, size: 16),
                         label: Text(l.barExportCanvas),
                         onPressed:
-                            busy ? null : () => _single(exportPageJsonCanvas),
+                            busy || !canSave ? null : () => _single(exportPageJsonCanvas),
                       ),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.gesture, size: 16),
                         label: Text(l.barExportInk),
-                        onPressed: busy ? null : () => _single(exportPageInkML),
+                        onPressed: busy || !canSave ? null : () => _single(exportPageInkML),
                       ),
                     ]),
                   ),
@@ -518,7 +522,7 @@ class _ExportDialogState extends State<_ExportDialog> {
           TextButton.icon(
             icon: const Icon(Icons.print_outlined, size: 16),
             label: Text(l.barExportPrint),
-            onPressed: _print,
+            onPressed: canSave ? _print : null,
           ),
         TextButton(
           onPressed: busy
@@ -530,7 +534,7 @@ class _ExportDialogState extends State<_ExportDialog> {
           key: const ValueKey('export-save'),
           icon: const Icon(Icons.ios_share_outlined, size: 16),
           label: Text(l.expSave),
-          onPressed: busy || plan.isEmpty ? null : _save,
+          onPressed: busy || !canSave || plan.isEmpty ? null : _save,
         ),
       ],
     );

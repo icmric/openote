@@ -24,6 +24,7 @@ import 'theme/appearances.dart';
 import 'theme/onote_theme.dart';
 import 'ui/advanced_details.dart';
 import 'ui/app_shell.dart';
+import 'ui/toast.dart' show toastRoutes;
 import 'ui/ui_scale_host.dart';
 
 Future<void> main(List<String> args) async {
@@ -501,6 +502,7 @@ class _OpenoteAppState extends State<OpenoteApp> {
         _builtAppearance = _appearanceKey(widget.app);
         _builtLocale = widget.app.uiLocale;
         return _built = MaterialApp(
+          navigatorObservers: [toastRoutes],
           title: 'Openote',
           localizationsDelegates: kOnoteLocalizations,
           supportedLocales: kOnoteLocales,
