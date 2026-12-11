@@ -119,19 +119,137 @@ PointMap turnAbout(Offset centre, double radians) {
   };
 }
 
+double _wrap(double a) {
+  while (a > math.pi) {
+    a -= 2 * math.pi;
+  }
+  while (a <= -math.pi) {
+    a += 2 * math.pi;
+  }
+  return a;
+}
+
+Offset _rot(Offset d, double a) {
+  final c = math.cos(a), s = math.sin(a);
+  return Offset(d.dx * c - d.dy * s, d.dx * s + d.dy * c);
+}
+
+/// The selection's frame once it has been turned: a rectangle of [w] by [h]
+/// about [centre] (page units), turned by [angle]. Strokes are always saved
+/// already turned; this only remembers how far, so the frame can follow them
+/// and the turn can be undone by turning back to 0.
+///
+/// It lives in each drawing's `content['turn']` as the angle, the frame's size
+/// and its centre relative to the drawings' bounds. It is believed only while
+/// every drawing carries the same note and the bounds still have the size they
+/// had when it was written; anything else (a stroke added or erased, a drawing
+/// left out) and the frame is simply the bounds again.
+class OrientedFrame {
+  const OrientedFrame(this.centre, this.w, this.h, this.angle);
+  final Offset centre;
+  final double w, h, angle;
+
+  Rect get local => Rect.fromCenter(center: centre, width: w, height: h);
+
+  Offset toLocal(Offset p) => centre + _rot(p - centre, -angle);
+  Offset toPage(Offset q) => centre + _rot(q - centre, angle);
+
+  /// The frame after a resize made in its own axes.
+  OrientedFrame scaled(InkScale s) =>
+      OrientedFrame(toPage(s.map(centre)), w * s.sx, h * s.sy, angle);
+
+  /// Where a point goes under that resize.
+  PointMap scaleMap(InkScale s) => (p) => toPage(s.map(toLocal(p)));
+
+  OrientedFrame turnedBy(double t) =>
+      OrientedFrame(centre, w, h, _wrap(angle + t));
+
+  @override
+  bool operator ==(Object other) =>
+      other is OrientedFrame &&
+      other.centre == centre &&
+      other.w == w &&
+      other.h == h &&
+      other.angle == angle;
+
+  @override
+  int get hashCode => Object.hash(centre, w, h, angle);
+
+  static Rect boundsOf(AppState app, List<Block> blocks) => blocks
+      .map(app.blockRect)
+      .reduce((a, b) => a.expandToInclude(b));
+
+  static OrientedFrame of(AppState app, List<Block> blocks) {
+    final u = boundsOf(app, blocks);
+    final plain = OrientedFrame(u.center, u.width, u.height, 0);
+    Map? first;
+    for (final b in blocks) {
+      final t = b.content['turn'];
+      if (t is! Map) return plain;
+      if (first == null) {
+        first = t;
+      } else if (!_same(first, t)) {
+        return plain;
+      }
+    }
+    final t = first;
+    if (t == null) return plain;
+    double n(String k) => (t[k] as num?)?.toDouble() ?? double.nan;
+    final a = n('a'), w = n('w'), h = n('h');
+    final ox = n('ox'), oy = n('oy'), bw = n('bw'), bh = n('bh');
+    if ([a, w, h, ox, oy, bw, bh].any((v) => !v.isFinite) ||
+        a == 0 ||
+        (u.width - bw).abs() > 1 ||
+        (u.height - bh).abs() > 1) {
+      return plain;
+    }
+    return OrientedFrame(u.topLeft + Offset(ox, oy), w, h, a);
+  }
+
+  static bool _same(Map a, Map b) {
+    for (final k in const ['a', 'w', 'h', 'ox', 'oy', 'bw', 'bh']) {
+      if (a[k] != b[k]) return false;
+    }
+    return true;
+  }
+
+  /// Note this frame on [blocks] (or clear the note when it is not turned).
+  /// [bounds] are the drawings' bounds as they now are.
+  void write(List<Block> blocks, Rect bounds) {
+    for (final b in blocks) {
+      if (angle == 0) {
+        b.content.remove('turn');
+      } else {
+        b.content['turn'] = {
+          'a': angle,
+          'w': w,
+          'h': h,
+          'ox': centre.dx - bounds.left,
+          'oy': centre.dy - bounds.top,
+          'bw': bounds.width,
+          'bh': bounds.height,
+        };
+      }
+    }
+  }
+}
+
 /// The drawings being changed, as they were when the drag began.
 class InkTransformSession {
   InkTransformSession(this.app, this.blocks)
       : _original = {
           for (final b in blocks) b.id: _copy(b),
         },
-        start = blocks
-            .map(app.blockRect)
-            .reduce((a, b) => a.expandToInclude(b));
+        frame = OrientedFrame.of(app, blocks) {
+    start = frame.local;
+  }
 
   final AppState app;
   final List<Block> blocks;
-  final Rect start;
+
+  /// The frame as it was when the drag began.
+  final OrientedFrame frame;
+  late final Rect start;
   final Map<String, List<Map<String, dynamic>>> _original;
 
   static List<Map<String, dynamic>> _copy(Block b) => [
@@ -145,7 +263,10 @@ class InkTransformSession {
       ];
 
   /// Write every point of the snapshot through [map].
-  void apply(PointMap map) {
+  ///
+  /// [next] is the frame afterwards; leave it out for a change that leaves
+  /// the drawings upright.
+  void apply(PointMap map, {OrientedFrame? next}) {
     for (final b in blocks) {
       final out = <Map<String, dynamic>>[];
       for (final s in _original[b.id]!) {
@@ -166,6 +287,11 @@ class InkTransformSession {
       }
       b.content['strokes'] = out;
       refitInkBounds(b);
+    }
+    final bounds = OrientedFrame.boundsOf(app, blocks);
+    (next ?? OrientedFrame(bounds.center, bounds.width, bounds.height, 0))
+        .write(blocks, bounds);
+    for (final b in blocks) {
       final was = b.updatedAt;
       app.updateBlock(b);
       // Two updates inside one millisecond must still count as two, or the

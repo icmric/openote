@@ -14692,9 +14692,9 @@ class AppState extends ChangeNotifier
   /// nesting one inside the other: one id per block is what keeps "select the
   /// group" a lookup instead of a tree walk, and a merge is what somebody who
   /// drew a box round both of them was asking for.
-  void groupSelected() {
+  void groupSelected({bool undo = true}) {
     if (!canGroup) return;
-    pushUndo();
+    if (undo) pushUndo();
     final g = newId();
     for (final b in _groupableSelection()) {
       b.groupId = g;

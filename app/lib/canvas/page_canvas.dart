@@ -20,6 +20,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
 import 'ink_handles.dart';
+import 'ink_transform.dart' show OrientedFrame;
 import 'scribble.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'block_view.dart';
@@ -1984,6 +1985,18 @@ class _PageCanvasState extends State<PageCanvas> {
                 (b.type == BlockType.ink || _inkTool))
               _blockRect(b),
         ]);
+        // A drawing that has been turned is framed in its own terms.
+        OrientedFrame? selectedInkFrame;
+        if (app.selectedIds.isNotEmpty && !_inkTool) {
+          final sel = [
+            for (final b in app.blocks)
+              if (app.selectedIds.contains(b.id)) b,
+          ];
+          if (sel.every((b) => b.type == BlockType.ink)) {
+            final o = OrientedFrame.of(app, sel);
+            if (o.angle != 0) selectedInkFrame = o;
+          }
+        }
         return RepaintBoundary(
           key: app.canvasKey,
           child: ClipRect(
@@ -2178,6 +2191,7 @@ class _PageCanvasState extends State<PageCanvas> {
                             ? Rect.fromPoints(_marqueeStartPage, _marqueeEndPage)
                             : null,
                         inkSelections: selectedInkRects,
+                        inkFrame: selectedInkFrame,
                         inkShift: app.dragOffset,
                         // **A COPY, and that is the whole of the fix.** The
                         // loop is built up point by point in one list, and a
@@ -2761,6 +2775,7 @@ class OverlayPainter extends CustomPainter {
     required this.controller,
     required this.marquee,
     required this.inkSelections,
+    this.inkFrame,
     required this.lasso,
     required this.color,
     required this.halo,
@@ -2776,6 +2791,7 @@ class OverlayPainter extends CustomPainter {
   final CanvasController controller;
   final Rect? marquee;
   final List<Rect> inkSelections;
+  final OrientedFrame? inkFrame;
   final List<Offset>? lasso;
   final Color color;
 
@@ -2874,6 +2890,23 @@ class OverlayPainter extends CustomPainter {
             ..color = color.withValues(alpha: .6));
     }
     final shift = inkShift?.value ?? Offset.zero;
+    final turned = inkFrame;
+    if (turned != null) {
+      final centre = controller.pageToScreen(turned.centre + shift);
+      final hw = turned.w * controller.scale / 2 + kSelectionOutline,
+          hh = turned.h * controller.scale / 2 + kSelectionOutline;
+      final ca = math.cos(turned.angle), sa = math.sin(turned.angle);
+      Offset at(double x, double y) =>
+          centre + Offset(x * ca - y * sa, x * sa + y * ca);
+      final p = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = color;
+      final q = [at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)];
+      for (var i = 0; i < 4; i++) {
+        _dashedLine(canvas, q[i], q[(i + 1) % 4], p);
+      }
+    } else {
     for (final selected in inkSelections) {
       final pr = selected.shift(shift);
       final r = Rect.fromPoints(controller.pageToScreen(pr.topLeft),
@@ -2884,25 +2917,27 @@ class OverlayPainter extends CustomPainter {
         ..strokeWidth = 1.5
         ..color = color);
     }
+    }
+  }
+
+  void _dashedLine(Canvas canvas, Offset a, Offset b, Paint p) {
+    const dash = 6.0, gap = 4.0;
+    final total = (b - a).distance;
+    if (total == 0) return;
+    final dir = (b - a) / total;
+    var d = 0.0;
+    while (d < total) {
+      final e = math.min(d + dash, total);
+      canvas.drawLine(a + dir * d, a + dir * e, p);
+      d = e + gap;
+    }
   }
 
   void _dashedRect(Canvas canvas, Rect r, Paint p) {
-    const dash = 6.0, gap = 4.0;
-    void line(Offset a, Offset b) {
-      final total = (b - a).distance;
-      final dir = (b - a) / total;
-      var d = 0.0;
-      while (d < total) {
-        final e = math.min(d + dash, total);
-        canvas.drawLine(a + dir * d, a + dir * e, p);
-        d = e + gap;
-      }
-    }
-
-    line(r.topLeft, r.topRight);
-    line(r.topRight, r.bottomRight);
-    line(r.bottomRight, r.bottomLeft);
-    line(r.bottomLeft, r.topLeft);
+    _dashedLine(canvas, r.topLeft, r.topRight, p);
+    _dashedLine(canvas, r.topRight, r.bottomRight, p);
+    _dashedLine(canvas, r.bottomRight, r.bottomLeft, p);
+    _dashedLine(canvas, r.bottomLeft, r.topLeft, p);
   }
 
   @override
@@ -2910,6 +2945,7 @@ class OverlayPainter extends CustomPainter {
       old.eraserAt != eraserAt ||
       old.marquee != marquee ||
       !listEquals(old.inkSelections, inkSelections) ||
+      old.inkFrame != inkFrame ||
       old.lasso != lasso ||
       (lasso?.length ?? 0) != (old.lasso?.length ?? 0) ||
       old.controller.offset != controller.offset ||
