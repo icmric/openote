@@ -107,6 +107,22 @@ void main() {
     });
   });
 
+  group('a turned frame', () {
+    test('a resize is made along its own axes', () {
+      const f = OrientedFrame(Offset(100, 100), 200, 100, math.pi / 2);
+      // Its width now runs down the page. Doubling the width about its centre
+      // doubles the height on the page, and the frame's width.
+      final s = InkScale(f.centre, 2, 1);
+      final p = f.scaleMap(s)(const Offset(100, 150));
+      expect(p.dx, closeTo(100, 1e-9));
+      expect(p.dy, closeTo(200, 1e-9));
+      final n = f.scaled(s);
+      expect(n.w, 400);
+      expect(n.h, 100);
+      expect(n.angle, math.pi / 2);
+    });
+  });
+
   group('on a page', () {
     var haveSqlite = false;
     setUpAll(() => haveSqlite = initSqliteForTests());
@@ -214,7 +230,8 @@ void main() {
           reason: 'the angle is on show while it turns');
       await g.up();
       await t.pump();
-      expect(find.textContaining('°'), findsNothing);
+      expect(find.textContaining('°'), findsOneWidget,
+          reason: 'the angle stays on show: that is how far it is turned');
       expect(ink.w, isNot(closeTo(wasW, 0.5)),
           reason: 'the drawing is now turned, so its bounds changed');
       app.cancelPendingSave();
@@ -263,6 +280,101 @@ void main() {
       await t.pump();
       expect(painted().first.x.last, isNot(closeTo(before, 0.5)),
           reason: 'the painter was handed the turned strokes');
+      app.cancelPendingSave();
+    });
+
+    testWidgets('ink that was saved and loaded again turns on screen too',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await open(t, 300, 200);
+      await t.runAsync(() async {
+        await app.flushSave();
+        final id = app.pageId!;
+        await app.selectPage(id);
+        ink = app.blocks.firstWhere((b) => b.type == BlockType.ink);
+        app.setTool(Tool.lasso);
+        app.select(ink.id);
+      });
+      await t.pump();
+      await t.pump();
+      final grab = find.byWidgetPredicate(
+          (w) => w is MouseRegion && w.cursor == SystemMouseCursors.grab);
+      final at = t.getCenter(grab);
+      List<Stroke> painted() => (t
+              .widgetList<CustomPaint>(find.byType(CustomPaint))
+              .firstWhere((c) => c.painter is InkPainter)
+              .painter as InkPainter)
+          .strokes;
+      final before = painted().first.x.last;
+      final g = await t.startGesture(at, kind: PointerDeviceKind.mouse);
+      for (var i = 1; i <= 12; i++) {
+        await g.moveTo(at + Offset(i * 10.0, i * 4.0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.pump();
+      expect(painted().first.x.last, isNot(closeTo(before, 0.5)));
+      app.cancelPendingSave();
+    });
+
+    testWidgets('turned past 90 degrees the handle stays, and turning back '
+        'lands on upright', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await open(t, 300, 200);
+      Finder grab() => find.byWidgetPredicate(
+          (w) => w is MouseRegion && w.cursor == SystemMouseCursors.grab);
+      Future<void> drag(Offset by) async {
+        final g = await t.startGesture(t.getCenter(grab()),
+            kind: PointerDeviceKind.mouse);
+        for (var i = 1; i <= 8; i++) {
+          await g.moveBy(by / 8);
+          await t.pump();
+        }
+        await g.up();
+        await t.pump();
+      }
+
+      Offset centre() =>
+          (t.getCenter(find.byKey(const ValueKey('ink-handle-tl'))) +
+              t.getCenter(find.byKey(const ValueKey('ink-handle-br')))) /
+          2;
+      final c0 = centre();
+
+      // Straight below the drawing: half a turn.
+      await drag(c0 + const Offset(0, 220) - t.getCenter(grab()));
+      final turned = OrientedFrame.of(app, [ink]);
+      expect(turned.angle.abs(), greaterThan(math.pi / 2),
+          reason: 'turned past 90 degrees');
+      expect(grab(), findsOneWidget, reason: 'the handle is still there');
+      expect(find.textContaining('°'), findsOneWidget);
+      expect(ink.content['turn'], isNotNull);
+
+      // Back to straight above, near enough: it lands on upright.
+      await drag(c0 + const Offset(3, -220) - t.getCenter(grab()));
+      expect(OrientedFrame.of(app, [ink]).angle, 0);
+      expect(ink.content['turn'], isNull);
+      app.cancelPendingSave();
+    });
+
+    testWidgets('turned drawings are grouped, so the frame holds', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await open(t, 300, 200);
+      final other = await t.runAsync(() async => inkOf(520, 220, 120, 160));
+      app.select(ink.id);
+      app.select(other!.id, additive: true);
+      await t.pump();
+      final grab = find.byWidgetPredicate(
+          (w) => w is MouseRegion && w.cursor == SystemMouseCursors.grab);
+      final g = await t.startGesture(t.getCenter(grab),
+          kind: PointerDeviceKind.mouse);
+      for (var i = 1; i <= 6; i++) {
+        await g.moveBy(const Offset(14, 10));
+        await t.pump();
+      }
+      await g.up();
+      await t.pump();
+      expect(ink.groupId, isNotNull);
+      expect(ink.groupId, other.groupId);
       app.cancelPendingSave();
     });
 
