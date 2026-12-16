@@ -8,51 +8,84 @@ import 'code_languages.dart';
 /// common languages. Deliberately small and self-contained — no external
 /// grammar package — so it always compiles and stays fast for note-sized
 /// snippets. Swappable for re_highlight later without touching call sites.
+///
+/// What differs between languages is data, not code: each language's
+/// [_LangCfg] says how it writes comments, which quotes open a string and how
+/// they escape, whether keywords care about case, and which extra characters
+/// a name may hold. A new language is mostly its word lists.
 List<TextSpan> highlightCode(String src, String language, bool dark) {
   // Through the registry, so an imported ```c++ or ```javascript fence gets
   // the same colours a pick from the menu would.
   final cfg = _langs[languageFor(language).id] ?? _defaultCfg;
+  final p = _Painter(dark);
+  if (cfg.markup) {
+    _markup(p, src);
+  } else {
+    _code(p, src, cfg);
+  }
+  return p.finish();
+}
 
-  final kwStyle = TextStyle(color: dark ? OnoteColors.ink300 : OnoteColors.ink600);
-  final typeStyle =
-      TextStyle(color: dark ? const Color(0xFFA78BFA) : const Color(0xFF6A4BC0));
-  // **Strings are warm, comments are green** — the arrangement every editor
-  // anybody has used shares, and the reason it is worth matching is that the
-  // two are the tokens you scan for. Openote had strings green and comments
-  // grey, so a comment read as "dimmed code" rather than as prose. Moving
-  // comments to green alone would have put them in the same hue as strings
-  // and made them LESS distinct, not more; the pair only works as a pair.
-  final strStyle =
-      TextStyle(color: dark ? const Color(0xFFCE9178) : const Color(0xFFA31515));
-  final numStyle =
-      TextStyle(color: dark ? OnoteColors.brass400 : OnoteColors.brass700);
-  // Not VS Code's exact greens: #6A9955 on this darker code surface measures
-  // 4.55:1, which passes AA by two hundredths and leaves nothing for a
-  // display that is not the one it was checked on. These are the same hue,
-  // moved until they had some room — 5.4:1 dark, 5.6:1 light, against the
-  // code block's own background rather than the page's.
-  final comStyle = TextStyle(
-      color: dark ? const Color(0xFF74A860) : const Color(0xFF156915),
-      fontStyle: FontStyle.italic);
+/// The five colours, and the spans they are painted into. Shared by the
+/// code and markup passes so a `<script>` inside HTML continues the same run
+/// of spans rather than starting a second list.
+class _Painter {
+  _Painter(bool dark)
+      : kw = TextStyle(color: dark ? OnoteColors.ink300 : OnoteColors.ink600),
+        type = TextStyle(
+            color: dark ? const Color(0xFFA78BFA) : const Color(0xFF6A4BC0)),
+        // **Strings are warm, comments are green** — the arrangement every
+        // editor anybody has used shares, and the reason it is worth matching
+        // is that the two are the tokens you scan for. Openote had strings
+        // green and comments grey, so a comment read as "dimmed code" rather
+        // than as prose. Moving comments to green alone would have put them in
+        // the same hue as strings and made them LESS distinct, not more; the
+        // pair only works as a pair.
+        str = TextStyle(
+            color: dark ? const Color(0xFFCE9178) : const Color(0xFFA31515)),
+        num = TextStyle(
+            color: dark ? OnoteColors.brass400 : OnoteColors.brass700),
+        // Not VS Code's exact greens: #6A9955 on this darker code surface
+        // measures 4.55:1, which passes AA by two hundredths and leaves
+        // nothing for a display that is not the one it was checked on. These
+        // are the same hue, moved until they had some room — 5.4:1 dark, 5.6:1
+        // light, against the code block's own background rather than the
+        // page's.
+        com = TextStyle(
+            color: dark ? const Color(0xFF74A860) : const Color(0xFF156915),
+            fontStyle: FontStyle.italic);
 
-  final spans = <TextSpan>[];
-  final buf = StringBuffer();
-  TextStyle? cur;
-  void flush() {
-    if (buf.isNotEmpty) {
-      spans.add(TextSpan(text: buf.toString(), style: cur));
-      buf.clear();
+  final TextStyle kw, type, str, num, com;
+
+  final List<TextSpan> _spans = [];
+  final StringBuffer _buf = StringBuffer();
+  TextStyle? _cur;
+
+  void _flush() {
+    if (_buf.isNotEmpty) {
+      _spans.add(TextSpan(text: _buf.toString(), style: _cur));
+      _buf.clear();
     }
   }
 
   void emit(String s, TextStyle? style) {
-    if (style != cur) {
-      flush();
-      cur = style;
+    if (s.isEmpty) return;
+    if (style != _cur) {
+      _flush();
+      _cur = style;
     }
-    buf.write(s);
+    _buf.write(s);
   }
 
+  List<TextSpan> finish() {
+    _flush();
+    return _spans;
+  }
+}
+
+// ── Code ──────────────────────────────────────────────────────────────────
+
+void _code(_Painter p, String src, _LangCfg cfg) {
   final n = src.length;
   var i = 0;
   while (i < n) {
@@ -67,7 +100,7 @@ List<TextSpan> highlightCode(String src, String language, bool dark) {
         j++;
       }
       final directive = src.substring(i + 1, j);
-      emit(src.substring(i, j), kwStyle);
+      p.emit(src.substring(i, j), p.kw);
       i = j;
       if (directive == 'include') {
         var k = i;
@@ -76,8 +109,8 @@ List<TextSpan> highlightCode(String src, String language, bool dark) {
         }
         final close = k < n && src.codeUnitAt(k) == 0x3C ? src.indexOf('>', k) : -1;
         if (close > 0 && close < _toEol(src, k)) {
-          emit(src.substring(i, k), null);
-          emit(src.substring(k, close + 1), strStyle);
+          p.emit(src.substring(i, k), null);
+          p.emit(src.substring(k, close + 1), p.str);
           i = close + 1;
         }
       }
@@ -87,64 +120,44 @@ List<TextSpan> highlightCode(String src, String language, bool dark) {
     if (cfg.attributes && c == 0x5B && _lineBlankBefore(src, i)) {
       final close = src.lastIndexOf(']', _toEol(src, i));
       if (close > i) {
-        emit(src.substring(i, close + 1), typeStyle);
+        p.emit(src.substring(i, close + 1), p.type);
         i = close + 1;
         continue;
       }
     }
-    // Line comment: // or (hash langs) #
-    if (cfg.cLike && c == 0x2F && i + 1 < n && src.codeUnitAt(i + 1) == 0x2F) {
-      final j = _toEol(src, i);
-      emit(src.substring(i, j), comStyle);
+    // Block comments before line comments, for the languages whose block
+    // opener starts with their line marker (Lua's `--[[`).
+    final block = _blockAt(src, i, cfg);
+    if (block != null) {
+      final j = _blockEnd(src, i, block);
+      p.emit(src.substring(i, j), p.com);
       i = j;
       continue;
     }
-    if (cfg.hash && c == 0x23) {
+    if (_lineCommentAt(src, i, cfg)) {
       final j = _toEol(src, i);
-      emit(src.substring(i, j), comStyle);
+      p.emit(src.substring(i, j), p.com);
       i = j;
       continue;
     }
-    if (cfg.dashComment &&
-        c == 0x2D &&
-        i + 1 < n &&
-        src.codeUnitAt(i + 1) == 0x2D) {
-      final j = _toEol(src, i);
-      emit(src.substring(i, j), comStyle);
-      i = j;
-      continue;
-    }
-    // Block comment /* ... */
-    if (cfg.cLike && c == 0x2F && i + 1 < n && src.codeUnitAt(i + 1) == 0x2A) {
-      var j = i + 2;
-      while (j + 1 < n &&
-          !(src.codeUnitAt(j) == 0x2A && src.codeUnitAt(j + 1) == 0x2F)) {
-        j++;
+    if (cfg.css) {
+      final j = _cssToken(p, src, i, cfg);
+      if (j > i) {
+        i = j;
+        continue;
       }
-      j = (j + 1 < n) ? j + 2 : n;
-      emit(src.substring(i, j), comStyle);
-      i = j;
-      continue;
     }
-    // String: " ' `
-    if (c == 0x22 || c == 0x27 || c == 0x60) {
-      var j = i + 1;
-      while (j < n) {
-        final cj = src.codeUnitAt(j);
-        if (cj == 0x5C) {
-          j += 2;
-          continue;
-        } // backslash escape
-        if (cj == c) {
-          j++;
-          break;
-        }
-        if (cj == 0x0A && c != 0x60) break; // unterminated non-backtick
-        j++;
+    // String, by this language's own quotes.
+    if (cfg.quotes.contains(src[i])) {
+      final j = _stringEnd(src, i, cfg);
+      if (j > i) {
+        p.emit(src.substring(i, j), p.str);
+        i = j;
+      } else {
+        // A quote that opens nothing here: Rust's lifetime tick.
+        p.emit(src[i], null);
+        i++;
       }
-      if (j > n) j = n;
-      emit(src.substring(i, j), strStyle);
-      i = j;
       continue;
     }
     // Number
@@ -153,40 +166,336 @@ List<TextSpan> highlightCode(String src, String language, bool dark) {
       while (j < n && _isNumChar(src.codeUnitAt(j))) {
         j++;
       }
-      emit(src.substring(i, j), numStyle);
+      // A unit belongs to its number: `12px`, `1.5rem`, `50%`.
+      if (cfg.css) {
+        while (j < n && (_isLetter(src.codeUnitAt(j)) || src.codeUnitAt(j) == 0x25)) {
+          j++;
+        }
+      }
+      p.emit(src.substring(i, j), p.num);
       i = j;
       continue;
     }
     // Identifier / keyword
     if (_isIdStart(c)) {
-      var j = i;
-      while (j < n && _isIdChar(src.codeUnitAt(j))) {
-        j++;
-      }
+      final j = _nameEnd(src, i, cfg);
       final word = src.substring(i, j);
+      final key = cfg.caseInsensitive ? word.toLowerCase() : word;
       // `std::`, `Solver::run` — whatever is being scoped INTO is a type,
       // which is how C++ reads without a symbol table.
-      final style = cfg.keywords.contains(word)
-          ? kwStyle
-          : cfg.types.contains(word) ||
-                  (cfg.scopeOp && src.startsWith('::', j)) ||
-                  (cfg.llBuiltins && _isLlBuiltin(word))
-              ? typeStyle
-              // A built-in constant reads as the literal it stands for —
-              // `TRUE`, `PI`, `ZERO_VECTOR` are values, like `1` and `0.5`.
-              : cfg.capsConstants && _isAllCaps(word)
-                  ? numStyle
-                  : null;
-      emit(word, style);
+      final TextStyle? style;
+      if (cfg.keywords.contains(key)) {
+        style = p.kw;
+      } else if (cfg.types.contains(key) ||
+          (cfg.scopeOp && src.startsWith('::', j)) ||
+          (cfg.llBuiltins && _isLlBuiltin(word))) {
+        style = p.type;
+      } else if (cfg.capsConstants && _isAllCaps(word)) {
+        // A built-in constant reads as the literal it stands for — `TRUE`,
+        // `PI`, `ZERO_VECTOR` are values, like `1` and `0.5`.
+        style = p.num;
+      } else if (cfg.css) {
+        style = _cssWord(src, i, j) ? p.kw : null;
+      } else {
+        style = null;
+      }
+      p.emit(word, style);
       i = j;
       continue;
     }
-    emit(src[i], null);
+    p.emit(src[i], null);
     i++;
   }
-  flush();
-  return spans;
 }
+
+/// The end of the name starting at [i]: letters, digits, `_`, `$`, and the
+/// language's own extras (`-` in CSS, `'` in Haskell).
+int _nameEnd(String s, int i, _LangCfg cfg) {
+  var j = i;
+  while (j < s.length &&
+      (_isIdChar(s.codeUnitAt(j)) ||
+          (cfg.idChars.isNotEmpty && cfg.idChars.contains(s[j])))) {
+    j++;
+  }
+  return j;
+}
+
+/// Does a line comment start at [i]? A marker made of letters (`REM`) only
+/// counts as a whole word, so `REMAINDER` is not a comment.
+bool _lineCommentAt(String s, int i, _LangCfg cfg) {
+  for (final m in cfg.lineComments) {
+    if (!_startsAt(s, i, m, cfg.caseInsensitive)) continue;
+    if (_isLetter(m.codeUnitAt(0))) {
+      if (i > 0 && _isIdChar(s.codeUnitAt(i - 1))) continue;
+      final after = i + m.length;
+      if (after < s.length && _isIdChar(s.codeUnitAt(after))) continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+_Block? _blockAt(String s, int i, _LangCfg cfg) {
+  for (final b in cfg.blockComments) {
+    if (s.startsWith(b.open, i)) return b;
+  }
+  return null;
+}
+
+/// Where the block comment opening at [i] ends: after its closer, or at the
+/// end of the source if it never closes (it is still being typed).
+int _blockEnd(String s, int i, _Block b) {
+  final e = s.indexOf(b.close, i + b.open.length);
+  return e < 0 ? s.length : e + b.close.length;
+}
+
+/// Where the string opening at [i] ends, or [i] itself when the quote opens
+/// no string here.
+int _stringEnd(String s, int i, _LangCfg cfg) {
+  final n = s.length;
+  final q = s.codeUnitAt(i);
+  // A character literal only: one character or one escape, then the quote.
+  if (cfg.charQuote && q == 0x27) {
+    var j = i + 1;
+    if (j < n && s.codeUnitAt(j) == 0x5C) {
+      j += 2;
+      // \u{1F600}, \x41: up to the closing quote, on this line.
+      while (j < n && j - i < 12) {
+        final cj = s.codeUnitAt(j);
+        if (cj == 0x27 || cj == 0x0A) break;
+        j++;
+      }
+    } else if (j < n && s.codeUnitAt(j) != 0x0A && s.codeUnitAt(j) != 0x27) {
+      j += _isHighSurrogate(s.codeUnitAt(j)) ? 2 : 1;
+    }
+    return j < n && s.codeUnitAt(j) == 0x27 ? j + 1 : i;
+  }
+  // """docstring""" — runs over lines, to the matching three.
+  if (cfg.tripleQuotes &&
+      i + 2 < n &&
+      s.codeUnitAt(i + 1) == q &&
+      s.codeUnitAt(i + 2) == q) {
+    var j = i + 3;
+    while (j < n) {
+      final cj = s.codeUnitAt(j);
+      if (cj == 0x5C) {
+        j += 2;
+        continue;
+      }
+      if (cj == q &&
+          j + 2 < n &&
+          s.codeUnitAt(j + 1) == q &&
+          s.codeUnitAt(j + 2) == q) {
+        return j + 3;
+      }
+      j++;
+    }
+    return n;
+  }
+  final multiline = cfg.multiline.contains(s[i]);
+  var j = i + 1;
+  while (j < n) {
+    final cj = s.codeUnitAt(j);
+    if (cfg.escape == _Escape.backslash && cj == 0x5C) {
+      j += 2;
+      continue;
+    }
+    if (cj == q) {
+      // VB and SQL write a quote inside a string as two.
+      if (cfg.escape == _Escape.doubled && j + 1 < n && s.codeUnitAt(j + 1) == q) {
+        j += 2;
+        continue;
+      }
+      return j + 1;
+    }
+    if (cj == 0x0A && !multiline) return j; // unterminated: stops at the line
+    j++;
+  }
+  return n;
+}
+
+// ── CSS ───────────────────────────────────────────────────────────────────
+
+/// `@media`, `!important`, `#id` and `.class` selectors, and `#fff`. Returns
+/// where the token ends, or [i] when there is none here.
+int _cssToken(_Painter p, String s, int i, _LangCfg cfg) {
+  final n = s.length;
+  final c = s.codeUnitAt(i);
+  if (c == 0x40 && i + 1 < n && _isIdStart(s.codeUnitAt(i + 1))) {
+    final j = _nameEnd(s, i + 1, cfg);
+    p.emit(s.substring(i, j), p.kw);
+    return j;
+  }
+  if (c == 0x21 && _startsAt(s, i, '!important', true)) {
+    p.emit(s.substring(i, i + 10), p.kw);
+    return i + 10;
+  }
+  if ((c == 0x23 || c == 0x2E) && i + 1 < n) {
+    final next = s.codeUnitAt(i + 1);
+    if (!_isIdStart(next) && !_isDigit(next) && next != 0x2D) return i;
+    final j = _nameEnd(s, i + 1, cfg);
+    if (_selectorAhead(s, i)) {
+      p.emit(s.substring(i, j), p.type);
+      return j;
+    }
+    if (c == 0x23) {
+      // A colour: #fff, #1e40af.
+      p.emit(s.substring(i, j), p.num);
+      return j;
+    }
+  }
+  return i;
+}
+
+/// A bare word in CSS: a property name before its `:`, or an element in a
+/// selector (`body`, `h1`), but not a value (`red`, `bold`) nor the
+/// `hover` of `a:hover`.
+bool _cssWord(String s, int start, int end) {
+  if (start > 0 && s.codeUnitAt(start - 1) == 0x3A) return false;
+  if (_selectorAhead(s, start)) return true;
+  var k = end;
+  while (k < s.length && (s.codeUnitAt(k) == 0x20 || s.codeUnitAt(k) == 0x09)) {
+    k++;
+  }
+  return k < s.length && s.codeUnitAt(k) == 0x3A;
+}
+
+/// Is [i] inside a selector — does a `{` come before the next `;` or `}`?
+bool _selectorAhead(String s, int i) {
+  for (var k = i; k < s.length; k++) {
+    final c = s.codeUnitAt(k);
+    if (c == 0x7B) return true;
+    if (c == 0x3B || c == 0x7D) return false;
+  }
+  return false;
+}
+
+// ── Markup ────────────────────────────────────────────────────────────────
+
+/// HTML: tag names as keywords, attribute names as types, their values as
+/// strings, `<!-- -->` as comments, and the text between tags left plain, so
+/// an apostrophe in a paragraph is not the start of a string. A `<script>`
+/// or `<style>` body is coloured as the JavaScript or CSS it is.
+void _markup(_Painter p, String s) {
+  final n = s.length;
+  var i = 0;
+  while (i < n) {
+    if (s.startsWith('<!--', i)) {
+      final e = s.indexOf('-->', i + 4);
+      final j = e < 0 ? n : e + 3;
+      p.emit(s.substring(i, j), p.com);
+      i = j;
+      continue;
+    }
+    final c = s.codeUnitAt(i);
+    if (c == 0x3C && i + 1 < n) {
+      final c1 = s.codeUnitAt(i + 1);
+      // <!DOCTYPE html>, <?xml … ?>
+      if (c1 == 0x21 || c1 == 0x3F) {
+        final e = s.indexOf('>', i);
+        final j = e < 0 ? n : e + 1;
+        p.emit(s.substring(i, j), p.kw);
+        i = j;
+        continue;
+      }
+      final closing = c1 == 0x2F;
+      final at = closing ? i + 2 : i + 1;
+      if (at < n && _isLetter(s.codeUnitAt(at))) {
+        var j = at;
+        while (j < n && _isTagChar(s.codeUnitAt(j))) {
+          j++;
+        }
+        final name = s.substring(at, j).toLowerCase();
+        p.emit(s.substring(i, at), null);
+        p.emit(s.substring(at, j), p.kw);
+        i = j;
+        var ended = false, selfClosed = false;
+        while (i < n) {
+          final a = s.codeUnitAt(i);
+          if (a == 0x3E) {
+            p.emit('>', null);
+            i++;
+            ended = true;
+            break;
+          }
+          if (a == 0x2F && i + 1 < n && s.codeUnitAt(i + 1) == 0x3E) {
+            p.emit('/>', null);
+            i += 2;
+            ended = selfClosed = true;
+            break;
+          }
+          // A tag that never closed: the next one starts here.
+          if (a == 0x3C) break;
+          if (a == 0x22 || a == 0x27) {
+            final e = s.indexOf(String.fromCharCode(a), i + 1);
+            final k = e < 0 ? n : e + 1;
+            p.emit(s.substring(i, k), p.str);
+            i = k;
+            continue;
+          }
+          if (a == 0x3D) {
+            p.emit('=', null);
+            i++;
+            // An unquoted value: <input type=text>
+            var k = i;
+            while (k < n && !_endsUnquoted(s.codeUnitAt(k))) {
+              k++;
+            }
+            if (k > i) {
+              p.emit(s.substring(i, k), p.str);
+              i = k;
+            }
+            continue;
+          }
+          if (_isSpace(a)) {
+            p.emit(s[i], null);
+            i++;
+            continue;
+          }
+          var k = i;
+          while (k < n && !_endsAttrName(s.codeUnitAt(k))) {
+            k++;
+          }
+          if (k == i) k++;
+          p.emit(s.substring(i, k), p.type);
+          i = k;
+        }
+        if (ended && !closing && !selfClosed &&
+            (name == 'script' || name == 'style')) {
+          final end = s.toLowerCase().indexOf('</$name', i);
+          final stop = end < 0 ? n : end;
+          if (stop > i) {
+            _code(p, s.substring(i, stop), _langs[name == 'script' ? 'js' : 'css']!);
+          }
+          i = stop;
+        }
+        continue;
+      }
+    }
+    // &amp; &nbsp; &#8212;
+    if (c == 0x26) {
+      var j = i + 1;
+      while (j < n && j - i < 32 && (_isIdChar(s.codeUnitAt(j)) || s.codeUnitAt(j) == 0x23)) {
+        j++;
+      }
+      if (j > i + 1 && j < n && s.codeUnitAt(j) == 0x3B) {
+        p.emit(s.substring(i, j + 1), p.type);
+        i = j + 1;
+        continue;
+      }
+    }
+    p.emit(s[i], null);
+    i++;
+  }
+}
+
+bool _isTagChar(int c) =>
+    _isLetter(c) || _isDigit(c) || c == 0x2D || c == 0x3A || c == 0x5F || c == 0x2E;
+bool _endsUnquoted(int c) => _isSpace(c) || c == 0x3E || c == 0x3C;
+bool _endsAttrName(int c) =>
+    _isSpace(c) || c == 0x3D || c == 0x3E || c == 0x2F || c == 0x22 || c == 0x27 || c == 0x3C;
+
+// ── Characters ────────────────────────────────────────────────────────────
 
 int _toEol(String s, int i) {
   var j = i;
@@ -205,6 +514,12 @@ bool _lineBlankBefore(String s, int i) {
     if (c != 0x20 && c != 0x09) return false;
   }
   return true;
+}
+
+bool _startsAt(String s, int i, String m, bool ignoreCase) {
+  if (!ignoreCase) return s.startsWith(m, i);
+  if (i + m.length > s.length) return false;
+  return s.substring(i, i + m.length).toLowerCase() == m.toLowerCase();
 }
 
 /// LSL's built-in functions are `ll` and a capital: `llSay`, `llOwnerSay`,
@@ -238,28 +553,84 @@ bool _isNumChar(int c) =>
     (c >= 0x61 && c <= 0x66) ||
     (c >= 0x41 && c <= 0x46) ||
     c == 0x5F;
-bool _isIdStart(int c) =>
-    (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A) || c == 0x5F || c == 0x24;
+bool _isUpper(int c) => c >= 0x41 && c <= 0x5A;
+bool _isLetter(int c) => _isUpper(c) || (c >= 0x61 && c <= 0x7A);
+bool _isSpace(int c) => c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D;
+bool _isHighSurrogate(int c) => c >= 0xD800 && c <= 0xDBFF;
+bool _isIdStart(int c) => _isLetter(c) || c == 0x5F || c == 0x24;
 bool _isIdChar(int c) => _isIdStart(c) || _isDigit(c);
 
+// ── Languages ─────────────────────────────────────────────────────────────
+
+/// How a language escapes its quote inside a string.
+enum _Escape {
+  /// `"a \" b"`: C, Python, JavaScript and most others.
+  backslash,
+
+  /// `'it''s'`: SQL and VB.NET write the quote twice.
+  doubled,
+}
+
+/// A block comment's two ends.
+class _Block {
+  const _Block(this.open, this.close);
+  final String open;
+  final String close;
+}
+
+const List<_Block> _cBlock = [_Block('/*', '*/')];
+
+/// What the tokenizer needs to know about one language.
 class _LangCfg {
   const _LangCfg(
     this.keywords, {
     this.types = const {},
-    this.cLike = true,
-    this.hash = false,
-    this.dashComment = false,
+    this.lineComments = const ['//'],
+    this.blockComments = _cBlock,
+    this.escape = _Escape.backslash,
+    this.tripleQuotes = false,
+    this.charQuote = false,
+    this.caseInsensitive = false,
+    this.idChars = '',
     this.preproc = false,
     this.scopeOp = false,
     this.attributes = false,
+    this.markup = false,
+    this.css = false,
     this.llBuiltins = false,
     this.capsConstants = false,
   });
   final Set<String> keywords;
   final Set<String> types;
-  final bool cLike;
-  final bool hash;
-  final bool dashComment;
+
+  /// Markers that comment out the rest of the line: `//`, `#`, `--`. One
+  /// made of letters (`REM`) counts only as a whole word.
+  final List<String> lineComments;
+  final List<_Block> blockComments;
+
+  /// The characters that open a string: every language has `"`, `'` and
+  /// `` ` ``. Only a backtick string runs over line breaks (a JavaScript
+  /// template); any other stops at the end of its line, so one typed quote
+  /// does not colour the rest of the cell.
+  String get quotes => '"\'`';
+  String get multiline => '`';
+  final _Escape escape;
+
+  /// `"""` and `'''` open a string that runs to the matching three:
+  /// Python's docstrings, Dart's multi-line strings.
+  final bool tripleQuotes;
+
+  /// `'` opens only a one-character literal (`'a'`, `'\n'`), so Rust's
+  /// `&'a str` is a lifetime, not a string to the end of the line.
+  final bool charQuote;
+
+  /// Keywords and types match in any case. Both sets are then written in
+  /// lower case.
+  final bool caseInsensitive;
+
+  /// Characters a name may continue with besides letters, digits, `_` and
+  /// `$`: `-` in CSS (`font-size`).
+  final String idChars;
 
   /// `#include`, `#define`, `#region` at the start of a line.
   final bool preproc;
@@ -269,6 +640,12 @@ class _LangCfg {
 
   /// `[Attribute]` on its own line.
   final bool attributes;
+
+  /// Tags and attributes rather than code: HTML.
+  final bool markup;
+
+  /// Property names, selectors, `@rules` and units: CSS.
+  final bool css;
 
   /// LSL: `llSay` and the rest of `ll` + capital are built-in functions,
   /// coloured as types.
@@ -303,14 +680,14 @@ final Map<String, _LangCfg> _langs = {
   }, types: {
     'int', 'double', 'num', 'bool', 'String', 'List', 'Map', 'Set', 'Object',
     'Widget', 'Future', 'Stream', 'void'
-  }),
+  }, tripleQuotes: true),
   'python': const _LangCfg({
     'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue',
     'def', 'del', 'elif', 'else', 'except', 'False', 'finally', 'for', 'from',
     'global', 'if', 'import', 'in', 'is', 'lambda', 'None', 'nonlocal', 'not',
     'or', 'pass', 'raise', 'return', 'True', 'try', 'while', 'with', 'yield',
     'self', 'match', 'case'
-  }, cLike: false, hash: true),
+  }, lineComments: ['#'], blockComments: [], tripleQuotes: true),
   'js': const _LangCfg({
     'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue',
     'debugger', 'default', 'delete', 'do', 'else', 'export', 'extends', 'false',
@@ -338,7 +715,7 @@ final Map<String, _LangCfg> _langs = {
   }, types: {
     'i8', 'i16', 'i32', 'i64', 'u8', 'u16', 'u32', 'u64', 'usize', 'isize',
     'f32', 'f64', 'bool', 'char', 'str', 'String', 'Vec', 'Option', 'Result'
-  }),
+  }, charQuote: true),
   'c': const _LangCfg(_cKeywords, types: _cTypes, preproc: true),
   // C++ over C: the tokens a student's snippet actually opens with —
   // `#include <iostream>`, `std::`, `nullptr`, `using namespace std`.
@@ -384,7 +761,7 @@ final Map<String, _LangCfg> _langs = {
   }, types: {
     'int', 'float', 'string', 'bool', 'array', 'object', 'mixed', 'void',
     'self', 'static'
-  }, hash: true, scopeOp: true),
+  }, lineComments: ['//', '#'], scopeOp: true),
   'java': const _LangCfg({
     'abstract', 'assert', 'boolean', 'break', 'byte', 'case', 'catch', 'char',
     'class', 'const', 'continue', 'default', 'do', 'double', 'else', 'enum',
@@ -408,22 +785,34 @@ final Map<String, _LangCfg> _langs = {
     'map', 'package', 'range', 'return', 'select', 'struct', 'switch', 'type',
     'var', 'nil', 'true', 'false'
   }, types: {'int', 'string', 'bool', 'byte', 'rune', 'float64', 'error'}),
+  // SQL does not care about case — `select`, `Select` and `SELECT` are one
+  // word — so the list is written once, in lower case, and matched in any.
+  // A quote inside a string is written twice: 'it''s'.
   'sql': const _LangCfg({
-    'SELECT', 'FROM', 'WHERE', 'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET',
-    'DELETE', 'CREATE', 'TABLE', 'DROP', 'ALTER', 'JOIN', 'LEFT', 'RIGHT',
-    'INNER', 'OUTER', 'ON', 'GROUP', 'BY', 'ORDER', 'HAVING', 'LIMIT', 'AS',
-    'AND', 'OR', 'NOT', 'NULL', 'PRIMARY', 'KEY', 'FOREIGN', 'REFERENCES',
-    'INDEX', 'DISTINCT', 'COUNT', 'select', 'from', 'where', 'insert', 'update',
-    'delete', 'create', 'table', 'join', 'and', 'or', 'not', 'null'
-  }, cLike: false, dashComment: true, hash: false),
+    'select', 'from', 'where', 'insert', 'into', 'values', 'update', 'set',
+    'delete', 'create', 'table', 'drop', 'alter', 'add', 'column', 'join',
+    'left', 'right', 'inner', 'outer', 'full', 'cross', 'on', 'using', 'group',
+    'by', 'order', 'having', 'limit', 'offset', 'as', 'and', 'or', 'not',
+    'null', 'is', 'in', 'like', 'between', 'exists', 'primary', 'key',
+    'foreign', 'references', 'index', 'unique', 'check', 'constraint',
+    'default', 'distinct', 'all', 'union', 'intersect', 'except', 'case',
+    'when', 'then', 'else', 'end', 'asc', 'desc', 'view', 'trigger', 'begin',
+    'commit', 'rollback', 'transaction', 'with', 'if', 'replace',
+    'autoincrement', 'true', 'false', 'count', 'sum', 'avg', 'min', 'max'
+  }, types: {
+    'int', 'integer', 'smallint', 'bigint', 'real', 'float', 'double',
+    'decimal', 'numeric', 'text', 'char', 'varchar', 'boolean', 'date',
+    'time', 'datetime', 'timestamp', 'blob'
+  }, lineComments: ['--'], escape: _Escape.doubled, caseInsensitive: true),
   'bash': const _LangCfg({
     'if', 'then', 'else', 'elif', 'fi', 'for', 'while', 'do', 'done', 'case',
     'esac', 'function', 'in', 'return', 'echo', 'export', 'local', 'read',
     'cd', 'exit'
-  }, cLike: false, hash: true),
+  }, lineComments: ['#'], blockComments: []),
   'yaml': const _LangCfg({'true', 'false', 'null', 'yes', 'no'},
-      cLike: false, hash: true),
-  'json': const _LangCfg({'true', 'false', 'null'}, cLike: false),
+      lineComments: ['#'], blockComments: []),
+  'json': const _LangCfg({'true', 'false', 'null'},
+      lineComments: [], blockComments: []),
   // LSL (#114). Events (`state_entry`, `touch_start`) are reserved names, so
   // they colour with the keywords; built-in functions and constants follow
   // the two rules above rather than lists.
@@ -445,7 +834,7 @@ final Map<String, _LangCfg> _langs = {
     'integer', 'float', 'string', 'key', 'vector', 'rotation', 'quaternion',
     'list'
   }, llBuiltins: true, capsConstants: true),
-  'html': const _LangCfg({}),
-  'css': const _LangCfg({}),
+  'html': const _LangCfg({}, markup: true),
+  'css': const _LangCfg({}, idChars: '-', css: true),
   'text': _defaultCfg,
 };
