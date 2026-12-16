@@ -6027,6 +6027,9 @@ class LFr extends L {
   String get codeGroupHardware => 'Matériel';
 
   @override
+  String get codeGroupFunctional => 'Fonctionnels et logiques';
+
+  @override
   String get codeGroupData => 'Fichiers de données';
 
   @override

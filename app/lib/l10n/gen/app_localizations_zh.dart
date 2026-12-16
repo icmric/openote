@@ -5700,6 +5700,9 @@ class LZh extends L {
   String get codeGroupHardware => '硬件';
 
   @override
+  String get codeGroupFunctional => '函数式与逻辑';
+
+  @override
   String get codeGroupData => '数据文件';
 
   @override

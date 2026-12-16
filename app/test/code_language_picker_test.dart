@@ -49,6 +49,11 @@ void main() {
       expect(ids('mips').first, 'asm');
       expect(ids('assembly').first, 'asm');
       expect(ids('r').first, 'r');
+      expect(ids('scheme').first, 'racket');
+      expect(ids('hask').first, 'haskell');
+      expect(ids('vhdl').first, 'vhdl');
+      expect(ids('veri').first, 'verilog');
+      expect(ids('prolog').first, 'prolog');
     });
 
     test('a later word of a name counts: "text" finds Plain text', () {

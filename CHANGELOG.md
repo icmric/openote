@@ -23,6 +23,11 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   (`A'`) from a string and has `%{ %}` blocks; R has `<-` and pipes, and
   dotted names. They sit in two new groups, *Maths and statistics* and
   *Hardware*.
+- **VHDL, Verilog, Haskell, Prolog and Racket in code cells.** VHDL and
+  Verilog join Assembly under *Hardware* (VHDL's `clk'event` and Verilog's
+  `8'hFF` are not strings); Haskell, Prolog and Racket (which also covers
+  Scheme) sit in a new *Functional and logic* group, with nesting comments,
+  capitalised types and variables, and Racket's `list->vector` names.
 - **Search and Recent in the code language picker.** The grouped list is
   still there, with a search box on top and the last four languages picked
   above it. Enter takes the top result while searching; Tab and the arrow

@@ -1533,6 +1533,7 @@
   "codeGroupWeb": "网页",
   "codeGroupMaths": "数学与统计",
   "codeGroupHardware": "硬件",
+  "codeGroupFunctional": "函数式与逻辑",
   "codeGroupData": "数据文件",
   "codeGroupTerminal": "终端",
   "codeGroupPlain": "纯文本",

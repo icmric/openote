@@ -37,6 +37,7 @@ const String _common = 'common';
 const String _web = 'web';
 const String _maths = 'maths';
 const String _hardware = 'hardware';
+const String _functional = 'functional';
 const String _data = 'data';
 const String _terminal = 'terminal';
 const String _plain = 'plain';
@@ -49,6 +50,7 @@ String codeGroupIn(L l, String group) => switch (group) {
       _web => l.codeGroupWeb,
       _maths => l.codeGroupMaths,
       _hardware => l.codeGroupHardware,
+      _functional => l.codeGroupFunctional,
       _data => l.codeGroupData,
       _terminal => l.codeGroupTerminal,
       _ => l.codeGroupPlain,
@@ -272,6 +274,54 @@ const List<CodeLanguage> codeLanguages = [
           'armasm', 'arm', 'lmc'],
       indent: 4,
       lineComment: ';',
+      quotes: {'"'}),
+
+  CodeLanguage(
+      id: 'vhdl',
+      name: 'VHDL',
+      group: _hardware,
+      aliases: ['vhd'],
+      lineComment: '--',
+      // `'` is a bit (`'0'`) or an attribute (`clk'event`), so it does not pair.
+      quotes: {'"'}),
+  CodeLanguage(
+      id: 'verilog',
+      // stays-english: a language's name, the same in every language
+      name: 'Verilog',
+      group: _hardware,
+      aliases: ['v', 'sv', 'systemverilog'],
+      lineComment: '//',
+      // `'` is part of a sized number (`8'hFF`).
+      quotes: {'"'}),
+
+  // Courses on functional and logic programming.
+  CodeLanguage(
+      id: 'haskell',
+      // stays-english: a language's name, the same in every language
+      name: 'Haskell',
+      group: _functional,
+      aliases: ['hs'],
+      lineComment: '--',
+      // `'` is part of a name (`foldl'`).
+      quotes: {'"'}),
+  CodeLanguage(
+      id: 'prolog',
+      // stays-english: a language's name, the same in every language
+      name: 'Prolog',
+      group: _functional,
+      // Not `pl`, which is as often Perl.
+      aliases: ['swipl'],
+      indent: 4,
+      lineComment: '%',
+      quotes: {'"', "'"}),
+  CodeLanguage(
+      id: 'racket',
+      // stays-english: a language's name, the same in every language
+      name: 'Racket',
+      group: _functional,
+      aliases: ['scheme', 'rkt', 'scm', 'lisp'],
+      lineComment: ';',
+      // `'` quotes a list (`'(1 2 3)`); it is not a string.
       quotes: {'"'}),
 
   CodeLanguage(id: 'json', name: 'JSON', group: _data, quotes: {'"'}),
@@ -506,6 +556,51 @@ final Map<String, List<(RegExp, int)>> _markers = {
     (_m(r'^\s*\w+:'), 1),
     (_m(r'^\s*\w+(\s+\w+)?\s+[^;]*;\s'), 1),
     (_m(r'[{}()]\s*$|#include'), -5),
+  ],
+  'vhdl': [
+    (_m(r'^\s*entity \w+ is\b', ignoreCase: true), 7),
+    (_m(r'^\s*architecture \w+ of\b', ignoreCase: true), 7),
+    (_m(r'^\s*library ieee\s*;', ignoreCase: true), 6),
+    (_m(r'\bstd_logic(_vector)?\b', ignoreCase: true), 5),
+    (_m(r'\bprocess\s*\(', ignoreCase: true), 3),
+    (_m(r"\w'event\b|\brising_edge\s*\(", ignoreCase: true), 3),
+  ],
+  'verilog': [
+    (_m(r'\bendmodule\b'), 7),
+    (_m(r'^\s*module \w+\s*(#\s*)?\('), 4),
+    (_m(r'\balways(_ff|_comb)?\s*@'), 6),
+    (_m(r"\d+'[sS]?[bBhHdDoO][0-9a-fA-FxXzZ_]+"), 4),
+    (_m(r'^\s*assign \w+'), 3),
+    (_m(r'^\s*(input|output|inout)\s+(wire|reg|logic|\[)'), 3),
+    (_m(r'\$(display|monitor|finish)\b'), 4),
+    (_m(r'^\s*`(define|include|timescale)\b'), 4),
+  ],
+  'haskell': [
+    (_m(r'^\s*module [\w.]+( \(.*\))? where\b'), 7),
+    (_m(r'^\s*import qualified\b'), 6),
+    (_m(r'^\s*\w+\s+::\s+\S'), 5),
+    (_m(r'^\s*data \w+.*=.*\|'), 4),
+    (_m(r'^\s*main\s*=\s*'), 3),
+    (_m(r'\bwhere\s*$'), 2),
+    (_m(r'^\s*\w+( \w+)* \| '), 2),
+    (_m(r'[;{}]\s*$|#include|\bdef \w'), -4),
+  ],
+  'prolog': [
+    (_m(r'^\w+(\([^)]*\))?\s*:-'), 6),
+    (_m(r'^\s*\?-'), 5),
+    (_m(r'^\w+\([\w, ]+\)\.\s*(%.*)?$'), 3),
+    (_m(r':-'), 2),
+    (_m(r'\b[A-Z]\w* is \S'), 3),
+    (_m(r'[{};]\s*$|\bdef \w|=>'), -4),
+  ],
+  'racket': [
+    (_m(r'^#lang\b'), 10),
+    (_m(r'^\s*\(define\s'), 6),
+    (_m(r'\(lambda\s|\(λ\s'), 4),
+    (_m(r'\((cond|let\*?|letrec)\s'), 3),
+    (_m(r'#t\b|#f\b'), 2),
+    (_m(r'^\s*\(\w'), 1),
+    (_m(r'[{};]\s*$'), -4),
   ],
   'java': [
     (_m(r'\bSystem\.out\.print'), 6),

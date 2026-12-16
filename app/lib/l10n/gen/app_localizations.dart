@@ -9305,6 +9305,12 @@ abstract class L {
   /// **'Hardware'**
   String get codeGroupHardware;
 
+  /// A group in the code box language list: Haskell, Prolog and Racket.
+  ///
+  /// In en, this message translates to:
+  /// **'Functional and logic'**
+  String get codeGroupFunctional;
+
   /// A group in the programming-language picker.
   ///
   /// In en, this message translates to:
