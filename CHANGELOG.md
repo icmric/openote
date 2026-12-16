@@ -14,6 +14,15 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Fixed
 
+- **Code cells colour HTML, CSS, Python docstrings and SQL properly.** HTML
+  tags, attributes and comments are coloured, the words between tags stay
+  plain (an apostrophe no longer colours the rest of the line), and a
+  `<script>` or `<style>` is coloured as JavaScript or CSS. CSS colours
+  properties, selectors, units and `@media`. A Python `"""docstring"""` (and a
+  Dart `'''string'''`) is one string over all its lines instead of turning the
+  lines after it into code. SQL keywords are found in any case (`Select`,
+  `group by`), column types are coloured, and `'it''s'` and `/* */` work. A
+  Rust lifetime (`&'a str`) is no longer a string to the end of the line.
 - **AltGr works everywhere on Windows** ([#57](https://github.com/icmric/openote/issues/57)).
   Windows reports AltGr as Ctrl+Alt, and Openote read it as Ctrl. Equations
   typed nothing for `\ { } [ ] | ~ @` on a German keyboard, and Hungarian `#`

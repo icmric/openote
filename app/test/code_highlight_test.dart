@@ -1,0 +1,233 @@
+// What each language's settings colour, read off the real spans.
+//
+// The highlighter's languages differ in how they write comments, which
+// quotes open a string and whether keywords care about case. These tests
+// pin those differences, one language at a time, so a change to the shared
+// tokenizer cannot quietly break the language it was not made for.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/editor/code_highlight.dart';
+
+/// The five colours, taken from snippets whose colouring is not in question.
+final _kw = _style(highlightCode('return 1', 'js', false), 'return');
+final _type = _style(highlightCode('int x', 'c', false), 'int');
+final _str = _style(highlightCode('"a"', 'js', false), '"a"');
+final _num = _style(highlightCode('x 1', 'js', false), '1');
+final _com = _style(highlightCode('// c', 'js', false), '// c');
+
+TextStyle? _style(List<TextSpan> spans, String text) {
+  for (final s in spans) {
+    if (s.text == text) return s.style;
+  }
+  throw StateError('no span reads "$text" in ${spans.map((s) => s.text)}');
+}
+
+/// The style the whole of [text] is drawn in, wherever it is in [spans]. A
+/// token can share a span with its neighbours (two comments in a row), so
+/// this walks characters, not spans.
+TextStyle? _styleOf(List<TextSpan> spans, String text) {
+  final all = spans.map((s) => s.text).join();
+  final at = all.indexOf(text);
+  if (at < 0) throw StateError('"$text" is not in the source');
+  TextStyle? found;
+  var pos = 0;
+  var first = true;
+  for (final s in spans) {
+    final t = s.text ?? '';
+    final from = pos, to = pos + t.length;
+    pos = to;
+    if (to <= at || from >= at + text.length) continue;
+    if (first) {
+      found = s.style;
+      first = false;
+    } else if (s.style != found) {
+      throw StateError('"$text" is drawn in more than one style');
+    }
+  }
+  return found;
+}
+
+TextStyle? _in(String lang, String src, String text) =>
+    _styleOf(highlightCode(src, lang, false), text);
+
+void main() {
+  test('the reference colours are five different colours', () {
+    final colours = {_kw, _type, _str, _num, _com}.map((s) => s?.color);
+    expect(colours.toSet().length, 5);
+  });
+
+  group('Python', () {
+    test('a docstring is one string, over every line it covers', () {
+      const src = 'def f(x):\n'
+          '    """Square x.\n'
+          '\n'
+          '    Returns x times x.\n'
+          '    """\n'
+          '    return x * x\n';
+      expect(_in('python', src, '"""Square x.\n\n    Returns x times x.\n    """'),
+          _str);
+      expect(_in('python', src, 'return'), _kw,
+          reason: 'the code after the docstring is code again');
+    });
+
+    test("'''single-quoted''' too, and an empty string is still empty", () {
+      expect(_in('python', "x = '''a\nb'''\ny = 1", "'''a\nb'''"), _str);
+      expect(_in('python', 'x = ""\ny = 1', '""'), _str);
+      expect(_in('python', 'x = ""\ny = 1', '1'), _num);
+    });
+
+    test('a hash inside a string is not a comment', () {
+      expect(_in('python', 's = "#1"', '"#1"'), _str);
+    });
+  });
+
+  group('SQL', () {
+    test('keywords are keywords in any case', () {
+      for (final w in ['SELECT', 'select', 'Select']) {
+        expect(_in('sql', '$w name FROM t', w), _kw, reason: w);
+      }
+      expect(_in('sql', 'select a from t group by a order by a', 'group'), _kw);
+      expect(_in('sql', 'select a from t group by a order by a', 'order'), _kw);
+    });
+
+    test('column types are types', () {
+      expect(_in('sql', 'CREATE TABLE t (n INTEGER, s varchar(9))', 'INTEGER'),
+          _type);
+      expect(_in('sql', 'CREATE TABLE t (n INTEGER, s varchar(9))', 'varchar'),
+          _type);
+    });
+
+    test("a doubled quote stays inside its string: 'it''s'", () {
+      expect(_in('sql', "SELECT 'it''s' AS x", "'it''s'"), _str);
+      expect(_in('sql', "SELECT 'it''s' AS x", 'AS'), _kw);
+    });
+
+    test('both comment forms', () {
+      expect(_in('sql', 'SELECT 1 -- one', '-- one'), _com);
+      expect(_in('sql', 'SELECT /* two */ 2', '/* two */'), _com);
+    });
+
+    test('a name that only contains a keyword is not one', () {
+      expect(_in('sql', 'SELECT selection FROM t', 'selection'), isNull);
+    });
+  });
+
+  group('HTML', () {
+    const page = '<!DOCTYPE html>\n'
+        '<!-- the header -->\n'
+        '<p class="lead" hidden>Don\'t &amp; won\'t</p>\n'
+        '<input type=text>';
+
+    test('tag names are keywords, attributes types, values strings', () {
+      final s = highlightCode(page, 'html', false);
+      expect(_styleOf(s, 'p'), _kw);
+      expect(_styleOf(s, 'class'), _type);
+      expect(_styleOf(s, '"lead"'), _str);
+      expect(_styleOf(s, 'hidden'), _type);
+      expect(_styleOf(s, 'input'), _kw);
+      expect(_styleOf(s, 'text>'.substring(0, 4)), _str,
+          reason: 'an unquoted value is still a value');
+    });
+
+    test('a comment is a comment, and the doctype a keyword', () {
+      final s = highlightCode(page, 'html', false);
+      expect(_styleOf(s, '<!-- the header -->'), _com);
+      expect(_styleOf(s, '<!DOCTYPE html>'), _kw);
+    });
+
+    test("the words between tags are words: an apostrophe opens nothing", () {
+      final s = highlightCode(page, 'html', false);
+      expect(_styleOf(s, "Don't "), isNull);
+      expect(_styleOf(s, " won't"), isNull);
+      expect(_styleOf(s, '&amp;'), _type);
+    });
+
+    test('a closing tag is coloured like its opening one', () {
+      expect(_in('html', '<div></div>', '</'), isNull);
+      final s = highlightCode('<div></div>', 'html', false);
+      expect(s.where((x) => x.text == 'div').every((x) => x.style == _kw), isTrue);
+    });
+
+    test('a script is JavaScript and a style is CSS', () {
+      const src = '<script>\nconst n = 1; // one\n</script>\n'
+          '<style>\nbody { color: red; }\n</style>';
+      expect(_in('html', src, 'const'), _kw);
+      expect(_in('html', src, '// one'), _com);
+      expect(_in('html', src, 'color'), _kw);
+    });
+
+    test('half a tag, while it is being typed, colours what it can', () {
+      expect(() => highlightCode('<a href="x', 'html', false), returnsNormally);
+      expect(() => highlightCode('<script>let a', 'html', false), returnsNormally);
+      expect(_in('html', '<a href="x', 'a'), _kw);
+    });
+  });
+
+  group('CSS', () {
+    const sheet = '@media (max-width: 600px) {\n'
+        '  #main .card, h1:hover {\n'
+        '    font-size: 1.5rem;\n'
+        '    color: #1e40af !important;\n'
+        '  }\n'
+        '}';
+
+    test('properties are keywords, values are not', () {
+      final s = highlightCode(sheet, 'css', false);
+      expect(_styleOf(s, 'font-size'), _kw);
+      expect(_styleOf(s, 'color'), _kw);
+    });
+
+    test('selectors: ids and classes are types, elements keywords', () {
+      final s = highlightCode(sheet, 'css', false);
+      expect(_styleOf(s, '#main'), _type);
+      expect(_styleOf(s, '.card'), _type);
+      expect(_styleOf(s, 'h1'), _kw);
+      expect(_styleOf(s, 'hover'), isNull, reason: 'a pseudo-class is not an element');
+    });
+
+    test('a number keeps its unit, and a hex colour reads as a number', () {
+      final s = highlightCode(sheet, 'css', false);
+      expect(_styleOf(s, '1.5rem'), _num);
+      expect(_styleOf(s, '600px'), _num);
+      expect(_styleOf(s, '#1e40af'), _num);
+    });
+
+    test('@rules and !important are keywords', () {
+      final s = highlightCode(sheet, 'css', false);
+      expect(_styleOf(s, '@media'), _kw);
+      expect(_styleOf(s, '!important'), _kw);
+    });
+  });
+
+  group('Rust and Dart', () {
+    test("a lifetime is not a string", () {
+      const src = "fn first<'a>(s: &'a str) -> &'a str { s }";
+      expect(_in('rust', src, 'str'), _type,
+          reason: 'before, everything after the first tick was a string');
+      expect(_in('rust', "let c = 'x';", "'x'"), _str);
+      expect(_in('rust', r"let c = '\n';", r"'\n'"), _str);
+    });
+
+    test("Dart's triple-quoted string runs over lines", () {
+      const src = "var s = '''one\ntwo's''';\nvar n = 1;";
+      expect(_in('dart', src, "'''one\ntwo's'''"), _str);
+      expect(_in('dart', src, '1'), _num);
+    });
+  });
+
+  test('every language copes with any input, half-typed or odd', () {
+    const odd = [
+      '', '"', "'", '`', '/*', '"""', "'''", '<', '</', '<!--', '<a', '#',
+      '--', '@', '.', '&', '\\', '{-', 'x"\\', "'\\", '<style>', '<script ',
+    ];
+    for (final lang in ['python', 'sql', 'html', 'css', 'rust', 'dart', 'js',
+        'c', 'cpp', 'csharp', 'bash', 'json', 'yaml', 'text']) {
+      for (final s in odd) {
+        final spans = highlightCode(s, lang, false);
+        expect(spans.map((x) => x.text).join(), s,
+            reason: '$lang loses or adds text on "$s"');
+      }
+    }
+  });
+}
