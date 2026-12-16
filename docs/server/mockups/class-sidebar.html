@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<title>Openote class sidebar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0,0&display=block" rel="stylesheet">
+<style>
+/* VOICE work: a design round for how classes sit in the app's sidebar, read by the owner before anything is built
+   IDEA the app's own navigator, drawn at its real default widths, so what fits and what doesn't is honest
+   PICTURE the notebooks column and pages column as they are today, with classes added
+   COLOUR the app's tokens: paper and night surfaces, ink primary, the eight section hues for marks, brass never a button
+   TYPE Inter (the app's face), sizes as sidebar.dart draws them
+   LAYOUT a modest title, then artboards in a grid, each labelled with its id */
+:root{color-scheme:light dark;
+--ground:light-dark(#ECEAE4,#121116);
+--canvas:light-dark(#FFFFFF,#17161C);
+--chrome:light-dark(#FAF9F7,#1E1D24);
+--chrome2:light-dark(#F2F1ED,#26252E);
+--raised:light-dark(#FFFFFF,#26252E);
+--border:light-dark(#E7E5DF,#33313C);
+--strong:light-dark(#D6D3CA,#45424F);
+--text:light-dark(#211F1B,#F6F4FA);
+--body:light-dark(#403D38,#E6E3EC);
+--muted:light-dark(#6E6B63,#B8B4C2);
+--faint:light-dark(#9A968C,#8E8A99);
+--ink:light-dark(#4A45D6,#7B7FEE);
+--inkText:light-dark(#3D38B4,#9AA0F5);
+--onInk:light-dark(#FFFFFF,#17161C);
+--tint:light-dark(rgba(74,69,214,.13),rgba(123,127,238,.26));
+--tintSoft:light-dark(rgba(74,69,214,.07),rgba(123,127,238,.12));
+--hover:light-dark(rgba(33,31,27,.05),rgba(246,244,250,.06));
+--danger:light-dark(#C63838,#F07373);
+--success:light-dark(#2E8B57,#5FCB8A);
+--warning:light-dark(#C67A12,#F0B03E);
+/* the eight section hues, section_palette.dart */
+--coral:light-dark(#CC4435,#EE7B6B);
+--brass:light-dark(#B27608,#EBB24A);
+--lime:light-dark(#647F17,#A9C95A);
+--fern:light-dark(#2A7F52,#58B98A);
+--sky:light-dark(#1B7DB8,#5AB4E5);
+--inkHue:light-dark(#5B5BE6,#7B7FEE);
+--orchid:light-dark(#9347BE,#C689E4);
+--rose:light-dark(#C93E7A,#F08DB5);
+--shadow:light-dark(0 8px 32px rgba(20,18,30,.16),0 8px 32px rgba(0,0,0,.5));
+--shadow1:light-dark(0 2px 8px rgba(20,18,30,.08),0 2px 8px rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--body);font:13px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.top h1{font-size:32px;line-height:1.08;letter-spacing:-.02em;color:var(--text);margin:0 0 8px;font-weight:700}
+.top p{font-size:15px;max-width:78ch;margin:0;color:var(--muted)}
+.top .meta{margin-top:10px;font-size:13px}
+h2.group{font-size:20px;color:var(--text);margin:0 0 4px;letter-spacing:-.01em}
+p.groupnote{margin:0 0 18px;color:var(--muted);font-size:14px;max-width:84ch}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,700px),1fr));gap:28px 24px;align-items:start}
+.board{display:flex;flex-direction:column;gap:10px}
+.cap{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.cap b{font-family:"JetBrains Mono",monospace;font-weight:400;font-size:12px;color:var(--inkText);background:var(--tintSoft);padding:1px 6px;border-radius:4px}
+.cap span{font-size:14px;color:var(--text);font-weight:600}
+.cap i{font-style:normal;color:var(--muted);font-size:12.5px;margin-left:auto;text-align:right}
+.notes{margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;max-width:70ch}
+.notes li{margin:2px 0}
+.stage{overflow-x:auto;padding:2px;width:max-content;max-width:100%}
+.ms{font-family:"Material Symbols Outlined";font-weight:normal;font-style:normal;font-size:18px;line-height:1;display:inline-block;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:"liga"}
+
+/* the app window slice */
+.app{display:flex;background:var(--canvas);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:var(--shadow1);height:520px;width:max-content;max-width:100%}
+.nav{display:flex;flex-direction:column;background:var(--chrome);border-right:1px solid var(--border);flex:none}
+.searchrow{height:38px;display:flex;align-items:center;gap:6px;padding:0 6px 0 8px;border-bottom:1px solid var(--border)}
+.search{flex:1;height:28px;border-radius:6px;background:var(--chrome2);display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--faint);font-size:12.5px}
+.search .ms{font-size:16px;color:var(--muted)}
+.cols{flex:1;display:flex;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0}
+.col.nb{background:var(--chrome2);border-right:1px solid var(--border)}
+.col .scroll{flex:1;overflow:hidden;padding:2px 0 8px}
+.hdr{height:34px;flex:none;display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.hdr .t{flex:1;overflow:hidden;text-overflow:ellipsis}
+.plus{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);border-radius:6px}
+.plus .ms{font-size:17px}
+.foot{flex:none;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;font-size:12.5px;color:var(--muted)}
+.foot .ms{font-size:16px}
+.navfoot{height:34px;flex:none;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:12.5px;color:var(--muted)}
+.navfoot span{display:inline-flex;align-items:center;gap:6px}
+.navfoot .ms{font-size:16px}
+
+/* rows */
+.r{height:32px;display:flex;align-items:center;padding-right:2px;margin:0 4px;border-radius:6px;white-space:nowrap;color:var(--muted)}
+.r .car{width:22px;flex:none;display:inline-flex;justify-content:center;color:var(--muted)}
+.r .car .ms{font-size:15px;transition:none}
+.r .car.open .ms{transform:rotate(90deg)}
+.r .t{flex:1;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600}
+.r.cur .t{color:var(--text)}
+.r .tr{flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--muted);margin-left:4px}
+.r .tr .ms{font-size:14px}
+.r .tr .ok{color:var(--success)}
+.r .tr .warn{color:var(--warning)}
+.r .more{width:24px;flex:none;display:inline-flex;justify-content:center;color:var(--muted)}
+.r .more .ms{font-size:15px}
+.r.hov{background:var(--hover)}
+.r .cnt{font-size:11px;color:var(--muted);font-weight:500;margin-left:4px}
+.nbi{width:16px;height:16px;flex:none;margin-right:7px}
+.r.sec{height:28px;padding-left:22px}
+.r.sec .t{font-weight:400;font-size:12.5px;color:var(--body)}
+.r.sec.sel .t{font-weight:600;color:var(--text)}
+.r.l2{padding-left:16px}
+.r.l2.sec{padding-left:38px}
+.rgi{width:12px;height:12px;flex:none;margin-right:8px}
+.sel{background:var(--tint)}
+.sel .t{color:var(--inkText)!important}
+.r.sec.sel{background:color-mix(in srgb,var(--hue) 16%,transparent)}
+.r.sec.sel .t{color:var(--text)!important}
+.r.dim{opacity:.55}
+
+/* proposed: the class heading */
+.ch{height:30px;display:flex;align-items:center;margin:12px 4px 0;padding-right:2px;border-radius:6px;white-space:nowrap;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.ch .car{width:22px;flex:none;display:inline-flex;justify-content:center}
+.ch .car .ms{font-size:15px}
+.ch .car.open .ms{transform:rotate(90deg)}
+.ch .t{flex:1;overflow:hidden;text-overflow:ellipsis}
+.ch.hov{background:var(--hover)}
+.ch .badge{margin-left:4px}
+.ch .tr{display:inline-flex;align-items:center;margin-left:4px}
+.ch .tr .ms{font-size:14px}
+.rule{height:1px;background:var(--border);margin:8px 10px 0}
+.badge{min-width:16px;height:16px;border-radius:999px;background:var(--ink);color:var(--onInk);font-size:10px;font-weight:700;letter-spacing:0;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
+.find{margin:2px 6px 2px 22px;height:26px;border:1px solid var(--strong);border-radius:6px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;color:var(--faint);background:var(--canvas)}
+.find .ms{font-size:15px;color:var(--muted)}
+.wait{display:flex;align-items:center;gap:8px;margin:0 4px;padding:0 8px 0 22px;height:28px;font-size:12px;color:var(--muted)}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--tint);border-top-color:var(--ink);flex:none}
+.state{font-size:11px;color:var(--muted);margin:0 10px 0 26px;line-height:1.4;padding:2px 0 4px}
+
+/* pages column */
+.pg .r{padding-left:10px}
+.pg .r .t{font-weight:400;font-size:12.5px;color:var(--body)}
+.pg .r .pi{font-size:15px;color:var(--muted);margin-right:8px}
+.pg .r.sub{padding-left:28px}
+.pg .r.sel .t{font-weight:500}
+.pg .r.sel .pi{color:var(--inkText)}
+
+/* canvas slice */
+.cv{width:340px;display:flex;flex-direction:column;background:var(--canvas)}
+.tabs{height:38px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;padding:0 16px;font-size:13px;color:var(--muted);background:var(--chrome)}
+.tabs b{color:var(--inkText);font-weight:500;border-bottom:2px solid var(--ink);padding:9px 0}
+.page{flex:1;padding:20px 26px;overflow:hidden}
+.page h3{margin:0;font-size:22px;color:var(--text);font-weight:700;letter-spacing:-.01em}
+.page .date{font-size:11.5px;color:var(--muted);margin:2px 0 14px}
+.page p{margin:0 0 8px;color:var(--body);font-size:13px}
+.line{height:8px;border-radius:4px;background:var(--chrome2);margin:10px 0}
+.status{white-space:nowrap;overflow:hidden;height:28px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 12px;font-size:11.5px;color:var(--muted);background:var(--chrome)}
+.status .ms{font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+
+/* step strip: proposed */
+.strip{white-space:nowrap;display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-bottom:1px solid var(--border);background:var(--chrome);font-size:12.5px;color:var(--text)}
+.strip .ib{width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
+.strip .ib .ms{font-size:18px}
+.strip .who{font-weight:600}
+.strip .of{color:var(--muted);font-size:11.5px}
+.strip .grow{flex:1}
+.strip .btn{height:26px;font-size:12px;padding:0 10px}
+
+/* menus */
+.menu{background:var(--raised);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow1);padding:4px;width:244px}
+.mi{height:34px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:6px;color:var(--text);font-size:13px}
+.mi .ms{color:var(--muted);font-size:16px}
+.mi.red,.mi.red .ms{color:var(--danger)}
+.mdiv{height:1px;background:var(--border);margin:4px 0}
+.mhead{font-size:11px;color:var(--muted);padding:6px 12px 2px}
+.menus{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:6px;font:500 13px Inter,sans-serif;border:1px solid transparent;background:none;color:var(--ink);white-space:nowrap}
+.btn.std{border-color:var(--strong)}
+.tip{position:relative;display:inline-block;background:light-dark(#2A2833,#E6E3EC);color:light-dark(#F6F4FA,#211F1B);font-size:11.5px;padding:5px 8px;border-radius:6px;max-width:220px;line-height:1.35}
+.side{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.lbl{font-size:11.5px;color:var(--muted);margin-bottom:6px}
+.x{color:var(--danger)}
+.warn{color:var(--warning)}
+</style>
+
+<div class="band top">
+  <h1>Classes in the sidebar</h1>
+  <p>How a class (or a team) shows in the notebooks column, for a student and for a teacher. Drawn in the app's own tokens and row sizes, with the notebooks column at 168 px: the width it takes the first time a class appears (today's default, 136 px, cuts off most class names; see CS7). Ids match <span style="font-family:'JetBrains Mono',monospace;font-size:12px">docs/server/19-class-sidebar.md</span>.</p>
+  <p class="meta">Design draft, 5 December 2026. Not built. Names and classes are sample content.</p>
+</div>
+
+<div class="band">
+<h2 class="group">The idea</h2>
+<p class="groupnote">A class is a heading in the notebooks column, drawn like the column's own <b>Notebooks</b> heading. Its notebooks sit under it as ordinary notebook rows, at the same indent as your own notebooks. Nothing gains a level of indent, so the narrow column keeps its room for names. The class colour is on its notebooks' marks; the heading itself stays quiet.</p>
+<div class="boards" id="main"></div>
+</div>
+
+<div class="band">
+<h2 class="group">Teachers and many students</h2>
+<p class="groupnote">A teacher sees every student's <i>My work</i>. With 28 students that is 28 notebooks, so they fold under one <b>Students</b> row, with a search once there are more than ten. Opening one downloads only that student. Above the page, a strip steps to the same page in the next student's work, for marking.</p>
+<div class="boards" id="teach"></div>
+</div>
+
+<div class="band">
+<h2 class="group">Menus and states</h2>
+<p class="groupnote">Everything a heading can say, without new colours: a count when someone is waiting, a lock when you can only view, the sync dot's warning when the server can't be reached.</p>
+<div class="boards" id="states"></div>
+</div>
+
+<div class="band">
+<h2 class="group">The other way, for comparison</h2>
+<p class="groupnote">The first drawing (A6, 4 December) made a class a folding row with its notebooks one step in. That costs 16 px of every name in the column, and a section inside a class notebook is three steps in.</p>
+<div class="boards" id="compare"></div>
+</div>
+
+<script>
+const NB = (c)=>`<svg class="nbi" style="color:var(--${c})" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="15" height="18" rx="2.5" fill="currentColor" fill-opacity=".18"/><path d="M3 7h3M3 12h3M3 17h3M9 3v18"/><path d="M16.44 9.38A3.2 3.2 0 1 1 11.93 10.23"/><circle cx="17.2" cy="9.4" r="1.1" fill="currentColor" stroke="none"/></svg>`;
+const RING = (c)=>`<svg class="rgi" style="color:var(--${c})" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M11.21 3.41A5.6 5.6 0 1 1 3.79 4.31"/><circle cx="11.7" cy="3.4" r="1.7" fill="currentColor" stroke="none"/></svg>`;
+const ms = (n,cls='')=>`<span class="ms ${cls}">${n}</span>`;
+const car = (open)=>`<span class="car ${open?'open':''}">${ms('chevron_right')}</span>`;
+// a notebook row: o = {open, cur, sel, tr:[icons], more, l2, dim, cnt}
+function nb(name,c,o={}){
+  const tr=(o.tr||[]).map(x=>x.startsWith('!')?ms(x.slice(1),'warn'):x.startsWith('+')?ms(x.slice(1),'ok'):ms(x)).join('');
+  return `<div class="r ${o.cur?'cur':''} ${o.sel?'sel':''} ${o.hov?'hov':''} ${o.l2?'l2':''} ${o.dim?'dim':''}" title="${name}">${o.nocar?'<span class="car"></span>':car(o.open)}${o.noicon?'':o.icon?`<span class="ms" style="font-size:16px;margin-right:7px;color:var(--muted)">${o.icon}</span>`:NB(c)}<span class="t">${name}</span>${o.cnt?`<span class="cnt">${o.cnt}</span>`:''}${tr?`<span class="tr">${tr}</span>`:''}${(o.more||o.cur)?`<span class="more">${ms('more_vert')}</span>`:''}</div>`;
+}
+function sec(name,c,o={}){return `<div class="r sec ${o.sel?'sel':''} ${o.l2?'l2':''}" style="--hue:var(--${c})">${RING(c)}<span class="t">${name}</span></div>`}
+function ch(name,o={}){
+  return `${o.rule===false?'':'<div class="rule"></div>'}<div class="ch ${o.hov?'hov':''}" title="${name}" style="${o.first?'margin-top:4px':''}">${car(o.open!==false)}<span class="t">${name}</span>${o.badge?`<span class="badge">${o.badge}</span>`:''}${o.tr?`<span class="tr">${o.tr}</span>`:''}${o.more?`<span class="more" style="width:24px;display:inline-flex;justify-content:center">${ms('more_vert')}</span>`:''}</div>`;
+}
+function page(name,o={}){return `<div class="r ${o.sel?'sel':''} ${o.sub?'sub':''}">${ms(o.sub?'subdirectory_arrow_right':'description','pi')}<span class="t">${name}</span></div>`}
+function app({nbw=168,pgw=168,nbCol,pgHead,pgHue,pages,canvas,h=520}){
+  return `<div class="app" style="height:${h}px"><div class="nav"><div class="searchrow"><div class="search">${ms('search')}Search</div><span class="plus">${ms('chevron_left')}</span></div>
+  <div class="cols"><div class="col nb" style="width:${nbw}px"><div class="hdr"><span class="t">Notebooks</span><span class="plus">${ms('add')}</span></div><div class="scroll">${nbCol}</div><div class="foot">${ms('menu_book')}Manage</div></div>
+  <div class="col pg" style="width:${pgw}px"><div class="hdr">${RING(pgHue).replace('class="rgi"','class="rgi" style="margin-right:2px;color:var(--'+pgHue+')"')}<span class="t">${pgHead}</span><span class="plus">${ms('add')}</span></div><div class="scroll">${pages}</div></div></div>
+  <div class="navfoot"><span>${ms('history')}Recent</span><span>${ms('delete')}Recycle bin</span></div></div>${canvas||''}</div>`;
+}
+function canvas({title,date,strip,status,lines=6,body=''}){
+  let l='';for(let i=0;i<lines;i++)l+=`<div class="line" style="width:${[92,78,85,60,88,70,80][i%7]}%"></div>`;
+  return `<div class="cv"><div class="tabs"><b>Home</b><span>Insert</span><span>Draw</span></div>${strip||''}<div class="page"><h3>${title}</h3><div class="date">${date}</div>${body}${l}</div><div class="status">${status}</div></div>`;
+}
+function board(id,title,where,html,notes){
+  return `<div class="board" id="${id}"><div class="cap"><b>${id}</b><span>${title}</span><i>${where}</i></div><div class="stage">${html}</div>${notes?`<ul class="notes">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}</div>`;
+}
+const okStatus = (who)=>`<span class="dot" style="background:var(--success)"></span>${ms('dns')}<span>Connected to “${who}”</span>`;
+
+// ---------- main ----------
+const studentCol =
+  nb('My notes','fern',{tr:['+cloud_done']}) +
+  nb('Recipes','coral',{}) +
+  ch('Year 10 Physics') +
+  nb('Class material','sky',{tr:['lock']}) +
+  nb('My work','sky',{open:true,cur:true}) +
+    sec('Waves','rose') + sec('Electricity','fern',{sel:true}) + sec('Homework','brass') +
+  nb('Shared','sky') +
+  nb('Group 3','sky') +
+  ch('Year 10 Maths',{open:false});
+const studentPages = page('Circuits',{sel:true})+page('Ohm\'s law',{sub:true})+page('Lab report 3')+page('Revision');
+
+const teacherCol =
+  nb('Planning','orchid',{tr:['+cloud_done']}) +
+  ch('Year 10 Physics',{badge:2}) +
+  nb('Class material','sky') +
+  nb('Shared','sky') +
+  nb('Students','sky',{open:false,icon:'group',cnt:'28'}) +
+  nb('Groups','sky',{open:false,icon:'workspaces',cnt:'7'}) +
+  ch('Year 8 Science',{open:false});
+const teacherPages = page('Unit plan',{sel:true})+page('Week 1')+page('Week 2')+page('Practical: circuits')+page('Test');
+
+document.getElementById('main').innerHTML =
+ board('CS1','A student','Notebooks column, 168 px',
+  app({nbCol:studentCol,pgHead:'Electricity',pgHue:'fern',pages:studentPages,
+   canvas:canvas({title:'Circuits',date:'Thu 3 Dec 2026  2:10pm',status:okStatus('Riverside High School')})}),
+  ['Your own notebooks stay first, under <b>Notebooks</b>, as today.',
+   'Each class is a heading, then its notebooks. <i>My work</i> unfolds to its sections like any notebook.',
+   'A lock says you can only view (Class material). No other marks: these sync with the server, so no cloud.',
+   'A folded class is one line (Year 10 Maths).']) +
+ board('CS2','A teacher','Notebooks column, 168 px',
+  app({nbCol:teacherCol,pgHead:'Unit plan',pgHue:'sky',pages:teacherPages,
+   canvas:canvas({title:'Unit plan',date:'Mon 30 Nov 2026  8:40am',status:okStatus('Riverside High School')})}),
+  ['A teacher can edit Class material, so no lock.',
+   '<b>Students</b> and <b>Groups</b> are folding rows with a count. Nothing downloads until one is opened.',
+   'The heading\'s ink count says two people are waiting to join. A click on it opens Manage class at Requests.']);
+
+// ---------- teacher ----------
+const teacherOpen =
+  ch('Year 10 Physics',{badge:2,first:true,rule:false}) +
+  nb('Class material','sky') +
+  nb('Shared','sky') +
+  nb('Students','sky',{open:true,icon:'group',cnt:'28'}) +
+  `<div class="find">${ms('search')}Find</div>` +
+  nb('Aisha Rahman','sky',{noicon:true,l2:true,nocar:false}) +
+  nb('Ben Carter','sky',{noicon:true,l2:true}) +
+  nb('Chloe Davis','sky',{noicon:true,l2:true}) +
+  nb('Sam Lee','sky',{noicon:true,l2:true,cur:true,sel:true}) +
+  nb('Tom Nguyen','sky',{noicon:true,l2:true}) +
+  nb('Zara Ali','sky',{noicon:true,l2:true,tr:['!sync_problem']}) +
+  nb('Groups','sky',{open:false,icon:'workspaces',cnt:'7'});
+const strip = `<div class="strip"><span class="ib" title="Previous student">${ms('chevron_left')}</span><span class="who">Sam Lee</span><span class="of">14 of 28</span><span class="ib" title="Next student">${ms('chevron_right')}</span><span class="grow"></span><span class="of">Same page</span></div>`;
+document.getElementById('teach').innerHTML =
+ board('CS3','Looking at students\' work','Students unfolded, one student open',
+  app({nbCol:teacherOpen,pgHead:'Practicals',pgHue:'brass',pages:page('Lab report 3',{sel:true})+page('Lab report 2')+page('Lab report 1'),
+   canvas:canvas({title:'Lab report 3',date:'Sam Lee · Wed 2 Dec 2026',strip,status:okStatus('Riverside High School'),lines:5,
+    body:'<p>Aim: find how current changes with resistance.</p>'})}),
+  ['Students are listed by name; each row is that student\'s <i>My work</i>. No notebook mark here, so names have room.',
+   '<b>Find</b> appears once a class has more than ten students. It filters as you type.',
+   'A student\'s notebook unfolds to its sections like any other (not shown).',
+   'The strip above the page shows only while a student\'s work is open. The arrows open the next student at the page with the same name, or their first page if they have none.',
+   'A warning mark on a row is the sync dot\'s warning: that student\'s work could not be fetched.']);
+
+// ---------- states ----------
+const menuT = `<div><div class="lbl">Teacher, heading menu</div><div class="menu">
+ <div class="mi">${ms('settings')}Manage class</div>
+ <div class="mi">${ms('key')}Show code</div>
+ <div class="mi">${ms('workspaces')}New group</div>
+ <div class="mdiv"></div>
+ <div class="mi">${ms('unfold_less')}Fold all</div>
+ <div class="mi">${ms('visibility_off')}Hide from sidebar</div>
+ <div class="mdiv"></div>
+ <div class="mi">${ms('inventory_2')}Archive class</div>
+ <div class="mi red">${ms('delete')}Move class to recycle bin</div></div></div>`;
+const menuS = `<div><div class="lbl">Student, heading menu</div><div class="menu">
+ <div class="mi">${ms('info')}Class details</div>
+ <div class="mdiv"></div>
+ <div class="mi">${ms('unfold_less')}Fold all</div>
+ <div class="mi">${ms('visibility_off')}Hide from sidebar</div>
+ <div class="mdiv"></div>
+ <div class="mi">${ms('logout')}Leave class</div></div></div>`;
+const menuN = `<div><div class="lbl">A notebook in a class (student)</div><div class="menu">
+ <div class="mi">${ms('add')}New section</div>
+ <div class="mi">${ms('create_new_folder')}New section group</div>
+ <div class="mdiv"></div>
+ <div class="mi">${ms('sync')}Notebook details</div>
+ <div class="mi">${ms('ios_share')}Export</div>
+ <div class="mi">${ms('visibility_off')}Hide from sidebar</div></div></div>`;
+
+const statesCol =
+  ch('Year 10 Physics',{first:true,rule:false,hov:true,more:true}) +
+  nb('Class material','sky',{tr:['lock']}) +
+  nb('My work','sky') +
+  nb('Shared','sky',{tr:['lock']}) +
+  `<div class="state">Shared is paused by Ms Patel.</div>` +
+  ch('Year 10 Maths',{tr:ms('sync_problem','warn')}) +
+  nb('Class material','lime',{tr:['!sync_problem']}) +
+  nb('My work','lime',{tr:['!sync_problem']}) +
+  ch('Year 11 Chemistry') +
+  `<div class="wait"><span class="spin"></span>Waiting for Mr Okafor</div>` +
+  ch('Year 9 Science') +
+  `<div class="state">Ended. You can still read it.</div>` +
+  nb('My work','coral',{tr:['lock']});
+
+document.getElementById('states').innerHTML =
+ board('CS4','States','Notebooks column, a student with four classes',
+  `<div class="side">${app({nbCol:statesCol,pgHead:'Waves',pgHue:'rose',pages:page("Wave speed",{sel:true})+page("Sound"),h:660})}
+   <div style="display:flex;flex-direction:column;gap:10px;max-width:240px">
+    <div class="tip">Can't reach “Riverside High School”. Changes are kept here and sent later.</div>
+    <div class="lbl" style="margin:0">Tooltip on the warning mark (the sync dot's words, §7j)</div>
+   </div></div>`,
+  ['<b>Hover</b> shows the heading\'s ⋮ (Year 10 Physics). Right-click opens the same menu.',
+   '<b>Paused</b>: Shared shows a lock and one line under it.',
+   '<b>Not connected</b>: the warning mark on the heading and on each notebook. Work goes on; it is sent later.',
+   '<b>Waiting to join</b>: the heading and one line with a spinner. It becomes the class when the teacher lets them in.',
+   '<b>Ended</b> (archived, or the student was removed): one line, and a lock. What is on the device stays until they leave the class.']) +
+ board('CS5','Menus','⋮ on a heading, and on a class notebook',
+  `<div class="menus">${menuT}${menuS}${menuN}</div>`,
+  ['The teacher menu is the one in 07 §2, plus <b>Fold all</b> and <b>Hide from sidebar</b>, as notebooks have.',
+   'A student\'s class notebooks have no <i>Rename</i>, <i>Merge</i> or <i>Move to recycle bin</i>: the class owns them. <b>Leave class</b> asks first.',
+   'Class material, for a student, also loses <i>New section</i> (view only).']);
+
+// ---------- compare ----------
+function nbI(name,c,o={}){return nb(name,c,o).replace('class="r ','class="r l2 ')}
+const altCol =
+  nb('My notes','fern',{tr:['+cloud_done']}) +
+  `<div class="r"><span class="car open">${ms('chevron_right')}</span><span class="ms" style="font-size:16px;margin-right:7px;color:var(--sky)">school</span><span class="t" style="color:var(--text)">Year 10 Physics</span><span class="tr">${ms('dns')}</span></div>` +
+  nbI('Class material','sky',{tr:['lock']}) +
+  nbI('My work','sky',{open:true,cur:true}) +
+  sec('Waves','rose',{l2:true}) + sec('Electricity','fern',{l2:true,sel:true}) + sec('Homework','brass',{l2:true}) +
+  nbI('Shared','sky') +
+  nbI('Group 3','sky');
+document.getElementById('compare').innerHTML =
+ board('CS6','A class as a folding row','The earlier A6 drawing, at the same 168 px',
+  app({nbCol:altCol,pgHead:'Electricity',pgHue:'fern',pages:studentPages}),
+  ['Every name in a class loses 16 px, and its sections sit three steps in.',
+   'The class row and its notebooks look alike, so it is less clear which rows are notebooks.']) +
+ board('CS7','Widths','136 px (today\'s default), 96 px and 220 px (the limits)',
+  `<div class="side">${app({nbw:136,pgw:140,nbCol:ch('Year 10 Physics',{first:true,rule:false})+nb('Class material','sky',{tr:['lock']})+nb('My work','sky',{cur:true})+nb('Shared','sky'),pgHead:'Waves',pgHue:'rose',pages:page('Wave speed'),h:250})}
+   ${app({nbw:96,pgw:140,nbCol:ch('Year 10 Physics',{first:true,rule:false})+nb('Class material','sky',{tr:['lock']})+nb('My work','sky',{cur:true})+nb('Shared','sky'),pgHead:'Waves',pgHue:'rose',pages:page('Wave speed'),h:250})}
+   ${app({nbw:220,pgw:150,nbCol:ch('Year 10 Physics',{first:true,rule:false})+nb('Class material','sky',{tr:['lock']})+nb('My work','sky',{cur:true})+nb('Shared','sky'),pgHead:'Waves',pgHue:'rose',pages:page('Wave speed'),h:250})}</div>`,
+  ['At 136 px, today\'s default, <i>Class material</i> and the class name are already cut off. So the column widens to 168 px the first time a class appears, unless the person has set their own width.','At 96 px the heading keeps its first word or two, with the full name in a tooltip, as section names already do.']);
+
+const p = new URLSearchParams(location.search).get('theme');
+if (p) document.documentElement.dataset.theme = p;
+</script>
