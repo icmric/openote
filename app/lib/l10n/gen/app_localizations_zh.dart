@@ -5715,6 +5715,9 @@ class LZh extends L {
   String get codePlainText => '纯文本';
 
   @override
+  String get codePseudocode => '伪代码';
+
+  @override
   String get codeRunStartFailed => '无法运行此代码。';
 
   @override

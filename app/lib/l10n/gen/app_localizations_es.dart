@@ -6017,6 +6017,9 @@ class LEs extends L {
   String get codePlainText => 'Texto sin formato';
 
   @override
+  String get codePseudocode => 'Pseudocódigo';
+
+  @override
   String get codeRunStartFailed => 'No se pudo ejecutar este código.';
 
   @override

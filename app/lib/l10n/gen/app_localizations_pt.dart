@@ -6013,6 +6013,9 @@ class LPt extends L {
   String get codePlainText => 'Texto simples';
 
   @override
+  String get codePseudocode => 'Pseudocódigo';
+
+  @override
   String get codeRunStartFailed => 'Não foi possível executar este código.';
 
   @override

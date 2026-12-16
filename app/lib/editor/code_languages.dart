@@ -51,9 +51,12 @@ String codeGroupIn(L l, String group) => switch (group) {
     };
 
 /// A language's name as a person reads it. Names are the same everywhere
-/// (*Python*, *C++*) except *Plain text*, which is words.
-String codeLanguageNameIn(L l, CodeLanguage lang) =>
-    lang.id == kDefaultLanguageId ? l.codePlainText : lang.name;
+/// (*Python*, *C++*) except *Plain text* and *Pseudocode*, which are words.
+String codeLanguageNameIn(L l, CodeLanguage lang) => switch (lang.id) {
+      kDefaultLanguageId => l.codePlainText,
+      'pseudocode' => l.codePseudocode,
+      _ => lang.name,
+    };
 
 /// Brackets pair in every language; quotes do not, so they are per-language.
 const Map<String, String> _brackets = {'(': ')', '[': ']', '{': '}'};
@@ -139,7 +142,8 @@ const List<CodeLanguage> codeLanguages = [
       id: 'cpp',
       name: 'C++',
       group: _cFamily,
-      aliases: ['c++', 'cxx', 'cc', 'hpp'],
+      // An Arduino sketch is C++ with a library, so it is C++ here too.
+      aliases: ['c++', 'cxx', 'cc', 'hpp', 'arduino', 'ino'],
       indent: 4,
       lineComment: '//',
       quotes: {'"', "'"}),
@@ -198,6 +202,17 @@ const List<CodeLanguage> codeLanguages = [
       group: _common,
       aliases: ['typescript', 'tsx'],
       lineComment: '//'),
+  // Visual Basic (.NET): one of the languages AQA and Cambridge examine.
+  // Double quotes only, because `'` starts a comment.
+  CodeLanguage(
+      id: 'vb',
+      // stays-english: a language's name, the same in every language
+      name: 'Visual Basic',
+      group: _common,
+      aliases: ['vbnet', 'vb.net', 'visualbasic'],
+      indent: 4,
+      lineComment: "'",
+      quotes: {'"'}),
   // Second Life's scripting language (#114). Last in the group because it is
   // the least common of them, not in a group of its own, which would need a
   // new title in every language for one entry. Double quotes only: LSL has no
@@ -238,6 +253,17 @@ const List<CodeLanguage> codeLanguages = [
       lineComment: '#',
       quotes: {'"', "'"}),
 
+  // Exam-board pseudocode (HSC, Cambridge, OCR, AQA, AP). With Plain text
+  // because it is half English; its name is a word, so it is translated.
+  CodeLanguage(
+      id: 'pseudocode',
+      // stays-english: worded on screen by codeLanguageNameIn
+      name: 'Pseudocode',
+      group: _plain,
+      aliases: ['pseudo', 'pseudo-code'],
+      indent: 4,
+      lineComment: '//',
+      quotes: {'"'}),
   CodeLanguage(
       id: kDefaultLanguageId,
       // stays-english: worded on screen by codeLanguageNameIn
@@ -359,6 +385,10 @@ final Map<String, List<(RegExp, int)>> _markers = {
     (_m(r'\bint main\s*\('), 2),
     (_m(r'\bclass \w+'), 2),
     (_m(r'^\s*using System'), -6),
+    // An Arduino sketch: setup() and loop(), and the pin and Serial calls.
+    (_m(r'^\s*void (setup|loop)\s*\(\s*\)'), 4),
+    (_m(r'\b(pinMode|digitalWrite|digitalRead|analogRead|analogWrite)\s*\(|\bSerial\.begin\s*\('),
+        5),
   ],
   'csharp': [
     (_m(r'^\s*using System'), 6),
@@ -385,6 +415,27 @@ final Map<String, List<(RegExp, int)>> _markers = {
         3),
     (_m(r'\b(integer|key|vector|rotation)\s+\w+\s*[=;,)]'), 2),
     (_m(r'#include\b|\bstd::|\bprintf\s*\(|\bclass \w'), -6),
+  ],
+  'vb': [
+    (_m(r'^\s*Dim \w+( As\b|\s*=)', ignoreCase: true), 6),
+    (_m(r'^\s*End (Sub|Function|If|Module|Class|Select|While)\b',
+        ignoreCase: true), 5),
+    (_m(r'^\s*((Public|Private|Shared) )*(Sub|Function) \w+\s*\(',
+        ignoreCase: true), 3),
+    (_m(r'^\s*Imports System', ignoreCase: true), 5),
+    (_m(r'^\s*Next( \w+)?\s*$', ignoreCase: true), 2),
+    (_m(r';\s*$|[{}]'), -6),
+  ],
+  'pseudocode': [
+    (_m(r'^\s*(ENDIF|ENDWHILE|ENDFOR|ENDCASE|CASEWHERE|ENDPROCEDURE|ENDFUNCTION|ENDSWITCH)\b'),
+        6),
+    (_m(r'^\s*(endif|endwhile|endprocedure|endfunction|endswitch)\s*$'), 5),
+    (_m(r'^\s*DECLARE \w+\s*:'), 6),
+    (_m(r'←'), 5),
+    (_m(r'^\s*BEGIN\b'), 2),
+    (_m(r'^\s*(OUTPUT|DISPLAY|INPUT|PRINT)\b'), 2),
+    (_m(r'^\s*(IF|WHILE|REPEAT|FOR)\b'), 2),
+    (_m(r';\s*$|[{}]'), -4),
   ],
   'java': [
     (_m(r'\bSystem\.out\.print'), 6),

@@ -216,13 +216,69 @@ void main() {
     });
   });
 
+  group('Visual Basic', () {
+    test("' and REM start a comment, and an apostrophe in one is fine", () {
+      expect(_in('vb', "x = 1 ' don't", "' don't"), _com);
+      expect(_in('vb', 'REM old code', 'REM old code'), _com);
+      expect(_in('vb', 'rem old code', 'rem old code'), _com,
+          reason: 'case does not matter in Visual Basic');
+      expect(_in('vb', 'Dim Remainder As Integer', 'Remainder'), isNull,
+          reason: 'REM only counts as a whole word');
+    });
+
+    test('keywords and types in any case', () {
+      const src = 'Dim x As Integer\ndim y as string\nEND SUB';
+      expect(_in('vb', src, 'Dim'), _kw);
+      expect(_in('vb', src, 'dim'), _kw);
+      expect(_in('vb', src, 'Integer'), _type);
+      expect(_in('vb', src, 'string'), _type);
+      expect(_in('vb', src, 'END'), _kw);
+    });
+
+    test('a quote inside a string is written twice', () {
+      const src = 'Console.WriteLine("Say ""hi"" now")';
+      expect(_in('vb', src, '"Say ""hi"" now"'), _str);
+    });
+  });
+
+  group('Pseudocode', () {
+    test('its words are keywords in capitals, and plain in a sentence', () {
+      const src = 'IF mark >= 50 THEN\n    DISPLAY "Pass"\nENDIF\n'
+          'read the mark and if it is high then say so';
+      expect(_in('pseudocode', src, 'IF'), _kw);
+      expect(_in('pseudocode', src, 'THEN'), _kw);
+      expect(_in('pseudocode', src, 'ENDIF'), _kw);
+      expect(_in('pseudocode', src, '"Pass"'), _str);
+      expect(_in('pseudocode', src, 'read the mark and if it is high then'),
+          isNull, reason: 'English stays English');
+    });
+
+    test("OCR's lower-case closing words count", () {
+      const src = 'while x < 10\n  x = x + 1\nendwhile';
+      expect(_in('pseudocode', src, 'endwhile'), _kw);
+      expect(_in('pseudocode', src, 'while'), isNull,
+          reason: 'a word English uses too');
+    });
+
+    test('the assignment arrow, types and // comments', () {
+      const src = 'DECLARE Total : INTEGER\nTotal ← 0 // start\nx <- 1';
+      expect(_in('pseudocode', src, 'DECLARE'), _kw);
+      expect(_in('pseudocode', src, 'INTEGER'), _type);
+      expect(_in('pseudocode', src, '←'), _kw);
+      expect(_in('pseudocode', src, '<-'), _kw);
+      expect(_in('pseudocode', src, '// start'), _com);
+    });
+  });
+
   test('every language copes with any input, half-typed or odd', () {
     const odd = [
       '', '"', "'", '`', '/*', '"""', "'''", '<', '</', '<!--', '<a', '#',
       '--', '@', '.', '&', '\\', '{-', 'x"\\', "'\\", '<style>', '<script ',
+      '←', '<-', 'REM', 'rem', '""', '"a""', '#Region',
     ];
     for (final lang in ['python', 'sql', 'html', 'css', 'rust', 'dart', 'js',
-        'c', 'cpp', 'csharp', 'bash', 'json', 'yaml', 'text']) {
+        'c', 'cpp', 'csharp', 'bash', 'json', 'yaml', 'text', 'vb',
+        'pseudocode']) {
       for (final s in odd) {
         final spans = highlightCode(s, lang, false);
         expect(spans.map((x) => x.text).join(), s,

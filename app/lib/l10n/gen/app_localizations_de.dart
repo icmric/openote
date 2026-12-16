@@ -6042,6 +6042,9 @@ class LDe extends L {
   String get codePlainText => 'Nur Text';
 
   @override
+  String get codePseudocode => 'Pseudocode';
+
+  @override
   String get codeRunStartFailed => 'Dieser Code ließ sich nicht ausführen.';
 
   @override
