@@ -16,6 +16,13 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   plus `←` and closing words such as `endif`, and leaves ordinary English
   plain. Visual Basic has `'` and `REM` comments and keywords in any case. An
   Arduino sketch is read as C++.
+- **Assembly, MATLAB and R in code cells.** One Assembly covers x86, MIPS,
+  ARM, Little Man Computer and the AQA and Cambridge sets: the first word of
+  a line is the instruction, a word before it a label, and registers,
+  immediates and `;` or `#` comments are coloured. MATLAB tells a transpose
+  (`A'`) from a string and has `%{ %}` blocks; R has `<-` and pipes, and
+  dotted names. They sit in two new groups, *Maths and statistics* and
+  *Hardware*.
 - **Search and Recent in the code language picker.** The grouped list is
   still there, with a search box on top and the last four languages picked
   above it. Enter takes the top result while searching; Tab and the arrow

@@ -7946,6 +7946,14 @@
   "@codeGroupWeb": {
     "description": "A group in the programming-language picker."
   },
+  "codeGroupMaths": "Maths and statistics",
+  "@codeGroupMaths": {
+    "description": "A group in the code box language list: MATLAB and R."
+  },
+  "codeGroupHardware": "Hardware",
+  "@codeGroupHardware": {
+    "description": "A group in the code box language list: assembly and hardware description languages."
+  },
   "codeGroupData": "Data files",
   "@codeGroupData": {
     "description": "A group in the programming-language picker."
@@ -7977,6 +7985,10 @@
   "codePseudocode": "Pseudocode",
   "@codePseudocode": {
     "description": "A code box language: the step-by-step pseudocode used in school exams."
+  },
+  "codeAssembly": "Assembly",
+  "@codeAssembly": {
+    "description": "A code box language: assembly language, for any instruction set."
   },
   "codeRunStartFailed": "Couldn’t run this code.",
   "@codeRunStartFailed": {

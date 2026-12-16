@@ -6021,6 +6021,12 @@ class LDe extends L {
   String get codeGroupWeb => 'Webseiten';
 
   @override
+  String get codeGroupMaths => 'Mathematik und Statistik';
+
+  @override
+  String get codeGroupHardware => 'Hardware';
+
+  @override
   String get codeGroupData => 'Datendateien';
 
   @override
@@ -6043,6 +6049,9 @@ class LDe extends L {
 
   @override
   String get codePseudocode => 'Pseudocode';
+
+  @override
+  String get codeAssembly => 'Assembler';
 
   @override
   String get codeRunStartFailed => 'Dieser Code ließ sich nicht ausführen.';

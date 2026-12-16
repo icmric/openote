@@ -5694,6 +5694,12 @@ class LZh extends L {
   String get codeGroupWeb => '网页';
 
   @override
+  String get codeGroupMaths => '数学与统计';
+
+  @override
+  String get codeGroupHardware => '硬件';
+
+  @override
   String get codeGroupData => '数据文件';
 
   @override
@@ -5716,6 +5722,9 @@ class LZh extends L {
 
   @override
   String get codePseudocode => '伪代码';
+
+  @override
+  String get codeAssembly => '汇编';
 
   @override
   String get codeRunStartFailed => '无法运行此代码。';

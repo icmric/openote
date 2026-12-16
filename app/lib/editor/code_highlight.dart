@@ -20,6 +20,8 @@ List<TextSpan> highlightCode(String src, String language, bool dark) {
   final p = _Painter(dark);
   if (cfg.markup) {
     _markup(p, src);
+  } else if (cfg.asm) {
+    _asm(p, src);
   } else {
     _code(p, src, cfg);
   }
@@ -153,6 +155,12 @@ void _code(_Painter p, String src, _LangCfg cfg) {
         continue;
       }
     }
+    // MATLAB's transpose: `A'`, `x(1)'`, `B.'`.
+    if (cfg.transposeQuote && c == 0x27 && i > 0 && _endsOperand(src.codeUnitAt(i - 1))) {
+      p.emit("'", null);
+      i++;
+      continue;
+    }
     // String, by this language's own quotes.
     if (cfg.quotes.contains(src[i])) {
       final j = _stringEnd(src, i, cfg);
@@ -241,6 +249,15 @@ bool _lineCommentAt(String s, int i, _LangCfg cfg) {
   return false;
 }
 
+/// Can a value end with this character, so a `'` after it transposes?
+bool _endsOperand(int c) =>
+    _isIdChar(c) ||
+    c == 0x29 || // )
+    c == 0x5D || // ]
+    c == 0x7D || // }
+    c == 0x2E || // .
+    c == 0x27; // '
+
 /// The length of the symbol keyword at [i], or 0.
 int _opKeywordAt(String s, int i, _LangCfg cfg) {
   for (final o in cfg.opKeywords) {
@@ -251,16 +268,32 @@ int _opKeywordAt(String s, int i, _LangCfg cfg) {
 
 _Block? _blockAt(String s, int i, _LangCfg cfg) {
   for (final b in cfg.blockComments) {
-    if (s.startsWith(b.open, i)) return b;
+    if (!s.startsWith(b.open, i)) continue;
+    if (b.ownLine && !_aloneOnLine(s, i, b.open.length)) continue;
+    return b;
   }
   return null;
+}
+
+/// Is the [len] characters at [i] all there is on its line, spaces apart?
+bool _aloneOnLine(String s, int i, int len) {
+  if (!_lineBlankBefore(s, i)) return false;
+  final eol = _toEol(s, i);
+  return s.substring(i + len, eol).trim().isEmpty;
 }
 
 /// Where the block comment opening at [i] ends: after its closer, or at the
 /// end of the source if it never closes (it is still being typed).
 int _blockEnd(String s, int i, _Block b) {
-  final e = s.indexOf(b.close, i + b.open.length);
-  return e < 0 ? s.length : e + b.close.length;
+  var from = i + b.open.length;
+  while (true) {
+    final e = s.indexOf(b.close, from);
+    if (e < 0) return s.length;
+    if (!b.ownLine || _aloneOnLine(s, e, b.close.length)) {
+      return e + b.close.length;
+    }
+    from = e + 1;
+  }
 }
 
 /// Where the string opening at [i] ends, or [i] itself when the quote opens
@@ -327,6 +360,186 @@ int _stringEnd(String s, int i, _LangCfg cfg) {
   }
   return n;
 }
+
+// ── Assembly ──────────────────────────────────────────────────────────────
+
+/// One mode for every instruction set a course uses (x86, MIPS, ARM, Little
+/// Man Computer, the AQA and Cambridge sets), so no list of instructions is
+/// needed: the first word of a line is the instruction. A word before it is
+/// a label: `loop:`, or LMC's bare `loop LDA count`.
+void _asm(_Painter p, String src) {
+  var start = 0;
+  while (true) {
+    final nl = src.indexOf('\n', start);
+    _asmLine(p, src.substring(start, nl < 0 ? src.length : nl));
+    if (nl < 0) break;
+    p.emit('\n', null);
+    start = nl + 1;
+  }
+}
+
+void _asmLine(_Painter p, String s) {
+  final n = s.length;
+  var i = 0;
+  var operands = false; // past the instruction
+  while (i < n) {
+    final c = s.codeUnitAt(i);
+    if (_isSpace(c)) {
+      p.emit(s[i], null);
+      i++;
+      continue;
+    }
+    // `;` (NASM, LMC, AQA), `//` (ARM), and `#` (MIPS) unless it is an
+    // immediate (`#5`, `#-1`, `#0x10`, `#'a'`).
+    final hashImmediate = c == 0x23 &&
+        i + 1 < n &&
+        (_isDigit(s.codeUnitAt(i + 1)) ||
+            s.codeUnitAt(i + 1) == 0x2D ||
+            s.codeUnitAt(i + 1) == 0x2B ||
+            s.codeUnitAt(i + 1) == 0x27);
+    if (c == 0x3B || s.startsWith('//', i) || (c == 0x23 && !hashImmediate)) {
+      p.emit(s.substring(i), p.com);
+      return;
+    }
+    if (hashImmediate) {
+      var j = i + 2;
+      if (s.codeUnitAt(i + 1) == 0x27) {
+        final close = s.indexOf("'", i + 2);
+        j = close < 0 ? n : close + 1;
+      } else {
+        while (j < n && (_isIdChar(s.codeUnitAt(j)) || s.codeUnitAt(j) == 0x2E)) {
+          j++;
+        }
+      }
+      p.emit(s.substring(i, j), p.num);
+      i = j;
+      continue;
+    }
+    if (c == 0x22 || c == 0x27) {
+      var j = i + 1;
+      while (j < n && s.codeUnitAt(j) != c) {
+        j += s.codeUnitAt(j) == 0x5C ? 2 : 1;
+      }
+      j = j < n ? j + 1 : n;
+      p.emit(s.substring(i, j), p.str);
+      i = j;
+      operands = true;
+      continue;
+    }
+    // `$5` and `0x1F`, `10h`, `0b101` are numbers; `$t0` and `%rax` are
+    // registers.
+    if (_isDigit(c) || (c == 0x24 && i + 1 < n && _isDigit(s.codeUnitAt(i + 1)))) {
+      var j = i + 1;
+      while (j < n && (_isIdChar(s.codeUnitAt(j)) || s.codeUnitAt(j) == 0x2E)) {
+        j++;
+      }
+      p.emit(s.substring(i, j), p.num);
+      i = j;
+      continue;
+    }
+    if ((c == 0x24 || c == 0x25) && i + 1 < n && _isLetter(s.codeUnitAt(i + 1))) {
+      var j = i + 1;
+      while (j < n && _isIdChar(s.codeUnitAt(j))) {
+        j++;
+      }
+      p.emit(s.substring(i, j), p.type);
+      i = j;
+      continue;
+    }
+    if (_isIdStart(c) || c == 0x2E) {
+      var j = i + 1;
+      while (j < n && (_isIdChar(s.codeUnitAt(j)) || s.codeUnitAt(j) == 0x2E)) {
+        j++;
+      }
+      final word = s.substring(i, j);
+      final lower = word.toLowerCase();
+      final TextStyle? style;
+      if (j < n && s.codeUnitAt(j) == 0x3A) {
+        style = p.type; // label:
+      } else if (!operands) {
+        // A label when an instruction follows it. A word that spells an
+        // instruction itself (LMC's `loop`) is a label only when the line
+        // still has its operand after that, so `BRA loop` stays a branch.
+        final next = _nextWord(s, j).toLowerCase();
+        if (_asmInstructions.contains(next) &&
+            (!_asmInstructions.contains(lower) ||
+                _asmNoOperand.contains(next) ||
+                _hasMoreAfterWord(s, j))) {
+          style = p.type; // LMC's label before its instruction
+        } else {
+          style = p.kw;
+          operands = true;
+        }
+      } else {
+        style = _isAsmRegister(lower) ? p.type : null;
+      }
+      p.emit(word, style);
+      i = j;
+      continue;
+    }
+    p.emit(s[i], null);
+    i++;
+  }
+}
+
+String _nextWord(String s, int i) {
+  var a = i;
+  while (a < s.length && (s.codeUnitAt(a) == 0x20 || s.codeUnitAt(a) == 0x09)) {
+    a++;
+  }
+  var b = a;
+  while (b < s.length && (_isIdChar(s.codeUnitAt(b)) || s.codeUnitAt(b) == 0x2E)) {
+    b++;
+  }
+  return s.substring(a, b);
+}
+
+/// Is there more than one word after [i] on this line, comments aside?
+bool _hasMoreAfterWord(String s, int i) {
+  var a = i;
+  while (a < s.length && (s.codeUnitAt(a) == 0x20 || s.codeUnitAt(a) == 0x09)) {
+    a++;
+  }
+  while (a < s.length && (_isIdChar(s.codeUnitAt(a)) || s.codeUnitAt(a) == 0x2E)) {
+    a++;
+  }
+  final rest = s.substring(a).trimLeft();
+  return rest.isNotEmpty && !rest.startsWith(';') && !rest.startsWith('//') &&
+      !rest.startsWith('#');
+}
+
+/// Instructions that take nothing after them.
+const _asmNoOperand = {'inp', 'out', 'hlt', 'halt', 'ret', 'syscall', 'nop', 'end'};
+
+/// Only to tell a bare label from the instruction after it, so it need not
+/// be complete: the instructions a label is most often written before.
+const _asmInstructions = {
+  // Little Man Computer.
+  'lda', 'sta', 'add', 'sub', 'inp', 'out', 'hlt', 'brz', 'brp', 'bra', 'dat',
+  // AQA and Cambridge, and ARM.
+  'ldr', 'str', 'mov', 'cmp', 'b', 'beq', 'bne', 'bgt', 'blt', 'bl', 'bx',
+  'and', 'orr', 'eor', 'mvn', 'lsl', 'lsr', 'halt', 'ldm', 'ldd', 'ldi',
+  'ldx', 'jmp', 'jpe', 'jpn', 'end',
+  // x86.
+  'push', 'pop', 'call', 'ret', 'je', 'jne', 'jz', 'jnz', 'jg', 'jl', 'inc',
+  'dec', 'int', 'syscall', 'lea', 'xor', 'or', 'nop', 'mul', 'div', 'loop',
+  // MIPS.
+  'li', 'la', 'lw', 'sw', 'addi', 'addu', 'jr', 'jal', 'j', 'move',
+  // Data.
+  'db', 'dw', 'dd', 'dq', 'resb', 'resw', 'resd', 'equ', 'times',
+};
+
+const _asmRegisters = {
+  'eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', 'esp', 'ebp', 'rax', 'rbx',
+  'rcx', 'rdx', 'rsi', 'rdi', 'rsp', 'rbp', 'rip', 'ax', 'bx', 'cx', 'dx',
+  'si', 'di', 'sp', 'bp', 'al', 'ah', 'bl', 'bh', 'cl', 'ch', 'dl', 'dh',
+  'lr', 'pc', 'fp', 'xzr', 'wzr', 'acc', 'cs', 'ds', 'ss', 'es',
+};
+
+final _asmNumberedRegister = RegExp(r'^[rxwv]\d{1,2}[dwb]?$');
+
+bool _isAsmRegister(String w) =>
+    _asmRegisters.contains(w) || _asmNumberedRegister.hasMatch(w);
 
 // ── CSS ───────────────────────────────────────────────────────────────────
 
@@ -587,9 +800,13 @@ enum _Escape {
 
 /// A block comment's two ends.
 class _Block {
-  const _Block(this.open, this.close);
+  const _Block(this.open, this.close, {this.ownLine = false});
   final String open;
   final String close;
+
+  /// MATLAB's `%{` and `%}` count only alone on their line; anywhere else
+  /// they are an ordinary `%` comment.
+  final bool ownLine;
 }
 
 const List<_Block> _cBlock = [_Block('/*', '*/')];
@@ -615,6 +832,8 @@ class _LangCfg {
     this.llBuiltins = false,
     this.capsConstants = false,
     this.opKeywords = const [],
+    this.transposeQuote = false,
+    this.asm = false,
   });
   final Set<String> keywords;
   final Set<String> types;
@@ -671,8 +890,16 @@ class _LangCfg {
   /// LSL: an ALL_CAPS word is a built-in constant, coloured as a number.
   final bool capsConstants;
 
-  /// Symbols that read as keywords: pseudocode's assignment arrow `←`.
+  /// Symbols that read as keywords: pseudocode's assignment arrow `←`, R's
+  /// `<-` and pipes.
   final List<String> opKeywords;
+
+  /// MATLAB: `'` straight after a name or a closing bracket is the
+  /// transpose (`A'`), not the start of a string.
+  final bool transposeQuote;
+
+  /// Assembly, read a line at a time: label, instruction, operands.
+  final bool asm;
 }
 
 const _defaultCfg = _LangCfg({});
@@ -909,6 +1136,32 @@ final Map<String, _LangCfg> _langs = {
       blockComments: [],
       quotes: '"\'',
       opKeywords: ['←', '<-']),
+  'asm': const _LangCfg({}, asm: true),
+  // MATLAB and Octave. `%` comments, `%{ %}` blocks on their own lines, and
+  // `'` is a string or a transpose depending on what comes before it.
+  'matlab': const _LangCfg({
+    'break', 'case', 'catch', 'classdef', 'continue', 'else', 'elseif', 'end',
+    'for', 'function', 'global', 'if', 'otherwise', 'parfor', 'persistent',
+    'return', 'spmd', 'switch', 'try', 'while', 'true', 'false', 'methods',
+    'properties', 'events', 'enumeration'
+  },
+      lineComments: ['%'],
+      blockComments: [_Block('%{', '%}', ownLine: true)],
+      quotes: '"\'',
+      escape: _Escape.doubled,
+      transposeQuote: true),
+  // R. A dot is part of a name (`data.frame`, `is.na`), and the arrows and
+  // pipes read as keywords.
+  'r': const _LangCfg({
+    'function', 'if', 'else', 'for', 'while', 'repeat', 'in', 'next', 'break',
+    'return', 'TRUE', 'FALSE', 'NULL', 'NA', 'NA_integer_', 'NA_real_',
+    'NA_character_', 'Inf', 'NaN', 'library', 'require', 'T', 'F'
+  },
+      lineComments: ['#'],
+      blockComments: [],
+      quotes: '"\'',
+      idChars: '.',
+      opKeywords: ['<<-', '<-', '->>', '->', '|>', '%>%', '%in%']),
   'html': const _LangCfg({}, markup: true),
   'css': const _LangCfg({}, idChars: '-', css: true),
   'text': _defaultCfg,

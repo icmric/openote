@@ -45,6 +45,10 @@ void main() {
       expect(ids('visual').first, 'vb');
       expect(ids('pseudo').first, 'pseudocode');
       expect(ids('arduino').first, 'cpp');
+      expect(ids('octave').first, 'matlab');
+      expect(ids('mips').first, 'asm');
+      expect(ids('assembly').first, 'asm');
+      expect(ids('r').first, 'r');
     });
 
     test('a later word of a name counts: "text" finds Plain text', () {
