@@ -20,6 +20,8 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'export_dialog.dart' show openOpenoteCopyWithFeedback;
 import 'join_git_dialog.dart';
+import 'join_server_dialog.dart';
+import 'setup_server_dialog.dart';
 import 'notebook_details.dart';
 import 'onenote_cloud_dialog.dart';
 import 'icon_tap.dart';
@@ -499,8 +501,13 @@ class _NotebookRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final status = app.syncStatus(notebook.id);
     final hidden = app.isNotebookHidden(notebook.id);
-    final where = status.folder?.name ??
-        (status.gitLabel != null ? l.syncGitTitle : null);
+    // A server notebook lives on its server, whatever folder holds its copy
+    // here (style guide §7j).
+    final server = app.isServerNotebook(notebook.id);
+    final where = server
+        ? (app.serverOrgName(notebook.id) ?? l.serverHeading)
+        : status.folder?.name ??
+            (status.gitLabel != null ? l.syncGitTitle : null);
     // A hidden notebook is a subtly greyed row with the eye-off mark: still
     // fully here, only kept out of the sidebar.
     return Opacity(
@@ -560,7 +567,9 @@ class _NotebookRow extends StatelessWidget {
                       Icon(
                           where == null
                               ? Icons.computer_outlined
-                              : Icons.cloud_outlined,
+                              : server
+                                  ? Icons.dns_outlined
+                                  : Icons.cloud_outlined,
                           size: 12,
                           color: where == null
                               ? s.textSecondary
@@ -721,6 +730,18 @@ class _AddNotebookButton extends StatelessWidget {
             () => closeThen((m, _) => importMarkdownWithFeedback(m, app))),
         item(Icons.cloud_download_outlined, l.nbImportGit,
             () => closeThen((m, c) => showJoinFromGitDialog(c, app, messenger: m))),
+        const Divider(height: 8),
+        // Joining a server is adding its notebooks (style guide §7j).
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+          child: Text(l.serverHeading,
+              style: TextStyle(
+                  fontSize: 11, color: context.surfaces.textSecondary)),
+        ),
+        item(Icons.vpn_key_outlined, l.serverJoinTitle,
+            () => closeThen((m, c) => showJoinServerDialog(c, app, messenger: m))),
+        item(Icons.dns_outlined, l.serverSetupTitle,
+            () => closeThen((m, c) => showSetupServerDialog(c, app, messenger: m))),
       ],
     );
   }

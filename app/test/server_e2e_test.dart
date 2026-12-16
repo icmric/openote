@@ -1,0 +1,420 @@
+@Timeout(Duration(minutes: 4))
+library;
+
+// Two app devices syncing a notebook through a REAL Openote Server running on
+// this machine (step 7e of docs/server/13-app-sync-plan.md). Skipped unless
+// a fresh local server is given:
+//
+//   cd server/packages/host-cloudflare
+//   npx wrangler dev --port 8788 --persist-to <empty temp folder> \
+//     --var SETUP_TOKEN:e2e-setup-token-not-secret --var SESSION_KEY:k1:<43 base64url chars>
+//   ONOTE_TEST_SERVER=http://127.0.0.1:8788 \
+//     ONOTE_TEST_SETUP=e2e-setup-token-not-secret flutter test test/server_e2e_test.dart
+//
+// The Node host (Docker) works the same: start
+// server/packages/host-node/dist/openote-server.mjs with OPENOTE_ADDRESS,
+// OPENOTE_PORT, OPENOTE_DATA (an empty temp folder), OPENOTE_SETUP_TOKEN and
+// OPENOTE_SESSION_KEY (see its README), then run as above.
+//
+// A server is set up once, so each test needs its own fresh server: run one
+// at a time with --plain-name "set up, join", --plain-name "moves to" and
+// --plain-name "built into the app". Run the last against the bundle in
+// app/assets/server (wrangler dev with that file as main, no bundling), so
+// what Set up on Cloudflare uploads is what is tested.
+//
+// Temp workspaces only, a test key store, a local server with throwaway data.
+// Never a real notebook, a cloud folder or a real Cloudflare account.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/core/secret_store.dart';
+import 'package:openote/model/models.dart';
+import 'package:openote/state/app_state.dart';
+import 'package:openote/store/repository.dart';
+import 'package:openote/sync/cloudflare_setup.dart';
+import 'package:openote/sync/server_account.dart';
+import 'package:openote/sync/server_bridge.dart';
+import 'package:openote/sync/server_client.dart' show ServerProblem;
+import 'package:openote/sync/server_inbox.dart';
+import 'package:openote/sync/server_setup.dart';
+
+import 'support/sqlite.dart';
+
+final _server = Platform.environment['ONOTE_TEST_SERVER'];
+final _setup = Platform.environment['ONOTE_TEST_SETUP'];
+
+Future<Map<String, dynamic>> _post(String path, Object body) async {
+  final c = HttpClient();
+  try {
+    final r = await c.postUrl(Uri.parse('$_server$path'));
+    r.headers
+      ..contentType = ContentType.json
+      ..set('Accept', 'application/json');
+    r.write(jsonEncode(body));
+    final res = await r.close();
+    final text = await utf8.decodeStream(res);
+    expect(res.statusCode, inInclusiveRange(200, 299), reason: text);
+    return jsonDecode(text) as Map<String, dynamic>;
+  } finally {
+    c.close();
+  }
+}
+
+Future<void> _until(bool Function() ok, {int seconds = 30}) async {
+  for (var i = 0; i < seconds * 10 && !ok(); i++) {
+    // sleep-ok: waiting on a real server
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  expect(ok(), isTrue);
+}
+
+void main() {
+  final skip = _server == null || _setup == null
+      ? 'needs ONOTE_TEST_SERVER and ONOTE_TEST_SETUP (a fresh local server)'
+      : null;
+  late Directory root;
+  setUpAll(() {
+    initSqliteForTests();
+    SecretStore.debugBackend = {};
+  });
+  tearDownAll(() => SecretStore.debugBackend = null);
+  setUp(() => root = Directory.systemTemp.createTempSync('onote_e2e_'));
+  tearDown(() {
+    try {
+      root.deleteSync(recursive: true);
+    } catch (_) {}
+  });
+
+  final repos = <String, Repository>{};
+  Future<AppState> device(String name) async {
+    final dir = Directory('${root.path}/$name')..createSync();
+    final repo = repos[name] = await Repository.openAt(dir);
+    final app = AppState(repo)..spellCheckEnabled = false;
+    addTearDown(() {
+      app.cancelPendingSave();
+      app.dispose();
+    });
+    return app;
+  }
+
+  test(
+      'set up, join and approve, then a page, its words and a picture go '
+      'from one device to the other live, and back', () async {
+    // The server is set up; its first admin joins from device A.
+    final setup = await _post('/setup', {
+      'code': _setup,
+      'kind': 'school',
+      'name': 'Riverside',
+      'timeZone': 'Australia/Sydney',
+      'updatesTime': '00:00',
+      'adminName': 'Alex',
+      'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+      'saved': true,
+    });
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: _server!, code: setup['code'] as String, name: 'Alex');
+    expect(accA.state, JoinState.approved);
+
+    // A makes a class; B asks to join it with the class code, A approves.
+    final space = await accA.manage('POST', '/api/v1/spaces',
+        body: {'name': 'Physics', 'color': 'teal', 'layout': 'class'});
+    final code = (space['code'] as Map)['short'] as String;
+    final b = await device('B');
+    final accB = await b.joinServer(address: _server!, code: code, name: 'Sam');
+    expect(accB.state, JoinState.pending);
+    expect(accB.device, isNot(accA.device));
+    final pending = await accA.manage('GET', '/api/v1/org/requests');
+    final req = (pending['items'] as List).single as Map;
+    expect(req['name'], 'Sam');
+    await accA
+        .manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
+    expect(await accB.waitForAnswer(), JoinState.approved);
+
+    // Both bring their notebooks in: the class's shared notebook is one.
+    expect(await a.addServerNotebooks(accA), greaterThanOrEqualTo(1));
+    expect(await b.addServerNotebooks(accB), greaterThanOrEqualTo(1));
+    String shared(String who, AppState app) => repos[who]!
+        .notebooks
+        .firstWhere((n) =>
+            app.isServerNotebook(n.id) &&
+            ServerNotebookState.load(n.logDir!).kind == 'shared')
+        .id;
+    final nbA = shared('A', a);
+    final nbB = shared('B', b);
+
+    // A writes a page with words and a picture.
+    await a.selectNotebook(nbA);
+    await b.selectNotebook(nbB);
+    await a.addSection(nameIt: false);
+    final pageId = a.pageId!;
+    a.renameNode(pageId, 'Waves');
+    final bytes =
+        Uint8List.fromList(List<int>.generate(4000, (i) => (i * 7) % 251));
+    final hash = repos['A']!.putBlob(nbA, bytes, 'image/png');
+    a.blocks = [
+      Block(
+          id: 't1',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          content: {'text': 'big O'}),
+      Block(
+          id: 'i1',
+          type: BlockType.image,
+          x: 0,
+          y: 100,
+          content: {'hash': hash, 'mime': 'image/png'}),
+    ];
+    a.markDirty();
+    await a.flushSave();
+    await _until(() => a.serverLinkState(nbA) == ServerLinkState.connected);
+    await a.pushFolderNow(nbA);
+
+    // B gets it live: the page, the words, and the picture on demand.
+    await _until(() {
+      b.reloadNodes();
+      return b.nodes.any((n) => n.id == pageId && n.title == 'Waves');
+    });
+    await b.selectPage(pageId);
+    expect(b.blocks.firstWhere((x) => x.id == 't1').content['text'], 'big O');
+    b.blob(hash); // asks for it in the background
+    await _until(() => b.blob(hash) != null);
+    expect(b.blob(hash), bytes);
+
+    // And back: B changes the words, A sees it.
+    b.blocks = [
+      for (final x in b.blocks)
+        x.id == 't1'
+            ? Block(
+                id: 't1',
+                type: BlockType.text,
+                x: 0,
+                y: 0,
+                content: {'text': 'big O, small o'})
+            : x
+    ];
+    b.markDirty();
+    await b.flushSave();
+    await b.pushFolderNow(nbB);
+    await _until(() {
+      final t = repos['A']!.readPage(nbA, pageId).blocks;
+      return t.any((x) => x.content['text'] == 'big O, small o');
+    });
+    expect(a.serverProblem(nbA), isNull);
+    expect(b.serverProblem(nbB), isNull);
+  }, skip: skip);
+
+  test(
+      'the server built into the app, once Cloudflare has it, answers as '
+      'waiting and is set up from the app with the code the app made',
+      () async {
+    // Cloudflare's own steps run against a fake (cloudflare_setup_test); here
+    // the upload and address are done, and the rest runs for real, as the
+    // dialog runs it.
+    final cf = CloudflareSetup(
+        api: CloudflareApi('not-a-key'),
+        module: Uint8List(0),
+        readyEvery: const Duration(milliseconds: 200))
+      ..account = const CloudflareAccount('a', 'Eric’s Account')
+      ..done.addAll([
+        CloudflareStep.check,
+        CloudflareStep.name,
+        CloudflareStep.upload,
+        CloudflareStep.address
+      ])
+      ..origin = _server
+      ..setupCode = _setup;
+    await cf.run();
+    expect(cf.waitingForSetup, isTrue);
+    final setup = await ServerSetup.at(cf.origin!);
+    await setup.checkCode(cf.setupCode!);
+    final made = await setup.finish(
+        code: cf.setupCode!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode(),
+        locale: 'en-AU');
+    final a = await device('A');
+    final acc = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    expect(acc.kind, 'personal');
+    await a.createNotebook('Kitchen');
+    await a.addSection(nameIt: false);
+    final nb = a.notebookId!;
+    expect(await a.moveNotebookToServer(nb, acc), isNull);
+    expect(a.isServerNotebook(nb), isTrue);
+
+    // Running the Cloudflare steps again on a server already set up makes no
+    // new code: the dialog then says it is set up already.
+    final again =
+        CloudflareSetup(api: CloudflareApi('not-a-key'), module: Uint8List(0))
+          ..account = const CloudflareAccount('a', 'Eric’s Account')
+          ..done.addAll(CloudflareStep.values.take(4))
+          ..origin = _server;
+    await again.run();
+    expect(again.waitingForSetup, isFalse);
+    expect(again.setupCode, isNull);
+  }, skip: skip);
+
+  test(
+      'a notebook on this device moves to a "Just me" server, keeps its '
+      'pages, and someone it is shared with gets it and writes back', () async {
+    // Set up from the app, as Set up a server does: no hand-made calls.
+    final setup = await ServerSetup.at(_server!);
+    await expectLater(
+        setup.checkCode('not-the-code'),
+        throwsA(isA<ServerProblem>()
+            .having((e) => e.code, 'code', 'bad_setup_code')));
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+    await expectLater(
+        ServerSetup.at(_server!),
+        throwsA(isA<ServerProblem>()
+            .having((e) => e.code, 'code', 'already_set_up')));
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    expect(accA.kind, 'personal');
+    expect(a.personalServers().map((x) => x.org), [accA.org]);
+
+    // A notebook made here before there was a server, with a picture.
+    await a.createNotebook('Kitchen');
+    await a.addSection(nameIt: false);
+    final nb = a.notebookId!;
+    final pageId = a.pageId!;
+    a.renameNode(pageId, 'Recipes');
+    final bytes =
+        Uint8List.fromList(List<int>.generate(3000, (i) => (i * 3) % 251));
+    final hash = repos['A']!.putBlob(nb, bytes, 'image/png');
+    a.blocks = [
+      Block(
+          id: 't1',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          content: {'text': 'pancakes'}),
+      Block(
+          id: 'i1',
+          type: BlockType.image,
+          x: 0,
+          y: 100,
+          content: {'hash': hash, 'mime': 'image/png'}),
+    ];
+    a.markDirty();
+    await a.flushSave();
+    expect(a.canMoveToServer(nb), isTrue);
+
+    expect(await a.moveNotebookToServer(nb, accA), isNull);
+    expect(a.isServerNotebook(nb), isTrue);
+    expect(a.canMoveToServer(nb), isFalse);
+    final st = ServerNotebookState.load(a.notebookLogDir(nb)!);
+    expect(st.level, 'manage');
+    expect(st.have, greaterThan(0));
+    // The next connection finds nothing to read again and nothing taken over.
+    await _until(() => a.serverLinkState(nb) == ServerLinkState.connected);
+    expect(a.serverProblem(nb), isNull);
+    expect(ServerNotebookState.load(a.notebookLogDir(nb)!).have, st.have);
+
+    // Shared with Kim, who is let straight in, and gets the whole notebook.
+    final code = await accA.manage(
+        'POST', '/api/v1/notebooks/${st.notebook}/codes',
+        body: {'level': 'write', 'mode': 'open'});
+    final b = await device('B');
+    final accB = await b.joinServer(
+        address: _server!, code: code['short'] as String, name: 'Kim');
+    expect(accB.state, JoinState.approved);
+    expect(await b.addServerNotebooks(accB), 1);
+    final nbB =
+        repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
+    await b.selectNotebook(nbB);
+    b.reloadNodes();
+    expect(b.nodes.any((n) => n.id == pageId && n.title == 'Recipes'), isTrue);
+    await b.selectPage(pageId);
+    expect(
+        b.blocks.firstWhere((x) => x.id == 't1').content['text'], 'pancakes');
+    b.blob(hash);
+    await _until(() => b.blob(hash) != null);
+    expect(b.blob(hash), bytes);
+
+    // Kim writes; it reaches the notebook that moved.
+    b.blocks = [
+      for (final x in b.blocks)
+        x.id == 't1'
+            ? Block(
+                id: 't1',
+                type: BlockType.text,
+                x: 0,
+                y: 0,
+                content: {'text': 'pancakes and syrup'})
+            : x
+    ];
+    b.markDirty();
+    await b.flushSave();
+    await _until(() => b.serverLinkState(nbB) == ServerLinkState.connected);
+    await b.pushFolderNow(nbB);
+    await _until(() {
+      final t = repos['A']!.readPage(nb, pageId).blocks;
+      return t.any((x) => x.content['text'] == 'pancakes and syrup');
+    });
+    expect(a.serverProblem(nb), isNull);
+    expect(b.serverProblem(nbB), isNull);
+
+    // Lou is shared Can view with a code the owner answers, cannot write,
+    // and is removed.
+    final sharing = a.sharingFor(nb)!;
+    expect(b.sharingFor(nbB), isNull); // only the owner shares
+    final view = (await sharing.makeCode('read')).codeFor('read')!;
+    expect(view.open, isFalse);
+    final c = await device('C');
+    final accC =
+        await c.joinServer(address: _server!, code: view.short, name: 'Lou');
+    expect(accC.state, JoinState.pending);
+    final asked = await sharing.load();
+    expect(asked.requests.map((r) => r.name), ['Lou']);
+    await sharing.answer(asked.requests.single.id, true);
+    expect(await c.watchServerJoin(accC), JoinState.approved);
+    final nbC =
+        repos['C']!.notebooks.firstWhere((n) => c.isServerNotebook(n.id)).id;
+    await c.selectNotebook(nbC);
+    expect(c.notebookIsReadOnly(nbC), isTrue);
+    await _until(() => c.serverLinkState(nbC) == ServerLinkState.connected);
+    final lou =
+        (await sharing.load()).people.firstWhere((p) => p.name == 'Lou');
+    expect(lou.level, 'read');
+    await sharing.remove(lou.id);
+    await _until(() => c.serverProblem(nbC) == ServerProblemKind.noAccess);
+    expect((await sharing.load()).people.map((p) => p.name), ['Eric', 'Kim']);
+
+    // Eric adds a second device of his own with Add a device: no approval,
+    // the same person, and the notebook arrives (docs/server/15 B2).
+    final second = await accA.addDeviceCode();
+    expect(second.replaces, isNull);
+    final d = await device('D');
+    final accD =
+        await d.joinServer(address: _server!, code: second.code, name: 'Eric');
+    expect(accD.state, JoinState.approved);
+    expect(await d.addServerNotebooks(accD), 1);
+    expect(accD.person, accA.person);
+
+    // Lou forgets the server: the notebook stays on her device as an
+    // ordinary one, every page still there (docs/server/15 B1).
+    final dirC = c.notebookLogDir(nbC)!;
+    expect(await c.forgetServer(accC), 1);
+    expect(c.isServerNotebook(nbC), isFalse);
+    expect(c.notebookIsReadOnly(nbC), isFalse);
+    expect(c.serverAccounts(), isEmpty);
+    expect(c.notebookLogDir(nbC), dirC);
+    expect(repos['C']!.readPage(nbC, pageId).blocks.map((x) => x.id),
+        contains('t1'));
+  }, skip: skip);
+}

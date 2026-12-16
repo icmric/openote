@@ -1,6 +1,6 @@
 # Openote Server: build brief for a cloud session
 
-**Status:** ready, **not started**. The owner starts it once benschi11 has replied on the plan;
+**Status:** superseded for the order of work by [docs/server/09-implementation-plan.md](../server/09-implementation-plan.md) (4 Dec 2026); its rules below still apply. **Not started**. The owner starts it once benschi11 has replied on the plan;
 anything that changes because of that reply is changed here and in the plan first.
 
 This is the brief for building the first parts of the Openote Server in a cloud session, working on

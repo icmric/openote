@@ -6892,4 +6892,577 @@ class LEn extends L {
   String navBinItemKept(String kind) {
     return '$kind · kept because it changed after it was deleted';
   }
+
+  @override
+  String get serverHeading => 'Server';
+
+  @override
+  String get serverJoinTitle => 'Join with a code';
+
+  @override
+  String get serverJoinBody =>
+      'Type what your teacher or organisation gave you.';
+
+  @override
+  String get serverAddress => 'Server address';
+
+  @override
+  String get serverAddressHelp =>
+      'Only the first time. After that Openote remembers it';
+
+  @override
+  String get serverCode => 'Join code';
+
+  @override
+  String get serverCodeHelp => '8 letters and numbers. Capitals don’t matter';
+
+  @override
+  String serverJoinNamed(String name) {
+    return 'Join “$name”';
+  }
+
+  @override
+  String get serverYourName => 'Your name';
+
+  @override
+  String get serverStudentId => 'Student ID';
+
+  @override
+  String get serverEmail => 'Email';
+
+  @override
+  String serverAskNote(String who, String org) {
+    return '$who will be asked to let you in. Notes here are kept on the $org server.';
+  }
+
+  @override
+  String serverAskNoteAdmin(String org) {
+    return 'Someone at $org will be asked to let you in. Notes here are kept on their server.';
+  }
+
+  @override
+  String serverKeptOn(String org) {
+    return 'Notes here are kept on the $org server.';
+  }
+
+  @override
+  String get serverAsk => 'Ask to join';
+
+  @override
+  String get serverJoinButton => 'Join';
+
+  @override
+  String serverWaitingFor(String who) {
+    return 'Waiting for $who';
+  }
+
+  @override
+  String get serverWaiting => 'Waiting for an answer';
+
+  @override
+  String serverAskedAt(String what, String time) {
+    return 'Asked to join “$what” at $time.';
+  }
+
+  @override
+  String get serverWaitingBody =>
+      'You can close this and keep working. Openote will tell you when you’re in, and the notebooks will appear in the sidebar.';
+
+  @override
+  String get serverWithdraw => 'Withdraw request';
+
+  @override
+  String serverJoined(String name) {
+    return 'Joined “$name”';
+  }
+
+  @override
+  String serverDeclined(String name) {
+    return 'Your request to join “$name” was declined.';
+  }
+
+  @override
+  String serverExpired(String name) {
+    return 'Your request to join “$name” ran out. Ask again with the code.';
+  }
+
+  @override
+  String get serverErrAddress =>
+      'That isn’t a server address. Check it and try again.';
+
+  @override
+  String get serverErrCode =>
+      'A join code is 8 letters and numbers. Check it and try again.';
+
+  @override
+  String get serverErrOffline =>
+      'Openote couldn’t reach the server. Check the address and your connection.';
+
+  @override
+  String get serverErrUnknownCode =>
+      'This server doesn’t know that code. Check it with whoever gave it to you.';
+
+  @override
+  String get serverErrClosed =>
+      'That code can’t be used now. Ask for a new one.';
+
+  @override
+  String get serverErrMemberId =>
+      'That student ID doesn’t look right. Check it and try again.';
+
+  @override
+  String get serverErrTaken =>
+      'Someone has already joined with that student ID. Ask your teacher.';
+
+  @override
+  String get serverErrAlready =>
+      'This device has already joined. Its notebooks are in the sidebar.';
+
+  @override
+  String get serverErrNoKeyStore =>
+      'This device couldn’t keep the sign-in key safely, so it can’t join.';
+
+  @override
+  String get serverErrUpdate => 'Update Openote to join this server.';
+
+  @override
+  String get serverErrWrongServer =>
+      'This address now belongs to another organisation, so Openote won’t use it.';
+
+  @override
+  String get serverErrBusy => 'The server is busy. Try again in a minute.';
+
+  @override
+  String get serverErrGeneric =>
+      'Something went wrong on the server. Try again.';
+
+  @override
+  String serverOn(String org) {
+    return 'On “$org”';
+  }
+
+  @override
+  String get serverCanView => 'Can view';
+
+  @override
+  String get serverCanEdit => 'Can edit';
+
+  @override
+  String get serverConnecting => 'Connecting';
+
+  @override
+  String get serverNotConnected =>
+      'Not connected. Changes are kept here and sent later.';
+
+  @override
+  String get serverUpdate => 'Update Openote to keep syncing';
+
+  @override
+  String serverNotSending(String why) {
+    return 'Not sending. $why';
+  }
+
+  @override
+  String get serverWhyTakenOver =>
+      'Another copy of Openote is using this device’s place on the server. Changes are kept here.';
+
+  @override
+  String get serverWhyOtherId =>
+      'This device has changed since it joined. Changes are kept here.';
+
+  @override
+  String get serverWhyFull =>
+      'The storage limit on the server is reached. Changes are kept here.';
+
+  @override
+  String get serverWhyNoAccess =>
+      'You no longer have access to this notebook. What is on this device stays here.';
+
+  @override
+  String get serverWhyMoved =>
+      'The server has moved. Join again with a new code.';
+
+  @override
+  String get serverWhyNoKey =>
+      'The sign-in key is missing from this device. Join again with a code.';
+
+  @override
+  String get serverMoveButton => 'Move to my server';
+
+  @override
+  String serverMoveTitle(String name) {
+    return 'Move “$name” to your server?';
+  }
+
+  @override
+  String serverMoveBody(String org) {
+    return 'It will sync through “$org”. It stays on this device too, and nothing is deleted.';
+  }
+
+  @override
+  String get serverMoveConfirm => 'Move';
+
+  @override
+  String serverMoved(String name) {
+    return 'Moved “$name” to your server';
+  }
+
+  @override
+  String get serverMoveFailed =>
+      'The notebook wasn’t moved, and nothing changed on this device.';
+
+  @override
+  String get serverErrNotWhole =>
+      'This device’s history of the notebook has a gap, so it can’t be moved.';
+
+  @override
+  String get shareButton => 'Share';
+
+  @override
+  String shareTitle(String name) {
+    return 'Share “$name”';
+  }
+
+  @override
+  String get shareWithCode => 'Share with a code';
+
+  @override
+  String get shareAskEach => 'You let each person in';
+
+  @override
+  String get shareOpen => 'Anyone with the code gets in';
+
+  @override
+  String get shareMakeCode => 'Make code';
+
+  @override
+  String get shareNewCode => 'New code';
+
+  @override
+  String get shareLetInWithoutAsking => 'Let people in without asking';
+
+  @override
+  String get shareNewCodeTip => 'Makes a new code. The old one stops working';
+
+  @override
+  String get shareMore => 'More';
+
+  @override
+  String shareCopyText(String name, String address, String code) {
+    return 'Join “$name” in Openote. Server address: $address Join code: $code';
+  }
+
+  @override
+  String get shareCopied => 'Copied the code and the server address';
+
+  @override
+  String get shareWaiting => 'Waiting';
+
+  @override
+  String shareAskedView(String time) {
+    return 'Asked to view · $time';
+  }
+
+  @override
+  String shareAskedEdit(String time) {
+    return 'Asked to edit · $time';
+  }
+
+  @override
+  String get shareLetIn => 'Let in';
+
+  @override
+  String get shareDecline => 'Decline';
+
+  @override
+  String get sharePeople => 'People';
+
+  @override
+  String get shareOwner => 'Owner';
+
+  @override
+  String get shareRemove => 'Remove';
+
+  @override
+  String get shareStop => 'Stop sharing';
+
+  @override
+  String shareStopTitle(String name) {
+    return 'Stop sharing “$name”?';
+  }
+
+  @override
+  String get shareStopBody =>
+      'Everyone but you loses it now, and both codes stop working. What is on their devices stays there.';
+
+  @override
+  String serverShareAskNote(String who) {
+    return '$who will be asked to let you in. The notebook is kept on their server.';
+  }
+
+  @override
+  String get serverShareKeptOn => 'The notebook is kept on its owner’s server.';
+
+  @override
+  String get serverSetupTitle => 'Set up a server';
+
+  @override
+  String get serverSetupBody =>
+      'Type the address of your new server and the setup code it gave you.';
+
+  @override
+  String get serverSetupCode => 'Setup code';
+
+  @override
+  String get serverSetupAbout => 'About your server';
+
+  @override
+  String get serverKindJustMe => 'Just me';
+
+  @override
+  String get serverKindJustMeHint =>
+      'Your own notebooks, and the people you share them with';
+
+  @override
+  String get serverKindSchool => 'School';
+
+  @override
+  String get serverKindSchoolHint =>
+      'Classes, with their teachers and students';
+
+  @override
+  String get serverKindBusiness => 'Business';
+
+  @override
+  String get serverKindBusinessHint => 'Teams, and the people in them';
+
+  @override
+  String get serverSetupName => 'Server name';
+
+  @override
+  String get serverSetupNameHelp => 'What people see when they join';
+
+  @override
+  String get serverRecoveryTitle => 'Your recovery code';
+
+  @override
+  String get serverRecoveryBody =>
+      'If you lose every device, this code is the only way back in. Keep it somewhere safe, away from this device.';
+
+  @override
+  String get serverRecoverySaved => 'I’ve saved it';
+
+  @override
+  String get serverSetupFinish => 'Set up';
+
+  @override
+  String serverSetupDone(String name) {
+    return '“$name” is ready';
+  }
+
+  @override
+  String get serverErrSetupCode =>
+      'That setup code isn’t right. Check it and try again.';
+
+  @override
+  String get serverErrAlreadySetUp =>
+      'This server is already set up. Join it with a code instead.';
+
+  @override
+  String get settingsServers => 'Servers';
+
+  @override
+  String get settingsServersHint => 'The servers this device has joined';
+
+  @override
+  String serversJoinedAs(String name) {
+    return 'Joined as $name';
+  }
+
+  @override
+  String get serversAddDevice => 'Add a device';
+
+  @override
+  String get serversForget => 'Forget';
+
+  @override
+  String serversForgetTitle(String name) {
+    return 'Forget “$name” on this device?';
+  }
+
+  @override
+  String get serversForgetBody =>
+      'This device signs out of it. Its notebooks stay on this device as ordinary notebooks, and nothing is deleted. To sync them again, join with a new code.';
+
+  @override
+  String serversForgotten(String name) {
+    return 'Forgot “$name”. Its notebooks are still here.';
+  }
+
+  @override
+  String get serversForgetOld => 'Forget the old server';
+
+  @override
+  String get addDeviceBody =>
+      'On your other device, choose Add notebook, then Join with a code, and type these. No approval is needed.';
+
+  @override
+  String get addDeviceExpiry => 'Works once, for 15 minutes.';
+
+  @override
+  String addDeviceReplaces(String device) {
+    return 'You’re at your device limit, so “$device” will be signed out when the new one joins.';
+  }
+
+  @override
+  String serverConnectedTo(String org) {
+    return 'Connected to “$org”';
+  }
+
+  @override
+  String serverSyncsWhenOpen(String org) {
+    return 'Syncs with “$org” when open';
+  }
+
+  @override
+  String get serverReadyOrg => 'This device has joined it as its first admin.';
+
+  @override
+  String get serverReadyOpen => 'Open notebooks';
+
+  @override
+  String get serverWhereBody =>
+      'Where should your server run? You set it up once, and people join it with a code.';
+
+  @override
+  String get serverWhereCloudflareHint =>
+      'Easiest. Free for one person or a small school. You need a Cloudflare account';
+
+  @override
+  String get serverWhereOwn => 'A server I already have';
+
+  @override
+  String get serverWhereOwnHint => 'You have its address and setup code';
+
+  @override
+  String get serverWhereNote =>
+      'Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.';
+
+  @override
+  String get cfConnectTitle => 'Connect your Cloudflare account';
+
+  @override
+  String get cfMakeKey => 'Make an access key';
+
+  @override
+  String get cfMakeKeyBody =>
+      'Cloudflare opens with the right permissions already ticked. Choose Create, then copy the key.';
+
+  @override
+  String get cfOpen => 'Open Cloudflare';
+
+  @override
+  String get cfPasteKey => 'Paste it here';
+
+  @override
+  String get cfKey => 'Access key';
+
+  @override
+  String cfKeyWorks(String name) {
+    return 'Works with the account “$name”';
+  }
+
+  @override
+  String get cfAccount => 'Account';
+
+  @override
+  String get cfKeyNote =>
+      'Openote uses the key to set the server up and gives it to the server for its own updates. It isn’t kept on this device.';
+
+  @override
+  String get cfFree =>
+      'Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.';
+
+  @override
+  String get cfWorkingTitle => 'Setting up your server';
+
+  @override
+  String get cfStepCheck => 'Checked the key and the account';
+
+  @override
+  String get cfStepName => 'Made sure the name is free';
+
+  @override
+  String cfStepUpload(String version) {
+    return 'Uploaded Openote Server $version';
+  }
+
+  @override
+  String get cfStepAddress => 'Turned on its web address';
+
+  @override
+  String get cfStepReady => 'The server answers';
+
+  @override
+  String get cfWorkingNote => 'About a minute.';
+
+  @override
+  String get cfTryAgain => 'Try again';
+
+  @override
+  String get cfErrBadKey =>
+      'That key doesn’t work. Make a new one with Open Cloudflare and paste it again.';
+
+  @override
+  String get cfErrNoRights =>
+      'That key is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.';
+
+  @override
+  String get cfErrNoAccount => 'That key can’t reach a Cloudflare account.';
+
+  @override
+  String get cfErrTaken =>
+      'This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.';
+
+  @override
+  String get cfErrNotReady =>
+      'The server didn’t answer in time. Try again in a minute.';
+
+  @override
+  String get cfErrOffline =>
+      'Openote couldn’t reach Cloudflare. Check your connection and try again.';
+
+  @override
+  String get cfErrRefused =>
+      'Cloudflare refused that step. Try again, or check the account in Cloudflare.';
+
+  @override
+  String get serversEmptyTitle => 'No servers yet';
+
+  @override
+  String get serversEmptyBody =>
+      'Join one with a code from whoever runs it, or set up your own.';
+
+  @override
+  String get serversConnected => 'Connected';
+
+  @override
+  String get serversWhenOpen => 'Syncs when one of its notebooks is open';
+
+  @override
+  String get serverReadyJoined => 'This device has joined it.';
+
+  @override
+  String get serverReadyMoveTitle => 'Move a notebook to it';
+
+  @override
+  String get serverReadyMoveBody =>
+      'Open a notebook’s details and choose Move to my server.';
+
+  @override
+  String get serverReadyDeviceTitle => 'Use it on another device';
+
+  @override
+  String get serverReadyDeviceBody =>
+      'The other device gets a code that works once. No approval is needed.';
 }

@@ -87,6 +87,13 @@ import 'study_state.dart';
 import '../sync/device_identity.dart';
 import '../sync/device_seq.dart';
 import '../sync/folder_bridge.dart';
+import '../sync/server_account.dart';
+import '../sync/server_bridge.dart';
+import '../sync/server_client.dart' show ServerProblem, reconnectWait;
+import '../sync/server_import.dart';
+import '../sync/server_inbox.dart' show ServerNotebookState;
+import '../sync/server_sharing.dart';
+import '../sync/server_wire.dart' show serverOrigin;
 import '../sync/folder_publish.dart';
 import '../sync/folder_watch.dart';
 import '../sync/saf_folder.dart';
@@ -1218,10 +1225,14 @@ class AppState extends ChangeNotifier
   /// writing stops. Many edits move the timer out; one send follows.
   void scheduleFolderPush() {
     final nb = notebookId;
-    if (nb == null || !isFolderNotebook(nb)) return;
+    if (nb == null) return;
+    final server = isServerNotebook(nb);
+    if (!server && !isFolderNotebook(nb)) return;
     _folderPushTimer?.cancel();
-    _folderPushTimer =
-        Timer(const Duration(seconds: 8), () => unawaited(pushFolderNow(nb)));
+    // A server paces itself (one batch per two seconds at most), so its
+    // notebooks send sooner than a Drive folder, which is slow to write.
+    _folderPushTimer = Timer(Duration(seconds: server ? 2 : 8),
+        () => unawaited(pushFolderNow(nb)));
   }
 
   /// Send now. Never throws; a failure is remembered, shown quietly, and tried
@@ -1399,9 +1410,10 @@ class AppState extends ChangeNotifier
     return syncPull(nb);
   }
 
-  FolderBridge? _bridgeFor(String nb) {
+  NotebookBridge? _bridgeFor(String nb) {
     final have = _folderBridges[nb];
     if (have != null) return have;
+    if (isServerNotebook(nb)) return _serverBridgeFor(nb);
     final raw = _repo.getSetting(_folderKey(nb));
     if (raw is! Map || !safAvailable) return null;
     final tree = raw['tree'];
@@ -1526,6 +1538,369 @@ class AppState extends ChangeNotifier
     } finally {
       _doneOpening(ref.id);
     }
+    notifyListeners();
+    return null;
+  }
+
+  // ── A notebook on an Openote Server ─────────────────────────────────────
+  //
+  // Kept in `<workspace>/servers/<org>/<notebook>.onotebook`, an ordinary log
+  // folder the server bridge fills (docs/server/13-app-sync-plan.md). The
+  // setting `serverSync:<nb>` says which server and notebook it is.
+
+  static String _serverKey(String nb) => 'serverSync:$nb';
+
+  final Map<String, ServerBridge> _serverBridges = {};
+  final Map<String, ServerAccount> _serverAccounts = {};
+
+  bool isServerNotebook(String nb) => _repo.getSetting(_serverKey(nb)) is Map;
+
+  /// Every server this device has joined or asked to join.
+  List<ServerAccount> serverAccounts() {
+    for (final a in ServerAccount.all(_repo.workspaceDir.path)) {
+      _serverAccounts.putIfAbsent(a.org, () => a);
+    }
+    _serverAccountsRead = true;
+    return _serverAccounts.values.toList();
+  }
+
+  bool _serverAccountsRead = false;
+
+  ServerAccount? _serverAccount(String org) {
+    final have = _serverAccounts[org];
+    if (have != null || _serverAccountsRead) return have;
+    serverAccounts();
+    return _serverAccounts[org];
+  }
+
+  /// The bridge of server notebook [nb], made the first time it is asked for.
+  ServerBridge? _serverBridgeFor(String nb) {
+    final have = _serverBridges[nb];
+    if (have != null) return have;
+    final raw = _repo.getSetting(_serverKey(nb));
+    if (raw is! Map) return null;
+    final org = raw['org'];
+    final notebook = raw['notebook'];
+    if (org is! String || notebook is! String) return null;
+    final account = _serverAccount(org);
+    if (account == null) return null;
+    // A notebook moved to a server keeps its own folder (14 §3.4); one
+    // brought in from a server lives in the account's folder.
+    final String dir;
+    try {
+      dir = notebookLogDir(nb) ?? account.notebookDir(notebook);
+    } on ServerProblem {
+      return null;
+    }
+    return _serverBridges[nb] = ServerBridge(
+      link: AccountLink(account),
+      notebook: notebook,
+      logDirPath: dir,
+      serverDevice: account.device,
+      ownDevice: localDeviceId,
+      onArrived: () {
+        if (!_disposed) unawaited(syncPull(nb));
+      },
+      onChanged: () {
+        if (_disposed) return;
+        _invalidateSyncStatus();
+        notifyListeners();
+      },
+    );
+  }
+
+  /// Keep a live connection for the open server notebook only: one socket per
+  /// open notebook (docs/server/06 §4). Others catch up when they are opened.
+  void _followServerNotebook(String open) {
+    for (final e in _serverBridges.entries) {
+      if (e.key != open) unawaited(e.value.stop());
+    }
+    if (isServerNotebook(open)) _serverBridgeFor(open)?.start();
+  }
+
+  /// Where server notebook [nb]'s connection stands, or null for a notebook
+  /// that is not on a server.
+  ServerLinkState? serverLinkState(String nb) =>
+      isServerNotebook(nb) ? _serverBridgeFor(nb)?.linkState : null;
+
+  /// Why sending (or the connection) stopped for server notebook [nb].
+  ServerProblemKind? serverProblem(String nb) =>
+      isServerNotebook(nb) ? _serverBridgeFor(nb)?.problem : null;
+
+  /// Ask to join a server. Returns the account (pending or approved) or
+  /// throws [ServerProblem], whose code the screen puts in its own words.
+  Future<ServerAccount> joinServer(
+      {required String address,
+      required String code,
+      required String name,
+      String? memberId,
+      String? email}) async {
+    final a = await ServerAccount.join(
+        workspace: _repo.workspaceDir.path,
+        address: address,
+        code: code,
+        name: name,
+        memberId: memberId,
+        email: email,
+        device: localDeviceId());
+    _serverAccounts[a.org] = a;
+    return a;
+  }
+
+  final _serverJoinWatches = <String, Future<JoinState>>{};
+
+  /// **Wait for a join request to be answered**, then bring the notebooks in.
+  /// One wait per server however often it is asked (the dialog and the app
+  /// both listen to the same one). Keeps asking while the app is open; a
+  /// failure to reach the server is waited out, never taken as an answer.
+  Future<JoinState> watchServerJoin(ServerAccount a) =>
+      _serverJoinWatches[a.org] ??= () async {
+        try {
+          var wait = 0;
+          var answer = a.state;
+          while (!_disposed && a.waiting) {
+            try {
+              answer = await a.waitForAnswer();
+              wait = 0;
+            } on ServerProblem catch (e) {
+              if (e.code == 'no_key') return answer;
+              await Future<void>.delayed(
+                  reconnectWait(++wait, retryAfter: e.retryAfter)); // sleep-ok: the server is away
+            }
+          }
+          if (!_disposed &&
+              a.state == JoinState.approved &&
+              answer == JoinState.approved) {
+            try {
+              await addServerNotebooks(a);
+            } on ServerProblem catch (e) {
+              // Tried again the next time the app starts.
+              debugPrint('[openote/server] bringing notebooks in: ${e.code}');
+            }
+            if (!_disposed) notifyListeners();
+          }
+          return answer;
+        } finally {
+          _serverJoinWatches.remove(a.org);
+        }
+      }();
+
+  /// Requests asked before the app last closed are waited on again.
+  void _resumeServerJoins() {
+    for (final a in serverAccounts()) {
+      if (a.waiting) unawaited(watchServerJoin(a));
+    }
+  }
+
+  /// How the connection to [account] stands, for the Servers list: that of
+  /// the open notebook, when it is on that server; null when none of its
+  /// notebooks is open (only the open notebook keeps a connection,
+  /// docs/server/06 §4).
+  ServerLinkState? serverAccountLinkState(ServerAccount account) {
+    final open = notebookId;
+    if (open == null) return null;
+    final raw = _repo.getSetting(_serverKey(open));
+    if (raw is! Map || raw['org'] != account.org) return null;
+    return serverLinkState(open);
+  }
+
+  /// The organisation server notebook [nb] is on, or null.
+  String? serverOrgName(String nb) {
+    final raw = _repo.getSetting(_serverKey(nb));
+    if (raw is! Map || raw['org'] is! String) return null;
+    return _serverAccount(raw['org'] as String)?.orgName;
+  }
+
+  /// **Bring [account]'s notebooks onto this device**: each one the person may
+  /// see and does not have here yet becomes an ordinary notebook, filled from
+  /// the server before it is listed. Returns how many were added. Throws
+  /// [ServerProblem] when the server cannot be asked; a notebook that cannot
+  /// be read in all the way is not added (it is tried again next time).
+  Future<int> addServerNotebooks(ServerAccount account,
+      {void Function(String title)? onNotebook}) async {
+    final session = await account.ensureSession(again: true);
+    final known = <String>{
+      for (final n in [..._repo.notebooks, ..._repo.trashedNotebooks])
+        if (_repo.getSetting(_serverKey(n.id)) case {'org': final String o, 'notebook': final String id}
+            when o == account.org)
+          id
+    };
+    var added = 0;
+    for (final n in session.notebooks) {
+      final id = n['id'];
+      if (id is! String || known.contains(id)) continue;
+      if (n['state'] == 'deleted') continue;
+      final title = (n['title'] is String && (n['title'] as String).trim().isNotEmpty)
+          ? (n['title'] as String).trim()
+          : strings.defaultNotebookName;
+      onNotebook?.call(title);
+      final String dir;
+      try {
+        dir = account.notebookDir(id);
+      } on ServerProblem {
+        continue;
+      }
+      OpLogStore(Directory(dir))
+          .ensureInitialised(notebookId: id, title: title, words: strings);
+      final st = ServerNotebookState.load(dir)
+        ..notebook = id
+        ..title = title
+        ..kind = n['kind'] as String?
+        ..level = n['level'] as String? ?? 'read'
+        ..state = n['state'] as String? ?? 'active';
+      st.save();
+      final ref = await _repo.adoptLogDirectory(dir, title: title);
+      _repo.setSetting(_serverKey(ref.id), {'org': account.org, 'notebook': id});
+      // **Read in all the way before it is listed or opened**, for the reason
+      // joinNotebookFromFolder gives: a page opened half-folded is an old page.
+      final bridge = _serverBridgeFor(ref.id);
+      if (bridge != null) {
+        bridge.start();
+        await bridge.caughtUp(timeout: const Duration(seconds: 60));
+        await _syncPullComplete(ref.id);
+        if (notebookId != ref.id) unawaited(bridge.stop());
+      }
+      added++;
+    }
+    _invalidateSyncStatus();
+    notifyListeners();
+    return added;
+  }
+
+  /// The "Just me" servers this device belongs to, where a notebook can be
+  /// moved (docs/server/14 §3.4).
+  List<ServerAccount> personalServers() => [
+        for (final a in serverAccounts())
+          if (a.kind == 'personal' && a.state == JoinState.approved) a
+      ];
+
+  /// Whether notebook [nb] can be moved to a server in this round: a notebook
+  /// kept on this device only. One that syncs through a folder, a cloud
+  /// folder or git already has other devices writing to it, and those would
+  /// not reach the server (14 §3.4).
+  bool canMoveToServer(String nb) {
+    if (isServerNotebook(nb) || isFolderNotebook(nb)) return false;
+    final git = _repo.getSetting(_gitKey(nb));
+    if (git is Map && git['enabled'] == true) return false;
+    final dir = notebookLogDir(nb);
+    if (dir == null) return false;
+    return cloudFolderContaining(dir, also: _syncRoots) == null;
+  }
+
+  /// **Forget server [account] on this device** (docs/server/15 B1). This
+  /// device signs itself out on the server when it can reach it; each of the
+  /// server's notebooks becomes an ordinary notebook in the folder it is in
+  /// now; then the account file is moved aside and the key dropped. Nothing
+  /// in any notebook is deleted. Returns how many notebooks it kept.
+  Future<int> forgetServer(ServerAccount account) async {
+    if (account.state == JoinState.approved) {
+      try {
+        await account
+            .manage('DELETE', '/api/v1/me/devices/${account.device}')
+            .timeout(const Duration(seconds: 10));
+      } catch (e) {
+        // Away, or another organisation now: the server's admin can still
+        // remove this device. Forgetting here goes ahead either way.
+        debugPrint('[openote/server] signing out of ${account.org}: $e');
+      }
+    }
+    var kept = 0;
+    for (final n in [..._repo.notebooks, ..._repo.trashedNotebooks]) {
+      final raw = _repo.getSetting(_serverKey(n.id));
+      if (raw is! Map || raw['org'] != account.org) continue;
+      final bridge = _serverBridges.remove(n.id);
+      if (bridge != null) await bridge.stop();
+      _repo.setSetting(_serverKey(n.id), null);
+      kept++;
+    }
+    account.forget();
+    _serverAccounts.remove(account.org);
+    _serverJoinWatches.remove(account.org);
+    _invalidateSyncStatus();
+    notifyListeners();
+    return kept;
+  }
+
+  /// The account already joined at [address], if any: for "this address now
+  /// belongs to another organisation", where the old one can be forgotten.
+  ServerAccount? serverAccountAt(String address) {
+    final origin = serverOrigin(address);
+    if (origin == null) return null;
+    return serverAccounts().where((a) => a.origin == origin).firstOrNull;
+  }
+
+  /// The sharing of server notebook [nb], when this person may share it: its
+  /// owner, on a "Just me" server (docs/server/14 §3.2). Null otherwise.
+  NotebookSharing? sharingFor(String nb) {
+    final raw = _repo.getSetting(_serverKey(nb));
+    if (raw is! Map) return null;
+    final org = raw['org'], notebook = raw['notebook'];
+    if (org is! String || notebook is! String) return null;
+    final account = _serverAccount(org);
+    if (account == null || account.kind != 'personal') return null;
+    final dir = notebookLogDir(nb);
+    if (dir == null || ServerNotebookState.load(dir).level != 'manage') {
+      return null;
+    }
+    return NotebookSharing(account, notebook);
+  }
+
+  /// **Move notebook [nb] to [account]'s server** (docs/server/14 §3.4): a
+  /// new notebook there, filled from this one, which then syncs through it.
+  /// The notebook keeps its folder, its pages and its history on this device,
+  /// and nothing is read back.
+  ///
+  /// Returns null when it moved, or the [ServerProblem] code. On any failure
+  /// the notebook here is as it was, and the half-made one on the server goes
+  /// to its bin.
+  Future<String?> moveNotebookToServer(String nb, ServerAccount account,
+      {void Function(int done, int all)? onProgress}) async {
+    if (!canMoveToServer(nb)) return 'forbidden';
+    final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
+    final dir = notebookLogDir(nb);
+    if (ref == null || dir == null) return 'not_found';
+    // Everything typed so far is in the log before the log is read.
+    await flushSave();
+    final id = newId();
+    var made = false;
+    try {
+      await account.manage('POST', '/api/v1/notebooks',
+          body: {'id': id, 'title': ref.title, 'kind': 'personal'});
+      made = true;
+      final result = await ServerImport(
+        link: ImportAccountLink(account),
+        notebook: id,
+        store: OpLogStore(Directory(dir)),
+        self: account.device,
+      ).run(onProgress: onProgress);
+      // Only now does the folder know about the server: the next connection
+      // finds it holds everything up to [lastPos] and reads nothing again.
+      ServerNotebookState.load(dir)
+        ..notebook = id
+        ..epoch = result.epoch
+        ..have = result.lastPos
+        ..sent = result.sent
+        ..title = ref.title
+        ..kind = 'personal'
+        ..level = 'manage'
+        ..state = 'active'
+        ..save();
+      _repo.setSetting(_serverKey(nb), {'org': account.org, 'notebook': id});
+    } catch (e) {
+      // Anything at all: the folder is untouched, so the notebook is as it
+      // was, and the half-made copy goes to the server's bin.
+      if (e is! ServerProblem) debugPrint('[openote/server] move: $e');
+      if (made) {
+        try {
+          await account.manage('DELETE', '/api/v1/notebooks/$id');
+        } on ServerProblem catch (e2) {
+          debugPrint('[openote/server] could not bin the half-moved notebook: ${e2.code}');
+        }
+      }
+      return e is ServerProblem ? e.code : 'failed';
+    }
+    _invalidateSyncStatus();
+    if (notebookId == nb) _followServerNotebook(nb);
     notifyListeners();
     return null;
   }
@@ -2207,6 +2582,9 @@ class AppState extends ChangeNotifier
   /// many devices have written here, which opens a recorder, which asks this.
   bool notebookIsShared(String nb) {
     if (mirrorsFor(nb).any((t) => !t.isDefault)) return true;
+    // A server notebook is read by other devices from the start: its pictures
+    // must be in `blobs/` for the bridge to send them.
+    if (isServerNotebook(nb)) return true;
     // A git remote shares a notebook exactly as much as a cloud folder does,
     // and this did not know it. The consequence is the one the doc comment on
     // [materialiseBlobsIfShared] warns about: with this false the recorder
@@ -10344,7 +10722,12 @@ class AppState extends ChangeNotifier
     final startsInFolder = isFolderNotebook(nbStart);
     if (startsInFolder) _foldWhenWarm(nbStart);
     // Watch for other devices once the notebook is open.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startWatching());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_startWatching());
+      if (_disposed) return;
+      _followServerNotebook(nbStart);
+      _resumeServerJoins();
+    });
     final firstPage = selectPage(_pageToOpenIn(nbStart,
         orElse: _repo.getSetting('lastPage') as String?));
     if (startsInFolder && _needsFirstFold(nbStart)) {
@@ -10499,6 +10882,7 @@ class AppState extends ChangeNotifier
     // The one being left is drawn from its own file now; read it afresh.
     forgetTrees();
     notebookId = id;
+    _followServerNotebook(id);
     // Replay this notebook's log in the background now, so the first edit
     // finds a ready recorder instead of paying the replay synchronously.
     unawaited(warmRecorder(id));
@@ -15259,7 +15643,8 @@ class AppState extends ChangeNotifier
   /// encrypted payload. Everything the user can already see stays on screen;
   /// what stops is writing, because every op this device would append is a
   /// diff against a replay that is missing whatever those operations did.
-  bool notebookIsReadOnly(String nb) => _logAhead.containsKey(nb);
+  bool notebookIsReadOnly(String nb) =>
+      _logAhead.containsKey(nb) || (_serverBridgeFor(nb)?.readOnly ?? false);
 
   /// Put [nb] into the read-only state a log from a newer build produces,
   /// without needing one. For the tests that check what this build refuses to
@@ -15650,6 +16035,12 @@ class AppState extends ChangeNotifier
     _disposed = true;
     _folderPushTimer?.cancel();
     _folderTicker?.cancel();
+    for (final b in _serverBridges.values) {
+      unawaited(b.stop());
+    }
+    for (final a in _serverAccounts.values) {
+      a.client.close();
+    }
     _review?.dispose();
     _review = null;
     // The caret watcher outlives nothing. A widget test builds and tears down

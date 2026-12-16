@@ -42,6 +42,9 @@ import 'merge_dialog.dart';
 import 'icon_tap.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'move_to_server_dialog.dart';
+import 'share_dialog.dart';
+import 'sync_dot.dart' show SyncDot, serverTooltip;
 import 'toast.dart';
 import 'advanced_details.dart';
 import 'backups_dialog.dart' show showBackupsOf;
@@ -602,7 +605,11 @@ class _NotebookDetailsState extends State<NotebookDetails> {
         // folder chooser is still the answer to a question it has not been
         // asked.
         final drive = _onPhone;
-        final showChooser = !drive && (!status.isFolderSynced || _changing);
+        // A server notebook lives on its server (style guide §7j): it is not
+        // moved to a folder, and git does not touch it.
+        final server = app.isServerNotebook(nb);
+        final showChooser =
+            !drive && !server && (!status.isFolderSynced || _changing);
         final shared = app.livesInSharedFolder(nb);
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -615,10 +622,13 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             // `isFolderSynced`, not `isSynced`: this card is about a FOLDER —
             // it names one and offers to move it — and a git-only notebook has
             // no folder to name.
-            if (drive) _driveCard(status),
-            if (!drive && status.isFolderSynced) _linkedCard(status, null),
-            if (!drive && !status.isFolderSynced) _onlyHereCard(),
-            if (!drive) _containerInCloudCard(),
+            if (server) _serverCard()
+            else ...[
+              if (drive) _driveCard(status),
+              if (!drive && status.isFolderSynced) _linkedCard(status, null),
+              if (!drive && !status.isFolderSynced) _onlyHereCard(),
+              if (!drive) _containerInCloudCard(),
+            ],
             if (showChooser) ...[
               const SizedBox(height: 6),
               if (_changing)
@@ -682,7 +692,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                     notebookId: nb,
                     part: _StoragePart.space,
                     actions: [
-                      if (!drive)
+                      if (!drive && !server)
                         detailsAction(
                           icon: Icons.drive_file_move_outline,
                           label: l.nbdMoveFolder,
@@ -709,7 +719,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (!drive) ...[
+                  if (!drive && !server) ...[
                     detailsHeading(context, l.syncGitTitle),
                     // Git runs only for the notebook you are working in
                     // (owner, 25 Nov), so it is offered only there.
@@ -827,6 +837,69 @@ class _NotebookDetailsState extends State<NotebookDetails> {
 
   /// The card for a notebook that is only here: where it is not, and that the
   /// folders below are how to change that.
+  /// Where a server notebook lives and what this person may do in it.
+  Widget _serverCard() {
+    final l = L.of(context);
+    final s = context.surfaces;
+    // Only the notebook's owner, on a "Just me" server, shares it (§7k).
+    final sharing = app.sharingFor(nb);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: s.chrome2,
+        border: Border.all(color: s.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.dns_outlined, size: 18, color: s.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.serverOn(app.serverOrgName(nb) ?? l.serverHeading),
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              // Where it stands, with the sync dot's colour beside the words
+              // (mockup A7), so "is it working?" has an answer at a glance.
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: SyncDot(app: app, notebookId: nb),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(serverTooltip(app, nb, l),
+                      style: TextStyle(
+                          fontSize: 12, height: 1.35, color: s.textPrimary)),
+                ),
+              ]),
+              const SizedBox(height: 2),
+              Text(
+                  app.notebookIsReadOnly(nb)
+                      ? l.serverCanView
+                      : l.serverCanEdit,
+                  style: TextStyle(
+                      fontSize: 12, height: 1.35, color: s.textSecondary)),
+              if (sharing != null) ...[
+                const SizedBox(height: 8),
+                FilledButton.tonalIcon(
+                  onPressed: () => showShareDialog(context, sharing, _title),
+                  icon: const Icon(Icons.person_add_alt, size: OnoteIcon.sm),
+                  label: Text(l.shareButton),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ]),
+    );
+  }
+
+  String get _title =>
+      app.orderedNotebooks.where((n) => n.id == nb).firstOrNull?.title ?? '';
+
   Widget _onlyHereCard() {
     final l = L.of(context);
     final s = context.surfaces;
@@ -851,6 +924,18 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               Text(l.nbdOnlyHereHint,
                   style: TextStyle(
                       fontSize: 12, height: 1.35, color: s.textSecondary)),
+              // A "Just me" server here: the notebook can sync through it (§7k).
+              if (app.personalServers().isNotEmpty &&
+                  app.canMoveToServer(nb)) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => showMoveToServerDialog(context, app, nb, _title),
+                  icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
+                  label: Text(l.serverMoveButton),
+                ),
+              ],
             ],
           ),
         ),

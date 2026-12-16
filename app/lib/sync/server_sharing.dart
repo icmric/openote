@@ -1,0 +1,138 @@
+// Sharing one notebook on a "Just me" server (docs/server/14 §3.2, §3.3):
+// its two share codes, who has it, who is waiting, and taking it back. Every
+// call needs `manage` of the notebook, which only its owner has.
+import 'server_account.dart';
+
+class ShareCode {
+  ShareCode.fromJson(Map j)
+      : id = j['id'] as String? ?? '',
+        short = j['short'] as String? ?? '',
+        level = j['level'] as String? ?? 'read',
+        open = j['mode'] == 'open';
+  final String id;
+
+  /// As the server shows it (`ABCD-EFGH`).
+  final String short;
+
+  /// `read` or `write`.
+  final String level;
+
+  /// Anyone with the code gets in, without the owner letting them in.
+  final bool open;
+}
+
+class SharePerson {
+  SharePerson.fromJson(Map j)
+      : id = j['person'] as String? ?? '',
+        name = j['name'] as String? ?? '',
+        level = j['level'] as String? ?? 'read',
+        owner = j['owner'] == true;
+  final String id;
+  final String name;
+
+  /// `read`, `write`, or `manage` (the owner).
+  final String level;
+  final bool owner;
+}
+
+class ShareRequest {
+  ShareRequest.fromJson(Map j)
+      : id = j['id'] as String? ?? '',
+        name = j['name'] as String? ?? '',
+        level = j['level'] as String? ?? 'read',
+        at = DateTime.fromMillisecondsSinceEpoch(j['created'] as int? ?? 0);
+  final String id;
+  final String name;
+  final String level;
+  final DateTime at;
+}
+
+/// What the server said about the notebook's sharing, as one snapshot.
+class ShareState {
+  ShareState.fromJson(Map<String, dynamic> j)
+      : codes = [
+          for (final c in (j['codes'] as List? ?? const []))
+            if (c is Map) ShareCode.fromJson(c)
+        ],
+        people = [
+          for (final p in (j['people'] as List? ?? const []))
+            if (p is Map) SharePerson.fromJson(p)
+        ],
+        requests = [
+          for (final r in (j['requests'] as List? ?? const []))
+            if (r is Map) ShareRequest.fromJson(r)
+        ];
+
+  final List<ShareCode> codes;
+  final List<SharePerson> people;
+  final List<ShareRequest> requests;
+
+  ShareCode? codeFor(String level) =>
+      codes.where((c) => c.level == level).firstOrNull;
+}
+
+/// What the Share dialog does: [NotebookSharing] in the app, a fake in tests.
+abstract interface class ShareActions {
+  /// The server's address, which goes with a code when it is copied.
+  String get address;
+  Future<ShareState> load();
+  Future<ShareState> makeCode(String level, {bool open = false});
+  Future<ShareState> setLevel(String person, String level);
+  Future<ShareState> remove(String person);
+  Future<ShareState> answer(String request, bool yes);
+  Future<ShareState> stop();
+}
+
+/// One notebook's sharing on [account]'s server. Each change answers with the
+/// whole state again, read fresh, so the screen never shows a guess.
+class NotebookSharing implements ShareActions {
+  NotebookSharing(this.account, this.notebook);
+  final ServerAccount account;
+
+  /// The notebook's id on the server.
+  final String notebook;
+
+  @override
+  String get address => account.origin;
+  String get _n => '/api/v1/notebooks/$notebook';
+
+  @override
+  Future<ShareState> load() async =>
+      ShareState.fromJson(await account.manage('GET', '$_n/sharing'));
+
+  /// A new code for [level] (`read` or `write`); the one there was stops.
+  @override
+  Future<ShareState> makeCode(String level, {bool open = false}) async {
+    await account.manage('POST', '$_n/codes',
+        body: {'level': level, 'mode': open ? 'open' : 'approve'});
+    return load();
+  }
+
+  @override
+  Future<ShareState> setLevel(String person, String level) async {
+    // stays-english: an HTTP method, never shown
+    await account.manage('PATCH', '$_n/people/$person', body: {'level': level});
+    return load();
+  }
+
+  @override
+  Future<ShareState> remove(String person) async {
+    await account.manage('DELETE', '$_n/people/$person');
+    return load();
+  }
+
+  /// Let in ([yes]) or decline someone who asked with a code.
+  @override
+  Future<ShareState> answer(String request, bool yes) async {
+    await account.manage(
+        'POST', '/api/v1/org/requests/$request/${yes ? 'approve' : 'decline'}',
+        body: const {});
+    return load();
+  }
+
+  @override
+  Future<ShareState> stop() async {
+    await account.manage('POST', '$_n/stop-sharing', body: const {});
+    return load();
+  }
+}

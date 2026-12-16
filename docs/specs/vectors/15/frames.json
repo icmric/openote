@@ -1,0 +1,129 @@
+{
+  "about": "Spec 15 §6.1: uint32 big-endian header length, UTF-8 JSON header, then the body. Cases without \"valid\" are valid.",
+  "cases": [
+    {
+      "name": "push with a deflated batch",
+      "header": {
+        "t": "push",
+        "ref": 77,
+        "log": "0198f3c2-0000-7000-8000-00000000d001",
+        "firstSeq": 413,
+        "lastSeq": 415,
+        "size": 189,
+        "codec": "jsonl+deflate",
+        "digest": "EF9p8eYsJQIxRk_XO9Wc60lEmc3HHhjRboeHLS4CvSQ",
+        "refs": [],
+        "keyId": null,
+        "nonce": null,
+        "import": false
+      },
+      "body": "pZDLDYJAFEX3VDG5K01GMj9hmDLsAHQwxigIY8QQqnBrA9RBJ1ZiRuMnrjTexV2d997Ja1HbHYziksLVMDxOIqalYD4URQmDrGjCdLEARZkuLQwYT3Qu52LioUnsS_tiz2Qc1M99Bc893MBwwSiOMJp1QfvwUp9eYvrwcrZx4Wpb28r9ei11MIzeNsBgNvT1fjP0pMjJwdo1keRyPuHNYnq3EFzFSstI6dd3_rTg-qlBRmnubEUEk3qMLrgC",
+      "frame": "AAAA7HsidCI6InB1c2giLCJyZWYiOjc3LCJsb2ciOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJmaXJzdFNlcSI6NDEzLCJsYXN0U2VxIjo0MTUsInNpemUiOjE4OSwiY29kZWMiOiJqc29ubCtkZWZsYXRlIiwiZGlnZXN0IjoiRUY5cDhlWXNKUUl4UmtfWE85V2M2MGxFbWMzSEhoalJib2VITFM0Q3ZTUSIsInJlZnMiOltdLCJrZXlJZCI6bnVsbCwibm9uY2UiOm51bGwsImltcG9ydCI6ZmFsc2V9pZDLDYJAFEX3VDG5K01GMj9hmDLsAHQwxigIY8QQqnBrA9RBJ1ZiRuMnrjTexV2d997Ja1HbHYziksLVMDxOIqalYD4URQmDrGjCdLEARZkuLQwYT3Qu52LioUnsS_tiz2Qc1M99Bc893MBwwSiOMJp1QfvwUp9eYvrwcrZx4Wpb28r9ei11MIzeNsBgNvT1fjP0pMjJwdo1keRyPuHNYnq3EFzFSstI6dd3_rTg-qlBRmnubEUEk3qMLrgC",
+      "headerLength": 236
+    },
+    {
+      "name": "batch from the server",
+      "header": {
+        "t": "batch",
+        "pos": 1042,
+        "log": "0198f3c2-0000-7000-8000-00000000d001",
+        "device": "0198f3c2-0000-7000-8000-00000000d001",
+        "firstSeq": 413,
+        "lastSeq": 415,
+        "size": 189,
+        "codec": "jsonl+deflate",
+        "keyId": null,
+        "nonce": null
+      },
+      "body": "pZDLDYJAFEX3VDG5K01GMj9hmDLsAHQwxigIY8QQqnBrA9RBJ1ZiRuMnrjTexV2d997Ja1HbHYziksLVMDxOIqalYD4URQmDrGjCdLEARZkuLQwYT3Qu52LioUnsS_tiz2Qc1M99Bc893MBwwSiOMJp1QfvwUp9eYvrwcrZx4Wpb28r9ei11MIzeNsBgNvT1fjP0pMjJwdo1keRyPuHNYnq3EFzFSstI6dd3_rTg-qlBRmnubEUEk3qMLrgC",
+      "frame": "AAAAz3sidCI6ImJhdGNoIiwicG9zIjoxMDQyLCJsb2ciOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJkZXZpY2UiOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJmaXJzdFNlcSI6NDEzLCJsYXN0U2VxIjo0MTUsInNpemUiOjE4OSwiY29kZWMiOiJqc29ubCtkZWZsYXRlIiwia2V5SWQiOm51bGwsIm5vbmNlIjpudWxsfaWQyw2CQBRF91QxuStNRjI_YZgy7AB0MMYoCGPEEKpwawPUQSdWYkbjJ6403sVdnffeyWtR2x2M4pLC1TA8TiKmpWA-FEUJg6xownSxAEWZLi0MGE90Ludi4qFJ7Ev7Ys9kHNTPfQXPPdzAcMEojjCadUH78FKfXmL68HK2ceFqW9vK_XotdTCM3jbAYDb09X4z9KTIycHaNZHkcj7hzWJ6txBcxUrLSOnXd_604PqpQUZp7mxFBJN6jC64Ag",
+      "headerLength": 207
+    },
+    {
+      "name": "welcome as a frame (HTTP fallback), empty body, largest safe position",
+      "header": {
+        "t": "welcome",
+        "epoch": "e1",
+        "level": "write",
+        "state": "active",
+        "lastPos": 9007199254740991,
+        "sendEvery": 2000,
+        "logs": [
+          {
+            "log": "0198f3c2-0000-7000-8000-00000000d001",
+            "device": "0198f3c2-0000-7000-8000-00000000d001",
+            "lastSeq": 415,
+            "retired": false
+          }
+        ],
+        "people": [
+          {
+            "device": "0198f3c2-0000-7000-8000-00000000d001",
+            "name": "Sam Lee",
+            "role": "member"
+          }
+        ],
+        "devices": [
+          {
+            "device": "0198f3c2-0000-7000-8000-00000000d001",
+            "pos": 9007199254740991
+          }
+        ]
+      },
+      "body": "",
+      "frame": "AAABonsidCI6IndlbGNvbWUiLCJlcG9jaCI6ImUxIiwibGV2ZWwiOiJ3cml0ZSIsInN0YXRlIjoiYWN0aXZlIiwibGFzdFBvcyI6OTAwNzE5OTI1NDc0MDk5MSwic2VuZEV2ZXJ5IjoyMDAwLCJsb2dzIjpbeyJsb2ciOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJkZXZpY2UiOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJsYXN0U2VxIjo0MTUsInJldGlyZWQiOmZhbHNlfV0sInBlb3BsZSI6W3siZGV2aWNlIjoiMDE5OGYzYzItMDAwMC03MDAwLTgwMDAtMDAwMDAwMDBkMDAxIiwibmFtZSI6IlNhbSBMZWUiLCJyb2xlIjoibWVtYmVyIn1dLCJkZXZpY2VzIjpbeyJkZXZpY2UiOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJwb3MiOjkwMDcxOTkyNTQ3NDA5OTF9XX0",
+      "headerLength": 418
+    },
+    {
+      "name": "caughtUp after 2^32 positions",
+      "header": {
+        "t": "caughtUp",
+        "pos": 4294967297
+      },
+      "body": "",
+      "frame": "AAAAIXsidCI6ImNhdWdodFVwIiwicG9zIjo0Mjk0OTY3Mjk3fQ",
+      "headerLength": 33
+    },
+    {
+      "name": "stream: an uncompressed batch then caughtUp (HTTP fallback)",
+      "stream": true,
+      "frame": "AAAAz3sidCI6ImJhdGNoIiwicG9zIjoxMDQyLCJsb2ciOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJkZXZpY2UiOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJmaXJzdFNlcSI6NDEzLCJsYXN0U2VxIjo0MTUsInNpemUiOjQxMiwiY29kZWMiOiJqc29ubCtkZWZsYXRlIiwia2V5SWQiOm51bGwsIm5vbmNlIjpudWxsfXsic2VxIjo0MTMsInRzIjoxNzk2MDgzMjAwMDAwLCJvcCI6ImJveC5hZGQiLCJwYWdlIjoiMDE5OGYzYzItMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMGIxIiwiYm94IjoiMDE5OGYzYzItMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMGMxIiwieCI6MTIwLCJ5Ijo4MH0KeyJzZXEiOjQxNCwidHMiOjE3OTYwODMyMDAyNTAsIm9wIjoidGV4dC5pbnNlcnQiLCJib3giOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwYzEiLCJhdCI6MCwidGV4dCI6IlLDqXN1bcOpIG9mIHdlZWsgMyDinJMifQp7InNlcSI6NDE1LCJ0cyI6MjE0NzQ4MzY0ODAwMCwib3AiOiJ0ZXh0Lmluc2VydCIsImJveCI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDBjMSIsImF0IjoxOCwidGV4dCI6IiAoYWZ0ZXIgMjAzOCkifQoAAAAbeyJ0IjoiY2F1Z2h0VXAiLCJwb3MiOjEwNDJ9",
+      "headers": [
+        {
+          "t": "batch",
+          "pos": 1042,
+          "log": "0198f3c2-0000-7000-8000-00000000d001",
+          "device": "0198f3c2-0000-7000-8000-00000000d001",
+          "firstSeq": 413,
+          "lastSeq": 415,
+          "size": 412,
+          "codec": "jsonl+deflate",
+          "keyId": null,
+          "nonce": null
+        },
+        {
+          "t": "caughtUp",
+          "pos": 1042
+        }
+      ]
+    },
+    {
+      "name": "size says more bytes than there are",
+      "frame": "AAAAz3sidCI6ImJhdGNoIiwicG9zIjoxMDQyLCJsb2ciOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJkZXZpY2UiOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGQwMDEiLCJmaXJzdFNlcSI6NDEzLCJsYXN0U2VxIjo0MTUsInNpemUiOjE5NCwiY29kZWMiOiJqc29ubCtkZWZsYXRlIiwia2V5SWQiOm51bGwsIm5vbmNlIjpudWxsfaWQyw2CQBRF91QxuStNRjI_YZgy7AB0MMYoCGPEEKpwawPUQSdWYkbjJ6403sVdnffeyWtR2x2M4pLC1TA8TiKmpWA-FEUJg6xownSxAEWZLi0MGE90Ludi4qFJ7Ev7Ys9kHNTPfQXPPdzAcMEojjCadUH78FKfXmL68HK2ceFqW9vK_XotdTCM3jbAYDb09X4z9KTIycHaNZHkcj7hzWJ6txBcxUrLSOnXd_604PqpQUZp7mxFBJN6jC64Ag",
+      "valid": false,
+      "error": "bad_request"
+    },
+    {
+      "name": "header length past the end",
+      "frame": "AAABAHt9",
+      "valid": false,
+      "error": "bad_request"
+    },
+    {
+      "name": "header over 16 KiB",
+      "frame": "AABAAQ",
+      "valid": false,
+      "error": "too_large"
+    }
+  ]
+}

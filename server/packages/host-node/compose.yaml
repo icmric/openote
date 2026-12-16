@@ -1,0 +1,37 @@
+# Openote Server with Docker Compose. Put the address people will use in a file named .env next to
+# this one, e.g.
+#   OPENOTE_ADDRESS=https://notes.example.org
+# point that name at this machine, then run `docker compose up -d` and open the link it prints
+# (`docker compose logs openote`). Caddy in front gets the HTTPS certificate.
+services:
+  openote:
+    build:
+      context: ../..
+      dockerfile: packages/host-node/Dockerfile
+    image: openote-server:local
+    restart: unless-stopped
+    environment:
+      OPENOTE_ADDRESS: ${OPENOTE_ADDRESS:?Put OPENOTE_ADDRESS in .env}
+      # On a big server: one process per core you give it, e.g.
+      # OPENOTE_PROCESSES: 8
+    volumes:
+      - openote-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    expose: ["8080"]
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    command: caddy reverse-proxy --from ${OPENOTE_ADDRESS} --to openote:8080
+    volumes:
+      - caddy-data:/data
+    depends_on: [openote]
+
+volumes:
+  openote-data:
+  caddy-data:

@@ -1,0 +1,291 @@
+{
+  "about": "Example messages and bodies, each checked against its JSON Schema in server/packages/protocol/schemas/. Invalid ones must be refused.",
+  "cases": [
+    {
+      "schema": "http",
+      "def": "wellKnown",
+      "valid": true,
+      "value": {
+        "org": "0198f3c2-7b1e-7cc3-9f10-3d2a8c41e977",
+        "name": "Riverside High School",
+        "kind": "school",
+        "server": "1.0.0",
+        "protocol": {
+          "min": 1,
+          "max": 1
+        },
+        "minApp": "1.1.0",
+        "state": "active",
+        "movedTo": null,
+        "features": [
+          "spaces",
+          "personal",
+          "deviceCodes"
+        ]
+      }
+    },
+    {
+      "schema": "http",
+      "def": "tokenPayload",
+      "valid": true,
+      "value": {
+        "k": "k1",
+        "d": "0198f3c2-0000-7000-8000-00000000d001",
+        "p": "0198f3c2-0000-7000-8000-00000000a001",
+        "r": "member",
+        "iat": 4102444800000,
+        "exp": 4102448400000,
+        "g": 3
+      }
+    },
+    {
+      "schema": "http",
+      "def": "lookupRequest",
+      "valid": true,
+      "value": {
+        "code": "K7MP-Q2XH"
+      }
+    },
+    {
+      "schema": "http",
+      "def": "joinRequest",
+      "valid": true,
+      "value": {
+        "code": "K7MP-Q2XH",
+        "device": "0198f3c2-0000-7000-8000-00000000d001",
+        "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+        "boxKey": null,
+        "name": "Sam Lee",
+        "memberId": "204518",
+        "email": null,
+        "platform": "windows",
+        "appVersion": "1.1.0"
+      }
+    },
+    {
+      "schema": "http",
+      "def": "joinRequest",
+      "valid": false,
+      "value": {
+        "device": "0198f3c2-0000-7000-8000-00000000d001",
+        "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+        "name": "Sam Lee",
+        "platform": "windows",
+        "appVersion": "1.1.0"
+      }
+    },
+    {
+      "schema": "http",
+      "def": "join",
+      "valid": true,
+      "value": {
+        "request": "0198f3c2-0000-7000-8000-0000000000f1",
+        "state": "pending"
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromClient",
+      "valid": true,
+      "value": {
+        "t": "hello",
+        "have": 1041,
+        "epoch": "e1",
+        "live": true
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromClient",
+      "valid": true,
+      "value": {
+        "t": "push",
+        "ref": 77,
+        "log": "0198f3c2-0000-7000-8000-00000000d001",
+        "firstSeq": 413,
+        "lastSeq": 415,
+        "size": 189,
+        "codec": "jsonl+deflate",
+        "digest": "EF9p8eYsJQIxRk_XO9Wc60lEmc3HHhjRboeHLS4CvSQ",
+        "refs": [],
+        "keyId": null,
+        "nonce": null,
+        "import": false
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromClient",
+      "valid": false,
+      "value": {
+        "t": "push",
+        "ref": 77,
+        "log": "0198f3c2-0000-7000-8000-00000000d001",
+        "firstSeq": 413,
+        "lastSeq": 415,
+        "size": 189,
+        "codec": "gzip",
+        "digest": "EF9p8eYsJQIxRk_XO9Wc60lEmc3HHhjRboeHLS4CvSQ",
+        "refs": [],
+        "keyId": null,
+        "nonce": null,
+        "import": false
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromServer",
+      "valid": true,
+      "value": {
+        "t": "welcome",
+        "epoch": "e1",
+        "level": "write",
+        "state": "active",
+        "lastPos": 9007199254740991,
+        "sendEvery": 2000,
+        "logs": [
+          {
+            "log": "0198f3c2-0000-7000-8000-00000000d001",
+            "device": "0198f3c2-0000-7000-8000-00000000d001",
+            "lastSeq": 415,
+            "retired": false
+          }
+        ],
+        "people": [
+          {
+            "device": "0198f3c2-0000-7000-8000-00000000d001",
+            "name": "Sam Lee",
+            "role": "member"
+          }
+        ],
+        "devices": [
+          {
+            "device": "0198f3c2-0000-7000-8000-00000000d001",
+            "pos": 9007199254740991
+          }
+        ]
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromServer",
+      "valid": true,
+      "value": {
+        "t": "ack",
+        "ref": 77,
+        "pos": 4294967297
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromServer",
+      "valid": true,
+      "value": {
+        "t": "nack",
+        "ref": 77,
+        "error": "seq_conflict",
+        "lastSeq": 412
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromServer",
+      "valid": true,
+      "value": {
+        "t": "pace",
+        "sendEvery": 6000
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromServer",
+      "valid": false,
+      "value": {
+        "t": "pace",
+        "sendEvery": 500
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromServer",
+      "valid": false,
+      "value": {
+        "t": "caughtUp",
+        "pos": 9007199254740992
+      }
+    },
+    {
+      "schema": "management",
+      "def": "erase",
+      "valid": true,
+      "value": {
+        "what": "everything",
+        "confirm": "Sam Lee"
+      }
+    },
+    {
+      "schema": "management",
+      "def": "erase",
+      "valid": false,
+      "value": {
+        "what": "everything"
+      }
+    },
+    {
+      "schema": "management",
+      "def": "grant",
+      "valid": true,
+      "value": {
+        "subject": "space:0198f3c2-0000-7000-8000-0000000000d9:member",
+        "level": "read"
+      }
+    },
+    {
+      "schema": "management",
+      "def": "updatesPatch",
+      "valid": true,
+      "value": {
+        "auto": true,
+        "time": "02:30"
+      }
+    },
+    {
+      "schema": "management",
+      "def": "updatesPatch",
+      "valid": false,
+      "value": {
+        "time": "24:00"
+      }
+    },
+    {
+      "schema": "archive",
+      "def": "archive",
+      "valid": true,
+      "value": {
+        "format": 1,
+        "org": "0198f3c2-7b1e-7cc3-9f10-3d2a8c41e977",
+        "server": "1.0.0",
+        "createdAt": 4102444800000
+      }
+    },
+    {
+      "schema": "common",
+      "def": "error",
+      "valid": true,
+      "value": {
+        "error": "seq_conflict",
+        "message": "Expected seq 413",
+        "lastSeq": 412
+      }
+    },
+    {
+      "schema": "common",
+      "def": "error",
+      "valid": false,
+      "value": {
+        "error": "teapot",
+        "message": "no"
+      }
+    }
+  ]
+}

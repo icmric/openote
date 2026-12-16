@@ -1,0 +1,23 @@
+{
+  "about": "Spec 15 §7.1 codecs. The digest is SHA-256 of the body as sent. Compressed bytes may differ between DEFLATE libraries: a check inflates and compares the lines, and checks the digest against the bytes given.",
+  "cases": [
+    {
+      "name": "jsonl",
+      "codec": "jsonl",
+      "body": "eyJzZXEiOjQxMywidHMiOjE3OTYwODMyMDAwMDAsIm9wIjoiYm94LmFkZCIsInBhZ2UiOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwYjEiLCJib3giOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwYzEiLCJ4IjoxMjAsInkiOjgwfQp7InNlcSI6NDE0LCJ0cyI6MTc5NjA4MzIwMDI1MCwib3AiOiJ0ZXh0Lmluc2VydCIsImJveCI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDBjMSIsImF0IjowLCJ0ZXh0IjoiUsOpc3Vtw6kgb2Ygd2VlayAzIOKckyJ9Cnsic2VxIjo0MTUsInRzIjoyMTQ3NDgzNjQ4MDAwLCJvcCI6InRleHQuaW5zZXJ0IiwiYm94IjoiMDE5OGYzYzItMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMGMxIiwiYXQiOjE4LCJ0ZXh0IjoiIChhZnRlciAyMDM4KSJ9Cg",
+      "digest": "5xWWJDsLQfxztRAO2cGR-FWwG4nokSIR4PUeQn5IpU8",
+      "lines": 3,
+      "firstSeq": 413,
+      "lastSeq": 415
+    },
+    {
+      "name": "jsonl+deflate",
+      "codec": "jsonl+deflate",
+      "body": "pZDLDYJAFEX3VDG5K01GMj9hmDLsAHQwxigIY8QQqnBrA9RBJ1ZiRuMnrjTexV2d997Ja1HbHYziksLVMDxOIqalYD4URQmDrGjCdLEARZkuLQwYT3Qu52LioUnsS_tiz2Qc1M99Bc893MBwwSiOMJp1QfvwUp9eYvrwcrZx4Wpb28r9ei11MIzeNsBgNvT1fjP0pMjJwdo1keRyPuHNYnq3EFzFSstI6dd3_rTg-qlBRmnubEUEk3qMLrgC",
+      "digest": "EF9p8eYsJQIxRk_XO9Wc60lEmc3HHhjRboeHLS4CvSQ",
+      "inflated": "eyJzZXEiOjQxMywidHMiOjE3OTYwODMyMDAwMDAsIm9wIjoiYm94LmFkZCIsInBhZ2UiOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwYjEiLCJib3giOiIwMTk4ZjNjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwYzEiLCJ4IjoxMjAsInkiOjgwfQp7InNlcSI6NDE0LCJ0cyI6MTc5NjA4MzIwMDI1MCwib3AiOiJ0ZXh0Lmluc2VydCIsImJveCI6IjAxOThmM2MyLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDBjMSIsImF0IjowLCJ0ZXh0IjoiUsOpc3Vtw6kgb2Ygd2VlayAzIOKckyJ9Cnsic2VxIjo0MTUsInRzIjoyMTQ3NDgzNjQ4MDAwLCJvcCI6InRleHQuaW5zZXJ0IiwiYm94IjoiMDE5OGYzYzItMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMGMxIiwiYXQiOjE4LCJ0ZXh0IjoiIChhZnRlciAyMDM4KSJ9Cg",
+      "firstSeq": 413,
+      "lastSeq": 415
+    }
+  ]
+}

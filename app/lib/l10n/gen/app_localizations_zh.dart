@@ -6608,4 +6608,534 @@ class LZh extends L {
   String navBinItemKept(String kind) {
     return '$kind · 已保留，因为删除后又有改动';
   }
+
+  @override
+  String get serverHeading => '服务器';
+
+  @override
+  String get serverJoinTitle => '用代码加入';
+
+  @override
+  String get serverJoinBody => '输入老师或组织给你的内容。';
+
+  @override
+  String get serverAddress => '服务器地址';
+
+  @override
+  String get serverAddressHelp => '只需第一次填写，之后 Openote 会记住';
+
+  @override
+  String get serverCode => '加入代码';
+
+  @override
+  String get serverCodeHelp => '8 位字母和数字，不区分大小写';
+
+  @override
+  String serverJoinNamed(String name) {
+    return '加入“$name”';
+  }
+
+  @override
+  String get serverYourName => '你的名字';
+
+  @override
+  String get serverStudentId => '学号';
+
+  @override
+  String get serverEmail => '电子邮箱';
+
+  @override
+  String serverAskNote(String who, String org) {
+    return '将请 $who 批准你加入。这里的笔记保存在 $org 的服务器上。';
+  }
+
+  @override
+  String serverAskNoteAdmin(String org) {
+    return '将请 $org 的人员批准你加入。这里的笔记保存在他们的服务器上。';
+  }
+
+  @override
+  String serverKeptOn(String org) {
+    return '这里的笔记保存在 $org 的服务器上。';
+  }
+
+  @override
+  String get serverAsk => '申请加入';
+
+  @override
+  String get serverJoinButton => '加入';
+
+  @override
+  String serverWaitingFor(String who) {
+    return '等待 $who';
+  }
+
+  @override
+  String get serverWaiting => '等待回复';
+
+  @override
+  String serverAskedAt(String what, String time) {
+    return '已于 $time 申请加入“$what”。';
+  }
+
+  @override
+  String get serverWaitingBody => '你可以关闭此窗口继续工作。加入后 Openote 会通知你，笔记本会出现在侧边栏中。';
+
+  @override
+  String get serverWithdraw => '撤回申请';
+
+  @override
+  String serverJoined(String name) {
+    return '已加入“$name”';
+  }
+
+  @override
+  String serverDeclined(String name) {
+    return '你加入“$name”的申请被拒绝了。';
+  }
+
+  @override
+  String serverExpired(String name) {
+    return '你加入“$name”的申请已过期。请用代码重新申请。';
+  }
+
+  @override
+  String get serverErrAddress => '这不是服务器地址。请检查后重试。';
+
+  @override
+  String get serverErrCode => '加入代码是 8 位字母和数字。请检查后重试。';
+
+  @override
+  String get serverErrOffline => 'Openote 无法连接服务器。请检查地址和网络连接。';
+
+  @override
+  String get serverErrUnknownCode => '此服务器不认识这个代码。请向给你代码的人确认。';
+
+  @override
+  String get serverErrClosed => '这个代码现在无法使用。请索取新的代码。';
+
+  @override
+  String get serverErrMemberId => '这个学号看起来不对。请检查后重试。';
+
+  @override
+  String get serverErrTaken => '已有人用这个学号加入。请询问你的老师。';
+
+  @override
+  String get serverErrAlready => '此设备已经加入。笔记本在侧边栏中。';
+
+  @override
+  String get serverErrNoKeyStore => '此设备无法安全保存登录密钥，因此无法加入。';
+
+  @override
+  String get serverErrUpdate => '请更新 Openote 后再加入此服务器。';
+
+  @override
+  String get serverErrWrongServer => '此地址现在属于另一个组织，Openote 不会使用它。';
+
+  @override
+  String get serverErrBusy => '服务器繁忙。请一分钟后重试。';
+
+  @override
+  String get serverErrGeneric => '服务器出了问题。请重试。';
+
+  @override
+  String serverOn(String org) {
+    return '位于“$org”';
+  }
+
+  @override
+  String get serverCanView => '可查看';
+
+  @override
+  String get serverCanEdit => '可编辑';
+
+  @override
+  String get serverConnecting => '正在连接';
+
+  @override
+  String get serverNotConnected => '未连接。更改保存在本地，稍后发送。';
+
+  @override
+  String get serverUpdate => '请更新 Openote 以继续同步';
+
+  @override
+  String serverNotSending(String why) {
+    return '未发送。$why';
+  }
+
+  @override
+  String get serverWhyTakenOver => '另一份 Openote 正在服务器上使用此设备的位置。更改保存在本地。';
+
+  @override
+  String get serverWhyOtherId => '此设备自加入以来已发生变化。更改保存在本地。';
+
+  @override
+  String get serverWhyFull => '服务器存储空间已达上限。更改保存在本地。';
+
+  @override
+  String get serverWhyNoAccess => '你已无法访问此笔记本。此设备上的内容会保留。';
+
+  @override
+  String get serverWhyMoved => '服务器已迁移。请用新代码重新加入。';
+
+  @override
+  String get serverWhyNoKey => '此设备上缺少登录密钥。请用代码重新加入。';
+
+  @override
+  String get serverMoveButton => '移到我的服务器';
+
+  @override
+  String serverMoveTitle(String name) {
+    return '将“$name”移到你的服务器？';
+  }
+
+  @override
+  String serverMoveBody(String org) {
+    return '它将通过“$org”同步。它也会留在此设备上，不会删除任何内容。';
+  }
+
+  @override
+  String get serverMoveConfirm => '移动';
+
+  @override
+  String serverMoved(String name) {
+    return '已将“$name”移到你的服务器';
+  }
+
+  @override
+  String get serverMoveFailed => '笔记本没有移动，此设备上没有任何更改。';
+
+  @override
+  String get serverErrNotWhole => '此设备上的笔记本历史有缺口，因此无法移动。';
+
+  @override
+  String get shareButton => '共享';
+
+  @override
+  String shareTitle(String name) {
+    return '共享“$name”';
+  }
+
+  @override
+  String get shareWithCode => '用代码共享';
+
+  @override
+  String get shareAskEach => '由你逐一放行';
+
+  @override
+  String get shareOpen => '有代码的人都能进入';
+
+  @override
+  String get shareMakeCode => '生成代码';
+
+  @override
+  String get shareNewCode => '新代码';
+
+  @override
+  String get shareLetInWithoutAsking => '无需询问即可进入';
+
+  @override
+  String get shareNewCodeTip => '生成新代码。旧代码将失效';
+
+  @override
+  String get shareMore => '更多';
+
+  @override
+  String shareCopyText(String name, String address, String code) {
+    return '在 Openote 中加入“$name”。服务器地址：$address 加入代码：$code';
+  }
+
+  @override
+  String get shareCopied => '已复制代码和服务器地址';
+
+  @override
+  String get shareWaiting => '等待中';
+
+  @override
+  String shareAskedView(String time) {
+    return '请求查看 · $time';
+  }
+
+  @override
+  String shareAskedEdit(String time) {
+    return '请求编辑 · $time';
+  }
+
+  @override
+  String get shareLetIn => '放行';
+
+  @override
+  String get shareDecline => '拒绝';
+
+  @override
+  String get sharePeople => '成员';
+
+  @override
+  String get shareOwner => '所有者';
+
+  @override
+  String get shareRemove => '移除';
+
+  @override
+  String get shareStop => '停止共享';
+
+  @override
+  String shareStopTitle(String name) {
+    return '停止共享“$name”？';
+  }
+
+  @override
+  String get shareStopBody => '除你之外的所有人将立即失去它，两个代码都会失效。他们设备上已有的内容会保留。';
+
+  @override
+  String serverShareAskNote(String who) {
+    return '将请求 $who 让你加入。笔记本保存在对方的服务器上。';
+  }
+
+  @override
+  String get serverShareKeptOn => '笔记本保存在其所有者的服务器上。';
+
+  @override
+  String get serverSetupTitle => '设置服务器';
+
+  @override
+  String get serverSetupBody => '输入新服务器的地址和它给你的设置代码。';
+
+  @override
+  String get serverSetupCode => '设置代码';
+
+  @override
+  String get serverSetupAbout => '关于你的服务器';
+
+  @override
+  String get serverKindJustMe => '仅我自己';
+
+  @override
+  String get serverKindJustMeHint => '你自己的笔记本，以及你与之共享的人';
+
+  @override
+  String get serverKindSchool => '学校';
+
+  @override
+  String get serverKindSchoolHint => '班级，以及其中的老师和学生';
+
+  @override
+  String get serverKindBusiness => '企业';
+
+  @override
+  String get serverKindBusinessHint => '团队及其成员';
+
+  @override
+  String get serverSetupName => '服务器名称';
+
+  @override
+  String get serverSetupNameHelp => '他人加入时看到的名称';
+
+  @override
+  String get serverRecoveryTitle => '你的恢复代码';
+
+  @override
+  String get serverRecoveryBody =>
+      '如果你丢失了所有设备，这个代码是唯一的回来方式。请把它保存在安全的地方，不要放在此设备上。';
+
+  @override
+  String get serverRecoverySaved => '我已保存';
+
+  @override
+  String get serverSetupFinish => '设置';
+
+  @override
+  String serverSetupDone(String name) {
+    return '“$name”已就绪';
+  }
+
+  @override
+  String get serverErrSetupCode => '设置代码不正确。请检查后重试。';
+
+  @override
+  String get serverErrAlreadySetUp => '此服务器已设置好。请改用代码加入。';
+
+  @override
+  String get settingsServers => '服务器';
+
+  @override
+  String get settingsServersHint => '此设备已加入的服务器';
+
+  @override
+  String serversJoinedAs(String name) {
+    return '以 $name 的身份加入';
+  }
+
+  @override
+  String get serversAddDevice => '添加设备';
+
+  @override
+  String get serversForget => '忘记';
+
+  @override
+  String serversForgetTitle(String name) {
+    return '在此设备上忘记“$name”？';
+  }
+
+  @override
+  String get serversForgetBody =>
+      '此设备将从该服务器退出。它的笔记本会作为普通笔记本留在此设备上，不会删除任何内容。要再次同步，请用新代码加入。';
+
+  @override
+  String serversForgotten(String name) {
+    return '已忘记“$name”。它的笔记本仍在这里。';
+  }
+
+  @override
+  String get serversForgetOld => '忘记旧服务器';
+
+  @override
+  String get addDeviceBody => '在你的另一台设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。无需批准。';
+
+  @override
+  String get addDeviceExpiry => '仅可使用一次，15 分钟内有效。';
+
+  @override
+  String addDeviceReplaces(String device) {
+    return '你的设备数量已达上限，新设备加入时“$device”将被退出。';
+  }
+
+  @override
+  String serverConnectedTo(String org) {
+    return '已连接到“$org”';
+  }
+
+  @override
+  String serverSyncsWhenOpen(String org) {
+    return '打开时与“$org”同步';
+  }
+
+  @override
+  String get serverReadyOrg => '此设备已作为第一位管理员加入。';
+
+  @override
+  String get serverReadyOpen => '打开笔记本';
+
+  @override
+  String get serverWhereBody => '你的服务器要在哪里运行？只需设置一次，其他人用代码加入。';
+
+  @override
+  String get serverWhereCloudflareHint => '最简单。个人或小型学校免费使用。需要一个 Cloudflare 账户';
+
+  @override
+  String get serverWhereOwn => '我已有的服务器';
+
+  @override
+  String get serverWhereOwnHint => '你有它的地址和设置代码';
+
+  @override
+  String get serverWhereNote =>
+      'Openote 不属于 Cloudflare。与任何共享盘一样，运行服务器的人可以读取其中存储的内容。';
+
+  @override
+  String get cfConnectTitle => '连接你的 Cloudflare 账户';
+
+  @override
+  String get cfMakeKey => '创建访问密钥';
+
+  @override
+  String get cfMakeKeyBody => 'Cloudflare 会打开并已勾选所需权限。选择“创建”，然后复制密钥。';
+
+  @override
+  String get cfOpen => '打开 Cloudflare';
+
+  @override
+  String get cfPasteKey => '粘贴到这里';
+
+  @override
+  String get cfKey => '访问密钥';
+
+  @override
+  String cfKeyWorks(String name) {
+    return '可用于账户“$name”';
+  }
+
+  @override
+  String get cfAccount => '账户';
+
+  @override
+  String get cfKeyNote => 'Openote 用此密钥设置服务器，并把它交给服务器用于自身更新。此设备不会保存它。';
+
+  @override
+  String get cfFree => '只使用 Cloudflare 的免费功能。在免费套餐中，超过每日限额时服务器会暂停到第二天。绝不会收费。';
+
+  @override
+  String get cfWorkingTitle => '正在设置你的服务器';
+
+  @override
+  String get cfStepCheck => '已检查密钥和账户';
+
+  @override
+  String get cfStepName => '已确认名称可用';
+
+  @override
+  String cfStepUpload(String version) {
+    return '已上传 Openote Server $version';
+  }
+
+  @override
+  String get cfStepAddress => '已开启网址';
+
+  @override
+  String get cfStepReady => '服务器已响应';
+
+  @override
+  String get cfWorkingNote => '大约一分钟。';
+
+  @override
+  String get cfTryAgain => '重试';
+
+  @override
+  String get cfErrBadKey => '该密钥无效。请用“打开 Cloudflare”新建一个并重新粘贴。';
+
+  @override
+  String get cfErrNoRights => '该密钥缺少权限。请用“打开 Cloudflare”新建一个，它会为你勾选所需权限。';
+
+  @override
+  String get cfErrNoAccount => '该密钥无法访问任何 Cloudflare 账户。';
+
+  @override
+  String get cfErrTaken =>
+      '此账户已有名为“openote”的项目，但它不是 Openote 服务器。Openote 不会更改它。';
+
+  @override
+  String get cfErrNotReady => '服务器未及时响应。请一分钟后再试。';
+
+  @override
+  String get cfErrOffline => 'Openote 无法连接 Cloudflare。请检查网络连接后重试。';
+
+  @override
+  String get cfErrRefused => 'Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。';
+
+  @override
+  String get serversEmptyTitle => '还没有服务器';
+
+  @override
+  String get serversEmptyBody => '用管理员给你的代码加入一个，或设置你自己的服务器。';
+
+  @override
+  String get serversConnected => '已连接';
+
+  @override
+  String get serversWhenOpen => '当它的某个笔记本打开时同步';
+
+  @override
+  String get serverReadyJoined => '此设备已加入。';
+
+  @override
+  String get serverReadyMoveTitle => '把笔记本移到这里';
+
+  @override
+  String get serverReadyMoveBody => '打开某个笔记本的详细信息，然后选择“移到我的服务器”。';
+
+  @override
+  String get serverReadyDeviceTitle => '在另一台设备上使用';
+
+  @override
+  String get serverReadyDeviceBody => '另一台设备会得到一个只能用一次的代码。无需批准。';
 }

@@ -1,0 +1,268 @@
+// The Org actor's tables (server design 02 §2, §3). Migrations are additive only; never edit a
+// shipped step, add a new one.
+export const ORG_MIGRATIONS: readonly string[] = [
+  /* 1 */ `
+CREATE TABLE org (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('school','business')),
+  time_zone TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  region TEXT,
+  state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('setup','active','moving','moved')),
+  moved_to TEXT,
+  generation INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE setting (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE person (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('admin','lead','member')),
+  status TEXT NOT NULL CHECK (status IN ('pending','active','suspended','erased')),
+  member_id TEXT UNIQUE,
+  email TEXT,
+  storage_limit INTEGER,
+  created_at INTEGER NOT NULL,
+  approved_by TEXT,
+  approved_at INTEGER,
+  last_seen_at INTEGER,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE device (
+  id TEXT PRIMARY KEY,
+  person_id TEXT NOT NULL REFERENCES person(id),
+  public_key BLOB NOT NULL,
+  box_key BLOB,
+  label TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  app_version TEXT NOT NULL,
+  protocol INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  last_seen_at INTEGER,
+  revoked_at INTEGER,
+  revoked_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX device_person ON device(person_id);
+CREATE TABLE space (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  color TEXT NOT NULL,
+  layout TEXT NOT NULL,
+  join_mode TEXT NOT NULL CHECK (join_mode IN ('approve','open')),
+  join_closes_at INTEGER,
+  join_limit INTEGER,
+  options TEXT NOT NULL DEFAULT '{}',
+  state TEXT NOT NULL CHECK (state IN ('active','archived','deleted')),
+  deleted_at INTEGER,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE space_member (
+  space_id TEXT NOT NULL REFERENCES space(id),
+  person_id TEXT NOT NULL REFERENCES person(id),
+  space_role TEXT NOT NULL CHECK (space_role IN ('lead','member')),
+  nickname TEXT,
+  added_by TEXT NOT NULL,
+  added_at INTEGER NOT NULL,
+  ended_at INTEGER,
+  PRIMARY KEY (space_id, person_id, added_at)
+);
+CREATE INDEX space_member_person ON space_member(person_id);
+CREATE TABLE code (
+  id TEXT PRIMARY KEY,
+  scope TEXT NOT NULL CHECK (scope IN ('staff','space','device','admin')),
+  space_id TEXT,
+  person_id TEXT,
+  replaces_device TEXT,
+  short TEXT NOT NULL UNIQUE,
+  token_hash BLOB NOT NULL UNIQUE,
+  state TEXT NOT NULL CHECK (state IN ('active','paused','replaced','used')),
+  expires_at INTEGER,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE join_request (
+  id TEXT PRIMARY KEY,
+  code_id TEXT NOT NULL REFERENCES code(id),
+  device_id TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  box_key BLOB,
+  name TEXT NOT NULL,
+  member_id TEXT,
+  email TEXT,
+  as_person TEXT,
+  replaces_device TEXT,
+  platform TEXT NOT NULL,
+  app_version TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('pending','approved','declined','expired','withdrawn')),
+  decided_by TEXT,
+  decided_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX join_request_device ON join_request(device_id);
+CREATE TABLE roster (
+  member_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  imported_at INTEGER NOT NULL
+);
+CREATE TABLE notebook (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('material','shared','part','group','personal')),
+  space_id TEXT,
+  owner_id TEXT,
+  state TEXT NOT NULL CHECK (state IN ('active','paused','archived','deleted')),
+  deleted_at INTEGER,
+  bytes INTEGER NOT NULL DEFAULT 0,
+  access_version INTEGER NOT NULL DEFAULT 0,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX notebook_space ON notebook(space_id);
+CREATE TABLE access_grant (
+  notebook_id TEXT NOT NULL REFERENCES notebook(id),
+  subject TEXT NOT NULL,
+  level TEXT NOT NULL CHECK (level IN ('read','write','manage')),
+  granted_by TEXT NOT NULL,
+  granted_at INTEGER NOT NULL,
+  PRIMARY KEY (notebook_id, subject)
+);
+CREATE TABLE usage (
+  person_id TEXT NOT NULL,
+  notebook_id TEXT NOT NULL,
+  log_bytes INTEGER NOT NULL,
+  file_bytes INTEGER NOT NULL,
+  PRIMARY KEY (person_id, notebook_id)
+);
+CREATE TABLE release_event (
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  version TEXT,
+  urgent INTEGER NOT NULL DEFAULT 0,
+  detail TEXT
+);
+CREATE TABLE backup_event (
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  ok INTEGER NOT NULL,
+  path TEXT,
+  bytes INTEGER,
+  detail TEXT
+);
+CREATE TABLE audit (
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  actor TEXT,
+  device TEXT,
+  action TEXT NOT NULL,
+  target TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX audit_at ON audit(at);
+`,
+  /* 2: short-lived security records (build plan 12 §9) */ `
+CREATE TABLE challenge (
+  nonce TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE seen_signature (
+  signature TEXT PRIMARY KEY,
+  at INTEGER NOT NULL
+);
+CREATE INDEX seen_signature_at ON seen_signature(at);
+CREATE TABLE rate_limit (
+  key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  count INTEGER NOT NULL
+);
+CREATE TABLE secret_hash (
+  name TEXT PRIMARY KEY,
+  hash BLOB NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+`,
+  /* 3: access copies sent (build plan 12 §10) */ `
+ALTER TABLE notebook ADD COLUMN access_pushed INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX access_grant_subject ON access_grant(subject);
+`,
+  /* 4: "Just me" organisations and notebook share codes (docs/server/14 §3.1, §3.2). A CHECK can
+     only change by rebuilding its table. The code table is a parent of join_request, and SQLite counts a
+     dropped parent's children as broken even when the table comes straight back, so the child is
+     set aside first and put back after. */ `
+CREATE TABLE org_v4 (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('school','business','personal')),
+  time_zone TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  region TEXT,
+  state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('setup','active','moving','moved')),
+  moved_to TEXT,
+  generation INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO org_v4 SELECT id, name, kind, time_zone, locale, region, state, moved_to, generation, created_at, updated_at FROM org;
+DROP TABLE org;
+ALTER TABLE org_v4 RENAME TO org;
+
+CREATE TABLE join_request_v4_aside AS SELECT * FROM join_request;
+DROP TABLE join_request;
+
+CREATE TABLE code_v4 (
+  id TEXT PRIMARY KEY,
+  scope TEXT NOT NULL CHECK (scope IN ('staff','space','device','admin','notebook')),
+  space_id TEXT,
+  person_id TEXT,
+  replaces_device TEXT,
+  notebook_id TEXT,
+  level TEXT CHECK (level IS NULL OR level IN ('read','write')),
+  mode TEXT CHECK (mode IS NULL OR mode IN ('approve','open')),
+  short TEXT NOT NULL UNIQUE,
+  token_hash BLOB NOT NULL UNIQUE,
+  state TEXT NOT NULL CHECK (state IN ('active','paused','replaced','used')),
+  expires_at INTEGER,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+INSERT INTO code_v4 (id, scope, space_id, person_id, replaces_device, short, token_hash, state, expires_at, created_by, created_at)
+  SELECT id, scope, space_id, person_id, replaces_device, short, token_hash, state, expires_at, created_by, created_at FROM code;
+DROP TABLE code;
+ALTER TABLE code_v4 RENAME TO code;
+CREATE INDEX code_notebook ON code(notebook_id);
+
+CREATE TABLE join_request (
+  id TEXT PRIMARY KEY,
+  code_id TEXT NOT NULL REFERENCES code(id),
+  device_id TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  box_key BLOB,
+  name TEXT NOT NULL,
+  member_id TEXT,
+  email TEXT,
+  as_person TEXT,
+  replaces_device TEXT,
+  platform TEXT NOT NULL,
+  app_version TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('pending','approved','declined','expired','withdrawn')),
+  decided_by TEXT,
+  decided_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+INSERT INTO join_request SELECT * FROM join_request_v4_aside;
+DROP TABLE join_request_v4_aside;
+CREATE INDEX join_request_device ON join_request(device_id);
+`,
+];

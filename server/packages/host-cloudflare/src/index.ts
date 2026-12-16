@@ -1,0 +1,183 @@
+// The Cloudflare host: the Worker (front) and the Durable Objects (actors). Ports only; every rule is in core.
+import { DurableObject } from 'cloudflare:workers';
+import {
+  handleFront,
+  INTERNAL_PREFIX,
+  NotebookActor,
+  OrgActor,
+  type ActorEnv,
+  type ActorHost,
+  type ActorKind,
+  type Blobs,
+  type Live,
+  type LiveSocket,
+  type Log,
+  type Secrets,
+} from '@openote/core';
+import { DurableSql } from './sql.js';
+import { NoBlobs, R2Blobs } from './r2.js';
+import { FileObject, ObjectBlobs } from './objects.js';
+export { FileObject };
+
+export interface Env {
+  ORG: DurableObjectNamespace<OrgObject>;
+  NOTEBOOK: DurableObjectNamespace<NotebookObject>;
+  FILES?: R2Bucket;
+  /** The No card store's file objects. */
+  FILESTORE?: DurableObjectNamespace<FileObject>;
+  /** "r2" or "objects" (the No card store), chosen at setup. */
+  FILE_STORE?: string;
+  SESSION_KEY?: string;
+  SETUP_TOKEN?: string;
+  /** "1" only in `npm run local -- --lan`: plain http from private network addresses. */
+  LAN_TEST?: string;
+}
+
+const ID_HEADER = `${INTERNAL_PREFIX}actor-id`;
+const clock = { now: () => Date.now() };
+const log: Log = {
+  event(name, fields = {}) {
+    console.log(JSON.stringify({ event: name, ...fields }));
+  },
+};
+const secretsOf = (env: Env): Secrets => ({ get: async (n) => env[n] });
+/** R2 when chosen at setup and bound; otherwise the No card store; nothing silently goes nowhere. */
+const blobsOf = (env: Env): Blobs =>
+  env.FILE_STORE === 'r2' && env.FILES ? new R2Blobs(env.FILES) : env.FILE_STORE !== 'r2' && env.FILESTORE ? new ObjectBlobs({ FILESTORE: env.FILESTORE }) : new NoBlobs();
+
+function actorsOf(env: Env): ActorHost {
+  return {
+    call(kind: ActorKind, id: string, request: Request): Promise<Response> {
+      const ns = kind === 'org' ? env.ORG : env.NOTEBOOK;
+      const stub = ns.get(ns.idFromName(kind === 'org' ? 'org' : id));
+      const headers = new Headers(request.headers);
+      headers.set(ID_HEADER, id);
+      return stub.fetch(new Request(request, { headers }));
+    },
+  };
+}
+
+/** A hibernating WebSocket as the core sees it: its state lives in its attachment (12 §12). */
+function socketOf(ws: WebSocket): LiveSocket {
+  return {
+    send(data) {
+      try {
+        ws.send(data);
+      } catch {
+        /* closed; the client catches up with `have` */
+      }
+    },
+    close(code, reason) {
+      try {
+        ws.close(code, reason);
+      } catch {
+        /* already closed */
+      }
+    },
+    attachment: <T>() => (ws.deserializeAttachment() as T | null) ?? null,
+    attach: (value) => ws.serializeAttachment(value),
+    buffered: () => 0,
+  };
+}
+
+function liveOf(ctx: DurableObjectState): Live {
+  return {
+    accept(_request, attachment) {
+      const pair = new WebSocketPair();
+      const [client, server] = [pair[0], pair[1]];
+      ctx.acceptWebSocket(server);
+      server.serializeAttachment(attachment);
+      return { response: new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'openote.v1' } }), socket: socketOf(server) };
+    },
+    sockets: () => ctx.getWebSockets().map(socketOf),
+  };
+}
+
+/** Shared by both object classes: builds the core actor once, remembering its id for alarms. */
+abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> extends DurableObject<Env> {
+  private actor: A | null = null;
+  protected abstract make(env: ActorEnv): A;
+  /** Notebooks take live sockets; the Org actor does not (yet). */
+  protected readonly hasLive: boolean = false;
+
+  protected actorFor(id: string | null): A {
+    if (this.actor) return this.actor;
+    const sql = new DurableSql(this.ctx.storage);
+    sql.script('CREATE TABLE IF NOT EXISTS _host (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+    const saved = sql.one<{ v: string }>("SELECT v FROM _host WHERE k = 'id'")?.v;
+    const actorId = saved ?? id;
+    if (!actorId) throw new Error('actor id unknown');
+    if (!saved) sql.run("INSERT INTO _host (k, v) VALUES ('id', ?)", actorId);
+    const storage = this.ctx.storage;
+    this.actor = this.make({
+      id: actorId,
+      sql,
+      clock,
+      log,
+      blobs: blobsOf(this.env),
+      secrets: secretsOf(this.env),
+      scheduler: {
+        setAlarm: (at) => storage.setAlarm(at),
+        getAlarm: () => storage.getAlarm(),
+        deleteAlarm: () => storage.deleteAlarm(),
+      },
+      actors: actorsOf(this.env),
+      live: this.hasLive ? liveOf(this.ctx) : null,
+    });
+    return this.actor;
+  }
+
+  override fetch(request: Request): Promise<Response> {
+    return this.actorFor(request.headers.get(ID_HEADER)).fetch(request);
+  }
+
+  override async alarm(): Promise<void> {
+    const actor = this.actorFor(null) as unknown as { alarm?: () => Promise<void> };
+    await actor.alarm?.();
+  }
+}
+
+export class OrgObject extends ActorObject<OrgActor> {
+  protected make(env: ActorEnv) {
+    return new OrgActor(env);
+  }
+}
+
+export class NotebookObject extends ActorObject<NotebookActor> {
+  protected override readonly hasLive = true;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // Answered by Cloudflare without waking the object, so idle sockets cost nothing (spec §6.3).
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
+  }
+
+  protected make(env: ActorEnv) {
+    return new NotebookActor(env);
+  }
+
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const actor = this.actorFor(null);
+    await actor.liveMessage(socketOf(ws), typeof message === 'string' ? message : new Uint8Array(message));
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    this.actorFor(null).liveClose(socketOf(ws));
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    this.actorFor(null).liveClose(socketOf(ws));
+  }
+}
+
+export default {
+  fetch(request: Request, env: Env): Promise<Response> {
+    const ip = request.headers.get('CF-Connecting-IP') ?? undefined;
+    const tz = (request as { cf?: { timezone?: unknown } }).cf?.timezone;
+    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env) }, request, {
+      ...(ip ? { ip } : {}),
+      ...(typeof tz === 'string' ? { timeZone: tz } : {}),
+      lanTest: env.LAN_TEST === '1',
+    });
+  },
+} satisfies ExportedHandler<Env>;
