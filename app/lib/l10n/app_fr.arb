@@ -1533,6 +1533,7 @@
   "codeGroupWeb": "Pages web",
   "codeGroupMaths": "Mathématiques et statistiques",
   "codeGroupHardware": "Matériel",
+  "codeGroupFunctional": "Fonctionnels et logiques",
   "codeGroupData": "Fichiers de données",
   "codeGroupTerminal": "Terminal",
   "codeGroupPlain": "Brut",

@@ -6016,6 +6016,9 @@ class LIt extends L {
   String get codeGroupHardware => 'Hardware';
 
   @override
+  String get codeGroupFunctional => 'Funzionali e logici';
+
+  @override
   String get codeGroupData => 'File di dati';
 
   @override

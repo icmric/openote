@@ -364,16 +364,96 @@ void main() {
     });
   });
 
+  group('VHDL and Verilog', () {
+    test("VHDL: no case, -- comments, and ' is a bit or an attribute", () {
+      const src = "ENTITY counter IS\n  signal q : STD_LOGIC := '0'; -- reset\n"
+          "end entity;\nif clk'event and clk = '1' then";
+      expect(_in('vhdl', src, 'ENTITY'), _kw);
+      expect(_in('vhdl', src, 'end'), _kw);
+      expect(_in('vhdl', src, 'STD_LOGIC'), _type);
+      expect(_in('vhdl', src, "'0'"), _str);
+      expect(_in('vhdl', src, '-- reset'), _com);
+      expect(_in('vhdl', src, 'event'), isNull,
+          reason: "clk'event is an attribute, not the start of a string");
+      expect(_in('vhdl', src, "'1'"), _str);
+    });
+
+    test('Verilog: sized numbers, `define, and system tasks', () {
+      const src = "`define WIDTH 8\nmodule m(input wire clk);\n"
+          "  reg [7:0] r = 8'hFF;\n  always @(posedge clk) r <= 'b0;\n"
+          "  initial \$display(\"hi\"); // note\nendmodule";
+      expect(_in('verilog', src, '`define'), _kw);
+      expect(_in('verilog', src, 'module'), _kw);
+      expect(_in('verilog', src, 'wire'), _type);
+      expect(_in('verilog', src, "8'hFF"), _num);
+      expect(_in('verilog', src, "'b0"), _num);
+      expect(_in('verilog', src, 'posedge'), _kw);
+      expect(_in('verilog', src, r'$display'), _type);
+      expect(_in('verilog', src, '"hi"'), _str);
+      expect(_in('verilog', src, '// note'), _com);
+      expect(_in('verilog', src, 'endmodule'), _kw);
+    });
+  });
+
+  group('Haskell, Prolog and Racket', () {
+    test("Haskell: types by their capital, ' in names, nested comments", () {
+      const src = "module Main where\n{- outer {- inner -} still -}\n"
+          "sumIt :: [Int] -> Int\nsumIt = foldl' (+) 0 -- add\n"
+          "c = 'x'";
+      expect(_in('haskell', src, 'module'), _kw);
+      expect(_in('haskell', src, 'Main'), _type);
+      expect(_in('haskell', src, '{- outer {- inner -} still -}'), _com,
+          reason: 'the comment ends at the second -}, not the first');
+      expect(_in('haskell', src, 'Int'), _type);
+      expect(_in('haskell', src, "foldl'"), isNull,
+          reason: "the ' is part of the name, not a string");
+      expect(_in('haskell', src, '-- add'), _com);
+      expect(_in('haskell', src, "'x'"), _str);
+    });
+
+    test('Prolog: % comments, variables by their capital, :- a keyword', () {
+      const src = "% family\nparent(tom, bob).\n"
+          "grandparent(X, Z) :- parent(X, Y), parent(Y, _Z).\n"
+          "?- N is 2 + 3, \\+ member(N, [1]).";
+      expect(_in('prolog', src, '% family'), _com);
+      expect(_in('prolog', src, 'tom'), isNull, reason: 'an atom');
+      expect(_in('prolog', src, 'X'), _type, reason: 'a variable');
+      expect(_in('prolog', src, '_Z'), _type);
+      expect(_in('prolog', src, ':-'), _kw);
+      expect(_in('prolog', src, '?-'), _kw);
+      expect(_in('prolog', src, 'is'), _kw);
+      expect(_in('prolog', src, r'\+'), _kw);
+    });
+
+    test("Racket: ; and #| |# comments, ' quotes a list, -> in a name", () {
+      const src = "#lang racket\n#| a #| nested |# note |#\n"
+          "(define (f lst) ; doubles\n  (map (lambda (x) (* 2 x)) lst))\n"
+          "(list->vector '(1 2)) #t \"s\"";
+      expect(_in('racket', src, '#lang'), _kw);
+      expect(_in('racket', src, '#| a #| nested |# note |#'), _com);
+      expect(_in('racket', src, 'define'), _kw);
+      expect(_in('racket', src, '; doubles'), _com);
+      expect(_in('racket', src, 'lambda'), _kw);
+      expect(_in('racket', src, 'list->vector'), isNull, reason: 'one name');
+      expect(_in('racket', src, "'("), isNull,
+          reason: "' quotes a datum; it opens no string");
+      expect(_in('racket', src, '#t'), _kw);
+      expect(_in('racket', src, '"s"'), _str);
+    });
+  });
+
   test('every language copes with any input, half-typed or odd', () {
     const odd = [
       '', '"', "'", '`', '/*', '"""', "'''", '<', '</', '<!--', '<a', '#',
       '--', '@', '.', '&', '\\', '{-', 'x"\\', "'\\", '<style>', '<script ',
       '←', '<-', 'REM', 'rem', '""', '"a""', '#Region', '%{', '%{\n', "A'",
-      "#'", '#-', '\$', '%', 'x:', 'loop LDA', ';', '\n\n',
+      "#'", '#-', '\$', '%', 'x:', 'loop LDA', ';', '\n\n', '#|', '{- {-',
+      "8'", "'h", "'s", '`', ":-", "x'", '#t', "'b", "4'bz?",
     ];
     for (final lang in ['python', 'sql', 'html', 'css', 'rust', 'dart', 'js',
         'c', 'cpp', 'csharp', 'bash', 'json', 'yaml', 'text', 'vb',
-        'pseudocode', 'asm', 'matlab', 'r']) {
+        'pseudocode', 'asm', 'matlab', 'r', 'vhdl', 'verilog', 'haskell',
+        'prolog', 'racket']) {
       for (final s in odd) {
         final spans = highlightCode(s, lang, false);
         expect(spans.map((x) => x.text).join(), s,

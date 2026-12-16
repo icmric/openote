@@ -5953,6 +5953,9 @@ class LEn extends L {
   String get codeGroupHardware => 'Hardware';
 
   @override
+  String get codeGroupFunctional => 'Functional and logic';
+
+  @override
   String get codeGroupData => 'Data files';
 
   @override

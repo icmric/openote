@@ -7954,6 +7954,10 @@
   "@codeGroupHardware": {
     "description": "A group in the code box language list: assembly and hardware description languages."
   },
+  "codeGroupFunctional": "Functional and logic",
+  "@codeGroupFunctional": {
+    "description": "A group in the code box language list: Haskell, Prolog and Racket."
+  },
   "codeGroupData": "Data files",
   "@codeGroupData": {
     "description": "A group in the programming-language picker."

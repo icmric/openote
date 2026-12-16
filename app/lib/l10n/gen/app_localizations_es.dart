@@ -6002,6 +6002,9 @@ class LEs extends L {
   String get codeGroupHardware => 'Hardware';
 
   @override
+  String get codeGroupFunctional => 'Funcionales y lógicos';
+
+  @override
   String get codeGroupData => 'Archivos de datos';
 
   @override

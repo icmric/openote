@@ -96,7 +96,10 @@ void _code(_Painter p, String src, _LangCfg cfg) {
     // Preprocessor line: #include, #define, #pragma, #region. The directive
     // reads as the keyword it is, and an #include's <header> as a string —
     // without this the first line of every C and C++ snippet is grey.
-    if (cfg.preproc && c == 0x23 && _lineBlankBefore(src, i)) {
+    if (cfg.preproc &&
+        c == 0x23 &&
+        _lineBlankBefore(src, i) &&
+        _blockAt(src, i, cfg) == null) {
       var j = i + 1;
       while (j < n && _isIdChar(src.codeUnitAt(j))) {
         j++;
@@ -155,6 +158,23 @@ void _code(_Painter p, String src, _LangCfg cfg) {
         continue;
       }
     }
+    if (cfg.backtickDirectives &&
+        c == 0x60 &&
+        i + 1 < n &&
+        _isIdStart(src.codeUnitAt(i + 1))) {
+      final j = _nameEnd(src, i + 1, cfg);
+      p.emit(src.substring(i, j), p.kw);
+      i = j;
+      continue;
+    }
+    if (cfg.sizedNumbers && c == 0x27) {
+      final j = _sizedTail(src, i);
+      if (j > i) {
+        p.emit(src.substring(i, j), p.num);
+        i = j;
+        continue;
+      }
+    }
     // MATLAB's transpose: `A'`, `x(1)'`, `B.'`.
     if (cfg.transposeQuote && c == 0x27 && i > 0 && _endsOperand(src.codeUnitAt(i - 1))) {
       p.emit("'", null);
@@ -180,6 +200,7 @@ void _code(_Painter p, String src, _LangCfg cfg) {
       while (j < n && _isNumChar(src.codeUnitAt(j))) {
         j++;
       }
+      if (cfg.sizedNumbers) j = _sizedTail(src, j);
       // A unit belongs to its number: `12px`, `1.5rem`, `50%`.
       if (cfg.css) {
         while (j < n && (_isLetter(src.codeUnitAt(j)) || src.codeUnitAt(j) == 0x25)) {
@@ -203,6 +224,9 @@ void _code(_Painter p, String src, _LangCfg cfg) {
       } else if (cfg.types.contains(key) ||
           (cfg.scopeOp && src.startsWith('::', j)) ||
           (cfg.llBuiltins && _isLlBuiltin(word))) {
+        style = p.type;
+      } else if (cfg.capitalisedTypes &&
+          (_isUpper(word.codeUnitAt(0)) || word.codeUnitAt(0) == 0x5F)) {
         style = p.type;
       } else if (cfg.capsConstants && _isAllCaps(word)) {
         // A built-in constant reads as the literal it stands for — `TRUE`,
@@ -249,6 +273,27 @@ bool _lineCommentAt(String s, int i, _LangCfg cfg) {
   return false;
 }
 
+/// After a Verilog size: `'hFF`, `'sb1010`, `'0`. Returns the end, or [i]
+/// when no base follows the tick.
+int _sizedTail(String s, int i) {
+  final n = s.length;
+  if (i >= n || s.codeUnitAt(i) != 0x27) return i;
+  var j = i + 1;
+  if (j < n && (s[j] == 's' || s[j] == 'S')) j++;
+  if (j < n && 'bBoOdDhH'.contains(s[j])) {
+    j++;
+  } else if (j < n && '01xXzZ'.contains(s[j]) && j == i + 1) {
+    return j + 1; // '0, '1, 'x, 'z
+  } else {
+    return i;
+  }
+  final start = j;
+  while (j < n && (_isIdChar(s.codeUnitAt(j)) || s.codeUnitAt(j) == 0x3F)) {
+    j++;
+  }
+  return j > start ? j : i;
+}
+
 /// Can a value end with this character, so a `'` after it transposes?
 bool _endsOperand(int c) =>
     _isIdChar(c) ||
@@ -286,6 +331,22 @@ bool _aloneOnLine(String s, int i, int len) {
 /// end of the source if it never closes (it is still being typed).
 int _blockEnd(String s, int i, _Block b) {
   var from = i + b.open.length;
+  if (b.nested) {
+    var depth = 1;
+    while (from < s.length) {
+      if (s.startsWith(b.close, from)) {
+        depth--;
+        from += b.close.length;
+        if (depth == 0) return from;
+      } else if (s.startsWith(b.open, from)) {
+        depth++;
+        from += b.open.length;
+      } else {
+        from++;
+      }
+    }
+    return s.length;
+  }
   while (true) {
     final e = s.indexOf(b.close, from);
     if (e < 0) return s.length;
@@ -800,9 +861,14 @@ enum _Escape {
 
 /// A block comment's two ends.
 class _Block {
-  const _Block(this.open, this.close, {this.ownLine = false});
+  const _Block(this.open, this.close,
+      {this.ownLine = false, this.nested = false});
   final String open;
   final String close;
+
+  /// Haskell's `{- -}` and Racket's `#| |#` nest: an inner opener needs its
+  /// own closer.
+  final bool nested;
 
   /// MATLAB's `%{` and `%}` count only alone on their line; anywhere else
   /// they are an ordinary `%` comment.
@@ -834,6 +900,9 @@ class _LangCfg {
     this.opKeywords = const [],
     this.transposeQuote = false,
     this.asm = false,
+    this.capitalisedTypes = false,
+    this.sizedNumbers = false,
+    this.backtickDirectives = false,
   });
   final Set<String> keywords;
   final Set<String> types;
@@ -900,6 +969,16 @@ class _LangCfg {
 
   /// Assembly, read a line at a time: label, instruction, operands.
   final bool asm;
+
+  /// A word that starts with a capital or `_` is a type: Haskell's types
+  /// and constructors, Prolog's variables.
+  final bool capitalisedTypes;
+
+  /// Verilog's sized numbers: `8'hFF`, `4'b1010`, `'0`.
+  final bool sizedNumbers;
+
+  /// Verilog's `` `define `` and `` `include ``.
+  final bool backtickDirectives;
 }
 
 const _defaultCfg = _LangCfg({});
@@ -1162,6 +1241,87 @@ final Map<String, _LangCfg> _langs = {
       quotes: '"\'',
       idChars: '.',
       opKeywords: ['<<-', '<-', '->>', '->', '|>', '%>%', '%in%']),
+  // VHDL: `--` comments, no case, and `'` is a bit (`'0'`) or an attribute
+  // (`clk'event`), never a string.
+  'vhdl': const _LangCfg({
+    'abs', 'access', 'after', 'alias', 'all', 'and', 'architecture', 'array',
+    'assert', 'attribute', 'begin', 'block', 'body', 'buffer', 'bus', 'case',
+    'component', 'configuration', 'constant', 'downto', 'else', 'elsif',
+    'end', 'entity', 'exit', 'file', 'for', 'function', 'generate', 'generic',
+    'if', 'impure', 'in', 'inout', 'is', 'label', 'library', 'loop', 'map',
+    'mod', 'nand', 'new', 'next', 'nor', 'not', 'null', 'of', 'on', 'open',
+    'or', 'others', 'out', 'package', 'port', 'procedure', 'process', 'pure',
+    'range', 'record', 'rem', 'report', 'return', 'rol', 'ror', 'select',
+    'severity', 'signal', 'shared', 'sla', 'sll', 'sra', 'srl', 'subtype',
+    'then', 'to', 'type', 'until', 'use', 'variable', 'wait', 'when', 'while',
+    'with', 'xnor', 'xor', 'true', 'false'
+  }, types: {
+    'std_logic', 'std_logic_vector', 'std_ulogic', 'std_ulogic_vector', 'bit',
+    'bit_vector', 'boolean', 'integer', 'natural', 'positive', 'real', 'time',
+    'string', 'character', 'unsigned', 'signed', 'ieee', 'std_logic_1164',
+    'numeric_std', 'rising_edge', 'falling_edge'
+  },
+      lineComments: ['--'],
+      quotes: '"\'',
+      escape: _Escape.doubled,
+      charQuote: true,
+      caseInsensitive: true),
+  // Verilog and SystemVerilog: C's comments, `` `define ``, and sized
+  // numbers (`8'hFF`).
+  'verilog': const _LangCfg({
+    'always', 'always_comb', 'always_ff', 'always_latch', 'and', 'assign',
+    'automatic', 'begin', 'case', 'casex', 'casez', 'default', 'defparam',
+    'disable', 'else', 'end', 'endcase', 'endfunction', 'endgenerate',
+    'endmodule', 'endtask', 'for', 'forever', 'function', 'generate',
+    'genvar', 'if', 'initial', 'inout', 'input', 'localparam', 'module',
+    'nand', 'negedge', 'nor', 'not', 'or', 'output', 'parameter', 'posedge',
+    'repeat', 'signed', 'task', 'unsigned', 'while', 'xnor', 'xor'
+  }, types: {
+    'wire', 'reg', 'logic', 'integer', 'real', 'time', 'bit', 'byte', 'int',
+    'tri', 'supply0', 'supply1', r'$display', r'$monitor', r'$finish',
+    r'$stop', r'$time', r'$dumpfile', r'$dumpvars', r'$random', r'$write',
+    r'$readmemh', r'$readmemb', r'$strobe'
+  },
+      quotes: '"',
+      sizedNumbers: true,
+      backtickDirectives: true),
+  // Haskell: `--` and nesting `{- -}` comments, `'` inside names (`foldl'`),
+  // and a capital starts a type or constructor.
+  'haskell': const _LangCfg({
+    'module', 'import', 'qualified', 'as', 'hiding', 'where', 'let', 'in',
+    'case', 'of', 'data', 'type', 'newtype', 'class', 'instance', 'deriving',
+    'do', 'if', 'then', 'else', 'infix', 'infixl', 'infixr', 'forall'
+  },
+      lineComments: ['--'],
+      blockComments: [_Block('{-', '-}', nested: true)],
+      quotes: '"\'',
+      charQuote: true,
+      idChars: "'",
+      capitalisedTypes: true),
+  // Prolog: `%` comments, and a capital or `_` starts a variable.
+  'prolog': const _LangCfg({
+    'is', 'not', 'true', 'false', 'fail', 'module', 'use_module', 'dynamic',
+    'discontiguous', 'initialization'
+  },
+      lineComments: ['%'],
+      quotes: '"\'',
+      capitalisedTypes: true,
+      opKeywords: [':-', '-->', '?-', '\\+', '->', '=..']),
+  // Racket and Scheme: `;` and nesting `#| |#` comments, `'` quotes a datum
+  // rather than a string, and names hold `-?!*<>=/` (`list->vector`).
+  'racket': const _LangCfg({
+    'define', 'define-values', 'define-syntax', 'define-struct', 'lambda',
+    'let', 'let*', 'letrec', 'let-values', 'if', 'cond', 'else', 'case',
+    'and', 'or', 'when', 'unless', 'begin', 'set!', 'quote', 'quasiquote',
+    'unquote', 'require', 'provide', 'struct', 'match', 'for', 'for/list',
+    'for/fold', 'do', 'delay', 'force', 'module', 'check-expect'
+  },
+      lineComments: [';'],
+      blockComments: [_Block('#|', '|#', nested: true)],
+      quotes: '"',
+      idChars: '-?!*<>=/+:',
+      preproc: true,
+      opKeywords: ['#true', '#false', '#t', '#f']),
   'html': const _LangCfg({}, markup: true),
   'css': const _LangCfg({}, idChars: '-', css: true),
   'text': _defaultCfg,

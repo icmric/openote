@@ -5998,6 +5998,9 @@ class LPt extends L {
   String get codeGroupHardware => 'Hardware';
 
   @override
+  String get codeGroupFunctional => 'Funcionais e lógicas';
+
+  @override
   String get codeGroupData => 'Arquivos de dados';
 
   @override

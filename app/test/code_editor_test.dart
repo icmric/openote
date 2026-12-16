@@ -176,6 +176,18 @@ void main() {
       expect(codeGroupIn(en, languageFor('asm').group), 'Hardware');
       expect(languageFor('matlab').pairs.containsKey("'"), isFalse,
           reason: "A' is a transpose");
+      expect(languageFor('scheme').id, 'racket');
+      expect(languageFor('hs').id, 'haskell');
+      expect(languageFor('sv').id, 'verilog');
+      expect(languageFor('pl').id, kDefaultLanguageId,
+          reason: 'as often Perl as Prolog, so not a guess');
+      expect(codeGroupIn(en, languageFor('prolog').group),
+          'Functional and logic');
+      expect(languageFor('vhdl').group, languageFor('asm').group);
+      for (final id in ['haskell', 'racket', 'verilog', 'vhdl']) {
+        expect(languageFor(id).pairs.containsKey("'"), isFalse,
+            reason: "' is not a string quote in $id");
+      }
       expect(languageFor('arduino').id, 'cpp');
       expect(languageFor('ino').id, 'cpp');
     });
@@ -285,6 +297,41 @@ end
 library(ggplot2)
 marks <- c(52, 71, 88)
 mean(marks)
+''');
+    detects('vhdl', r'''
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity blink is
+  port (clk : in std_logic; led : out std_logic);
+end entity;
+''');
+    detects('verilog', r'''
+module counter(input wire clk, output reg [3:0] q);
+  always @(posedge clk) q <= q + 4'b0001;
+endmodule
+''');
+    detects('haskell', r'''
+module Main where
+
+double :: Int -> Int
+double x = x * 2
+
+main = print (double 21)
+''');
+    detects('prolog', r'''
+parent(tom, bob).
+parent(bob, ann).
+grandparent(X, Z) :- parent(X, Y), parent(Y, Z).
+''');
+    detects('racket', r'''
+#lang racket
+(define (square x) (* x x))
+(square 4)
+''');
+    detects('racket', r'''
+(define (fact n)
+  (if (= n 0) 1 (* n (fact (- n 1)))))
 ''');
     detects('cpp', r'''
 void setup() {

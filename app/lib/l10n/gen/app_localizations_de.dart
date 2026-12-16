@@ -6027,6 +6027,9 @@ class LDe extends L {
   String get codeGroupHardware => 'Hardware';
 
   @override
+  String get codeGroupFunctional => 'Funktional und logisch';
+
+  @override
   String get codeGroupData => 'Datendateien';
 
   @override
