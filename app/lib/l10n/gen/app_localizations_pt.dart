@@ -6001,6 +6001,15 @@ class LPt extends L {
   String get codeGroupPlain => 'Simples';
 
   @override
+  String get codeGroupRecent => 'Recentes';
+
+  @override
+  String get codeSearch => 'Pesquisar linguagens';
+
+  @override
+  String get codeNoMatch => 'Nenhuma linguagem encontrada.';
+
+  @override
   String get codePlainText => 'Texto simples';
 
   @override

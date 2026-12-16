@@ -7958,6 +7958,18 @@
   "@codeGroupPlain": {
     "description": "A group in the programming-language picker."
   },
+  "codeGroupRecent": "Recent",
+  "@codeGroupRecent": {
+    "description": "A group at the top of the programming-language picker: the languages the person picked lately."
+  },
+  "codeSearch": "Search languages",
+  "@codeSearch": {
+    "description": "Hint in the search box of the programming-language picker."
+  },
+  "codeNoMatch": "No matching languages.",
+  "@codeNoMatch": {
+    "description": "Shown in the programming-language picker when nothing matches the search."
+  },
   "codePlainText": "Plain text",
   "@codePlainText": {
     "description": "A code box with no programming language."

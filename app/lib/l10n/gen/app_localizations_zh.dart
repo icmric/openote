@@ -5703,6 +5703,15 @@ class LZh extends L {
   String get codeGroupPlain => '纯文本';
 
   @override
+  String get codeGroupRecent => '最近';
+
+  @override
+  String get codeSearch => '搜索语言';
+
+  @override
+  String get codeNoMatch => '没有匹配的语言。';
+
+  @override
   String get codePlainText => '纯文本';
 
   @override

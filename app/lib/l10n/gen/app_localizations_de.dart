@@ -6030,6 +6030,15 @@ class LDe extends L {
   String get codeGroupPlain => 'Einfach';
 
   @override
+  String get codeGroupRecent => 'Zuletzt';
+
+  @override
+  String get codeSearch => 'Sprachen suchen';
+
+  @override
+  String get codeNoMatch => 'Keine passende Sprache.';
+
+  @override
   String get codePlainText => 'Nur Text';
 
   @override

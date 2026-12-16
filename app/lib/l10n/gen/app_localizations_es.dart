@@ -6005,6 +6005,15 @@ class LEs extends L {
   String get codeGroupPlain => 'Sin formato';
 
   @override
+  String get codeGroupRecent => 'Recientes';
+
+  @override
+  String get codeSearch => 'Buscar lenguajes';
+
+  @override
+  String get codeNoMatch => 'Ningún lenguaje coincide.';
+
+  @override
   String get codePlainText => 'Texto sin formato';
 
   @override

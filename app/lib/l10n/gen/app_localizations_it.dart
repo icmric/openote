@@ -6019,6 +6019,15 @@ class LIt extends L {
   String get codeGroupPlain => 'Semplice';
 
   @override
+  String get codeGroupRecent => 'Recenti';
+
+  @override
+  String get codeSearch => 'Cerca linguaggi';
+
+  @override
+  String get codeNoMatch => 'Nessun linguaggio corrispondente.';
+
+  @override
   String get codePlainText => 'Testo semplice';
 
   @override

@@ -8654,7 +8654,22 @@ class AppState extends ChangeNotifier
   /// person, not about the notes.
   String lastCodeLanguage = 'text';
 
+  /// The languages picked lately, newest first, for the top of the language
+  /// picker. Same rule as [lastCodeLanguage]: only a pick from the menu
+  /// counts.
+  List<String> recentCodeLanguages = const [];
+
+  /// How many the picker's Recent shows.
+  static const int kRecentCodeLanguages = 4;
+
   void rememberCodeLanguage(String id) {
+    final recent = [id, ...recentCodeLanguages.where((r) => r != id)]
+        .take(kRecentCodeLanguages)
+        .toList();
+    if (recent.join(',') != recentCodeLanguages.join(',')) {
+      recentCodeLanguages = recent;
+      _repo.setSetting('recentCodeLanguages', recent);
+    }
     if (id == lastCodeLanguage) return;
     lastCodeLanguage = id;
     _repo.setSetting('lastCodeLanguage', id);
@@ -10077,6 +10092,16 @@ class AppState extends ChangeNotifier
     if (nsc is bool) navSectionsCollapsed = nsc;
     final lcl = _repo.getSetting('lastCodeLanguage');
     if (lcl is String && lcl.isNotEmpty) lastCodeLanguage = lcl;
+    final rcl = _repo.getSetting('recentCodeLanguages');
+    if (rcl is List) {
+      recentCodeLanguages = [
+        for (final r in rcl)
+          if (r is String && r.isNotEmpty) r
+      ].take(kRecentCodeLanguages).toList();
+    } else if (lastCodeLanguage != 'text') {
+      // Before Recent existed only the last pick was kept; it starts the list.
+      recentCodeLanguages = [lastCodeLanguage];
+    }
     loadCollapsedState();
     final slp = _repo.getSetting('sectionLastPage');
     if (slp is Map) {

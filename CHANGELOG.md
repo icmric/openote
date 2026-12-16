@@ -11,6 +11,10 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   Keywords and events, types, built-in `ll` functions and constants such as
   `TRUE` and `NULL_KEY` are coloured, and a pasted script is recognised as
   LSL.
+- **Search and Recent in the code language picker.** The grouped list is
+  still there, with a search box on top and the last four languages picked
+  above it. Enter takes the top result while searching; Tab and the arrow
+  keys walk the list.
 
 ### Fixed
 
