@@ -4,6 +4,14 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- **LSL in code cells** ([#114](https://github.com/icmric/openote/issues/114)).
+  Second Life's scripting language is at the end of the common languages.
+  Keywords and events, types, built-in `ll` functions and constants such as
+  `TRUE` and `NULL_KEY` are coloured, and a pasted script is recognised as
+  LSL.
+
 ### Fixed
 
 - **AltGr works everywhere on Windows** ([#57](https://github.com/icmric/openote/issues/57)).
