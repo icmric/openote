@@ -169,7 +169,10 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             code: _code.text,
             name: _name.text.trim(),
             memberId: found.needsMemberId ? _member.text.trim() : null,
-            email: found.needsEmail ? _email.text.trim() : null);
+            email: found.needsEmail ? _email.text.trim() : null,
+            waitingFor: found.isSpace
+                ? {'title': found.title, 'approver': found.approver}
+                : null);
         if (!mounted) return;
         _account = a;
         if (a.state == JoinState.approved && a.moreRequest == null) {
