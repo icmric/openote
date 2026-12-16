@@ -140,7 +140,33 @@ void main() {
       expect(flat, codeLanguages.map((l) => l.id).toList());
       expect(flat.toSet().length, flat.length, reason: 'no duplicates');
       expect(codeLanguageMenu.first.title, kRunsHereGroup);
-      expect(codeLanguageMenu.last.languages.single.id, kDefaultLanguageId);
+      expect(codeLanguageMenu.last.languages.last.id, kDefaultLanguageId);
+    });
+
+    test('teaching languages: Pseudocode, Visual Basic, and Arduino as C++',
+        () async {
+      final pseudo = languageFor('pseudocode');
+      expect(pseudo.group, codeLanguageMenu.last.title,
+          reason: 'with Plain text, being half English');
+      expect(languageFor('pseudo').id, 'pseudocode');
+      final de = await L.delegate.load(const Locale('de'));
+      final es = await L.delegate.load(const Locale('es'));
+      expect(codeLanguageNameIn(de, pseudo), 'Pseudocode');
+      expect(codeLanguageNameIn(es, pseudo), 'Pseudocódigo',
+          reason: 'a word, so it is translated like Plain text');
+      expect(codeLanguageNameIn(es, languageFor('vb')), 'Visual Basic',
+          reason: 'a name, so it is not');
+
+      final vb = languageFor('vb.net');
+      expect(vb.id, 'vb');
+      expect(languageFor('VBNET').id, 'vb');
+      expect(vb.lineComment, "'");
+      expect(vb.pairs.containsKey("'"), isFalse,
+          reason: "' starts a comment in Visual Basic");
+      expect(vb.runnable, isFalse);
+
+      expect(languageFor('arduino').id, 'cpp');
+      expect(languageFor('ino').id, 'cpp');
     });
 
     test('LSL is the last of the common languages, and does not run', () {
@@ -185,6 +211,44 @@ def area(r):
     return 3.14 * r * r
 
 print(area(2))
+''');
+    detects('vb', r'''
+Module Program
+    Sub Main()
+        Dim total As Integer = 0
+        For i = 1 To 10
+            total += i
+        Next
+        Console.WriteLine(total)
+    End Sub
+End Module
+''');
+    detects('pseudocode', r'''
+BEGIN
+    INPUT mark
+    IF mark >= 50 THEN
+        DISPLAY "Pass"
+    ELSE
+        DISPLAY "Fail"
+    ENDIF
+END
+''');
+    detects('pseudocode', r'''
+DECLARE Total : INTEGER
+Total ← 0
+FOR Count ← 1 TO 10
+    Total ← Total + Count
+NEXT Count
+''');
+    detects('cpp', r'''
+void setup() {
+  pinMode(13, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(13, HIGH);
+  delay(500);
+}
 ''');
     detects('js', r'''
 const nums = [1, 2, 3];

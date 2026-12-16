@@ -1538,6 +1538,7 @@
   "codeSearch": "Rechercher un langage",
   "codeNoMatch": "Aucun langage correspondant.",
   "codePlainText": "Texte brut",
+  "codePseudocode": "Pseudo-code",
   "codeRunStartFailed": "Impossible d’exécuter ce code.",
   "codeNothingReadable": "Le code n’a rien affiché de lisible.",
   "codeStopped": "{seconds, plural, =1{Arrêté après 1 seconde.} other{Arrêté après {seconds} secondes.}}",

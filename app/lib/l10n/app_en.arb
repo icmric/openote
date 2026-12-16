@@ -7974,6 +7974,10 @@
   "@codePlainText": {
     "description": "A code box with no programming language."
   },
+  "codePseudocode": "Pseudocode",
+  "@codePseudocode": {
+    "description": "A code box language: the step-by-step pseudocode used in school exams."
+  },
   "codeRunStartFailed": "Couldn’t run this code.",
   "@codeRunStartFailed": {
     "description": "Written into a code box’s output, in the language of whoever ran it. The error follows on the next line."

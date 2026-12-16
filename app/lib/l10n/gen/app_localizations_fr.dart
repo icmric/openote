@@ -6042,6 +6042,9 @@ class LFr extends L {
   String get codePlainText => 'Texte brut';
 
   @override
+  String get codePseudocode => 'Pseudo-code';
+
+  @override
   String get codeRunStartFailed => 'Impossible d’exécuter ce code.';
 
   @override

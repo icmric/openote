@@ -6031,6 +6031,9 @@ class LIt extends L {
   String get codePlainText => 'Testo semplice';
 
   @override
+  String get codePseudocode => 'Pseudocodice';
+
+  @override
   String get codeRunStartFailed => 'Impossibile eseguire questo codice.';
 
   @override

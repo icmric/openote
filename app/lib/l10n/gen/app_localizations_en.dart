@@ -5968,6 +5968,9 @@ class LEn extends L {
   String get codePlainText => 'Plain text';
 
   @override
+  String get codePseudocode => 'Pseudocode';
+
+  @override
   String get codeRunStartFailed => 'Couldn’t run this code.';
 
   @override

@@ -1538,6 +1538,7 @@
   "codeSearch": "搜索语言",
   "codeNoMatch": "没有匹配的语言。",
   "codePlainText": "纯文本",
+  "codePseudocode": "伪代码",
   "codeRunStartFailed": "无法运行此代码。",
   "codeNothingReadable": "代码没有输出任何可读的内容。",
   "codeStopped": "{seconds, plural, other{{seconds} 秒后已停止。}}",

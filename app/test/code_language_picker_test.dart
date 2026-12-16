@@ -39,6 +39,14 @@ void main() {
       expect(ids('java'), contains('js'));
     });
 
+    test('the teaching languages are found by their usual names', () {
+      expect(ids('vb').first, 'vb');
+      expect(ids('vb.net').first, 'vb');
+      expect(ids('visual').first, 'vb');
+      expect(ids('pseudo').first, 'pseudocode');
+      expect(ids('arduino').first, 'cpp');
+    });
+
     test('a later word of a name counts: "text" finds Plain text', () {
       expect(ids('text'), contains('text'));
     });

@@ -9335,6 +9335,12 @@ abstract class L {
   /// **'Plain text'**
   String get codePlainText;
 
+  /// A code box language: the step-by-step pseudocode used in school exams.
+  ///
+  /// In en, this message translates to:
+  /// **'Pseudocode'**
+  String get codePseudocode;
+
   /// Written into a code box’s output, in the language of whoever ran it. The error follows on the next line.
   ///
   /// In en, this message translates to:

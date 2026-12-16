@@ -140,6 +140,12 @@ void _code(_Painter p, String src, _LangCfg cfg) {
       i = j;
       continue;
     }
+    final op = _opKeywordAt(src, i, cfg);
+    if (op > 0) {
+      p.emit(src.substring(i, i + op), p.kw);
+      i += op;
+      continue;
+    }
     if (cfg.css) {
       final j = _cssToken(p, src, i, cfg);
       if (j > i) {
@@ -233,6 +239,14 @@ bool _lineCommentAt(String s, int i, _LangCfg cfg) {
     return true;
   }
   return false;
+}
+
+/// The length of the symbol keyword at [i], or 0.
+int _opKeywordAt(String s, int i, _LangCfg cfg) {
+  for (final o in cfg.opKeywords) {
+    if (s.startsWith(o, i)) return o.length;
+  }
+  return 0;
 }
 
 _Block? _blockAt(String s, int i, _LangCfg cfg) {
@@ -587,6 +601,7 @@ class _LangCfg {
     this.types = const {},
     this.lineComments = const ['//'],
     this.blockComments = _cBlock,
+    this.quotes = '"\'`',
     this.escape = _Escape.backslash,
     this.tripleQuotes = false,
     this.charQuote = false,
@@ -599,6 +614,7 @@ class _LangCfg {
     this.css = false,
     this.llBuiltins = false,
     this.capsConstants = false,
+    this.opKeywords = const [],
   });
   final Set<String> keywords;
   final Set<String> types;
@@ -608,11 +624,12 @@ class _LangCfg {
   final List<String> lineComments;
   final List<_Block> blockComments;
 
-  /// The characters that open a string: every language has `"`, `'` and
-  /// `` ` ``. Only a backtick string runs over line breaks (a JavaScript
-  /// template); any other stops at the end of its line, so one typed quote
-  /// does not colour the rest of the cell.
-  String get quotes => '"\'`';
+  /// The characters that open a string: `"`, `'` and `` ` `` unless the
+  /// language says otherwise (Visual Basic's `'` starts a comment). Only a
+  /// backtick string runs over line breaks (a JavaScript template); any
+  /// other stops at the end of its line, so one typed quote does not colour
+  /// the rest of the cell.
+  final String quotes;
   String get multiline => '`';
   final _Escape escape;
 
@@ -653,6 +670,9 @@ class _LangCfg {
 
   /// LSL: an ALL_CAPS word is a built-in constant, coloured as a number.
   final bool capsConstants;
+
+  /// Symbols that read as keywords: pseudocode's assignment arrow `←`.
+  final List<String> opKeywords;
 }
 
 const _defaultCfg = _LangCfg({});
@@ -834,6 +854,61 @@ final Map<String, _LangCfg> _langs = {
     'integer', 'float', 'string', 'key', 'vector', 'rotation', 'quaternion',
     'list'
   }, llBuiltins: true, capsConstants: true),
+  // Visual Basic (.NET): `'` and REM start a comment, a quote inside a
+  // string is written twice, and nothing cares about case.
+  'vb': const _LangCfg({
+    'addhandler', 'addressof', 'alias', 'and', 'andalso', 'as', 'byref',
+    'byval', 'call', 'case', 'catch', 'cbool', 'cbyte', 'cchar', 'cdate',
+    'cdbl', 'cdec', 'cint', 'class', 'clng', 'cobj', 'const', 'continue',
+    'csng', 'cstr', 'ctype', 'declare', 'default', 'delegate', 'dim',
+    'directcast', 'do', 'each', 'else', 'elseif', 'end', 'endif', 'enum',
+    'erase', 'error', 'event', 'exit', 'false', 'finally', 'for', 'friend',
+    'function', 'get', 'gettype', 'global', 'goto', 'handles', 'if',
+    'implements', 'imports', 'in', 'inherits', 'interface', 'is', 'isnot',
+    'let', 'lib', 'like', 'loop', 'me', 'mod', 'module', 'mustinherit',
+    'mustoverride', 'mybase', 'myclass', 'namespace', 'narrowing', 'new',
+    'next', 'not', 'nothing', 'notinheritable', 'notoverridable', 'of', 'on',
+    'operator', 'option', 'optional', 'or', 'orelse', 'overloads',
+    'overridable', 'overrides', 'paramarray', 'partial', 'private',
+    'property', 'protected', 'public', 'raiseevent', 'readonly', 'redim',
+    'removehandler', 'resume', 'return', 'select', 'set', 'shadows',
+    'shared', 'static', 'step', 'stop', 'structure', 'sub', 'synclock',
+    'then', 'throw', 'to', 'true', 'try', 'trycast', 'typeof', 'until',
+    'using', 'when', 'while', 'widening', 'with', 'withevents', 'writeonly',
+    'xor'
+  }, types: {
+    'boolean', 'byte', 'char', 'date', 'decimal', 'double', 'integer', 'long',
+    'object', 'sbyte', 'short', 'single', 'string', 'uinteger', 'ulong',
+    'ushort'
+  },
+      lineComments: ["'", 'rem'],
+      blockComments: [],
+      quotes: '"',
+      escape: _Escape.doubled,
+      caseInsensitive: true,
+      preproc: true),
+  // Exam-board pseudocode: NESA (HSC), Cambridge, OCR, AQA and AP. Its words
+  // are keywords only in capitals, so a step written in plain English stays
+  // plain; the closing words (`endif`, `endwhile`) count in lower case too,
+  // because OCR writes them that way and English never does.
+  'pseudocode': const _LangCfg({
+    'BEGIN', 'END', 'IF', 'THEN', 'ELSE', 'ELSEIF', 'ENDIF', 'CASEWHERE',
+    'CASE', 'OF', 'OTHERWISE', 'ENDCASE', 'SWITCH', 'ENDSWITCH', 'WHILE',
+    'ENDWHILE', 'REPEAT', 'UNTIL', 'TIMES', 'FOR', 'EACH', 'IN', 'TO', 'STEP',
+    'NEXT', 'ENDFOR', 'DO', 'LOOP', 'RETURN', 'RETURNS', 'DECLARE',
+    'CONSTANT', 'INPUT', 'OUTPUT', 'DISPLAY', 'PRINT', 'READ', 'WRITE',
+    'PROCEDURE', 'ENDPROCEDURE', 'FUNCTION', 'ENDFUNCTION', 'CALL', 'BYREF',
+    'BYVAL', 'AND', 'OR', 'NOT', 'MOD', 'DIV', 'TRUE', 'FALSE', 'OPENFILE',
+    'READFILE', 'WRITEFILE', 'CLOSEFILE', 'CLASS', 'ENDCLASS', 'NEW',
+    // OCR and AQA write the closing words in lower case.
+    'endif', 'elseif', 'endwhile', 'endfor', 'endswitch', 'endcase',
+    'endprocedure', 'endfunction', 'endclass', 'casewhere', 'endsub'
+  }, types: {
+    'INTEGER', 'REAL', 'STRING', 'CHAR', 'BOOLEAN', 'ARRAY', 'DATE', 'RECORD'
+  },
+      blockComments: [],
+      quotes: '"\'',
+      opKeywords: ['←', '<-']),
   'html': const _LangCfg({}, markup: true),
   'css': const _LangCfg({}, idChars: '-', css: true),
   'text': _defaultCfg,
