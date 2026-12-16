@@ -5992,6 +5992,12 @@ class LPt extends L {
   String get codeGroupWeb => 'Páginas web';
 
   @override
+  String get codeGroupMaths => 'Matemática e estatística';
+
+  @override
+  String get codeGroupHardware => 'Hardware';
+
+  @override
   String get codeGroupData => 'Arquivos de dados';
 
   @override
@@ -6014,6 +6020,9 @@ class LPt extends L {
 
   @override
   String get codePseudocode => 'Pseudocódigo';
+
+  @override
+  String get codeAssembly => 'Assembly';
 
   @override
   String get codeRunStartFailed => 'Não foi possível executar este código.';

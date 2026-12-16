@@ -270,15 +270,110 @@ void main() {
     });
   });
 
+  group('Assembly', () {
+    test('x86: instruction, registers, numbers, label and comment', () {
+      const src = 'section .data\nmsg db "Hi", 10\nsection .text\n'
+          '_start:\n    mov eax, 4     ; write\n    int 0x80';
+      expect(_in('asm', src, 'section'), _kw);
+      expect(_in('asm', src, '.data'), isNull, reason: 'an operand');
+      expect(_in('asm', src, 'msg'), _type, reason: 'a label before db');
+      expect(_in('asm', src, 'db'), _kw);
+      expect(_in('asm', src, '"Hi"'), _str);
+      expect(_in('asm', src, '_start'), _type);
+      expect(_in('asm', src, 'mov'), _kw);
+      expect(_in('asm', src, 'eax'), _type);
+      expect(_in('asm', src, '4'), _num);
+      expect(_in('asm', src, '; write'), _com);
+      expect(_in('asm', src, '0x80'), _num);
+    });
+
+    test('MIPS: # is a comment, \$t0 a register, a directive a keyword', () {
+      const src = '.text\nmain:  li \$t0, 5   # five\n        syscall';
+      expect(_in('asm', src, '.text'), _kw);
+      expect(_in('asm', src, 'main'), _type);
+      expect(_in('asm', src, 'li'), _kw);
+      expect(_in('asm', src, r'$t0'), _type);
+      expect(_in('asm', src, '# five'), _com);
+      expect(_in('asm', src, 'syscall'), _kw);
+    });
+
+    test('ARM and AQA: #5 is a number, not a comment', () {
+      const src = 'MOV R0, #5\nloop: SUB R0, R0, #1\n  BNE loop // again';
+      expect(_in('asm', src, 'MOV'), _kw);
+      expect(_in('asm', src, 'R0'), _type);
+      expect(_in('asm', src, '#5'), _num);
+      expect(_in('asm', src, '#1'), _num);
+      expect(_in('asm', src, '// again'), _com);
+    });
+
+    test("Little Man Computer: a bare label before the instruction", () {
+      const src = '        INP\nloop    SUB one\n        BRP loop\none     DAT 1';
+      expect(_in('asm', src, 'INP'), _kw);
+      expect(_in('asm', src, 'loop'), _type);
+      expect(_in('asm', src, 'SUB'), _kw);
+      expect(_in('asm', src, 'BRP'), _kw);
+      expect(_in('asm', 'one     DAT 1', 'one'), _type);
+      expect(_in('asm', src, 'DAT'), _kw);
+      expect(_in('asm', 'BRA loop', 'BRA'), _kw,
+          reason: 'an instruction and its operand, not a label');
+      expect(_in('asm', 'loop HLT', 'loop'), _type);
+    });
+  });
+
+  group('MATLAB', () {
+    test("' after a name or bracket transposes; elsewhere it is a string", () {
+      const src = "B = A';\nC = x(1)';\nname = 'it''s';";
+      expect(_in('matlab', src, "B = A';".substring(4)), isNull);
+      expect(_in('matlab', src, "'it''s'"), _str);
+      expect(_in('matlab', src, 'B'), isNull);
+    });
+
+    test('% comments, and %{ %} blocks only alone on their lines', () {
+      const src = "x = 1; % one\n%{\nall of this\n%}\ny = 2;";
+      expect(_in('matlab', src, '% one'), _com);
+      expect(_in('matlab', src, '%{\nall of this\n%}'), _com);
+      expect(_in('matlab', src, '2'), _num);
+      const inline = 'x = 1; %{ not a block\ny = 2;';
+      expect(_in('matlab', inline, '%{ not a block'), _com);
+      expect(_in('matlab', inline, '2'), _num,
+          reason: 'only a line comment, so y = 2 is code');
+    });
+
+    test('keywords', () {
+      const src = 'function y = f(x)\n  if x > 0\n    y = x;\n  end\nend';
+      expect(_in('matlab', src, 'function'), _kw);
+      expect(_in('matlab', src, 'if'), _kw);
+    });
+  });
+
+  group('R', () {
+    test('arrows and pipes are keywords, and a dot belongs to its name', () {
+      const src = 'df <- data.frame(x = c(1, 2))\ndf |> head()\nis.na(NA)';
+      expect(_in('r', src, '<-'), _kw);
+      expect(_in('r', src, '|>'), _kw);
+      expect(_in('r', src, 'data.frame'), isNull, reason: 'one name');
+      expect(_in('r', src, 'is.na'), isNull);
+      expect(_in('r', src, 'NA'), _kw);
+    });
+
+    test('# comments, and both quotes', () {
+      const src = "x <- 'a' # note\ny <- \"b\"";
+      expect(_in('r', src, '# note'), _com);
+      expect(_in('r', src, "'a'"), _str);
+      expect(_in('r', src, '"b"'), _str);
+    });
+  });
+
   test('every language copes with any input, half-typed or odd', () {
     const odd = [
       '', '"', "'", '`', '/*', '"""', "'''", '<', '</', '<!--', '<a', '#',
       '--', '@', '.', '&', '\\', '{-', 'x"\\', "'\\", '<style>', '<script ',
-      '←', '<-', 'REM', 'rem', '""', '"a""', '#Region',
+      '←', '<-', 'REM', 'rem', '""', '"a""', '#Region', '%{', '%{\n', "A'",
+      "#'", '#-', '\$', '%', 'x:', 'loop LDA', ';', '\n\n',
     ];
     for (final lang in ['python', 'sql', 'html', 'css', 'rust', 'dart', 'js',
         'c', 'cpp', 'csharp', 'bash', 'json', 'yaml', 'text', 'vb',
-        'pseudocode']) {
+        'pseudocode', 'asm', 'matlab', 'r']) {
       for (final s in odd) {
         final spans = highlightCode(s, lang, false);
         expect(spans.map((x) => x.text).join(), s,

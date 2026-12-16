@@ -5996,6 +5996,12 @@ class LEs extends L {
   String get codeGroupWeb => 'Páginas web';
 
   @override
+  String get codeGroupMaths => 'Matemáticas y estadística';
+
+  @override
+  String get codeGroupHardware => 'Hardware';
+
+  @override
   String get codeGroupData => 'Archivos de datos';
 
   @override
@@ -6018,6 +6024,9 @@ class LEs extends L {
 
   @override
   String get codePseudocode => 'Pseudocódigo';
+
+  @override
+  String get codeAssembly => 'Ensamblador';
 
   @override
   String get codeRunStartFailed => 'No se pudo ejecutar este código.';

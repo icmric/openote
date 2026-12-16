@@ -6021,6 +6021,12 @@ class LFr extends L {
   String get codeGroupWeb => 'Pages web';
 
   @override
+  String get codeGroupMaths => 'Mathématiques et statistiques';
+
+  @override
+  String get codeGroupHardware => 'Matériel';
+
+  @override
   String get codeGroupData => 'Fichiers de données';
 
   @override
@@ -6043,6 +6049,9 @@ class LFr extends L {
 
   @override
   String get codePseudocode => 'Pseudo-code';
+
+  @override
+  String get codeAssembly => 'Assembleur';
 
   @override
   String get codeRunStartFailed => 'Impossible d’exécuter ce code.';

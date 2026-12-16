@@ -35,6 +35,8 @@ const String kRunsHereGroup = 'runsHere';
 const String _cFamily = 'cFamily';
 const String _common = 'common';
 const String _web = 'web';
+const String _maths = 'maths';
+const String _hardware = 'hardware';
 const String _data = 'data';
 const String _terminal = 'terminal';
 const String _plain = 'plain';
@@ -45,16 +47,20 @@ String codeGroupIn(L l, String group) => switch (group) {
       _cFamily => l.codeGroupCFamily,
       _common => l.codeGroupCommon,
       _web => l.codeGroupWeb,
+      _maths => l.codeGroupMaths,
+      _hardware => l.codeGroupHardware,
       _data => l.codeGroupData,
       _terminal => l.codeGroupTerminal,
       _ => l.codeGroupPlain,
     };
 
 /// A language's name as a person reads it. Names are the same everywhere
-/// (*Python*, *C++*) except *Plain text* and *Pseudocode*, which are words.
+/// (*Python*, *C++*) except *Plain text*, *Pseudocode* and *Assembly*, which
+/// are words.
 String codeLanguageNameIn(L l, CodeLanguage lang) => switch (lang.id) {
       kDefaultLanguageId => l.codePlainText,
       'pseudocode' => l.codePseudocode,
+      'asm' => l.codeAssembly,
       _ => lang.name,
     };
 
@@ -235,6 +241,38 @@ const List<CodeLanguage> codeLanguages = [
       indent: 4,
       lineComment: '//',
       quotes: {'"', "'"}),
+
+  // Engineering and statistics courses.
+  CodeLanguage(
+      id: 'matlab',
+      // stays-english: a language's name, the same in every language
+      name: 'MATLAB',
+      group: _maths,
+      aliases: ['octave'],
+      indent: 4,
+      lineComment: '%',
+      // `'` is also the transpose, so it does not pair.
+      quotes: {'"'}),
+  CodeLanguage(
+      id: 'r',
+      name: 'R',
+      group: _maths,
+      aliases: ['rscript', 'rlang'],
+      lineComment: '#',
+      quotes: {'"', "'"}),
+
+  // One assembly for every instruction set a course uses: x86, MIPS, ARM,
+  // Little Man Computer, and the AQA and Cambridge sets.
+  CodeLanguage(
+      id: 'asm',
+      // stays-english: worded on screen by codeLanguageNameIn
+      name: 'Assembly',
+      group: _hardware,
+      aliases: ['assembly', 'nasm', 'masm', 'gas', 's', 'x86asm', 'mips',
+          'armasm', 'arm', 'lmc'],
+      indent: 4,
+      lineComment: ';',
+      quotes: {'"'}),
 
   CodeLanguage(id: 'json', name: 'JSON', group: _data, quotes: {'"'}),
   CodeLanguage(
@@ -436,6 +474,38 @@ final Map<String, List<(RegExp, int)>> _markers = {
     (_m(r'^\s*(OUTPUT|DISPLAY|INPUT|PRINT)\b'), 2),
     (_m(r'^\s*(IF|WHILE|REPEAT|FOR)\b'), 2),
     (_m(r';\s*$|[{}]'), -4),
+  ],
+  'matlab': [
+    (_m(r'^\s*function\s+(\[[^\]]*\]|\w+)\s*=\s*\w+\s*\('), 6),
+    (_m(r'^\s*%[{}]?\s*$|^\s*%\s'), 2),
+    (_m(r'\b(disp|fprintf|zeros|ones|linspace|plot|numel)\s*\('), 3),
+    (_m(r'^\s*end\s*$'), 2),
+    (_m(r'^\s*for \w+\s*=\s*\d+:'), 4),
+    (_m(r"\w\.?\*|\w\.\^|\w'"), 1),
+    (_m(r'[{}]\s*$|#include|\bdef \w|\bprint\('), -4),
+  ],
+  'r': [
+    (_m(r'^\s*library\(\w+\)'), 6),
+    (_m(r'\w\s*<-\s*\S'), 4),
+    (_m(r'\b(ggplot|data\.frame|read\.csv|tibble|aes)\s*\('), 5),
+    (_m(r'\bc\('), 2),
+    (_m(r'%>%|\|>'), 3),
+    (_m(r'\bfunction\s*\([^)]*\)\s*\{'), 1),
+    (_m(r'\b(ENDIF|ENDWHILE|DECLARE|OUTPUT)\b|←'), -6),
+  ],
+  'asm': [
+    (_m(r'^\s*(section|segment)\s+\.(text|data|bss)'), 7),
+    (_m(r'^\s*\.(text|data|globl|global|section|word|asciiz?)\b'), 6),
+    (_m(r'^\s*(mov|movl|movq|push|pop|syscall|li|la|lw|sw|addi|ldr|str)\s',
+        ignoreCase: true), 3),
+    (_m(r'\$(t|s|a|v)\d\b|%(r|e)[a-ds][xip]\b'), 4),
+    // Little Man Computer.
+    (_m(r'^\s*(INP|OUT|HLT)\s*$'), 4),
+    (_m(r'^\s*(\w+\s+)?(LDA|STA|ADD|SUB|BRZ|BRP|BRA)\s+\w+\s*$'), 3),
+    (_m(r'^\s*\w+\s+DAT\b'), 3),
+    (_m(r'^\s*\w+:'), 1),
+    (_m(r'^\s*\w+(\s+\w+)?\s+[^;]*;\s'), 1),
+    (_m(r'[{}()]\s*$|#include'), -5),
   ],
   'java': [
     (_m(r'\bSystem\.out\.print'), 6),

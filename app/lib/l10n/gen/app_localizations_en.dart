@@ -5947,6 +5947,12 @@ class LEn extends L {
   String get codeGroupWeb => 'Web pages';
 
   @override
+  String get codeGroupMaths => 'Maths and statistics';
+
+  @override
+  String get codeGroupHardware => 'Hardware';
+
+  @override
   String get codeGroupData => 'Data files';
 
   @override
@@ -5969,6 +5975,9 @@ class LEn extends L {
 
   @override
   String get codePseudocode => 'Pseudocode';
+
+  @override
+  String get codeAssembly => 'Assembly';
 
   @override
   String get codeRunStartFailed => 'Couldn’t run this code.';

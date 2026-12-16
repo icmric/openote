@@ -6010,6 +6010,12 @@ class LIt extends L {
   String get codeGroupWeb => 'Pagine web';
 
   @override
+  String get codeGroupMaths => 'Matematica e statistica';
+
+  @override
+  String get codeGroupHardware => 'Hardware';
+
+  @override
   String get codeGroupData => 'File di dati';
 
   @override
@@ -6032,6 +6038,9 @@ class LIt extends L {
 
   @override
   String get codePseudocode => 'Pseudocodice';
+
+  @override
+  String get codeAssembly => 'Assembly';
 
   @override
   String get codeRunStartFailed => 'Impossibile eseguire questo codice.';

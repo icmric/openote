@@ -9293,6 +9293,18 @@ abstract class L {
   /// **'Web pages'**
   String get codeGroupWeb;
 
+  /// A group in the code box language list: MATLAB and R.
+  ///
+  /// In en, this message translates to:
+  /// **'Maths and statistics'**
+  String get codeGroupMaths;
+
+  /// A group in the code box language list: assembly and hardware description languages.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware'**
+  String get codeGroupHardware;
+
   /// A group in the programming-language picker.
   ///
   /// In en, this message translates to:
@@ -9340,6 +9352,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Pseudocode'**
   String get codePseudocode;
+
+  /// A code box language: assembly language, for any instruction set.
+  ///
+  /// In en, this message translates to:
+  /// **'Assembly'**
+  String get codeAssembly;
 
   /// Written into a code box’s output, in the language of whoever ran it. The error follows on the next line.
   ///

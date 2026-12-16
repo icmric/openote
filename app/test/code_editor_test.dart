@@ -143,7 +143,7 @@ void main() {
       expect(codeLanguageMenu.last.languages.last.id, kDefaultLanguageId);
     });
 
-    test('teaching languages: Pseudocode, Visual Basic, and Arduino as C++',
+    test('teaching languages: names, aliases, groups and pairs',
         () async {
       final pseudo = languageFor('pseudocode');
       expect(pseudo.group, codeLanguageMenu.last.title,
@@ -154,6 +154,8 @@ void main() {
       expect(codeLanguageNameIn(de, pseudo), 'Pseudocode');
       expect(codeLanguageNameIn(es, pseudo), 'Pseudocódigo',
           reason: 'a word, so it is translated like Plain text');
+      expect(codeLanguageNameIn(de, languageFor('asm')), 'Assembler',
+          reason: 'a word too');
       expect(codeLanguageNameIn(es, languageFor('vb')), 'Visual Basic',
           reason: 'a name, so it is not');
 
@@ -165,6 +167,15 @@ void main() {
           reason: "' starts a comment in Visual Basic");
       expect(vb.runnable, isFalse);
 
+      expect(languageFor('octave').id, 'matlab');
+      expect(languageFor('mips').id, 'asm');
+      expect(languageFor('lmc').id, 'asm');
+      expect(languageFor('R').id, 'r');
+      final en = await L.delegate.load(const Locale('en'));
+      expect(codeGroupIn(en, languageFor('r').group), 'Maths and statistics');
+      expect(codeGroupIn(en, languageFor('asm').group), 'Hardware');
+      expect(languageFor('matlab').pairs.containsKey("'"), isFalse,
+          reason: "A' is a transpose");
       expect(languageFor('arduino').id, 'cpp');
       expect(languageFor('ino').id, 'cpp');
     });
@@ -239,6 +250,41 @@ Total ← 0
 FOR Count ← 1 TO 10
     Total ← Total + Count
 NEXT Count
+''');
+    detects('asm', r'''
+section .data
+    msg db "Hello", 10
+section .text
+    global _start
+_start:
+    mov eax, 4
+    int 0x80
+''');
+    detects('asm', r'''
+        .text
+main:   li $t0, 5
+        li $v0, 1
+        syscall
+''');
+    detects('asm', r'''
+        INP
+        STA first
+        INP
+        ADD first
+        OUT
+        HLT
+first   DAT
+''');
+    detects('matlab', r'''
+function y = square(x)
+    % Square each element
+    y = x.^2;
+end
+''');
+    detects('r', r'''
+library(ggplot2)
+marks <- c(52, 71, 88)
+mean(marks)
 ''');
     detects('cpp', r'''
 void setup() {
