@@ -6030,6 +6030,15 @@ class LFr extends L {
   String get codeGroupPlain => 'Brut';
 
   @override
+  String get codeGroupRecent => 'Récents';
+
+  @override
+  String get codeSearch => 'Rechercher un langage';
+
+  @override
+  String get codeNoMatch => 'Aucun langage correspondant.';
+
+  @override
   String get codePlainText => 'Texte brut';
 
   @override

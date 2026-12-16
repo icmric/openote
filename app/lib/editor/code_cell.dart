@@ -9,9 +9,9 @@ import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
-import '../ui/onote_dialog.dart';
 import '../ui/run_warning.dart';
 import 'code_highlight.dart';
+import 'code_language_picker.dart';
 import 'code_languages.dart';
 import 'wrap_selection.dart';
 
@@ -575,48 +575,8 @@ class _CodeCellState extends State<CodeCell> {
 
   Future<void> _pickLanguage() async {
     final current = _language.id;
-    final choice = await showOnoteDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text(L.of(context).codeLanguage),
-        children: [
-          for (final group in codeLanguageMenu) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 2),
-              child: Text(codeGroupIn(L.of(context), group.title),
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: context.surfaces.textDisabled)),
-            ),
-            // Indented under their heading, so C, C++ and C# read as one
-            // family rather than three unrelated rows.
-            for (final l in group.languages)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, l.id),
-                padding: const EdgeInsets.fromLTRB(36, 8, 20, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(codeLanguageNameIn(L.of(context), l),
-                          style: TextStyle(
-                              fontWeight: l.id == current
-                                  ? FontWeight.w700
-                                  : FontWeight.w400)),
-                    ),
-                    if (l.runnable) _runsHereBadge(context),
-                    if (l.id == current)
-                      const Padding(
-                        padding: EdgeInsets.only(left: 8),
-                        child: Icon(Icons.check, size: 16),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
+    final choice = await showCodeLanguagePicker(context,
+        current: current, recent: widget.app.recentCodeLanguages);
     if (choice == null || choice == current) return;
     _save((c) {
       c['language'] = choice;
@@ -629,25 +589,5 @@ class _CodeCellState extends State<CodeCell> {
     // Only from this line, which is the menu: a DETECTED language is the app
     // guessing, and a guess must not steer the block after it.
     widget.app.rememberCodeLanguage(choice);
-  }
-
-  /// The mark on the languages that actually execute here. Plain words and
-  /// the same play arrow as the Run button, so the promise the menu makes is
-  /// the button the block will grow.
-  Widget _runsHereBadge(BuildContext context) {
-    final c = Theme.of(context).colorScheme.primary;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(5, 1, 7, 1),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.play_arrow, size: 11, color: c),
-        Text(L.of(context).runWarningRun,
-            style:
-                TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: c)),
-      ]),
-    );
   }
 }

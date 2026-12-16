@@ -29,6 +29,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/editor/code_language_picker.dart';
 import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
@@ -1034,6 +1035,25 @@ void main() {
       await t.enterText(
           find.byKey(const ValueKey('onenote-merge-name')), 'Year 12');
       // A blinking cursor never lets the picture settle.
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
+    // The code language picker: Recent above the groups.
+    'code-language': (t, app, c) async {
+      unawaited(showCodeLanguagePicker(c,
+          current: 'python', recent: const ['python', 'sql', 'cpp']));
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
+    // The same picker while searching: one list, the top row tinted.
+    'code-language-search': (t, app, c) async {
+      unawaited(showCodeLanguagePicker(c, current: 'text'));
+      await t.pumpAndSettle();
+      await t.enterText(
+          find.descendant(
+              of: find.byType(CodeLanguagePicker),
+              matching: find.byType(TextField)),
+          'java');
+      await t.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
     },
   };

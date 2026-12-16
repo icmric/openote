@@ -540,6 +540,7 @@ sure", as its confirm. Red is for loss and failure; it is never decoration.
 ### 7a.3 Dialogs & pickers
 - Dialogs are for **choices too rich for a menu** (colour wheel, font list, recycle bin, version history). `radius-xl`, max-height 60% of window, content scrolls — never the chrome.
 - **Pickers over ~10 options are searchable** (font picker). Lists render each option in its own value where meaningful (fonts in their face, colours as swatches).
+- **Code language picker** (built 16 Dec; `editor/code_language_picker.dart`): the grouped list stays (*Runs on this device*, then the families, then *Plain text*), with a search box on top that has the keyboard from the start, and **Recent** (the last four languages picked, newest first) above the groups. Typing turns the list into one list, best match first (a name, id or alias, exact before a start before a later word before anywhere), with the top row tinted; **Enter takes the top row**. Down from the search box, and Tab, walk the rows; Up from the first row goes back to the search box; Enter or Space picks a row. *No matching languages.* when a search finds nothing.
 - Enter = confirm/primary, Esc = cancel, focus starts in the search field where present.
 - **Colour picker standard** (built 30 Nov; `ui/color_picker.dart`, board *Colour picker*): a **panel that drops under the button** that opened it (a sheet from the bottom under 600 px wide), not a dialog. Top to bottom: the way back (*Automatic* for text and pen, *No highlight*, *No background*), **Suggested** (Openote's own colours for the job: the pen colours, or the highlighter's), one grid of ten hues in a pale, full and dark shade plus six greys, **My colours** (made on the wheel, newest first, sixteen at most, each with a × on hover and *Remove* on right-click or long press, Undo in the panel, ending in a dashed + that opens the wheel), and **More colours**: a wheel, one Brightness slider, the colour shown as it will look, the hex code, and one primary button, **Use**, which applies the colour and keeps it in My colours. One click on a swatch applies and closes; with the wheel open a swatch loads it and a second click uses it. No RGB or transparency sliders; a stored `RRGGBBAA` colour still reads and writes.
 - **One of several, explained: a choice card** (`ui/choice_card.dart`). A bordered card with a radio, a name and one line saying what it means; the chosen one is outlined in the ink hue on a faint tint. Used by Export's formats, a merge's *Each as a group* / *As loose sections*, and the OneNote import's *Separate notebooks* / *One notebook*. Not for two words that need no line under them (use a segmented control).
@@ -952,7 +953,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Subpage** | A page tucked under another (up to two deep) | sub-page |
 | **Page and subpages** | A page together with the ones under it, as in Export | page group |
 | **Favourite** | A page you chose to keep in the favourites list | |
-| **Recent** | Pages opened lately | |
+| **Recent** | Pages opened lately; in the code language picker, languages picked lately | |
 | **Passcode** | The code that hides a page or section inside Openote. Verbs: **Lock**, **Unlock** | password |
 
 **On a page**

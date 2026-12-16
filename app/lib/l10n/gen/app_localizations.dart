@@ -9311,6 +9311,24 @@ abstract class L {
   /// **'Plain'**
   String get codeGroupPlain;
 
+  /// A group at the top of the programming-language picker: the languages the person picked lately.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get codeGroupRecent;
+
+  /// Hint in the search box of the programming-language picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Search languages'**
+  String get codeSearch;
+
+  /// Shown in the programming-language picker when nothing matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching languages.'**
+  String get codeNoMatch;
+
   /// A code box with no programming language.
   ///
   /// In en, this message translates to:

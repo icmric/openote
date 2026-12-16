@@ -5956,6 +5956,15 @@ class LEn extends L {
   String get codeGroupPlain => 'Plain';
 
   @override
+  String get codeGroupRecent => 'Recent';
+
+  @override
+  String get codeSearch => 'Search languages';
+
+  @override
+  String get codeNoMatch => 'No matching languages.';
+
+  @override
   String get codePlainText => 'Plain text';
 
   @override
