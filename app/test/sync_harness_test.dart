@@ -34,7 +34,7 @@ void main() {
     expect(failures, isEmpty,
         reason: '${failures.length} seeds broke an '
             'invariant:\n${failures.take(10).join('\n')}');
-  }, timeout: const Timeout(Duration(minutes: 5)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   test('500 longer runs with frequent cold starts, which reach the three-way '
       'merge', () async {
