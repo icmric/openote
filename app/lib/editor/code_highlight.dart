@@ -168,9 +168,15 @@ List<TextSpan> highlightCode(String src, String language, bool dark) {
       // which is how C++ reads without a symbol table.
       final style = cfg.keywords.contains(word)
           ? kwStyle
-          : cfg.types.contains(word) || (cfg.scopeOp && src.startsWith('::', j))
+          : cfg.types.contains(word) ||
+                  (cfg.scopeOp && src.startsWith('::', j)) ||
+                  (cfg.llBuiltins && _isLlBuiltin(word))
               ? typeStyle
-              : null;
+              // A built-in constant reads as the literal it stands for —
+              // `TRUE`, `PI`, `ZERO_VECTOR` are values, like `1` and `0.5`.
+              : cfg.capsConstants && _isAllCaps(word)
+                  ? numStyle
+                  : null;
       emit(word, style);
       i = j;
       continue;
@@ -201,6 +207,28 @@ bool _lineBlankBefore(String s, int i) {
   return true;
 }
 
+/// LSL's built-in functions are `ll` and a capital: `llSay`, `llOwnerSay`,
+/// `llList2String`. A rule rather than the list, which runs to several
+/// hundred names and grows with every Second Life release.
+bool _isLlBuiltin(String w) =>
+    w.length > 2 &&
+    w.startsWith('ll') &&
+    w.codeUnitAt(2) >= 0x41 &&
+    w.codeUnitAt(2) <= 0x5A;
+
+/// `TRUE`, `PI`, `NULL_KEY`, `PERMISSION_TAKE_CONTROLS`: two characters at
+/// least, a capital first and no lower case. A lone `A` is a variable.
+bool _isAllCaps(String w) {
+  if (w.length < 2) return false;
+  final first = w.codeUnitAt(0);
+  if (first < 0x41 || first > 0x5A) return false;
+  for (var k = 1; k < w.length; k++) {
+    final c = w.codeUnitAt(k);
+    if (c >= 0x61 && c <= 0x7A) return false;
+  }
+  return true;
+}
+
 bool _isDigit(int c) => c >= 0x30 && c <= 0x39;
 bool _isNumChar(int c) =>
     _isDigit(c) ||
@@ -224,6 +252,8 @@ class _LangCfg {
     this.preproc = false,
     this.scopeOp = false,
     this.attributes = false,
+    this.llBuiltins = false,
+    this.capsConstants = false,
   });
   final Set<String> keywords;
   final Set<String> types;
@@ -239,6 +269,13 @@ class _LangCfg {
 
   /// `[Attribute]` on its own line.
   final bool attributes;
+
+  /// LSL: `llSay` and the rest of `ll` + capital are built-in functions,
+  /// coloured as types.
+  final bool llBuiltins;
+
+  /// LSL: an ALL_CAPS word is a built-in constant, coloured as a number.
+  final bool capsConstants;
 }
 
 const _defaultCfg = _LangCfg({});
@@ -387,6 +424,27 @@ final Map<String, _LangCfg> _langs = {
   'yaml': const _LangCfg({'true', 'false', 'null', 'yes', 'no'},
       cLike: false, hash: true),
   'json': const _LangCfg({'true', 'false', 'null'}, cLike: false),
+  // LSL (#114). Events (`state_entry`, `touch_start`) are reserved names, so
+  // they colour with the keywords; built-in functions and constants follow
+  // the two rules above rather than lists.
+  'lsl': const _LangCfg({
+    'default', 'state', 'jump', 'return', 'if', 'else', 'for', 'do', 'while',
+    'print',
+    // Events.
+    'state_entry', 'state_exit', 'touch_start', 'touch', 'touch_end',
+    'collision_start', 'collision', 'collision_end', 'land_collision_start',
+    'land_collision', 'land_collision_end', 'timer', 'listen', 'sensor',
+    'no_sensor', 'control', 'at_target', 'not_at_target', 'at_rot_target',
+    'not_at_rot_target', 'money', 'email', 'run_time_permissions', 'changed',
+    'attach', 'dataserver', 'moving_start', 'moving_end', 'object_rez',
+    'remote_data', 'http_response', 'http_request', 'link_message', 'on_rez',
+    'path_update', 'transaction_result', 'experience_permissions',
+    'experience_permissions_denied', 'linkset_data', 'game_control',
+    'on_damage', 'final_damage', 'on_death'
+  }, types: {
+    'integer', 'float', 'string', 'key', 'vector', 'rotation', 'quaternion',
+    'list'
+  }, llBuiltins: true, capsConstants: true),
   'html': const _LangCfg({}),
   'css': const _LangCfg({}),
   'text': _defaultCfg,

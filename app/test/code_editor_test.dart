@@ -143,6 +143,26 @@ void main() {
       expect(codeLanguageMenu.last.languages.single.id, kDefaultLanguageId);
     });
 
+    test('LSL is the last of the common languages, and does not run', () {
+      final lsl = languageFor('lsl');
+      expect(lsl.id, 'lsl');
+      expect(lsl.name, 'LSL');
+      expect(languageFor('LSL').id, 'lsl', reason: 'a ```LSL fence');
+      final common = [
+        for (final l in codeLanguages)
+          if (l.group == 'common') l.id
+      ];
+      expect(common.last, 'lsl',
+          reason: 'the existing group, so no new title to translate');
+      expect(lsl.runnable, isFalse);
+      expect(lsl.lineComment, '//');
+      expect(lsl.pairs.containsKey('"'), isTrue);
+      expect(lsl.pairs.containsKey("'"), isFalse,
+          reason: 'LSL strings are double-quoted only');
+      expect(lsl.pairs.containsKey('<'), isFalse,
+          reason: '< opens a vector and is also less-than');
+    });
+
     test('pairing and wrap-on-selection agree on the pair set', () {
       expect(languageFor('dart').pairs, WrapSelectionFormatter.bracketPairs,
           reason: 'typing ( with a selection wraps, without one pairs — one '
@@ -301,6 +321,33 @@ weekly: true
   padding: 8px;
 }
 ''');
+
+    detects('lsl', r'''
+default
+{
+    state_entry()
+    {
+        llSay(0, "Hello, Avatar!");
+    }
+
+    touch_start(integer total_number)
+    {
+        llSay(0, "Touched.");
+    }
+}
+''');
+
+    test('a C switch with a default case is not LSL', () {
+      expect(
+          detectLanguage('#include <stdio.h>\n'
+              'int main(void) {\n'
+              '    switch (x) {\n'
+              '    default:\n'
+              '        printf("x");\n'
+              '    }\n'
+              '}\n'),
+          'c');
+    });
 
     test('C is not mistaken for C++, nor C++ for C', () {
       expect(detectLanguage('#include <stdio.h>\nint main() { printf("x"); }'),
@@ -648,6 +695,71 @@ weekly: true
       final spans = highlightCode('  a[0] = b[1];', 'csharp', false);
       expect(spans.any((s) => s.text?.contains('[0]') == true && s.style != null),
           isFalse);
+    });
+  });
+
+  group('highlighting LSL', () {
+    TextSpan? spanOf(List<TextSpan> spans, String text) {
+      for (final s in spans) {
+        if (s.text == text) return s;
+      }
+      return null;
+    }
+
+    const src = 'integer count = 0;\n'
+        'default\n'
+        '{\n'
+        '    state_entry()\n'
+        '    {\n'
+        '        llSetText("Ready", <1.0, 1.0, 1.0>, 1.0);\n'
+        '        llListen(PUBLIC_CHANNEL, "", NULL_KEY, "");\n'
+        '        if (TRUE) state ready;\n'
+        '    }\n'
+        '}\n';
+    final spans = highlightCode(src, 'lsl', false);
+    TextStyle? styleOf(String text) => spanOf(spans, text)?.style;
+
+    test('keywords and events take the keyword colour', () {
+      expect(styleOf('default'), isNotNull);
+      expect(styleOf('state_entry'), styleOf('default'),
+          reason: 'an event name is reserved, like a keyword');
+      expect(styleOf('state'), styleOf('default'));
+    });
+
+    test('built-in functions take the type colour', () {
+      expect(styleOf('integer'), isNotNull);
+      expect(styleOf('llSetText'), styleOf('integer'));
+      expect(styleOf('llListen'), styleOf('integer'));
+    });
+
+    test('built-in constants take the number colour', () {
+      expect(styleOf('0'), isNotNull);
+      expect(styleOf('TRUE'), styleOf('0'));
+      expect(styleOf('NULL_KEY'), styleOf('0'));
+      expect(styleOf('PUBLIC_CHANNEL'), styleOf('0'));
+    });
+
+    /// The text of every coloured span, in order.
+    List<String?> coloured(List<TextSpan> spans) =>
+        [for (final s in spans) if (s.style != null) s.text];
+
+    test('a vector literal colours its numbers and nothing else', () {
+      expect(
+          coloured(highlightCode('vector v = <1.0, 2, 3.5>;', 'lsl', false)),
+          ['vector', '1.0', '2', '3.5'],
+          reason: '< and > are operators, not brackets or a tag');
+    });
+
+    test("the script's own names are not taken for built-ins", () {
+      expect(
+          coloured(highlightCode(
+              'integer llama = A + count + allSay;', 'lsl', false)),
+          ['integer']);
+    });
+
+    test('the rules stay in LSL', () {
+      expect(coloured(highlightCode('int x = TRUE + llSay(1);', 'c', false)),
+          ['int', '1']);
     });
   });
 

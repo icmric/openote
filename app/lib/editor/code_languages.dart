@@ -198,6 +198,18 @@ const List<CodeLanguage> codeLanguages = [
       group: _common,
       aliases: ['typescript', 'tsx'],
       lineComment: '//'),
+  // Second Life's scripting language (#114). Last in the group because it is
+  // the least common of them, not in a group of its own, which would need a
+  // new title in every language for one entry. Double quotes only: LSL has no
+  // other string, and `<` never pairs because a vector `<1, 2, 3>` and
+  // less-than are the same character.
+  CodeLanguage(
+      id: 'lsl',
+      name: 'LSL',
+      group: _common,
+      indent: 4,
+      lineComment: '//',
+      quotes: {'"'}),
 
   CodeLanguage(id: 'html', name: 'HTML', group: _web, aliases: ['htm']),
   CodeLanguage(id: 'css', name: 'CSS', group: _web, aliases: ['scss', 'less']),
@@ -360,6 +372,19 @@ final Map<String, List<(RegExp, int)>> _markers = {
     (_m(r'\bpublic\s+(class|static|void|int|string|async|override)\b'), 3),
     (_m(r'\bvar \w+\s*='), 1),
     (_m(r'#include\b|\bstd::'), -6),
+  ],
+  // Every LSL script opens in `default`, a state, and its events have fixed
+  // names. `default` alone on its line (or with its brace), never `default:`,
+  // which is a C switch.
+  'lsl': [
+    (_m(r'^\s*default\s*(\{\s*)?$'), 5),
+    (_m(r'^\s*state_entry\s*\(\s*\)'), 6),
+    (_m(r'^\s*state \w+\s*;|^\s*state \w+\s*(\{\s*)?$'), 4),
+    (_m(r'\bll[A-Z]\w*\s*\('), 4),
+    (_m(r'^\s*(touch_start|listen|timer|on_rez|changed|link_message)\s*\('),
+        3),
+    (_m(r'\b(integer|key|vector|rotation)\s+\w+\s*[=;,)]'), 2),
+    (_m(r'#include\b|\bstd::|\bprintf\s*\(|\bclass \w'), -6),
   ],
   'java': [
     (_m(r'\bSystem\.out\.print'), 6),
