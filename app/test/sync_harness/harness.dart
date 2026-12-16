@@ -35,6 +35,8 @@ import 'package:openote/sync/op.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/page_snapshot.dart';
 import 'package:openote/sync/pull_pipeline.dart';
+import 'package:openote/sync/server_inbox.dart';
+import 'package:openote/sync/server_wire.dart';
 import 'package:openote/sync/sync_recorder.dart';
 
 import 'digest.dart';
@@ -383,14 +385,91 @@ class SimNet {
   }
 }
 
+/// The same network through an Openote Server (docs/server/13 §11): each
+/// device's new lines go up as batches that the server numbers in arrival
+/// order, and each device takes them back in that order through the app's
+/// own [ServerInbox] into its log folder. Deliveries interleave devices
+/// freely, as a server does.
+class ServerNet extends SimNet {
+  ServerNet(super.devices);
+
+  /// Stored batches, position = index + 1.
+  final List<Frame> _stored = [];
+  final Map<String, int> _uploaded = {};
+  final Map<String, ServerInbox> _inboxes = {};
+
+  ServerInbox _inbox(SimDevice d) => _inboxes.putIfAbsent(d.name, () {
+        final i = ServerInbox(d.store.dir.path, self: d.name);
+        i.welcome({'epoch': 'e1', 'level': 'write', 'state': 'active',
+            'lastPos': 0, 'logs': const []});
+        return i;
+      });
+
+  void _upload(SimDevice src, int? max) {
+    final lines = _lines(src);
+    final done = _uploaded[src.name] ?? 0;
+    if (done >= lines.length) return;
+    final end = max == null ? lines.length : min(lines.length, done + max);
+    final part = lines.sublist(done, end);
+    final first = Op.decode(part.first)!.seq;
+    final last = Op.decode(part.last)!.seq;
+    final b = encodeBatch(part);
+    _stored.add(Frame({
+      't': 'batch',
+      'pos': _stored.length + 1,
+      'log': src.name,
+      'device': src.name,
+      'firstSeq': first,
+      'lastSeq': last,
+      'size': b.body.length,
+      'codec': b.codec,
+    }, b.body));
+    _uploaded[src.name] = end;
+  }
+
+  @override
+  int deliver(SimDevice src, SimDevice dst, {int? max}) {
+    _upload(src, max);
+    if (src == dst) return 0;
+    final inbox = _inbox(dst);
+    var n = 0;
+    for (final f in _stored) {
+      if ((f.header['pos'] as int) <= inbox.state.have) continue;
+      if (max != null && n >= max) break;
+      inbox.batch(f);
+      n++;
+    }
+    inbox.save();
+    if (inbox.held) {
+      throw StateError('${dst.name} held a batch: ${inbox.problems}');
+    }
+    return n;
+  }
+
+  @override
+  bool get allDelivered {
+    for (final s in devices) {
+      if ((_uploaded[s.name] ?? 0) < _lines(s).length) return false;
+    }
+    for (final d in devices) {
+      if (_inbox(d).state.have < _stored.length) return false;
+    }
+    return true;
+  }
+}
+
 /// One seeded run.
 class SimRun {
   SimRun(this.seed,
       {this.deviceCount = 3,
       this.pageCount = 3,
       this.steps = 40,
-      this.tokens = false});
+      this.tokens = false,
+      this.server = false});
   final bool tokens;
+
+  /// Through an Openote Server ([ServerNet]) instead of a folder.
+  final bool server;
   final Map<String, Set<String>> typed = {};
   final int seed;
   final int deviceCount;
@@ -496,7 +575,7 @@ class SimRun {
     for (final d in devices) {
       d.open();
     }
-    net = SimNet(devices);
+    net = server ? ServerNet(devices) : SimNet(devices);
     // Device 0 makes the notebook's tree; everyone receives it first.
     final first = devices.first;
     final section = TreeNode(id: 'sec', kind: NodeKind.section, title: 'S');
@@ -660,11 +739,13 @@ Future<List<String>> runSeeds(Iterable<int> seeds,
     bool restarts = true,
     bool coldStarts = false,
     bool copies = false,
-    bool tokens = false}) async {
+    bool tokens = false,
+    bool server = false}) async {
   final failures = <String>[];
   for (final seed in seeds) {
     final run =
-        SimRun(seed, deviceCount: devices, steps: steps, tokens: tokens);
+        SimRun(seed,
+            deviceCount: devices, steps: steps, tokens: tokens, server: server);
     try {
       await run.setUp();
       await run.drive(

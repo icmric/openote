@@ -1,0 +1,213 @@
+// The Org actor: one per server (02 §1). Identity (step 2): setup, recovery, sessions, joining,
+// devices, codes, and the management that goes with them.
+import type { ActorEnv } from '../ports.js';
+import { Router, type Route } from '../http/router.js';
+import { fail } from '../http/errors.js';
+import { json } from '../http/respond.js';
+import { migrate } from '../util/migrate.js';
+import { ORG_MIGRATIONS } from './schema.js';
+import { Q } from './queries.js';
+import { gate, type Call } from './gate.js';
+import { setting } from './settings.js';
+import type { PersonRow } from './rows.js';
+import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '../version.js';
+import * as identity from './identity.js';
+import * as manage from './manage.js';
+import * as pages from './pages.js';
+import * as spaces from './spaces.js';
+import * as sharing from './sharing.js';
+import * as usage from './usage.js';
+import { flush, retryUnpushed } from './access.js';
+
+export interface OrgRow {
+  [k: string]: string | number | null;
+  id: string;
+  name: string;
+  kind: 'school' | 'business' | 'personal';
+  time_zone: string;
+  locale: string;
+  state: 'setup' | 'active' | 'moving' | 'moved';
+  moved_to: string | null;
+  generation: number;
+}
+
+type R = Route<OrgActor, Call>;
+const routes: R[] = [
+  { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: (a) => json(a.wellKnown()) },
+  { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
+  { method: 'GET', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupForm(a, r, c) },
+  { method: 'POST', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupFinish(a, r, c) },
+  { method: 'GET', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverForm(a, r, c) },
+  { method: 'POST', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverFinish(a, r, c) },
+  { method: 'GET', path: '/j/:token', auth: 'open', handle: (a, r, p, c) => pages.joinLink(a, r, c, p.token!) },
+
+  { method: 'POST', path: '/api/v1/session/challenge', auth: 'open', handle: (a, _r, _p, c) => identity.challenge(a, c) },
+  { method: 'POST', path: '/api/v1/session', auth: 'open', handle: (a, _r, _p, c) => identity.session(a, c) },
+
+  { method: 'POST', path: '/api/v1/join/lookup', auth: 'open', handle: (a, _r, _p, c) => identity.lookup(a, c) },
+  { method: 'POST', path: '/api/v1/join', auth: 'signed', handle: (a, r, _p, c) => identity.join(a, r, c) },
+  { method: 'GET', path: '/api/v1/join/:id', auth: 'signed', handle: (a, _r, p, c) => identity.wait(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/join/:id', auth: 'signed', handle: (a, _r, p, c) => identity.withdraw(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/join/:id/confirm', auth: 'signed', handle: (a, _r, p, c) => identity.confirm(a, c, p.id!) },
+
+  { method: 'GET', path: '/api/v1/org/requests', auth: 'session+signed', handle: (a, _r, _p, c) => manage.requests(a, c) },
+  { method: 'POST', path: '/api/v1/org/requests/:id/approve', auth: 'session+signed', handle: (a, _r, p, c) => manage.decide(a, c, p.id!, true) },
+  { method: 'POST', path: '/api/v1/org/requests/:id/decline', auth: 'session+signed', handle: (a, _r, p, c) => manage.decide(a, c, p.id!, false) },
+  { method: 'GET', path: '/api/v1/org/codes', auth: 'session+signed', handle: (a, _r, _p, c) => manage.codes(a, c) },
+  { method: 'POST', path: '/api/v1/org/codes', auth: 'session+signed', handle: (a, _r, _p, c) => manage.makeCode(a, c) },
+  { method: 'POST', path: '/api/v1/org/codes/:id/pause', auth: 'session+signed', handle: (a, _r, p, c) => manage.codeState(a, c, p.id!, 'pause') },
+  { method: 'POST', path: '/api/v1/org/codes/:id/resume', auth: 'session+signed', handle: (a, _r, p, c) => manage.codeState(a, c, p.id!, 'resume') },
+  { method: 'POST', path: '/api/v1/org/codes/:id/replace', auth: 'session+signed', handle: (a, _r, p, c) => manage.codeState(a, c, p.id!, 'replace') },
+  { method: 'GET', path: '/api/v1/org/people', auth: 'session+signed', handle: (a, _r, _p, c) => manage.people(a, c) },
+  { method: 'GET', path: '/api/v1/org/people/:id', auth: 'session+signed', handle: (a, _r, p, c) => manage.person(a, c, p.id!) },
+  { method: 'PATCH', path: '/api/v1/org/people/:id', auth: 'session+signed', handle: (a, _r, p, c) => manage.patchPerson(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/org/people/:id/suspend', auth: 'session+signed', handle: (a, _r, p, c) => manage.setStatus(a, c, p.id!, 'suspended') },
+  { method: 'POST', path: '/api/v1/org/people/:id/resume', auth: 'session+signed', handle: (a, _r, p, c) => manage.setStatus(a, c, p.id!, 'active') },
+  { method: 'DELETE', path: '/api/v1/org/people/:id/devices/:device', auth: 'session+signed', handle: (a, _r, p, c) => manage.revoke(a, c, p.id!, p.device!) },
+  { method: 'POST', path: '/api/v1/org/people/:id/sign-in-code', auth: 'session+signed', handle: (a, _r, p, c) => manage.signInCode(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/org/sessions/end-all', auth: 'session+signed', handle: (a, _r, _p, c) => manage.endAll(a, c) },
+  { method: 'GET', path: '/api/v1/org/audit', auth: 'session+signed', handle: (a, _r, _p, c) => manage.audit(a, c) },
+  { method: 'POST', path: '/api/v1/notebooks', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.notebookCreate(a, c) },
+  { method: 'PATCH', path: '/api/v1/notebooks/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.notebookPatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/notebooks/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.notebookDelete(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsGet(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsPut(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/notebooks/:id/sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.sharing(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/codes', auth: 'session+signed', handle: (a, _r, p, c) => sharing.shareCode(a, c, p.id!) },
+  { method: 'PATCH', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personPatch(a, c, p.id!, p.person!) },
+  { method: 'DELETE', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personRemove(a, c, p.id!, p.person!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/stop-sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.stopSharing(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spacesList(a, c) },
+  { method: 'POST', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spaceCreate(a, c) },
+  { method: 'GET', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceGet(a, c, p.id!) },
+  { method: 'PATCH', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spacePatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'deleted') },
+  { method: 'POST', path: '/api/v1/spaces/:id/archive', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'archived') },
+  { method: 'POST', path: '/api/v1/spaces/:id/restore', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'active') },
+  { method: 'POST', path: '/api/v1/spaces/:id/handover', auth: 'session+signed', handle: (a, _r, p, c) => spaces.handover(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces/:id/members', auth: 'session+signed', handle: (a, _r, p, c) => spaces.members(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/spaces/:id/members', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberAdd(a, c, p.id!) },
+  { method: 'PATCH', path: '/api/v1/spaces/:id/members/:person', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberPatch(a, c, p.id!, p.person!) },
+  { method: 'DELETE', path: '/api/v1/spaces/:id/members/:person', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberRemove(a, c, p.id!, p.person!) },
+  { method: 'GET', path: '/api/v1/org/_quota', auth: 'internal', handle: (a, _r, _p, c) => usage.quota(a, c) },
+  { method: 'PUT', path: '/api/v1/org/_usage', auth: 'internal', handle: (a, _r, _p, c) => usage.report(a, c) },
+  { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
+  { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
+  { method: 'DELETE', path: '/api/v1/me/devices/:device', auth: 'session+signed', handle: (a, _r, p, c) => manage.revoke(a, c, c.who!.person.id, p.device!) },
+];
+const router = new Router<OrgActor, Call>(routes, gate);
+
+const DAY = 86_400_000;
+
+export class OrgActor {
+  /** Notebooks whose access copy must be sent before this request answers (04 §5). */
+  readonly dirty = new Set<string>();
+  /** Join requests being waited on (spec §5.3): woken when decided. */
+  readonly waiters = new Map<string, Set<() => void>>();
+
+  constructor(readonly env: ActorEnv) {
+    migrate(env.sql, ORG_MIGRATIONS);
+    this.ensureOrg();
+  }
+
+  /** The first time the server starts, it is an organisation in `setup` until the setup page is finished (05 §3). */
+  private ensureOrg(): void {
+    if (this.env.sql.one(Q.orgGet)) return;
+    const now = this.env.clock.now();
+    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), 'New Openote server', 'school', 'UTC', 'en-AU', now, now);
+    this.env.log.event('org.created', {});
+  }
+
+  org(): OrgRow {
+    return this.env.sql.one<OrgRow>(Q.orgGet)!;
+  }
+
+  setting<T extends string | number | boolean | null>(key: string): T {
+    return setting<T>(this.env.sql, this.org().kind, key);
+  }
+
+  async fetch(req: Request): Promise<Response> {
+    await this.ensureAlarm();
+    const res = await router.handle(this, req, (e) => this.env.log.event('org.error', { error: String(e), stack: e instanceof Error ? e.stack : undefined }));
+    // Changes to who may use a notebook are in force before the answer (04 §5).
+    if (this.dirty.size) await flush(this);
+    return res;
+  }
+
+  /** The daily clean-up (build plan 12 §5): expired codes, challenges, requests, rate counters, old audit. */
+  async alarm(): Promise<void> {
+    const now = this.env.clock.now();
+    const sql = this.env.sql;
+    // A retry of unsent access copies can wake this before the daily run; it then only retries.
+    if (!(await retryUnpushed(this))) return;
+    if (this.lastDaily !== null && now - this.lastDaily < DAY - 60_000) {
+      await this.env.scheduler.setAlarm(this.lastDaily + DAY);
+      return;
+    }
+    this.lastDaily = now;
+    sql.tx(() => {
+      sql.run(Q.codePrune, now);
+      sql.run(Q.challengePrune, now);
+      sql.run(Q.joinExpire, now, now - 14 * DAY);
+      sql.run(Q.ratePrune, now - DAY);
+      sql.run(Q.signaturePrune, now - 120_000);
+      sql.run(Q.auditPrune, now - 365 * DAY);
+    });
+    await this.env.scheduler.setAlarm(now + DAY);
+  }
+  private lastDaily: number | null = null;
+
+  private alarmChecked = false;
+  private async ensureAlarm(): Promise<void> {
+    if (this.alarmChecked) return;
+    this.alarmChecked = true;
+    if ((await this.env.scheduler.getAlarm()) === null) await this.env.scheduler.setAlarm(this.env.clock.now() + DAY);
+  }
+
+  audit(actor: PersonRow | null, device: string | null, action: string, target: string, detail: Record<string, unknown> = {}): void {
+    this.env.sql.run(Q.auditInsert, this.env.clock.now(), actor?.id ?? null, device, action, target, JSON.stringify(detail));
+  }
+
+  /**
+   * Counts a failure for a purpose and client address; refuses with `rate_limited` once there have
+   * been `max` in the hour (10 §3.4). `check` only tests; `hit` also counts.
+   */
+  rate(purpose: string, ip: string, mode: 'check' | 'hit', max = 20): void {
+    const key = `${purpose}:${ip}`;
+    const now = this.env.clock.now();
+    const row = this.env.sql.one<{ window_start: number; count: number }>(Q.rateGet, key);
+    const fresh = !row || now - row.window_start >= 3_600_000;
+    const count = fresh ? 0 : row!.count;
+    const start = fresh ? now : row!.window_start;
+    if (count >= max) fail('rate_limited', 'too many tries', { retryAfter: Math.ceil((start + 3_600_000 - now) / 1000) });
+    if (mode === 'hit') this.env.sql.run(Q.ratePut, key, start, count + 1);
+  }
+
+  wake(requestId: string): void {
+    const set = this.waiters.get(requestId);
+    if (!set) return;
+    this.waiters.delete(requestId);
+    for (const f of set) f();
+  }
+
+  wellKnown() {
+    const o = this.org();
+    return {
+      org: o.id,
+      name: o.name,
+      kind: o.kind,
+      server: SERVER_VERSION,
+      protocol: { min: PROTOCOL_MIN, max: PROTOCOL_MAX },
+      minApp: MIN_APP,
+      state: o.state === 'moving' ? 'active' : o.state,
+      movedTo: o.state === 'moved' ? o.moved_to : null,
+      features: [...FEATURES],
+    };
+  }
+
+  requireActive(): void {
+    const o = this.org();
+    if (o.state === 'setup') fail('maintenance', 'not set up yet', { retryAfter: 60 });
+    if (o.state === 'moved') fail('org_moved', 'moved', { to: o.moved_to });
+  }
+}

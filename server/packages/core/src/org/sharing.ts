@@ -1,0 +1,126 @@
+// Sharing one notebook with other people on a "Just me" server (docs/server/14 §3.2, §3.3): its
+// share codes, who has it, and taking it back. Every route is session + signed and needs `manage`
+// of the notebook; to anyone else the notebook does not exist (not_found, as 04 §3).
+import { fail } from '../http/errors.js';
+import { json } from '../http/respond.js';
+import { validate } from '@openote/protocol';
+import type { OrgActor } from './actor.js';
+import type { Call } from './gate.js';
+import { Q } from './queries.js';
+import type { CodeRow, PersonRow } from './rows.js';
+import { touch, type NotebookRow } from './access.js';
+import { makeCode } from './identity.js';
+import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
+
+const PENDING_WINDOW_MS = 14 * 86_400_000;
+
+function parsed<T>(call: Call, def: string): T {
+  const value = call.body.length ? call.json() : {};
+  const errors = validate('management', def, value);
+  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
+  return value as T;
+}
+
+/** The notebook, when the caller manages it; not_found otherwise, so it is not revealed. */
+function managed(a: OrgActor, call: Call, id: string): NotebookRow {
+  const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
+  if (!nb || nb.state === 'deleted' || !managesNotebook(a, call.who!, id)) fail('not_found');
+  return nb!;
+}
+
+/** Share codes exist only for a personal notebook on a "Just me" server (14 §1, §3.2). */
+function shareable(a: OrgActor, nb: NotebookRow): void {
+  if (a.org().kind !== 'personal' || nb.kind !== 'personal') fail('forbidden', 'share codes are for a "Just me" server');
+}
+
+function peopleOf(a: OrgActor, nb: NotebookRow) {
+  const sql = a.env.sql;
+  const out = [];
+  for (const g of sql.all<{ subject: string; level: 'read' | 'write' | 'manage' }>(Q.grantsOf, nb.id)) {
+    if (!g.subject.startsWith('person:')) continue;
+    const p = sql.one<PersonRow>(Q.personGet, g.subject.slice('person:'.length));
+    if (!p || p.status === 'erased') continue;
+    out.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at });
+  }
+  // The owner first, then by name.
+  return out.sort((x, y) => (x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1));
+}
+
+export function sharing(a: OrgActor, call: Call, id: string): Response {
+  const nb = managed(a, call, id);
+  const sql = a.env.sql;
+  return json({
+    codes: sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map((c) => codeOut(a, c, null)),
+    people: peopleOf(a, nb),
+    requests: sql.all<PendingRow>(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
+  });
+}
+
+/** A share code for [level], replacing the one there was (the old one stops working). */
+export async function shareCode(a: OrgActor, call: Call, id: string): Promise<Response> {
+  const w = call.who!;
+  const nb = managed(a, call, id);
+  shareable(a, nb);
+  const b = parsed<{ level: 'read' | 'write'; mode?: 'approve' | 'open' }>(call, 'shareCodeCreate');
+  const sql = a.env.sql;
+  const old = sql.one<CodeRow>(Q.codeActiveForNotebook, nb.id, b.level);
+  if (old) sql.run(Q.codeSetState, 'replaced', old.id);
+  // Each person is approved by the owner unless the owner says otherwise (owner, 4 Dec).
+  const m = await makeCode(a, call.origin, { scope: 'notebook', notebookId: nb.id, level: b.level, mode: b.mode ?? 'approve', by: w.person.id });
+  a.audit(w.person, w.device.id, 'code.make', `code:${m.row.id}`, { scope: 'notebook', notebook: nb.id, level: b.level, mode: b.mode ?? 'approve' });
+  return json(codeOut(a, m.row, m.link), 201);
+}
+
+function otherPerson(a: OrgActor, nb: NotebookRow, personId: string): string {
+  if (personId === nb.owner_id) fail('forbidden', "the owner's access is fixed");
+  const subject = `person:${personId}`;
+  if (!a.env.sql.one(Q.grantGet, nb.id, subject)) fail('not_found');
+  return subject;
+}
+
+export function personPatch(a: OrgActor, call: Call, id: string, personId: string): Response {
+  const w = call.who!;
+  const nb = managed(a, call, id);
+  const subject = otherPerson(a, nb, personId);
+  const b = parsed<{ level: 'read' | 'write' }>(call, 'sharePersonPatch');
+  const sql = a.env.sql;
+  sql.tx(() => {
+    sql.run(Q.grantPut, nb.id, subject, b.level, w.person.id, a.env.clock.now());
+    touch(a, [nb.id]);
+  });
+  a.audit(w.person, w.device.id, 'notebook.share.level', `notebook:${nb.id}`, { person: personId, level: b.level });
+  return json({ people: peopleOf(a, nb) });
+}
+
+/** Takes the notebook away from one person. Their devices stop at what they had (14 §3.3). */
+export function personRemove(a: OrgActor, call: Call, id: string, personId: string): Response {
+  const w = call.who!;
+  const nb = managed(a, call, id);
+  const subject = otherPerson(a, nb, personId);
+  const sql = a.env.sql;
+  sql.tx(() => {
+    sql.run(Q.grantDelete, nb.id, subject);
+    touch(a, [nb.id]);
+  });
+  a.audit(w.person, w.device.id, 'notebook.share.remove', `notebook:${nb.id}`, { person: personId });
+  return json({ people: peopleOf(a, nb) });
+}
+
+/** Every code stops, every waiting request is declined, and only the owner keeps the notebook. */
+export function stopSharing(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const nb = managed(a, call, id);
+  if (!nb.owner_id) fail('forbidden', 'only a personal notebook');
+  const sql = a.env.sql;
+  const t = a.env.clock.now();
+  const waiting = sql.all<PendingRow>(Q.joinPendingForNotebook, t - PENDING_WINDOW_MS, nb.id);
+  sql.tx(() => {
+    sql.run(Q.codesOfNotebookEnd, nb.id);
+    for (const r of waiting) sql.run(Q.joinDecide, 'declined', w.person.id, t, r.id);
+    sql.run(Q.grantsKeepOnly, nb.id, `person:${nb.owner_id}`);
+    touch(a, [nb.id]);
+  });
+  for (const r of waiting) a.wake(r.id);
+  a.audit(w.person, w.device.id, 'notebook.share.stop', `notebook:${nb.id}`, { declined: waiting.length });
+  return json({ people: peopleOf(a, nb) });
+}

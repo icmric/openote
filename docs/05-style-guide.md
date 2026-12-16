@@ -862,6 +862,209 @@ The **export dialog** is one dialog for a page, section, group or notebook: scop
 across the top, three formats (PDF first and chosen), a size line for Markdown
 and Openote files, and **Export** as the Primary with *Cancel* Quiet.
 
+## 7j. Joining a server *(added 5 December — normative)*
+
+The way into an Openote Server (docs/server/07 A1 to A4, drawn in the server
+mockups the owner agreed on 4 December). Joining is adding notebooks, so it
+starts where notebooks are added: the **Add notebook** menu (§7i) gains a
+*Server* heading (the same small `caption` heading as *Import from*) with one
+item, **Join with a code** (`Icons.vpn_key_outlined`), and below it **Set up a
+server** (`Icons.dns_outlined`).
+
+**One dialog, three steps, 440 px wide**, each a normal dialog (§7h): title,
+`ui` prose at 1.45, fields, then the actions. Done is not a step: the dialog
+closes and a toast says *Joined “Year 10 Physics”*.
+
+1. **Join with a code.** One line of prose (*Type what your teacher or
+   organisation gave you.*), then *Server address* (in `mono`, with the helper
+   line *Only the first time. After that Openote remembers it*), then *Join
+   code*: `mono`, 20 px, letter-spaced, centred, with the helper *8 letters and
+   numbers. Capitals don't matter*. Actions: *Cancel* (Quiet), **Next**
+   (Primary). A known server is filled in for you.
+2. **Join “name”.** A summary row says what the code joins, so nobody joins the
+   wrong thing: the class mark in the class's colour (§3.8 data colours, never
+   grey) or the organisation mark, the name in `ui-strong`, and *School ·
+   teacher* in `caption`. Then *Your name* and, only when the server asks,
+   *Student ID* with the server's example as helper text. Then one tinted note
+   (`surfaceMuted`, `radius-md`, a shield icon) saying who will be asked and
+   where the notes are kept. Actions: *Back* (Quiet), **Ask to join**
+   (Primary), or **Join** when no one has to approve.
+3. **Waiting for “teacher”.** A small spinner and *Asked to join “Year 10
+   Physics” at 9:02 am.*, then prose: *You can close this and keep working.
+   Openote will tell you when you're in, and the class will appear in the
+   sidebar.* Actions: *Withdraw request* (Quiet, on the left), **Close**
+   (Primary).
+
+**Set up a server** is the same kind of dialog, 440 px, three steps:
+*Set up a server* (prose, *Server address* and *Setup code*, both `mono`;
+*Cancel*, **Next**); *About your server* (three choice cards (§7a), **Just me**,
+*School*, *Business*, each with its one line, then *Server name* with the
+helper *What people see when they join*, and *Your name*; *Back*, **Next**);
+*Your recovery code* (prose saying it is the only way back in and to keep it
+away from this device, the code centred in `mono` 17 px semibold in its own
+panel (`chrome2`, `border`, `radius-md`, as on the server's page, S1), *Copy*
+(Standard, with the copy icon) centred under it, and a check box *I've saved
+it*; *Back*, **Set up**, which stays off until the box
+is ticked). The recovery code is made on the device and shown before
+anything is sent. Then the device joins as the server's first admin and a
+fourth step, *“Eric's notebooks” is ready*, opens with a `success` tick and
+*This device has joined it.* (otherwise *…as its first admin*), the address in
+`mono` 12 px under it, then one card per next step, each with an icon, a
+`ui-strong` title, a `caption` line and its own button (Standard): *Move a
+notebook to it* with *Open notebooks* (Just me only), and *Use it on another
+device* with *Add a device*, which opens Add a device for the new server.
+**Done** (Primary) is the only action at the foot. *(Polish pass 2, 5
+December: the steps were one paragraph naming menus.)* An address this device already knows answers *This address
+now belongs to another organisation* before setup starts, with **Forget the old
+server** (Quiet) under it.
+
+**Set up on Cloudflare** *(added 5 December, docs/server/16; mockups D1 to
+D3)*. Set up a server opens on a first step, *Set up a server*: one line of
+prose, then two choice cards (§7a), **Cloudflare** (*Easiest. Free for one
+person or a small school. You need a Cloudflare account*) and *A server I
+already have* (*You have its address and setup code*), then small print in
+`textSecondary` 11 px that Openote isn't part of Cloudflare and that whoever
+runs a server can read what is on it; *Cancel*, **Next**. A build without the
+server inside it leaves the Cloudflare card out and opens on the address step.
+*Connect your Cloudflare account* has two numbered steps (a 22 px circle with
+the number, a 13 px semibold heading, the body under it): *Make an access key*
+(prose, then *Open Cloudflare* (Standard, with the open-in-new icon), which
+opens Cloudflare's key page with the permissions ticked) and *Paste it here*
+(*Access key*, obscured, `mono`, checked half a second after typing stops,
+with a small spinner in the field). A good key shows a `success` tick and
+*Works with the account “…”*; a key that reaches several accounts adds an
+*Account* drop-down; a bad one says what is wrong in `danger`. Two lines of
+small print follow: only free features, and what happens to the key. *Back*,
+**Set up**, off until a key works. *Setting up your server* lists the five
+steps, each with a `success` tick, a 14 px spinner, an empty circle in
+`textDisabled`, or an `error_outline` in `danger` where it stopped, and *About
+a minute.* under them. It has no buttons while it runs; when a step fails, its
+reason in `danger` and *Cancel*, **Try again**, which carries on from that
+step. Then *About your server* as above: the address and setup code step is
+skipped, since the app made both.
+
+**Servers** *(added 4 December, docs/server/15)*. Settings ▸ Connections has a
+*Servers* row that opens a 520 px dialog listing each server this device has
+joined: a card (`chrome2`, `border`, `radius-md`) with `Icons.dns_outlined`,
+the server's name in `ui-strong` and *address · Just me · Joined as Eric* in
+`caption`, a third line with the sync dot of §7e and its words (*Connected*,
+*Connecting*, *Not connected…*, *Waiting for an answer*, or *Syncs when one of
+its notebooks is open* with the hollow dot, since only the open notebook keeps
+a connection), then **Add a device** (Standard) and **Forget** (Quiet). With no
+server yet the list is one card, centred: the server icon at 28 px, *No servers
+yet* in `ui-strong`, one line, then *Join with a code* and *Set up a server*
+(Standard, with the icons the Add notebook menu uses), which close the list
+and open those dialogs. Forget asks
+first (danger confirm): *This device signs out of it. Its notebooks stay on
+this device as ordinary notebooks, and nothing is deleted.* **Add a device**
+(mockup A8) is a 420 px dialog: one line of prose, then the address in `mono`
+16 px and the code in `mono` 34 px, centred, *Works once, for 15 minutes.*
+in `caption`, and the device that will be signed out when the person is at
+their limit; **Done**.
+
+**Errors** sit under the field they are about, in `danger`, in the words of
+§11.3 rule 10; the server's own English never reaches the screen. While a step
+is talking to the server its Primary shows the busy state of §7a.6 and the
+fields are disabled.
+
+**Until the class sidebar has its design round**, a server's notebooks are
+ordinary notebooks in the sidebar (owner, 4 December). Where one lives is said
+in Notebook details: a card in the place of the folder card, *On “Riverside
+High School”*, then a line with the sync dot and its words (*Connected to
+“Org”*, *Syncs with “Org” when open*, *Connecting*, *Not connected…*), then
+*Can view* or *Can edit* in `caption`. A server
+notebook offers no folder move and no git: it lives on its server. The status
+bar's sync chip names the organisation with `Icons.dns_outlined`, in the dot's
+colour, and has no *check now* (sending is live).
+
+The class mark is the notebook mark (`NotebookIcon`, 28 px) in the class's
+section colour token; a token the app does not know falls back as any section
+colour does. A staff or whole-organisation code shows `Icons.domain_outlined`
+in `textSecondary`. The student ID's helper is the server's example, or nothing.
+Closing the dialog while waiting keeps the request alive: the app asks again
+until it is answered (also after a restart) and says so in a toast: *Joined*,
+*declined*, or *ran out. Ask again with the code*.
+
+**The sync dot** (§7e) gains the server's states, each with the existing
+dot colours and no new ones: *Connected* (success; the tooltip says
+*Connected to “Org”*, or *Syncs with “Org” when open* for one not open), *Connecting* (a hollow `success` ring, the
+in-progress look), *Not connected* (after 15 seconds; warning; *Changes are
+kept here and sent later*), *Update Openote to keep syncing* (warning), *Not
+sending* with the reason in its tooltip (warning). A server notebook that is
+not open reads as Connected: it catches up when opened.
+
+## 7k. Sharing a notebook *(added 5 December — normative)*
+
+A notebook on a "Just me" server can be shared with other people, a whole
+notebook at a time, to view or to edit (docs/server/14). Only its owner shares.
+
+**Move to my server.** In Notebook details, the *Only on this device* card
+gains a Standard button, **Move to my server** (`Icons.dns_outlined`), when
+this device belongs to a "Just me" server and the notebook syncs nowhere else.
+It opens one confirm (§7h, 440 px): *Move “Kitchen” to your server?*, then
+prose: *It will sync through “Eric's notebooks”. It stays on this device too,
+and nothing is deleted.* Actions: *Cancel* (Quiet), **Move** (Primary). While
+it works, the Primary shows the busy state (§7a.6) and a thin determinate bar
+sits under the prose (a part of a whole: `primary` on the `border` track,
+never grey for the part). A failure is a `danger` line under the prose, and
+the notebook is as it was. Done closes the dialog with a toast, *Moved
+“Kitchen” to your server*.
+
+**Share.** The server card in Notebook details (§7j) gains a Secondary button,
+**Share** (`Icons.person_add_alt`, never brass), for the notebook's owner. It
+opens the Share dialog: 480 px, title *Share “Recipes”*, closed with **Done**
+(Primary), and **Stop sharing** on the left (Quiet, with `danger` text, since
+everyone else loses the notebook at once).
+
+1. **Two codes**, one row each, *Can view* and *Can edit* in `ui-strong` with
+   a `caption` under it: *You let each person in* or *Anyone with the code
+   gets in*. On the right, the code in `mono`, 18 px, letter-spaced, with
+   **Copy** (Quiet, `Icons.copy`) which copies the code and the server
+   address. A row with no code yet has a Standard **Make code** instead.
+   A menu (`Icons.more_vert`, *More*) holds **New code** and the check item
+   **Let people in without asking**; both make a new code, and the old one
+   stops working (its tooltip says so).
+2. **Waiting** (only when someone has asked): each request is a row with the
+   name in `ui-strong`, *Asked to view* or *Asked to edit* and the time in
+   `caption`, then **Let in** (Standard) and **Decline** (Quiet).
+3. **People**: the owner first (*Owner* in `caption`, nothing to change),
+   then each person by name with a small dropdown, *Can view* / *Can edit*,
+   and **Remove** (Standard, not red: it can be undone by sharing again).
+
+The section headings (*Share with a code*, *Waiting*, *People*) are the
+`caption` headings of §7i. **Stop sharing** asks first: *Stop sharing
+“Recipes”?* / *Everyone but you loses it now, and both codes stop working.
+What is on their devices stays there.* with *Cancel* and **Stop sharing**
+(`danger` fill, the guide's look for loss).
+
+**Joining with a share code** uses the Join with a code dialog (§7j)
+unchanged. The summary row shows the notebook mark in the default notebook
+colour, the notebook's title in `ui-strong`, and *Eric · Can view* in
+`caption`; the waiting step waits for the owner.
+
+## 7l. The website's guides *(added 5 December — normative; docs/server/17)*
+
+openote.org/guides/ holds short task guides. They use the home page's tokens and type from one
+shared file, `site/guides/guides.css`, and load nothing from another site.
+
+- **Bar**: 60 px, `surface`, a bottom border: the mark (28 px) and *Openote* linking home,
+  *Guides*, and **Download** (the one filled ink button).
+- **Column**: 760 px. A breadcrumb (*Openote › Guides*), the `h1` (32 px), then **the answer**:
+  one sentence in `text-2` at 19 px saying what the reader will do.
+- **Before you start**: a bordered `surface` box with at most three bullets.
+- **Steps**: numbered with a 28 px ink-tint circle; a bold lead of a few words, then one or two
+  sentences in `text-2`. A picture from the real app goes under the step that needs it: a dialog
+  cut out along its own rounded edge, never wider than it was taken, with its size set.
+- **Commands** to type go in a code block (`pre`): `raised`, a 1 px border, 8 px radius, mono at
+  14 px, one command per line, scrolling sideways rather than wrapping. A file or setting name in a
+  sentence is inline `code`.
+- **App words** are in bold `text` (`.ui`), exactly as the app shows them; a test fails when one
+  is not in `app_en.arb`.
+- **If something goes wrong**: the app's own message as the term, the fix in one sentence.
+- **Warnings** use the brass left rule, as on the home page. **Next** links one or two guides.
+
+Writing follows §11.3, and a guide reads in under two minutes.
+
 ## 8. Canvas interaction guidelines
 
 The canvas is the product; its interaction model deserves explicit rules so it stays predictable across platforms and input methods.
@@ -1015,6 +1218,23 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Two versions** | A box that two devices changed at the same time in ways that can’t be put together. The status bar says **Choose a version** (warning colour) and the dialog **Choose what to keep** offers **Keep both** (the default: the other version goes beside it as a second box), **This version** and **The other version**, each with a preview. Buttons: **Keep**, **Later** | conflict, conflict copy, duplicate |
 | **Kept a box deleted on another device** | Status bar note (secondary text, the housekeeping note’s look) while the person is still in a box another device deleted; the box stays and is saved back. Goes when they leave the box. Not a warning and nothing to click | conflict, restored, undeleted |
 | **kept because it changed after it was deleted** | The recycle bin row’s second line (in place of *Page · 2 days ago*, same look) for something another device deleted for good while this or another device was still changing it: the late work was put in the bin instead of being lost (S6). Restore and *Delete permanently* work as on any row; deleted for good again, it stays gone | conflict, resurrected, undeleted, purged |
+| **Server** | An Openote Server: a computer a school, team or person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
+| **Organisation** | Whoever a server belongs to: a school, a business, or one person | org, tenant |
+| **Class** | A group of people and notebooks on a school's server, with its teachers. A business says **Team** | space, course |
+| **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code) | sign up, enrol |
+| **Just me** | A server that is one person's own, for their notebooks and the people they share them with | personal org |
+| **Share** | Letting other people have a whole notebook, to view or to edit. Its people are **People** | invite, collaborate |
+| **Can view** / **Can edit** | What someone may do with a shared notebook | read-only, viewer, editor |
+| **Let in** / **Decline** | Answering someone who asked to join | approve, accept, reject |
+| **Stop sharing** | Everyone but the owner loses the notebook | unshare |
+| **Move to my server** | A notebook on this device starts syncing through your "Just me" server, and stays here too | upload, migrate |
+| **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
+| **Access key** | The key made on Cloudflare that lets Openote set a server up there. Never kept on the device | API token, token |
+| **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |
+| **Add a device** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
+| **Forget** (a server) | This device signs out of a server and keeps its notebooks as ordinary ones. Never deletes | remove, leave, disconnect |
+| **Recovery code** | The one code that gets the owner back in after losing every device | backup code, master password |
+| **Ask to join** | Sending a join request that a teacher or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
 
 **Study and planner**

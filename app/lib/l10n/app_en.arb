@@ -9027,5 +9027,720 @@
     "placeholders": {
       "kind": {"type": "String"}
     }
+  },
+  "serverHeading": "Server",
+  "@serverHeading": {
+    "description": "Small heading in the Add notebook menu above Join with a code."
+  },
+  "serverJoinTitle": "Join with a code",
+  "@serverJoinTitle": {
+    "description": "Menu item and dialog title: join an Openote Server with a code."
+  },
+  "serverJoinBody": "Type what your teacher or organisation gave you.",
+  "@serverJoinBody": {
+    "description": "One line of prose at the top of the join dialog."
+  },
+  "serverAddress": "Server address",
+  "@serverAddress": {
+    "description": "Field label: the server address."
+  },
+  "serverAddressHelp": "Only the first time. After that Openote remembers it",
+  "@serverAddressHelp": {
+    "description": "Helper text under the server address field."
+  },
+  "serverCode": "Join code",
+  "@serverCode": {
+    "description": "Field label: the join code."
+  },
+  "serverCodeHelp": "8 letters and numbers. Capitals don’t matter",
+  "@serverCodeHelp": {
+    "description": "Helper text under the join code field."
+  },
+  "serverJoinNamed": "Join “{name}”",
+  "@serverJoinNamed": {
+    "description": "Title of the second step: join the class or organisation named.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverYourName": "Your name",
+  "@serverYourName": {
+    "description": "Field label: the person’s name as others will see it."
+  },
+  "serverStudentId": "Student ID",
+  "@serverStudentId": {
+    "description": "Field label: the student ID the school asks for."
+  },
+  "serverEmail": "Email",
+  "@serverEmail": {
+    "description": "Field label: an email address the organisation asks for."
+  },
+  "serverAskNote": "{who} will be asked to let you in. Notes here are kept on the {org} server.",
+  "@serverAskNote": {
+    "description": "Note before asking to join: who is asked and where notes are kept.",
+    "placeholders": {
+      "who": {"type": "String"},
+      "org": {"type": "String"}
+    }
+  },
+  "serverAskNoteAdmin": "Someone at {org} will be asked to let you in. Notes here are kept on their server.",
+  "@serverAskNoteAdmin": {
+    "description": "Note before asking to join when no teacher is named.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverKeptOn": "Notes here are kept on the {org} server.",
+  "@serverKeptOn": {
+    "description": "Note before joining when no one has to approve.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverAsk": "Ask to join",
+  "@serverAsk": {
+    "description": "Primary button: ask to join (someone approves)."
+  },
+  "serverJoinButton": "Join",
+  "@serverJoinButton": {
+    "description": "Primary button: join (no one has to approve)."
+  },
+  "serverWaitingFor": "Waiting for {who}",
+  "@serverWaitingFor": {
+    "description": "Title while a join request waits for the named person.",
+    "placeholders": {
+      "who": {"type": "String"}
+    }
+  },
+  "serverWaiting": "Waiting for an answer",
+  "@serverWaiting": {
+    "description": "Title while a join request waits and no one is named."
+  },
+  "serverAskedAt": "Asked to join “{what}” at {time}.",
+  "@serverAskedAt": {
+    "description": "Line beside the spinner: when the request was sent.",
+    "placeholders": {
+      "what": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "serverWaitingBody": "You can close this and keep working. Openote will tell you when you’re in, and the notebooks will appear in the sidebar.",
+  "@serverWaitingBody": {
+    "description": "Prose under the waiting line."
+  },
+  "serverWithdraw": "Withdraw request",
+  "@serverWithdraw": {
+    "description": "Quiet button: take back a join request."
+  },
+  "serverJoined": "Joined “{name}”",
+  "@serverJoined": {
+    "description": "Toast after joining.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverDeclined": "Your request to join “{name}” was declined.",
+  "@serverDeclined": {
+    "description": "Toast when a join request was declined.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverExpired": "Your request to join “{name}” ran out. Ask again with the code.",
+  "@serverExpired": {
+    "description": "Toast when a join request ran out unanswered.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverErrAddress": "That isn’t a server address. Check it and try again.",
+  "@serverErrAddress": {
+    "description": "Error under the address field."
+  },
+  "serverErrCode": "A join code is 8 letters and numbers. Check it and try again.",
+  "@serverErrCode": {
+    "description": "Error under the code field."
+  },
+  "serverErrOffline": "Openote couldn’t reach the server. Check the address and your connection.",
+  "@serverErrOffline": {
+    "description": "Error: the server could not be reached."
+  },
+  "serverErrUnknownCode": "This server doesn’t know that code. Check it with whoever gave it to you.",
+  "@serverErrUnknownCode": {
+    "description": "Error: the server does not know the code."
+  },
+  "serverErrClosed": "That code can’t be used now. Ask for a new one.",
+  "@serverErrClosed": {
+    "description": "Error: the code is paused, replaced or full."
+  },
+  "serverErrMemberId": "That student ID doesn’t look right. Check it and try again.",
+  "@serverErrMemberId": {
+    "description": "Error under the student ID field."
+  },
+  "serverErrTaken": "Someone has already joined with that student ID. Ask your teacher.",
+  "@serverErrTaken": {
+    "description": "Error: someone already joined with that student ID."
+  },
+  "serverErrAlready": "This device has already joined. Its notebooks are in the sidebar.",
+  "@serverErrAlready": {
+    "description": "Error: this device has already joined that."
+  },
+  "serverErrNoKeyStore": "This device couldn’t keep the sign-in key safely, so it can’t join.",
+  "@serverErrNoKeyStore": {
+    "description": "Error: the device could not keep its sign-in key safely."
+  },
+  "serverErrUpdate": "Update Openote to join this server.",
+  "@serverErrUpdate": {
+    "description": "Error: this version of Openote is too old for the server."
+  },
+  "serverErrWrongServer": "This address now belongs to another organisation, so Openote won’t use it.",
+  "@serverErrWrongServer": {
+    "description": "Error: a known address now answers as another organisation."
+  },
+  "serverErrBusy": "The server is busy. Try again in a minute.",
+  "@serverErrBusy": {
+    "description": "Error: the server is busy or limiting requests."
+  },
+  "serverErrGeneric": "Something went wrong on the server. Try again.",
+  "@serverErrGeneric": {
+    "description": "Error: anything else."
+  },
+  "serverOn": "On “{org}”",
+  "@serverOn": {
+    "description": "Notebook details: where a server notebook lives.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverCanView": "Can view",
+  "@serverCanView": {
+    "description": "Notebook details: the person may only read this notebook."
+  },
+  "serverCanEdit": "Can edit",
+  "@serverCanEdit": {
+    "description": "Notebook details: the person may change this notebook."
+  },
+  "serverConnecting": "Connecting",
+  "@serverConnecting": {
+    "description": "Sync dot tooltip: connecting to the server."
+  },
+  "serverNotConnected": "Not connected. Changes are kept here and sent later.",
+  "@serverNotConnected": {
+    "description": "Sync dot tooltip: the server has not been reached for a while; changes are kept and sent later."
+  },
+  "serverUpdate": "Update Openote to keep syncing",
+  "@serverUpdate": {
+    "description": "Sync dot tooltip: the app is too old for the server."
+  },
+  "serverNotSending": "Not sending. {why}",
+  "@serverNotSending": {
+    "description": "Sync dot tooltip: changes are not being sent; {why} says why.",
+    "placeholders": {
+      "why": {"type": "String"}
+    }
+  },
+  "serverWhyTakenOver": "Another copy of Openote is using this device’s place on the server. Changes are kept here.",
+  "@serverWhyTakenOver": {
+    "description": "Reason: another install is sending as this device."
+  },
+  "serverWhyOtherId": "This device has changed since it joined. Changes are kept here.",
+  "@serverWhyOtherId": {
+    "description": "Reason: this device’s identity changed since it joined."
+  },
+  "serverWhyFull": "The storage limit on the server is reached. Changes are kept here.",
+  "@serverWhyFull": {
+    "description": "Reason: a storage limit on the server is reached."
+  },
+  "serverWhyNoAccess": "You no longer have access to this notebook. What is on this device stays here.",
+  "@serverWhyNoAccess": {
+    "description": "Reason: access to the notebook was taken away."
+  },
+  "serverWhyMoved": "The server has moved. Join again with a new code.",
+  "@serverWhyMoved": {
+    "description": "Reason: the server moved to another address."
+  },
+  "serverWhyNoKey": "The sign-in key is missing from this device. Join again with a code.",
+  "@serverWhyNoKey": {
+    "description": "Reason: the sign-in key is gone from this device."
+  },
+  "serverMoveButton": "Move to my server",
+  "@serverMoveButton": {
+    "description": "Button in Notebook details: move this notebook onto your own \"Just me\" server."
+  },
+  "serverMoveTitle": "Move “{name}” to your server?",
+  "@serverMoveTitle": {
+    "description": "Confirm title before moving a notebook to your server.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverMoveBody": "It will sync through “{org}”. It stays on this device too, and nothing is deleted.",
+  "@serverMoveBody": {
+    "description": "Prose in the move confirm. org is the server's name.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverMoveConfirm": "Move",
+  "@serverMoveConfirm": {
+    "description": "The Primary button of the move confirm."
+  },
+  "serverMoved": "Moved “{name}” to your server",
+  "@serverMoved": {
+    "description": "Toast after a notebook moved to your server.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverMoveFailed": "The notebook wasn’t moved, and nothing changed on this device.",
+  "@serverMoveFailed": {
+    "description": "Shown when a move failed; the reason follows."
+  },
+  "serverErrNotWhole": "This device’s history of the notebook has a gap, so it can’t be moved.",
+  "@serverErrNotWhole": {
+    "description": "Why a move failed: this device's own history of the notebook has a gap."
+  },
+  "shareButton": "Share",
+  "@shareButton": {
+    "description": "Button in Notebook details: share this notebook with other people."
+  },
+  "shareTitle": "Share “{name}”",
+  "@shareTitle": {
+    "description": "Title of the Share dialog.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "shareWithCode": "Share with a code",
+  "@shareWithCode": {
+    "description": "Small heading above the two share codes."
+  },
+  "shareAskEach": "You let each person in",
+  "@shareAskEach": {
+    "description": "Caption under a share code that needs the owner to let each person in."
+  },
+  "shareOpen": "Anyone with the code gets in",
+  "@shareOpen": {
+    "description": "Caption under a share code that lets anyone with it straight in."
+  },
+  "shareMakeCode": "Make code",
+  "@shareMakeCode": {
+    "description": "Button: make a share code for this level."
+  },
+  "shareNewCode": "New code",
+  "@shareNewCode": {
+    "description": "Menu item: replace a share code with a new one."
+  },
+  "shareLetInWithoutAsking": "Let people in without asking",
+  "@shareLetInWithoutAsking": {
+    "description": "Check item in a share code's menu."
+  },
+  "shareNewCodeTip": "Makes a new code. The old one stops working",
+  "@shareNewCodeTip": {
+    "description": "Tooltip on the share code menu."
+  },
+  "shareMore": "More",
+  "@shareMore": {
+    "description": "Tooltip on a share code's menu button."
+  },
+  "shareCopyText": "Join “{name}” in Openote. Server address: {address} Join code: {code}",
+  "@shareCopyText": {
+    "description": "What Copy puts on the clipboard for a share code.",
+    "placeholders": {
+      "name": {"type": "String"},
+      "address": {"type": "String"},
+      "code": {"type": "String"}
+    }
+  },
+  "shareCopied": "Copied the code and the server address",
+  "@shareCopied": {
+    "description": "Toast after copying a share code."
+  },
+  "shareWaiting": "Waiting",
+  "@shareWaiting": {
+    "description": "Small heading above the requests waiting to be let in."
+  },
+  "shareAskedView": "Asked to view · {time}",
+  "@shareAskedView": {
+    "description": "Caption under a request: asked to view, and when.",
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "shareAskedEdit": "Asked to edit · {time}",
+  "@shareAskedEdit": {
+    "description": "Caption under a request: asked to edit, and when.",
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "shareLetIn": "Let in",
+  "@shareLetIn": {
+    "description": "Button: let a person who asked into the notebook."
+  },
+  "shareDecline": "Decline",
+  "@shareDecline": {
+    "description": "Button: turn down a person who asked."
+  },
+  "sharePeople": "People",
+  "@sharePeople": {
+    "description": "Small heading above who has the notebook."
+  },
+  "shareOwner": "Owner",
+  "@shareOwner": {
+    "description": "Caption beside the notebook's owner in the people list."
+  },
+  "shareRemove": "Remove",
+  "@shareRemove": {
+    "description": "Button: take the notebook away from one person."
+  },
+  "shareStop": "Stop sharing",
+  "@shareStop": {
+    "description": "Button and confirm action: everyone but the owner loses the notebook."
+  },
+  "shareStopTitle": "Stop sharing “{name}”?",
+  "@shareStopTitle": {
+    "description": "Confirm title before stopping sharing.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "shareStopBody": "Everyone but you loses it now, and both codes stop working. What is on their devices stays there.",
+  "@shareStopBody": {
+    "description": "Prose in the stop sharing confirm."
+  },
+  "serverShareAskNote": "{who} will be asked to let you in. The notebook is kept on their server.",
+  "@serverShareAskNote": {
+    "description": "Note in the join dialog for a shared notebook: who is asked.",
+    "placeholders": {
+      "who": {"type": "String"}
+    }
+  },
+  "serverShareKeptOn": "The notebook is kept on its owner’s server.",
+  "@serverShareKeptOn": {
+    "description": "Note in the join dialog for a shared notebook anyone with the code can join."
+  },
+  "serverSetupTitle": "Set up a server",
+  "@serverSetupTitle": {
+    "description": "Menu item and dialog title: set up a new Openote Server from the app."
+  },
+  "serverSetupBody": "Type the address of your new server and the setup code it gave you.",
+  "@serverSetupBody": {
+    "description": "Prose at the top of the set up dialog."
+  },
+  "serverSetupCode": "Setup code",
+  "@serverSetupCode": {
+    "description": "Field label: the one-time setup code of a new server."
+  },
+  "serverSetupAbout": "About your server",
+  "@serverSetupAbout": {
+    "description": "Title of the second step of setting up a server."
+  },
+  "serverKindJustMe": "Just me",
+  "@serverKindJustMe": {
+    "description": "A kind of server: one person's own."
+  },
+  "serverKindJustMeHint": "Your own notebooks, and the people you share them with",
+  "@serverKindJustMeHint": {
+    "description": "Caption under the Just me choice."
+  },
+  "serverKindSchool": "School",
+  "@serverKindSchool": {
+    "description": "A kind of server: a school."
+  },
+  "serverKindSchoolHint": "Classes, with their teachers and students",
+  "@serverKindSchoolHint": {
+    "description": "Caption under the School choice."
+  },
+  "serverKindBusiness": "Business",
+  "@serverKindBusiness": {
+    "description": "A kind of server: a business."
+  },
+  "serverKindBusinessHint": "Teams, and the people in them",
+  "@serverKindBusinessHint": {
+    "description": "Caption under the Business choice."
+  },
+  "serverSetupName": "Server name",
+  "@serverSetupName": {
+    "description": "Field label: the name of the new server, which people see when they join."
+  },
+  "serverSetupNameHelp": "What people see when they join",
+  "@serverSetupNameHelp": {
+    "description": "Helper text under the server name field."
+  },
+  "serverRecoveryTitle": "Your recovery code",
+  "@serverRecoveryTitle": {
+    "description": "Title of the step that shows the recovery code once."
+  },
+  "serverRecoveryBody": "If you lose every device, this code is the only way back in. Keep it somewhere safe, away from this device.",
+  "@serverRecoveryBody": {
+    "description": "Prose above the recovery code."
+  },
+  "serverRecoverySaved": "I’ve saved it",
+  "@serverRecoverySaved": {
+    "description": "Check box under the recovery code."
+  },
+  "serverSetupFinish": "Set up",
+  "@serverSetupFinish": {
+    "description": "The Primary button that sets the server up."
+  },
+  "serverSetupDone": "“{name}” is ready",
+  "@serverSetupDone": {
+    "description": "Toast after a server was set up and this device joined it.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serverErrSetupCode": "That setup code isn’t right. Check it and try again.",
+  "@serverErrSetupCode": {
+    "description": "The setup code was not right."
+  },
+  "serverErrAlreadySetUp": "This server is already set up. Join it with a code instead.",
+  "@serverErrAlreadySetUp": {
+    "description": "The server was set up already."
+  },
+  "settingsServers": "Servers",
+  "@settingsServers": {
+    "description": "Settings, Connections: the row that opens the list of servers this device has joined."
+  },
+  "settingsServersHint": "The servers this device has joined",
+  "@settingsServersHint": {
+    "description": "Caption under the Servers row in Settings."
+  },
+  "serversJoinedAs": "Joined as {name}",
+  "@serversJoinedAs": {
+    "description": "Under a server in the Servers list: the name this person joined with.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serversAddDevice": "Add a device",
+  "@serversAddDevice": {
+    "description": "Button and dialog title: make a code so another of this person's devices can join the server."
+  },
+  "serversForget": "Forget",
+  "@serversForget": {
+    "description": "Button: forget a server on this device. Its notebooks stay on this device."
+  },
+  "serversForgetTitle": "Forget “{name}” on this device?",
+  "@serversForgetTitle": {
+    "description": "Title of the question before forgetting a server.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serversForgetBody": "This device signs out of it. Its notebooks stay on this device as ordinary notebooks, and nothing is deleted. To sync them again, join with a new code.",
+  "@serversForgetBody": {
+    "description": "Body of the question before forgetting a server."
+  },
+  "serversForgotten": "Forgot “{name}”. Its notebooks are still here.",
+  "@serversForgotten": {
+    "description": "Toast after a server was forgotten.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "serversForgetOld": "Forget the old server",
+  "@serversForgetOld": {
+    "description": "Button beside the error that an address now belongs to another organisation."
+  },
+  "addDeviceBody": "On your other device, choose Add notebook, then Join with a code, and type these. No approval is needed.",
+  "@addDeviceBody": {
+    "description": "Add a device: how to use the code on the other device."
+  },
+  "addDeviceExpiry": "Works once, for 15 minutes.",
+  "@addDeviceExpiry": {
+    "description": "Add a device: how long the code lasts."
+  },
+  "addDeviceReplaces": "You’re at your device limit, so “{device}” will be signed out when the new one joins.",
+  "@addDeviceReplaces": {
+    "description": "Add a device: this person is at their device limit.",
+    "placeholders": {
+      "device": {"type": "String"}
+    }
+  },
+  "serverConnectedTo": "Connected to “{org}”",
+  "@serverConnectedTo": {
+    "description": "The server notebook is connected to its server right now.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverSyncsWhenOpen": "Syncs with “{org}” when open",
+  "@serverSyncsWhenOpen": {
+    "description": "A server notebook that is not open: it syncs with its server when opened.",
+    "placeholders": {
+      "org": {"type": "String"}
+    }
+  },
+  "serverReadyOrg": "This device has joined it as its first admin.",
+  "@serverReadyOrg": {
+    "description": "Last step of setting up a school or business server."
+  },
+  "serverReadyOpen": "Open notebooks",
+  "@serverReadyOpen": {
+    "description": "Button on the last step of setting up a server: open the notebook list."
+  },
+  "serverWhereBody": "Where should your server run? You set it up once, and people join it with a code.",
+  "@serverWhereBody": {
+    "description": "First step of Set up a server: choosing where the server runs."
+  },
+  "serverWhereCloudflareHint": "Easiest. Free for one person or a small school. You need a Cloudflare account",
+  "@serverWhereCloudflareHint": {
+    "description": "Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is."
+  },
+  "serverWhereOwn": "A server I already have",
+  "@serverWhereOwn": {
+    "description": "A choice in Set up a server: a server that is already running and waiting to be set up."
+  },
+  "serverWhereOwnHint": "You have its address and setup code",
+  "@serverWhereOwnHint": {
+    "description": "Caption under the choice of a server that is already running."
+  },
+  "serverWhereNote": "Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.",
+  "@serverWhereNote": {
+    "description": "Small print under the choices in Set up a server."
+  },
+  "cfConnectTitle": "Connect your Cloudflare account",
+  "@cfConnectTitle": {
+    "description": "Title of the step where the person connects their Cloudflare account."
+  },
+  "cfMakeKey": "Make an access key",
+  "@cfMakeKey": {
+    "description": "Numbered step: make an access key on Cloudflare."
+  },
+  "cfMakeKeyBody": "Cloudflare opens with the right permissions already ticked. Choose Create, then copy the key.",
+  "@cfMakeKeyBody": {
+    "description": "How to make the access key on Cloudflare."
+  },
+  "cfOpen": "Open Cloudflare",
+  "@cfOpen": {
+    "description": "Button: open Cloudflare in the browser to make the key."
+  },
+  "cfPasteKey": "Paste it here",
+  "@cfPasteKey": {
+    "description": "Numbered step: paste the key into Openote."
+  },
+  "cfKey": "Access key",
+  "@cfKey": {
+    "description": "Field label: the Cloudflare access key."
+  },
+  "cfKeyWorks": "Works with the account “{name}”",
+  "@cfKeyWorks": {
+    "description": "Under the key field once the key is checked.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "cfAccount": "Account",
+  "@cfAccount": {
+    "description": "Field label: which Cloudflare account, when the key reaches more than one."
+  },
+  "cfKeyNote": "Openote uses the key to set the server up and gives it to the server for its own updates. It isn’t kept on this device.",
+  "@cfKeyNote": {
+    "description": "Small print about what happens to the key."
+  },
+  "cfFree": "Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.",
+  "@cfFree": {
+    "description": "Small print about cost before setting up on Cloudflare."
+  },
+  "cfWorkingTitle": "Setting up your server",
+  "@cfWorkingTitle": {
+    "description": "Title while the server is being set up on Cloudflare."
+  },
+  "cfStepCheck": "Checked the key and the account",
+  "@cfStepCheck": {
+    "description": "A step of setting up on Cloudflare."
+  },
+  "cfStepName": "Made sure the name is free",
+  "@cfStepName": {
+    "description": "A step of setting up on Cloudflare."
+  },
+  "cfStepUpload": "Uploaded Openote Server {version}",
+  "@cfStepUpload": {
+    "description": "A step of setting up on Cloudflare: the server program is uploaded.",
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "cfStepAddress": "Turned on its web address",
+  "@cfStepAddress": {
+    "description": "A step of setting up on Cloudflare."
+  },
+  "cfStepReady": "The server answers",
+  "@cfStepReady": {
+    "description": "A step of setting up on Cloudflare: the new server answers."
+  },
+  "cfWorkingNote": "About a minute.",
+  "@cfWorkingNote": {
+    "description": "Under the steps while setting up on Cloudflare."
+  },
+  "cfTryAgain": "Try again",
+  "@cfTryAgain": {
+    "description": "Button: run the failed step again."
+  },
+  "cfErrBadKey": "That key doesn’t work. Make a new one with Open Cloudflare and paste it again.",
+  "@cfErrBadKey": {
+    "description": "Error: the Cloudflare key does not work."
+  },
+  "cfErrNoRights": "That key is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.",
+  "@cfErrNoRights": {
+    "description": "Error: the key lacks a permission."
+  },
+  "cfErrNoAccount": "That key can’t reach a Cloudflare account.",
+  "@cfErrNoAccount": {
+    "description": "Error: the key reaches no Cloudflare account."
+  },
+  "cfErrTaken": "This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.",
+  "@cfErrTaken": {
+    "description": "Error: the account already has a Worker with the name Openote uses."
+  },
+  "cfErrNotReady": "The server didn’t answer in time. Try again in a minute.",
+  "@cfErrNotReady": {
+    "description": "Error: the new server did not answer in time."
+  },
+  "cfErrOffline": "Openote couldn’t reach Cloudflare. Check your connection and try again.",
+  "@cfErrOffline": {
+    "description": "Error: Cloudflare could not be reached."
+  },
+  "cfErrRefused": "Cloudflare refused that step. Try again, or check the account in Cloudflare.",
+  "@cfErrRefused": {
+    "description": "Error: Cloudflare refused a step."
+  },
+  "serversEmptyTitle": "No servers yet",
+  "@serversEmptyTitle": {
+    "description": "The Servers list when this device has joined none: its heading."
+  },
+  "serversEmptyBody": "Join one with a code from whoever runs it, or set up your own.",
+  "@serversEmptyBody": {
+    "description": "Under serversEmptyTitle, above the Join with a code and Set up a server buttons."
+  },
+  "serversConnected": "Connected",
+  "@serversConnected": {
+    "description": "A server in the Servers list whose open notebook is connected now."
+  },
+  "serversWhenOpen": "Syncs when one of its notebooks is open",
+  "@serversWhenOpen": {
+    "description": "A server in the Servers list none of whose notebooks is open, so none is connected now."
+  },
+  "serverReadyJoined": "This device has joined it.",
+  "@serverReadyJoined": {
+    "description": "Set up a server, last step: this device has joined the new server."
+  },
+  "serverReadyMoveTitle": "Move a notebook to it",
+  "@serverReadyMoveTitle": {
+    "description": "Set up a server, last step: first next step, moving a notebook to the new server."
+  },
+  "serverReadyMoveBody": "Open a notebook’s details and choose Move to my server.",
+  "@serverReadyMoveBody": {
+    "description": "Under serverReadyMoveTitle: how to move a notebook."
+  },
+  "serverReadyDeviceTitle": "Use it on another device",
+  "@serverReadyDeviceTitle": {
+    "description": "Set up a server, last step: second next step, using the server on another device."
+  },
+  "serverReadyDeviceBody": "The other device gets a code that works once. No approval is needed.",
+  "@serverReadyDeviceBody": {
+    "description": "Under serverReadyDeviceTitle, beside the Add a device button."
   }
 }

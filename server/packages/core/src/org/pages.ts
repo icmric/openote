@@ -1,0 +1,274 @@
+// The server's own pages (07 §6, mockups S1 to S3): setup, recovery, status, join links. Plain HTML,
+// no scripts, no outside resources. Their words, in the seven languages, are in page-words.ts.
+import { fail } from '../http/errors.js';
+import { json } from '../http/respond.js';
+import { fromUtf8, sameBytes, sameText, sha256 } from '../auth/bytes.js';
+import { newRecoveryCode, normaliseRecoveryCode, showRecoveryCode } from '../auth/codes.js';
+import { SERVER_VERSION } from '../version.js';
+import { INTERNAL_PREFIX } from '../internal.js';
+import { pickLang, wordsFor, type Lang, type Words } from './page-words.js';
+import type { OrgActor } from './actor.js';
+import type { Call } from './gate.js';
+import { Q } from './queries.js';
+import { putSetting } from './settings.js';
+import { makeCode, RECOVERY_CODE_MS, SIGN_IN_CODE_MS } from './identity.js';
+import type { CodeRow, PersonRow, SpaceRow } from './rows.js';
+import type { NotebookRow } from './access.js';
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** A page's words and language, from the organisation's language once set up, else the browser's. */
+function wordsOf(a: OrgActor, req: Request): { w: Words; lang: Lang } {
+  const o = a.org();
+  const lang = pickLang(o.state === 'setup' ? null : o.locale, req.headers.get('Accept-Language'));
+  return { w: wordsFor(lang), lang };
+}
+
+/**
+ * Openote's look as plain CSS (style guide tokens): paper and ink in light, night and moon in dark;
+ * one filled ink button per page, outlined for the rest; 8 px rounded rectangles; brass only in the mark.
+ */
+const CSS = `:root{color-scheme:light dark;--bg:#faf9f7;--card:#fff;--text:#211f1b;--muted:#6e6b63;--line:#e7e5df;--ink:#4a45d6;--on-ink:#fff;--tint:#eef0ff;--ok:#2e8b57;--wait:#9a968c;--panel:#f2f1ed}
+@media (prefers-color-scheme:dark){:root{--bg:#17161c;--card:#1e1d24;--text:#f6f4fa;--muted:#a8a4b3;--line:#33313c;--ink:#9aa0f5;--on-ink:#17161c;--tint:#26252e;--panel:#26252e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:40px 16px 56px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:24px}.brand svg{flex:none}
+h1{font-size:24px;line-height:1.25;margin:0 0 8px}.lead,.hint{color:var(--muted)}.lead{margin:0 0 20px}.hint{font-size:13px;margin:4px 0 0}
+.note{background:var(--panel);border-radius:8px;padding:10px 12px;font-size:13px;margin:0 0 20px}
+section{display:grid;grid-template-columns:28px 1fr;gap:0 12px;border-top:1px solid var(--line);padding:18px 0}
+.n{width:24px;height:24px;border-radius:50%;background:var(--tint);color:var(--ink);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
+h2{font-size:15px;margin:2px 0 8px}label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}h2+label{margin-top:0}
+input[type=text],input:not([type]),select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;width:100%}
+input:focus-visible,select:focus-visible,.button:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.choice{display:grid;grid-template-columns:20px 1fr;gap:2px 10px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 8px;background:var(--card);color:var(--text);cursor:pointer}
+.choice:has(input:checked){border-color:var(--ink);background:var(--tint)}.choice input{margin:3px 0 0;accent-color:var(--ink)}.choice b{font-weight:600}.choice span{grid-column:2;font-size:13px;color:var(--muted)}
+.check{display:flex;gap:10px;align-items:center;color:var(--text);font-size:15px;margin:10px 0 0;cursor:pointer}.check input{accent-color:var(--ink);width:16px;height:16px;margin:0}
+.row{display:flex;gap:12px;align-items:center}.row .check{flex:1;margin:0}.row input[name=updatesTime]{width:120px}
+.code{font:600 20px/1.3 ui-monospace,"Cascadia Mono",Menlo,monospace;letter-spacing:.08em;text-align:center;background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:14px;word-break:break-all;user-select:all}
+.big{font:600 30px/1.25 ui-monospace,"Cascadia Mono",Menlo,monospace;letter-spacing:.06em;margin:2px 0 0;word-break:break-all;user-select:all}.addr{font:500 17px/1.4 ui-monospace,"Cascadia Mono",Menlo,monospace;margin:2px 0 0;word-break:break-all;user-select:all}
+ol{padding-left:20px;margin:0 0 20px}li{margin:4px 0}
+.button,button{font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--on-ink);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.wide{width:100%;margin-top:20px}.outlined{background:transparent;color:var(--ink);border-color:var(--line)}
+.status{display:flex;align-items:center;gap:10px;font-size:18px;margin:4px 0}.dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}.dot.wait{background:var(--wait)}
+.centre{text-align:center}.centre .brand{justify-content:center}.stack{display:grid;gap:10px;margin-top:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:0 0 16px;text-align:left}.panel ol{margin:0}.panel label:first-of-type{margin-top:0}
+h1+.panel{margin-top:16px}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.actions{display:flex;gap:8px;justify-content:center;margin-top:10px}.small{padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.small svg{flex:none}`;
+
+/** A download arrow, in the button's own colour. */
+const DOWNLOAD = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.5 6.8 8 10.2l3.5-3.4M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/**
+ * The recovery code in its panel, with Download: a plain text file made in the page itself (a
+ * data link), so it needs no script and nothing leaves the browser.
+ */
+function recoveryPanel(w: Words, origin: string, code: string): string {
+  const text = `${w.recovery}: ${code}\r\n${w.address}: ${origin}\r\n`;
+  const href = `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`;
+  return `<p class="code">${esc(code)}</p><div class="actions"><a class="button outlined small" download="${esc(w.fileName)}.txt" href="${esc(href)}">${DOWNLOAD}${esc(w.download)}</a></div>`;
+}
+
+/** The address and code to type, in a panel under the steps that say where. */
+function codePanel(steps: string[], w: Words, origin: string, code: string): string {
+  return `<div class="panel"><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><hr><label>${esc(w.address)}</label><p class="addr">${esc(origin)}</p><label>${esc(w.code)}</label><p class="big">${esc(code)}</p></div>`;
+}
+
+/** The Openote mark: an open white ring with a brass dot, on ink. */
+const MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
+
+function page(lang: Lang, title: string, heading: string, body: string, status = 200, centre = false): Response {
+  return new Response(
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main${centre ? ' class="centre"' : ''}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main></body></html>`,
+    {
+      status,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      },
+    },
+  );
+}
+
+/** The heading beside the mark: the organisation's name once it has one. */
+const brandOf = (a: OrgActor) => (a.org().state === 'setup' || !a.org().name ? 'Openote Server' : a.org().name);
+
+export function status(a: OrgActor, req: Request): Response {
+  const { w, lang } = wordsOf(a, req);
+  const o = a.org();
+  const state = o.state === 'setup' ? w.waiting : o.state === 'moved' ? w.moved : w.working;
+  return page(
+    lang,
+    brandOf(a),
+    brandOf(a),
+    `<p class="status"><span class="dot${o.state === 'active' ? '' : ' wait'}"></span>${esc(state)}</p><p class="hint">Openote Server ${esc(SERVER_VERSION)}</p>`,
+  );
+}
+
+/** Setup is possible only in `setup` state and only with the setup token; no token set means never (12 §9). */
+async function setupAllowed(a: OrgActor, code: string | null): Promise<void> {
+  if (a.org().state !== 'setup') fail('not_found');
+  const expected = await a.env.secrets.get('SETUP_TOKEN');
+  if (!expected || !code || !sameText(code, expected)) fail('forbidden', 'setup code');
+}
+
+const TIME_ZONE = /^[A-Za-z0-9_+\-/]{1,64}$/;
+
+export async function setupForm(a: OrgActor, req: Request, call: Call): Promise<Response> {
+  const code = call.url.searchParams.get('code');
+  await setupAllowed(a, code);
+  const { w, lang } = wordsOf(a, req);
+  const recovery = showRecoveryCode(newRecoveryCode());
+  // Only a time zone the host knows for the visitor (Cloudflare does); never one guessed.
+  const tzHint = req.headers.get(`${INTERNAL_PREFIX}tz`) ?? '';
+  const tz = TIME_ZONE.test(tzHint) && tzHint.includes('/') ? tzHint : '';
+  const locale = lang === 'en' ? 'en-AU' : lang;
+  const langs: [string, string][] = [['en-AU', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['pt', 'Português'], ['zh', '中文']];
+  const choice = (v: string, name: string, hint: string, on: boolean) =>
+    `<label class="choice"><input type="radio" name="kind" value="${v}"${on ? ' checked' : ''}><b>${esc(name)}</b><span>${esc(hint)}</span></label>`;
+  const sec = (n: number, title: string, inner: string) => `<section><div class="n">${n}</div><div><h2>${esc(title)}</h2>${inner}</div></section>`;
+  return page(
+    lang,
+    w.setupTitle,
+    'Openote Server',
+    `<h1>${esc(w.setupTitle)}</h1><p class="lead">${esc(w.setupLead)}</p><p class="note">${esc(w.setupApp)}</p>
+<form method="post" action="/setup"><input type="hidden" name="code" value="${esc(code!)}"><input type="hidden" name="recoveryCode" value="${esc(recovery)}">
+${sec(1, w.kind, choice('personal', w.personal, w.personalHint, true) + choice('school', w.school, w.schoolHint, false) + choice('business', w.business, w.businessHint, false))}
+${sec(
+  2,
+  w.about,
+  `<label for="name">${esc(w.name)}</label><input id="name" name="name" required maxlength="120"><p class="hint">${esc(w.nameHint)}</p>
+<label for="tz">${esc(w.timeZone)}</label><input id="tz" name="timeZone" value="${esc(tz)}" required maxlength="64" pattern="[A-Za-z0-9_+/\\-]+" placeholder="${esc(w.timeZoneHint)}">
+<label for="lang">${esc(w.language)}</label><select id="lang" name="locale">${langs.map(([v, n]) => `<option value="${v}"${v === locale ? ' selected' : ''}>${n}</option>`).join('')}</select>`,
+)}
+${sec(3, w.updates, `<div class="row"><label class="check"><input type="checkbox" name="updatesAuto" value="true" checked> ${esc(w.updatesAuto)}</label><input name="updatesTime" value="03:00" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" required aria-label="${esc(w.updatesTime)}"></div>`)}
+${sec(4, w.you, `<label for="admin">${esc(w.adminName)}</label><input id="admin" name="adminName" required maxlength="120"><p class="hint">${esc(w.adminHint)}</p>`)}
+${sec(5, w.recovery, `<p class="hint" style="margin:0 0 10px">${esc(w.recoveryHint)}</p>${recoveryPanel(w, call.origin, recovery)}<label class="check"><input type="checkbox" name="saved" value="true" required> ${esc(w.saved)}</label>`)}
+<button type="submit" class="wide">${esc(w.finish)}</button></form>`,
+  );
+}
+
+async function formOrJson(req: Request, call: Call): Promise<Record<string, string>> {
+  const type = req.headers.get('Content-Type') ?? '';
+  if (type.startsWith('application/x-www-form-urlencoded')) {
+    return Object.fromEntries(new URLSearchParams(fromUtf8(call.body)));
+  }
+  const j = call.json<Record<string, unknown>>();
+  return Object.fromEntries(Object.entries(j).map(([k, v]) => [k, String(v)]));
+}
+
+const NAME = /^[^\u0000-\u001f\u007f]{1,120}$/;
+
+export async function setupFinish(a: OrgActor, req: Request, call: Call): Promise<Response> {
+  const f = await formOrJson(req, call);
+  await setupAllowed(a, f.code ?? null);
+  const kind = f.kind === 'business' || f.kind === 'personal' ? f.kind : 'school';
+  const name = (f.name ?? '').trim();
+  const adminName = (f.adminName ?? '').trim();
+  const timeZone = (f.timeZone ?? '').trim();
+  const locale = ['en-AU', 'de', 'es', 'fr', 'it', 'pt', 'zh'].includes(f.locale ?? '') ? f.locale! : 'en-AU';
+  const recovery = normaliseRecoveryCode(f.recoveryCode ?? '');
+  if (!NAME.test(name)) fail('bad_request', 'name', { field: 'name' });
+  if (!NAME.test(adminName)) fail('bad_request', 'adminName', { field: 'adminName' });
+  if (!/^[A-Za-z0-9_+\-/]{1,64}$/.test(timeZone)) fail('bad_request', 'timeZone', { field: 'timeZone' });
+  if (!recovery) fail('bad_request', 'recoveryCode', { field: 'recoveryCode' });
+  if (f.saved !== 'true') fail('bad_request', 'saved', { field: 'saved' });
+  const updatesTime = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(f.updatesTime ?? '') ? f.updatesTime! : '00:00';
+
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const recoveryHash = await sha256(recovery!);
+  const adminId = crypto.randomUUID();
+  sql.tx(() => {
+    if (sql.run(Q.orgFinishSetup, name, kind, timeZone, locale, now).changes !== 1) fail('not_found');
+    sql.run(Q.personInsert, adminId, adminName, 'admin', 'active', null, null, now, null, now, now);
+    sql.run(Q.secretHashPut, 'recovery', recoveryHash, now);
+    putSetting(sql, 'updates.auto', f.updatesAuto === 'true', adminId, now);
+    putSetting(sql, 'updates.time', updatesTime, adminId, now);
+  });
+  const admin = sql.one<PersonRow>(Q.personGet, adminId)!;
+  const made = await makeCode(a, call.origin, { scope: 'device', personId: adminId, ttl: SIGN_IN_CODE_MS, by: adminId });
+  a.audit(admin, null, 'org.setup', `org:${a.org().id}`, { kind });
+  const { w, lang } = wordsOf(a, req);
+  return done(req, lang, a.org().name, call.origin, made.shown, made.link, made.row, w.doneTitle, w.step3Day, w, null);
+}
+
+function done(req: Request, lang: Lang, brand: string, origin: string, code: string, link: string, row: CodeRow, title: string, step3: string, w: Words, newRecovery: string | null): Response {
+  if ((req.headers.get('Accept') ?? '').includes('application/json')) {
+    return json({ address: origin, code, link, expires: row.expires_at, ...(newRecovery ? { recoveryCode: newRecovery } : {}) }, 201);
+  }
+  return page(
+    lang,
+    title,
+    brand,
+    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${codePanel([w.step1, w.step2, step3], w, origin, code)}${
+      newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ''
+    }`,
+    201,
+  );
+}
+
+export function recoverForm(a: OrgActor, req: Request, _call: Call): Response {
+  if (a.org().state !== 'active') fail('not_found');
+  const { w, lang } = wordsOf(a, req);
+  return page(
+    lang,
+    w.recoverTitle,
+    brandOf(a),
+    `<h1>${esc(w.recoverTitle)}</h1><p class="lead">${esc(w.recoverHint)}</p><form method="post" action="/recover"><label for="rc">${esc(w.recovery)}</label><input id="rc" name="recoveryCode" required autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><button type="submit" style="margin-top:16px">${esc(w.continue)}</button></form>`,
+  );
+}
+
+export async function recoverFinish(a: OrgActor, req: Request, call: Call): Promise<Response> {
+  if (a.org().state !== 'active') fail('not_found');
+  a.rate('recover', call.ip, 'check', 10);
+  const f = await formOrJson(req, call);
+  const given = normaliseRecoveryCode(f.recoveryCode ?? '');
+  const stored = a.env.sql.one<{ hash: Uint8Array }>(Q.secretHashGet, 'recovery');
+  if (!given || !stored || !sameBytes(await sha256(given), stored.hash)) {
+    a.rate('recover', call.ip, 'hit', 10);
+    fail('forbidden', 'recovery code');
+  }
+  // A one-time code that makes a new admin (05 §7), and a new recovery code, shown once.
+  const fresh = newRecoveryCode();
+  a.env.sql.run(Q.secretHashPut, 'recovery', await sha256(fresh), a.env.clock.now());
+  const made = await makeCode(a, call.origin, { scope: 'admin', ttl: RECOVERY_CODE_MS, by: 'recovery' });
+  a.audit(null, null, 'org.recovery', `code:${made.row.id}`, { ip: call.ip });
+  const { w, lang } = wordsOf(a, req);
+  return done(req, lang, brandOf(a), call.origin, made.shown, made.link, made.row, w.adminTitle, w.step3Hour, w, showRecoveryCode(fresh));
+}
+
+/** `/j/<token>` opened in a browser (07 S2): what it joins, and the address and code to type. */
+export async function joinLink(a: OrgActor, req: Request, call: Call, token: string): Promise<Response> {
+  const { w, lang } = wordsOf(a, req);
+  const row = /^[A-Za-z0-9_-]{43}$/.test(token) ? a.env.sql.one<CodeRow>(Q.codeByTokenHash, await sha256(token)) : undefined;
+  const org = a.org().name;
+  if (!row || row.state !== 'active' || (row.expires_at !== null && row.expires_at <= a.env.clock.now())) {
+    return page(lang, org, org, `<p class="lead">${esc(w.badLink)}</p>`, 404, true);
+  }
+  // What the code joins, and who asked, as the app's lookup says it (identity.ts).
+  let what = org;
+  let who: string | null = null;
+  if (row.scope === 'notebook' && row.notebook_id) {
+    const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, row.notebook_id);
+    if (nb?.title) what = nb.title;
+    const owner = nb?.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
+    who = owner?.name ?? null;
+  } else if (row.scope === 'space' && row.space_id) {
+    const space = a.env.sql.one<SpaceRow>(Q.spaceGet, row.space_id);
+    if (space?.name) what = space.name;
+    who = a.env.sql.all<{ name: string }>(Q.spaceLeadNames, row.space_id)[0]?.name ?? null;
+  }
+  const shown = `${row.short.slice(0, 4)}-${row.short.slice(4)}`;
+  const from = [what === org ? null : org, who].filter((x): x is string => !!x).join(' · ');
+  return page(
+    lang,
+    w.joinTitle.replace('{what}', what),
+    'Openote',
+    `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
+${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
+<div class="stack"><a class="button outlined" href="https://openote.org/">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+    200,
+    true,
+  );
+}

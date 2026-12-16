@@ -6963,4 +6963,584 @@ class LIt extends L {
   String navBinItemKept(String kind) {
     return '$kind · tenuto perché è stato modificato dopo l\'eliminazione';
   }
+
+  @override
+  String get serverHeading => 'Server';
+
+  @override
+  String get serverJoinTitle => 'Unisciti con un codice';
+
+  @override
+  String get serverJoinBody =>
+      'Scrivi quello che ti ha dato il tuo insegnante o la tua organizzazione.';
+
+  @override
+  String get serverAddress => 'Indirizzo del server';
+
+  @override
+  String get serverAddressHelp => 'Solo la prima volta. Poi Openote lo ricorda';
+
+  @override
+  String get serverCode => 'Codice di accesso';
+
+  @override
+  String get serverCodeHelp =>
+      '8 lettere e numeri. Maiuscole e minuscole non contano';
+
+  @override
+  String serverJoinNamed(String name) {
+    return 'Unisciti a “$name”';
+  }
+
+  @override
+  String get serverYourName => 'Il tuo nome';
+
+  @override
+  String get serverStudentId => 'Matricola';
+
+  @override
+  String get serverEmail => 'E-mail';
+
+  @override
+  String serverAskNote(String who, String org) {
+    return 'A $who verrà chiesto di farti entrare. Le note qui sono conservate sul server di $org.';
+  }
+
+  @override
+  String serverAskNoteAdmin(String org) {
+    return 'A qualcuno di $org verrà chiesto di farti entrare. Le note qui sono conservate sul loro server.';
+  }
+
+  @override
+  String serverKeptOn(String org) {
+    return 'Le note qui sono conservate sul server di $org.';
+  }
+
+  @override
+  String get serverAsk => 'Chiedi di unirti';
+
+  @override
+  String get serverJoinButton => 'Unisciti';
+
+  @override
+  String serverWaitingFor(String who) {
+    return 'In attesa di $who';
+  }
+
+  @override
+  String get serverWaiting => 'In attesa di risposta';
+
+  @override
+  String serverAskedAt(String what, String time) {
+    return 'Hai chiesto di unirti a “$what” alle $time.';
+  }
+
+  @override
+  String get serverWaitingBody =>
+      'Puoi chiudere e continuare a lavorare. Openote ti avviserà quando sarai dentro e i blocchi appunti compariranno nella barra laterale.';
+
+  @override
+  String get serverWithdraw => 'Ritira richiesta';
+
+  @override
+  String serverJoined(String name) {
+    return 'Ti sei unito a “$name”';
+  }
+
+  @override
+  String serverDeclined(String name) {
+    return 'La tua richiesta di unirti a “$name” è stata rifiutata.';
+  }
+
+  @override
+  String serverExpired(String name) {
+    return 'La tua richiesta di unirti a “$name” è scaduta. Chiedi di nuovo con il codice.';
+  }
+
+  @override
+  String get serverErrAddress =>
+      'Non è un indirizzo di server. Controllalo e riprova.';
+
+  @override
+  String get serverErrCode =>
+      'Un codice ha 8 lettere e numeri. Controllalo e riprova.';
+
+  @override
+  String get serverErrOffline =>
+      'Openote non è riuscito a raggiungere il server. Controlla l’indirizzo e la connessione.';
+
+  @override
+  String get serverErrUnknownCode =>
+      'Questo server non conosce quel codice. Verificalo con chi te l’ha dato.';
+
+  @override
+  String get serverErrClosed =>
+      'Quel codice non si può usare ora. Chiedine uno nuovo.';
+
+  @override
+  String get serverErrMemberId =>
+      'Quella matricola non sembra corretta. Controllala e riprova.';
+
+  @override
+  String get serverErrTaken =>
+      'Qualcuno si è già unito con quella matricola. Chiedi al tuo insegnante.';
+
+  @override
+  String get serverErrAlready =>
+      'Questo dispositivo si è già unito. I suoi blocchi appunti sono nella barra laterale.';
+
+  @override
+  String get serverErrNoKeyStore =>
+      'Questo dispositivo non è riuscito a conservare la chiave di accesso in modo sicuro, quindi non può unirsi.';
+
+  @override
+  String get serverErrUpdate => 'Aggiorna Openote per unirti a questo server.';
+
+  @override
+  String get serverErrWrongServer =>
+      'Questo indirizzo ora appartiene a un’altra organizzazione, quindi Openote non lo userà.';
+
+  @override
+  String get serverErrBusy => 'Il server è occupato. Riprova tra un minuto.';
+
+  @override
+  String get serverErrGeneric =>
+      'Qualcosa è andato storto sul server. Riprova.';
+
+  @override
+  String serverOn(String org) {
+    return 'Su “$org”';
+  }
+
+  @override
+  String get serverCanView => 'Può vedere';
+
+  @override
+  String get serverCanEdit => 'Può modificare';
+
+  @override
+  String get serverConnecting => 'Connessione in corso';
+
+  @override
+  String get serverNotConnected =>
+      'Non connesso. Le modifiche restano qui e vengono inviate dopo.';
+
+  @override
+  String get serverUpdate => 'Aggiorna Openote per continuare a sincronizzare';
+
+  @override
+  String serverNotSending(String why) {
+    return 'Invio fermo. $why';
+  }
+
+  @override
+  String get serverWhyTakenOver =>
+      'Un’altra copia di Openote usa il posto di questo dispositivo sul server. Le modifiche restano qui.';
+
+  @override
+  String get serverWhyOtherId =>
+      'Questo dispositivo è cambiato da quando si è unito. Le modifiche restano qui.';
+
+  @override
+  String get serverWhyFull =>
+      'Il limite di spazio sul server è stato raggiunto. Le modifiche restano qui.';
+
+  @override
+  String get serverWhyNoAccess =>
+      'Non hai più accesso a questo blocco appunti. Quello che è su questo dispositivo resta qui.';
+
+  @override
+  String get serverWhyMoved =>
+      'Il server si è spostato. Unisciti di nuovo con un nuovo codice.';
+
+  @override
+  String get serverWhyNoKey =>
+      'Su questo dispositivo manca la chiave di accesso. Unisciti di nuovo con un codice.';
+
+  @override
+  String get serverMoveButton => 'Sposta sul mio server';
+
+  @override
+  String serverMoveTitle(String name) {
+    return 'Spostare “$name” sul tuo server?';
+  }
+
+  @override
+  String serverMoveBody(String org) {
+    return 'Si sincronizzerà tramite “$org”. Resta anche su questo dispositivo e non viene eliminato nulla.';
+  }
+
+  @override
+  String get serverMoveConfirm => 'Sposta';
+
+  @override
+  String serverMoved(String name) {
+    return '“$name” è stato spostato sul tuo server';
+  }
+
+  @override
+  String get serverMoveFailed =>
+      'Il blocco note non è stato spostato e su questo dispositivo non è cambiato nulla.';
+
+  @override
+  String get serverErrNotWhole =>
+      'La cronologia del blocco note su questo dispositivo ha un vuoto, quindi non si può spostare.';
+
+  @override
+  String get shareButton => 'Condividi';
+
+  @override
+  String shareTitle(String name) {
+    return 'Condividi “$name”';
+  }
+
+  @override
+  String get shareWithCode => 'Condividi con un codice';
+
+  @override
+  String get shareAskEach => 'Fai entrare tu ogni persona';
+
+  @override
+  String get shareOpen => 'Entra chiunque abbia il codice';
+
+  @override
+  String get shareMakeCode => 'Crea codice';
+
+  @override
+  String get shareNewCode => 'Nuovo codice';
+
+  @override
+  String get shareLetInWithoutAsking => 'Fai entrare senza chiedere';
+
+  @override
+  String get shareNewCodeTip =>
+      'Crea un nuovo codice. Il vecchio smette di funzionare';
+
+  @override
+  String get shareMore => 'Altro';
+
+  @override
+  String shareCopyText(String name, String address, String code) {
+    return 'Unisciti a “$name” in Openote. Indirizzo del server: $address Codice di accesso: $code';
+  }
+
+  @override
+  String get shareCopied => 'Codice e indirizzo del server copiati';
+
+  @override
+  String get shareWaiting => 'In attesa';
+
+  @override
+  String shareAskedView(String time) {
+    return 'Ha chiesto di vedere · $time';
+  }
+
+  @override
+  String shareAskedEdit(String time) {
+    return 'Ha chiesto di modificare · $time';
+  }
+
+  @override
+  String get shareLetIn => 'Fai entrare';
+
+  @override
+  String get shareDecline => 'Rifiuta';
+
+  @override
+  String get sharePeople => 'Persone';
+
+  @override
+  String get shareOwner => 'Proprietario';
+
+  @override
+  String get shareRemove => 'Rimuovi';
+
+  @override
+  String get shareStop => 'Interrompi la condivisione';
+
+  @override
+  String shareStopTitle(String name) {
+    return 'Interrompere la condivisione di “$name”?';
+  }
+
+  @override
+  String get shareStopBody =>
+      'Tutti tranne te lo perdono subito e entrambi i codici smettono di funzionare. Ciò che è sui loro dispositivi resta lì.';
+
+  @override
+  String serverShareAskNote(String who) {
+    return 'A $who verrà chiesto di farti entrare. Il blocco note è conservato sul suo server.';
+  }
+
+  @override
+  String get serverShareKeptOn =>
+      'Il blocco note è conservato sul server del proprietario.';
+
+  @override
+  String get serverSetupTitle => 'Configura un server';
+
+  @override
+  String get serverSetupBody =>
+      'Scrivi l’indirizzo del tuo nuovo server e il codice di configurazione che ti ha dato.';
+
+  @override
+  String get serverSetupCode => 'Codice di configurazione';
+
+  @override
+  String get serverSetupAbout => 'Il tuo server';
+
+  @override
+  String get serverKindJustMe => 'Solo io';
+
+  @override
+  String get serverKindJustMeHint =>
+      'I tuoi blocchi note e le persone con cui li condividi';
+
+  @override
+  String get serverKindSchool => 'Scuola';
+
+  @override
+  String get serverKindSchoolHint => 'Classi, con i loro insegnanti e studenti';
+
+  @override
+  String get serverKindBusiness => 'Azienda';
+
+  @override
+  String get serverKindBusinessHint => 'Team e le persone che ne fanno parte';
+
+  @override
+  String get serverSetupName => 'Nome del server';
+
+  @override
+  String get serverSetupNameHelp =>
+      'Ciò che le persone vedono quando si uniscono';
+
+  @override
+  String get serverRecoveryTitle => 'Il tuo codice di recupero';
+
+  @override
+  String get serverRecoveryBody =>
+      'Se perdi tutti i dispositivi, questo codice è l’unico modo per rientrare. Conservalo in un posto sicuro, lontano da questo dispositivo.';
+
+  @override
+  String get serverRecoverySaved => 'L’ho salvato';
+
+  @override
+  String get serverSetupFinish => 'Configura';
+
+  @override
+  String serverSetupDone(String name) {
+    return '“$name” è pronto';
+  }
+
+  @override
+  String get serverErrSetupCode =>
+      'Quel codice di configurazione non è corretto. Controllalo e riprova.';
+
+  @override
+  String get serverErrAlreadySetUp =>
+      'Questo server è già configurato. Unisciti con un codice.';
+
+  @override
+  String get settingsServers => 'Server';
+
+  @override
+  String get settingsServersHint =>
+      'I server a cui si è unito questo dispositivo';
+
+  @override
+  String serversJoinedAs(String name) {
+    return 'Ti sei unito come $name';
+  }
+
+  @override
+  String get serversAddDevice => 'Aggiungi un dispositivo';
+
+  @override
+  String get serversForget => 'Dimentica';
+
+  @override
+  String serversForgetTitle(String name) {
+    return 'Dimenticare “$name” su questo dispositivo?';
+  }
+
+  @override
+  String get serversForgetBody =>
+      'Questo dispositivo esce dal server. I suoi quaderni restano su questo dispositivo come quaderni normali, e non viene eliminato nulla. Per sincronizzarli di nuovo, unisciti con un nuovo codice.';
+
+  @override
+  String serversForgotten(String name) {
+    return '“$name” dimenticato. I suoi quaderni sono ancora qui.';
+  }
+
+  @override
+  String get serversForgetOld => 'Dimentica il vecchio server';
+
+  @override
+  String get addDeviceBody =>
+      'Sull’altro dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questi dati. Non serve approvazione.';
+
+  @override
+  String get addDeviceExpiry => 'Funziona una volta, per 15 minuti.';
+
+  @override
+  String addDeviceReplaces(String device) {
+    return 'Hai raggiunto il limite di dispositivi, quindi “$device” uscirà quando si unirà quello nuovo.';
+  }
+
+  @override
+  String serverConnectedTo(String org) {
+    return 'Connesso a “$org”';
+  }
+
+  @override
+  String serverSyncsWhenOpen(String org) {
+    return 'Si sincronizza con “$org” quando è aperto';
+  }
+
+  @override
+  String get serverReadyOrg =>
+      'Questo dispositivo si è unito come primo amministratore.';
+
+  @override
+  String get serverReadyOpen => 'Apri quaderni';
+
+  @override
+  String get serverWhereBody =>
+      'Dove deve funzionare il tuo server? Lo configuri una volta e le persone si uniscono con un codice.';
+
+  @override
+  String get serverWhereCloudflareHint =>
+      'Il più semplice. Gratis per una persona o una piccola scuola. Serve un account Cloudflare';
+
+  @override
+  String get serverWhereOwn => 'Un server che ho già';
+
+  @override
+  String get serverWhereOwnHint =>
+      'Hai il suo indirizzo e il codice di configurazione';
+
+  @override
+  String get serverWhereNote =>
+      'Openote non fa parte di Cloudflare. Chi gestisce il server può leggere ciò che vi è salvato, come per qualsiasi unità condivisa.';
+
+  @override
+  String get cfConnectTitle => 'Collega il tuo account Cloudflare';
+
+  @override
+  String get cfMakeKey => 'Crea una chiave di accesso';
+
+  @override
+  String get cfMakeKeyBody =>
+      'Cloudflare si apre con le autorizzazioni giuste già spuntate. Scegli Crea, poi copia la chiave.';
+
+  @override
+  String get cfOpen => 'Apri Cloudflare';
+
+  @override
+  String get cfPasteKey => 'Incollala qui';
+
+  @override
+  String get cfKey => 'Chiave di accesso';
+
+  @override
+  String cfKeyWorks(String name) {
+    return 'Funziona con l’account “$name”';
+  }
+
+  @override
+  String get cfAccount => 'Account';
+
+  @override
+  String get cfKeyNote =>
+      'Openote usa la chiave per configurare il server e la dà al server per i suoi aggiornamenti. Non viene conservata su questo dispositivo.';
+
+  @override
+  String get cfFree =>
+      'Usa solo le funzioni gratuite di Cloudflare. Con il piano gratuito, superare un limite giornaliero mette in pausa il server fino al giorno dopo. Non addebita mai nulla.';
+
+  @override
+  String get cfWorkingTitle => 'Configurazione del server in corso';
+
+  @override
+  String get cfStepCheck => 'Chiave e account verificati';
+
+  @override
+  String get cfStepName => 'Verificato che il nome sia libero';
+
+  @override
+  String cfStepUpload(String version) {
+    return 'Openote Server $version caricato';
+  }
+
+  @override
+  String get cfStepAddress => 'Indirizzo web attivato';
+
+  @override
+  String get cfStepReady => 'Il server risponde';
+
+  @override
+  String get cfWorkingNote => 'Circa un minuto.';
+
+  @override
+  String get cfTryAgain => 'Riprova';
+
+  @override
+  String get cfErrBadKey =>
+      'Quella chiave non funziona. Creane una nuova con Apri Cloudflare e incollala di nuovo.';
+
+  @override
+  String get cfErrNoRights =>
+      'A quella chiave manca un’autorizzazione. Creane una nuova con Apri Cloudflare, che le spunta per te.';
+
+  @override
+  String get cfErrNoAccount =>
+      'Quella chiave non raggiunge nessun account Cloudflare.';
+
+  @override
+  String get cfErrTaken =>
+      'Questo account ha già qualcosa chiamato “openote” che non è un server Openote. Openote non lo modificherà.';
+
+  @override
+  String get cfErrNotReady =>
+      'Il server non ha risposto in tempo. Riprova tra un minuto.';
+
+  @override
+  String get cfErrOffline =>
+      'Openote non è riuscito a raggiungere Cloudflare. Controlla la connessione e riprova.';
+
+  @override
+  String get cfErrRefused =>
+      'Cloudflare ha rifiutato quel passaggio. Riprova o controlla l’account su Cloudflare.';
+
+  @override
+  String get serversEmptyTitle => 'Ancora nessun server';
+
+  @override
+  String get serversEmptyBody =>
+      'Unisciti a uno con un codice di chi lo gestisce, oppure configura il tuo.';
+
+  @override
+  String get serversConnected => 'Connesso';
+
+  @override
+  String get serversWhenOpen =>
+      'Si sincronizza quando uno dei suoi quaderni è aperto';
+
+  @override
+  String get serverReadyJoined => 'Questo dispositivo si è unito.';
+
+  @override
+  String get serverReadyMoveTitle => 'Spostare un quaderno lì';
+
+  @override
+  String get serverReadyMoveBody =>
+      'Apri i dettagli di un quaderno e scegli Sposta sul mio server.';
+
+  @override
+  String get serverReadyDeviceTitle => 'Usarlo su un altro dispositivo';
+
+  @override
+  String get serverReadyDeviceBody =>
+      'L’altro dispositivo riceve un codice che funziona una volta. Non serve approvazione.';
 }

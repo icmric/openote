@@ -1,0 +1,820 @@
+/// **Set up a server**: a new Openote Server, set up from the app (style
+/// guide §7j; docs/server/14 §3.5).
+///
+/// First where the server runs: on Cloudflare, made from here with an access
+/// key (docs/server/16), or a server the person already has. Then, in one
+/// dialog like Join with a code: the address and the setup code (skipped on
+/// Cloudflare, where the app made both), then what the server is (Just me, School or Business), its
+/// name and the person's, then the recovery code, shown once. Then this
+/// device joins as the server's first admin, and a last step says what to do
+/// next (docs/server/15 B4).
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/platform_open.dart';
+import '../l10n/l10n.dart';
+import '../state/app_state.dart';
+import '../sync/cloudflare_setup.dart';
+import '../sync/server_client.dart' show ServerProblem;
+import '../sync/server_setup.dart';
+import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
+import 'choice_card.dart';
+import 'join_server_dialog.dart' show serverProblemText;
+import 'notebook_manager.dart' show showNotebookManager;
+import 'onote_dialog.dart';
+import 'servers_dialog.dart'
+    show AddDeviceDialog, DeviceCode, forgetServer, shownAddress;
+
+Future<void> showSetupServerDialog(BuildContext context, AppState app,
+    {ScaffoldMessengerState? messenger}) async {
+  await showOnoteDialog<void>(
+    context: context,
+    builder: (_) => SetupServerDialog(app: app),
+  );
+}
+
+enum _Step { where, cfKey, cfWorking, code, about, recovery, ready }
+
+enum _Where { cloudflare, own }
+
+class SetupServerDialog extends StatefulWidget {
+  const SetupServerDialog(
+      {super.key, required this.app, this.debugStep, this.debugRecovery});
+  final AppState app;
+
+  /// For the screenshots: open on this step (2, 3 or 4; 5 where, 6 the key
+  /// checked, 7 setting up), with this code.
+  final int? debugStep;
+  final String? debugRecovery;
+
+  @override
+  State<SetupServerDialog> createState() => _SetupServerDialogState();
+}
+
+class _SetupServerDialogState extends State<SetupServerDialog> {
+  final _address = TextEditingController();
+  final _code = TextEditingController();
+  final _name = TextEditingController();
+  final _you = TextEditingController();
+  var _step = _Step.code;
+  var _kind = ServerKind.personal;
+  late final String _recovery = widget.debugRecovery ?? newRecoveryCode();
+  ServerSetup? _setup;
+
+  /// The new server's address, and how to ask it for an Add a device code,
+  /// once this device has joined it.
+  ({String origin, Future<DeviceCode> Function() ask})? _joined;
+  bool _saved = false;
+  bool _busy = false;
+  String? _error;
+  String? _errorCode;
+
+  // Cloudflare (docs/server/16). The key lives only in this field and in the
+  // server's own secret: never saved on this device.
+  final _key = TextEditingController();
+  var _where = _Where.cloudflare;
+  ({Uint8List module, String version})? _built;
+  bool _builtLoaded = false;
+  CloudflareSetup? _cf;
+  Timer? _keyWait;
+  bool _checking = false;
+  CloudflareStep? _cfFailed;
+
+  @override
+  void initState() {
+    super.initState();
+    _step = switch (widget.debugStep) {
+      2 => _Step.about,
+      3 => _Step.recovery,
+      4 => _Step.ready,
+      5 || 6 || 7 => _Step.values[widget.debugStep! - 5],
+      _ => _Step.where,
+    };
+    if (widget.debugStep == 4) {
+      // stays-english: a made-up name for the screenshots
+      _name.text = 'Eric’s notebooks';
+      _joined = (
+        // stays-english: a made-up address for the screenshots
+        origin: 'https://notes.example.workers.dev',
+        ask: () async => (code: '7HMV-Q2KD', expires: null, replaces: null),
+      );
+    }
+    if (widget.debugStep != null && widget.debugStep! >= 5) {
+      // stays-english: a made-up version for the screenshots
+      _built = (module: Uint8List(0), version: '0.1.0');
+      _builtLoaded = true;
+      if (widget.debugStep! >= 6) _debugCloudflare();
+      return;
+    }
+    // A build without the server inside it offers only a server the person
+    // already has (plan 16 §4), said up front, not failing late.
+    builtInServer().then((b) {
+      if (!mounted) return;
+      setState(() {
+        _built = b;
+        _builtLoaded = true;
+        if (b == null) {
+          _where = _Where.own;
+          if (_step == _Step.where) _step = _Step.code;
+        }
+      });
+    });
+  }
+
+  void _debugCloudflare() {
+    _key.text = 'x' * 40;
+    // stays-english: a made-up account for the screenshots
+    const a = CloudflareAccount('0', 'Alex’s Account');
+    _cf = CloudflareSetup(api: CloudflareApi(''), module: _built!.module)
+      ..accounts = const [a]
+      ..account = a
+      ..done.add(CloudflareStep.check);
+    if (widget.debugStep == 7) {
+      _cf!
+        ..done.add(CloudflareStep.name)
+        ..running = CloudflareStep.upload;
+    }
+  }
+
+  @override
+  void dispose() {
+    _keyWait?.cancel();
+    for (final c in [_address, _code, _name, _you, _key]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() f) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _errorCode = null;
+    });
+    try {
+      await f();
+    } on ServerProblem catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = serverProblemText(L.of(context), e);
+          _errorCode = e.code;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _check() => _run(() async {
+        final s = await ServerSetup.at(_address.text);
+        // A server waiting to be set up is never one this device joined: an
+        // account at this address is an older server there, and joining the
+        // new one would be refused after setup, with its code lost. Said now,
+        // with Forget beside it (docs/server/15 B1).
+        if (widget.app.serverAccountAt(_address.text) != null) {
+          throw ServerProblem('wrong_server');
+        }
+        await s.checkCode(_code.text);
+        if (!mounted) return;
+        setState(() {
+          _setup = s;
+          _step = _Step.about;
+        });
+      });
+
+  /// The server's language for its own pages, from the app's.
+  String _locale() {
+    final code = Localizations.localeOf(context).languageCode;
+    return const ['de', 'es', 'fr', 'it', 'pt', 'zh'].contains(code)
+        ? code
+        : 'en-AU';
+  }
+
+  Future<void> _finish() => _run(() async {
+        final s = _setup!;
+        final done = await s.finish(
+            code: _code.text,
+            kind: _kind,
+            name: _name.text,
+            adminName: _you.text,
+            recoveryCode: _recovery,
+            locale: _locale());
+        // This device is the server's first admin: it joins as any device
+        // does, with the sign-in code the server made for it.
+        final a = await widget.app.joinServer(
+            address: done.address, code: done.code, name: _you.text.trim());
+        await widget.app.addServerNotebooks(a);
+        if (mounted) {
+          setState(() {
+            _joined = (origin: a.origin, ask: a.addDeviceCode);
+            _step = _Step.ready;
+          });
+        }
+      });
+
+  String _cfText(L l, CloudflareProblem e) => switch (e.code) {
+        'bad_key' => l.cfErrBadKey,
+        'no_rights' => l.cfErrNoRights,
+        'no_account' => l.cfErrNoAccount,
+        'taken' => l.cfErrTaken,
+        'not_ready' => l.cfErrNotReady,
+        'offline' => l.cfErrOffline,
+        _ => l.cfErrRefused,
+      };
+
+  /// Checks a pasted key a moment after the typing stops, so the person
+  /// sees straight away which account it works with, or what is wrong.
+  void _keyChanged(String _) {
+    _keyWait?.cancel();
+    setState(() {
+      _cf = null;
+      _error = null;
+    });
+    final key = _key.text.trim();
+    if (key.length < 20) return;
+    _keyWait = Timer(const Duration(milliseconds: 500), () => _checkKey(key));
+  }
+
+  Future<void> _checkKey(String key) async {
+    final cf = CloudflareSetup(api: CloudflareApi(key), module: _built!.module);
+    setState(() => _checking = true);
+    try {
+      await cf.checkKey();
+      if (mounted && _key.text.trim() == key) setState(() => _cf = cf);
+    } on CloudflareProblem catch (e) {
+      if (mounted && _key.text.trim() == key) {
+        setState(() => _error = _cfText(L.of(context), e));
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  /// Runs (or carries on) the setup on Cloudflare, then goes on to the
+  /// steps every server has, with the address and setup code filled in.
+  Future<void> _runCloudflare() async {
+    final cf = _cf!;
+    setState(() {
+      _step = _Step.cfWorking;
+      _cfFailed = null;
+      _error = null;
+    });
+    try {
+      await cf.run(onStep: (_) {
+        if (mounted) setState(() {});
+      });
+      if (!cf.waitingForSetup) {
+        // Set up already, on an earlier try: it is joined with a code.
+        throw ServerProblem('already_set_up');
+      }
+      final s = await ServerSetup.at(cf.origin!);
+      await s.checkCode(cf.setupCode!);
+      if (!mounted) return;
+      setState(() {
+        _address.text = cf.origin!;
+        _code.text = cf.setupCode!;
+        _setup = s;
+        _step = _Step.about;
+      });
+    } on CloudflareProblem catch (e) {
+      if (mounted) {
+        setState(() {
+          _cfFailed = cf.running ?? CloudflareStep.ready;
+          _error = _cfText(L.of(context), e);
+        });
+      }
+    } on ServerProblem catch (e) {
+      if (mounted) {
+        setState(() {
+          _cfFailed = CloudflareStep.ready;
+          _error = serverProblemText(L.of(context), e);
+        });
+      }
+    }
+  }
+
+  /// One next step on the ready screen: what, why, and its button.
+  Widget _next(IconData icon, String title, String body, String button,
+      VoidCallback onPressed) {
+    final s = context.surfaces;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: BoxDecoration(
+          color: s.chrome2,
+          border: Border.all(color: s.border),
+          borderRadius: OnoteRadius.mdAll),
+      child: Row(children: [
+        Icon(icon, size: OnoteIcon.md, color: s.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title,
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(body,
+                style: TextStyle(
+                    fontSize: 12, height: 1.4, color: s.textSecondary)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton(onPressed: onPressed, child: Text(button)),
+      ]),
+    );
+  }
+
+  /// One numbered step of D2: a number in a circle, a heading, then its body.
+  Widget _numbered(int n, String heading, List<Widget> body) {
+    final s = context.surfaces;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 22,
+          height: 22,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              shape: BoxShape.circle, border: Border.all(color: s.border)),
+          child: Text('$n',
+              style: TextStyle(fontSize: 11, color: s.textSecondary)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(heading,
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            ...body,
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// One line of D3: a tick when done, a spinner while running, a warning
+  /// where it stopped, an empty circle when still to come.
+  Widget _cfLine(CloudflareStep step, String text) {
+    final s = context.surfaces;
+    final cf = _cf;
+    final done = cf?.done.contains(step) ?? false;
+    final failed = _cfFailed == step;
+    final running = !failed && cf?.running == step;
+    final Widget mark = done
+        ? const Icon(Icons.check_circle,
+            size: OnoteIcon.sm, color: OnoteColors.success)
+        : failed
+            ? const Icon(Icons.error_outline,
+                size: OnoteIcon.sm, color: OnoteColors.danger)
+            : running
+                ? SizedBox(
+                    width: 14,
+                    height: 14,
+                    // Still in the screenshots, which wait for stillness.
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        value: widget.debugStep == null ? null : .3))
+                : Icon(Icons.radio_button_unchecked,
+                    size: OnoteIcon.sm, color: s.textDisabled);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(children: [
+        SizedBox(width: 18, child: Center(child: mark)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(text,
+              style: TextStyle(
+                  fontSize: 13,
+                  color: done || running || failed
+                      ? s.textPrimary
+                      : s.textSecondary)),
+        ),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final old = _errorCode == 'wrong_server'
+        ? widget.app.serverAccountAt(_address.text)
+        : null;
+    final error = _error == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_error!,
+                  style: const TextStyle(
+                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+              if (old != null)
+                TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            if (await forgetServer(context, widget.app, old) &&
+                                mounted) {
+                              setState(() {
+                                _error = null;
+                                _errorCode = null;
+                              });
+                            }
+                          },
+                    child: Text(l.serversForgetOld)),
+            ]),
+          );
+
+    final String title;
+    final List<Widget> body;
+    final List<Widget> actions;
+    final small = TextStyle(fontSize: 11, height: 1.45, color: s.textDisabled);
+    switch (_step) {
+      case _Step.where:
+        title = l.serverSetupTitle;
+        body = [
+          Text(l.serverWhereBody, style: prose),
+          const SizedBox(height: 16),
+          RadioGroup<_Where>(
+            groupValue: _where,
+            onChanged: (v) {
+              if (v != null) setState(() => _where = v);
+            },
+            child: Column(children: [
+              if (_built != null)
+                ChoiceCard<_Where>(
+                    value: _Where.cloudflare,
+                    selected: _where == _Where.cloudflare,
+                    // stays-english: a company's name
+                    title: 'Cloudflare',
+                    line: l.serverWhereCloudflareHint),
+              ChoiceCard<_Where>(
+                  value: _Where.own,
+                  selected: _where == _Where.own,
+                  title: l.serverWhereOwn,
+                  line: l.serverWhereOwnHint),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          Text(l.serverWhereNote, style: small),
+        ];
+        actions = [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonCancel)),
+          FilledButton(
+              onPressed: !_builtLoaded
+                  ? null
+                  : () => setState(() => _step =
+                      _where == _Where.cloudflare ? _Step.cfKey : _Step.code),
+              child: Text(l.commonNext)),
+        ];
+      case _Step.cfKey:
+        final cf = _cf;
+        title = l.cfConnectTitle;
+        body = [
+          _numbered(1, l.cfMakeKey, [
+            Text(l.cfMakeKeyBody, style: prose),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+                onPressed: () =>
+                    PlatformOpen.url(cloudflareKeyLink().toString()),
+                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+                label: Text(l.cfOpen)),
+          ]),
+          _numbered(2, l.cfPasteKey, [
+            TextField(
+              controller: _key,
+              autofocus: widget.debugStep == null,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              style: OnoteType.mono.copyWith(fontSize: 13),
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.cfKey,
+                  suffixIcon: _checking
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2)))
+                      : null),
+              onChanged: _keyChanged,
+            ),
+            if (cf != null && cf.accounts.length > 1) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<CloudflareAccount>(
+                initialValue: cf.account,
+                isDense: true,
+                decoration:
+                    InputDecoration(isDense: true, labelText: l.cfAccount),
+                items: [
+                  for (final a in cf.accounts)
+                    DropdownMenuItem(value: a, child: Text(a.name)),
+                ],
+                onChanged: (a) => setState(() => cf.account = a),
+              ),
+            ],
+            if (cf?.account != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(children: [
+                  const Icon(Icons.check_circle,
+                      size: OnoteIcon.sm, color: OnoteColors.success),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(l.cfKeyWorks(cf!.account!.name),
+                        style: const TextStyle(
+                            fontSize: 12, color: OnoteColors.success)),
+                  ),
+                ]),
+              ),
+            error,
+          ]),
+          Text(l.cfFree, style: small),
+          const SizedBox(height: 6),
+          Text(l.cfKeyNote, style: small),
+        ];
+        actions = [
+          TextButton(
+              onPressed: () => setState(() {
+                    _step = _Step.where;
+                    _error = null;
+                  }),
+              child: Text(l.commonBack)),
+          FilledButton(
+              onPressed: cf?.account == null ? null : _runCloudflare,
+              child: Text(l.serverSetupFinish)),
+        ];
+      case _Step.cfWorking:
+        final failed = _cfFailed != null;
+        title = l.cfWorkingTitle;
+        body = [
+          _cfLine(CloudflareStep.check, l.cfStepCheck),
+          _cfLine(CloudflareStep.name, l.cfStepName),
+          _cfLine(CloudflareStep.upload, l.cfStepUpload(_built!.version)),
+          _cfLine(CloudflareStep.address, l.cfStepAddress),
+          _cfLine(CloudflareStep.ready, l.cfStepReady),
+          const SizedBox(height: 10),
+          if (!failed) Text(l.cfWorkingNote, style: prose),
+          error,
+        ];
+        // Nothing to close while it runs: a step half done is carried on by
+        // Try again, and nothing is deleted on failure (plan 16 §2).
+        actions = [
+          if (failed) ...[
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.commonCancel)),
+            FilledButton(onPressed: _runCloudflare, child: Text(l.cfTryAgain)),
+          ],
+        ];
+      case _Step.code:
+        title = l.serverSetupTitle;
+        body = [
+          Text(l.serverSetupBody, style: prose),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _address,
+            enabled: !_busy,
+            autofocus: true,
+            style: OnoteType.mono.copyWith(fontSize: 13),
+            decoration:
+                InputDecoration(isDense: true, labelText: l.serverAddress),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _code,
+            enabled: !_busy,
+            style: OnoteType.mono.copyWith(fontSize: 13),
+            decoration:
+                InputDecoration(isDense: true, labelText: l.serverSetupCode),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _busy ? null : _check(),
+          ),
+          error,
+        ];
+        actions = [
+          if (_built != null)
+            TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                          _step = _Step.where;
+                          _error = null;
+                        }),
+                child: Text(l.commonBack))
+          else
+            TextButton(
+                onPressed: _busy ? null : () => Navigator.pop(context),
+                child: Text(l.commonCancel)),
+          FilledButton(
+              onPressed: _busy ||
+                      _address.text.trim().isEmpty ||
+                      _code.text.trim().isEmpty
+                  ? null
+                  : _check,
+              child: Text(l.commonNext)),
+        ];
+      case _Step.about:
+        title = l.serverSetupAbout;
+        body = [
+          RadioGroup<ServerKind>(
+            groupValue: _kind,
+            onChanged: (v) {
+              if (v != null && !_busy) setState(() => _kind = v);
+            },
+            child: Column(children: [
+              for (final (k, name, line) in [
+                (
+                  ServerKind.personal,
+                  l.serverKindJustMe,
+                  l.serverKindJustMeHint
+                ),
+                (ServerKind.school, l.serverKindSchool, l.serverKindSchoolHint),
+                (
+                  ServerKind.business,
+                  l.serverKindBusiness,
+                  l.serverKindBusinessHint
+                ),
+              ])
+                ChoiceCard<ServerKind>(
+                    value: k, selected: _kind == k, title: name, line: line),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _name,
+            enabled: !_busy,
+            autofocus: true,
+            decoration: InputDecoration(
+                isDense: true,
+                labelText: l.serverSetupName,
+                helperText: l.serverSetupNameHelp),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _you,
+            enabled: !_busy,
+            decoration:
+                InputDecoration(isDense: true, labelText: l.serverYourName),
+            onChanged: (_) => setState(() {}),
+          ),
+          error,
+        ];
+        actions = [
+          TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                        // On Cloudflare the app made the address and code.
+                        _step = _cf != null ? _Step.cfKey : _Step.code;
+                        _error = null;
+                      }),
+              child: Text(l.commonBack)),
+          FilledButton(
+              onPressed:
+                  _busy || _name.text.trim().isEmpty || _you.text.trim().isEmpty
+                      ? null
+                      : () => setState(() {
+                            _step = _Step.recovery;
+                            _error = null;
+                          }),
+              child: Text(l.commonNext)),
+        ];
+      case _Step.recovery:
+        title = l.serverRecoveryTitle;
+        body = [
+          Text(l.serverRecoveryBody, style: prose),
+          const SizedBox(height: 16),
+          // In its own panel, as on the server's page (mockup S1): the one
+          // thing on this step that must not be missed.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            decoration: BoxDecoration(
+                color: context.surfaces.chrome2,
+                border: Border.all(color: context.surfaces.border),
+                borderRadius: OnoteRadius.mdAll),
+            child: SelectableText(_recovery,
+                textAlign: TextAlign.center,
+                style: OnoteType.mono.copyWith(
+                    fontSize: 17,
+                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w600)),
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: OutlinedButton.icon(
+                onPressed: () =>
+                    Clipboard.setData(ClipboardData(text: _recovery)),
+                icon: const Icon(Icons.copy, size: OnoteIcon.sm),
+                label: Text(l.commonCopy)),
+          ),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            value: _saved,
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l.serverRecoverySaved,
+                style: const TextStyle(fontSize: 13)),
+            onChanged: _busy ? null : (v) => setState(() => _saved = v == true),
+          ),
+          error,
+        ];
+        actions = [
+          TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                        _step = _Step.about;
+                        _error = null;
+                      }),
+              child: Text(l.commonBack)),
+          FilledButton(
+              onPressed: _busy || !_saved ? null : _finish,
+              child: Text(l.serverSetupFinish)),
+        ];
+      case _Step.ready:
+        // Not only a toast: what to do next, said once (docs/server/15 B4).
+        final name = _name.text.trim();
+        title = l.serverSetupDone(name.isEmpty ? l.serverHeading : name);
+        final joined = _joined;
+        body = [
+          Row(children: [
+            const Icon(Icons.check_circle,
+                size: OnoteIcon.md, color: OnoteColors.success),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                  _kind == ServerKind.personal
+                      ? l.serverReadyJoined
+                      : l.serverReadyOrg,
+                  style: const TextStyle(fontSize: 13)),
+            ),
+          ]),
+          if (joined != null) ...[
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
+              child: SelectableText(shownAddress(joined.origin),
+                  style: OnoteType.mono.copyWith(
+                      fontSize: 12, color: context.surfaces.textSecondary)),
+            ),
+          ],
+          const SizedBox(height: 16),
+          // What to do next, each with the button that does it (B4).
+          if (_kind == ServerKind.personal)
+            _next(Icons.drive_file_move_outline, l.serverReadyMoveTitle,
+                l.serverReadyMoveBody, l.serverReadyOpen, () {
+              final app = widget.app;
+              final nav = Navigator.of(context);
+              nav.pop();
+              showNotebookManager(nav.context, app, focusId: app.notebookId);
+            }),
+          if (joined != null)
+            _next(Icons.devices_outlined, l.serverReadyDeviceTitle,
+                l.serverReadyDeviceBody, l.serversAddDevice, () {
+              showOnoteDialog<void>(
+                  context: context,
+                  builder: (_) =>
+                      AddDeviceDialog(origin: joined.origin, ask: joined.ask));
+            }),
+        ];
+        actions = [
+          FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonDone)),
+        ];
+    }
+
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: body,
+          ),
+        ),
+      ),
+      actions: actions,
+    );
+  }
+}

@@ -1,0 +1,304 @@
+# 05. Setting up, running and looking after a server
+
+What the person who runs a server does, from nothing to years of use. Plan §2 chose the two hosts
+(Cloudflare and Docker, one program); this says exactly what happens on each. Screens named here are
+drawn in [07-screens.md](07-screens.md).
+
+## 1. Who does what
+
+| Person | Does |
+|---|---|
+| **Whoever sets it up** (a confident teacher, or IT) | Chooses a host, follows one guide, finishes the setup page, becomes the first admin |
+| **Admins** | Everything after setup, from the Organisation window in the app (07 §3) |
+| **IT** (Docker) | Keeps the machine running and the data folder backed up; nothing inside Openote |
+| **Nobody** | Updates. They install themselves (§4) |
+
+## 2. Setting up on Cloudflare (from the app)
+
+**Before starting:** a Cloudflare account made for this with an organisation email address (plan §2),
+and about 15 minutes.
+
+1. In Openote, **Notebooks ▸ Add notebook ▸ Set up a server**, then **Cloudflare** (07 A9).
+2. The app opens Cloudflare's *Create token* page with these permissions already ticked, through a
+   token template link: Account ▸ *Workers Scripts: Edit*, Account ▸ *Workers R2 Storage: Edit*,
+   Account ▸ *Account Settings: Read*. (A custom domain later adds Zone ▸ *Workers Routes: Edit* for
+   that domain only.) The person makes it and pastes it into Openote.
+3. The app checks the token (`/user/tokens/verify`), reads the account id, and shows what it will
+   make: *a Worker called `openote`, a storage bucket called `openote-files`, and a daily update
+   check*. **Set up** starts it.
+4. The app downloads the latest server release, checks its signature (the same Ed25519 keys and
+   `SHA256SUMS` as app releases, `packaging/signing/README.md`), and through Cloudflare's API:
+   - makes the R2 bucket;
+   - uploads the Worker with its Durable Object classes (`Org`, `Space`, `Notebook`) and their
+     migration, the R2 binding, and a daily Cron Trigger;
+   - sets the secrets `SESSION_KEY` (32 random bytes, made on this device and never shown) and
+     `CF_TOKEN` (the pasted token, so the server can update itself), and a one-time `SETUP_TOKEN`;
+   - turns on its `workers.dev` address.
+   Each step is shown as it happens and can be retried; a failure says which step and leaves
+   everything made so far in place, so trying again carries on rather than starting over.
+5. The app opens the server's setup page (§3) with the setup token, so only this person can finish it.
+6. Finishing setup signs this device in as the first admin. The new server appears in the sidebar and
+   the Organisation window opens.
+
+**Why from the app:** no GitHub account and no command line (plan §2). The token is used once on this
+device and then kept only inside the Worker as a secret. The app does not keep it.
+
+## 3. Setting up with Docker
+
+**Before starting:** an always-on machine with Docker, an SSD, a web address that points at it, and
+ports 80 and 443 open (or a Cloudflare Tunnel).
+
+```yaml
+# compose.yaml, from the guide
+services:
+  openote:
+    image: ghcr.io/icmric/openote-server:1
+    restart: unless-stopped
+    environment:
+      OPENOTE_ADDRESS: https://notes.riverside.example
+    volumes:
+      - ./data:/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${OPENOTE_ADDRESS} --to openote:8080
+    volumes:
+      - ./caddy:/data
+```
+
+1. `docker compose up -d`.
+2. `docker compose logs openote` shows one line: **Open https://notes.riverside.example/setup?code=…
+   to finish setting up.** The code is single use and lasts until setup is done, so nobody who finds
+   the address first can claim the server.
+3. The setup page (§3.1), then the same as Cloudflare from step 6, on whichever device opens the link
+   it gives.
+
+**Settings by environment variable** (everything else is in the Organisation window):
+
+| Variable | Default | Means |
+|---|---|---|
+| `OPENOTE_ADDRESS` | required | The public address, used in links |
+| `OPENOTE_PORT` | `8080` | Port inside the container |
+| `OPENOTE_DATA` | `/data` | Data folder |
+| `OPENOTE_PROCESSES` | the number of cores | Processes to run, one per core (09 §2.2) |
+| `OPENOTE_MAX_OPEN_NOTEBOOKS` | from the memory it has | Notebooks held open at once; sized from the machine unless set (09 §2) |
+| `OPENOTE_TRUST_PROXY` | `true` | Read the client address from the proxy, for rate limits |
+
+### 3.1 The setup page
+
+Served by the server at `/setup`, only while `org.state = 'setup'`, only with the setup token or code.
+One page, top to bottom (07 S1):
+
+1. **What kind of organisation?** School or Business (choice cards).
+2. **Name** of the organisation; **time zone** (guessed from the browser, changeable); **language**.
+3. **Updates:** *Update automatically* (ticked), and the time (*Midnight*).
+4. **Your name**, as the first admin.
+5. **Recovery code.** 24 characters, shown once, with *Copy* and *Download*. The page will not finish
+   until the person ticks *I've saved the recovery code*. Stored only as a hash.
+6. **Finish.** The page then shows *Open in Openote* (the link carries a one-time admin join code) and
+   the address and code for setting up from another device.
+
+## 4. Updates
+
+### 4.1 How an update runs
+
+Once a day (Cron Trigger on Cloudflare; a timer on Docker) the server reads the project's release
+list on GitHub. For a newer server release:
+
+| Step | Ordinary release | Urgent release |
+|---|---|---|
+| Download the bundle and `SHA256SUMS` + signature | at once | at once |
+| Check the signature against the built-in keys; check the hash | at once | at once |
+| Install | at `updates.time` in the organisation's time zone | at once, after the check |
+| Health check: the new version answers `/healthz` and opens the Org database read-only | within 2 minutes | within 2 minutes |
+| If the health check fails | roll back to the previous version, record why, try again next day | the same |
+
+A release that fails its signature is deleted and recorded, and never installed. **Nothing is ever
+installed that the built-in keys did not sign**, whoever asks.
+
+- **Cloudflare:** the Worker uploads the new version with `CF_TOKEN`. Durable Objects carry on with
+  their data; Cloudflare keeps the previous versions, so rollback is re-deploying the last one.
+- **Docker:** the launcher (the program the container actually runs) keeps verified releases in
+  `/data/releases/`, starts the newest, and goes back to the previous one if it fails its health check.
+  The launcher itself changes only with the image; the Organisation window says when a newer image is
+  out (*Run `docker compose pull`*), which is rare.
+
+Live connections get `bye` with `update` and a spread wait (03 §10), so apps return over a minute.
+
+### 4.2 Database changes in an update
+
+Each actor's database carries a schema version. A new release migrates an actor the first time it
+opens it, inside one transaction, **adding only**: new tables, new columns with defaults. A column is
+never dropped or renamed in the same release that stops using it, so rolling back one release always
+works. A release that needs more than that says so and is never marked urgent.
+
+### 4.3 When automatic updates are off
+
+The Organisation window shows *Update available* with what it fixes, and **Install now** (07 A5).
+An urgent one is marked as a security fix. Apps newer than the server tell admins it is behind.
+
+## 5. Backups and restoring
+
+**Cloudflare** keeps every Durable Object's data restorable to any point in the last 30 days, and R2
+files are never changed in place. The guide shows how to restore, and says plainly that Openote does
+not hold a separate copy.
+
+**Docker backups are the organisation's** (plan §2). The server helps:
+
+- Each night at `backup.time` it writes a consistent copy into `/data/backups/<date>/`: every
+  database through SQLite's backup call (safe while running), plus new segments and files (they never
+  change, so each night copies only what is new, by hard link when the disk allows).
+- It keeps `backup.keep` nights (14) and deletes older ones.
+- **Backups are encrypted** with a key the admin is shown once at the first backup (10 §9), so a
+  copied backup folder is unreadable on its own. Restoring asks for it.
+- The Organisation window shows when it last worked and how big it is, and warns if a night failed
+  or the disk is nearly full.
+- The school's own backup copies `/data/backups/` off the machine. The guide says this is the step
+  that matters.
+
+**Restoring is safe because every device has its own copy.** A restored server is behind the devices.
+Each restore (and each fresh import, §8) gives the server a new **epoch** id; an app that meets a new
+epoch (03 §5.1 `welcome.epoch`) whose `lastPos` is below its own `have`:
+
+1. sends again every op of its own that the server's `logs[].lastSeq` shows is missing (it has them
+   all in its own log);
+2. downloads from position 0 and skips what it already has, by `(device, seq)`, as it does now.
+
+**The epoch must change on every restore, however it is done**, or new batches could take positions
+an app thinks it already has. So each database in a nightly backup is written with a flag that makes
+the server give it a new epoch the first time it is opened, whether IT copies the folder back by hand
+or uses `openote-server restore`. On Cloudflare a restore is done from the Organisation window (*Restore
+to an earlier time*), which uses Cloudflare's point-in-time recovery and then sets a new epoch. As a
+second guard, an app that finds `lastPos` below its own `have` treats it as a restore even if the
+epoch is unchanged.
+
+So a restore loses nothing that any device still holds. What only the lost part of the server held
+(a device that has since been wiped) is what a backup can't bring back, and the guide says so.
+
+## 6. New devices, and lost ones
+
+Each person can use 2 devices at once (`devices.max`, 02 §2), with no new approval:
+
+| Situation | What they do |
+|---|---|
+| **New device, old one still to hand** | On the old one: Settings ▸ Connections ▸ Devices ▸ **Add a device**. It shows the server address and a one-time code (15 minutes, 07 A8). On the new one: Add notebook ▸ Join with a code. The new device is that person at once, with their classes and notebooks |
+| **Old device lost, broken or wiped** (a teacher) | An admin opens People, chooses the teacher, **Sign-in code** (07 A9): one time, 24 hours, given in person. Optionally revokes the lost device in the same place |
+| **A student's device is lost** | Their teacher, or an admin, makes a sign-in code the same way |
+| **An admin's device is lost** | Another admin makes a sign-in code. Every school is advised to have two admins, and the Overview says so while there is only one |
+| **The only admin's only device is lost** | The recovery code (below) |
+
+A sign-in code is as good as the person's identity for a day, so it is shown only to admins (or the
+student's teacher), never sent anywhere, and its use is audited and shown to the person on their other
+device: *A new device signed in as you on 4 December.*
+
+## 7. Recovery
+
+For the one case the app cannot handle: every admin's device lost (plan §4).
+
+- **On the server's page** `/recover`: enter the recovery code. The page gives a one-time admin join
+  code (and its link), valid 1 hour. Joining with it makes a new admin. The recovery code
+  is then replaced, and the new one shown once.
+- **On Docker** also: `docker compose exec openote openote-server recover` prints the same one-time
+  code, for an IT person who has the machine but not the recovery code.
+- Every use is audited, and the next time any admin opens the Organisation window it says *Recovery
+  was used on 3 March to add “Jo Smith” as an admin.*
+
+## 8. Moving to another server
+
+Schools will move: to a bigger machine, from Cloudflare to their own hardware, or the other way. A move
+must be seamless for everyone but the admin: **nobody re-joins, nothing is lost, and apps follow by
+themselves.** Three cases, from the most common:
+
+### 8.1 Same address, new machine (the easy one)
+
+When the server uses the school's own domain (`notes.riverside.example`), most moves are just moving
+the data and pointing the address at the new place:
+
+- **Docker to bigger Docker:** stop the old container, copy `/data` (or restore last night's backup) to
+  the new machine, start it, point the address at it. Apps see a short disconnect and carry on.
+- **Any host to any host at the same address:** the move below (§8.2), then point the address at the
+  new server instead of using `moved`.
+
+**This is why the guides recommend the school's own domain from the start**, even on Cloudflare: the
+address then belongs to the school, not to a host, and any later move is invisible to apps.
+
+### 8.2 To a different host or address (Move server)
+
+From the Organisation window, **Move server** (07 B5). Built so the old server keeps working until
+the last moment:
+
+1. **Prepare the new server.** Set it up as in §2 or §3 up to its setup page and choose **Bring an
+   organisation here**. It shows a one-time move code and stays empty.
+2. **Copy while running.** On the old server, enter the new address and move code. The old server
+   checks the new one is an empty Openote Server speaking a protocol both understand, then copies
+   everything in the host-neutral **organisation archive** format (spec 15 §16): the organisation, people,
+   public keys, spaces, grants, every notebook's batches with their positions and epochs, segments,
+   files and hand-ins. People keep working on the old server while this runs; it can take hours for
+   a large school, shows progress, and resumes after a drop.
+3. **Catch up.** The old server then sends what changed during the copy, again and again, each round
+   smaller, until a round takes under 10 seconds.
+4. **Switch.** The old server pauses writes for that last round (apps keep working offline and hold
+   their changes, as on any short disconnect), sends it, the new server checks every notebook's
+   position and digest match, and only then does the old server switch to `moved`. If any check
+   fails, nothing switches: the old server resumes and the admin sees why.
+5. **Apps follow.** Each app is told `moved` with the new address, checks the new server has the same
+   organisation id, signs in there with its own key, and carries on from its own positions (spec 15
+   §16). Nobody joins again.
+6. **The old server stays as a signpost.** It answers only `moved` until the Organisation window on the
+   new one shows every device has arrived (or 90 days pass), then the admin removes it (§9).
+
+The move is the same code whatever the two hosts are (Cloudflare to Docker, Docker to Cloudflare,
+Docker to Docker), because both speak the same archive format. Moving to an older server version than
+the old one is refused; the new one is updated first.
+
+### 8.3 When the old server is gone
+
+A dead machine, a closed Cloudflare account, no move possible:
+
+1. Set up a new server and **restore from the last backup** (§5) at the same address if possible.
+2. Every notebook gets a new epoch, so every app fills the new server back in with whatever the backup
+   is missing, from its own copy (§5). Nothing a device still holds is lost.
+3. At the same address, apps reconnect by themselves. At a new address, each person types the new
+   address once (Settings ▸ Connections ▸ the server ▸ **Change address**); the app checks it is the
+   same organisation and carries on, without re-joining.
+
+With no backup at all, a new server can be **rebuilt from the devices**: an admin sets up the
+organisation again with **Rebuild from devices**, people rejoin with a code, and each device offers to
+upload its copy of the notebooks it had. History comes back from whichever devices still hold it.
+This is the last resort and the guide says so.
+
+## 9. Removing a server
+
+**Remove this server** in the Organisation window (admins), after typing the organisation's name:
+
+1. Offers **Export everything** first (the same bundle as a move).
+2. Tells every app that the server is closing. Each app keeps its notebooks **as they are** on the
+   device, no longer synced, and says so (plan §6.11, "Students keep their copy").
+3. Then, on Cloudflare, deletes the Worker and bucket through the API; on Docker, stops answering and
+   tells IT to remove the container and data folder.
+
+An app whose server is simply gone (nobody removed it properly) keeps working offline, says *Can't
+reach “Riverside High School”* after 15 seconds, and after 30 days offers to keep the notebooks as
+ordinary ones on the device.
+
+## 10. Watching it run
+
+| Where | Shows |
+|---|---|
+| Organisation window ▸ Overview (07 A5) | Health, version, last update, people and devices, storage against limits, last backup, Cloudflare free-plan use against its daily limits with a warning at 80% |
+| `/status` page (open) | Working or not, version, when it last updated. Nothing about people or content |
+| `/healthz` (open, JSON) | `{"ok": true, "version": "…", "db": "ok", "files": "ok"}`, for IT monitoring tools |
+| Logs | Docker: `docker compose logs`, one line per event, never content, never names (ids only). Cloudflare: Workers logs, the same lines |
+
+## 11. Costs
+
+Plan §9 has the Cloudflare figures. The Organisation window shows this month's use beside the free
+plan's limits, so an admin sees a limit coming. On Docker the cost is the machine.
+
+## 12. The guides
+
+One per path (plan §2): *Set up on Cloudflare*, *Set up with Docker*, *Your first class*, *Restoring
+from a backup*, *Moving the server*. Each with what you need before you start, a time estimate,
+screenshots, and how to check it worked; tested on a fresh account and machine by someone who has
+never done it.

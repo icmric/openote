@@ -1,0 +1,122 @@
+// Setting up a new Openote Server from the app (docs/server/14 §3.5): check
+// the one-time setup code, make the recovery code here so it is shown before
+// anything is sent, set the server up, and hand back the first admin's
+// sign-in code, which the app then joins with as any device does.
+import 'dart:io';
+import 'dart:math';
+
+import 'server_client.dart';
+import 'server_wire.dart' show serverOrigin;
+
+/// The letters of every code (server `auth/codes.ts`): no 0, O, 1, I or L.
+const _alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+/// 24 characters, shown as six groups of four. Made on this device, from its
+/// secure random source, so it never has to be read back from the server.
+String newRecoveryCode([Random? random]) {
+  final r = random ?? Random.secure();
+  final chars =
+      List.generate(24, (_) => _alphabet[r.nextInt(_alphabet.length)]);
+  final s = chars.join();
+  return [for (var i = 0; i < 24; i += 4) s.substring(i, i + 4)].join('-');
+}
+
+/// This device's time zone as an IANA name, for when the server does things
+/// at a set hour. Read from what the system says outright (`TZ`, or where
+/// `/etc/localtime` points); otherwise the current offset as `Etc/GMT±n`
+/// when it is whole hours, or `UTC`. Never a name guessed from an
+/// abbreviation.
+String deviceTimeZone(
+    {Map<String, String>? env, String? localtimeLink, Duration? offset}) {
+  final ok = RegExp(r'^[A-Za-z0-9_+\-/]{1,64}$');
+  final tz = (env ?? Platform.environment)['TZ']?.replaceFirst(':', '');
+  if (tz != null && tz.contains('/') && ok.hasMatch(tz)) return tz;
+  String? link = localtimeLink;
+  if (link == null && !Platform.isWindows) {
+    try {
+      link = Link('/etc/localtime').targetSync();
+    } on FileSystemException {
+      link = null;
+    }
+  }
+  final i = link?.indexOf('zoneinfo/') ?? -1;
+  if (link != null && i >= 0) {
+    final name = link.substring(i + 'zoneinfo/'.length);
+    if (name.contains('/') && ok.hasMatch(name)) return name;
+  }
+  final o = offset ?? DateTime.now().timeZoneOffset;
+  if (o.inMinutes % 60 != 0) return 'UTC';
+  final h = o.inHours;
+  // IANA's Etc zones count the other way: UTC+10 is Etc/GMT-10.
+  return h == 0 ? 'UTC' : 'Etc/GMT${h > 0 ? '-' : '+'}${h.abs()}';
+}
+
+/// The kinds of server the app sets up.
+enum ServerKind { personal, school, business }
+
+class ServerSetup {
+  ServerSetup._(this.client);
+
+  /// A server at [address] that is waiting to be set up. Throws
+  /// [ServerProblem]: `bad_address`, `already_set_up`, or the server's own.
+  static Future<ServerSetup> at(String address,
+      {ServerClient Function(String origin)? clientFor}) async {
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final c = (clientFor ?? ServerClient.new)(origin);
+    final about = await c.discover();
+    if (about['state'] != 'setup') throw ServerProblem('already_set_up');
+    return ServerSetup._(c);
+  }
+
+  final ServerClient client;
+  String get origin => client.origin;
+
+  /// Throws `bad_setup_code` when [code] is not this server's setup code.
+  Future<void> checkCode(String code) async {
+    final bool works;
+    try {
+      works = await client.setupCodeWorks(code.trim());
+    } on ServerProblem catch (e) {
+      if (e.code == 'not_found') throw ServerProblem('already_set_up');
+      rethrow;
+    }
+    if (!works) throw ServerProblem('bad_setup_code');
+  }
+
+  /// Sets the server up. Returns the address it gives for itself and the
+  /// first admin's sign-in code, to join with.
+  Future<({String address, String code})> finish({
+    required String code,
+    required ServerKind kind,
+    required String name,
+    required String adminName,
+    required String recoveryCode,
+    String? timeZone,
+    String locale = 'en-AU',
+  }) async {
+    final Map<String, dynamic> a;
+    try {
+      a = await client.setup({
+        'code': code.trim(),
+        'kind': kind.name,
+        'name': name.trim(),
+        'adminName': adminName.trim(),
+        'timeZone': timeZone ?? deviceTimeZone(),
+        'locale': locale,
+        'updatesTime': '03:00',
+        'recoveryCode': recoveryCode,
+        'saved': true,
+      });
+    } on ServerProblem catch (e) {
+      if (e.code == 'not_found') throw ServerProblem('already_set_up');
+      if (e.code == 'forbidden') throw ServerProblem('bad_setup_code');
+      rethrow;
+    }
+    final address = a['address'], short = a['code'];
+    if (address is! String || short is! String) {
+      throw ServerProblem('bad_answer');
+    }
+    return (address: address, code: short);
+  }
+}

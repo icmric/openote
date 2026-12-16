@@ -21,6 +21,7 @@
 // box because they come from the *OS* fallback chain (`onoteFontFallback`),
 // which no test environment has. That one is a known artifact, not an app bug.
 import 'dart:async' show unawaited;
+import 'dart:convert' show jsonEncode;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -60,6 +61,13 @@ import 'package:openote/ui/onote_dialog.dart';
 import 'package:openote/ui/notebook_manager.dart';
 import 'package:openote/ui/onboarding.dart';
 import 'package:openote/ui/join_git_dialog.dart';
+import 'package:openote/ui/join_server_dialog.dart';
+import 'package:openote/ui/move_to_server_dialog.dart';
+import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/ui/servers_dialog.dart';
+import 'package:openote/ui/setup_server_dialog.dart';
+import 'package:openote/sync/server_sharing.dart';
+import 'package:openote/sync/server_account.dart' show ServerLookup;
 import 'package:openote/ui/open_notebook.dart';
 import 'package:openote/ui/open_notice_dialog.dart';
 import 'package:openote/ui/phone_shell.dart';
@@ -941,6 +949,105 @@ void main() {
       await t.tap(find.text(app.strings.settingsConnections));
     },
     'open-git': (t, app, c) async => unawaited(showJoinFromGitDialog(c, app)),
+    // Joining a server (style guide §7j), its three steps.
+    'server-join': (t, app, c) async => unawaited(showJoinServerDialog(c, app)),
+    'server-join-details': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) =>
+            JoinServerDialog(app: app, debugFound: _physicsLookup()))),
+    'server-join-waiting': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => JoinServerDialog(
+            app: app, debugFound: _physicsLookup(), debugWaiting: true))),
+    'server-join-notebook': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) =>
+            JoinServerDialog(app: app, debugFound: _recipesLookup()))),
+    'share': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ShareDialog(
+            sharing: _NoServer(),
+            title: 'Recipes',
+            debugState: ShareState.fromJson({
+              'codes': [
+                {'id': 'c1', 'short': 'K7QM-2XPA', 'level': 'read', 'mode': 'approve'},
+              ],
+              'people': [
+                {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+                {'person': 'p1', 'name': 'Kim Nguyen', 'level': 'write', 'owner': false},
+                {'person': 'p2', 'name': 'Sam', 'level': 'read', 'owner': false},
+              ],
+              'requests': [
+                {'id': 'r1', 'name': 'Lou', 'level': 'read',
+                  'created': DateTime.now().millisecondsSinceEpoch},
+              ],
+            })))),
+    'server-setup': (t, app, c) async =>
+        unawaited(showSetupServerDialog(c, app)),
+    'server-setup-where': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 5))),
+    'server-setup-cf-key': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 6))),
+    'server-setup-cf-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 7))),
+    'server-setup-about': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 2))),
+    'server-setup-recovery': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(
+            app: app,
+            debugStep: 3,
+            debugRecovery: 'K7QM-2XPA-9RTB-4WCE-H8NV-3JDF'))),
+    'server-setup-ready': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 4))),
+    'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
+    // Two servers joined: one approved, one still waiting for an answer.
+    'servers-joined': (t, app, c) async {
+      final accounts = [
+        {
+          'origin': 'https://notes.example.workers.dev',
+          'org': 'org-a',
+          'orgName': "Eric's notebooks",
+          'kind': 'personal',
+          'device': 'dev-a',
+          'name': 'Eric',
+          'state': 'approved',
+        },
+        {
+          'origin': 'https://notes.riverside.example',
+          'org': 'org-b',
+          'orgName': 'Riverside High School',
+          'kind': 'school',
+          'device': 'dev-b',
+          'name': 'Eric',
+          'state': 'pending',
+        },
+      ];
+      for (final a in accounts) {
+        File('${app.workspacePath}/servers/${a['org']}/account.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode(a));
+      }
+      unawaited(showServersDialog(c, app));
+    },
+    'add-device': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => AddDeviceDialog(
+            origin: 'https://notes.example.workers.dev',
+            ask: () async => throw UnimplementedError(),
+            debugCode: (code: '7HMV-Q2KD', expires: null, replaces: null)))),
+    'move-to-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => MoveToServerDialog(
+            title: 'Kitchen',
+            orgName: "Eric's notebooks",
+            move: (_) async => null,
+            debugProgress: 0.4))),
     'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
         messenger: ScaffoldMessenger.of(c))),
     'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(
@@ -1173,3 +1280,39 @@ void main() {
     }
   }
 }
+
+/// What a class code answers with, as spec 15 §5.1 draws it.
+ServerLookup _recipesLookup() =>
+    ServerLookup.fromAnswer('https://notes.example', {
+      'scope': 'notebook',
+      'org': "Eric's notebooks",
+      'notebook': {'title': 'Recipes', 'owner': 'Eric'},
+      'level': 'read',
+      'mode': 'approve',
+      'open': true,
+    });
+
+/// The Share dialog's screenshot is drawn from a fixed answer; nothing is sent.
+class _NoServer implements ShareActions {
+  @override
+  String get address => 'https://notes.example';
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnsupportedError('no server');
+}
+
+ServerLookup _physicsLookup() =>
+    ServerLookup.fromAnswer('https://notes.school.example', {
+      'scope': 'space',
+      'org': 'Riverside High School',
+      'space': {
+        'name': 'Year 10 Physics',
+        'color': 'fern',
+        'leads': ['Ms Patel']
+      },
+      'mode': 'approve',
+      'needs': {
+        'memberId': {'pattern': r'^[0-9]{7}$', 'example': '1234567'},
+        'email': false
+      },
+      'open': true,
+    });

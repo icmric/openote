@@ -10528,6 +10528,942 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{kind} · kept because it changed after it was deleted'**
   String navBinItemKept(String kind);
+
+  /// Small heading in the Add notebook menu above Join with a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get serverHeading;
+
+  /// Menu item and dialog title: join an Openote Server with a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with a code'**
+  String get serverJoinTitle;
+
+  /// One line of prose at the top of the join dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Type what your teacher or organisation gave you.'**
+  String get serverJoinBody;
+
+  /// Field label: the server address.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get serverAddress;
+
+  /// Helper text under the server address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first time. After that Openote remembers it'**
+  String get serverAddressHelp;
+
+  /// Field label: the join code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join code'**
+  String get serverCode;
+
+  /// Helper text under the join code field.
+  ///
+  /// In en, this message translates to:
+  /// **'8 letters and numbers. Capitals don’t matter'**
+  String get serverCodeHelp;
+
+  /// Title of the second step: join the class or organisation named.
+  ///
+  /// In en, this message translates to:
+  /// **'Join “{name}”'**
+  String serverJoinNamed(String name);
+
+  /// Field label: the person’s name as others will see it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get serverYourName;
+
+  /// Field label: the student ID the school asks for.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID'**
+  String get serverStudentId;
+
+  /// Field label: an email address the organisation asks for.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get serverEmail;
+
+  /// Note before asking to join: who is asked and where notes are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} will be asked to let you in. Notes here are kept on the {org} server.'**
+  String serverAskNote(String who, String org);
+
+  /// Note before asking to join when no teacher is named.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone at {org} will be asked to let you in. Notes here are kept on their server.'**
+  String serverAskNoteAdmin(String org);
+
+  /// Note before joining when no one has to approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes here are kept on the {org} server.'**
+  String serverKeptOn(String org);
+
+  /// Primary button: ask to join (someone approves).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask to join'**
+  String get serverAsk;
+
+  /// Primary button: join (no one has to approve).
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get serverJoinButton;
+
+  /// Title while a join request waits for the named person.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {who}'**
+  String serverWaitingFor(String who);
+
+  /// Title while a join request waits and no one is named.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get serverWaiting;
+
+  /// Line beside the spinner: when the request was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked to join “{what}” at {time}.'**
+  String serverAskedAt(String what, String time);
+
+  /// Prose under the waiting line.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this and keep working. Openote will tell you when you’re in, and the notebooks will appear in the sidebar.'**
+  String get serverWaitingBody;
+
+  /// Quiet button: take back a join request.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw request'**
+  String get serverWithdraw;
+
+  /// Toast after joining.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined “{name}”'**
+  String serverJoined(String name);
+
+  /// Toast when a join request was declined.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request to join “{name}” was declined.'**
+  String serverDeclined(String name);
+
+  /// Toast when a join request ran out unanswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request to join “{name}” ran out. Ask again with the code.'**
+  String serverExpired(String name);
+
+  /// Error under the address field.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t a server address. Check it and try again.'**
+  String get serverErrAddress;
+
+  /// Error under the code field.
+  ///
+  /// In en, this message translates to:
+  /// **'A join code is 8 letters and numbers. Check it and try again.'**
+  String get serverErrCode;
+
+  /// Error: the server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t reach the server. Check the address and your connection.'**
+  String get serverErrOffline;
+
+  /// Error: the server does not know the code.
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn’t know that code. Check it with whoever gave it to you.'**
+  String get serverErrUnknownCode;
+
+  /// Error: the code is paused, replaced or full.
+  ///
+  /// In en, this message translates to:
+  /// **'That code can’t be used now. Ask for a new one.'**
+  String get serverErrClosed;
+
+  /// Error under the student ID field.
+  ///
+  /// In en, this message translates to:
+  /// **'That student ID doesn’t look right. Check it and try again.'**
+  String get serverErrMemberId;
+
+  /// Error: someone already joined with that student ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone has already joined with that student ID. Ask your teacher.'**
+  String get serverErrTaken;
+
+  /// Error: this device has already joined that.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has already joined. Its notebooks are in the sidebar.'**
+  String get serverErrAlready;
+
+  /// Error: the device could not keep its sign-in key safely.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn’t keep the sign-in key safely, so it can’t join.'**
+  String get serverErrNoKeyStore;
+
+  /// Error: this version of Openote is too old for the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote to join this server.'**
+  String get serverErrUpdate;
+
+  /// Error: a known address now answers as another organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'This address now belongs to another organisation, so Openote won’t use it.'**
+  String get serverErrWrongServer;
+
+  /// Error: the server is busy or limiting requests.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is busy. Try again in a minute.'**
+  String get serverErrBusy;
+
+  /// Error: anything else.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the server. Try again.'**
+  String get serverErrGeneric;
+
+  /// Notebook details: where a server notebook lives.
+  ///
+  /// In en, this message translates to:
+  /// **'On “{org}”'**
+  String serverOn(String org);
+
+  /// Notebook details: the person may only read this notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Can view'**
+  String get serverCanView;
+
+  /// Notebook details: the person may change this notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Can edit'**
+  String get serverCanEdit;
+
+  /// Sync dot tooltip: connecting to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get serverConnecting;
+
+  /// Sync dot tooltip: the server has not been reached for a while; changes are kept and sent later.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. Changes are kept here and sent later.'**
+  String get serverNotConnected;
+
+  /// Sync dot tooltip: the app is too old for the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Openote to keep syncing'**
+  String get serverUpdate;
+
+  /// Sync dot tooltip: changes are not being sent; {why} says why.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sending. {why}'**
+  String serverNotSending(String why);
+
+  /// Reason: another install is sending as this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Another copy of Openote is using this device’s place on the server. Changes are kept here.'**
+  String get serverWhyTakenOver;
+
+  /// Reason: this device’s identity changed since it joined.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has changed since it joined. Changes are kept here.'**
+  String get serverWhyOtherId;
+
+  /// Reason: a storage limit on the server is reached.
+  ///
+  /// In en, this message translates to:
+  /// **'The storage limit on the server is reached. Changes are kept here.'**
+  String get serverWhyFull;
+
+  /// Reason: access to the notebook was taken away.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer have access to this notebook. What is on this device stays here.'**
+  String get serverWhyNoAccess;
+
+  /// Reason: the server moved to another address.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has moved. Join again with a new code.'**
+  String get serverWhyMoved;
+
+  /// Reason: the sign-in key is gone from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in key is missing from this device. Join again with a code.'**
+  String get serverWhyNoKey;
+
+  /// Button in Notebook details: move this notebook onto your own "Just me" server.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to my server'**
+  String get serverMoveButton;
+
+  /// Confirm title before moving a notebook to your server.
+  ///
+  /// In en, this message translates to:
+  /// **'Move “{name}” to your server?'**
+  String serverMoveTitle(String name);
+
+  /// Prose in the move confirm. org is the server's name.
+  ///
+  /// In en, this message translates to:
+  /// **'It will sync through “{org}”. It stays on this device too, and nothing is deleted.'**
+  String serverMoveBody(String org);
+
+  /// The Primary button of the move confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get serverMoveConfirm;
+
+  /// Toast after a notebook moved to your server.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved “{name}” to your server'**
+  String serverMoved(String name);
+
+  /// Shown when a move failed; the reason follows.
+  ///
+  /// In en, this message translates to:
+  /// **'The notebook wasn’t moved, and nothing changed on this device.'**
+  String get serverMoveFailed;
+
+  /// Why a move failed: this device's own history of the notebook has a gap.
+  ///
+  /// In en, this message translates to:
+  /// **'This device’s history of the notebook has a gap, so it can’t be moved.'**
+  String get serverErrNotWhole;
+
+  /// Button in Notebook details: share this notebook with other people.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareButton;
+
+  /// Title of the Share dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Share “{name}”'**
+  String shareTitle(String name);
+
+  /// Small heading above the two share codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with a code'**
+  String get shareWithCode;
+
+  /// Caption under a share code that needs the owner to let each person in.
+  ///
+  /// In en, this message translates to:
+  /// **'You let each person in'**
+  String get shareAskEach;
+
+  /// Caption under a share code that lets anyone with it straight in.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the code gets in'**
+  String get shareOpen;
+
+  /// Button: make a share code for this level.
+  ///
+  /// In en, this message translates to:
+  /// **'Make code'**
+  String get shareMakeCode;
+
+  /// Menu item: replace a share code with a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get shareNewCode;
+
+  /// Check item in a share code's menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Let people in without asking'**
+  String get shareLetInWithoutAsking;
+
+  /// Tooltip on the share code menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes a new code. The old one stops working'**
+  String get shareNewCodeTip;
+
+  /// Tooltip on a share code's menu button.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get shareMore;
+
+  /// What Copy puts on the clipboard for a share code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join “{name}” in Openote. Server address: {address} Join code: {code}'**
+  String shareCopyText(String name, String address, String code);
+
+  /// Toast after copying a share code.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the code and the server address'**
+  String get shareCopied;
+
+  /// Small heading above the requests waiting to be let in.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get shareWaiting;
+
+  /// Caption under a request: asked to view, and when.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked to view · {time}'**
+  String shareAskedView(String time);
+
+  /// Caption under a request: asked to edit, and when.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked to edit · {time}'**
+  String shareAskedEdit(String time);
+
+  /// Button: let a person who asked into the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Let in'**
+  String get shareLetIn;
+
+  /// Button: turn down a person who asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get shareDecline;
+
+  /// Small heading above who has the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get sharePeople;
+
+  /// Caption beside the notebook's owner in the people list.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get shareOwner;
+
+  /// Button: take the notebook away from one person.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get shareRemove;
+
+  /// Button and confirm action: everyone but the owner loses the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get shareStop;
+
+  /// Confirm title before stopping sharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing “{name}”?'**
+  String shareStopTitle(String name);
+
+  /// Prose in the stop sharing confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone but you loses it now, and both codes stop working. What is on their devices stays there.'**
+  String get shareStopBody;
+
+  /// Note in the join dialog for a shared notebook: who is asked.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} will be asked to let you in. The notebook is kept on their server.'**
+  String serverShareAskNote(String who);
+
+  /// Note in the join dialog for a shared notebook anyone with the code can join.
+  ///
+  /// In en, this message translates to:
+  /// **'The notebook is kept on its owner’s server.'**
+  String get serverShareKeptOn;
+
+  /// Menu item and dialog title: set up a new Openote Server from the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a server'**
+  String get serverSetupTitle;
+
+  /// Prose at the top of the set up dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the address of your new server and the setup code it gave you.'**
+  String get serverSetupBody;
+
+  /// Field label: the one-time setup code of a new server.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup code'**
+  String get serverSetupCode;
+
+  /// Title of the second step of setting up a server.
+  ///
+  /// In en, this message translates to:
+  /// **'About your server'**
+  String get serverSetupAbout;
+
+  /// A kind of server: one person's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Just me'**
+  String get serverKindJustMe;
+
+  /// Caption under the Just me choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own notebooks, and the people you share them with'**
+  String get serverKindJustMeHint;
+
+  /// A kind of server: a school.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get serverKindSchool;
+
+  /// Caption under the School choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes, with their teachers and students'**
+  String get serverKindSchoolHint;
+
+  /// A kind of server: a business.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get serverKindBusiness;
+
+  /// Caption under the Business choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams, and the people in them'**
+  String get serverKindBusinessHint;
+
+  /// Field label: the name of the new server, which people see when they join.
+  ///
+  /// In en, this message translates to:
+  /// **'Server name'**
+  String get serverSetupName;
+
+  /// Helper text under the server name field.
+  ///
+  /// In en, this message translates to:
+  /// **'What people see when they join'**
+  String get serverSetupNameHelp;
+
+  /// Title of the step that shows the recovery code once.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recovery code'**
+  String get serverRecoveryTitle;
+
+  /// Prose above the recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'If you lose every device, this code is the only way back in. Keep it somewhere safe, away from this device.'**
+  String get serverRecoveryBody;
+
+  /// Check box under the recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'I’ve saved it'**
+  String get serverRecoverySaved;
+
+  /// The Primary button that sets the server up.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get serverSetupFinish;
+
+  /// Toast after a server was set up and this device joined it.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is ready'**
+  String serverSetupDone(String name);
+
+  /// The setup code was not right.
+  ///
+  /// In en, this message translates to:
+  /// **'That setup code isn’t right. Check it and try again.'**
+  String get serverErrSetupCode;
+
+  /// The server was set up already.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is already set up. Join it with a code instead.'**
+  String get serverErrAlreadySetUp;
+
+  /// Settings, Connections: the row that opens the list of servers this device has joined.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get settingsServers;
+
+  /// Caption under the Servers row in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The servers this device has joined'**
+  String get settingsServersHint;
+
+  /// Under a server in the Servers list: the name this person joined with.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined as {name}'**
+  String serversJoinedAs(String name);
+
+  /// Button and dialog title: make a code so another of this person's devices can join the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a device'**
+  String get serversAddDevice;
+
+  /// Button: forget a server on this device. Its notebooks stay on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get serversForget;
+
+  /// Title of the question before forgetting a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget “{name}” on this device?'**
+  String serversForgetTitle(String name);
+
+  /// Body of the question before forgetting a server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device signs out of it. Its notebooks stay on this device as ordinary notebooks, and nothing is deleted. To sync them again, join with a new code.'**
+  String get serversForgetBody;
+
+  /// Toast after a server was forgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot “{name}”. Its notebooks are still here.'**
+  String serversForgotten(String name);
+
+  /// Button beside the error that an address now belongs to another organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget the old server'**
+  String get serversForgetOld;
+
+  /// Add a device: how to use the code on the other device.
+  ///
+  /// In en, this message translates to:
+  /// **'On your other device, choose Add notebook, then Join with a code, and type these. No approval is needed.'**
+  String get addDeviceBody;
+
+  /// Add a device: how long the code lasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Works once, for 15 minutes.'**
+  String get addDeviceExpiry;
+
+  /// Add a device: this person is at their device limit.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re at your device limit, so “{device}” will be signed out when the new one joins.'**
+  String addDeviceReplaces(String device);
+
+  /// The server notebook is connected to its server right now.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to “{org}”'**
+  String serverConnectedTo(String org);
+
+  /// A server notebook that is not open: it syncs with its server when opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncs with “{org}” when open'**
+  String serverSyncsWhenOpen(String org);
+
+  /// Last step of setting up a school or business server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has joined it as its first admin.'**
+  String get serverReadyOrg;
+
+  /// Button on the last step of setting up a server: open the notebook list.
+  ///
+  /// In en, this message translates to:
+  /// **'Open notebooks'**
+  String get serverReadyOpen;
+
+  /// First step of Set up a server: choosing where the server runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should your server run? You set it up once, and people join it with a code.'**
+  String get serverWhereBody;
+
+  /// Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Easiest. Free for one person or a small school. You need a Cloudflare account'**
+  String get serverWhereCloudflareHint;
+
+  /// A choice in Set up a server: a server that is already running and waiting to be set up.
+  ///
+  /// In en, this message translates to:
+  /// **'A server I already have'**
+  String get serverWhereOwn;
+
+  /// Caption under the choice of a server that is already running.
+  ///
+  /// In en, this message translates to:
+  /// **'You have its address and setup code'**
+  String get serverWhereOwnHint;
+
+  /// Small print under the choices in Set up a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.'**
+  String get serverWhereNote;
+
+  /// Title of the step where the person connects their Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Cloudflare account'**
+  String get cfConnectTitle;
+
+  /// Numbered step: make an access key on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Make an access key'**
+  String get cfMakeKey;
+
+  /// How to make the access key on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare opens with the right permissions already ticked. Choose Create, then copy the key.'**
+  String get cfMakeKeyBody;
+
+  /// Button: open Cloudflare in the browser to make the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Cloudflare'**
+  String get cfOpen;
+
+  /// Numbered step: paste the key into Openote.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste it here'**
+  String get cfPasteKey;
+
+  /// Field label: the Cloudflare access key.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key'**
+  String get cfKey;
+
+  /// Under the key field once the key is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Works with the account “{name}”'**
+  String cfKeyWorks(String name);
+
+  /// Field label: which Cloudflare account, when the key reaches more than one.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get cfAccount;
+
+  /// Small print about what happens to the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote uses the key to set the server up and gives it to the server for its own updates. It isn’t kept on this device.'**
+  String get cfKeyNote;
+
+  /// Small print about cost before setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.'**
+  String get cfFree;
+
+  /// Title while the server is being set up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up your server'**
+  String get cfWorkingTitle;
+
+  /// A step of setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked the key and the account'**
+  String get cfStepCheck;
+
+  /// A step of setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Made sure the name is free'**
+  String get cfStepName;
+
+  /// A step of setting up on Cloudflare: the server program is uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded Openote Server {version}'**
+  String cfStepUpload(String version);
+
+  /// A step of setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned on its web address'**
+  String get cfStepAddress;
+
+  /// A step of setting up on Cloudflare: the new server answers.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answers'**
+  String get cfStepReady;
+
+  /// Under the steps while setting up on Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'About a minute.'**
+  String get cfWorkingNote;
+
+  /// Button: run the failed step again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get cfTryAgain;
+
+  /// Error: the Cloudflare key does not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That key doesn’t work. Make a new one with Open Cloudflare and paste it again.'**
+  String get cfErrBadKey;
+
+  /// Error: the key lacks a permission.
+  ///
+  /// In en, this message translates to:
+  /// **'That key is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.'**
+  String get cfErrNoRights;
+
+  /// Error: the key reaches no Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'That key can’t reach a Cloudflare account.'**
+  String get cfErrNoAccount;
+
+  /// Error: the account already has a Worker with the name Openote uses.
+  ///
+  /// In en, this message translates to:
+  /// **'This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.'**
+  String get cfErrTaken;
+
+  /// Error: the new server did not answer in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn’t answer in time. Try again in a minute.'**
+  String get cfErrNotReady;
+
+  /// Error: Cloudflare could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t reach Cloudflare. Check your connection and try again.'**
+  String get cfErrOffline;
+
+  /// Error: Cloudflare refused a step.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare refused that step. Try again, or check the account in Cloudflare.'**
+  String get cfErrRefused;
+
+  /// The Servers list when this device has joined none: its heading.
+  ///
+  /// In en, this message translates to:
+  /// **'No servers yet'**
+  String get serversEmptyTitle;
+
+  /// Under serversEmptyTitle, above the Join with a code and Set up a server buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Join one with a code from whoever runs it, or set up your own.'**
+  String get serversEmptyBody;
+
+  /// A server in the Servers list whose open notebook is connected now.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get serversConnected;
+
+  /// A server in the Servers list none of whose notebooks is open, so none is connected now.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncs when one of its notebooks is open'**
+  String get serversWhenOpen;
+
+  /// Set up a server, last step: this device has joined the new server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has joined it.'**
+  String get serverReadyJoined;
+
+  /// Set up a server, last step: first next step, moving a notebook to the new server.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a notebook to it'**
+  String get serverReadyMoveTitle;
+
+  /// Under serverReadyMoveTitle: how to move a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a notebook’s details and choose Move to my server.'**
+  String get serverReadyMoveBody;
+
+  /// Set up a server, last step: second next step, using the server on another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it on another device'**
+  String get serverReadyDeviceTitle;
+
+  /// Under serverReadyDeviceTitle, beside the Add a device button.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device gets a code that works once. No approval is needed.'**
+  String get serverReadyDeviceBody;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
