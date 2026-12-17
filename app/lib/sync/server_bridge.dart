@@ -207,6 +207,10 @@ class ServerBridge implements NotebookBridge {
   static const int kFastestSend = 500;
   Completer<void>? _stopWait;
 
+  /// A send the server asked to wait for (busy, rate_limited) or one that
+  /// failed part way: tried again without waiting for the next edit.
+  Timer? _retryTimer;
+
   /// Which run of the connection loop is current: a stop and a quick start
   /// must not leave two loops running.
   int _gen = 0;
@@ -228,6 +232,7 @@ class ServerBridge implements NotebookBridge {
     if (w != null && !w.isCompleted) w.complete();
     _offlineTimer?.cancel();
     _wakeTimer?.cancel();
+    _retryTimer?.cancel();
     await _ch?.close();
     _ch = null;
     if (_link != ServerLinkState.stopped) _set(ServerLinkState.idle);
@@ -255,6 +260,8 @@ class ServerBridge implements NotebookBridge {
     var signedInAgain = false;
     while (_running && gen == _gen) {
       int? retryAfter;
+      LiveChannel? opened;
+      DateTime? openedAt;
       try {
         await link.ensureSession();
         final ch = await link.live(notebook);
@@ -262,6 +269,8 @@ class ServerBridge implements NotebookBridge {
           await ch.close();
           break;
         }
+        opened = ch;
+        openedAt = DateTime.now();
         _ch = ch;
         _welcomed = false;
         ch.send({
@@ -273,7 +282,6 @@ class ServerBridge implements NotebookBridge {
         await for (final f in ch.messages) {
           final r = await _onMessage(f);
           if (r != null) retryAfter = r;
-          if (_welcomed) attempt = 0;
         }
         _ch = null;
         _failPending();
@@ -303,6 +311,22 @@ class ServerBridge implements NotebookBridge {
         }
       } on Object catch (e) {
         debugPrint('[openote/server] connection: $e');
+      }
+      // A message that could not be handled ends the loop above with the
+      // socket still open: close it, or every retry leaves one more behind.
+      if (opened != null && _ch == opened) {
+        try {
+          await opened.close(4000);
+        } on Object catch (_) {}
+      }
+      // Start the waits again only after a connection that stayed up: a
+      // server that answers and then drops at once must not be called back
+      // every second. The same for the one fresh sign-in a refused token
+      // gets: a second refusal much later is a new one.
+      if (openedAt != null &&
+          DateTime.now().difference(openedAt) >= const Duration(seconds: 30)) {
+        attempt = 0;
+        signedInAgain = false;
       }
       if (gen != _gen) break;
       _ch = null;
@@ -372,7 +396,10 @@ class ServerBridge implements NotebookBridge {
         _sendEvery = _paceFrom(h);
       case 'bye':
         final reason = h['reason'];
-        if (reason == 'revoked') _stopFor(ServerProblemKind.noAccess);
+        // "Sign everyone out" ends this token, not this device: the close
+        // that follows (4401) signs in again with the device key, and a
+        // device that really was revoked is refused at that sign-in.
+        if (reason == 'revoked') link.dropSession();
         if (reason == 'update') _stopFor(ServerProblemKind.update);
         if (reason == 'moved') _stopFor(ServerProblemKind.moved);
         return h['retryAfter'] as int?;
@@ -432,7 +459,8 @@ class ServerBridge implements NotebookBridge {
   bool _pushing = false;
 
   /// A push was asked for while one was running: the running one looks once
-  /// more before it stops, so the last words typed are not left behind.
+  /// more before it stops, so the last words typed are not left behind, and
+  /// one that ended early (a reconnect during a send) runs again.
   bool _pushAgain = false;
   DateTime _lastPush = DateTime.fromMillisecondsSinceEpoch(0);
   int _ref = 0;
@@ -501,10 +529,19 @@ class ServerBridge implements NotebookBridge {
         report.logSent = true;
       }
     } on ServerProblem catch (e) {
-      if (!e.offline) debugPrint('[openote/server] send: $e');
+      if (!e.offline) {
+        debugPrint('[openote/server] send: $e');
+        // A picture that did not go up, or a refusal that is not about this
+        // device: try again soon rather than at the next edit.
+        _retrySoon(e.retryAfter);
+      }
     } finally {
       _pushing = false;
       report.milliseconds = sw.elapsedMilliseconds;
+    }
+    if (_pushAgain) {
+      _pushAgain = false;
+      if (_ch != null) unawaited(push());
     }
     return report;
   }
@@ -605,10 +642,19 @@ class ServerBridge implements NotebookBridge {
       case 'forbidden':
         onChanged?.call(); // the level changed; `access` says to what
       default:
-        // busy, rate_limited: wait and try with the next save or connect.
+        // busy, rate_limited: wait as asked, then try again.
         debugPrint('[openote/server] push refused: ${a['error']}');
+        _retrySoon((a['retryAfter'] as num?)?.toInt());
     }
     return false;
+  }
+
+  void _retrySoon(int? seconds) {
+    if (!_running) return;
+    _retryTimer?.cancel();
+    _retryTimer = Timer(Duration(seconds: (seconds ?? 5).clamp(1, 300)), () {
+      if (_running) unawaited(push());
+    });
   }
 
   /// When this device's document changed, send it (spec 15 §7.5).

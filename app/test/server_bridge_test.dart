@@ -74,8 +74,9 @@ class _FakeServer implements ServerLink {
 
   @override
   Future<void> ensureSession() async {}
+  void Function()? onDrop;
   @override
-  void dropSession() {}
+  void dropSession() => onDrop?.call();
   @override
   Future<LiveChannel> live(String nb) async {
     expect(nb, _nb);
@@ -366,5 +367,65 @@ void main() {
     await _until(() => landed == 1);
     expect(store().hasBlob(hash), isTrue);
     expect(store().hasBlob(wrong), isFalse);
+  });
+
+  // Review of 1.0.4 (17 Dec): sends that wait or fail are tried again, a bad
+  // message closes its socket, and "sign everyone out" is not a lost notebook.
+
+  test('busy or rate_limited: the batch is sent again without a new edit',
+      () async {
+    store().appendLines(_me, [_line(_me, 1)]);
+    var refused = 0;
+    server.refuse = (_) =>
+        refused++ == 0 ? {'error': 'rate_limited', 'retryAfter': 1} : null;
+    final b = make();
+    await b.pull();
+    await b.push();
+    // No further push() from the app: the retry is the bridge's own.
+    await _until(() => server.lastSeq == 1, tries: 2000);
+    expect(refused, 2);
+    expect(b.problem, isNull);
+  });
+
+  test('a push asked for during a reconnect still goes up', () async {
+    store().appendLines(_me, [_line(_me, 1)]);
+    final b = make();
+    await b.pull();
+    await _until(() => server.lastSeq == 1, tries: 2000);
+    store().appendLines(_me, [_line(_me, 2)]);
+    // This push waits out the two seconds between batches; the connection
+    // drops and comes back while it waits.
+    final first = b.push();
+    await server.channels.first.close();
+    await _until(() => server.channels.length >= 2 && server.hellos.length >= 2,
+        tries: 2000);
+    await first;
+    await _until(() => server.lastSeq == 2, tries: 2000);
+  });
+
+  test('a message that cannot be read closes its socket before reconnecting',
+      () async {
+    final b = make();
+    await b.pull();
+    // A level that is not a string: handling it throws.
+    server.channels.first.deliver({'t': 'access', 'level': 3});
+    await _until(() => server.channels.length >= 2, tries: 2000);
+    expect(server.channels.first.closeCode, isNotNull);
+    expect(b.problem, isNull);
+  });
+
+  test('"sign everyone out" signs in again instead of stopping', () async {
+    var dropped = 0;
+    server.onDrop = () => dropped++;
+    final b = make();
+    await b.pull();
+    final ch = server.channels.first;
+    ch.deliver({'t': 'bye', 'reason': 'revoked'});
+    await ch.close(4401);
+    await _until(() => server.hellos.length >= 2, tries: 2000);
+    expect(dropped, greaterThanOrEqualTo(1));
+    expect(b.problem, isNull);
+    expect(b.linkState, isNot(ServerLinkState.stopped));
+    expect(b.readOnly, isFalse);
   });
 }
