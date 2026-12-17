@@ -1644,6 +1644,16 @@ class AppState extends ChangeNotifier
     if (isServerNotebook(open)) _serverBridgeFor(open)?.start();
   }
 
+  /// Close server notebook [nb]'s connection and forget its bridge, for a
+  /// notebook that is leaving this device's list (binned, discarded or purged).
+  /// Left running, the bridge kept a socket open and went on writing what
+  /// arrived into the folder of a notebook no longer shown. A notebook brought
+  /// back from the bin makes a new bridge the first time it is asked for.
+  Future<void> _dropServerBridge(String nb) async {
+    final bridge = _serverBridges.remove(nb);
+    if (bridge != null) await bridge.stop();
+  }
+
   /// Where server notebook [nb]'s connection stands, or null for a notebook
   /// that is not on a server.
   ServerLinkState? serverLinkState(String nb) =>
@@ -11601,7 +11611,9 @@ class AppState extends ChangeNotifier
     if (id == notebookId) {
       notebookId = _repo.notebooks.firstWhere((n) => n.id != id).id;
       await _loadNotebook();
+      _followServerNotebook(notebookId!);
     }
+    await _dropServerBridge(id);
     await _repo.trashNotebook(id);
     notifyListeners();
     return true;
@@ -11949,6 +11961,7 @@ class AppState extends ChangeNotifier
       } catch (_) {/* a failed warm is not this operation's problem */}
     }
     _recorders.remove(id);
+    await _dropServerBridge(id);
     final backups = _backupPlacesOf(id);
     await _repo.purgeNotebook(id, scope: PurgeScope.everywhere);
     await _deleteBackups(id, backups);
@@ -12055,6 +12068,7 @@ class AppState extends ChangeNotifier
         blocks = [];
       }
     }
+    await _dropServerBridge(id);
     await _repo.discardNotebook(id);
     _invalidateSyncStatus();
     notifyListeners();
