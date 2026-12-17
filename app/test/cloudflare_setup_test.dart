@@ -28,6 +28,9 @@ class _FakeCloudflare {
   final secrets = <String, String>{};
   int failUploadTimes = 0;
 
+  /// Uploads that land but answer as failed, as one that timed out can.
+  int landThenFailTimes = 0;
+
   String get base => 'http://127.0.0.1:${server.port}/client/v4';
 
   Future<void> start() async {
@@ -86,8 +89,16 @@ class _FakeCloudflare {
           return _reply(r, 500, null);
         }
         final parts = _parts(r.headers.contentType!, bytes);
-        lastMetadata =
+        final md =
             jsonDecode(utf8.decode(parts['metadata']!)) as Map<String, dynamic>;
+        // As Cloudflare does: migrations must start from where the Worker is.
+        final mig = md['migrations'] as Map?;
+        if (mig != null && mig['old_tag'] != migrationTag) {
+          return _reply(r, 400, null, errors: [
+            {'code': 10079, 'message': 'migration tag precondition failed'}
+          ]);
+        }
+        lastMetadata = md;
         lastModule = parts[lastMetadata!['main_module']];
         final bindings = (lastMetadata!['bindings'] as List).cast<Map>();
         for (final b in bindings) {
@@ -103,6 +114,10 @@ class _FakeCloudflare {
         migrationTag =
             (lastMetadata!['migrations'] as Map?)?['new_tag'] as String? ??
                 migrationTag;
+        if (landThenFailTimes > 0) {
+          landThenFailTimes--;
+          return _reply(r, 500, null);
+        }
         return _reply(r, 200, {'id': 'openote'});
       case ('PUT', final p) when p == '$_script/secrets':
         final j = jsonDecode(utf8.decode(bytes)) as Map;
@@ -261,7 +276,8 @@ void main() {
         s.run(),
         throwsA(
             isA<CloudflareProblem>().having((e) => e.code, 'code', 'offline')));
-    expect(s.done, {CloudflareStep.check, CloudflareStep.name});
+    // The Worker is looked at again: the upload might have landed.
+    expect(s.done, {CloudflareStep.check});
     await s.run();
     expect(s.origin, 'https://openote.eric.workers.dev');
     expect(cf.calls.where((c) => c == 'PUT /accounts/$_acct/workers/subdomain'),
@@ -295,6 +311,35 @@ void main() {
     await third.run();
     expect(third.setupCode, isNull);
     expect(third.waitingForSetup, isFalse);
+  });
+
+  test(
+      'an upload that landed but answered as failed is finished on Try '
+      'again, with the setup code it was given', () async {
+    cf.landThenFailTimes = 1;
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    await expectLater(s.run(), throwsA(isA<CloudflareProblem>()));
+    final code = cf.secrets['SETUP_TOKEN'];
+    expect(code, s.setupCode);
+    // Made again, its migrations would be refused on every try.
+    await s.run();
+    expect(s.waitingForSetup, isTrue);
+    expect(cf.secrets['SETUP_TOKEN'], code);
+    expect(s.setupCode, code);
+  });
+
+  test('an account named after its email address gets an address without it',
+      () {
+    final r = Random(1);
+    expect(subdomainFrom('pat.lee@example.com’s Account', r),
+        matches(RegExp(r'^openote-\d{4}$')));
+    expect(subdomainFrom('pat@example.com', r),
+        matches(RegExp(r'^openote-\d{4}$')));
+    expect(subdomainFrom('Riverside School (pat@example.com)', r),
+        matches(RegExp(r'^riverside-school-\d{4}$')));
+    expect(subdomainFrom('Eric’s Account', r),
+        matches(RegExp(r'^eric-s-account-\d{4}$')));
   });
 
   test('the server built into the app matches its recorded hash', () async {
