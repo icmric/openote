@@ -1625,7 +1625,14 @@ class AppState extends ChangeNotifier
       serverDevice: account.device,
       ownDevice: localDeviceId,
       onArrived: () {
-        if (!_disposed) unawaited(syncPull(nb));
+        if (_disposed) return;
+        unawaited(() async {
+          await syncPull(nb);
+          // A pull can write this device's own edits: the open page's, put
+          // together with what arrived. Sent now; left for the next edit,
+          // both people typing in one box were left with different words.
+          if (!_disposed) await _serverBridges[nb]?.push();
+        }());
       },
       onChanged: () {
         if (_disposed) return;
