@@ -7036,10 +7036,10 @@ class LZh extends L {
   String get cfConnectTitle => '连接你的 Cloudflare 账户';
 
   @override
-  String get cfMakeKey => '创建访问密钥';
+  String get cfMakeKey => '创建 API 令牌';
 
   @override
-  String get cfMakeKeyBody => 'Cloudflare 会打开并已勾选所需权限。选择“创建”，然后复制密钥。';
+  String get cfMakeKeyBody => 'Cloudflare 会打开并已勾选所需权限。创建令牌，然后复制它。';
 
   @override
   String get cfOpen => '打开 Cloudflare';
@@ -7048,7 +7048,7 @@ class LZh extends L {
   String get cfPasteKey => '粘贴到这里';
 
   @override
-  String get cfKey => '访问密钥';
+  String get cfKey => 'API 令牌';
 
   @override
   String cfKeyWorks(String name) {
@@ -7059,7 +7059,7 @@ class LZh extends L {
   String get cfAccount => '账户';
 
   @override
-  String get cfKeyNote => 'Openote 用此密钥设置服务器，并把它交给服务器用于自身更新。此设备不会保存它。';
+  String get cfKeyNote => 'Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。此设备不会保存它。';
 
   @override
   String get cfFree => '只使用 Cloudflare 的免费功能。在免费套餐中，超过每日限额时服务器会暂停到第二天。绝不会收费。';
@@ -7068,7 +7068,7 @@ class LZh extends L {
   String get cfWorkingTitle => '正在设置你的服务器';
 
   @override
-  String get cfStepCheck => '已检查密钥和账户';
+  String get cfStepCheck => '已检查令牌和账户';
 
   @override
   String get cfStepName => '已确认名称可用';
@@ -7091,13 +7091,13 @@ class LZh extends L {
   String get cfTryAgain => '重试';
 
   @override
-  String get cfErrBadKey => '该密钥无效。请用“打开 Cloudflare”新建一个并重新粘贴。';
+  String get cfErrBadKey => '该令牌无效。请用“打开 Cloudflare”新建一个并重新粘贴。';
 
   @override
-  String get cfErrNoRights => '该密钥缺少权限。请用“打开 Cloudflare”新建一个，它会为你勾选所需权限。';
+  String get cfErrNoRights => '该令牌缺少权限。请用“打开 Cloudflare”新建一个，它会为你勾选所需权限。';
 
   @override
-  String get cfErrNoAccount => '该密钥无法访问任何 Cloudflare 账户。';
+  String get cfErrNoAccount => '该令牌无法访问任何 Cloudflare 账户。';
 
   @override
   String get cfErrTaken =>

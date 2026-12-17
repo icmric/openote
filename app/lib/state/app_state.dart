@@ -1223,19 +1223,34 @@ class AppState extends ChangeNotifier
   Timer? _folderPushTimer;
   Timer? _folderTicker;
 
-  /// Send this phone's changes to the Drive folder a few seconds after the
-  /// writing stops. Many edits move the timer out; one send follows.
+  /// Send this device's changes: to a Drive folder a few seconds after the
+  /// writing stops (many edits move the timer out; one send follows), and to
+  /// a server **while** the writing goes on.
+  ///
+  /// A server notebook sends a moment after the first edit and then as often
+  /// as the server's pace allows, so the other person sees words arrive as
+  /// they are typed (owner, 17 Dec 2026: "not sending an update while typing
+  /// at all"). The timer is not moved out by later edits; they ride along.
   void scheduleFolderPush() {
     final nb = notebookId;
     if (nb == null) return;
     final server = isServerNotebook(nb);
     if (!server && !isFolderNotebook(nb)) return;
+    if (server) {
+      if (_folderPushTimer?.isActive ?? false) return;
+      _folderPushTimer = Timer(kServerSendAfter, () => unawaited(pushFolderNow(nb)));
+      return;
+    }
     _folderPushTimer?.cancel();
-    // A server paces itself (one batch per two seconds at most), so its
-    // notebooks send sooner than a Drive folder, which is slow to write.
-    _folderPushTimer = Timer(Duration(seconds: server ? 2 : 8),
-        () => unawaited(pushFolderNow(nb)));
+    // A Drive folder is slow to write: wait for a pause.
+    _folderPushTimer =
+        Timer(const Duration(seconds: 8), () => unawaited(pushFolderNow(nb)));
   }
+
+  /// How long after an edit a server notebook starts sending. Short, so a
+  /// word appears on the other screen while the next is typed; the bridge
+  /// keeps to the server's pace from there.
+  static const kServerSendAfter = Duration(milliseconds: 500);
 
   /// Send now. Never throws; a failure is remembered, shown quietly, and tried
   /// again on the next change or tick. Does nothing for a notebook that is not
@@ -1567,6 +1582,15 @@ class AppState extends ChangeNotifier
   }
 
   bool _serverAccountsRead = false;
+
+  /// The name this person gave on a server joined here, to fill in the next
+  /// time a server asks. Empty when no server has one.
+  String get serverPersonName {
+    for (final a in serverAccounts().reversed) {
+      if (a.name.trim().isNotEmpty) return a.name.trim();
+    }
+    return '';
+  }
 
   ServerAccount? _serverAccount(String org) {
     final have = _serverAccounts[org];

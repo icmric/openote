@@ -7441,11 +7441,11 @@ class LDe extends L {
   String get cfConnectTitle => 'Dein Cloudflare-Konto verbinden';
 
   @override
-  String get cfMakeKey => 'Zugangsschlüssel erstellen';
+  String get cfMakeKey => 'API-Token erstellen';
 
   @override
   String get cfMakeKeyBody =>
-      'Cloudflare öffnet sich mit den richtigen Berechtigungen schon angehakt. Wähle Erstellen und kopiere dann den Schlüssel.';
+      'Cloudflare öffnet sich mit den richtigen Berechtigungen schon angehakt. Erstelle das Token und kopiere es dann.';
 
   @override
   String get cfOpen => 'Cloudflare öffnen';
@@ -7454,7 +7454,7 @@ class LDe extends L {
   String get cfPasteKey => 'Hier einfügen';
 
   @override
-  String get cfKey => 'Zugangsschlüssel';
+  String get cfKey => 'API-Token';
 
   @override
   String cfKeyWorks(String name) {
@@ -7466,7 +7466,7 @@ class LDe extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote nutzt den Schlüssel, um den Server einzurichten, und gibt ihn dem Server für seine eigenen Updates. Er wird nicht auf diesem Gerät gespeichert.';
+      'Openote nutzt das Token, um den Server einzurichten, und gibt es dem Server für seine eigenen Updates. Es wird nicht auf diesem Gerät gespeichert.';
 
   @override
   String get cfFree =>
@@ -7476,7 +7476,7 @@ class LDe extends L {
   String get cfWorkingTitle => 'Dein Server wird eingerichtet';
 
   @override
-  String get cfStepCheck => 'Schlüssel und Konto geprüft';
+  String get cfStepCheck => 'Token und Konto geprüft';
 
   @override
   String get cfStepName => 'Geprüft, dass der Name frei ist';
@@ -7500,15 +7500,14 @@ class LDe extends L {
 
   @override
   String get cfErrBadKey =>
-      'Dieser Schlüssel funktioniert nicht. Erstelle mit Cloudflare öffnen einen neuen und füge ihn erneut ein.';
+      'Dieses Token funktioniert nicht. Erstelle mit Cloudflare öffnen ein neues und füge es erneut ein.';
 
   @override
   String get cfErrNoRights =>
-      'Diesem Schlüssel fehlt eine Berechtigung. Erstelle mit Cloudflare öffnen einen neuen, dort sind sie schon angehakt.';
+      'Diesem Token fehlt eine Berechtigung. Erstelle mit Cloudflare öffnen ein neues, dort sind sie schon angehakt.';
 
   @override
-  String get cfErrNoAccount =>
-      'Dieser Schlüssel erreicht kein Cloudflare-Konto.';
+  String get cfErrNoAccount => 'Dieses Token erreicht kein Cloudflare-Konto.';
 
   @override
   String get cfErrTaken =>

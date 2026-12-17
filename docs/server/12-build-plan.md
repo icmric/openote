@@ -312,7 +312,7 @@ files in 4b; until then a catch-up over 32 MB closes with `bye busy` and the cli
 **`push` and `device.put`.** The same code as HTTP (4a). After an `ack` that stored something new, the
 `batch` (or `device`) goes to every other live socket. A resend relays nothing.
 
-**Pace.** `sendEvery` stays 2,000 (spec §6.4). A client that sends more than 5 pushes in 2 seconds gets
+**Pace.** `sendEvery` is 500 (spec §6.4; 2,000 until 17 Dec 2026, when typing had to show while it happens). A client that sends more than 5 pushes in 2 seconds gets
 `nack rate_limited` with `retryAfter`, without closing.
 
 **Access.** When a new access copy arrives, every socket is checked against it: a device no longer

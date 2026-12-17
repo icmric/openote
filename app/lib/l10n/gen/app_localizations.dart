@@ -11267,52 +11267,52 @@ abstract class L {
   /// **'Connect your Cloudflare account'**
   String get cfConnectTitle;
 
-  /// Numbered step: make an access key on Cloudflare.
+  /// Numbered step: make an API token on Cloudflare (Cloudflare’s own name for it).
   ///
   /// In en, this message translates to:
-  /// **'Make an access key'**
+  /// **'Make an API token'**
   String get cfMakeKey;
 
-  /// How to make the access key on Cloudflare.
+  /// How to make the API token on Cloudflare.
   ///
   /// In en, this message translates to:
-  /// **'Cloudflare opens with the right permissions already ticked. Choose Create, then copy the key.'**
+  /// **'Cloudflare opens with the right permissions already ticked. Create the token, then copy it.'**
   String get cfMakeKeyBody;
 
-  /// Button: open Cloudflare in the browser to make the key.
+  /// Button: open Cloudflare in the browser to make the token.
   ///
   /// In en, this message translates to:
   /// **'Open Cloudflare'**
   String get cfOpen;
 
-  /// Numbered step: paste the key into Openote.
+  /// Numbered step: paste the token into Openote.
   ///
   /// In en, this message translates to:
   /// **'Paste it here'**
   String get cfPasteKey;
 
-  /// Field label: the Cloudflare access key.
+  /// Field label: the Cloudflare API token, named as Cloudflare names it.
   ///
   /// In en, this message translates to:
-  /// **'Access key'**
+  /// **'API token'**
   String get cfKey;
 
-  /// Under the key field once the key is checked.
+  /// Under the token field once the token is checked.
   ///
   /// In en, this message translates to:
   /// **'Works with the account “{name}”'**
   String cfKeyWorks(String name);
 
-  /// Field label: which Cloudflare account, when the key reaches more than one.
+  /// Field label: which Cloudflare account, when the token reaches more than one.
   ///
   /// In en, this message translates to:
   /// **'Account'**
   String get cfAccount;
 
-  /// Small print about what happens to the key.
+  /// Small print about what happens to the token.
   ///
   /// In en, this message translates to:
-  /// **'Openote uses the key to set the server up and gives it to the server for its own updates. It isn’t kept on this device.'**
+  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.'**
   String get cfKeyNote;
 
   /// Small print about cost before setting up on Cloudflare.
@@ -11330,7 +11330,7 @@ abstract class L {
   /// A step of setting up on Cloudflare.
   ///
   /// In en, this message translates to:
-  /// **'Checked the key and the account'**
+  /// **'Checked the token and the account'**
   String get cfStepCheck;
 
   /// A step of setting up on Cloudflare.
@@ -11369,22 +11369,22 @@ abstract class L {
   /// **'Try again'**
   String get cfTryAgain;
 
-  /// Error: the Cloudflare key does not work.
+  /// Error: the Cloudflare token does not work.
   ///
   /// In en, this message translates to:
-  /// **'That key doesn’t work. Make a new one with Open Cloudflare and paste it again.'**
+  /// **'That token doesn’t work. Make a new one with Open Cloudflare and paste it again.'**
   String get cfErrBadKey;
 
-  /// Error: the key lacks a permission.
+  /// Error: the token lacks a permission.
   ///
   /// In en, this message translates to:
-  /// **'That key is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.'**
+  /// **'That token is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.'**
   String get cfErrNoRights;
 
-  /// Error: the key reaches no Cloudflare account.
+  /// Error: the token reaches no Cloudflare account.
   ///
   /// In en, this message translates to:
-  /// **'That key can’t reach a Cloudflare account.'**
+  /// **'That token can’t reach a Cloudflare account.'**
   String get cfErrNoAccount;
 
   /// Error: the account already has a Worker with the name Openote uses.

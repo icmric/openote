@@ -9605,40 +9605,40 @@
   "@cfConnectTitle": {
     "description": "Title of the step where the person connects their Cloudflare account."
   },
-  "cfMakeKey": "Make an access key",
+  "cfMakeKey": "Make an API token",
   "@cfMakeKey": {
-    "description": "Numbered step: make an access key on Cloudflare."
+    "description": "Numbered step: make an API token on Cloudflare (Cloudflare’s own name for it)."
   },
-  "cfMakeKeyBody": "Cloudflare opens with the right permissions already ticked. Choose Create, then copy the key.",
+  "cfMakeKeyBody": "Cloudflare opens with the right permissions already ticked. Create the token, then copy it.",
   "@cfMakeKeyBody": {
-    "description": "How to make the access key on Cloudflare."
+    "description": "How to make the API token on Cloudflare."
   },
   "cfOpen": "Open Cloudflare",
   "@cfOpen": {
-    "description": "Button: open Cloudflare in the browser to make the key."
+    "description": "Button: open Cloudflare in the browser to make the token."
   },
   "cfPasteKey": "Paste it here",
   "@cfPasteKey": {
-    "description": "Numbered step: paste the key into Openote."
+    "description": "Numbered step: paste the token into Openote."
   },
-  "cfKey": "Access key",
+  "cfKey": "API token",
   "@cfKey": {
-    "description": "Field label: the Cloudflare access key."
+    "description": "Field label: the Cloudflare API token, named as Cloudflare names it."
   },
   "cfKeyWorks": "Works with the account “{name}”",
   "@cfKeyWorks": {
-    "description": "Under the key field once the key is checked.",
+    "description": "Under the token field once the token is checked.",
     "placeholders": {
       "name": {"type": "String"}
     }
   },
   "cfAccount": "Account",
   "@cfAccount": {
-    "description": "Field label: which Cloudflare account, when the key reaches more than one."
+    "description": "Field label: which Cloudflare account, when the token reaches more than one."
   },
-  "cfKeyNote": "Openote uses the key to set the server up and gives it to the server for its own updates. It isn’t kept on this device.",
+  "cfKeyNote": "Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.",
   "@cfKeyNote": {
-    "description": "Small print about what happens to the key."
+    "description": "Small print about what happens to the token."
   },
   "cfFree": "Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.",
   "@cfFree": {
@@ -9648,7 +9648,7 @@
   "@cfWorkingTitle": {
     "description": "Title while the server is being set up on Cloudflare."
   },
-  "cfStepCheck": "Checked the key and the account",
+  "cfStepCheck": "Checked the token and the account",
   "@cfStepCheck": {
     "description": "A step of setting up on Cloudflare."
   },
@@ -9679,17 +9679,17 @@
   "@cfTryAgain": {
     "description": "Button: run the failed step again."
   },
-  "cfErrBadKey": "That key doesn’t work. Make a new one with Open Cloudflare and paste it again.",
+  "cfErrBadKey": "That token doesn’t work. Make a new one with Open Cloudflare and paste it again.",
   "@cfErrBadKey": {
-    "description": "Error: the Cloudflare key does not work."
+    "description": "Error: the Cloudflare token does not work."
   },
-  "cfErrNoRights": "That key is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.",
+  "cfErrNoRights": "That token is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.",
   "@cfErrNoRights": {
-    "description": "Error: the key lacks a permission."
+    "description": "Error: the token lacks a permission."
   },
-  "cfErrNoAccount": "That key can’t reach a Cloudflare account.",
+  "cfErrNoAccount": "That token can’t reach a Cloudflare account.",
   "@cfErrNoAccount": {
-    "description": "Error: the key reaches no Cloudflare account."
+    "description": "Error: the token reaches no Cloudflare account."
   },
   "cfErrTaken": "This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.",
   "@cfErrTaken": {

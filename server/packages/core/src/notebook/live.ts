@@ -28,7 +28,10 @@ export interface Attachment {
 }
 
 const CATCH_UP_BYTES = 32 * 1024 * 1024;
-const SEND_EVERY = 2000;
+/** The pace a server asks for (spec 15 §6.4): half a second, so words appear while they are typed. */
+export const SEND_EVERY = 500;
+/** What it holds a device to: five pushes in any two seconds, room for the pace and a little burst. */
+const PUSH_WINDOW = 2000;
 const PUSH_BURST = 5;
 const HERE_PER_SECOND = 10;
 const GONE_AFTER = 30_000;
@@ -137,8 +140,8 @@ export async function message(a: NotebookActor, s: LiveSocket, data: string | Ui
     }
     const f = frames[0];
     if (!f || f.header.t !== 'push') return sendJson(s, { t: 'error', error: 'bad_request' });
-    if (!recent(pushTimes, a, c.device, SEND_EVERY, PUSH_BURST)) {
-      return sendJson(s, { t: 'nack', ref: typeof f.header.ref === 'number' ? f.header.ref : 0, error: 'rate_limited', retryAfter: SEND_EVERY / 1000 });
+    if (!recent(pushTimes, a, c.device, PUSH_WINDOW, PUSH_BURST)) {
+      return sendJson(s, { t: 'nack', ref: typeof f.header.ref === 'number' ? f.header.ref : 0, error: 'rate_limited', retryAfter: PUSH_WINDOW / 1000 });
     }
     sendJson(s, await a.push(c, f.header, f.body));
     return;

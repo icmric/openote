@@ -189,6 +189,10 @@ export async function lookup(a: OrgActor, call: Call): Promise<Response> {
     out.mode = a.setting<boolean>('join.staffApproval') ? 'approve' : 'open';
   } else {
     out.mode = 'open';
+    // A code from Add a device joins as the person who made it, so the app has no name to ask
+    // for. A recovery code makes a new admin and has no one yet.
+    const p = code.person_id ? a.env.sql.one<PersonRow>(Q.personGet, code.person_id) : undefined;
+    if (p) out.as = p.name;
   }
   const needsId = code.scope === 'space' && a.setting<boolean>('join.requireMemberId');
   const pattern = a.setting<string>('join.memberIdPattern');

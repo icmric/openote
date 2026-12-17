@@ -480,6 +480,9 @@
             "read",
             "write"
           ]
+        },
+        "as": {
+          "$ref": "common.schema.json#/$defs/name"
         }
       },
       "required": [

@@ -68,8 +68,9 @@ class _FakeServer implements ServerLink {
   String epoch = 'e1';
   String level = 'write';
   List<Frame> catchUp = [];
-  Map<String, dynamic> Function(Map<String, dynamic> h)? refuse;
+  Map<String, dynamic>? Function(Map<String, dynamic> h)? refuse;
   int closeWith = 0;
+  int sendEvery = 2000;
 
   @override
   Future<void> ensureSession() async {}
@@ -95,7 +96,7 @@ class _FakeServer implements ServerLink {
       'level': level,
       'state': 'active',
       'lastPos': 100,
-      'sendEvery': 2000,
+      'sendEvery': sendEvery,
       'logs': [
         {'log': _me, 'device': _me, 'lastSeq': lastSeq, 'retired': false}
       ],
@@ -156,8 +157,8 @@ Frame _batch(int pos, String dev, int first, int last) {
   }, b.body);
 }
 
-Future<void> _until(bool Function() ok) async {
-  for (var i = 0; i < 400 && !ok(); i++) {
+Future<void> _until(bool Function() ok, {int tries = 400}) async {
+  for (var i = 0; i < tries && !ok(); i++) {
     await Future<void>.delayed(const Duration(milliseconds: 5)); // sleep-ok: polling a fake connection
   }
   expect(ok(), isTrue);
@@ -250,6 +251,48 @@ void main() {
     await _until(() => server.pushes.isNotEmpty);
     expect(server.pushes.single.lines, [_line(_me, 2)]);
     expect(server.hellos, hasLength(2));
+  });
+
+  test('typing while a push is going out: what was asked for meanwhile '
+      'still goes up', () async {
+    server.sendEvery = 500;
+    store().appendLines(_me, [_line(_me, 1)]);
+    final b = make();
+    await b.pull();
+    await _until(() => server.lastSeq == 1);
+    var more = 3;
+    Map<String, dynamic>? typing(Map<String, dynamic> h) {
+      // The next keystrokes are saved and a push is asked for while this
+      // one is on its way.
+      if (more <= 5) {
+        store().appendLines(_me, [_line(_me, more++)]);
+        unawaited(b.push());
+      }
+      return null;
+    }
+
+    server.refuse = typing;
+    store().appendLines(_me, [_line(_me, 2)]);
+    await b.push();
+    await _until(() => server.lastSeq == 5, tries: 1200);
+    expect([for (final p in server.pushes) ...p.lines],
+        [for (var s = 1; s <= 5; s++) _line(_me, s)]);
+  });
+
+  test('a server asking for half a second is taken at its word, and '
+      'anything faster is slowed to that', () async {
+    server.sendEvery = 100;
+    store().appendLines(_me, [_line(_me, 1)]);
+    final b = make();
+    await b.pull();
+    await _until(() => server.lastSeq == 1);
+    final sw = Stopwatch()..start();
+    store().appendLines(_me, [_line(_me, 2)]);
+    await b.push();
+    await _until(() => server.lastSeq == 2);
+    // Half a second after the first push, not the server's tenth.
+    expect(sw.elapsedMilliseconds, greaterThan(ServerBridge.kFastestSend - 150));
+    expect(ServerBridge.kFastestSend, 500);
   });
 
   test('the server holding more of our log than we have: nothing is sent',

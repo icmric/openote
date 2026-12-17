@@ -970,14 +970,14 @@ already have* (*You have its address and setup code*), then small print in
 runs a server can read what is on it; *Cancel*, **Next**. A build without the
 server inside it leaves the Cloudflare card out and opens on the address step.
 *Connect your Cloudflare account* has two numbered steps (a 22 px circle with
-the number, a 13 px semibold heading, the body under it): *Make an access key*
+the number, a 13 px semibold heading, the body under it): *Make an API token*
 (prose, then *Open Cloudflare* (Standard, with the open-in-new icon), which
-opens Cloudflare's key page with the permissions ticked) and *Paste it here*
-(*Access key*, obscured, `mono`, checked half a second after typing stops,
-with a small spinner in the field). A good key shows a `success` tick and
-*Works with the account “…”*; a key that reaches several accounts adds an
+opens Cloudflare's API token page with the permissions ticked) and *Paste it here*
+(*API token*, obscured, `mono`, checked half a second after typing stops,
+with a small spinner in the field). A good token shows a `success` tick and
+*Works with the account “…”*; a token that reaches several accounts adds an
 *Account* drop-down; a bad one says what is wrong in `danger`. Two lines of
-small print follow: only free features, and what happens to the key. *Back*,
+small print follow: only free features, and what happens to the token. *Back*,
 **Set up**, off until a key works. *Setting up your server* lists the five
 steps, each with a `success` tick, a 14 px spinner, an empty circle in
 `textDisabled`, or an `error_outline` in `danger` where it stopped, and *About
@@ -1274,7 +1274,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Stop sharing** | Everyone but the owner loses the notebook | unshare |
 | **Move to my server** | A notebook on this device starts syncing through your "Just me" server, and stays here too | upload, migrate |
 | **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
-| **Access key** | The key made on Cloudflare that lets Openote set a server up there. Never kept on the device | API token, token |
+| **API token** | Cloudflare's own name for what Openote needs to set a server up there, so the steps match Cloudflare's page (owner, 17 Dec 2026). Never kept on the device | access key, API key, key |
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |
 | **Add a device** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
 | **Forget** (a server) | This device signs out of a server and keeps its notebooks as ordinary ones. Never deletes | remove, leave, disconnect |

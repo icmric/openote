@@ -95,6 +95,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       5 || 6 || 7 => _Step.values[widget.debugStep! - 5],
       _ => _Step.where,
     };
+    // The name given on another server here, so it is typed once.
+    _you.text = widget.app.serverPersonName;
     if (widget.debugStep == 4) {
       // stays-english: a made-up name for the screenshots
       _name.text = 'Eric’s notebooks';
