@@ -280,7 +280,7 @@ First message from the client:
 Server answer:
 
 ```json
-{"t": "welcome", "epoch": "…", "level": "write", "state": "active", "lastPos": 1912, "sendEvery": 2000,
+{"t": "welcome", "epoch": "…", "level": "write", "state": "active", "lastPos": 1912, "sendEvery": 500,
  "logs": [{"log": "…", "device": "…", "lastSeq": 412, "retired": false}],
  "people": [{"device": "…", "name": "Ms Patel", "role": "lead"}],
  "devices": [{"device": "…", "pos": 1901}]}
@@ -315,7 +315,7 @@ then `{"t": "caughtUp", "pos": 1912}`, then new items as they are stored.
 | `access` | server | `level` | This person's level changed; `none` is followed by closing |
 | `state` | server | `state` | The notebook was paused, resumed, archived or deleted |
 | `log.withdrawn` | server | `log` | A log was erased (§7.8) |
-| `pace` | server | `sendEvery` | Send at most one batch per this many ms (2,000 to 10,000) |
+| `pace` | server | `sendEvery` | Send at most one batch per this many ms (500 to 10,000) |
 | `here` | both | §10 | Presence |
 | `gone` | server | `device` | Presence ended |
 | `ping` / `pong` | both | | After 25 s of silence; either side closes after 60 s without anything |
@@ -329,7 +329,10 @@ sends many (`4400`).
 
 A client MUST NOT send more than one `push` per notebook per `sendEvery` ms. A server MUST NOT raise
 `sendEvery` above 2,000 except under measured pressure (event-loop delay, queue length or memory over
-its high-water marks), and MUST lower it again when the pressure ends.
+its high-water marks), and MUST lower it again when the pressure ends. A server asks for 500 by
+default, so typing shows on other devices while it happens; it still takes at most 5 pushes in any
+2 seconds from one device. A client MUST NOT go faster than 500 whatever it is asked (17 Dec 2026;
+the floor was 2,000 before).
 
 ### 6.5 Back-pressure
 

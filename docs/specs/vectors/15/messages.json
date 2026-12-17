@@ -199,10 +199,19 @@
     {
       "schema": "live",
       "def": "fromServer",
-      "valid": false,
+      "valid": true,
       "value": {
         "t": "pace",
         "sendEvery": 500
+      }
+    },
+    {
+      "schema": "live",
+      "def": "fromServer",
+      "valid": false,
+      "value": {
+        "t": "pace",
+        "sendEvery": 499
       }
     },
     {
