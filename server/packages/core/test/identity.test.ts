@@ -325,6 +325,41 @@ describe('devices (05 §6, 04 §5)', () => {
     expect((await j(await t.req('GET', '/api/v1/me/devices'))).body.items).toHaveLength(2);
   });
 
+  it('at the limit, one Add a device code lets in one device, and only before it runs out', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin);
+    const first = await j(await t.req('POST', '/api/v1/me/devices', {}));
+    const second = await s.device();
+    expect((await j(await second.join(first.body.code, 'x'))).body.state).toBe('approved');
+
+    // At 2 devices: two devices ask with the same code before either confirms.
+    s.clock.advance(60_000);
+    const add = await j(await t.req('POST', '/api/v1/me/devices', {}));
+    const a = await s.device();
+    const b = await s.device();
+    const askA = await j(await a.join(add.body.code, 'x'));
+    const askB = await j(await b.join(add.body.code, 'x'));
+    expect(askA.body.state).toBe('pending');
+    expect(askB.body.state).toBe('pending');
+    s.clock.advance(1);
+    expect((await j(await a.req('POST', `/api/v1/join/${askA.body.request}/confirm`, {}))).body.state).toBe('approved');
+    s.clock.advance(1);
+    expect((await j(await b.req('POST', `/api/v1/join/${askB.body.request}/confirm`, {}))).body).toMatchObject({ error: 'code_closed', reason: 'closed' });
+    expect((await j(await t.req('GET', '/api/v1/me/devices'))).body.items).toHaveLength(2);
+
+    // A request left waiting cannot be confirmed once its code has run out.
+    s.clock.advance(60_000);
+    await a.signIn();
+    const late = await j(await t.req('POST', '/api/v1/me/devices', {}));
+    const c = await s.device();
+    const askC = await j(await c.join(late.body.code, 'x'));
+    expect(askC.body.state).toBe('pending');
+    s.clock.advance(15 * 60_000);
+    expect((await j(await c.req('POST', `/api/v1/join/${askC.body.request}/confirm`, {}))).body).toMatchObject({ error: 'code_closed', reason: 'expired' });
+    expect((await j(await t.req('GET', '/api/v1/me/devices'))).body.items).toHaveLength(2);
+  });
+
   it('an expired device code does not work', async () => {
     const s = new TestServer();
     const { admin } = await s.setUp();
